@@ -15,7 +15,7 @@ the v1426 mock-DOM pattern):
      decision lines' vp= read-back.
   B. THE FS CSS (darkFallbackCss) — the fullscreen family: video:fullscreen
      and :fullscreen and ::backdrop each carry the EXACT counter
-     (contrast(0.9524) hue-rotate(-180deg) invert(1) !important) and the
+     (contrast(1.25) hue-rotate(-180deg) invert(1) !important)  # v1.4.37-beta60 re-point (2026-12-21): the exact counter under k=0.8 and the
      media INSIDE :fullscreen goes filter:none (the fullscreen element
      already carries its own counter — a nested media's own would stack
      to the odd count). RED on beta47: none of the family exists.
@@ -210,13 +210,18 @@ if (mode === 'vp') {
       hits: {} },
     '1', 'd0l0x8gtr');  // v1.4.37-beta56 re-point: +g grounds (transparent -> tr)
 
-  // A4 — THE VETO: light page with dark attrs stays LIGHT
-  run('veto: light page with dark attrs stays LIGHT (presence never overrides paint)',
+  // A4 — v1.4.37-beta58 re-point (2026-12-21, MAINTAINER 966a39f): the
+  // applied-theme family now rides BEFORE the light-veto (an applied dark
+  // theme outranks a light content island — the chess.com shape this
+  // round fixes), so this case FLIPS '0'->'1' BY LAW. The beta48 VETO
+  // itself lives on in the meta-only class (the dark meta over light
+  // grounds stays vetoed — the beta58 probe's guard).
+  run('applied-theme (beta58 re-point): light page with dark attrs reads NATIVE-DARK',
     { htmlCs: { backgroundColor: 'rgb(255, 255, 255)' },
       bodyCs: { backgroundColor: 'rgb(255, 255, 255)' },
       attrs: { 'data-color-scheme': 'dark' },
       hits: {} },
-    '0');
+    '1');
 
   // A5 — a plain dark-ground page reads dark through the walk
   run('plain dark ground reads DARK (the ancestor walk reaches html)',
@@ -233,11 +238,11 @@ if (mode === 'fs') {
     else console.log('  ok: ' + name);
   };
   t2('video:fullscreen carries the EXACT counter',
-    /video:fullscreen\{filter:contrast\(0\.9524\) hue-rotate\(-180deg\) invert\(1\)!important;\}/.test(CSS));
+    /video:fullscreen\{filter:contrast\(1\.25\) hue-rotate\(-180deg\) invert\(1\)!important;\}/.test(CSS));
   t2(':fullscreen carries the EXACT counter (any fullscreen element)',
-    /:fullscreen\{filter:contrast\(0\.9524\) hue-rotate\(-180deg\) invert\(1\)!important;\}/.test(CSS));
+    /:fullscreen\{filter:contrast\(1\.25\) hue-rotate\(-180deg\) invert\(1\)!important;\}/.test(CSS));
   t2('::backdrop carries the EXACT counter',
-    /::backdrop\{filter:contrast\(0\.9524\) hue-rotate\(-180deg\) invert\(1\)!important;\}/.test(CSS));
+    /::backdrop\{filter:contrast\(1\.25\) hue-rotate\(-180deg\) invert\(1\)!important;\}/.test(CSS));
   t2('media inside :Fullscreen goes filter:none (no odd-count stack)',
     /:fullscreen video[^{]*\{filter:none!important;\}/.test(CSS));
 

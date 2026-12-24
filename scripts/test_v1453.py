@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """test_v1453.py — the v1.4.37-beta33 gate (THE CASE-TRUTH ROUND; versionCode
-180 / versionName "1.4.37-beta57"). The round's corpses, all found in the
+180 / versionName "1.4.37-beta68"). The round's corpses, all found in the
 field's own evidence:
 
   A  P3 — THE CASE-TRUTH LAW (the golden corpse: "the dark mode hides the
@@ -62,7 +62,7 @@ field's own evidence:
   J  P4b — THE PAGE-SIDE SCORE READ-BACK: the tester family load reads
      the page's OWN score + failed rows back into diagnostics ~6 s in.
 
-  K   THE VERSION PINS (204 / 1.4.37-beta57-beta57-beta56-beta55-beta54-beta53-beta52-beta51-beta50-beta49-beta48-beta47-beta46-beta45-beta44-beta43-beta42-beta41-beta40-beta39-beta38-beta37-beta36-beta35-beta34).
+  K   THE VERSION PINS (215 / 1.4.37-beta68-beta68-beta65-beta64-beta63-beta62-beta61-beta60-beta59-beta58-beta57-beta56-beta55-beta54-beta53-beta52-beta51-beta50-beta49-beta48-beta47-beta46-beta45-beta44-beta43-beta42-beta41-beta40-beta39-beta38-beta37-beta36-beta35-beta34).
 """
 import os, sys
 
@@ -99,7 +99,8 @@ need(MH.count("(el.tagName||'').toUpperCase()") >= 6,
      "every dark-walk tag comparison is case-normalized (>= 6 sites)")
 
 print("B. THE OWN-COUNTER SIGNATURE (the walk no longer bails on Bolt's counter)")
-need("var CFLIP='contrast(0.9524) hue-rotate(-180deg) invert(1)';" in MH,
+# v1.4.37-beta59 re-point (2026-12-21): the CFLIP signature follows the new F^-1 (the exact inverse under k=0.9)
+need("var CFLIP='contrast(1.25) hue-rotate(-180deg) invert(1)';" in MH,  # v1.4.37-beta60 re-point (2026-12-21): the CFLIP signature follows the new F^-1 (1/0.8)
      "the counter's exact serialized signature is a named constant")
 need("cs.filter!==CFLIP" in MH,
      "the filter guard exempts Bolt's own counter (the IC ride owns it)")
@@ -204,8 +205,8 @@ need("points\\\\s+out\\\\s+of\\\\s+100" in BA or "out\\\\s+of\\\\s+100" in BA
      "the score regex rides the read-back")
 
 print("K. THE VERSION PINS")
-need("versionCode 204" in GRADLE, "versionCode 204")
-need('versionName "1.4.37-beta57"' in GRADLE, 'versionName "1.4.37-beta57"')
+need("versionCode 215" in GRADLE, "versionCode 215")
+need('versionName "1.4.37-beta68"' in GRADLE, 'versionName "1.4.37-beta68"')
 
 print()
 if FAILS:

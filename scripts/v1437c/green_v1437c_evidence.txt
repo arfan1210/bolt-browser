@@ -1,26 +1,45 @@
-  [ 1] ok   p1-endtabslide-never-resets      the commit path resets the layer through the one owner
-  [ 2] ok   p1-showtab-attach-no-reset       showTab/park/trim reset through the one owner
-  [ 3] ok   p1-two-unowned-writers           both writers route through the one owner
-  [ 4] ok   p1-no-settle-watchdog            the 300 ms idle watchdog snaps a stale offset home
-  [ 5] ok   p2-ptr-no-touch-arm              the pane arms from the touch delta at the top
-  [ 6] ok   p2-ptr-nested-only               the accumulator is fed from the touch arm too
-  [ 7] ok   p2-ptr-no-scrolly-diag           ptr arm= scrollY= commit= refreshMs= rides
-  [ 8] ok   p3-edge-no-exclusion-rects       both edge bands request exclusion (within the cap)
-  [ 9] ok   p3-edge-no-door-diag             edgeNav arm= door=bolt|system commit= rides
-  [10] ok   p4-gate-exits-before-resolver    the coordinates door resolves before any gate exit
-  [11] ok   p4-no-coords-door                elementFromPoint(x,y).closest('a') is the primary door
-  [12] ok   p5-no-page-marker                the payload sets window.__boltCosmeticArmed
-  [13] ok   p5-doors-key-on-mutable-gen      every cosmetic door consults the page marker first
-  [14] ok   p6-trim-no-retain                a retained switch-snap survives every trim
-  [15] ok   p6-overlay-no-src-diag           snap=hit|miss src= + snap retain n= ride
-  [16] ok   p7-diag-lies-about-spawn         the diag fires only at the spawn doors (real action)
-  [17] ok   p7-no-cold-replay-veto           a cold VIEW whose url already rides a restored tab is vetoed
-  [18] ok   p8-cold-view-no-sync-prewarm     an external door prewarms synchronously before handleIntent
-  [19] ok   p9-diag-full-urls                every URL-carrying emitter truncates to the base domain
-  [20] ok   p10-gestures-not-in-hub          the hub holds all five gesture rows together
-  [21] ok   p10-desktop-no-hub-row           the Site settings section pins the current site + the desktop door
-  [22] ok   p10-userscripts-buried           Userscripts is its own top-level hub section
-  [23] ok   p10-search-no-synonyms           the synonym sets ride the search index
-  [24] ok   p24-compiled-decision-classes    ('ABSENT=1 FAIL=1 — SLIDE=ok PTR=ok EDGE=ok ANCHOR=ok COSM=ok SNAP=ok DOOR=ok PASS=7 FAIL=0 ABSENT=0',)
+A. THE BUILT-IN FORCE-DARK PIN (detected from the live Java)
+  ok:   the policy helper lives (exact-host play.google.com)
+  ok:   the light branch reads the pin at its arm
+  ok:   the pin's no-watch arm carries the 'dark force-pin' line
+  ok:   the pinned settle force-forces unconditionally (the '(pinned)' line + the read rides the ledger)
+  ok:   the commit-door cached read is pinned LIGHT (the settle-strip/heal legs unreachable)
+  ok:   the SPA re-decide honors the pin (no spa-native strip)
+  ok:   the no-cache commit probe honors the pin (force whatever the paint)
+  ok:   the manual doors (toggle/sweep) honor the pin (force-apply, no native-apply)
+  ok:   the watch probe carries the belt-and-braces pin guard
+  ok:   the seed gate seeds EVERY pinned document (reason=force-pin)
+  ok:   the beta59 light-branch law still documents
+  ok:   the non-pin light branch still arms the observer + the 300/800/1500 probes
+  ok:   the non-pin settle keeps its strip/force legs (the beta59 shape)
+  ok:   the flip-hysteresis legs ride unchanged (3 flip-hold lines, the beta59 count)
+  ok:   the hysteresis ledger + the record/agree door live
+  ok:   the pin's own dedupe ledger rides beside the verdict cache
+B. THE DOOR SIMULATION (fake clock, the REAL darkIsNowJs verdict, the PIN leg)
+  ok:   chess (theme@400) REGRESSION: the settle strips (the beta59 law) — inverted=False decisions=[strip@500,strip@800,strip@1500] DOUBLE-INVERT 400->450
+  ok:   still-light site REGRESSION: forces at the settle — inverted=True decisions=[force@500,hold@3000]
+  ok:   playstore PINNED: the store ends SHEET-ON whatever its theme paints (force@500 + the late hold; never a strip) — inverted=True decisions=[force@500,hold@3000] DOUBLE-INVERT 0->2450
+  ok:   unstable host (settle dark, heal light) REGRESSION: the heal flip-HOLDS (the beta59 juggle kill) — inverted=False decisions=[strip@500,flip-hold@3000]
+C. THE WHITE-RING MODEL (the blanket shadow vs the none rule)
+  ok:   the emitted sheet carries box-shadow:none on the family (the blanket retired)
+  ok:   the beta59 ring model: the blended edge strip post-invert sits >=0x50 above the ground (the aggressive light ring — the corpse the eye saw) [delta=151]
+  ok:   the none-rule shape: the dark-bg element still reads as a LIGHT chip on the dark ground (the visibility the eye needs) [delta=176]
+  ok:   no white-alpha shadow literal anywhere in the emitted sheet
+D. THE GREY-FLOOR MODEL (k=0.8, the exact counter 1.25)
+  ok:   the live root filter pins k=0.8 (read from the emitted sheet: 0.8)
+  ok:   white -> #1A dark-GREY (the floor the eye READS as grey — the k=0.9 floor #0D read as black) [got #1A1A1A]
+  ok:   black -> #E6 light-grey (the text side; the +/-1 channel hair is the hue-matrix float noise) [got #E6E6E5]
+  ok:   #F5 -> #22 (the brief's #21 is the int-truncation hair; round() lands #22) [got #222222]
+  ok:   #E8 -> #2C (the elevation ladder step) [got #2C2C2C]
+  ok:   the composition is EXACT: 0.8 x 1.25 = 1.0000 (no rounding class this round)
+  ok:   the F^-1 counters ride contrast(1.25) in the EMITTED sheet (the media family + DK + IF + the fullscreen trio; the exact inverse 1/k = 1.25)
+  ok:   the F restores (the MC family + the fix directives) ride the new F
+  ok:   the CFLIP own-counter signature matches the new F^-1 (the walk guard)
+  ok:   the old 0.9/1.1111 pair is fully retired from the EMITTED sheets
+E. THE FROZEN GUARDS (the TC exemption, the autofill lanes, the methods)
+  ok:   the TC clone exemption stays (a blanket never rides an unfiltered clone)
+  ok:   the autofill inset fills ride untouched (the higher-specificity pair — a different property lane than the retired blanket)
+  ok:   the preseed/TC-reader/verdict/watch methods untouched (the frozen set)
+  ok:   the theme-watch observer byte-untouched (the pin skips ARMING it — the observer itself never changes)
 
-probe_v1437c green: 24/24 probes matched (0 skipped)
+dark_depth_probe_beta60: ALL GREEN (/home/z/my-project/bolt-browser)

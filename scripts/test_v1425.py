@@ -108,9 +108,9 @@ mh_code = strip(mh_raw)
 thin_code = strip(thin)
 
 print("V0 — version + changelog")
-need(re.search(r"versionCode\s+204\b", gradle) is not None, "versionCode 204")
-need(re.search(r'versionName\s+"1\.4\.37-beta57"', gradle) is not None,
-     'versionName "1.4.37-beta57"')
+need(re.search(r"versionCode\s+215\b", gradle) is not None, "versionCode 215")
+need(re.search(r'versionName\s+"1\.4\.37-beta68"', gradle) is not None,
+     'versionName "1.4.37-beta68"')
 need("<item>1.4.25|" in strings, "the 1.4.25 About-changelog entry landed")
 need("Math fonts" in strings, "the changelog tells the math-reliability story")
 need("WHOLE page" in strings, "the changelog tells the grid-coverage story")
@@ -746,7 +746,7 @@ need("if(!iconFont(cs)&&pl!==null&&pl>0.8)" in mh_raw
 need("var nc=fontIc?null:clampCss(cs.color,gl);" in mh_raw,
      "strokeFloor: the element clamp skips icon-font glyphs too")
   # v1.4.37-beta30 re-point (2026-12-13): the census grew the lg field (the LOGO RIDE round's read-back)
-need("var cnt={small:0,ic:0,ni:0,rescue:0,mono:0,fi:0,late:0,keep:0,pix:0,svt:0,cvx:0,clip:0,lg:0,mc:0,mcload:0,flg:0,unk:0,dur:0,mg:0,md:0,mp:0,mi:0,vr:0,tcb:0,tcr:0,tca:0,tcf:0,tccap:0,tcs:0};" in mh_raw, # v1.4.37-beta47 re-point (2026-12-18): +flg/unk (the flags-preserve round's census — the marker preserves and the unknown preserves) # v1.4.37-beta44 re-point (2026-12-16): +mc/mcload (the inline-counter parity round's census — the walk's MC pins and the load-path recomputes)  # v1.4.37-beta27 re-point (2026-12-13): +pix (the pixel-sampled count — the logo/avatar round's read-back) # v1.4.37-beta29 re-point (2026-12-13): +svt/cvx/clip (the text-truth census) # v1.4.37-beta50 re-point (2026-12-18): +mg/md/mp/mi (the mono census decomposition — the autopsy's census half)  # v1.4.37-beta52 re-point (2026-12-19): cr:0 retired (the crisp arm rolled back — the owner dropped blur) +vr:0 (the vivid-ride census — the beta52 child-paint round)
+need("var cnt={small:0,ic:0,ni:0,rescue:0,mono:0,fi:0,late:0,keep:0,pix:0,svt:0,cvx:0,clip:0,lg:0,mc:0,mcload:0,flg:0,unk:0,dur:0,mg:0,md:0,mp:0,mi:0,vr:0,tcb:0,tcr:0,tca:0,tcf:0,tccap:0,tcs:0,tcm:0,tcev:0,tcl:0,tci:0,moc:0,mop:0};" in mh_raw, # v1.4.37-beta47 re-point (2026-12-18): +flg/unk (the flags-preserve round's census — the marker preserves and the unknown preserves) # v1.4.37-beta44 re-point (2026-12-16): +mc/mcload (the inline-counter parity round's census — the walk's MC pins and the load-path recomputes)  # v1.4.37-beta27 re-point (2026-12-13): +pix (the pixel-sampled count — the logo/avatar round's read-back) # v1.4.37-beta29 re-point (2026-12-13): +svt/cvx/clip (the text-truth census) # v1.4.37-beta50 re-point (2026-12-18): +mg/md/mp/mi (the mono census decomposition — the autopsy's census half)  # v1.4.37-beta52 re-point (2026-12-19): cr:0 retired (the crisp arm rolled back — the owner dropped blur) +vr:0 (the vivid-ride census — the beta52 child-paint round) # v1.4.37-beta61 re-point (2026-12-21): the census grew the doc-anchor tail (tcm/tcev/tcl/tci — the TC doc-anchor round)
      "the census carries the fi field")
 need("' fi='+(o.fi||0)" in mh_raw
      and "' late='+(o.late||0)+' keep='+(o.keep||0)" in mh_raw

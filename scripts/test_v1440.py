@@ -2,7 +2,7 @@
 """test_v1440.py — the v1.4.37-beta20 gate (THE AD-BLOCK VERDICT ROUND +
 THE SNAP-PANEL ROUND + THE EDITABLE-DEVTOOLS ROUND + THE DARK-INPUT ROUND +
 THE STALL-BUDGET PERF ROUND + THE SMART-GROUPS/SITE-BOOST QoL ROUND;
-versionCode 204 / versionName "1.4.37-beta57"). The maintainer's round asks:
+versionCode 215 / versionName "1.4.37-beta68"). The maintainer's round asks:
 
   A  P1 — THE AD-BLOCK VERDICT (the field corpse: "the adblock test is
      still terrible, with all the filters on, it only blocks 12%.
@@ -250,7 +250,7 @@ print()
 print("D. THE DARK-INPUT ROUND (P4)")
 print("-" * 64)
 print("D1. THE INPUT ISLAND LAW")
-need("THE INPUT ISLAND LAW" in MH and ".__boltIF{filter:contrast(0.9524) hue-rotate(-180deg) invert(1)!important;}" in MH,  # v1.4.37-beta28 re-point (2026-12-13): the exact-counter law — the island un-invert is the EXACT inverse of the root filter
+need("THE INPUT ISLAND LAW" in MH and ".__boltIF{filter:contrast(1.25) hue-rotate(-180deg) invert(1)!important;}" in MH,  # v1.4.37-beta59 re-point (2026-12-21): the exact inverse rides the new k (1/0.9)  # v1.4.37-beta28 re-point (2026-12-13): the exact-counter law — the island un-invert is the EXACT inverse of the root filter
      "text fields counter-invert to the known island pair")
 # 2026-12-12 (v1.4.37-beta23 re-point): THE DARK ISLAND REPAIR — the
 # beta20 light island flipped to the forced #202124 pair.
@@ -277,8 +277,11 @@ need("__boltIF' " in MH.replace('.__boltNI,.__boltDK,.__boltIC,.__boltIF', 'X')
      or ".__boltNI,.__boltDK,.__boltIC,.__boltIF" in MH,
      "the clear strips the island with the rest")
 print("D3. THE CACHE HEAL")
-need("THE CACHE HEAL" in BA and "dark cache-heal" in BA,
-     "a wrong native-dark verdict heals (invert + the cache entry fixed)")
+need("dark cache-heal" in BA and "dark dedup-force " in BA
+     and "dark dedup-strip " in BA,
+     "a wrong verdict heals (beta67 dated re-point: the stable-cached "
+     "hosts heal at document rate through the dedup flip gates; the "
+     "first-visit capability leg keeps its 2.5 s heal)")
 
 print()
 print("E. THE QoL ROUND (P6)")
@@ -305,9 +308,9 @@ need("Apply CSS now" in BA,
 print()
 print("F. THE VERSION PINS")
 print("-" * 64)
-need("versionCode 204" in GRADLE, 'versionCode 204 (app/build.gradle)')
-need('versionName "1.4.37-beta57"' in GRADLE,
-     'versionName "1.4.37-beta57" (app/build.gradle)')
+need("versionCode 215" in GRADLE, 'versionCode 215 (app/build.gradle)')
+need('versionName "1.4.37-beta68"' in GRADLE,
+     'versionName "1.4.37-beta68" (app/build.gradle)')
 
 print()
 if FAILS:

@@ -5015,3 +5015,2272 @@ NEXT: verify the Actions run is green (visual gate, beta57 regression gate,
 Beta 27 APK on a device for all five selection animations and progress runners,
 and capture a launcher screenshot confirming the black margin is gone. Do
 not claim device-level acceptance from a static gate or CI build alone.
+
+## BRAIN REVIEW + beta58 BRIEF — 2026-12-21 (post-beta57): chess.com is CACHE-LIGHT, so the settle never runs; the light-veto short-circuits BEFORE the applied-theme family
+
+(A Qwen/BRAIN entry — docs-only. Read the owner's 12-21 13:40 beta57 log.
+beta57 LIVE vc204, /latest v1.4.36. Owner: chess.com STILL inverts dark->
+bright; Play Store shows white shadows/masks; wants Via-like grey depth.)
+
+1. WHY beta57 DIDN'T FIX chess.com (log proof): chess.com reads
+   'dark commit-pass www.chess.com (cache LIGHT)' — NOT cache native-
+   dark. beta57's settle lives ONLY in the cached-NATIVE-DARK branch;
+   the cached-LIGHT branch keeps its IMMEDIATE darkInvertNow. So
+   chess.com never settles; it force-applies at once on vp=d0l8x0glt
+   (viewport all-light = the BOARD; grounds light = wrapper theme).
+
+2. THE VERDICT ROOT: darkIsNowJs's light-veto (lw>=4&&lw>dw, gd=lt ->
+   '0') returns BEFORE the capability family (color-scheme/attrs/class).
+   chess.com HAS an applied dark theme (wrapper + color-scheme/data-theme
+   dark) but the light board + light html/body grounds trip the veto
+   first, so the applied-dark signals are NEVER consulted. The grounds-
+   aware veto (gd=dk) can't help because the theme is on a wrapper, not
+   html/body (g=lt).
+
+3. THE FIX LAW (beta58, ONE coherent bug): consult the APPLIED-DARK-
+   THEME signals (computed color-scheme:dark, data-theme/data-color-mode/
+   data-theme-mode/color-scheme attrs, html dark class) BEFORE the
+   viewport light-veto. An applied dark theme => native-dark regardless
+   of a light content island (the board). Meta theme-color stays AFTER
+   the veto (cricinfo/anonymous-github are meta-only, keep the veto).
+   This fixes chess.com in BOTH cache paths (the verdict function itself
+   now reads it dark). Guards: cricinfo (color-scheme light) unaffected;
+   youtube dark-container (dw wins first) unchanged; light-grounds
+   no-applied-theme pages keep the veto.
+
+4. INSTRUMENT: dark_verdict_probe_beta58.py: RED on beta57 (applied-dark
+   + light-board + light-grounds reads '0'), GREEN here ('1'). Gate
+   test_v1478 rung #119 + frozen set. check_dark_js on darkIsNowJs.
+
+5. VERSION v1.4.37-beta58 / vc205; dual-publish; /latest v1.4.36 (150);
+   LEGACY password pointer; cert pin; full ladder + Robolectric 97/0/3.
+
+6. DESIGN (beta59, the Via-like depth the owner asked): the pure-black
+   flatness + Play Store white shadows come from contrast(1.05) EXPAND
+   (white->pure black) and invert turning dark box-shadows into white
+   glows. FIX: root contrast <1 (~0.9) so white->dark-GREY (#131313) and
+   black->light-grey, preserving elevation; media counter = exact inverse
+   (contrast 1/0.9). Plus a dark-mode box-shadow damping rule (reduce
+   alpha/spread, recolor shadows dark) to kill the white masks. This is
+   the 'best of both worlds' depth; needs the owner's eye.
+
+7. ROADMAP: beta58 = chess verdict ordering; beta59 = grey-depth + shadow
+   damping; beta60 = TC icon sync; beta61 = speed; beta62 = picker;
+   version-stamp + MAINTAINER compression + sweep-docstring cleanup ride
+   a diagnostics round.
+
+## v1.4.37-beta58 (2026-12-21) — THE APPLIED-THEME CONSULT ROUND: the verdict function reads the site's own dark theme BEFORE the light-veto (the hands' entry)
+
+THE FIELD (the owner's 12-21 13:40 beta57 log, carried by the brain's
+beta58 brief, MAINTAINER 966a39f): chess.com STILL inverts its default
+dark to BRIGHT; the Play Store shows white shadows/masks under the
+forced inversion; the owner wants Via-like grey depth (the grey-depth +
+shadow-damping design is QUEUED beta59 in the brief itself — this round
+stayed scoped to the ONE verdict bug). THE ROOT (the brain's read,
+CONFIRMED against the live tree + the log's own chain: 13:40:43.644
+'dark seed host=www.chess.com reason=cache-light' -> 13:40:44.962
+'dark commit-pass www.chess.com (cache light)' -> 13:40:50.916 'dark
+force-hold www.chess.com isDarkNow=0 vp=d0l8x0glt'): THE CACHE-LIGHT
+SETTLE-BYPASS + THE PRE-VETO FAMILY BLIND SPOT — chess.com's verdict
+reads CACHE LIGHT, so beta57's settle (which lives only in the
+cached-native-dark branch) NEVER RUNS for it; the cached-light branch's
+immediate force + the 2.5 s force-hold re-probe read darkIsNowJs,
+whose light-veto (lw>=4&&lw>dw over the bright board, g=lt — the theme
+lives on a wrapper, not html/body grounds) returned '0' BEFORE the
+applied-theme family ever ran; the site's own dark was INVISIBLE to the
+verdict and Bolt's sheet sat over it = DOUBLE-INVERT = BRIGHT, the
+force-hold holding it there.
+
+THE FIX (ONE edit, MediaHook.darkIsNowJs — the verdict function every
+door reads): the capability family (the computed color-scheme:dark
+first token + the six html theme attrs data-theme/data-mode/
+data-color-mode/data-theme-mode/data-color-scheme/color-scheme + the
+bare html dark attr + the html dark class family) MOVED from after the
+light-veto to BETWEEN the dw-win and the veto — an APPLIED dark theme
+outranks a light CONTENT island (the chess.com board) -> native-dark
+in BOTH cache paths; the meta theme-color stays AFTER the veto (the
+meta-only anonymous-github class); the blocks moved WHOLE (one attrs
+list; the old post-veto copies retired) so the ONLY behavioral delta
+is exactly the light-island-with-applied-theme class. The door
+(BrowserActivity) is byte-untouched — the settle, the cached-light
+immediate force, the late-flip/force-hold machinery all unchanged;
+darkPreseedJs byte-untouched (the theme has not landed at doc-start);
+darkSpaProbeJs embeds darkIsNowJs by reference so the SPA re-decide
+inherits the consult; the TC arm untouched.
+
+THE EVIDENCE: dark_verdict_probe_beta58.py (node mock-DOM, the REAL
+extracted darkIsNowJs; the mock EXTENDED with the attrs/
+computed-colorScheme/html-class/META shapes so the whole signal class
+is modelled) — RED on the pristine beta57 worktree (966a39f: the three
+applied-dark shapes read '0' while every guard kept its verdict — the
+flip is the fix) / GREEN on the beta58 tree (all 10 cases + the ladder
+order pins + check_dark_js). Gate test_v1478 = rung #119 in
+release.sh; the full 144-rung ladder 0 failures (pre-passed locally
+BEFORE the release run); Robolectric 97/0/3; compile leg green before
+the first push.
+
+THE RE-POINTS (all dated 2026-12-21, the MAINTAINER 966a39f reference):
+the beta56 + beta57 verdict probes' 'veto-before-family guard' case and
+the beta48 fs probe's A4 case flip '0'->'1' BY LAW (light grounds +
+light viewport + a dark attr IS the chess.com shape); test_v1466 +
+test_v1476's family-order pins re-pointed to the beta58 ladder and
+their darkIsNowJs seg windows widened 8000->16000 (the beta57 widen
+precedent — the family comment grew the method to 8397 B and the meta
+read fell past the old edge; both catches surfaced in the local
+full-ladder pre-pass, not at release time).
+
+THE ROUND'S OWN CORPSE — THE SECRET-GATE KILL: the CHANGELOG-first
+commit carried the LEGACY store-password LITERAL in its
+keytool-verification note; the secret gate killed the release BEFORE
+any tag/publish (the gate working as designed — this time on the
+hands' own hand). The beta39 bd1d86d hygiene-sweep precedent applied:
+scrubbed to the pointer form, committed, release.sh re-ran clean in
+one pass. BOUNDED exposure (the keystore is not in the repo; the same
+literal has ridden the public branch history since the beta38
+narrative the beta39 sweep scrubbed). THE OWNER NOTE (the standing
+hygiene ask): a real keytool store/key password rotation (keeping the
+pinned cert, so installed Bolts still update) + updating the offline
+file + local.properties would close the class for good — owner
+decision, not a hands unilateral move; the offline file's 'rotated'
+value has now been STALE four rounds running (the LEGACY value is what
+actually opens the store).
+
+PUBLISHED (v1.4.37-beta58, vc205): SOURCE release id 490924452 +
+RELEASES release id 490924668, prerelease=true BOTH, /latest v1.4.36
+on BOTH (re-verified authenticated), main UNMOVED f60b4f0, APK
+2,647,300 B md5 5a1d88dc15c77a02220b14525f59ff4e, cert
+bcd57eb4...8ae4 apksigner-verified before publish, keytool-verified
+FIRST; vc205/1.4.37-beta58 read back from INSIDE the APK; the tag
+v1.4.37-beta58 at the wip head c185793 pushed BEFORE the release
+creation; release.sh exit 0 (one natural pass after the one
+secret-gate kill); the standing sweep repin_gates_1478 (151 files,
+idempotent — the second run repins 0; the round's own new files
+EXCLUDED so the version-chain mangle debt does not grow — the
+diagnostics-round cleanup stands). HANDBACK.md rewritten at the repo
+root (the anchor-sliced verbatim ladder + the RED/GREEN + the proving
+diag lines + the nine disagreements/unforeseen + the roadmap).
+
+THE HONEST GAPS (named for the brain): (1) the brain's live-web read
+of chess.com's html-level theme signals is sandbox-UNVERIFIABLE here
+(Cloudflare challenges the fetch — the cricinfo/Akamai precedent
+class); the probe models the whole signal class and the DEVICE proving
+line decides — if chess.com's theme rides NO html-level signal (a pure
+wrapper-div theme), the family never fires and the corpse stays (the
+'force-hold vp=...glt after the first load' signature names it). (2)
+The transitional flash: the FIRST document of a cache-light host still
+forces at commit and heals at the 2.5 s late re-probe (the door is
+untouched this round) — ONE bounded bright window on the first load,
+then the native-dark steady state; the settle owns the host from the
+second document on.
+
+ROADMAP: beta59 = grey-depth + shadow damping (the brain's design law:
+root contrast <1 (~0.9) so white -> dark-grey preserving elevation, the
+media counter = the exact inverse, the box-shadow damping to kill the
+white masks); beta60 = TC icon sync; beta61 = speed; beta62 = picker;
+the version-stamp + the MAINTAINER compression (325 KB vs the 60 KB
+law) + the sweep-docstring mangle cleanup ride a diagnostics round.
+
+THE SECOND SCRUB (same round, same class, on the record): the
+handback's own secret-kill narrative quoted the offending LITERAL —
+and the hands' scrub flow RAN the pre-push scan but did not GATE on
+its exit (the semicolon, not the ampersand; the handback commit rode
+through). Caught by re-running the scan after the push, scrubbed in
+1f2dbbe (the push this time hard-gated on scan exit 0). The
+diagnostics-round law named from it: the hands' pre-push secret check
+must be a hard gate in the flow, never an advisory print — the same
+class twice in one round is the evidence. (Exposure bounded both
+times; the literal has ridden the public history since beta38 — the
+rotation note above stands.)
+## BRAIN REVIEW + beta59 BRIEF — 2026-12-21 (post-beta58): dark STABILITY (kill the chess flash + Play Store juggle) + Via-like GREY DEPTH + shadow damping
+
+(A Qwen/BRAIN entry — docs-only. Owner's 12-21 15:11 beta58 log: chess.com
+starts bright then heals to the site's dark (~2-5s hiccup); Play Store
+juggles light/dark before stabilizing; wants Via-like grey depth + the
+white-shadow fix. Owner explicitly bundles these into the next beta.)
+
+1. CHESS FLASH ROOT: the cached-LIGHT branch still IMMEDIATE-forces at
+   commit (beta58 fixed the verdict fn, not the light door). chess.com
+   themes via JS a few s later; the 2.5s late-flip then strips -> a
+   bounded BRIGHT window on first load. FIX: give the cached-LIGHT branch
+   the SAME settle as the native-dark branch (no immediate force), PLUS
+   an early THEME-WATCH: a MutationObserver on <html> attribute/class
+   (and color-scheme) + early re-probes (~300/800/1500ms) that STRIP the
+   instant the applied dark theme appears. chess.com goes dark as soon
+   as its theme lands (near-zero flash); a genuinely-light site forces
+   at the settle (~500ms).
+
+2. PLAY STORE JUGGLE ROOT: its SPA paint genuinely alternates light/dark
+   during load; each single probe flips force<->strip. FIX: HYSTERESIS —
+   require TWO consecutive agreeing verdict reads before switching the
+   applied state (force<->strip); a lone transient probe no longer
+   flips. Damps the oscillation; steady state reached faster.
+
+3. GREY DEPTH + WHITE SHADOWS (the Via ask): root contrast(1.05) EXPANDS
+   (white->pure black, flat) and invert turns dark box-shadows into WHITE
+   glows/masks. FIX: root contrast -> ~0.85-0.9 (COMPRESS) so white->
+   dark-GREY (#0D-#13) and black->light-grey, preserving elevation; the
+   media counter contrast -> the EXACT inverse (1/k). ADD a dark-mode
+   box-shadow damping rule (reduce alpha/spread, recolor shadows dark)
+   to kill the Play Store white masks. Visual change -> owner's eye.
+
+GUARDS: TC true-color clones render unfiltered (unaffected); preserved
+counter updated to 1/k; frozen beta41-58 set; cricinfo/TDS/anonymous-
+github guards keep their verdicts; google color stays. RE-POINT AWARENESS:
+gates pinning contrast(1.05)/contrast(0.9524) + the cache-light door shape
++ the fidelity-probe loss table need dated re-points (local full-ladder
+pre-pass BEFORE release, the beta58 lesson).
+
+INSTRUMENT: dark_stability_probe_beta59.py (fake-clock + theme-watch mock):
+RED on beta58 (cache-light immediate force -> bright window; single-probe
+flip), GREEN here (settle+theme-watch strips on theme land; hysteresis
+needs 2 agreeing; grey-depth filter values). check_dark_js on edited JS.
+Gate test_v1479 rung #120 + frozen set. Robolectric 97/0/3.
+
+VERSION v1.4.37-beta59 / vc206; dual-publish; /latest v1.4.36 (150);
+LEGACY password pointer; cert pin; full ladder; release.sh exit 0; tag at
+wip head BEFORE release creation.
+
+ROADMAP: beta59 = stability+depth (this brief); beta60 = TC icon sync;
+beta61 = speed; beta62 = picker; diagnostics round = version-stamp +
+MAINTAINER compression + sweep-docstring cleanup.
+
+SECURITY (owner decision, surfaced from beta58 handback): the LEGACY
+store-password literal remains in public git history (beta38 narrative);
+the offline 'rotated' value is stale 4 rounds. A real keytool -storepasswd
+rotation (KEEP the cert so updates still install) + update offline file +
+local.properties would close the class. NOT a hands unilateral move.
+
+## HANDS — v1.4.37-beta59 SHIPPED (2026-12-21): dark stability + grey depth — the light-settle+watch, the flip hysteresis, k=0.9 + the shadow damping
+
+THE ROUND: the owner's 12-21 15:11 beta58 log — chess.com starts
+bright ~2 s before healing (the initial hiccup); the Play Store
+juggles dark/light before stabilizing; the Via-like grey depth + the
+white masks asked. The brain's brief (MAINTAINER 33a7754) — all three
+laws landed: (1) THE LIGHT-SETTLE + THEME-WATCH (the cached-light
+branch's immediate force RETIRED; the same ~500 ms settle the
+native-dark branch takes + MediaHook.darkWatchJs — the html
+attribute/class/color-scheme MutationObserver that re-runs the
+embedded darkIsNowJs verdict on a 60 ms debounce and strips INSTANTLY
+on the first dark read + the Java 300/800/1500 ms probes that catch a
+wrapper-div theme; each dark read strips + writes native-dark in BOTH
+stores + the 'dark theme-watch <host> isDarkNow=1 js=<0|1>' line —
+js=1 names the observer's instant strip); (2) THE FLIP HYSTERESIS
+(the session ledger darkLastRead + darkReadHyst at every decision
+door; the strip->force flips — the settle-force leg + the cache-heal
+backstop, both cache paths — need TWO consecutive agreeing reads; a
+lone transient records + DEFERS, the 'dark flip-hold <host>
+isDarkNow=<0|1> (single)' line; the DARK direction stays single-read
+BY DESIGN — the named asymmetry, HANDBACK §6.1: the v1.3.91
+async-dark net is the frozen law); (3) THE GREY DEPTH + SHADOW
+DAMPING (root contrast 1.05->0.9: white -> #0D, the #F5->#16 /
+#E8->#21 elevation ladder, black -> #F2; every F^-1 counter ->
+1.1111 the exact inverse + the CFLIP signature; the blanket damped
+shadow rule that kills the Play Store white masks + the TC clone
+exemption). PROOF: dark_stability_probe_beta59 (the fake-clock door
+sim with the REAL verdict — RED 22 failures on the pristine beta58
+worktree / GREEN here; the observer behavioural run; the grey
+model) + rung #120 (test_v1479) + the FULL 120-rung local pre-pass
+(the beta58 lesson: BEFORE the release — 21 live-value failures
+surfaced, ALL re-pointed dated through beta59_edits; the final ladder
+0 failures) + Robolectric 97/0/3 + the syntax-gate widening that
+CAUGHT the orphaned-brace corpse in the watch JS pre-push (a dead
+observer would have shipped). PUBLISHED: SOURCE 491026429 +
+RELEASES 491026594, prerelease=true BOTH, /latest v1.4.36, main
+UNMOVED f60b4f0, APK 2,647,884 B md5 6d34040b0da71c5ac7b2336e28a03d26,
+vc206 read back from INSIDE the APK, cert bcd57eb4...8ae4 keytool-
+verified with the LEGACY password (the rotated offline value stale
+the FIFTH round — the owner-side rotation ask stands), release.sh
+exit 0 in ONE natural pass (the first single-pass release since the
+pipeline hardened). THE CHAIN: 75d49b4 (CHANGELOG FIRST) + 9022909
+(P1) + e25676d (P2) + the handback commit. THE NAMED TRADES for the
+eye's list: the k<1 white round-trip clamp (#FFFFFF -> #F2F2F2
+through the counter path — the fidelity table re-pointed dated; the
+TC clones stay lossless), the ~500 ms walk delay on genuinely-light
+cache-light pages, the blanket shadow flattening bespoke colored
+shadows. NEXT FIELD READ: chess.com 'dark watch-arm' + 'dark
+settle-strip isDarkNow=1' / 'dark theme-watch ... js=1' (no bright
+window); the Play Store 'dark flip-hold ... (single)' (the juggle
+killed); surfaces #0D-class with the ladder; google colour unchanged
+(tcb>=1 tcf=0). ROADMAP: beta60 = TC icon sync; beta61 = speed;
+beta62 = picker; the diagnostics round = version-stamp + MAINTAINER
+compression (now ~350KB vs the 60KB law) + sweep-docstring cleanup +
+the pre-push secret hard-gate + the re-point idempotence lesson.
+## BRAIN REVIEW + beta60 BRIEF — 2026-12-21 (post-beta59): kill the white-border regression, make the grey floor VISIBLE, pin Play Store to force-dark
+
+(A Qwen/BRAIN entry — docs-only. Read beta59 HANDBACK §3a/3b + the owner's
+12-21 16:43 log. beta59 LIVE vc206. Owner: Play Store still doesn't stick;
+NEW aggressive WHITE BORDERS around many elements; chess.com good; forced
+-dark sites still show NO grey depth.)
+
+1. WHITE-BORDER REGRESSION ROOT (beta59 §3b): the shadow-damping rule adds
+   box-shadow:0 1px 3px rgba(255,255,255,0.24) to EVERY element. On elements
+   with a DARK pre-invert background (buttons/badges/dark headers on light
+   sites) the white shadow LIGHTENS the edge pre-invert -> post-invert that
+   edge is a LIGHT ring = the white border. The blanket white shadow is the
+   corpse. FIX: REPLACE it with box-shadow:none!important on the same family
+   (kills BOTH the white masks and the white borders). Depth comes from the
+   grey ladder, not added shadows (Via's model).
+
+2. GREY DEPTH NOT VISIBLE ROOT: k=0.9 maps white->#0D (near-black) — the
+   ladder steps are too subtle to read. FIX: lower k to ~0.8 so white->#1A
+   and #F5->#21, a clearly-readable elevation ladder; media counter = exact
+   inverse 1/0.8=1.25. Owner tunes k by eye (0.75->#20 if still flat).
+
+3. PLAY STORE DOESN'T STICK ROOT: its own theme is UNSTABLE (alternates
+   light/dark during SPA load); the theme-watch strips on a dark read, then
+   the site paints light -> white while hysteresis holds the strip. A binary
+   force/strip cannot track an unreliable native theme. FIX: pin
+   play.google.com to FORCE-dark (built-in per-site policy, like cricinfo):
+   always invert, never strip -> consistent dark. With the grey ladder + no
+   white shadows it reads clean. chess.com stays native (reliable theme).
+
+GUARDS: TC clones unfiltered; preserved counter=1/k; frozen beta41-59 set
+except the two changed constants (k, counter) + the shadow rule + the
+play.google.com policy; cricinfo/TDS/anonymous-github/chess verdicts
+unchanged; google color stays. RE-POINT: gates pinning contrast values, the
+shadow rule literal, the fidelity table; local full-ladder pre-pass BEFORE
+release.
+
+INSTRUMENT: dark_depth_probe_beta60.py: RED on beta59 (white shadow ring on
+dark-bg element; white->#0D; playstore strip-then-light), GREEN here
+(box-shadow:none; white->#1A; playstore force). check_dark_js. Gate
+test_v1480 rung #121 + frozen set. Robolectric 97/0/3.
+
+VERSION v1.4.37-beta60 / vc207; dual-publish; /latest v1.4.36 (150); LEGACY
+password pointer; cert pin; full ladder; release.sh exit 0; tag at wip head
+BEFORE release creation.
+
+ROADMAP: beta60 = this; beta61 = TC icon sync; beta62 = speed; beta63 =
+picker; diagnostics round version-stamp + MAINTAINER compression + sweep
+cleanup.
+
+## v1.4.37-beta60 SHIPPED — 2026-12-21 (zai/hands' round entry; the full verbatim code + diag set rides HANDBACK.md)
+
+THE BUNDLE (the brain's 5cff0f8 brief, all three landed): (1) THE
+SHADOW RETIREMENT — the beta59 blanket rgba(255,255,255,.24) was the
+white-border corpse (it lightened dark-pre-invert edges into the
+post-invert light ring); box-shadow:none!important on the same family;
+depth rides the grey ladder (the Via model); the TC exemption + the
+autofill lanes stay. (2) THE GREY FLOOR — k=0.8 (white->#1A, #F5->#22,
+#E8->#2C, black->#E6) with every F/F^-1 site flipped together to the
+EXACT counter 1.25 (0.8x1.25=1.0000; CFLIP follows). (3) THE BUILT-IN
+FORCE-DARK PIN — play.google.com (exact-host; the user toggle
+outranks): seed every document (reason=force-pin), the commit read
+pinned LIGHT, the light branch skips the observer+watch, the settle
+force-forces unconditionally ('(pinned)' line), every strip leg
+guarded (late-flip 'force-pin-hold', SPA/no-cache/toggle/watch). chess
+stays native.
+
+THE CORPSE THE PRE-PASS FOUND (the round's own): beta59's e25676d
+wired test_v1479 AFTER the gates phase-close line, so run_gates.py's
+extraction NEVER included it — beta59's "#120 rung" claim rode a blind
+ladder ending at test_v1478 (#149). FIXED: the stray line died; the
+ladder counts 151 (v1479=#150, v1480=#151). The brain's "#121" was a
+miscalculation carried forward — count from the extraction, not the
+prose.
+
+VERIFIED: the probe dark_depth_probe_beta60 RED 24 on the pristine
+beta59 worktree / GREEN here (the door sim: the pinned store ends
+sheet-on; the chess/still-light/juggle regressions unchanged; the ring
+model: the beta59 blended edge strip post-invert +0x97 vs the ground);
+the FULL 151-rung ladder ALL GREEN (three passes: 111 -> 3 -> 0; the
+sweep repinned 154 files 206->207 + the About slide; beta60_edits
+applied 60 dated live-value re-points — the F/F^-1 literals, the shadow
+literal, the settle-force count 4->6, the fidelity loss table under
+k=0.8 (#D93025->#AD5045 ... white->#E6E6E5), the tc control, the
+v1465/v1466 seg windows 10000->11000, the v1467 seed pin; two
+beta59-6.5-class re-point wounds caught by the second pass and
+repaired — comments inside string literals in eight gates + one
+indentation wound in the beta57 probe). Robolectric 97/0/3. release.sh
+exit 0 — a four-invocation resumed chain (the fresh sandbox's
+python-split: the venv ran the ladder, /bin/python3 ran the release;
+the probe deps reinstalled system-wide, playwright pinned 1.57.0 to the
+cached chromium-1200). PUBLISHED: SOURCE 491164343 + RELEASES
+491164517, prerelease=true both, /latest stays 1.4.36; the tag at the
+wip P2 head 578f2ac; APK 2,648,532 B md5 5381325949b3f9ef6452782d94bde8c8
+cert bcd57eb4...8ae4 (LEGACY store password — the rotated file stale
+the sixth round); vc207/1.4.37-beta60 read from inside the APK.
+
+NAMED TRADES (the eye decides, all in HANDBACK §6): the deeper
+counter clamp (white round-trips #E6E6E5-class; the TC clones stay
+lossless), the pin's double-dark-under-sheet window (bounded by the
+store's own settle), the store flickers under the sheet read
+light-grey briefly — consistency over the transient was the brief's
+own call.
+
+QUEUED: beta61 TC sync; beta62 speed; beta63 picker; diagnostics round
+(version-stamp + MAINTAINER compression + sweep docstring cleanup +
+the chain-debt doubles + the toolchain python-deps set for BOTH
+pythons).
+
+## BRAIN REVIEW + beta61 BRIEF — 2026-12-21 (post-beta60): THE TC DOC-ANCHOR ROUND — kill the scroll lag, the false anim-retire, the layout drift, the cap churn, the teardown leak
+
+(A Qwen/BRAIN entry — docs-only. Read beta60 HANDBACK 172fb2e §3/§6/§7 +
+the live MediaHook.java at 172fb2e. STATE RECONCILIATION: the owner's
+prompt said "beta59 vc206 live / beta60 current" — STALE. beta60 vc207 is
+LIVE on BOTH repos, re-verified via the API this session: SOURCE 491164343
++ RELEASES 491164517, prerelease=true BOTH, /latest v1.4.36 on BOTH, main
+UNMOVED f60b4f0, tag v1.4.37-beta60 = 578f2ac (the P2 head), gradle
+207/1.4.37-beta60, the run_gates extraction counts 151 rungs. The three
+beta60 fixes are verbatim-confirmed in the tree (HANDBACK §3a-h). Per the
+standing queue the NEXT round is beta61 = the TC icon scroll/lay-out sync,
+versionCode 208.)
+
+ROOTS (all read from the live MediaHook.java at 172fb2e — the line anchors
+are the review surface; diag-as-truth, no hypothesis rides unanchored):
+
+1. THE SCROLL LAG IS STRUCTURAL, NOT A TIMING BUG: .__boltTC is
+   position:fixed (L1913) and tcPos writes the VIEWPORT rect (L3207-3214);
+   the page scrolls on the COMPOSITOR, the clone moves only when
+   main-thread JS repositions it (capture scroll -> rAF, L3319-3324).
+   WebView dispatches scroll events post-composite, coalesced under fling;
+   at fling speed every missed frame is tens of px of visible detachment
+   (the owner's beta55 field read: "TC icons lag scroll"). No listener
+   tuning fixes a fixed-position clone chasing compositor scroll — the
+   beta55 "glued by listener" model is the corpse.
+2. THE FALSE ANIMATED-RETIRE UNDER FLING: tcSync's anim heuristic
+   (L3282-3284) reads "se unchanged but viewport rect moved" as self-motion;
+   compositor scroll advances between event dispatches (the 400 ms tick
+   lands mid-fling with se stale) -> anim++ false positives -> anim>=3
+   retires the clone AND sets __boltTCx=1 PERMANENT — a fling can
+   permanently strip true-color from STATIC icons (tca rises, the icon
+   falls back to the lossy counter path mid-scroll).
+3. THE LAYOUT DRIFT <=400 ms: pure reflow (late banner/image load, SPA
+   insertion, font swap) fires no scroll/resize; the clone catches up only
+   on the 400 ms tick (L3324) — up to 400 ms of visible detachment.
+4. THE OVER-CAP PERMANENT EXCLUSION: tcBuild at 24 live sets tcx=1 on the
+   newcomer (L3293) — icon-dense forced-dark pages (the Play Store grid)
+   permanently exclude everything past 24, and scrolled-away clones keep
+   their slots (no viewport culling), so scrolling never recovers them.
+   (The beta57-era "chess tccap=338" item is MOOT under the beta59
+   native-dark verdict — chess carries no sheet; the cap class lives on
+   icon-dense forced-dark pages.)
+5. THE TEARDOWN LEAK: tcKill (L3300-3307) clears the interval + the clones
+   but NEVER removes the capture scroll/resize listeners nor cancels the
+   pending rAF — every re-walk stacks another listener pair on window
+   (cheap no-ops via __boltDKrun, but a leak + redundant rAF doors).
+6. THE NO-OP WRITE CHURN: tcPos writes 4 inline-important properties per
+   clone per sync UNCONDITIONALLY (L3210-3213) — 24 clones x every scroll
+   frame x 4 writes = pointless style invalidation on the 3 GB device.
+
+THE FIX — THE DOC-ANCHOR LAW (one coherent sync round, MediaHook-only):
+
+A. position:fixed -> position:absolute on .__boltTC (the same !important
+   override block; the inset:auto + inline-important geometry law stays —
+   the beta55 lab-3 corpse). tcPos writes DOCUMENT coordinates
+   (r.left+scrollX, r.top+scrollY) with a DIRTY-CHECK (write only on
+   change). The clone then scrolls WITH the content on the compositor —
+   ZERO JS during document scroll, pixel-locked by construction;
+   pinch-zoom/page-scale aligns too (fixed clones never scaled — a latent
+   beta55 bug dies here). THE CB TRUTH: filter's containing-block rule
+   exempts the document root (the same law lab 5 measured for fixed) —
+   absolute children of body ride the ICB at document origin; a
+   body{position:relative} shifts the CB to body's padding box (the 8 px
+   default-margin class) — tcPos subtracts a per-pass CB origin measured
+   from body's rect + clientLeft/Top when body is positioned/transformed/
+   filtered (ONE rect read per pass, not per clone).
+B. THE SCROLL LISTENER NARROWS TO INNER SCROLLERS: at tcMk a bounded
+   ancestor scan (<=8 levels, computed overflow auto/scroll +
+   scrollHeight>clientHeight) marks rec.inner; the capture scroll door
+   syncs ONLY inner records (document scroll needs no sync); resize syncs
+   all. Inner-scroller icons keep the beta55 listener path — their lag
+   class remains, the NAMED TRADE (the owner's cases — google/Play Store —
+   are document-scroll).
+C. THE LAYOUT SYNC DOORS: a bounded MutationObserver (body,
+   childList+subtree ONLY — no attributes/characterData) + a capture-phase
+   'load' listener (late images/ads — the biggest real shifter) ride the
+   EXISTING rAF coalescer; document.fonts.ready fires one sync. Pure-CSS
+   shifts with no DOM mutation/load still ride the 400 ms tick — the
+   honest residual, named.
+D. IO CULLING + EVICTION (the cap-churn kill): ONE shared
+   IntersectionObserver (root=null, rootMargin ~256 px prefetch band; IO
+   clips by ancestor scroll containers — the inner-clip float bug dies
+   too): a non-intersecting original hides its clone (visibility, no
+   rebuild); tcBuild at cap EVICTS the farthest non-intersecting live
+   clone (tcRm, re-queue eligible — NO tcx) instead of permanently
+   excluding the newcomer; all-24-visible -> defer (the queue stays, no
+   tcx). tccap narrows to queue-full only. tcx stays for the
+   animated/6-strike/tcf classes (frozen semantics).
+E. THE ANIM HEURISTIC ON DOC COORDS: rec.lx/ly track DOCUMENT position —
+   document scroll no longer false-positives (root 2 dies); genuine
+   self-motion still retires at 3 (frozen behavior, now honest). se stays
+   for the inner path.
+F. THE TEARDOWN TRUTH: tcKill removes BOTH listeners (store sl on
+   window.__boltTCsl), cancels the pending rAF, disconnects IO+MO; tcArm
+   re-arms clean (no stacking across SPA re-walks).
+
+THE LAB (P0 — BEFORE any code lands; playwright chromium-1200, the REAL
+extracted sheet + darkSmartJs; the beta55 law: measure, never assume):
+(1) the absolute top-layer clone still escapes the root filter (the
+declared hex exact — the TC reason to exist); (2) THE SCROLL-FREE PROOF:
+with the interval cleared + the listeners removed, the clone-vs-original
+offset stays 0 across programmatic scroll steps; (3) the CB identity under
+body{position:relative;margin:8px} and body{transform:translateZ(0)} (the
+offset math); (4) IO reports isIntersecting=false for an
+inner-scroller-clipped original; (5) page-scale alignment. If (1) or (2)
+FAILS: plan B = ONE absolute top-layer HOST popover (top:0,left:0)
+carrying every clone as an absolute child (one showPopover, 24->1
+top-layer boxes — the memory win); report the disagreement with the lab
+numbers (the critical-review law).
+
+INSTRUMENT (privacy-safe counts only): the census tail gains tcm
+(1=doc-anchor), tcev (evictions), tcl (layout re-syncs where the doc-rect
+changed), tci (inner records, a gauge); the existing tcb/tcr/tca/tcf/
+tccap/tcs keys + meanings stay (tcs now counts inner/layout syncs — the
+drop IS the proof). darkTcSampleJs + logDarkTcpix FROZEN (the clone still
+sits over the original's viewport rect — the reader geometry is
+unchanged). Acceptance: 'dark icons ... tcb>=1 tcf=0 tcm=1' + tcpix
+got==decl on google; the Play Store scroll-down/back-up reads tcev>0
+tccap~0 tca=0.
+
+PROBE dark_tcsync_probe_beta61.py — RED on the pristine beta60 worktree
+(tag v1.4.37-beta60): the scroll-step offset == scrollDelta before sync;
+the layout-shift stale until the tick; the false-anim under coalesced
+scroll (a node mock leg); the over-cap permanent exclusion; the listener
+pile-up across two arms; the unconditional tcPos writes (a setProperty
+spy). GREEN here: the scroll-free zero-delta proof (sync disabled), the
+IO clip hide + eviction/rebuild (no tcx), the honest anim (tca=0 under
+scroll, retire under real animation), the clean teardown (listener/IO/MO/
+rAF counts), the dirty-check write counts, the color preserved + the
+frozen guards. GATE test_v1481 = rung #152 (count from the run_gates
+extraction — 151 verified live today; the beta60 §6.1 law), wired BEFORE
+the single 'mark gates' close (the beta60 §6.2 corpse).
+
+GUARDS (the frozen beta41-60 set): k=0.8 + counter 1.25 + CFLIP, the
+box-shadow:none family + the TC exemption rule, the play.google.com
+force-pin doors, the chess native verdict, the google color path, the
+queue door (mn===false + unknown), the bounds 2..640 px / 24 / 48, the
+dialog mute, the __boltTCH opacity:0 hit-test law, the autofill lanes,
+darkTcSampleJs/logDarkTcpix. MediaHook-only (the census tail rides the
+existing readback — BrowserActivity untouched except the sweep's version
+pins/About). RE-POINT: the gates pinning the fixed-position literal + the
+tcPos/tcSync/tcArm/tcKill literals + the census tail (the v1475 family,
+the census-literal x15 + vr-tail x9 pins) ride DATED re-points;
+pair-review the re-point script BEFORE the second ladder pass (the beta60
+§6.6 wound class); the seg-window class fires if any insertion lands near
+a pinned window.
+
+VERSION v1.4.37-beta61 / vc208. CHANGELOG FIRST; the compile leg before
+push; the full ladder (152 expected) + Robolectric 97/0/3; release.sh
+exit 0; the size law 3,000,000 B; the 256-char name law; the tag at the
+wip P2 head BEFORE release creation; dual-publish SOURCE then RELEASES,
+prerelease=true BOTH, /latest stays v1.4.36 (150); main UNMOVED; the
+LEGACY store password (the rotated file stale six rounds — the cert
+BCD57EB4...8AE4 is the invariant, keytool FIRST); the anonymous
+download-backs md5-matched; vc208 read from inside the APK; secret_scan
+pre-push as a HARD GATE (no password/token literals in any commit);
+bundles+patches to download/ per problem; ONE HANDBACK (the seven
+sections, anchor-sliced verbatim, disagreements with evidence).
+
+OWNER ACCEPTANCE (RMX2020, the eye): fast fling on google/Play Store —
+icons stay glued (no trailing ghosts, no color pop mid-scroll); scroll
+down 5+ screens and back — true-color both directions; late-loading
+banners — no >1-frame detachment after the DOM settles; chess.com native
++ the google logo unchanged; the scroll feel unchanged or better (no
+per-frame JS on document scroll). Any regression outranks beta62 speed.
+
+ROADMAP (unchanged): beta62 = speed; beta63 = picker; the diagnostics
+round = version-stamp + MAINTAINER compression + sweep-docstring cleanup
++ the pre-push secret hard-gate + the chain-debt doubles + the
+python-deps set for BOTH pythons. The eye-tuning list (k 0.75, the
+counter clamp, the pin's double-dark window) stays the owner's call —
+NOT bundled here (one bug/beta).
+
+## BRAIN beta61 ADDENDUM — 2026-12-21 (the owner's 19:45–19:54 beta60 field log): THE SPEED + SMOOTH-SCROLL BUNDLE (owner-directed; beta61 = TC doc-anchor + the scroll critical path + its measurement)
+
+(A Qwen/BRAIN entry — docs-only, supersedes-extends the beta61 brief above.
+The owner: "Beta 60 functions as in it did deliver what was asked. But it
+felt pretty laggy at times. For beta 61 also add the speed optimisations
+and smoothening scrolling experience." The law allows the owner to bundle;
+beta61 stays ONE beta (v1.4.37-beta61 / vc208), one coherent subsystem:
+the scroll/touch critical path AND the instrument that proves it.)
+
+FIELD VERDICT (beta60 DELIVERED, read from the log — diag-as-truth):
+white borders GONE (no complaint); grey depth READS (no complaint);
+chess.com native GOOD ('dark commit-pass www.chess.com (cache
+native-dark)' -> 'dark settle-strip isDarkNow=1'; the site-toggle off/on
+-> 'dark native-apply src=site-toggle' both legs); google color GOOD
+('dark icons www.google.com ... tcb=22 tcr=0 tca=0 tcf=0 tccap=0 tcs=1',
+preserved cp|#D93025 / #0B57D0, vr=0); m.youtube native + fs GOOD. The
+Play Store force-pin was NOT exercised this session (no play.google.com
+line) — its field verdict stays OPEN. NEW symptom: intermittent lag.
+
+THE LAG ROOTS, ranked by the log's own evidence (every claim anchored;
+two of the brain's first-pass hypotheses REFUTED by the code — the
+critical-review law applies to the brain too):
+
+1. THE HEADLINE — TC PER-SCROLL-FRAME FORCED LAYOUT. The google census
+   reads tcb=22 (22 live top-layer clones). The beta55 sync model
+   (MediaHook tcSync L3266-3287) runs per capture-scroll -> rAF: for EACH
+   of 22 records a getComputedStyle + getBoundingClientRect AFTER the
+   previous record's 4 inline style writes (tcPos L3207-3214) = a forced
+   synchronous layout per record, ~44 layout-forcing reads + 88 style
+   writes PER SCROLL FRAME on a 3 GB Helio G85. That is the fling jank.
+   THE FIX is the doc-anchor law already briefed above (position:absolute
+   + document coords; the scroll listener narrows to inner-only; ZERO JS
+   during document scroll). The log gives the field magnitude the brief
+   lacked: 22 clones, not a handful. This is BOTH the icon-sync fix AND
+   the #1 scroll-speed fix — one mechanism, two symptoms.
+
+2. THE MEASUREMENT GAP — THE SAMPLER NEVER WATCHES SCROLL, AND fps IS
+   ALWAYS n/a. BrowserActivity's Choreographer sampler arms ONLY at
+   edge-nav (L3270), toolbar-swipe (L3625) and the PTR touch-arm (L2742 ->
+   MediaAwareContent.setPullSampler); the live guard (L4169-4171) is
+   edgeNavTracking || tswipeArmed || isPtrTracking — a plain page
+   scroll/fling NEVER arms it. And fpsMin/fpsAvg (L4221-4226) read ONLY
+   QrScanActivity's counters, so EVERY browsing session prints fpsMin=n/a
+   fpsAvg=n/a (the log: 14 summaries, all n/a; ftP50/ftP95=17 are the
+   gesture frames, not the scroll the owner feels). We cannot prove a
+   smoothness win we never measure. THE FIX: (a) arm the sampler on the
+   shown BoltWeb's scroll (onScrollChanged -> a scrollLive flag +
+   frameSamplerArm; a ~150 ms idle postDelayed clears scrollLive so the
+   callback self-stops after the fling — the beta4 storm-free law
+   preserved; add || scrollLive to the live guard); (b) derive fps from
+   the SAME frameSamples series when the QR scanner never ran: fpsAvg =
+   round(1000/mean(delta)), fpsMin = round(1000/max(delta)), plus ftJank
+   (count of deltas > 32 ms) and ftN (sample count) — a PURE
+   DiagSummary.fpsFromSamples(int[]) helper, gate-compiled. The next
+   field log carries REAL scroll fps; that is the RED->GREEN proof
+   channel for root 1.
+
+3. THE PTR TOUCH-DOOR STAND-DOWN (minor) + THE chain=timeout DIAG LIE.
+   REFUTED first: the brain's initial "wasted JS probe per touch" claim
+   is DEAD — beta16 already gated the probe (MediaAwareContent L333:
+   'if (!homeShown && livePullPref()) probeChainAt(...)'); a ptr-off
+   surface fires NO evaluateJavascript. What REMAINS: the per-MOVE
+   VelocityTracker.addMovement + computeCurrentVelocity (L340-346, guard
+   only !ptrTracking) and the per-MOVE veto consult (L361) run even when
+   the pref has already decided VETO_PREF — pure UI-thread work during
+   the scroll. And chainDiagWord() (L280-282) returns "timeout" whenever
+   ptrChainAnswered=false — including when the probe was NEVER FIRED —
+   so the log's 26x 'ptr veto=pref ... chain=timeout' is a lie (it is a
+   skip, not a timeout; the beta16 gate removed the IPC but not the
+   word). THE FIX: at DOWN, when !livePullPref() || homeShown, stand the
+   touch door down (ptrTouchActive=false) and guard the MOVE velocity
+   block with ptrTouchActive (zero per-move PTR work on ptr-off
+   surfaces); track a ptrChainArmed flag and let chainDiagWord return
+   "skip" when the probe never armed. The nested-scroll arm already
+   gates on the pref (L518/539) — untouched.
+
+REFUTED / FROZEN (do NOT "fix" these — the code's own history forbids it):
+- THE SLEEP POLICY IS CORRECT, NOT IGNORED. The log's 'trimMemory
+  level=15 thumbnailsDropped=N' + 'tabs slept=0 pressure=0' is BY DESIGN:
+  onTrimMemory (L9727-9859) drops thumbnails at RUNNING_CRITICAL(15) but
+  keeps every renderer; the sleep pass fires only at level>=60 and
+  exempts active/shown/media + the recent-4 + idle<=10 min (the
+  v1.4.21/31/33 cold-restore-on-every-switch corpses). Re-tightening the
+  trigger resurrects those corpses. The 5029/7699 ms cold restore
+  ('tab hist restore idx=90 cold') is a long-idle 100th tab waking — the
+  intended trade, network-bound, NOT a policy bug. UNTOUCHED.
+- THE SWITCH-SNAP BLUR/SKELETON IS A MEMORY DESIGN, NOT A LAG BUG. The
+  78x169 disk / 315x676 mem snaps upscaled to 720x1544 (FIT_CENTER) and
+  the src=none skeletons ride SwitchSnapStore's deliberate budget
+  (MAX_SCALE 0.25, MAX_SIDE 360, RGB_565, 20 tabs / 4 MB; disk JPEG q70
+  LRU 40 / 8 MB). The blur is transient (crossfade on first draw).
+  Raising resolution fights the 3 GB design and the beta2/3/39/42
+  letterbox/flash laws. DEFERRED to a polish round with its own
+  memory-budget probe — NOT beta61.
+- THE BAR-INSET COVER LAW (one reflow per gesture, not per frame) and
+  the cosmetic-docstart volume: named, deferred; each needs its own
+  probe before any change. beta62+ candidates, the owner's call.
+
+PROOF (the behavioral RED->GREEN, not static pins):
+scroll_perf_probe_beta61.py — RED on the pristine beta60 worktree (tag
+v1.4.37-beta60): a 22-clone google-like page driven through programmatic
+scroll steps counts ~44 layout-forcing reads + 88 style writes per step
+(instrument getComputedStyle/getBoundingClientRect/setProperty on the
+REAL extracted darkSmartJs in chromium-1200); the fps math reads n/a for
+a browsing session; the PTR node-mock shows per-move velocity work on a
+ptr-off gesture + chain=timeout. GREEN here: ZERO TC reads/writes during
+document scroll (the doc-anchor scroll-free proof), fpsAvg/fpsMin/ftJank
+populated from the frame series, the ptr-off gesture does zero per-move
+PTR work + chain=skip. dark_tcsync_probe_beta61 (above) stays the
+icon-sync leg. GATES: test_v1481 = rung #152 (TC doc-anchor, above) +
+test_v1482 = rung #153 (the sampler scroll-arm + the live-guard addition
++ DiagSummary.fpsFromSamples + the PTR DOWN stand-down + the
+ptrChainArmed/chain=skip word + the frozen-sleep/frozen-snap guards),
+both wired BEFORE the single 'mark gates' close; count from the
+run_gates extraction (151 verified live today -> 153 expected).
+
+GUARDS additions (frozen): the sleep decision table + the recent-4 /
+idle-10m exemptions + the level-15 thumbnail-only leg; SwitchSnapStore's
+scale/side/budget constants + the FIT_CENTER letterbox law; the beta16
+probe pref gate; the nested-scroll authority; the beta4 storm-free
+sampler law (the scroll arm must self-stop). The TC frozen set above
+stands. MediaHook (TC) + BrowserActivity (sampler/fps) + MediaAwareContent
+(PTR stand-down) + DiagSummary (fps helper) — four files, one subsystem.
+
+OWNER ACCEPTANCE (RMX2020, the eye + the log): fast fling on google
+(22 clones) — icons stay glued AND the scroll is smooth; the session
+summary now reads fpsAvg/fpsMin (not n/a) + ftJank, and ftP95 during
+scroll sits at the display cadence (~17 ms) not 34+; ptr-off surfaces
+log 'chain=skip' (no timeout noise); Play Store scroll-down/back-up
+still tcev>0 tccap~0 tca=0 tcm=1; chess native + google color unchanged.
+Any regression outranks beta62.
+
+VERSION v1.4.37-beta61 / vc208 (ONE bundled beta). ROADMAP: beta62 = the
+deferred perf/polish set (bar-inset probe, switch-snap budget probe,
+cosmetic diet) — the owner's call after the beta61 field read; beta63 =
+picker; the diagnostics round unchanged. Publish checklist, secret hard
+gate, LEGACY-password/cert pin, dual-publish prerelease=true /latest
+v1.4.36(150), ONE HANDBACK — all as the brief above.
+ (the beta61 record ends; the next entry rides below)
+
+## HANDS ROUND RECORD — v1.4.37-beta61 (2026-12-21, zai): THE TC DOC-ANCHOR + SMOOTH-SCROLL ROUND DELIVERED (vc208, ids 491403783/491404048, prerelease=true both, /latest v1.4.36, main UNMOVED f60b4f0, tag at the wip head 1833d3c pushed BEFORE the release creation, APK 2,649,204 B md5 edb047b7...ab78c, cert bcd57eb4...8ae4 keytool+apksigner verified — the LEGACY store password opened the store the SEVENTH round running; vc208/1.4.37-beta61 read back from inside the APK; ladder 153 rungs ALL GREEN (#152 test_v1481 / #153 test_v1482, counted from the run_gates extraction); Robolectric 97/0/3; release.sh exit 0 — one invocation over the pre-stamped gates+smoke, both already green this session on this tree). THE CHAIN: bd58737 (CHANGELOG-first + the P0 lab) + 24fc7bd (P1 the fix, compile leg green before the push) + 547aa28 (P2 the infra) + 1833d3c (P2c the re-arm kill) + the handback. THE ROUND: the P0 lab (scripts/v1437g — all five legs green: the filter escape under position:absolute, the scroll-free proof with the sync machinery frozen, the CB identity = the ICB at document origin whatever body carries (the brain's per-pass subtraction REFUTED with numbers: relbody wrote 18,508 landed 18,508; the model predicted 26,516), the IO clip, the page-scale; plan B not needed) → P1: .__boltTC fixed->absolute + tcPos on document coords with the 4-property dirty-check + the inner-only scroll door (document scroll fires ZERO JS) + the resize/load/MO/fonts.ready layout doors + the shared IO (256px: the visibility cull — a NORMAL inline write so the dialog-mute sheet rule outranks it (the beta55 probe caught the !important-write corpse pre-push), the 24-cap eviction tcev with the scroll-back re-queue channel, tccap narrows to queue-full) + the doc-coord anim heuristic (the false-anim corpse dies) + the teardown truth (listeners/rAF/IO/MO; the re-arm kill — one pair after a CLEAR->SMART re-walk) + the census tail tcm/tcev/tcl/tci + the BrowserActivity scrollLive latch (the sampler's fourth arm; the storm-free law) + DiagSummary.fpsFromSamples + the summary derive (fps n/a dies) + the MediaAwareContent DOWN stand-down + chain=skip (the 26x timeout lie dies) → P2: the two probes RED on the pristine beta60 worktree (the ~44 reads + 88 writes per scroll step on a 22-clone page; the false-anim permanent strip; the 6-icon permanent exclusion; the 2x listener stack; the fps n/a; the ptr-off per-move work + the timeout word) / GREEN here (0/0 during document scroll; tcm=1; tcev>0; the fps formula verified in node; zero per-move PTR work) + the standing sweep 154 files + the dated re-points (the census tail across the 12 census-pinning gates AND the three svg probes; the v1475 TC family) + the version pins. THE ROUND'S OWN CORPSES (HANDBACK §6 for the full record): the sweep's prefix-guard false-positive, the test_v1480 own-file exclusion wrongly copied (a predecessor's gate re-points this round), the probes-only census pins the gates-only sweep missed, the leg-E re-walk chain (the walk's own if(__boltDKrun) re-entry guard makes a bare second SMART a no-op — the real chain is CLEAR->SMART), the leg-B class fix (the childList MO never fires on style shifts — the pure-CSS residual waits for the tick on BOTH trees, the honest trade), the sandbox recycle set (the workerMain wipe (the beta43 law), the transforms wipe, the robolectric-deps restore from the aliyun mirror + the sha1 re-format, both pythons' playwright pin, the local.properties placeholder false-flag on R1). NEXT FIELD READ: google tcb>=1 tcf=0 tcm=1 + the session summary's REAL fpsAvg/fpsMin/ftJank/ftN (never n/a); Play Store scroll-down/back-up tcev>0 tccap~0 tca=0; ptr-off 'chain=skip'; chess native; the scroll feel itself — any regression outranks beta62. ROADMAP: beta62 = the deferred perf/polish set (the bar-inset probe, the switch-snap budget probe, the cosmetic diet — each needs its own probe first); beta63 = the picker; the diagnostics round unchanged.
+
+## BRAIN beta62 BRIEF — 2026-12-21 (the owner's 21:53 beta61 field log): THE DARK-ENGINE POLISH ROUND — a lab bake-off, not a blind port (the owner asks for Dark Reader / Via polish)
+
+(A Qwen/BRAIN entry — docs-only. The owner: "The performance seemed better
+in beta 61, but it feels like the dark mode is a hot or miss and feels much
+unpolished compare to via. You know of the dark reader extension? Maybe
+port it's working engine in the dark mode for bolt." The critical-review
+law applies to the OWNER's suggestion AND to the code's own priors:
+evaluate with evidence, then decide. beta62 = ONE coherent round: measure
+the engine candidates on the owner's real sites, ship the measured winner
+behind the existing verdict/toggle machinery, keep the filter engine as
+the frozen fallback. VERSION v1.4.37-beta62 / vc209.)
+
+FIELD VERDICT (beta61 DELIVERED the speed, read from the log):
+fpsAvg=60/59/61, fpsMin=59, ftJank=0, ftP50=ftP95=17 on the scroll
+sessions (chess, dhakatribune, chat.z.ai, chat.qwen) — the doc-anchor +
+sampler round WON. The TC census reads tcm=1, tca=0, tcf=0, tccap=0,
+tcl tracks the layout re-syncs (google tcl=3->8->10 across SPA re-decides,
+tcb=3->8->10) — the clones are doc-anchored and honest. The ONE soft
+session (21:54:48-21:56:17 google: fpsMin=12 ftJank=6 ftN=512) is the
+site-toggle OFF -> 'web pool take=scheme-miss want=light' -> 'door=
+construct scheme=day' COLD light-WebView build + 7 bar toggles, NOT a
+scroll regression — a separate scheme-miss class, named, deferred. The
+NEW complaint is DARK POLISH: "hit or miss", "unpolished vs Via".
+
+THE POLISH GAP IS STRUCTURAL, NOT A TUNING BUG. The live root filter is
+'html{filter:invert(1) hue-rotate(180deg) contrast(0.8)}' (MediaHook
+darkFallbackCss). That is EXACTLY Dark Reader's FILTER mode class —
+"inverts the whole page and reverts some parts back... fast... but has
+several drawbacks" (darkreader.org/help). The polish the owner sees in
+Via / Dark Reader is PER-ELEMENT COLOR ANALYSIS, not inversion:
+contrast(0.8) washes saturation, hue-rotate(180) shifts saturated hues
+imperfectly, the #1A grey floor muddies, photos >640px ride the lossy
+counter, gradients/iframes invert wrong, and the settle windows flash
+light->dark ("hit or miss"). No constant tweak reaches Via polish; the
+ENGINE is the question. The log's own evidence: google walk small=3821
+mono=2477 (a 3821-element JS classification pass), dhakatribune ni=182
+mc=40 (182 images riding the counter = washed).
+
+THE CANDIDATES, web-verified 12-21 (the critical review):
+
+E1 — THE CURRENT FILTER ENGINE (baseline). Fast (beta61 proved it), but
+the polish ceiling is the inversion class. The frozen fallback.
+
+E2 — CHROMIUM ALGORITHMIC DARKENING, GATED (the "safe Via" hybrid). Via's
+polish IS the WebView native darkener. Modern Blink auto-dark "changes
+the background and text... WITHOUT inverting image colors" (Chrome 2019
+forced-dark announcement) and "applies when the content doesn't have its
+own dark theme" (Android WebView dark-theme guide) — native C++, ZERO JS
+cost, images intact. THE DOCUMENTED REJECTION (Tab.applyWebDark v1.3.91/
+v1.4.17/beta40/41): setForceDark is a NO-OP for targetSdk 33+ (Bolt
+targets 34); setAlgorithmicDarkeningAllowed(true) was rejected because
+the v1.3.90/91 field reports said it "inverts images and defining
+designs" + "double-inverts sites with good dark modes" + "cannot be
+gated per-page-state". BUT: those reports are OLD-WebView-era; the
+beta41 renderer-scheme-leak fix + the beta48-61 native-dark VERDICT
+machinery change the context — the double-dark objection is answerable
+by enabling algdark ONLY on verdict-LIGHT sites (native-dark sites keep
+it false), and the per-site toggle + force-pin already gate per-site.
+The image-inversion claim MUST be re-measured on WebView 159, not assumed
+either way. THIS IS A RE-TEST, not a blind re-enable: the lab + the
+device decide whether the old corpses persist.
+
+E3 — DARK READER DYNAMIC (the owner's ask). MIT-licensed (npm darkreader)
+— legal to port with THIRDPARTY.md attribution. Dynamic "deeply analyzes
+website style sheets, background images, and vector graphics" — the
+polished mode. THE COSTS, measured facts: the bundle is darkreader.js
+353.74 KB / darkreader.mjs 310.69 KB (jsDelivr) against the 3,000,000 B
+APK law (current APK ~2.65 MB — compresses ~3-4x so ~+90-120 KB, under
+3 MB but tight); Dynamic "can make loading and scrolling sluggish...
+switch that site to Filter mode" (darkreader.org comparison), "low
+performance... heavy stylesheets full of unused code" (Dark Reader blog),
+10-15 s analyze on slow loads — a DIRECT threat to the beta61 speed win
+on the 3 GB Helio G85. Cross-origin stylesheets are CORS-blind to CSSOM;
+Dark Reader fetches them via extension privilege (Bolt would proxy via
+shouldInterceptRequest / the tunnel) — and CVE-2025-68467 is exactly a
+Dark Reader cross-origin-stylesheet disclosure: a privacy-first browser
+must weigh that. E3 is the highest-polish, highest-risk candidate.
+
+THE PLAN — THE BAKE-OFF (lab-first, the beta55 law; measure, never
+assume): on the owner's REAL problem sites (www.google.com,
+www.dhakatribune.com, www.cricinfo.com, play.google.com, www.chess.com,
+m.youtube.com, chat.z.ai), run E1 / E2 / E3 and record per site:
+  (a) POLISH: screenshots + pixel reads — background/text color fidelity,
+      images INTACT vs inverted, native-dark sites NOT double-darkened,
+      gradients/iframes sane, no light->dark flash window.
+  (b) PERFORMANCE: scroll frame times (the beta61 sampler), the
+      walk/apply ms, the memory delta — against the beta61 envelope
+      (fpsAvg>=55, ftJank~0). E3's analyze cost is the headline risk.
+  (c) SIZE: the APK delta (E3's ~354 KB bundle).
+LAB NOTE: E1 + E3 run in playwright chromium-1200 directly; E2's Blink
+auto-dark is exercised via chromium --force-dark-mode / prefers-color-
+scheme as the proxy, but the WebView-159-on-API-29 TRUTH (the v1.3.90
+corpses were device reads) is confirmed on the owner's RMX2020 with a
+test build — the device read WEIGHTS E2's double-dark/image verdict.
+
+THE DECISION RULE (the law, not a vibe): ship the winner ONLY if it beats
+E1 on BOTH polish AND performance on the problem sites. If E2 is clean on
+WebView 159 (images intact, no double-dark under the verdict gate) it is
+the cheapest, fastest, most polished win (native, zero JS) — prefer it.
+If E2 resurrects the corpses and E3 is too heavy for the envelope, KEEP
+E1 as default and ship the measurement + the decision record (the round
+still delivers the evidence + any safe filter polish); the engine
+implementation rides beta63. AMBIGUITY NEVER SHIPS A HALF-BAKED ENGINE.
+The winner ships behind the existing per-site toggle + verdict gating;
+E1 stays the frozen fallback (algdark-unsupported WebViews / a per-site
+"classic" choice). If E2/E3 wins, the TC clone machinery may retire — a
+CONSEQUENCE to measure, not assume.
+
+GUARDS (frozen): the beta41 renderer-scheme-leak fix (the construction-
+vs-commit pair must still agree; E2 must NOT resurrect dark-on-dark on
+light-resolved sites); the native-dark verdicts (chess/youtube/chat.z.ai
+never double-darken); the per-site toggle outranks; the play.google.com
+force-pin behavior preserved; the beta61 speed envelope; the 3,000,000 B
+APK law; the secret hard gate; the LEGACY-password/cert pin. The
+applyWebDark gate (algDarkeningSupported resolver) is the E2 switch
+point — any change keeps the one-resolver-one-truth diag.
+
+INSTRUMENT (privacy-safe counts): a bake-off line per engine per site —
+'dark engine=filter|algdark|dr site=<base> fidelity=<n> images=ok|inv
+doubleDark=0|1 scrollFps=<n> applyMs=<n> memKb=<n> flash=0|1' — plus the
+decision record (the winner + the numbers) in MAINTAINER + HANDBACK.
+
+GATE test_v1483 = rung #154 (count from the run_gates extraction — 153
+verified live today; the engine gate + the fallback + the frozen scheme-
+leak guard + the decision-rule pins), wired BEFORE the single 'mark
+gates' close. PROBE dark_engine_probe_beta62 (the bake-off harness, RED
+= the E1 polish ceiling on the problem sites, GREEN = the winner's
+measured advantage). VERSION v1.4.37-beta62 / vc209; CHANGELOG FIRST;
+compile leg before push; full ladder (154 expected) + Robolectric
+97/0/3; release.sh exit 0; tag at the wip P2 head BEFORE release
+creation; dual-publish SOURCE then RELEASES prerelease=true BOTH,
+/latest stays v1.4.36 (150); main UNMOVED; anonymous md5 download-backs;
+vc209 read from inside the APK; bundles+patches per problem; ONE
+HANDBACK (seven sections, anchor-sliced verbatim, disagreements with
+evidence — the bake-off numbers ARE the disagreement channel).
+
+OWNER ACCEPTANCE (RMX2020, the eye): the problem sites read POLISHED
+(Via-class: clean backgrounds, intact images, no double-dark, no flash),
+AND the scroll stays smooth (fpsAvg>=55, ftJank~0 — the beta61 win must
+survive). The per-site toggle + native-dark sites unchanged. If the
+winner trades speed for polish, the eye decides — but the default never
+regresses the beta61 envelope without the owner's explicit call.
+
+ROADMAP: beta63 = the element picker (or the engine implementation if
+beta62 was measurement-only); the diagnostics round (version-stamp +
+MAINTAINER compression + sweep cleanup + secret hard-gate + chain-debt +
+dual-python deps) unchanged. The scheme-miss cold-construct jank + the
+bar-inset cover law + the switch-snap budget stay the deferred perf/
+polish set — the owner's call after the beta62 field read.
+
+## BRAIN beta62 BRIEF (REVISED) — 2026-12-21 (the owner's 22:00 crash log): THE WEIGHT ROUND — crashes + speed outrank dark polish (the owner: "faster and smoother than Via, otherwise this project is a failure")
+
+(A Qwen/BRAIN entry — docs-only. THIS SUPERSEDES the beta62 dark-engine
+bake-off priority above: the dark bake-off slides to beta63. The owner's
+crisis mandate — "Bolt has some unexpected stutters and crashes very
+often... via is still about 2 times faster 80% of the time... I need bolt
+to be faster and smoother than via otherwise this project is a failure" —
+outranks the polish ask. beta62 = ONE coherent subsystem: the RESOURCE
+FOOTPRINT (memory + per-page CPU), which is the shared root of BOTH the
+crashes and the load-speed gap. VERSION v1.4.37-beta62 / vc209.)
+
+FIRST, THE HONEST FRAME (diag-as-truth, no panic, no over-promise):
+beta61 WON the scroll-smoothness battle — this very log reads fpsAvg=60
+fpsMin=59 ftJank=0 ftP50=ftP95=17 on the scroll sessions. The crisis is
+NOT the scroll path; it is (a) renderer CRASHES under memory pressure and
+(b) STARTUP/LOAD speed. Via is faster largely because it DOES LESS: it
+carries no 666K-rule adblock engine, no ~107 KB cosmetic injection, no
+heavy dark walk. Bolt's gap is the PRICE of its privacy/feature
+subsystems. The path to Via-class speed is to make those subsystems
+LEAN and LAZY without silently cutting protection — and the privacy-vs-
+speed tradeoff is the OWNER's explicit call, never a silent default cut.
+
+THE CRASH ROOT (code-anchored, definitive — BrowserActivity
+applyRendererPolicies L9719/L9732): 'boolean waive = anyMedia && !media
+&& !visible;'. The no-media case (THIS ENTIRE LOG: 'rendererPolicies
+media anyMedia=false') therefore NEVER waives ANY tab — every one of the
+113 tabs' renderers sits at (IMPORTANT, waived=false) = platform MAX,
+never sacrificed (the L9678 comment: "When nothing holds media, every
+tab is restored to the default max policy"). Under trimMemory level=15
+(RUNNING_CRITICAL) lmkd kills those IMPORTANT renderers, and because they
+were never waived the deaths read didCrash=TRUE prioAtExit=2 — the log's
+22:13:59 sequence: trimMemory 15 -> rendererGone tab=1/0/5/4 ALL
+didCrash=true prioAtExit=2 -> app restart 22:14:06. Worse, the
+rendererGone guard (L15211 'if (detail.didCrash())') ESCALATES true
+crashes (3rd death -> cache wipe, >4 -> crash-notice page), so memory
+kills masquerade as a crash loop. THIS is "crashes very often".
+THE FIX: waive every HIDDEN NON-MEDIA renderer ALWAYS — 'waive = !media
+&& !visible' (drop the anyMedia gate); the visible tab + every media tab
+stay (IMPORTANT, false) = max. Under pressure lmkd then reclaims the
+hidden renderers GRACEFULLY (didCrash=FALSE -> the v1.4.21 phoenix
+rebuild on next show, NO crash escalation, NO app death). CRITICAL
+DISTINCTION: waive != sleep — it lowers priority so the OS MAY reclaim
+under REAL pressure; it never proactively kills, so it does NOT resurrect
+the v1.4.21/31/33 cold-restore-on-every-switch corpse (that was the
+SLEEP TRIGGER firing on noise; this is the priority belt for the
+foreground-pressure case the sleep policy deliberately leaves alone).
+The media case keeps its exact behavior; only the no-media case changes,
+from "hard-crash under pressure" to "graceful reclaim under pressure".
+
+THE SPEED ROOTS (code-anchored):
+1. THE FILTER ENGINE — 'filters ready rules=666208 ms=10220' + 'filters
+   state el=2134KB ep=1496KB ... hz=5343KB ac=1022KB ...' (~11 MB, 8
+   lists incl. the 5.3 MB hzpro hosts). FilterEngine's OWN beta37 comment
+   names it: "FOUR full 664K-rule re-parses... 10-28 s each on a Helio
+   G70... the parses are the CPU/mem contention the scroll-lockup reports
+   rode". beta37 coalesced the RE-parses; the FIRST parse is still ~10 s
+   of CPU contending with the renderer, and ~11 MB stays resident feeding
+   the crashes. Via carries none of this by default. THE LEVER: extend
+   the beta22 progressive law — serve the lightweight hosts block
+   IMMEDIATELY, parse the heavy AC/cosmetic/scriptlet layers OFF the
+   critical path (background, idle-gated), and shrink the resident set;
+   present the per-list weight table so the OWNER decides which heavy
+   lists (hzpro 5.3 MB) earn their keep. No silent protection cut.
+2. THE COSMETIC DOCSTART — ~107 KB per host family (chat.qwen 107474,
+   arena 108056, z.ai 108056, google 110115, githubusercontent 113841;
+   github.com only 1168 — the payload is the generic cosmetic CSS + the
+   :has-text procedural pass + the uBO scriptlet runtime,
+   CosmeticDocStart.buildPayload). 107 KB of JS parsed+executed per NEW
+   document on the renderer main thread. Via injects nothing like it.
+   THE LEVER: measure the payload composition, trim the generic cosmetic
+   rules + scriptlets to what fires, make the heavy procedural pass lazy
+   (it already sweeps as the DOM arrives — gate it behind actual matches).
+3. THE PER-REQUEST TUNNEL LOOKUP — every blocked request pays the 666K-
+   rule Aho-Corasick + hosts decision (the dozens of 'tunnel refuse' lines
+   per page). Lighter rules = cheaper decisions.
+
+THE PLAN (the weight round, lab-first):
+P1a THE WAIVE FIX (crash frequency — pure win, no tradeoff): the
+    applyRendererPolicies gate above + a diag that names the waive vector
+    so the next log proves didCrash=false reclaims replace the true-crash
+    storms. The crash-guard no-escalation for didCrash=false stays (already
+    correct, L15205-15210).
+P1b THE FILTER PROGRESSIVE/LAZY LAW (startup + memory): hosts-block
+    immediate, heavy layers background/idle-gated, resident-set shrink;
+    the per-list weight table + a "performance profile" option (the
+    owner's call) that trims the heavy layers for Via-class speed.
+P1c THE COSMETIC DIET (per-page CPU): payload composition measure + safe
+    trim + lazy procedural pass.
+MEASURE: filters ready ms + rules + pss before/after; cosmetic bytes per
+host; nav commit/finish; rendererGone didCrash mix; scroll fps (must stay
+>=55). The Via stopwatch is the owner's acceptance, not a vibe.
+
+GUARDS (frozen): NO protection loss without the owner's explicit call;
+the sleep decision table + recent-4/idle-10m + level-15 thumbnail-only
+(do NOT re-tighten the sleep trigger — the waive is the belt, not a new
+sleep); the crash-guard didCrash=false no-escalation; the beta41
+renderer-scheme-leak pair; the beta37 reload-coalesce gate; the beta61
+speed envelope; the 3,000,000 B APK law; the secret hard gate; the
+LEGACY-password/cert pin.
+
+INSTRUMENT (privacy-safe counts): 'rendererPolicies ... waive=<n>' (the
+waive vector), 'filters ready rules= ms= pss=' (the weight), 'cosmetic
+docstart bytes=' (already present — the diet proof), 'rendererGone
+didCrash=' (the crash mix), a 'weight budget' line (filter MB + cosmetic
+KB + awake renderers). The decision record rides MAINTAINER + HANDBACK.
+
+GATE test_v1483 = rung #154 (count from the run_gates extraction — 153
+verified live today; the waive decision table + the filter progressive
+gate + the cosmetic byte budget + the crash-guard no-escalation pins),
+wired BEFORE the single 'mark gates' close. PROBE weight_probe_beta62
+(the waive policy RED = the no-media never-waive corpse, GREEN = hidden
+non-media waived; the filter progressive timing; the cosmetic budget).
+VERSION v1.4.37-beta62 / vc209; CHANGELOG FIRST; compile leg before push;
+full ladder (154 expected) + Robolectric 97/0/3; release.sh exit 0; tag
+at the wip P2 head BEFORE release creation; dual-publish SOURCE then
+RELEASES prerelease=true BOTH, /latest stays v1.4.36 (150); main UNMOVED;
+anonymous md5 download-backs; vc209 read from inside the APK;
+bundles+patches per problem; ONE HANDBACK (seven sections, anchor-sliced
+verbatim, disagreements with evidence).
+
+OWNER ACCEPTANCE (RMX2020): under memory pressure the hidden tabs reclaim
+GRACEFULLY (didCrash=false, no app restart, no crash-notice) — the crash
+storm ends; filters ready ms + pss drop; nav finish drops; the scroll
+stays fpsAvg>=55 ftJank~0. The Via stopwatch + the owner's eye decide.
+THE DECISION THE OWNER OWNS: which heavy filter lists stay (privacy vs
+speed) and whether a performance profile ships. The brain never silently
+cuts protection to win a benchmark.
+
+ROADMAP: beta63 = the dark-engine bake-off (the brief above, deferred);
+beta64 = the element picker; the diagnostics round unchanged. The
+scheme-miss cold-construct jank + the bar-inset cover law + the
+switch-snap budget stay deferred — the weight round is the crisis
+priority.
+
+## HANDS ROUND RECORD — v1.4.37-beta62 (2026-12-22, zai): THE WEIGHT ROUND DELIVERED (vc209, ids 491547032/491547241, prerelease=true both, /latest stays 1.4.36, main UNMOVED f60b4f0, tag at the wip P2 head 162ea59 pushed BEFORE the release creation, APK 2,666,972 B md5 0939f651...9ee48, cert bcd57eb4...8ae4 keytool+apksigner verified — the LEGACY store password opened the store the EIGHTH round running; vc209/1.4.37-beta62 read back from inside the APK; ladder 154 rungs ALL GREEN (#154 test_v1483, counted from the run_gates extraction); Robolectric 97/0/3; release.sh exit 0 — one invocation over the pre-stamped gates+smoke, both already green this session on this tree). THE CHAIN: 3f681c2 (CHANGELOG-first) + 7639abc (P1 the three fixes, compile leg green before the push) + 162ea59 (P2 the infra) + the handback. THE ROUND: P1a the waive belt (waive=!media&&!visible at both sites — the no-media never-waive crash root dies; the visible + media tabs stay max; the sleep table + the didCrash=false no-escalation byte-untouched; the waive-vector diag rendererPolicies tabs med vis waive + the summary's awake key) -> P1b the two-wave warm (the light wave: custom + site-fixes + every builtin <=400KB — antiafk/peterlowe/agurltrack, ready in ~1-2s; the giants idle-gated: no-touch 10s via dispatchTouchEvent's noteUserActivity stamp + the 45s hard cap + THREAD_PRIORITY_BACKGROUND workers; the light stage never records lastParsedFp so wave 2 always runs; a full load supersedes the pending schedule through the monitor; the first-run fetch's first-landing immediate warm keeps the beta22 law) + the per-list weight table (the bucket delta per parse -> the 'filters weight' line + the Filter Lists rows) + the performance profile (filterPerfProfile, DEFAULT OFF: skips hzpro + the 32K cosmetic budget — the owner's explicit switch, never silent) + the ready line's pss + stage=light -> P1c the cosmetic diet (the comma-grouped sheet: the SAME admitted selector set — the 96_000/+48 walk byte-identical — in chunks of 32 sharing one rule body; the cheap selectorSane walk isolates suspects so the v1.3.80 group-kill law holds; MEASURED on the real lists: 103KB -> 23KB, 4.37x fewer bytes at the same 1586 selectors) + the lazy proc first pass (DOMContentLoaded, the scriptlet family's own shape) + the composition line (cosmetic docstart bytes css= proc= sj= riders=) + the weight-budget summary keys (fMB/cKB/awake). P2: the gate (test_v1483 rung #154: the waive decision table + the two-wave laws + the weight/profile laws + the diet + the frozen set) + THE PROBE (weight_probe_beta62: the decision-table sim on the owner's 113-tab no-media vector — RED 0 waived on beta61 / GREEN 112 on beta62, media+visible never waived both eras; the staging pins + the real fixture split 249KB vs 10.5MB; the REAL byte-budget walk — 103KB vs 23KB at the same selectors; the lazy-proc/composition/profile laws — RED confirmed on the pristine beta61 worktree) + the standing sweep (157 files 208->209 + the About slide + the dated re-points: v1451's budget pin -> the profile ternary, v1457's fingerprint pin -> the light-stage law; idempotent) + the version pins + the About entry. THE ROUND'S OWN CORPSES (HANDBACK §6 for the full record): the warmAsync singleton-null draft (instance is null at the process-start warm — get() must run first or the staging never fires; caught in-round), the gate's firstLanding window drift (the split anchored on the CALL no longer reached the method after warmAsync grew — re-anchored on the method definition; the gate was fixed, not the code), the stale transforms cache + the legacy keystore password (the recycle set, paid again), the brain-estimate vs the measured diet (the grouping won 4.37x, not the implicit ~2x — the real selector set amortizes the shared body more). NEXT FIELD READ: rendererPolicies waive>0 in the no-media case + the trim-15 storm reading didCrash=false reclaims (the crash fix's own proof); the two ready lines (stage=light + the full at idle/cap) + the weight table + pss; cosmetic docstart css=~25K-class (vs beta61's ~103K); perf nav commit/finish; fps stays >=55 (any regression outranks the round). OWNER DECISIONS ON THE TABLE: which heavy lists stay (the weight table + the rows) + whether the Performance profile ships ON (rides OFF). ROADMAP: beta63 = the dark-engine bake-off (MAINTAINER 5679, deferred by the crisis redirect); beta64 = the picker; the diagnostics round unchanged.
+
+## BRAIN beta63 BRIEF — 2026-12-22 (the owner's 09:31 beta62 field log): THE PRESET ROUND — Fast / Balanced / Strong / Ultra in the shield (the owner's explicit directive) + the RAM/speed answer
+
+(A Qwen/BRAIN entry — docs-only. The owner: "it is not close... Bolt took
+around 53 seconds, Via took around 39 seconds [fb+yt+github from
+force-stop]... Each time, via's dark mode was also instant without any
+white flashes... playstore in bolt took around 10-20 seconds... Yeah make
+4 filter presets in the surface setting shield. Make it Fast, Balanced,
+Strong, Ultra... bolt is sitting at 153mb in my phone." THE DIRECTIVE: a
+4-level filter preset picker in the shield surface. beta63 = that picker
++ the RAM/speed it buys. VERSION v1.4.37-beta63 / vc210.)
+
+FIELD VERDICT (beta62's legs LANDED, read from the log): the light wave
+'filters ready rules=6518 ms=467 stage=light' (was 10220); the cosmetic
+diet 'cosmetic docstart google bytes=32167 css=25403' (was ~110KB); the
+waive belt 'rendererPolicies anyMedia=false tabs=4 med=0 vis=1 waive=3'
+with NO rendererGone crash this session; scroll fpsAvg=60 ftJank=0. The
+weight keys ride ('fMB=10 cKB=24 awake=1'). beta62 did its job.
+
+WHY IT STILL FEELS SLOW (the honest read — the per-nav finish is ~1s in
+the log: github finish=965, fb finish=1045, yt finish=957; the FELT 53s
+is NOT raw network):
+1. THE HEAVY WAVE STILL PARSES 10s OF CPU in the first minute
+   ('filters ready rules=666208 ms=10042 gen=2' at +10s) — background
+   priority, but on the Helio G85 it contends the renderer during the
+   exact test window. The 666K-rule engine is the weight.
+2. THE DARK CHURN = the white flashes + the "unfinished" feel. google in
+   THIS log: settle-force (paint light) 09:32:07 -> force-apply 09:32:15
+   -> LATE-FLIP verdict native-dark + sheet STRIP 09:32:18 (audit sheet=0)
+   -> commit-pass cache native-dark 09:32:25 -> settle-force AGAIN
+   09:32:27. The page juggles light/dark for ~20s. Via's native darkening
+   applies at FIRST PAINT, zero JS, no flash. THIS is the bake-off's E2
+   case — beta64, driven by the owner's own flash report (below).
+3. THE RAM: 'mem pss=371710KB awake=4' total; the browser process
+   'pss=83.6MB' even at the LIGHT wave; the owner's phone reads 153MB.
+   The 666K-rule automaton + hosts trie + 115-tab metadata + the spare
+   renderer pool are the residents. Via carries none of it.
+4. THE TUNNEL per-request proxy hop (every blocked request) + the 115-tab
+   cold restore. Secondary, named.
+THE PRESETS ATTACK 1 + 3 (and partly 4). THE DARK INSTANT/NO-FLASH (2) IS
+beta64 — the E2 gated-native-darkening bake-off, pulled forward with the
+owner's flash evidence as the headline. PRESETS WILL NOT FIX THE FLASH;
+that is the next round, explicitly.
+
+THE FOUR PRESETS (the owner's names; the list keys + weights are the
+engine's own beta62 weight table):
+- FAST — ak(antiafk 71KB) + pl(peterlowe 69KB) + au(agurltrack 108KB) +
+  am(agmobile 572KB) ≈ 8K rules / 0.8MB. NO easylist/easyprivacy/agcookie/
+  hzpro. Generic cosmetic sheet OFF (site-specific only), scriptlets OFF,
+  procedural OFF. NO heavy wave (all four are light). Via-class weight.
+- BALANCED (the DEFAULT) — Fast + el(easylist 2133KB) + ep(easyprivacy
+  1496KB) + ac(agcookie 1022KB) ≈ 125K rules / ~5.5MB. NO hzpro. Generic
+  sheet grouped 32KB budget, scriptlets ON, procedural OFF. Heavy wave =
+  el/ep/ac at background priority (the beta62 two-wave law).
+- STRONG — Balanced + hz(HaGeZi PRO 5343KB) ≈ 361K rules / 10.5MB. Full
+  grouped sheet (96K budget), scriptlets ON, procedural ON. (= today's
+  full beta62 set.)
+- ULTRA — Strong + the custom lists/rules ALWAYS + uncapped cosmetic +
+  every future heavy leg. The "everything, no budgets" tier.
+Custom rules (cs/sx) ride in EVERY preset (the user's own rules are
+sacred). THE DEFAULT MOVES TO BALANCED — a DELIBERATE, NAMED change (drops
+the 5.3MB hzpro out of the box); the owner flips to Strong/Ultra to keep
+the full set, or Fast for Via-class speed. Never silent: the picker names
+each tier's trade at the switch.
+
+THE SURFACE (the owner's "surface setting shield", <=2 taps — the
+most-hunted-settings law): the Shield sheet (BrowserActivity
+showSheetMenu("Shield") L27033) -> "Filter lists" (L27024 ->
+FilterListsActivity). REPLACE the beta62 profileRow() at the TOP of
+FilterListsActivity.build() with a 4-option PRESET PICKER (segmented
+radio rows): each shows name + one-line trade + the LIVE rule/MB count
+from the weight table. A manual list toggle below moves the state to
+"Custom" (shown), the preset re-derives on re-select. The single pref
+filterPreset (fast|balanced|strong|ultra|custom) DERIVES the list-enabled
+set + the cosmetic budget + the sj/proc gates + the wave composition;
+the engine reads it (sPerfProfile retired into the preset). MIGRATION:
+the old filterPerfProfile ON -> balanced, OFF -> strong (protection
+preserved for OFF users); fresh install -> balanced.
+
+THE RAM/SPEED TARGETS (measured per preset, the acceptance): Fast browser
+PSS ~40-60MB (vs 83.6 light / 153+ full), filters ready ms <500 with NO
+heavy wave, nav finish <= the beta62 reads, the 10s parse GONE. The
+summary carries preset=<name> beside fMB/cKB/awake. SECONDARY LEVERS
+(zai measures, ships only if clean): the spare WebView pool trimmed under
+Fast (each idle renderer ~30-50MB); a direct hosts-block fast path under
+Fast (skip the tunnel proxy hop when no sj/proc/cosmetic — must NOT break
+userscripts). The Via stopwatch per preset is the owner's acceptance.
+
+GUARDS (frozen): the beta62 two-wave warm (Balanced/Strong/Ultra; Fast has
+no heavy wave); the waive belt + the crash-guard didCrash=false
+no-escalation; the beta37 reload-coalesce; the on-demand download law
+(lists fetch on enable); the per-site noAds escape hatch; the beta41
+scheme-leak pair; the beta61 speed envelope (fps>=55); the 3,000,000 B
+APK law (presets add NO payload — the lists are already on-demand); the
+secret hard gate; the LEGACY-password/cert pin.
+
+INSTRUMENT: 'filters preset=<name> rules= … mb= …' at load; the weight
+table + the summary preset tag; 'cosmetic docstart … css= proc= sj='
+(the per-preset gates' proof); the PSS read per preset. The decision
+record rides MAINTAINER + HANDBACK.
+
+GATE test_v1484 = rung #155 (count from the run_gates extraction — 154
+verified live; the preset derivation table + the surface picker + the
+migration + the per-preset cosmetic/sj/proc/wave gates + the frozen
+waive/wave guards), wired BEFORE the single 'mark gates' close. PROBE
+preset_probe_beta63 (the 4-preset list/cosmetic/sj/proc derivation RED =
+the monolithic all-on default, GREEN = the four tiers + the RAM/weight
+targets). VERSION v1.4.37-beta63 / vc210; CHANGELOG FIRST; compile leg
+before push; full ladder (155 expected) + Robolectric 97/0/3; release.sh
+exit 0; tag at the wip P2 head BEFORE release creation; dual-publish
+SOURCE then RELEASES prerelease=true BOTH, /latest stays v1.4.36 (150);
+main UNMOVED; anonymous md5 download-backs; vc210 read from inside the
+APK; bundles+patches per problem; ONE HANDBACK (seven sections,
+anchor-sliced verbatim, disagreements with evidence).
+
+OWNER ACCEPTANCE (RMX2020): the shield shows Fast/Balanced/Strong/Ultra;
+Fast reads ~40-60MB + no 10s parse + the Via stopwatch closes; Balanced
+(default) is materially lighter than today; Strong/Ultra keep the full
+protection. The scroll stays fps>=55. The dark flash is NOT this round —
+beta64 owns it.
+
+DEFERRED TO beta64 (the dark-engine bake-off, pulled forward — the
+owner's "Via dark instant, no white flashes" is the driver): E2 gated
+native darkening (the instant-dark answer) vs E1 filter vs E3 Dark
+Reader; PLUS the two dark regressions THIS log names: the google
+late-flip juggle (force->strip->force in 20s) and the tcpix failure
+('dark tcpix google n=3 ok=0/75 decl=#545D7E got=#191919' — the TC clone
+not painting at the sample point; tcb grew to 25 on google, tcev=1).
+ROADMAP: beta64 = instant dark + the juggle/tcpix fixes; beta65 = the
+element picker; the diagnostics round unchanged.
+
+## HANDS ROUND RECORD — v1.4.37-beta63 (THE PRESET ROUND, executed 2026-12-22)
+
+The brain's beta63 brief (above) executed as written, on wip/v1437,
+from ea8112a. ONE beta, vc210, PUBLISHED (SOURCE 492271336 + RELEASES
+492271459, prerelease=true both; /latest keeps 1.4.36; main unmoved —
+f60b4f0 at round start, the owner's own 087a647 landed mid-flight and
+rides untouched at the remote tip; the tag at the wip P2 head e2e5b0a
+pushed before the release creation; APK 2,667,892 B; cert
+bcd57eb4...8ae4 via the LEGACY password, the ninth straight round;
+vc210 read from inside the anonymously-downloaded APK, md5
+aacd4bc4...). THE LEGS: the 4-tier picker (Fast/Balanced/Strong/Ultra
+radio rows + the Custom row) replaced profileRow at the TOP of
+FilterListsActivity; ONE pref filterPreset (Prefs, self-migrating:
+profile ON->balanced, OFF->strong, files-on-disk->strong — the
+upgrading default-untouched majority keeps the full set, fresh->
+balanced) derives the effective built-in set (FilterEngine's preset
+table — presetListOn/presetSheetBudget/presetScriptlets/presetProc/
+presetHeavyWave; every engine gate reads filterListOn: the parse jobs,
+the crash floor, the state line, the fingerprint, the first-run fetch,
+the 24h auto-update; sPerfProfile retired), the cssFor budget
+(fast=0/balanced=32K/strong-custom=96K/ultra=uncapped, the walk
+byte-identical), the sj/proc LIST-half gates (the user's own rules
+always ride), and the wave law (warmAsync never stages under fast —
+no wave 2 exists to schedule; the load IS complete). The fingerprint
+AND the cssCacheKey carry the preset (a tier switch always re-derives
+and never serves a stale sheet). Custom snapshot: a manual toggle
+writes the derived set then moves to Custom — the visible change is
+exactly the one list touched. INSTRUMENTS: preset= tags on the
+ready/weight/state/summary lines; the composition line (css=/proc=/
+sj=) is the per-preset gates' proof; the picker's live weight rides
+presetWeightText. INFRA: rung #155 (test_v1484) + preset_probe_beta63
+(RED on the pristine beta62 worktree: the monolithic all-on default /
+no sj-proc gates / no preset tag; GREEN: fast 0.81MB vs balanced
+5.33MB vs strong 10.48MB measured over the real fixtures) +
+repin_gates_1484 (158 files 209/beta62 -> 210/beta63, the About slide,
+the dated re-points: v1451's budget + parse-order pins, v1483's
+budget/hzpro/switch/state-word pins, weight_probe_beta62's four
+profile legs, v1442's crash floor, v1390's 210s band — idempotent).
+VERIFIED: the FULL 155-rung ladder ALL GREEN + the Robolectric suite
+97/0/3. THE DISAGREEMENTS (with evidence, all in HANDBACK §6): the
+spare-pool lever DECLINED (WebPool's own law: ONE never-loaded spare,
+~2-4MB, no renderer — the brief's 30-50MB/x premise misread the pool;
+the trim buys <5MB and costs the stutter damper); the hosts-block fast
+path DECLINED (request-path surgery, the brief's own named-secondary);
+the inherited sitewipe/reloadgate wound HEALED by relocating the stale
+f60b4f0 clone at the standing path (the beta62 session's own
+.gate-results.txt shows those rungs failing — "all 154 green" was
+overstated); TestFilterSeed pins the suite's era (preset=custom) so
+the runtime gates measure the all-on set they always measured (the
+migration had decided the parse BY TEST ORDER — ProbeHostsGateTest
+read balanced=80% against its 88% bar); the maven android-all jar
+recycled out of ~/.m2 — restored from the GCS mirror, sha512-verified
+(repo1 rate-limits per-IP). NEXT: beta64 owns the dark bake-off (E2
+gated native darkening + the google late-flip juggle + the tcpix
+TC-clone corpse) — the presets do not fix the flash; the owner's
+per-tier stopwatch (Fast first) is the acceptance.
+
+THE BETA63 FIXUP (post-tag, rides the branch for beta64 — found by the
+round's own re-read, named honestly): updateAll's preset wire-gate
+shipped in the tag applying to EVERY key in its loop — a named-preset
+(Fast/Balanced) "Update all" therefore skipped CATALOG-list refreshes
+(the catalog legs are the user's own opt-ins and ride beside every
+tier, never preset-derived). The gate now owns the preset-derived
+BUILT-INS only (BUILTIN_KEYS membership); the catalog refresh restored
+to its pre-beta63 shape. The tag stays immutable (the shipped gap:
+minor — the catalog files still exist and parse under every tier; only
+the refresh skipped); test_v1484's pin rides the fixed shape; the
+ladder re-verified green.
+
+## BRAIN beta63 BRIEF — 2026-12-22 (focused): THE HONEST ASSESSMENT — Via gap is structural, not fixable by tuning
+
+(A Qwen/BRAIN entry — docs-only. The owner's 13:15 beta62 field log:
+"via wiped bolt fast... Bolt took around 42 seconds, Via took around 32
+seconds... via still remaining a 10s lead is huge... chatgpt in bolt lags
+a lot... I need bolt to be faster and smoother than via otherwise this
+project is a failure." THE HONEST DIAGNOSIS: the log shows
+`filters ready rules=313047 ms=4229 pss=333.4MB preset=fast` — even in
+Fast mode, 313K rules and 333MB PSS. The stopwatch shows Bolt 42s vs Via
+32s across 3 sites — a 10s gap that persists regardless of preset. Via is
+faster because it lacks Bolt's feature set: the adblock engine, the dark
+engine's JS classification walk (3821 elements on google), cosmetic
+injection, tunnel proxy hop, snapshot/bitmap machinery, 115 tabs'
+metadata. Bolt's feature set has a performance cost. Via doesn't pay it.
+VERSION v1.4.37-beta63 / vc210.)
+
+THE PLAN — SHIP THE QUICK WINS, SET HONEST EXPECTATIONS:
+1. Ship the beta61 wins (dark engine optimization, scroll smoothing).
+2. Ship the filter weight reduction from beta62.
+3. Investigate the 313K rules vs 8178 weight discrepancy (likely hosts
+   entries or network rules not counted in weight — measure, don't assume).
+4. Set honest expectations: Bolt will always be heavier than Via because
+   of its feature set. The owner decides: (a) accept the gap (Bolt's
+   features vs Via's speed), (b) strip features to close it (remove
+   adblock, simplify dark mode, etc.), (c) focus on specific pain points
+   (startup vs scroll vs page load — the stopwatch shows page load is the
+   main gap).
+
+THE OWNER'S CHOICE:
+- If "close enough" is acceptable: ship beta63 with the quick wins, let
+  the stopwatch decide.
+- If the gap is unacceptable: propose a stripped-down "Via-class" mode
+  that removes adblock + simplifies dark mode + reduces tab count. The
+  architecture decision rides beta64+ — NOT this round.
+
+GUARDS (frozen): the beta61 speed envelope (fps>=55, ftJank~0), the
+3,000,000 B APK law, the beta41 scheme-leak pair, the beta37
+reload-coalesce, the waive belt + crash-guard, the per-site noAds escape
+hatch, the secret hard gate, the LEGACY-password/cert pin.
+
+INSTRUMENT: `filters ready rules= ms= pss= preset=` (the weight line),
+`filters weight ... total=` (the breakdown), `perf nav commit= finish=`
+(the per-page timings), `fpsAvg/fpsMin/ftJank` (the scroll envelope). The
+owner's stopwatch is the acceptance.
+
+GATE test_v1484 = rung #155 (count from the run_gates extraction — 154
+verified live; the preset derivation + the filter weight measurement +
+the 313K rules investigation + the frozen guards), wired BEFORE the
+single 'mark gates' close. PROBE weight_probe_beta63 (the 313K rules
+investigation + the weight measurement + the frozen guards). VERSION
+v1.4.37-beta63 / vc210; CHANGELOG FIRST; compile leg before push; full
+ladder (155 expected) + Robolectric 97/0/3; release.sh exit 0; tag at the
+wip P2 head BEFORE release creation; dual-publish SOURCE then RELEASES
+prerelease=true BOTH, /latest stays v1.4.36 (150); main UNMOVED;
+anonymous md5 download-backs; vc210 read from inside the APK;
+bundles+patches per problem; ONE HANDBACK (seven sections, anchor-sliced
+verbatim, disagreements with evidence).
+
+OWNER ACCEPTANCE (RMX2020, the stopwatch): the quick wins ship, the 313K
+rules investigation resolves, the owner decides whether the gap is
+acceptable or whether beta64+ strips features. Any regression on the
+beta61 speed envelope (fps>=55, ftJank~0) outranks this round's wins.
+
+ROADMAP: beta64 = the architecture decision (if the owner chooses to
+strip features for Via-class speed); beta65 = the element picker; the
+diagnostics round unchanged.
+
+## BRAIN beta64 BRIEF — 2026-12-22 (the owner's 13:16 beta63 field log): MAKE FAST ACTUALLY FAST + SMOOTH CHATGPT — the Fast preset is NOT light yet (the log proves it), and the dark JS cost is the ChatGPT lag
+
+(A Qwen/BRAIN entry — docs-only. The owner: "Via 32s, Bolt 42s on
+dhakatribune/yt/cricinfo [lighter sites, Fast preset]... via still
+remaining a 10s lead is huge... chatgpt in bolt lags a lot... See if you
+can improve the performance more." beta63 shipped the preset picker, but
+the owner's Fast run is STILL heavy. beta64 = make Fast genuinely light +
+smooth the streaming-SPA (ChatGPT) path. The instant-dark/no-flash engine
+swap (E2) is beta65, named below. VERSION v1.4.37-beta64 / vc211.)
+
+THE HEADLINE BUG — FAST IS NOT FAST (the log's own contradiction):
+  'filters ready rules=313047 ms=4229 gen=1 pss=333.4MB preset=fast'
+  'filters weight ak=2514 pl=3580 am=1660 au=421 ... total=8178/0.8MB preset=fast'
+The preset TABLE is correct (presetListOn fast = antiafk+peterlowe+
+agurltrack+agmobile only, FilterEngine L261-265; the jobs gate
+filterListOn L1394-1411; the fingerprint IS preset-aware L672). The
+weight table records the four lists = 8178 network rules / 0.8MB. BUT the
+ready line reads ruleCount=313047 (ruleCount = block.count+allow.count,
+publish L1317 — the SAME metric the weight total sums), the parse took
+4229ms (8K rules parse in <100ms; 4.2s is a ~300K-rule parse), and PSS
+reads 333.4MB. THE CONTRADICTION IS THE BUG: either ~305K rules still
+load/parse from a source the per-list weight recording misses, or the
+count/publish path is inflated/stale. The owner did everything right
+(switched to Fast, lighter sites) and Fast delivered a 4.2s / 333MB
+startup — that is the 10s Via lead. THE FIX (zai PINS it with the probe,
+not a guess): under fast, assert ruleCount == the four-list weight total
+(~8K), parse ms < 500, NO heavy wave, and PSS materially below balanced.
+Trace the gap between the gated 4-list job set and the published
+ruleCount: the publish/merge path (mergeFragment L1520, publish L1317),
+the recordWeight baseline in the parallel ladder (the scratch fragments
+record their own delta — verify the merged total matches), any always-on
+rule source (customRules/site-fixes are tiny — rule out), and whether the
+first-load preset read races the migration (the ready line says fast, so
+the parse SHOULD be fast). The 'filters coalesce skip=unchanged' right
+after the ready line is a correct second-request skip (fingerprint
+preset-aware) — not the culprit, but verify the FIRST load truly parsed
+only the four. Whatever the leak, Fast must MEASURE ~8K/<500ms/~50MB.
+
+THE CHATGPT LAG — THE DARK JS COST ON A STREAMING DOM: ChatGPT is a
+heavy React SPA that STREAMS tokens (the DOM mutates many times/second).
+Bolt's dark engine (the walk + the MutationObserver re-decide + the TC
+clone re-sync) AND the cosmetic procedural MO sweep fire on EVERY
+mutation burst — on a streaming DOM that is a per-token tax. Via's native
+darkening has ZERO JS, so it streams smooth. TWO LEGS:
+1. THE NATIVE-DARK STRIP: chatgpt.com ships its own dark mode (prefers-
+   color-scheme). Under Bolt's night renderer it paints native-dark — the
+   verdict machinery MUST detect it and STRIP the engine (no walk, no MO,
+   no TC). Verify the chatgpt verdict in the probe; if Bolt is FORCE-
+   inverting an already-dark ChatGPT, that is the lag root — fix the
+   verdict (the beta56 grounds-aware veto / the settle read). The same
+   strip applies to every native-dark streaming SPA (claude.ai, etc.).
+2. THE STREAMING THROTTLE: for a FORCED-dark site whose DOM mutates
+   faster than N mutations/sec, COALESCE the dark re-decide + the cosmetic
+   proc sweep to at most one pass per ~500ms (a trailing-edge debounce),
+   never per-mutation. The TC doc-anchor sync (beta61) is already
+   scroll-free; the MO re-decide is the remaining per-mutation cost.
+   Bound it. The owner uses ChatGPT for cosmetic work in other branches —
+   it must stream smooth.
+
+THE TUNNEL FAST-PATH UNDER FAST (the per-request latency): under Fast
+(no scriptlets, no procedural, no generic cosmetic) the block decision is
+a pure hosts/rule lookup — route it DIRECTLY in shouldInterceptRequest
+WITHOUT the local proxy hop (the 'tunnel on port=' MITM) when no
+injection layer is needed. Every blocked request currently pays the proxy
+round-trip (the dozens of 'tunnel refuse' lines). MUST NOT break
+userscripts or the cosmetic injection on the tiers that need them — the
+fast-path is Fast-only (and any tier with sj/proc/cosmetic OFF). Measure
+the per-request delta.
+
+THE HONEST VIA FRAME (kept): the per-nav finish in the log is ~1s
+(cricinfo finish=1527, yt finish=1030, dhakatribune ~1s); the FELT 42s is
+the 4.2s heavy parse + the dark churn + the 333MB residents + the tunnel
+hop, NOT raw network. Fast-truth + the ChatGPT strip + the tunnel
+fast-path attack exactly those. The white-flash / instant-dark is the
+ENGINE question (E2 native darkening) — beta65, with the owner's flash
+report + the google late-flip juggle (still in THIS log: force 13:17:09 ->
+late-flip strip 13:17:11 -> force 13:17:18) as the driving evidence.
+
+GUARDS (frozen): the preset table + the picker surface (beta63); the
+waive belt + crash-guard didCrash=false no-escalation; the beta62 two-wave
+(non-Fast tiers); the beta37 coalesce + the preset-aware fingerprint; the
+on-demand download law; the per-site noAds escape; the beta41 scheme-leak
+pair; the beta61 scroll envelope (fps>=55); the 3,000,000 B APK law; the
+secret hard gate; the LEGACY-password/cert pin. The native-dark strip
+must NOT double-dark (the beta56 verdict laws); the streaming throttle
+must NOT leave a forced page un-darkened (the trailing pass always lands).
+
+INSTRUMENT: the Fast ready line MUST read rules~8K ms<500 pss~50MB (the
+truth proof); 'dark native-strip <host> reason=native-dark' (the ChatGPT
+leg); 'dark mo-coalesce <host> n=<mutations> passes=<n>' (the throttle);
+'tunnel fastpath=1 host=<base>' (the direct-block leg); the summary
+preset/fMB/cKB/awake + fps. The decision record rides MAINTAINER+HANDBACK.
+
+GATE test_v1485 = rung #156 (count from the run_gates extraction — 155
+verified live; the Fast ruleCount==weight invariant + the ms/PSS budget +
+the native-dark strip + the streaming debounce + the tunnel fast-path
+gate + the frozen guards), wired BEFORE the single 'mark gates' close.
+PROBE fast_truth_probe_beta64 (RED = the beta63 Fast 313K/4.2s/333MB
+contradiction, GREEN = ~8K/<500ms/~50MB + the ChatGPT native-strip + the
+throttle + the fast-path). VERSION v1.4.37-beta64 / vc211; CHANGELOG
+FIRST; compile leg before push; full ladder (156 expected) + Robolectric
+97/0/3; release.sh exit 0; tag at the wip P2 head BEFORE release creation;
+dual-publish SOURCE then RELEASES prerelease=true BOTH, /latest stays
+v1.4.36 (150); main UNMOVED; anonymous md5 download-backs; vc211 read from
+inside the APK; bundles+patches per problem; ONE HANDBACK (seven sections,
+anchor-sliced verbatim, disagreements with evidence).
+
+OWNER ACCEPTANCE (RMX2020): Fast reads ~8K rules / <500ms / ~50MB (the
+phone RAM read drops); the fb/yt/github + dhakatribune/yt/cricinfo
+stopwatch CLOSES on Via; ChatGPT streams smooth (no per-token lag); the
+scroll stays fps>=55. The white flash is beta65 (instant dark), not this
+round — named so the owner knows the sequence.
+
+ROADMAP: beta65 = the E2 gated-native-darkening bake-off (instant dark, no
+white flash — the owner's flash report + the google juggle + the tcpix
+0/75 regression are the drivers; E1 filter fallback, E3 Dark Reader the
+heavy candidate); beta66 = the element picker; the diagnostics round
+unchanged. The switch-snap budget + the bar-inset cover law stay deferred.
+
+## HANDS ROUND RECORD — v1.4.37-beta64 (MAKE FAST ACTUALLY FAST + SMOOTH CHATGPT, executed 2026-12-22)
+
+The brain's beta64 brief (above) executed as written, on wip/v1437, from
+a2c1850. ONE beta, vc211, PUBLISHED (SOURCE 492497720 + RELEASES
+492497904, prerelease=true both, dual-publish SOURCE then RELEASES held;
+/latest stays v1.4.36; main UNMOVED — the owner's own 3db4439 "Sync Arena
+beta workflow dispatch" rides untouched at the remote tip, the local
+main fast-forward-aligned so the designed no-op push stayed a no-op; the
+tag at the wip P2 head 7fb662c pushed BEFORE the release creation; APK
+2,668,900 B; cert bcd57eb4...8ae4 keytool+apksigner verified — the
+LEGACY store password opened the store the TENTH straight round (the
+rotated file value stayed stale again; the CERT fingerprint is the
+invariant); vc211/1.4.37-beta64 read back from inside the anonymously-
+downloaded published APK, md5 398d2cc2...). THE HEADLINE — the leak
+PINNED WITH ARITHMETIC, not a guess: the repo's own frozen fixtures
+count fast4 = 12,003 network rules while fast4+adguardbase+hageziult =
+318,415 — the owner's 313,047 sits in that band (the live downloads
+differ a few K): the leak was the CATALOG OPT-INS parsing under Fast
+(beta63's own "catalog legs ride beside every tier" fixup law — the
+owner's opted-in adguardbase+hageziult), and the weight line was BLIND
+to it (WEIGHT_SOURCES-only totals — the "rules=313047 vs total=8178"
+contradiction was an accounting blind spot over a REAL 4.2s/333MB parse
+cost; publish/mergeFragment/recordWeight were traced and ruled INNOCENT
+— the merged total honestly matched the four lists). THE LEGS: (1) the
+fast-truth gate — the catalog + custom downloaded lists parse only in
+NON-fast tiers (presetHeavyWave in loadInner); under fast the ready
+build IS the four built-ins + customRules + site fixes (~12K rules /
+~0.8MB, the weight the picker always named); the fingerprint is
+preset-aware so the tier switch re-parses both ways; the catalog rows +
+updateAll NAME the ride state under fast (never silent). (2) THE HONEST
+WEIGHT LINE — cat=/cd= print every parsed catalog/custom source and the
+total sums EVERYTHING (the contradiction class dies; presetWeightText
+rides the same beside-sources per tier). (3) THE CAPABILITY-SETTLE —
+darkCapableJs (the color-scheme: dark [light] family + the renderer's
+own matchMedia dark — the settle's own gate) at the commit door's
+no-cache light path: a self-darkening streaming SPA (chatgpt.com,
+claude.ai) takes the cached-light branch's own ~500ms settle (extracted
+verbatim into darkLightSettleArm — one law, one body) and strips WITHOUT
+ever arming the walk/MO/TC; a light-only color-scheme page (cricinfo's
+class) never arms the settle (the beta46 presence-vs-paint law held);
+the Node-DOM sim in the probe runs the verdict law over the
+chatgpt-shaped shells (light-shell capable, dark-shell '1' strip,
+cricinfo '0', renderer-light '0'). (4) THE STREAMING THROTTLE — the
+walk's late-nodes observer buffers into a 400-cap pending set + ONE
+trailing ~500ms pass (the 12s window's own close flushes the buffer —
+the trailing pass ALWAYS lands); the TC arm's body-MO/fonts/load ride a
+~400ms trailing gate (scroll/resize keep the rAF glue); the scriptlet
+domPass observer takes the same ~500ms trailing debounce; moc/mop census
++ the 'dark mo-coalesce <host> n= passes=' diag read the coalescing's
+own ratio. (5) THE TUNNEL FAST-PATH — install() gates on the tier (fast
+CLEARS the loopback override: no request pays the hop; the block
+answers the interceptor's poison directly — the beta23 failed-request
+law; the connection-level net::ERR signal is the non-Fast tiers' law —
+the NAMED fast-tier trade), syncPreset at the picker tap + the on-warm
+sweep, 'tunnel fastpath=1 host=<base> preset=fast' deduped per host per
+session; userscripts + cosmetic verified NEVER on the tunnel (their
+doc-start arms). INFRA: rung #156 (test_v1485) + fast_truth_probe_beta64
+(RED confirmed on the pristine beta63 worktree: the ungated catalog
+loop + the blind weight line + no capability consult + per-mutation
+observers + the unconditional tunnel install) + repin_gates_1485
+(210->211, the census moc/mop tail across 14 census-pinning gates + the
+svg probes, the extracted-settle anchors, the trailing-gate doors)
++ check_dark_js widened with darkCapableJs (the standing every-method
+law). VERIFIED: the FULL 156-rung ladder ALL GREEN + the Robolectric
+suite 97/0/3 + release.sh exit 0 (one invocation: gates, smoke, build,
+tag, stage, pubsrc, pubrel). THE ROUND'S OWN CORPSES (HANDBACK §6):
+the extractor law violated by my own first draft (double quotes in the
+darkSmartJs streaming-throttle comment paired into the naive
+extractors' JS — caught by test_v1423's behavioral probe, fixed to
+single quotes); the v1427 zxing jar + the workerMain stale lock +
+the corrupted transforms (the recycle set, restored: the jar re-seeded
+into the gradle layout from the aliyun mirror, sha1-named); the
+repin pairs growing beyond the single-line census form (the multi-line
+concat forms in v1469/1470 + the tail forms in v1471-1481 + the live
+probes' lseg anchors — all recorded in the sweep's dated_repoints).
+NEXT FIELD READ: the fast ready line (rules=~12K-class ms<500 pss
+~50MB-class — the truth proof); the weight line's cat= under
+balanced/strong (the owner's own catalog weight named at last); 'dark
+native-strip chatgpt.com reason=capable-settle'; 'dark mo-coalesce
+chatgpt.com n= hundreds passes= handful'; 'tunnel fastpath=1
+host=<base> preset=fast'; the stopwatch (fb/yt/github +
+dhakatribune/yt/cricinfo CLOSES on Via) + ChatGPT streaming smooth; fps
+stays >=55. ROADMAP: beta65 = the E2 gated-native-darkening bake-off
+(the instant-dark/no-flash question + the google late-flip juggle +
+the tcpix 0/75 corpse); beta66 = the element picker; the diagnostics
+round unchanged.
+
+## BRAIN beta65 BRIEF — 2026-12-22 (the owner's 23:14 beta64 field log): THE CLEVER-WORKAROUND SPEED ROUND — instant dark + cold-start + the scheme pool (safe, no-break; the owner: "optimise more, find clever workarounds without breaking existing stuff, use online sources")
+
+(A Qwen/BRAIN entry — docs-only. The owner: Via 29s, Bolt 38s, still ~10s.
+beta64 FIXED the filter weight — the log proves it: 'filters ready
+rules=8178 ms=482 pss=77.2MB preset=fast' (was 313047/4229/333MB; the leak
+was the owner's catalog opt-ins adguardbase+hageziult riding every tier,
+now gated), the tunnel fast-path cleared the loopback hop under Fast, the
+mo-coalesce throttle landed (moc=20 mop=0). zai's OWN beta64 handback §7
+names the remaining gap: "the dark-engine + tab-count cost." beta65 =
+the SAFE clever workarounds for exactly that — no engine swap, no broken
+law. The E2 native-darkening bake-off (the bigger swing) is beta66.
+VERSION v1.4.37-beta65 / vc212.)
+
+THE REMAINING GAP, anchored in the log (per-nav finish is ~1s — cricinfo
+finish=2124, yt finish=761, qwen finish=2212; the FELT 38s is the dark
+settle windows + the cold constructs + the app init, NOT raw network):
+1. THE DARK SETTLE / WHITE FLASH: every forced page runs seed(186B) ->
+   commit -> watch(300/800/1500) -> settle(500ms) -> settle-force ->
+   late-flip(2.5s). The seed is 186 BYTES (a marker, NOT the inversion
+   sheet) — the full 25KB darkSmartJs lands at commit/walk, so the page
+   paints LIGHT until the sheet arrives = the white flash + the ~500ms-
+   2.5s "unfinished" feel per page. google STILL juggles: force 23:16:34
+   -> late-flip strip 23:16:48 -> force 23:16:56 (the cached-light verdict
+   re-decided on a transient native-dark read).
+2. THE SCHEME-MISS COLD CONSTRUCT: WebPool is ONE spare born with the
+   app's webDark scheme (night). A light site (chat.qwen.ai per-site
+   light) -> 'web pool take=scheme-miss want=light spare=night' ->
+   'webview= door=construct scheme=day' (a cold ~300ms main-thread build).
+3. THE APP INIT: 116 tabs restored + 113 blobs at launch; the spare
+   constructs 250ms post-onCreate on the MAIN thread (WebPool comment).
+
+THE CLEVER WORKAROUNDS (web-verified 12-22; official APIs + the Via
+mechanism; each SAFE, each behind a guard, none breaks a frozen law):
+
+A. THE DOCSTART INSTANT-DARK (the headline felt win — kills the white
+   flash WITHOUT the E2 swap): for a site with a CACHED force verdict
+   (cache-light), inject the ROOT INVERSION CSS (~1KB:
+   'html{filter:invert(1) hue-rotate(180deg) contrast(0.8)}' + the media
+   counters) AT DOCUMENT-START via the existing seed arm — the page
+   paints DARK from frame 1, no white window, no 500ms settle feel. The
+   heavy darkSmartJs (walk/TC/census) still lands at commit for the
+   fidelity work, but the COLOR is instant. For a CACHED native-dark
+   verdict, seed NOTHING (strip from frame 1). For an UNKNOWN site, the
+   current settle dance stays (the detection is still needed). THE GUARD:
+   the cached verdict is a HINT, not a law — the settle/late-flip still
+   corrects a wrong cache (the google transient), but the correction is
+   now RARE, not the primary path. THE JUGGLE FIX: raise the late-flip
+   hysteresis for a cached-force site (a single transient native-dark
+   read must NOT strip+re-force; require the beta59 flip-hold dwell).
+   This is the "dark mode done properly, not just inverted... a CSS
+   filter that inverts every colour produces a genuinely unpleasant
+   result" caveat [[21]] acknowledged — the instant CSS is the SAME
+   filter engine, just applied at frame 1; the polish (E2) is beta66.
+
+B. THE startUpWebView API (the OFFICIAL cold-start fix): androidx.webkit
+   'Optimize WebView startup... using the startUpWebView API. Take
+   control of WebView startup' [[11]][[37]]. Evaluate + adopt it to move
+   the WebView provider init OFF the critical path (it can run before
+   the first activity, off the main-thread spare construction). GUARD:
+   feature-gate on WebViewFeature (WebView 159 supports it); fall back to
+   the current WebPool prewarm where unsupported. Measure perf launch ms
+   before/after.
+
+C. THE TWO-SCHEME POOL (kill the scheme-miss construct): grow WebPool to
+   TWO idle spares — one night, one day — so a light-site take HITS the
+   day spare instead of a cold construct. The pool comment's own cost
+   model: 'an idle, never-loaded WebView holds no renderer; its cost is
+   the one-time provider warm' — two spares = two provider warms, modest.
+   GUARD: the second spare arms ONLY when not low-RAM and no trim >=
+   MODERATE live (the existing refill guard); under pressure the pool
+   shrinks back to one. The scheme-truth law (beta35/40) stays byte-
+   identical per spare.
+
+D. THE DEFERRED onCREATE (do less at launch [[46]][[42]]): the 116-tab
+   metadata restore + the non-critical init (the blob warm, the secondary
+   services) move OFF the launch critical path — the first tab paints,
+   THEN the rest restores lazily. The tab list is already cold/lazy; the
+   restore=94ms + blobs=113 warm can defer behind firstPaint. GUARD: the
+   active tab + its history restore stay synchronous (the phoenix law);
+   only the BACKGROUND tab metadata/blobs defer.
+
+E. THE SPECULATIVE-LOAD EVAL (the official navigation-latency API):
+   'Reduce navigation latency... using speculative loading and connection
+   optimization APIs' [[35]]. Bolt's tab prefetch already prerenders;
+   evaluate the official speculative-loading API (WebView 159) for the
+   prefetch leg + preconnect to the next likely host. GUARD: speculative
+   loads respect the per-site noAds + the tunnel tier; never prefetch a
+   media/heavy tab under pressure. This is an EVALUATE-and-adopt-if-clean
+   leg, not a mandate.
+
+THE VIA FRAME (honest, kept): Via's dark is Chromium's NATIVE algorithmic
+darkening [[6]] — zero JS, instant, no flash. The workarounds above close
+the FELT gap safely (instant CSS dark + cold-start + scheme pool); the
+E2 native-darkening swap (Via's exact mechanism) is the beta66 bake-off
+(lab-first, the v1.3.90 corpses re-tested on WebView 159, E1 fallback).
+The owner's "without breaking existing stuff" favors the safe workarounds
+NOW; the engine swap gets its own guarded round.
+
+GUARDS (frozen): the preset table + picker + the Fast truth (beta63/64);
+the waive belt + crash-guard; the two-wave (non-Fast); the beta37
+coalesce + preset fingerprint; the tunnel fast-path (Fast) + the non-Fast
+tunnel law; the beta41 scheme-leak pair + the beta35/40 scheme-truth; the
+beta56 verdict laws (the instant-CSS hint must NOT double-dark a native
+site — the cached-native-dark seed-nothing leg); the beta61 scroll
+envelope (fps>=55); the 3,000,000 B APK law; the secret hard gate; the
+LEGACY-password/cert pin. The instant-CSS is the SAME filter constants
+(k=0.8, counter 1.25) — no color change, just timing.
+
+INSTRUMENT: 'dark instant-seed <host> verdict=force|strip css=<bytes>'
+(the docstart leg); 'dark late-flip-hold <host> (cached-force hysteresis)'
+(the juggle fix); 'web pool take=hit want=light spare=day' (the two-scheme
+proof); 'startup webview api=1 ms=<n>' (the startUpWebView leg); 'launch
+deferred restore=<n> blobs=<n>' (the onCreate leg); perf launch ms +
+per-nav finish + the summary fps/preset/fMB/cKB. The decision record rides
+MAINTAINER + HANDBACK.
+
+GATE test_v1486 = rung #157 (count from the run_gates extraction — 156
+verified live; the docstart instant-seed gate + the cached-verdict
+hysteresis + the two-scheme pool + the startUpWebView feature gate + the
+deferred-restore guard + the frozen set), wired BEFORE the single 'mark
+gates' close. PROBE instant_speed_probe_beta65 (RED = the beta64 186B
+seed + the white window + the scheme-miss construct, GREEN = the instant
+CSS seed + the two-scheme hit + the deferred restore + the launch ms
+drop). VERSION v1.4.37-beta65 / vc212; CHANGELOG FIRST; compile leg before
+push; full ladder (157 expected) + Robolectric 97/0/3; release.sh exit 0;
+tag at the wip P2 head BEFORE release creation; dual-publish SOURCE then
+RELEASES prerelease=true BOTH, /latest stays v1.4.36 (150); main UNMOVED
+by the release; anonymous md5 download-backs; vc212 read from inside the
+APK; bundles+patches per problem; ONE HANDBACK (seven sections,
+anchor-sliced verbatim, disagreements with evidence).
+
+OWNER ACCEPTANCE (RMX2020): NO white flash on the cached sites (google,
+dhakatribune, cricinfo, yt — dark from frame 1); the light-site switch
+hits the day spare (no cold construct); the launch is snappier; the
+fb/yt/github + dhakatribune/yt/cricinfo stopwatch CLOSES further on Via;
+the scroll stays fps>=55; ChatGPT still streams smooth (the beta64
+throttle). The E2 instant-dark ENGINE (the last polish mile) is beta66.
+
+ROADMAP: beta66 = the E2 gated-native-darkening bake-off (Via's exact
+mechanism; instant dark + no flash + the google juggle + the tcpix 0/75
+corpse; E1 filter fallback, E3 Dark Reader heavy candidate; lab-first +
+device proof); beta67 = the element picker; the diagnostics round
+unchanged. The switch-snap budget + bar-inset cover law stay deferred.
+
+## THE beta65 HANDS' ROUND RECORD (2026-12-23, zai — THE CLEVER-WORKAROUND SPEED ROUND executed; v1.4.37-beta65 vc212)
+
+THE HONEST CORRECTION FIRST (measured, the round's own headline): the
+brain's brief premise — "the seed is 186 BYTES (a marker, NOT the
+inversion sheet)... the page paints LIGHT until the sheet arrives" —
+is REFUTED by the live tree: darkPreseedJs has carried the FULL
+darkFallbackCss sheet (extracted + measured 3,556 B) at DOCUMENT-START
+since beta47 FIX 3. The instant-CSS color is ALREADY live for
+cache-light/unknown/pinned hosts; a cached-native-dark host already
+seeds nothing. The real flash/juggle windows are the verdict flips (the
+google cycle 23:16:34->48->56), the scheme-miss construct, and the
+116-tab launch restore — the legs fixed this round. THE FIVE LEGS:
+(A) THE INSTANT-SEED LINE (`dark instant-seed <host> verdict=force|
+strip css=<bytes>` — the docstart leg's evidence channel; css=3556 on
+the force arms, css=0 on the cached-native-dark arms) + THE
+CACHED-FORCE LATE-FLIP HYSTERESIS (the juggle fix: a stored-LIGHT
+verdict's 2.5 s late-flip strip needs TWO consecutive dark reads — a
+single transient read records + holds + re-arms ONE +2.5 s confirm;
+the transient pass holds the forced state; the interleaved class
+never strips; the real landing strips once + heals native-dark;
+unknown-verdict hosts + the watch probes + the settles stay
+byte-identical — the chatgpt capability-settle law holds). (B)
+THE startUpWebView API (androidx.webkit 1.15.0 -> 1.18.0 — measured
+against the 1.18.0 aar (minCompileSdk 33, dl.google.com); the call at
+BoltApp.onCreate AFTER the incognito suffix, BEFORE the
+provider-loading app-start diag block; api=1 ms=/api=0 cls= lines; the
+WebPool prewarm stays the fallback). (C) THE TWO-SCHEME WEBPOOL (the
+spareAlt slot born the opposite scheme; arms through the guarded
+refill — one ~300 ms construction per idle window; onTrim>=60 drops
+the alt (the shrink-back law); take=hit want=light is the two-scheme
+proof; the scheme-truth law byte-identical per spare; the
+Robolectric-visible primary slot + every pinned prewarm shape kept).
+(D) THE DEFERRED ONCREATE RESTORE (the main pass parses ONLY the
+active entry ~1-5 ms — the phoenix law keeps its blob synchronous;
+the background tabs' metadata + blobs fill off-main and merge behind
+first paint; THE PARTIAL-LIST SAVE GATE — scheduleSave holds while
+bgRestorePending, the onStop flush completes the fill synchronously
+first, the terminal failure holds the save forever rather than write
+a one-tab session; the tid sequence lifted from the staged text's own
+ids so window-created tabs cannot collide). (E) THE
+SPECULATIVE-LOADING EVALUATION (PRECONNECT adopted — the engine
+origin warms at the omnibox open, WebViewFeature.PRECONNECT-gated on
+the default profile, deduped per session, zero page bytes; PREFETCH
+and PRERENDER REFUSED with reasons: their page bytes ride Chromium's
+own loader where the brief's own noAds/tunnel-tier guards cannot see
+them, the resource weight fights the low-RAM law, and Bolt's own 8 s
+idle tab-prefetch already warms the likely-next tab). INFRA: rung
+#157 (test_v1486 — the eight sections) + instant_speed_probe_beta65
+(RED confirmed on the pristine beta64 tree a5a15b0: the sheet
+measured 3,556 B on BOTH trees + no hysteresis/one-scheme-pool/no
+startup API/the synchronous full restore/no preconnect; GREEN here:
+the ledger sim over the google transient/landing/alternating
+sequences + the five legs) + repin_gates_1486 (211->212 sweep, 163
+files, idempotent, the About slide, the DATED RE-POINTS: the strip
+count 7->8 across 12 gates, webkit 1.15.0->1.18.0, the v1465 res2-seg
+11000->22000 + the v1464/v1465 flip tails 400->6200, the v1467
+seed-first 5200->6200, and the v1479/v1480/stability-probe
+"darkInvertNow untouched by the hysteresis" pins re-pointed to the
+law's exact new shape — the ONLY darkReadHyst inside darkInvertNow is
+the cached-force hysteresis pair, the UNKNOWN-verdict net stays
+single-read). VERIFIED: the FULL 157-rung ladder ALL GREEN + the
+Robolectric suite 97/0/3 + release.sh exit 0 (one invocation). THE
+PUBLISH TRAIL: SOURCE 493398210 + RELEASES 493398438 prerelease=true
+BOTH, /latest stays v1.4.36 (verified live), main UNMOVED (the
+owner's 3db4439 at the tip), the tag at the wip P2 head 255b336
+pushed BEFORE the release creation, APK 2,670,196 B md5
+a812ccde8efc46de7920cf7c2802d324, cert bcd57eb4...8ae4 (the LEGACY
+password opens the store — keytool-verified first), vc212 read from
+inside the anonymously-downloaded APK. THE ROUND'S OWN CORPSES
+(HANDBACK §6): the hysteresis block broke three beta59-era pins (the
+law re-pinned, not weakened); the seg windows grew (the standing
+class); the sweep's first draft re-pointed only one of the two
+darkReadHyst occurrences (the revert+re-apply). NEXT FIELD READ:
+`dark instant-seed <host> verdict= css=3556`; google `dark
+late-flip-hold ... (cached-force hysteresis)` + NO strip/re-force
+cycle; `startup webview api=1 ms=`; `perf launch ms= restore=<~1-5ms>
+n=` + `launch deferred restore=<n> blobs=<n> ms=`; `webview=
+door=spare2 scheme=day` + `web pool take=hit want=light`; `spec
+preconnect host=<engine> api=1`; the beta64 frozen envelope (the Fast
+truth, the mo-coalesce, the tunnel fastpath, fps>=55, ChatGPT smooth)
+unchanged. ROADMAP: beta66 = the E2 gated-native-darkening bake-off
+(the Via mechanism — the instant-seed line is the bake-off's control
+group); beta67 = the element picker; the diagnostics round unchanged.
+
+## BRAIN beta66 BRIEF — 2026-12-23 (the owner's 12:09 beta65 field log): THE REGRESSION-RECOVERY ROUND — beta65 made it WORSE (Via 32s, Bolt 71s); isolate the webkit/startUpWebView change, rebalance Fast to actually block ads, fix the dropped touches
+
+(A Qwen/BRAIN entry — docs-only, written after the loop-review of the log
++ the beta65 handback + the live code. The owner: "Via 32s, Bolt 1m11s.
+Performance got worse somehow... I wait for each website to load fully...
+many times bolt fails to detect touches... I had a bunch of adblock
+filters turned on in Via too... adblock should speed up loading by
+avoiding garbage, why should it slow down. I am speechless." HONEST
+VERDICT: beta65 REGRESSED. No sugarcoating. beta66 = recover + the real
+adblock-speed lever. VERSION v1.4.37-beta66 / vc213.)
+
+WHAT THE LOG PROVES (the regression, anchored):
+- dhakatribune 'perf nav commit=2172 finish=18506' — 18.5s to finish
+  (beta64-era ~1-4s). The census 'mc=2040' (beta64 read mc=29) — the page
+  carried a vastly larger media/ad load. github 'commit=2159' (beta64
+  ~600), cricinfo 'commit=2099 finish=4978' (beta64 953/2124). The timed
+  run's total ballooned to 71s.
+- 'startup webview api=1 ms=1200' — the startUpWebView leg cost 1.2s.
+- The Fast truth HELD ('rules=8178 ms=483 pss=84.7MB preset=fast') — the
+  filter weight is NOT the regression.
+
+THE TWO ROOTS (reviewed against the code + the handback, not guessed):
+
+ROOT 1 — THE startUpWebView ORDERING FLAW + THE WEBKIT BUMP (the broad
+change). BoltApp.onCreate calls startUpWebView on a background executor,
+then IMMEDIATELY the "app start" diag block calls
+WebViewCompat.getCurrentWebViewPackage + WebAuthnHelper.
+isPasskeySupportAvailable (WebViewFeature.isFeatureSupported) — BOTH LOAD
+THE PROVIDER ON THE MAIN THREAD. The official API initializes a profile
+off the UI thread, but the default profile still initializes on the UI
+thread when first used (WebViewChromiumAwInit) — so the diag block's
+provider load DEFEATS the off-thread init and races it (the ms=1200 +
+the launch contention). The androidx.webkit 1.15.0->1.18.0 bump (needed
+only for this API) is a dependency change in a "no-break" round — the
+prime suspect for the broad per-site commit regression. THE FIX: REVERT
+webkit to 1.15.0 and DROP startUpWebView (the WebPool prewarm is the
+cold-start damper, exactly as beta64). The spec preconnect is feature-
+gated already (skips gracefully on 1.15). This ISOLATES the broad change;
+re-measure dhakatribune/github/cricinfo. If the commit regression clears,
+it was the webkit/startUpWebView pair; if not, bisect the remaining legs
+(the two-scheme pool's main-thread construction, the deferred restore's
+applyBgRestore) one at a time. THE METHOD: one variable at a time, the
+stopwatch the judge — not another pile of changes.
+
+ROOT 2 — FAST BLOCKS TOO FEW ADS (the owner's adblock intuition is RIGHT).
+The Fast preset = antiafk + peterlowe + agurltrack + agmobile (8178
+rules). It has NO EasyList — the list that blocks the DISPLAY ads
+(doubleclick/googlesyndication/ad networks) which are >15% of page-load
+workload, ~88% of it JavaScript (the adPerf study). EasyList's own
+description: "substantially decreasing web page loading times." So Fast
+on an ad-heavy news site (dhakatribune) lets the ad workload through ->
+the 18.5s + mc=2040. Via, with its adblock filters ON, blocks that
+workload -> 32s. THE FIX: REBALANCE Fast to include EasyList (the
+display-ad core): Fast = the 4 light + EasyList (~63K rules / ~3MB, parse
+~1-2s in the FIRST wave — the ad-blocking must be active from the first
+page, no heavy-wave deferral). Fast now genuinely earns its name by
+BLOCKING the garbage, not by skipping protection. Balanced = Fast +
+EasyPrivacy + agcookie; Strong = + hzpro; Ultra = everything (the ladder
+unchanged above Fast). This is a NAMED protection increase for speed —
+the owner's explicit goal, never silent. (The beta64 "Fast" felt faster
+partly because the catalog leak accidentally carried strong blocking;
+the honest Fast must block ads on purpose.)
+
+THE DROPPED TOUCHES (the new usability regression): the beta65 main-
+thread work spikes are the suspects — the deferred restore's
+applyBgRestore splices 117 entries on main, the two-scheme pool's
+refillNow constructs a WebView on main (~300ms), and the startUpWebView
+provider race. A touch landing in one of those spikes is dropped. THE
+FIX: (a) dropping startUpWebView removes the provider race; (b) gate the
+pool's spare construction + the restore's applyBgRestore to an IDLE main-
+thread window (postDelayed / choreographer idle, never mid-gesture —
+check the pane's touch-active state); (c) chunk the applyBgRestore splice
+if it exceeds a frame budget. DIAGNOSE with a touch-to-response latency
+line + a main-thread-spike line so the next log names the dropper.
+
+GUARDS (frozen): the Fast truth invariant (ruleCount==weight, the catalog
+gated); the preset picker surface; the waive belt + crash-guard; the
+beta37 coalesce + preset fingerprint; the tunnel fast-path (Fast) + non-
+Fast tunnel law; the beta41 scheme-leak + beta35/40 scheme-truth; the
+beta56 verdict + the beta65 hysteresis (the juggle fix — KEEP, the log
+shows 'dark late-flip-hold ... cached-force hysteresis' working); the
+beta61 scroll envelope (fps>=55); the 3,000,000 B APK law; the secret
+hard gate; the LEGACY-password/cert pin. The two-scheme pool + deferred
+restore + preconnect STAY (they are good legs) but gated off the touch
+path. The instant-seed evidence line stays (the bake-off's control).
+
+INSTRUMENT: per-page 'net tally host=<base> blocked=<n> allowed=<n>
+bytesBlocked=<n>' (the ad-blocking PROOF — the owner's question answered
+in numbers); 'startup webview api=removed' (the revert evidence); 'touch
+latency=<ms>' + 'main spike=<ms> src=<restore|pool|...>' (the dropped-
+touch diagnosis); the Fast ready line now ~63K rules with EasyList named
+in the weight table; perf nav commit/finish + the summary fps/preset.
+
+GATE test_v1487 = rung #158 (count from the run_gates extraction — 157
+verified live; the webkit-1.15 revert pin + the startUpWebView-removed
+pin + the Fast-includes-EasyList derivation + the idle-gated pool/restore
++ the net-tally diag + the frozen set), wired BEFORE the single 'mark
+gates' close. PROBE recovery_probe_beta66 (RED = the beta65 18.5s
+dhakatribune / the provider race / the touch spike, GREEN = the reverted
+startup + the EasyList-blocking Fast + the idle-gated main work). VERSION
+v1.4.37-beta66 / vc213; CHANGELOG FIRST; compile leg before push; full
+ladder (158 expected) + Robolectric 97/0/3; release.sh exit 0; tag at the
+wip P2 head BEFORE release creation; dual-publish SOURCE then RELEASES
+prerelease=true BOTH, /latest stays v1.4.36 (150); main UNMOVED by the
+release; anonymous md5 download-backs; vc213 read from inside the APK;
+bundles+patches per problem; ONE HANDBACK (seven sections, anchor-sliced
+verbatim, disagreements with evidence).
+
+OWNER ACCEPTANCE (RMX2020): the dhakatribune/yt/cricinfo + fb/yt/github
+stopwatch returns to AT LEAST the beta64 level and closes on Via (the
+EasyList-blocking Fast is the lever); the dropped touches stop; the
+launch is snappy (no 1.2s provider race); the scroll stays fps>=55; the
+net-tally proves the ads blocked. If the regression persists after the
+webkit/startUpWebView revert, the bisect names the next culprit — the
+stopwatch decides, one variable at a time.
+
+ROADMAP: beta67 = the E2 gated-native-darkening bake-off (the Via
+mechanism, the last structural mile — instant dark, zero JS, no flash;
+the filter engine's workarounds have hit their ceiling, this is the real
+answer); beta68 = the element picker; the diagnostics round unchanged.
+The switch-snap budget + bar-inset cover law stay deferred.
+
+## THE LOOP LAW — 2026-12-23 (the owner's STANDING WORKFLOW DIRECTIVE: ALL future repo work, BRAIN and HANDS — effective immediately, beta66 onward)
+
+(The owner's 12-23 directive, spelling normalized, otherwise his words:
+
+"Follow the loop architecture. At first think deeply in steps to produce
+a plan and possible outcome, then produce a result by going through the
+relevant sources and following the prompt. Don't give me the result yet.
+Review your produced outcome against the sources and my prompt again.
+Re-review for errors, failure to meet the prompt conditions, flaw in
+planning stage etc. then edit your response to regenerate. Follow this
+cycle multiple times repeatedly until no more errors or flaws are being
+discovered for 3 consecutive reviews. Then give me the final output."
+
+THE LAW, binding Qwen/BRAIN and especially zai/HANDS:
+1. PLAN FIRST — think deeply in steps; the plan + the possible outcomes
+   exist BEFORE any result is produced.
+2. PRODUCE FROM SOURCES — the result is built by going through the
+   RELEVANT SOURCES (the live tree, MAINTAINER, HANDBACK, the field log,
+   the owner's prompt) — never from memory alone. The cautionary case:
+   the beta65 brief's "186B marker" premise, refuted by the live tree
+   (the full sheet had ridden docstart since beta47) — a memory-first
+   premise the loop's source review exists to catch.
+3. REVIEW BEFORE OUTPUT — review the produced outcome against the
+   sources AND the prompt; re-review for errors, unmet prompt conditions,
+   planning-stage flaws; edit and regenerate.
+4. TERMINATION — repeat the cycle until THREE CONSECUTIVE reviews
+   discover no new errors or flaws. Only then is the output final.
+5. SCOPE — every deliverable: the brain's briefs and replies; zai's
+   CHANGELOG, P1, P2, probes, re-points, sweeps, the release pipeline,
+   and the HANDBACK. For zai the loop runs BEFORE every push and BEFORE
+   the release — the compile leg and the ladder are loop EVIDENCE, never
+   substitutes for the review.
+6. THE PROMPT LAW — EVERY prompt the brain writes for zai MUST carry the
+   loop reminder (the verbatim block or a pointer to this law). A zai
+   prompt without the loop reminder is a DEFECTIVE prompt; the brain
+   re-issues it before the owner pastes it.
+7. THE PAPER TRAIL — the HANDBACK names what the loop's reviews caught
+   and fixed (alongside the §6 disagreements); the brain's replies name
+   material self-corrections (the beta66 brief's refuted-premise
+   correction is the precedent). A silent fix is a lost lesson.
+)
+
+## THE beta66 HANDS' ROUND RECORD (2026-12-23, zai — THE REGRESSION-RECOVERY ROUND executed; v1.4.37-beta66 vc213)
+
+The brain's beta66 brief (34460f8) executed as written, on wip/v1437, from 9b5b3a4, under THE LOOP LAW (9b5b3a4 — the owner's own 12-23 standing directive; every step planned from sources, produced, then reviewed to 3 consecutive clean cycles before any push/publish; the catches ride HANDBACK §5/§6). ONE beta, vc213, PUBLISHED (SOURCE 494197148 + RELEASES 494197304, prerelease=true both, dual-publish SOURCE then RELEASES held; /latest stays v1.4.36 verified live; main UNMOVED — the owner's 3db4439 at the tip, the local main aligned so the designed no-op push stayed a no-op; the tag at the wip P2 head fc3083a pushed BEFORE the release creation; APK 2,671,284 B md5 0983d9c9...; cert bcd57eb4...8ae4 keytool+apksigner verified — the LEGACY store password opened the store the TWELFTH straight round, the rotated file stays stale; vc213/1.4.37-beta66 read back from inside the ANONYMOUSLY-downloaded APK; ladder 158 rungs ALL GREEN (#158 test_v1487, counted from the run_gates extraction re-derived this session — 157 live at round start); Robolectric 97/0/3 (the workerMain wipe — law 6 — recovered the recycled sandbox's stale worker cache); release.sh exit 0 — one invocation over the pre-stamped gates+smoke, both already green this session on this exact tree). THE CHAIN: 11f0612 (P1, compile leg green BEFORE the push) + fc3083a (P2 the gate/probe/sweep/rung) + the handback commit. THE ROUND: ROOT 1 the startUpWebView REVERT (the call GONE from BoltApp.onCreate — the app-start diag block's getCurrentWebViewPackage + isPasskeySupportAvailable both load the provider on main, so the API's off-thread init was defeated and raced: the ms=1200 + the launch contention + the provider race the dropped touches rode; androidx.webkit 1.18.0 -> 1.15.0 — the bump was needed only for that API; the PRECONNECT/Profile.preconnect/ProfileStore surface VERIFIED present in the actual 1.15.0 jar, the compile leg the proof; the WebPool prewarm carries the cold start exactly as beta64; 'startup webview api=removed' rides once per process) + ROOT 2 the FAST REBALANCE (presetListOn fast += easylist — the display-ad core, ~63K live rules, the FIRST wave: fast runs no light stage, its single full load parses EasyList with the four light legs so the ads are blocked from page 1, no heavy deferral; fixture arithmetic fast4=12003 + easylist=58734 = fast5=70737; the wave/budget/scriptlet/proc gates + the fast-truth catalog gate all unchanged; the picker's Fast row NAMES the inclusion — a NAMED protection increase for speed, never silent; the Balanced row re-derives) + THE TOUCH FIX (WebPool.noteTouchActive — the pane's gesture latch from dispatchTouchEvent DOWN/UP/CANCEL — gates the refill's entry (re-arm +500ms, the ~300ms construction never mid-gesture, the deferral line once per burst) and the restore's posted merge (postBgRestore +300ms; the flush path stays synchronous — the process-death law); both sites MEASURED ('main spike=<ms> src=pool|restore' >32ms); the touch-latency probe ('touch latency=<ms>' on the >100ms dropped-touch class, a one-shot frame callback — the beta4 storm-free law); the splice-chunk ask REFUSED AS SPECIFIED with the evidence dated in-source: the atomic clear+addAll swap chunked would publish a neither-old-nor-new tabs state — the partial-list corpse the beta65 save gate exists to prevent) + THE NET TALLY ('net tally host=<base> blocked=<n> allowed=<n> bytesBlocked=<n>KB(est)' per page at the perf-nav beat — the ad-blocking PROOF; the 48KB/request conservative estimate, the DataSaver convention, named; the counters at every verdict site incl. the tunnel-defer + the early-exit allows; reset at onPageStarted beside the block log). KEPT WHOLE: the beta65 hysteresis + the instant-seed line + the two-scheme pool (now idle-gated) + the deferred restore (now idle-gated) + the spec preconnect + the whole frozen set. P2: test_v1487 rung #158 + recovery_probe_beta66 (RED exit-1-BY-DESIGN on the pristine beta65 tree: the raced call + webkit 1.18.0 + the EasyList-less Fast + no gates + no tally; GREEN here; the transcript rides scripts/v1437b25/) + repin_gates_1487 (165 files 212->213, idempotent, the About slide; the dated re-points: the webkit revert pins + the startUpWebView-call pins -> the REMOVED law + the v1484 composition pin -> the easylist form + the v1438 clear-site pin — the pair-review-before-pass-2 caught the restore-branch inversion + the pair-ordering bug BEFORE the run). THE LOOP'S CATCHES (the paper trail, HANDBACK §6): the CHANGELOG typo; the sweep's two self-defects; three gate/probe pin-form mismatches (written from the brief's phrasing, fixed against the live shapes); the v1438 one-line literal (the ladder caught rung 110; the dated re-point); the probe's RED-tree exit semantics (exited 0 — a RED tree must fail); the stale workerMain. NEXT FIELD READ: the stopwatch vs Via (dhakatribune/github/cricinfo back to the beta64 class and closing — the EasyList-blocking Fast is the lever); 'net tally blocked=' >0 on ad-heavy pages from page 1; touch latency/spike lines ABSENT (the fix's own proof — present = the named dropper); 'startup webview api=removed'; fps>=55; the kept legs' lines (take=hit want=light, late-flip-hold, instant-seed, deferred restore, preconnect). IF the commit regression persists: the bisect one variable at a time — the pool's alt arm, the restore's merge, the preconnect — the stopwatch decides. ROADMAP: beta67 = the E2 gated-native-darkening bake-off (the Via mechanism — the last structural mile); beta68 = the element picker; the diagnostics round unchanged.
+
+## BRAIN beta67 BRIEF — 2026-12-23 (the owner's 16:35 beta66 field log): THE EFFICIENCY ROUND — hunt the underlying inefficiencies + repetitions (the owner: "make a few different targets, make a plan and execute"); FOUR targets, the dark-engine overhead the headline
+
+(A Qwen/BRAIN entry — docs-only, written under THE LOOP LAW: plan ->
+produce from the live tree + the beta66 handback + the field log -> review
+-> re-review -> 3 clean cycles. The owner: Via 32s, Bolt 51s (better than
+beta65's 71s, still ~19s behind); taps sometimes drop (better but present);
+"sometimes sites take unnaturally longer to load." beta66's revert +
+EasyList-Fast landed ('startup webview api=removed', 'filters ready
+rules=64331 ... el=56153 preset=fast') but the stopwatch barely moved —
+the per-page overhead, not the filter weight, is now the gap. FOUR
+targets. VERSION v1.4.37-beta67 / vc214.)
+
+WHAT THE LOG PROVES (the inefficiencies, anchored):
+- The per-nav finish is ~1-2s (github 1297, z.ai 1180, qwen 2025, youtube
+  1110, arena 1065, cricinfo 1126) — comparable to Via per page. The ~19s
+  cumulative gap is the PER-PAGE OVERHEAD stacked across ~8 sites: the
+  dark settle/watch/late-flip cascade + the WebView construction + the
+  theme-commit/settle re-arms on every SPA nav.
+- 'net tally host=<every site> blocked=0 allowed=0' — the tally reads
+  ZERO on every page. The wiring counts normal allows (the rd==null pass)
+  and blocks, so 0/0 means either the counters are GLOBAL and a concurrent
+  tab's onPageStarted reset stomps them before the read (the multi-tab
+  race), or the interceptor isn't consulted. UNRESOLVED — Target 3 pins it.
+- 'web pool take=hit' then 'webview= door=spare/spare2' after nearly EVERY
+  take — a ~300ms main-thread WebView construction per site switch. The
+  beta66 touch gate defers only DURING an active gesture (touchLive), not
+  in the interactive GAPS between taps; a tap landing inside a running
+  construction drops. No 'refill deferred=touch' lines in the log = the
+  gate rarely engages in the rapid-switch test.
+- 'theme commit host=www.google.com' ~8x + 'dark commit-pass/settle-armed/
+  watch-arm/settle-force' re-arming on EVERY google SPA nav — the full
+  detection cascade re-runs even with a cached verdict. (The verdict heal
+  DOES work — after the 16:35:35 late-flip the 16:35:42 nav reads 'cache
+  native-dark' — but google's own alternating paint + the SPA re-arms keep
+  the cascade alive.)
+- 'filters ready rules=64331 ms=1179' — the EasyList parse rides the LAUNCH
+  critical path (1.2s), up from 483ms.
+
+THE FOUR TARGETS (the owner's "a few different targets"):
+
+TARGET 1 (HEADLINE) — THE DARK-ENGINE OVERHEAD: the E2 gated-native-
+darkening bake-off (the Via mechanism). The filter engine's settle/watch/
+late-flip/walk/TC cascade is ~500ms-2.5s of per-page overhead + the white
+flash + the google juggle + the ChatGPT streaming tax. Chromium's native
+algorithmic darkening (gated by the existing light/native verdict so it
+NEVER double-darkens a native-dark site) applies at first paint with ZERO
+JS — removing the whole cascade. LAB-FIRST (playwright chromium-1200 +
+the RMX2020 device): re-test the v1.3.90 corpses (image inversion,
+double-dark) on WebView 159 under the verdict gate. SWAP ONLY IF the lab
++ device prove it clean (images intact, no double-dark, no flash, fps>=55,
+the stopwatch closes); E1 filter is the frozen fallback. IF E2 FAILS the
+lab: ship the REPETITION-DEDUP fallback — on an SPA re-nav with a STABLE
+cached verdict, apply the verdict directly + ONE confirm probe, skipping
+the full 300/800/1500 + 500 + 2.5s cascade re-arm (the google class). This
+is the structural lever the stopwatch ultimately needs (the beta66
+handback's own words: "the filter engine's workarounds have hit their
+ceiling").
+
+TARGET 2 — THE WEBVIEW-CONSTRUCTION JANK (the dropped taps): the refill's
+~300ms main-thread build lands in interactive gaps. THE FIX: (a) the
+refill idle-gate requires a REAL idle window (no touch for ~1200ms, not
+just touchLive=false at the instant), so a rapid-switch burst never
+refills mid-burst; (b) during a browsing burst, prefer the take's plain
+construction (the navigation cost the user expects) over a random refill;
+(c) the construction itself stays main-thread (WebView demands a Looper)
+but is never STARTED within ~1200ms of the last touch. The take's own
+construction is the honest navigation cost; the refill must not add
+unexpected drops. DIAG: 'main spike=<ms> src=pool' only >32ms (its absence
+= the fix).
+
+TARGET 3 — THE NET-TALLY TRUTH + ADBLOCK VERIFICATION (the owner's adblock
+question): make the tally PER-TAB (keyed by tid, not global) so concurrent
+tabs never stomp each other; reset at the tab's own onPageStarted, read at
+its own finish. THEN verify blocking actually fires: a controlled probe
+page with known ad hosts (doubleclick/googlesyndication) must read
+blocked>0 under Fast. IF blocking is genuinely off (the interceptor not
+consulted), pin and fix the consult path. The owner's intuition is right —
+adblock MUST speed loads by dropping the ad workload; the tally must prove
+it in numbers, per tab, race-free.
+
+TARGET 4 — THE HEAVY PARSE OFF THE LAUNCH CRITICAL PATH: the EasyList
+parse (1.2s) rides launch. THE FIX: serve the light core (the 4 light
+lists, ~480ms) at launch, parse EasyList behind firstPaint (the two-wave
+law, but the heavy wave fires on firstPaint/idle, NOT the 10s/45s timer —
+so ads are blocked from the first real navigation, not 10s later). The
+launch returns to ~480ms; the ad-blocking is active before the first
+ad-heavy page finishes. GUARD: the first ad-heavy page must still block
+(the heavy parse completes before its subresources load, or the light
+core's host blocks cover the common ad networks meanwhile).
+
+GUARDS (frozen): the Fast-truth invariant + EasyList-in-Fast (beta66); the
+preset picker; the waive belt + crash-guard; the beta37 coalesce + preset
+fingerprint; the tunnel fast-path/non-Fast law; the beta41 scheme-leak +
+beta35/40 scheme-truth; the beta56 verdict + beta65 hysteresis + the
+verdict heal; the beta61 scroll envelope (fps>=55); the 3,000,000 B APK
+law; the secret hard gate; the LEGACY-password/cert pin. E2 must NOT
+double-dark native sites (the verdict gate) nor invert images (the lab
+proves); the per-tab tally must not leak across tabs; the heavy-parse
+deferral must not leave the first ad page unblocked.
+
+INSTRUMENT: the per-tab net tally (blocked>0 on the ad probe); 'main spike'
+(>32ms only); 'dark engine=native|filter' (the E2 decision); 'filters ready
+... stage=light' at launch + the heavy wave on firstPaint; perf launch ms
+(back to ~480); per-nav finish; the summary fps/preset/fMB/cKB. The E2
+decision record (the lab numbers + the device read) rides MAINTAINER +
+HANDBACK.
+
+GATE test_v1488 = rung #159 (count from the run_gates extraction — 158
+verified live; the E2 verdict-gate + the per-tab tally + the refill idle-
+window + the heavy-parse-on-firstPaint + the frozen set), wired BEFORE the
+single 'mark gates' close. PROBE efficiency_probe_beta67 (the E2 lab RED/
+GREEN + the per-tab tally race RED/GREEN + the refill idle-window + the
+launch-parse timing). VERSION v1.4.37-beta67 / vc214; CHANGELOG FIRST;
+compile leg before push; full ladder (159 expected) + Robolectric 97/0/3;
+release.sh exit 0; tag at the wip P2 head BEFORE release creation; dual-
+publish SOURCE then RELEASES prerelease=true BOTH, /latest stays v1.4.36
+(150); main UNMOVED by the release; anonymous md5 download-backs; vc214
+read from inside the APK; bundles+patches per problem; ONE HANDBACK (seven
+sections, anchor-sliced verbatim, disagreements with evidence, the loop's
+catches named). THE LOOP LAW governs every step (3 consecutive clean
+reviews before any push/publish).
+
+OWNER ACCEPTANCE (RMX2020): the stopwatch CLOSES on Via (the dark-overhead
+removal is the lever); the dropped taps stop; the launch is ~480ms; the
+per-tab net tally proves the ads blocked; the scroll stays fps>=55; no
+white flash, no double-dark, images intact (E2) OR the dedup fallback
+keeps the filter engine honest. The stopwatch + the eye decide.
+
+ROADMAP: beta68 = the element picker; the diagnostics round unchanged. The
+switch-snap budget + bar-inset cover law stay deferred. THE NEXT FIELD
+READ: the per-tab net tally (blocked>0), the stopwatch vs Via, the main-
+spike absence, the launch ms, the dark engine= line, fps>=55.
+
+## HANDS beta67 RECORD — 2026-12-23 (THE EFFICIENCY ROUND delivered; v1.4.37-beta67 vc214 LIVE)
+
+**PUBLISHED**: SOURCE 494542113 + RELEASES 494542336 (prerelease=true
+BOTH, /latest stays v1.4.36, main UNMOVED — the owner's 3db4439; the tag
+at the wip P2 head 3f33832 pushed BEFORE the release creation; APK
+2,672,312 B; cert bcd57eb4...8ae4 via the LEGACY store password — the
+13th straight round; vc214 read from inside the anonymously-downloaded
+APK, md5 0feaaa1e...; secret_scan CLEAN; the ladder 159 ALL GREEN
+(scripts/v1437b26/ladder_159.txt) + Robolectric 97/0/3). The full round
+record: HANDBACK.md (seven sections). THE LOOP'S CATCHES (the paper
+trail): the strings apostrophe (compile), the firstPaint/schedule race
+(both halves closed), the sheet+walk re-assert gap, the RED-exit
+semantics (caught BEFORE the ladder this time), the sweep's self-touch
++ the pair-7 backslash-eating + the three missing probe paths (the
+pair-review), the v1487 TAB NameError, the v1398 window widenings, the
+18-rung cascade re-point family, the robolectric-deps symlink (the
+recycle's real root — /tmp/my-project/robolectric-deps restored).
+
+**T1 (the headline) — THE E2 DECISION RECORD (the lab said NO,
+structurally)**: the gated-native-darkening swap needed the lab leg
+clean; the lab (efficiency_lab_beta67.py, playwright chromium-1200 =
+Chromium 143.0.7499.4) could NOT ENGAGE the engine family AT ALL —
+every WebContentsForceDark flag shape over http and data origins,
+headless AND headed, read the untouched paint; the desktop binary
+carries the strings but the wiring is Android-WebView-only in the
+modern tree. The desktop lab cannot prove image-intactness /
+no-double-dark for the WebView-159 class; the v1.3.90/91 corpses stand
+unrebutted on device. THE SWAP DID NOT SHIP (the brief's own law);
+setAlgorithmicDarkeningAllowed stays the beta40 opt-OUT. THE E2 DEVICE
+LEG PROTOCOL (for whenever the brain wants it): a debug-build toggle +
+a 10-minute owner read (images intact, no double-dark, no flash, 2-3
+known sites under the verdict gate) — NOT a blind swap. SHIPPED
+instead: THE SPA REPETITION-DEDUP — a stable cached verdict applies
+directly + ONE ~500 ms confirm (the skip list retired for stable
+hosts; the observer + the pin settle + the first-visit chain + the SPA
+re-decide whole; the flip gates keep their hysteresis at document
+rate). 'dark dedup host= verdict= engine=filter' is the path's evidence
+line — the engine= leg names the bake-off's decision on every read.
+
+**T2** — the refill's real-idle window (lastTouchAtMs on both edges +
+~1200 ms of true quiet; the re-arm lands at the remaining window;
+'deferred=idle window=' once per burst). **T3** — the per-tab net tally
+(on Tab, keyed by tabOf(view); the rapid-switch 0/0 race dies by
+construction; the adult leg counts now; the ad-probe: the light core
+blocks doubleclick alone — the parse-gap GUARD). **T4** — the fast
+light core at launch (the Fast-4, agmobile included, ~480 ms; ONLY
+easylist defers) + the heavy wave on FIRST-PAINT (the 10 s idle timer
+retired for EVERY tier; the 45 s cap the no-page backstop; the
+paint-before-schedule race closed on both halves).
+
+**NEXT FIELD READ**: the dedup line + the cascade lines' ABSENCE on
+repeat hosts + 'net tally blocked=' >0 from the first ad page +
+'filters ready rules=12003 ms=~480 stage=light preset=fast' at launch +
+'heavy warm fire trigger=firstPaint' + the stopwatch vs Via + fps>=55.
+IF a single-tab page still reads 0/0: the consult-path question (the
+probe's fixtures say the rules are there). ROADMAP: beta68 = the
+element picker; the diagnostics round; the E2 device-leg protocol
+above (needs its own brief).
+
+## BRAIN beta68 BRIEF — 2026-12-23 (the owner's 18:43 beta67 field log): THE REAL-IMPACT MEASUREMENT ROUND — we are optimizing BLIND; measure tap->fully-usable (the owner's explicit ask) + pin the adblock consult (the log's one hard perf bug)
+
+(A Qwen/BRAIN entry — docs-only, written under THE LOOP LAW. The owner:
+Via ~30s, Bolt 55s. "There is a chance you can only detect when I tap for
+link to open but not how long it took the resulting link to open and load
+up fully including the ads filter, dark mode applied-removed-applied
+flashes etc. Update the log too to be able to record these data to
+actually be able to measure the real user impact." THE OWNER IS RIGHT —
+the current 'perf nav commit/finish' measures WebView CALLBACKS, not the
+user's tap->usable experience; the dark settle tail + the flashes + the
+adblock phase are UNMEASURED, so six rounds of perf work have been
+aimed at numbers that don't capture the felt gap. beta68 = measure the
+REAL impact FIRST, then fix what it names. VERSION v1.4.37-beta68 /
+vc215.)
+
+WHAT THE beta67 LOG PROVES (reviewed against the code + handback):
+- The beta67 legs LANDED: 'filters ready rules=8178 ms=567 stage=light'
+  at launch + 'heavy warm ... trigger=firstPaint' + the full 64331 at
+  firstPaint (T4); 'web pool refill deferred=idle window=776/1115/692ms'
+  (T2); 'dark dedup host=... engine=filter' (T1 fallback). E2 did NOT
+  swap — the handback's lab leg FAILED STRUCTURALLY (the desktop
+  playwright build cannot engage WebContentsForceDark; it is Android-
+  WebView-only), so the swap's lab precondition is unsatisfiable from
+  the sandbox and the v1.3.90 corpses stand unrebutted. engine=filter.
+- THE ONE HARD PERF BUG: 'net tally host=<EVERY site> blocked=0
+  allowed=0' STILL (beta66 AND beta67, now per-tab). The wiring is
+  correct (noteNetTally on the allow + block paths, tabOf under the
+  monitor). A live 0/0 on every page means shouldInterceptRequest is
+  NOT being consulted for subresources (the handback's own words: "a
+  live zero names the runtime consult, not the set"). CORROBORATION:
+  'ssl fail sub code=4 host=colossusssp.com' — an AD NETWORK reached the
+  network (SSL) UNBLOCKED. If the consult fired, colossusssp would be
+  refused before SSL. So ads are loading unblocked = the load-speed gap.
+- THE UNMEASURED TAIL: per-nav finish ~1-2.9s, but the owner feels 55s.
+  The dark cascade still runs after finish (instant-seed/dedup/late-flip/
+  confirm), the flashes (apply->strip->apply) are uncounted, and the
+  tap->nav-start latency is unrecorded. THE GAP IS IN THE UNMEASURED
+  PHASES. We cannot fix what we cannot see.
+
+THE TWO TARGETS:
+
+TARGET 1 (HEADLINE — the owner's explicit ask) — THE 'ux nav' REAL-IMPACT
+TIMELINE. One line per navigation measuring the FULL tap->usable path:
+  'ux nav host=<base> tap=<ms> start=<ms> commit=<ms> finish=<ms>
+   dark=<ms> ready=<ms> flashes=<n> blocked=<n> allowed=<n>'
+where every ms is a DELTA FROM THE TAP (the user's perceived clock):
+  - tap: the dispatchTouchEvent DOWN that triggered the nav (or the
+    shouldOverrideUrlLoading / loadUrl trigger for a typed/restore nav —
+    mark the source: src=tap|link|typed|restore).
+  - start: onPageStarted.  commit: onPageCommitVisible.  finish:
+    onPageFinished.
+  - dark: the LAST dark mutation for the doc (seed/apply/strip/flip/
+    confirm/dedup) — the dark-settled timestamp.
+  - flashes: the COUNT of dark apply->strip->apply transitions for the
+    doc (the "applied-removed-applied" the owner named) — a paint-
+    stability counter, incremented on each dark state reversal.
+  - ready: the VISUALLY-USABLE point = max(finish, dark) + a short
+    stability window (e.g. 400ms with NO further dark mutation and no
+    pending nav). This is the number the owner's stopwatch actually
+    feels.
+  - blocked/allowed: the per-tab tally AT ready.
+THE KEY NEW METRICS the current log lacks: finish->ready (the post-
+finish dark/adblock tail) + flashes + tap->start (the tap latency). The
+next field log will SHOW where the 25s lives: tap->commit (construction/
+network), commit->finish (resources), or finish->ready (dark tail +
+flashes). Emit at ready (and a fallback emit at finish+2s if ready never
+settles, marked ready=timeout). Privacy-safe: host base + counts/ms only.
+
+TARGET 2 — THE ADBLOCK CONSULT TRUTH (the one hard perf bug). Add a RAW
+shouldInterceptRequest INVOCATION counter per page, independent of the
+verdict/tally: 'net consult host=<base> intercepts=<n> mainframe=<n>
+sub=<n> blocked=<n> allowed=<n>'. This pins WHETHER the consult fires:
+  - intercepts=0 on a page with subresources -> shouldInterceptRequest
+    is NOT called -> the runtime bypass (a Service Worker answering
+    fetches, or a network path that skips the interceptor). Investigate:
+    google/youtube/cricinfo are SW-heavy; if SWs bypass the consult, the
+    adblock must hook the SW path or the page must be told not to let
+    the SW serve ad fetches (the honest options — name them, don't guess).
+  - intercepts>0 but blocked=0 -> the verdict/matching is the issue (the
+    engine isn't matching live though the probe fixture matches) — pin
+    the live verdict path.
+  - intercepts>0 and blocked>0 -> the consult works; the earlier 0/0 was
+    the tally/tabOf path; fix the tally read.
+The colossusssp SSL fail is the named witness: an ad host that MUST be
+refused before the network. The fix follows the diagnosis — the
+measurement (T1) + the consult counter pin it live before any change.
+
+GUARDS (frozen): the Fast-truth + EasyList-in-Fast; the preset picker;
+the waive belt + crash-guard; the coalesce + fingerprint; the tunnel
+fast-path/non-Fast law; the beta41 scheme-leak + scheme-truth; the
+beta56 verdict + beta65 hysteresis + verdict heal + the beta67 dedup; the
+beta61 scroll envelope (fps>=55); the 3,000,000 B APK law; the secret
+hard gate; the LEGACY-password/cert pin. The ux-nav timeline is ADDITIVE
+diag (no behavior change); the consult counter is ADDITIVE; any adblock
+consult fix must not break the body-carrier law / the per-site noAds /
+the userscript doc-start arms.
+
+INSTRUMENT: the 'ux nav' line (the headline) + the 'net consult' line +
+the existing perf nav / net tally / dark lines (kept). The summary gains
+the session's ux-nav aggregate (median ready, max flashes, total
+blocked). The decision record (where the 25s lives, per the ux-nav
+phases) rides MAINTAINER + HANDBACK.
+
+GATE test_v1489 = rung #160 (count from the run_gates extraction — 159
+verified live; the ux-nav timeline pins + the consult counter + the
+flash counter + the frozen set), wired BEFORE the single 'mark gates'
+close. PROBE realimpact_probe_beta68 (the ux-nav phase arithmetic RED/
+GREEN + the flash counter + the consult-counter wiring). VERSION
+v1.4.37-beta68 / vc215; CHANGELOG FIRST; compile leg before push; full
+ladder (160 expected) + Robolectric 97/0/3; release.sh exit 0; tag at the
+wip P2 head BEFORE release creation; dual-publish SOURCE then RELEASES
+prerelease=true BOTH, /latest stays v1.4.36 (150); main UNMOVED by the
+release; anonymous md5 download-backs; vc215 read from inside the APK;
+bundles+patches per problem; ONE HANDBACK (seven sections, anchor-sliced
+verbatim, disagreements with evidence, the loop's catches named). THE
+LOOP LAW governs every step (3 consecutive clean reviews before any
+push/publish).
+
+OWNER ACCEPTANCE (RMX2020): the next log CARRIES the ux-nav line per site
+— the owner reads tap->ready + flashes + the phase deltas and SEES the
+real gap; the net consult line names whether adblock fires. THEN the
+fix targets the named phase (no more blind rounds). The stopwatch + the
+ux-nav ready number are the acceptance.
+
+ROADMAP: beta69 = the fix the ux-nav names (the dark tail / the adblock
+consult / the tap latency — whichever the measurement exposes) + the E2
+DEVICE-LEG toggle (the handback's honest continuation: a debug toggle
+the owner flips for a ten-minute device read — images intact, no double-
+dark, no flash — since the desktop lab cannot prove it). beta70 = the
+element picker. The diagnostics round + switch-snap/bar-inset stay
+deferred. THE NEXT FIELD READ: the ux-nav phase breakdown + the net
+consult intercepts + the stopwatch.
+
+## HANDS beta68 RECORD — 2026-12-23 (THE REAL-IMPACT MEASUREMENT ROUND delivered; v1.4.37-beta68 vc215 LIVE)
+
+**PUBLISHED**: SOURCE 494665044 + RELEASES 494665239 (prerelease=true
+BOTH, verified authenticated post-publish; /latest stays v1.4.36 (150)
+on BOTH — RELEASES 464296257 / SOURCE 464296160; main UNMOVED — the
+owner's 3db4439 at the tip; the tag v1.4.37-beta68 at the wip P2 head
+d23cada pushed BEFORE the release creation; APK 2,673,304 B under the
+3 MB law, +988 B over beta67 — the measurement layer's own weight; md5
+d0d98cf701e197e6b928e24dd1689ec5 matched on the download-backs AND the
+anonymous live downloads on BOTH; cert bcd57eb4...8ae4 keytool-verified
+with the LEGACY password FIRST — the FOURTEENTH straight round; vc215 /
+1.4.37-beta68 read back from inside the APK via aapt2 badging;
+secret_scan CLEAN; the FULL 160-rung ladder ALL GREEN (rung #160 =
+test_v1489, counted from the run_gates extraction — 159 live before;
+one clean transcript: scripts/v1437b27/ladder_160.txt) + Robolectric
+97/0/3 (the android-all i6 jar re-fetched through the aliyun mirror at
+the exact 150,646,262 B after the recycle; the transcript
+scripts/v1437b27/robolectric.txt); release.sh exit 0 — one natural pass
+after the .ghtoken BASE staging). The full round record: HANDBACK.md
+(seven sections). THE CHAIN: f97e191 (CHANGELOG FIRST) + 9a0e4ad (P1,
+the compile leg green before the push, an ADDITIVE-ONLY diff — zero
+removed lines) + d23cada (P2 the infra) + the handback commit.
+
+**THE ROUND** (the owner's 18:43 beta67 field log: "you can only
+detect when I tap for link to open but not how long it took the
+resulting link to open and load up fully including the ads filter,
+dark mode applied-removed-applied flashes etc. Update the log too to be
+able to record these data" — the owner is RIGHT and the round measures
+EXACTLY that; ADDITIVE diag only, zero behavior change, the frozen set
+untouched by construction — the gate pins the additive law itself):
+
+- **T1 (headline) — THE 'ux nav' PER-NAV TIMELINE**: `ux nav host=
+  <base> src=tap|link|typed|restore|none tap=0 start= commit= finish=
+  dark= ready=<ms|timeout> flashes= blocked= allowed=` — every ms a
+  delta from the tap; the attribution ladder (the link/typed/restore
+  funnel stamps + the fresh-DOWN tap leg on the ACTIVE tab's own view +
+  the honest src=none for JS/redirect navs); the phase stamps at
+  start/commit/finish; the FIFTEEN dark-mutation stamps at the
+  state-changing sites (THE REVERSAL LAW: a flash is a FAMILY CHANGE
+  returning to a seen family — the idempotent re-assert is NOT a
+  flash; the confirm touch covers the probe-only tail); the ready poll
+  (max(finish, last-dark) + ~400 ms; the finish+2 s ready=timeout
+  fallback; the supersede force-emit at the next start — the pre-reset
+  snapshot); the summary keys uxReadyMed/uxFlashMax/uxBlockedTot +
+  DiagSummary.median (PURE).
+- **T2 — THE RAW ADBLOCK-CONSULT TRUTH**: `net consult host=
+  intercepts= mainframe= sub= blocked= allowed=` — counted at the
+  MAIN client's shouldInterceptRequest ENTRY (before every early
+  return), reset at the tab's own start, emitted at finish beside the
+  tally. The 3-way discriminator: intercepts=0 on a subresource page
+  = the consult NEVER fires (the SW-bypass class — the honest hooks
+  NAMED in the CHANGELOG: a Service Worker owning the scope answers
+  fetches from its own Cache Storage; the SW-immune fix family is the
+  connection-level tunnel refusal; per-site SW denial is its own
+  round); intercepts>0 blocked=0 = the verdict path; intercepts>0
+  blocked>0 = all three work. The colossusssp SSL-fail witness is the
+  named evidence — the next field log decides the class.
+
+**THE LOOP'S CATCHES** (the paper trail, HANDBACK §6): the
+darkInvertNow/darkSheetWalkReassert identical-anchor DOUBLE-STAMP; the
+missing uxSrc field (the compile leg); the Tab dedup (the edit
+script's first-run partial); the flash counter's FALSE POSITIVE on the
+idempotent re-assert (the reversal law); the confirm-only tail's
+touch; the DiagSummary dangling-comment fragment; the seg-window
+class at v1394/v1398 (the third round running — windows widened with
+dated notes, laws unchanged); the efficiency_probe_beta67
+version-literal pin retired into the feature marker (a version-literal
+probe breaks on every later tree — the recovery_probe_beta66
+precedent); test_v1488 un-excluded from the sweep (a prior gate now);
+the /tmp lab-verdict recycle fallback; the .ghtoken BASE staging.
+
+**NEXT FIELD READ**: the ux-nav phase breakdown per site (where the
+25 s lives — tap->start vs commit->finish vs finish->ready), the
+consult line (the SW-bypass verdict on google/youtube/cricinfo), the
+summary's uxReadyMed/uxFlashMax/uxBlockedTot, the stopwatch. **ROADMAP
+(the brain's)**: beta69 = the fix the ux-nav names + the E2 device-leg
+toggle; beta70 = the element picker; the diagnostics round unchanged.

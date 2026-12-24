@@ -192,6 +192,11 @@ public class MediaAwareContent extends FrameLayout
     /** v1.4.37 wip5 (P1) — the probe's diag word: did it answer at all?
      *  (chain=answer|timeout — the field's chain=-1 was unreadable.) */
     private volatile boolean ptrChainAnswered = false;
+    /** v1.4.37-beta61 — the probe's ARMED flag: chainDiagWord says "skip"
+     *  when the probe never fired (the beta16 pref gate made the probe
+     *  conditional — the word "timeout" lied about a skip ever since; the
+     *  field's own diag reads ptrChainArmed). */
+    private volatile boolean ptrChainArmed = false;
     private long ptrDownAtMs;
     private boolean ptrVetoLogged;
     private android.view.VelocityTracker ptrVelocity;
@@ -256,6 +261,7 @@ public class MediaAwareContent extends FrameLayout
         ptrChainInner = null;
         ptrChainN = -1;
         ptrChainAnswered = false;
+        ptrChainArmed = true;   // v1.4.37-beta61 — the skip word's truth
         try {
             for (int i = 0; i < getChildCount(); i++) {
                 View c = getChildAt(i);
@@ -276,9 +282,14 @@ public class MediaAwareContent extends FrameLayout
         } catch (Throwable ignored) {}
     }
 
-    /** v1.4.37 wip5 (P1) — the probe's diag word (answer|timeout). */
+    /** v1.4.37 wip5 (P1) — the probe's diag word (answer|timeout).
+     *  v1.4.37-beta61 — +skip: the probe NEVER FIRED (the beta16 pref
+     *  gate stood it down at DOWN) — the field log's 26x 'ptr veto=pref
+     *  chain=timeout' was a lie about a skip; the word now tells the
+     *  truth so the evidence channel stays self-describing. */
     private String chainDiagWord() {
-        return ptrChainAnswered ? "answer" : "timeout";
+        if (ptrChainAnswered) return "answer";
+        return ptrChainArmed ? "timeout" : "skip";
     }
 
     /** the shown web page's scroll offset (0 = at the top). The WebView
@@ -315,6 +326,20 @@ public class MediaAwareContent extends FrameLayout
                 nestedEngaged = false;
                 nestedConsumedAny = false;
                 ptrLastVelY = 0f;
+                // v1.4.37-beta61 — the probe's armed flag resets with the
+                // gesture (the skip word is per-gesture truth)
+                ptrChainArmed = false;
+                // v1.4.37-beta61 — THE TOUCH-DOOR STAND-DOWN (the addendum's
+                // root 3): when the pref is already a decisive veto (or the
+                // home surface owns the gesture), the touch door stands down
+                // AT DOWN — the per-MOVE VelocityTracker work + the veto
+                // consults below never run (zero per-move PTR work on
+                // ptr-off surfaces during the scroll; the pref decides
+                // VETO_PREF before any of it could matter). The nested
+                // authority keeps its own pref-gated arm — untouched.
+                if (!livePullPref() || homeShown) {
+                    ptrTouchActive = false;
+                }
                 if (ptrVelocity == null) ptrVelocity = android.view.VelocityTracker.obtain();
                 ptrVelocity.clear();
                 ptrVelocity.addMovement(ev);
@@ -337,7 +362,13 @@ public class MediaAwareContent extends FrameLayout
                 // v1.4.37 wip5 (P1) — the tracker feeds on EVERY move
                 // (the nested authority's velocity gate reads it even
                 // when the touch door stands down)
-                if (ptrVelocity != null && !ptrTracking) {
+                // v1.4.37-beta61 — the stand-down guard: on a ptr-off/home
+                // surface the door stood down at DOWN, so the per-move
+                // tracker + velocity work never runs (the addendum's root
+                // 3 corpse: pure UI-thread work during the scroll); on a
+                // ptr-on surface ptrTouchActive is live until a decision
+                // retires it — the nested authority's reads stay fed.
+                if (ptrTouchActive && ptrVelocity != null && !ptrTracking) {
                     ptrVelocity.addMovement(ev);
                     try {
                         ptrVelocity.computeCurrentVelocity(1000);

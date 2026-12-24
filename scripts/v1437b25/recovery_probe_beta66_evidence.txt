@@ -1,0 +1,30 @@
+  ok:   1 RED (beta65): the webkit 1.18.0 bump rides (the dependency change in a no-break round — the broad-commit suspect)
+  ok:   1 RED (beta65): the startUpWebView call sits between the suffix and the provider-loading diag block — the off-thread init DEFEATED and raced (the ms=1200 corpse)
+  ok:   1 RED (beta65): the api=1 line rides (the raced startup)
+  ok:   2 RED (beta65): Fast parses only 12003 rules — NO EasyList, the display-ad workload sails through (the 18.5 s dhakatribune; the owner's adblock intuition RIGHT)
+  ok:   2 RED (beta65): the fast case carries no easylist term
+  ok:   3 RED (beta65): no touch latch, no gates — the ~300 ms construction and the splice can land mid-gesture (the dropped touches)
+  ok:   4 RED (beta65): no per-page tally — the ad-blocking has no numbers to prove itself
+
+recovery_probe_beta66: RED confirmed — tree=/tmp/b65tree (the raced startup + the EasyList-less Fast + no touch gates + no tally — the beta65 corpse named leg by leg above)
+  ok:   1 GREEN: androidx.webkit back at 1.15.0 (the beta65 bump was needed only for the removed API)
+  ok:   1 GREEN: the startUpWebView call is GONE (the provider race dies — the app-start diag block loads the provider on main and the raced off-thread init was the 12:09 corpse)
+  ok:   1 GREEN: the revert's evidence line rides (api=removed, once per process — the next field log reads it)
+  ok:   1 GREEN: the WebPool prewarm carries the cold start (the beta64 law — the one damper that never regressed)
+  ok:   1 GREEN: the spec preconnect stays feature-gated (PRECONNECT verified in the 1.15.0 jar — the compile leg the proof)
+  ok:   2 GREEN: the rebalanced Fast = 70737 network rules (fast4 12003 + EasyList 58734) — the display-ad core in the FIRST wave, blocked from page 1 (no heavy deferral)
+  ok:   2 GREEN: presetListOn('fast') carries the easylist term
+  ok:   2 GREEN: the picker's Fast row NAMES the inclusion (a NAMED protection increase for speed, never silent)
+  ok:   2 GREEN: the fast-truth gate stays (the catalog + custom lists parse only in NON-fast tiers — the invariant holds)
+  ok:   2 GREEN: the wave law stays (fast runs no light stage — the single full load IS the first wave)
+  ok:   3 GREEN: the pane's touch latch (WebPool's shared idle-window input)
+  ok:   3 GREEN: the refill's +500 ms re-arm while a finger is down
+  ok:   3 GREEN: the merge's +300 ms deferral (never mid-gesture)
+  ok:   3 GREEN: both suspect sites are measured (the spike lines)
+  ok:   3 GREEN: the touch-latency probe (DOWN->first frame, the >100 ms class)
+  ok:   3 GREEN: the gate sim — a live touch defers the construction, the lifted finger runs it (starvation-free: the take's plain construction is the fallback)
+  ok:   4 GREEN: the counters + the per-page tally line
+  ok:   4 GREEN: the 48 KB/request conservative estimate (the DataSaver convention, named)
+  ok:   4 GREEN: the tally sim — blocked=3 allowed=2 bytesBlocked=144KB (est): the ad-blocking proven in numbers (the beta65 Fast let all 3 ad requests through)
+
+recovery_probe_beta66: GREEN — tree=/home/z/my-project/bolt-browser (the reverted startup + the EasyList-blocking Fast + the idle-gated main work + the net tally)

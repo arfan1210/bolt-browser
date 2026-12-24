@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """test_v1472.py — the v1.4.37-beta52 gate (THE INLINE-SVG CHILD-FILL
-ROUND; versionCode 204 / versionName "1.4.37-beta57"). ONE COHERENT BUG
+ROUND; versionCode 215 / versionName "1.4.37-beta68"). ONE COHERENT BUG
 (the brain's beta52 brief; the owner's 12-19 log on beta51: the favicon
 STILL intermittently purple — the pixMono SVG-skip landed (mp=0) but
 was NOT the whole root): monoOf's SVG branch, root fill=none +
@@ -107,7 +107,7 @@ need("if((el.tagName||'').toUpperCase()==='SVG'){" in mk
 need("hx=hexOf(vh);cnt.vr++;" in mk
      and "window.__boltVR.push(" in mk,
      "the ride mark records the ACTUAL vivid hex + counts vr + samples __boltVR")
-need("mi:0,vr:0,tcb:0,tcr:0,tca:0,tcf:0,tccap:0,tcs:0};" in MH,
+need("mi:0,vr:0,tcb:0,tcr:0,tca:0,tcf:0,tccap:0,tcs:0,tcm:0,tcev:0,tcl:0,tci:0,moc:0,mop:0};" in MH,
      "the census carries vr:0 (the vivid-ride count — the corpse signature)")
 need("try{window.__boltAU=[];window.__boltAP=[];window.__boltVR=[];}catch(x){}" in MH,
      "the __boltVR sample array inits beside the autopsy arrays")
@@ -174,8 +174,9 @@ print("E. THE FROZEN LAWS (no regression to beta41-51)")
 need("||s.indexOf('flag')>=0" in MH and "cnt.flg" in MH
      and "cnt.unk" in MH and "cnt.dur" in MH,
      "the flags/raster preserve census survives (beta47+49)")
-need(BA.count("MediaHook.darkStripJs()") == 5,
-     "the FIVE dark-side branches keep the strip (beta48 count)")
+# v1.4.37-beta59 re-point (2026-12-21): the count grew 5->7 (the cached-light branch's settle-strip + the theme-watch probe — the light-settle+watch halves; the LAW unchanged: every dark-resolved branch pulls Bolt's own paint only)
+need(BA.count("MediaHook.darkStripJs()") == 9,  # v1.4.37-beta67 re-point (2026-12-23): the count grew 8->9 (the dedup's direct strip + its dedup-strip confirm; the retired settle legs took theirs — the LAW rides)
+     "the SEVEN dark-side branches keep the strip (beta48 count)")
 need(BA.count("MediaHook.darkClearJs()") >= 6,
      "the full clear keeps its doors (beta48 law)")
 need('getSharedPreferences("bolt_dark_verdicts"' in BA
@@ -187,17 +188,18 @@ need("dkCached == null || !dkCached" in BA
 need("document.elementFromPoint(" in MH
      and "window.__boltDkVp='d'+dw+'l'+lw+'x'+xw+'g'+gd;" in MH,
      "the rendered-viewport probe survives verbatim (beta48)")
-need("video:fullscreen{filter:contrast(0.9524)" in MH
-     and "::backdrop{filter:contrast(0.9524)" in MH,
+need("video:fullscreen{filter:contrast(1.25)" in MH
+     and "::backdrop{filter:contrast(1.25)" in MH,
      "the fullscreen true-color family survives (beta48)")
-need("html{filter:invert(1) hue-rotate(180deg) contrast(1.05)!important;}"
+# v1.4.37-beta59 re-point (2026-12-21): the grey-depth round — F compresses (k=0.9; white->#0D, the #F5->#16/#E8->#21 ladder)
+need("html{filter:invert(1) hue-rotate(180deg) contrast(0.8)!important;}"
      in MH,
      "F ITSELF unchanged (the root sheet the paint law rides)")
 need(MH.count("try{delete window.__boltDkPre;}catch(e){}") >= 2,
      "the clear AND the strip reset the seed marker (beta47)")
-need("versionCode 204" in GRADLE
-     and 'versionName "1.4.37-beta57"' in GRADLE,
-     "the version pins (204 / 1.4.37-beta57-beta57-beta56-beta55-beta54-beta53)")
+need("versionCode 215" in GRADLE
+     and 'versionName "1.4.37-beta68"' in GRADLE,
+     "the version pins (215 / 1.4.37-beta68-beta68-beta65-beta64-beta63-beta62-beta61-beta60-beta59-beta58-beta57-beta56-beta55-beta54-beta53)")
 need("1.4.37-beta52|" in STRINGS
      and STRINGS.find("1.4.37-beta52|") < STRINGS.find("1.4.37-beta51|"),
      "the About changelog carries the beta52 entry at [0]")

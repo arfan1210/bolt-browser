@@ -73,7 +73,8 @@ for name in ("darkProbeJs", "darkSmartJs", "darkClearJs",
              "styleRemoveJs", "darkCountJs", "darkIsNowJs",
              "darkVpReadJs", "darkSpaProbeJs", "darkSchemeJs",
              "darkAutopsyJs",  # v1.4.37-beta52 — darkSvgCrispJs RETIRES
-             "darkTcSampleJs"):  # v1.4.37-beta55 — the composited-pixel sample geometry
+             "darkTcSampleJs",  # v1.4.37-beta55 — the composited-pixel sample geometry
+             "darkCapableJs"):  # v1.4.37-beta64 — the ChatGPT capability consult
     # with the crisp rollback (the owner dropped blur; the method no
     # longer rides evaluateJavascript); darkSmartJs itself still carries
     # the edited monoOf/childPaintDark through this standing gate (the
@@ -102,6 +103,21 @@ fsrestore = re.sub(r'cssInjectOnce\("([^"]+)",\s*[^)]+\)',
 fsrestore = fsrestore.replace("fixCss == null || fixCss.isEmpty() ?",
                               "false ?")
 check("darkFsRestoreJs", extract_body(fsrestore))
+
+# v1.4.37-beta59 — the theme-watch joins the standing syntax gate (the
+# beta48 widening law: every dark JS method that rides evaluateJavascript
+# is node-checked — a dead probe never ships twice). darkWatchJs embeds
+# darkIsNowJs + darkStripJs by Java reference — substitute both with
+# their extracted literals and node-check the WRAPPER (the observer,
+# the debounce, the strip-on-dark, the flag).
+watch = method_body(r"public static String darkWatchJs\(\)")
+watch = re.sub(r"\+\s*darkIsNowJs\(\)",
+              lambda m: "+ " + quote_js_as_java_literal(extract("darkIsNowJs")),
+              watch)
+watch = re.sub(r"\+\s*darkStripJs\(\)",
+              lambda m: "+ " + quote_js_as_java_literal(extract("darkStripJs")),
+              watch)
+check("darkWatchJs", extract_body(watch))
 
 # behavioral smoke: the probe against light and dark fake styles
 probe = extract("darkProbeJs")

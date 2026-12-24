@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """test_v1442.py — the v1.4.37-beta22 gate (THE SIZE ROUND + THE HOST LAW +
-THE VOICE LADDER; versionCode 204 / versionName "1.4.37-beta57"). The
+THE VOICE LADDER; versionCode 215 / versionName "1.4.37-beta68"). The
 maintainer's round asks:
 
   A  P1 — THE SIZE ROUND (the field report: "i did not try out the beta 21
@@ -145,7 +145,7 @@ for guard in ('case "peterlowe": return 40_000L;',
               'case "agmobile": return 300_000L;',
               'case "hzpro": return 1_000_000L;'):
     need(guard in FE, "the per-key guards survive (" + guard.strip()[:22] + ")")
-need('pf.listEnabled("peterlowe")' in FE
+need('pf.filterListOn("peterlowe")' in FE
      and 'parse(builtinList(c, pf, "peterlowe"), "Peter Lowe");' in FE,
      "the crash-proof floor is Peter Lowe (the one bundled asset)")
 need('"downloading…"' in FLA and "downloads on enable" in FLA,
@@ -284,9 +284,9 @@ need("transformers.js" in THIRD and "moonshine" in THIRD,
 print()
 print("D. THE VERSION + ABOUT PINS")
 print("-" * 64)
-need("versionCode 204" in GRADLE, 'versionCode 204 (app/build.gradle)')
-need('versionName "1.4.37-beta57"' in GRADLE,
-     'versionName "1.4.37-beta57" (app/build.gradle)')
+need("versionCode 215" in GRADLE, 'versionCode 215 (app/build.gradle)')
+need('versionName "1.4.37-beta68"' in GRADLE,
+     'versionName "1.4.37-beta68" (app/build.gradle)')
 # 2026-12-12 (v1.4.37-beta23 re-point): the beta23 entry landed at [0];
 # this gate's beta22 entry keeps its slide one slot down (the standing
 # law; test_v1443 pins the beta23 entry at [0]).
@@ -299,4 +299,4 @@ if FAILS:
     for f in FAILS:
         print("  - " + f)
     sys.exit(1)
-print("ALL PASS — v1.4.37-beta57")
+print("ALL PASS — v1.4.37-beta68")

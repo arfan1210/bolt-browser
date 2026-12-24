@@ -114,7 +114,7 @@ need("color-scheme" in media and "data-color-mode" in media,
      "the ask probe checks the meta/computed color-scheme + theme machinery")
 need("darkInvertNow" in act and "darkAwaitSelfDark(" not in act,
      "the invert path stays; the ask-first hold is RETIRED (v1.4.18 re-point 2026-11-19: a site that merely DECLARES dark held WHITE ~3 s under a fresh cookie jar — light-at-commit inverts NOW; the compiled decision probe lives in test_v1418)")
-need(re.search(r"dark(?:Probe|IsNow)Js\(\), res -> \{[\s\S]{0,2000}darkInvertNow", act) is not None,  # v1.4.37-beta43 re-point (2026-12-16): the window widened 900->2000 (the beta43 strip-not-clear round's dated comment block in the native-site branch pushed the pinned darkInvertNow past the old edge — the LAW is unchanged, light-at-commit still inverts now)  # v1.4.37-beta46 re-point (2026-12-17): the doors now call darkIsNowJs (the presence-vs-paint law — the cricinfo round); the regex accepts both names, the LAW is unchanged
+need(re.search(r"dark(?:Probe|IsNow)Js\(\), res -> \{[\s\S]{0,4000}darkInvertNow", act) is not None,  # v1.4.37-beta43 re-point (2026-12-16): the window widened 900->2000 (the beta43 strip-not-clear round's dated comment block in the native-site branch pushed the pinned darkInvertNow past the old edge — the LAW is unchanged, light-at-commit still inverts now)  # v1.4.37-beta46 re-point (2026-12-17): the doors now call darkIsNowJs (the presence-vs-paint law — the cricinfo round); the regex accepts both names, the LAW is unchanged  # v1.4.37-beta68 re-point (2026-12-23): the beta68 measurement round's attribution/reset block rode the commit door — the window widens 2000 -> 4000; the LAW is unchanged (light-at-commit still inverts now)
      "LIGHT AT COMMIT = INVERT NOW (v1.4.18 re-point 2026-11-19: the probe's painted-light reading is the only evidence that matters; the declaration is not)")
 need('"dark commit-pass "' in act,
      "the commit hook carries its own diag breadcrumb (v1.4.18: proof the hook fires on device — a static pin proves the code exists, not that the door opens)")
@@ -123,14 +123,18 @@ need("dark late-flip" in act, "the late pull stays on the invert path (only ever
 print("D2 — follow the skin + the clarity pass")
 need('return has("webDark") ? b("webDark", false) : false;' in prefs,  # v1.4.37-beta36 re-point (2026-12-15): the follow-the-skin default RETIRED — the field's own newer report ("bolt in dark mode has the dark text on dark background issue in webpage light mode") named the coupling as the TDS residue's root; web content is decoupled from the skin (unset reads LIGHT; the explicit global toggle + the per-site override still win)
      "webDark decoupled from the skin when unset (explicit toggles still win)")
-need("contrast(1.05)" in media, "the html inversion contrast is 1.05 (was 0.9)")
-need("contrast(0.9524)" in media, "the DK compensation is the exact inverse (1/1.05)")
+# v1.4.37-beta59 re-point (2026-12-21): the grey-depth round — k back to 0.9 (the v1.3.94 raise retired;
+   # white -> #0D dark-GREY, the elevation ladder survives)
+# v1.4.37-beta60 re-point (2026-12-21): the grey-floor round — k to 0.8 (white -> #1A, the
+#  #F5->#22/#E8->#2C ladder reads)
+need("contrast(0.8)" in media, "the html inversion contrast is 0.8 (the beta60 grey-floor round)")
+need("contrast(1.25)" in media, "the DK compensation is the exact inverse (1/0.8 = 1.25)")
 need("text-shadow:0 0 0.35px currentColor" in media,
      "the hairline halo thickens thin text (site-set shadows still win: no !important)")
 
 print("V — version pin")
-need("versionCode 204" in gradle and 'versionName "1.4.37-beta57"' in gradle,  # v1.4.11 re-point (2026-11-18): 124/1.4.10 -> 125/1.4.11 (the stability four-pack)  # v1.4.12 re-point (2026-11-18): 125/1.4.11 -> 126/1.4.12 (the usability five-pack)  # v1.4.13 re-point (2026-11-18): 126/1.4.12 -> 127/1.4.13 (the performance five-pack)  # v1.4.14 re-point (2026-11-18): 127/1.4.13 -> 128/1.4.14 (the interaction six-pack)  # v1.4.15 re-point (2026-11-18): 128/1.4.14 -> 129/1.4.15 (the responsiveness four-pack)  # v1.4.16 re-point (2026-11-18): 129/1.4.15 -> 130/1.4.16 (the reliability nine-pack)  # v1.4.17 re-point (2026-11-18): 130/1.4.16 -> 131/1.4.17 (the polish seven-pack)  # v1.4.18 re-point (2026-11-19): 131/1.4.17 -> 132/1.4.18 (the field-cure six-pack)  # v1.4.19 re-point (2026-11-19): 132/1.4.18 -> 133/1.4.19 (the root-cure ten-pack)  # v1.4.20 re-point (2026-11-20): 133/1.4.19 -> 134/1.4.20 (the evidence-pack)
-     "build.gradle pins 204 / 1.4.37-beta57-beta57-beta56-beta55-beta54-beta53-beta52-beta51-beta50-beta49-beta48-beta47-beta46-beta45-beta44-beta43-beta42-beta41-beta40-beta39-beta38-beta37-beta36-beta35-beta34-beta33-beta32-beta31-beta30-beta29-beta28-beta27-beta26-beta25")  # v1.4.11 re-point (2026-11-18): 124/1.4.10 -> 125/1.4.11 (the stability four-pack)  # v1.4.12 re-point (2026-11-18): 125/1.4.11 -> 126/1.4.12 (the usability five-pack)  # v1.4.13 re-point (2026-11-18): 126/1.4.12 -> 127/1.4.13 (the performance five-pack)  # v1.4.14 re-point (2026-11-18): 127/1.4.13 -> 128/1.4.14 (the interaction six-pack)  # v1.4.15 re-point (2026-11-18): 128/1.4.14 -> 129/1.4.15 (the responsiveness four-pack)  # v1.4.16 re-point (2026-11-18): 129/1.4.15 -> 130/1.4.16 (the reliability nine-pack)  # v1.4.17 re-point (2026-11-18): 130/1.4.16 -> 131/1.4.17 (the polish seven-pack)  # v1.4.18 re-point (2026-11-19): 131/1.4.17 -> 132/1.4.18 (the field-cure six-pack)  # v1.4.19 re-point (2026-11-19): 132/1.4.18 -> 133/1.4.19 (the root-cure ten-pack)  # v1.4.20 re-point (2026-11-20): 133/1.4.19 -> 134/1.4.20 (the evidence-pack)
+need("versionCode 215" in gradle and 'versionName "1.4.37-beta68"' in gradle,  # v1.4.11 re-point (2026-11-18): 124/1.4.10 -> 125/1.4.11 (the stability four-pack)  # v1.4.12 re-point (2026-11-18): 125/1.4.11 -> 126/1.4.12 (the usability five-pack)  # v1.4.13 re-point (2026-11-18): 126/1.4.12 -> 127/1.4.13 (the performance five-pack)  # v1.4.14 re-point (2026-11-18): 127/1.4.13 -> 128/1.4.14 (the interaction six-pack)  # v1.4.15 re-point (2026-11-18): 128/1.4.14 -> 129/1.4.15 (the responsiveness four-pack)  # v1.4.16 re-point (2026-11-18): 129/1.4.15 -> 130/1.4.16 (the reliability nine-pack)  # v1.4.17 re-point (2026-11-18): 130/1.4.16 -> 131/1.4.17 (the polish seven-pack)  # v1.4.18 re-point (2026-11-19): 131/1.4.17 -> 132/1.4.18 (the field-cure six-pack)  # v1.4.19 re-point (2026-11-19): 132/1.4.18 -> 133/1.4.19 (the root-cure ten-pack)  # v1.4.20 re-point (2026-11-20): 133/1.4.19 -> 134/1.4.20 (the evidence-pack)
+     "build.gradle pins 215 / 1.4.37-beta68-beta68-beta65-beta64-beta63-beta62-beta61-beta60-beta59-beta58-beta57-beta56-beta55-beta54-beta53-beta52-beta51-beta50-beta49-beta48-beta47-beta46-beta45-beta44-beta43-beta42-beta41-beta40-beta39-beta38-beta37-beta36-beta35-beta34-beta33-beta32-beta31-beta30-beta29-beta28-beta27-beta26-beta25")  # v1.4.11 re-point (2026-11-18): 124/1.4.10 -> 125/1.4.11 (the stability four-pack)  # v1.4.12 re-point (2026-11-18): 125/1.4.11 -> 126/1.4.12 (the usability five-pack)  # v1.4.13 re-point (2026-11-18): 126/1.4.12 -> 127/1.4.13 (the performance five-pack)  # v1.4.14 re-point (2026-11-18): 127/1.4.13 -> 128/1.4.14 (the interaction six-pack)  # v1.4.15 re-point (2026-11-18): 128/1.4.14 -> 129/1.4.15 (the responsiveness four-pack)  # v1.4.16 re-point (2026-11-18): 129/1.4.15 -> 130/1.4.16 (the reliability nine-pack)  # v1.4.17 re-point (2026-11-18): 130/1.4.16 -> 131/1.4.17 (the polish seven-pack)  # v1.4.18 re-point (2026-11-19): 131/1.4.17 -> 132/1.4.18 (the field-cure six-pack)  # v1.4.19 re-point (2026-11-19): 132/1.4.18 -> 133/1.4.19 (the root-cure ten-pack)  # v1.4.20 re-point (2026-11-20): 133/1.4.19 -> 134/1.4.20 (the evidence-pack)
 
 # ---- semantic probes (node) ----
 node = subprocess.run(["which", "node"], capture_output=True, text=True).stdout.strip()
@@ -138,9 +142,9 @@ if node:
     # (1) contrast pairing must compose to identity (contrast is affine
     # around the 0.5 pivot; applications multiply on the slope)
     js1 = """
-function c(x){ // contrast(1.05) then contrast(0.9524) on value x
+function c(x){ // v1.4.37-beta60 re-point (2026-12-21): contrast(0.8) then contrast(1.25) on value x
   function contrast(v, s){ return (v - 0.5) * s + 0.5; }
-  return contrast(contrast(x, 1.05), 0.9524);
+  return contrast(contrast(x, 0.8), 1.25);
 }
 var worst = 0;
 for (var i = 0; i <= 100; i++) { var x = i / 100; var d = Math.abs(c(x) - x); if (d > worst) worst = d; }
@@ -152,7 +156,7 @@ console.log('contrast pairing identity ok');
     r1 = subprocess.run([node, p1], capture_output=True, text=True)
     os.unlink(p1)
     if r1.returncode == 0 and "identity ok" in r1.stdout:
-        print("  OK  contrast 1.05 x 0.9524 composes to identity (node-proven)")
+        print("  OK  contrast 0.8 x 1.25 composes to identity (node-proven — EXACT this round)")
     else:
         fails += 1
         print("  FAIL contrast pairing: " + (r1.stdout + r1.stderr)[:300])

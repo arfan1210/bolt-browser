@@ -61,6 +61,21 @@ public final class TestFilterSeed {
 
     private static void seedKeys(Context c, String[] keys) {
         try {
+            // v1.4.37-beta63 — THE SUITE'S ERA PIN (the preset round's test
+            // companion): the seeding gates measure the ENGINE over the
+            // seeded set through the raw list_ prefs' all-on defaults —
+            // exactly the pre-preset era's shape. Without this pin, the
+            // one-time preset migration (balanced for a clean sandbox,
+            // strong when files exist) would decide what the gates parse
+            // by TEST ORDER instead of by the gates' own laws (the shared
+            // suite prefs + the shared process singleton: whichever test
+            // reads filterPreset FIRST writes the era for everyone). "custom"
+            // IS the raw-prefs read: every seeded built-in parses, the
+            // probe bars keep measuring the same all-on set they always
+            // measured. The preset-era defaults (balanced out of the box,
+            // the four tiers) are pinned by the static gates
+            // (test_v1484 + preset_probe_beta63), not by this runtime suite.
+            com.bolt.browser.util.Prefs.get(c).setFilterPreset("custom");
             File dir = com.bolt.browser.util.Prefs.get(c).filtersDir();
             if (!dir.exists()) dir.mkdirs();
             for (String key : keys) {

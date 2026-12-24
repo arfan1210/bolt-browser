@@ -41,6 +41,56 @@ public class FilterListsActivity extends BaseListActivity {
         emptyTitleRes = R.string.empty_filters_title;
         emptySubRes = R.string.empty_filters_sub;
         List<Row> rows = new ArrayList<>();
+        // v1.4.37-beta63 — THE PRESET PICKER (the owner's directive: "make
+        // 4 filter presets in the surface setting shield. Make it Fast,
+        // Balanced, Strong, Ultra" — the owner's own names). Four
+        // single-choice rows at the TOP of the screen (Shield -> Filter
+        // lists, <=2 taps — the most-hunted-settings law), REPLACING
+        // beta62's two-state profileRow: the perf-profile switch retires
+        // INTO the preset (ON -> balanced, OFF -> strong — the migration
+        // preserves protection exactly for both states; fresh ->
+        // balanced, the deliberate, named default). Each row names its
+        // tier's TRADE and its LIVE rules/MB from the weight table (the
+        // cut is named AT the switch, never silent). The single pref
+        // filterPreset derives the effective list set below, the
+        // cosmetic budget, the scriptlet/procedural gates and the wave
+        // law (Fast has NO heavy wave — the load IS complete). A manual
+        // list toggle moves the state to "Custom" (the row below shows
+        // it); re-selecting a preset re-derives.
+        String preset = prefs.filterPreset();
+        // v1.4.37-beta66 (ROOT 2) — the Fast row NAMES the EasyList
+        // inclusion (a NAMED protection increase for speed, never
+        // silent): Fast now blocks the display-ad workload
+        // (doubleclick/googlesyndication-class) from page 1 — the tier
+        // earns its name by blocking the garbage, not by skipping
+        // protection. Balanced re-derives off Fast (the easylist term
+        // moves into the Fast row; balanced = fast + EasyPrivacy +
+        // cookie list).
+        rows.add(presetRow(preset, "fast", "Fast",
+                "Via-class speed WITH ad-blocking: the 4 light lists + EasyList "
+                        + "(~3MB — the display-ads blocked from page 1), site-only "
+                        + "cosmetic, no scriptlets, no heavy wave"));
+        rows.add(presetRow(preset, "balanced", "Balanced",
+                "The default: Fast + EasyPrivacy + cookie list (~5.5MB), "
+                        + "32KB sheet, scriptlets on"));
+        rows.add(presetRow(preset, "strong", "Strong",
+                "Balanced + HaGeZi PRO (~10.5MB) — today's full set: full sheet, "
+                        + "scriptlets + text-matchers"));
+        rows.add(presetRow(preset, "ultra", "Ultra",
+                "Strong + everything uncapped — no budgets (the everything tier)"));
+        if ("custom".equals(preset)) {
+            Row c = new Row();
+            c.icon = R.drawable.ic_edit;
+            c.title = "Custom";
+            String wt = FilterEngine.presetWeightText("custom");
+            c.sub = "Your own list picks — the preset re-derives when you "
+                    + "re-select above" + (wt.isEmpty() ? "" : " · " + wt);
+            c.radioRow = true;
+            c.checked = true;
+            c.click = v -> Fx.toast(this,
+                    "Custom: your own list set — pick a preset above to re-derive");
+            rows.add(c);
+        }
         rows.add(builtIn("easylist", "EasyList", "Ads — easylist.to"));
         rows.add(builtIn("easyprivacy", "EasyPrivacy", "Trackers — easylist.to"));
         // v1.4.37-beta24 (P1) — THE STRONG-DEFAULTS LAW: all seven ride
@@ -103,6 +153,52 @@ public class FilterListsActivity extends BaseListActivity {
         setRows(rows);
     }
 
+    /** v1.4.37-beta63 — THE PRESET ROW (the picker's single-choice row:
+     *  the radio check marks the active tier; the click writes the one
+     *  pref, re-fires the first-run fetch for lists the tier needs but
+     *  does not have on disk — the on-demand download law: a preset
+     *  never claims a list that is not there — and routes through the
+     *  SAME debounced coalesce as every list toggle (ONE re-parse after
+     *  the trip; beta37 P8). The live weight rides the ACTIVE tier's
+     *  row only — the weight table speaks for the tier that ran under
+     *  it (every row's trade line already names its expected MB). */
+    private Row presetRow(String preset, String id, String name, String trade) {
+        Row r = new Row();
+        r.icon = R.drawable.ic_filter;
+        r.section = "fast".equals(id) ? "Filter preset" : null;
+        r.title = name;
+        String wt = id.equals(preset) ? FilterEngine.presetWeightText(id) : "";
+        r.sub = trade + (wt.isEmpty() ? "" : " · " + wt)
+                + ("balanced".equals(id) ? " — the out-of-the-box default" : "");
+        r.radioRow = true;
+        r.checked = id.equals(preset);
+        r.hint = "One pref derives the list set, the cosmetic budget, the "
+                + "scriptlet/text-matcher gates and the wave law. Manual "
+                + "list toggles below move to Custom; re-selecting re-derives.";
+        r.click = v -> {
+            if (id.equals(preset)) return;   // already the running tier
+            prefs.setFilterPreset(id);
+            Fx.toast(this, name + " — " + trade);
+            // v1.4.37-beta64 — THE TUNNEL SYNCS WITH THE TIER (the
+            // fast-path round's own law): fast CLEARS the loopback proxy
+            // override (no request pays the hop; blocks answer the
+            // interceptor directly), every other tier re-installs it (the
+            // beta63 connection-level law byte-identical). The same sync
+            // rides the engine's on-warm listener in BrowserActivity, so
+            // every load completion re-asserts the tier's own state.
+            try { com.bolt.browser.util.TunnelBlock.syncPreset(this); }
+            catch (Throwable ignored) {}
+            // the on-demand law: fetch lists the new tier needs but does
+            // not have on disk (idempotent — nothing missing, no fetch).
+            try { FilterEngine.fetchMissingAsync(this); } catch (Throwable ignored) {}
+            // the same debounced coalesce as every list toggle (beta37 P8):
+            // ONE re-parse after the trip settles.
+            FilterEngine.requestReload(this, "preset");
+            refresh();
+        };
+        return r;
+    }
+
     private Row builtIn(final String key, String name, String sub) {
         Row r = new Row();
         r.icon = R.drawable.ic_filter;
@@ -127,22 +223,40 @@ public class FilterListsActivity extends BaseListActivity {
         boolean isDl = !"peterlowe".equals(key);
         final boolean onDemand = isDl;
         final File df = FilterEngine.builtinUpdateFile(prefs, key);
+        // v1.4.37-beta63 — THE EFFECTIVE READ: under a named preset the
+        // row shows the DERIVED state (the preset owns the set); the raw
+        // list_ prefs speak only under "custom".
+        boolean on = prefs.filterListOn(key);
         String state;
-        if (prefs.listEnabled(key)) {
+        if (on) {
             state = (onDemand && !df.exists()) ? "downloading…" : "enabled";
         } else {
             state = (onDemand && !df.exists())
                     ? "off — downloads on enable" : "disabled";
         }
         r.title = name;
-        r.sub = sub + " — " + state + upd;
+        // v1.4.37-beta62 — THE WEIGHT ROW (the owner's decision data: the
+        //  last parse's measured rules + bytes for THIS list, straight from
+        //  the engine's weight table — the row names its own cost exactly
+        //  where the switch lives; empty until the first load of the
+        //  process completes, absent for a list disabled since boot).
+        String wt = FilterEngine.listWeightText(key);
+        r.sub = sub + " — " + state + (wt.isEmpty() ? "" : " · " + wt) + upd;
         r.switchRow = true;
-        r.checked = prefs.listEnabled(key);
-        r.switchChange = (b, on) -> {
-            prefs.setListEnabled(key, on);
+        r.checked = on;
+        r.switchChange = (b, on2) -> {
+            // v1.4.37-beta63 — THE CUSTOM SNAPSHOT: a manual toggle under
+            // a named preset first writes all eight list prefs to the
+            // current DERIVED values (the visible change stays exactly the
+            // one list the user touched), then applies this toggle and
+            // moves the state to "custom" (shown — the preset re-derives
+            // on re-select).
+            prefs.snapshotFilterLists();
+            prefs.setListEnabled(key, on2);
+            prefs.setFilterPreset("custom");
             // the on-demand built-ins fetch on enable when missing (the
             // switch can never claim an enabled list that is not on disk)
-            if (on && onDemand && !df.exists()) {
+            if (on2 && onDemand && !df.exists()) {
                 Fx.toast(this, "Downloading " + name + "…");
                 new Thread(() -> {
                     String why = "";
@@ -186,9 +300,18 @@ public class FilterListsActivity extends BaseListActivity {
         r.icon = R.drawable.ic_filter;
         boolean on = prefs.listEnabled(key, false);
         File f = FilterEngine.builtinUpdateFile(prefs, key);
+        // v1.4.37-beta64 — THE FAST-TRUTH RIDE WORD (the fast-truth round's
+        // honest surface): under the fast preset the catalog legs do NOT
+        // parse (the 305K-rule catalog leak this round killed — the tier's
+        // ~12K-rule ready build is the weight the picker's Fast row
+        // names); the row NAMES the ride state so the gate is never
+        // silent — the user's own opt-in switch keeps its state and the
+        // legs parse again the moment the tier moves off fast.
+        boolean fastTier = "fast".equals(prefs.filterPreset());
         String state = on
                 ? (f.exists() ? "enabled" : "downloading…")
                 : (f.exists() ? "ready — off" : "off — downloads on enable");
+        if (on && fastTier) state = state + " — rides in Balanced+ tiers";
         r.title = name;
         r.sub = "Extra list (downloads on enable) — " + state;
         r.switchRow = true;
@@ -244,7 +367,13 @@ public class FilterListsActivity extends BaseListActivity {
         Row r = new Row();
         r.icon = R.drawable.ic_filter;
         r.title = o.optString("name", file);
-        r.sub = o.optString("url") + " — " + (o.optBoolean("enabled", true) ? "enabled" : "disabled");
+        // v1.4.37-beta64 — the custom downloaded lists ride the same
+        // fast-truth law as the catalog legs (named at the row, never a
+        // silent cut): they parse in every tier EXCEPT fast.
+        String cdState = o.optBoolean("enabled", true) ? "enabled" : "disabled";
+        if (o.optBoolean("enabled", true) && "fast".equals(prefs.filterPreset()))
+            cdState = cdState + " — rides in Balanced+ tiers";
+        r.sub = o.optString("url") + " — " + cdState;
         r.switchRow = true;
         r.checked = o.optBoolean("enabled", true);
         r.switchChange = (b, on) -> {
@@ -354,8 +483,34 @@ public class FilterListsActivity extends BaseListActivity {
                         keys.add(cat[0]);
                     }
                 }
+                // v1.4.37-beta64 — THE CATALOG REFRESH RIDES THE SAME LAW
+                // as the parse (the fast-truth gate): under the fast
+                // preset the catalog + custom downloaded lists do not
+                // parse (loadInner's own gate) — refreshing them would
+                // re-download megabytes the tier never reads (the owner's
+                // adguardbase 2.9MB + hageziult 6.2MB on a mobile link).
+                // A tier switch off fast resumes the refreshes through
+                // the same paths (the built-ins' own 24h auto-update law
+                // is untouched — it never carried the catalog keys).
+                boolean fastTier = "fast".equals(prefs.filterPreset());
+                if (fastTier) {
+                    for (String[] cat : FilterEngine.DOWNLOAD_CATALOG) {
+                        keys.remove(cat[0]);
+                    }
+                }
                 for (String key : keys) {
                     try {
+                        // v1.4.37-beta63 — the preset's wire cost: an OFF
+                        // tier list stays as-is on disk (no re-download of
+                        // 5.3MB the engine is not parsing — the refresh
+                        // rides the 24h auto-update once the list turns on).
+                        // The gate owns the PRESET-DERIVED built-ins only:
+                        // the catalog legs are the user's own opt-ins and
+                        // ride beside every tier (they refresh always).
+                        boolean presetDerived = false;
+                        for (String bk : FilterEngine.BUILTIN_KEYS)
+                            if (bk.equals(key)) { presetDerived = true; break; }
+                        if (presetDerived && !prefs.filterListOn(key)) continue;
                         File f = FilterEngine.builtinUpdateFile(prefs, key);
                         String txt = downloadText(FilterEngine.builtinUpdateUrl(key));
                         String[] cat = FilterEngine.catalogEntry(key);
@@ -370,6 +525,7 @@ public class FilterListsActivity extends BaseListActivity {
                 for (int i = 0; i < prefs.customLists().length(); i++) {
                     org.json.JSONObject o = prefs.customLists().optJSONObject(i);
                     if (o == null || !o.optBoolean("enabled", true)) continue;
+                    if (fastTier) continue;   // v1.4.37-beta64: the custom downloaded lists ride the same fast gate
                     try {
                         String txt = downloadText(o.optString("url"));
                         if (txt != null && !txt.isEmpty()) {

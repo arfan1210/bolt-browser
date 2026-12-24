@@ -397,7 +397,7 @@ android {
         // persistent download parts (filesDir + the resume diag); the
         // popup kind= lines + the download-popup door; the svc=0 vault
         // door on the Google-fill chip.
-        versionCode 216
+        versionCode 217
         versionName "1.4.37-beta68"
         // v1.3.73 — THE SIZE LAW (user-set): the base APK must stay super
         // light (≤ 5-6 MB). v1.3.72 shipped ML Kit's bundled OCR models and
@@ -548,6 +548,17 @@ dependencies {
     // v1.3.20: WebAuthn/passkeys in WebView — setWebAuthenticationSupport(
     // WEB_AUTHENTICATION_SUPPORT_FOR_BROWSER). 1.12.0 is the API floor; every
     // newer stable works.
+    // v1.4.37-beta66 — THE REVERT (the regression-recovery round, ROOT 1:
+    // beta65's 1.15.0->1.18.0 bump was needed ONLY for the startUpWebView
+    // API whose ordering flaw is this round's corpse — the app-start diag
+    // block loaded the provider on main anyway, defeating the off-thread
+    // init and racing it: the owner's 12:09 field log read Via 32 s /
+    // Bolt 71 s + startup webview ms=1200 + dropped touches). Back to the
+    // beta64-era 1.15.0 exactly; the spec preconnect's PRECONNECT/
+    // ProfileStore surface is verified PRESENT in the 1.15.0 API jar
+    // (feature-gated at runtime — it skips gracefully on a WebView build
+    // without it); DOCUMENT_START_SCRIPT + ProfileStore keep their
+    // 1.12-era guards — nothing else moves.
     implementation 'androidx.webkit:webkit:1.15.0'
     // v1.3.32: QR decode/encode for the authenticator's Google-transfer
     // flow (screenshot import + per-account export QR). Pure-Java core

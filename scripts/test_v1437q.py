@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """test_v1437q.py — the v1.4.37-beta16 gate (THE DECONGESTION + DIET
-ROUND; versionCode 204 / versionName "1.4.37-beta57"; the beta16
+ROUND; versionCode 215 / versionName "1.4.37-beta68"; the beta16
 PRE-RELEASE on BOTH repos, /latest keeps serving 150/1.4.36). The
 maintainer's field round, the six asks + the diag:
 
@@ -46,7 +46,7 @@ maintainer's field round, the six asks + the diag:
   F  P6 — THE SECURITY CHECK: the posture audit — no exported surface
      beyond the deliberate chooser law, content access OFF, the update
      checker stays HTTPS, the bridges stay internal.
-  G  VERSION PINS + THE DOCS: 204 / 1.4.37-beta57-beta57-beta56-beta55-beta54-beta53-beta52-beta51-beta50-beta49-beta48-beta47-beta46-beta45-beta44-beta43-beta42-beta41-beta40-beta39-beta38-beta37-beta36-beta35-beta34-beta33-beta32-beta31-beta30-beta29-beta28-beta27-beta26-beta25 in build.gradle, the
+  G  VERSION PINS + THE DOCS: 215 / 1.4.37-beta68-beta68-beta65-beta64-beta63-beta62-beta61-beta60-beta59-beta58-beta57-beta56-beta55-beta54-beta53-beta52-beta51-beta50-beta49-beta48-beta47-beta46-beta45-beta44-beta43-beta42-beta41-beta40-beta39-beta38-beta37-beta36-beta35-beta34-beta33-beta32-beta31-beta30-beta29-beta28-beta27-beta26-beta25 in build.gradle, the
      CHANGELOG section, the gate wired into release.sh, the sweep, the
      README session narrative under the 60 KB law.
 
@@ -248,10 +248,10 @@ need("webauthn" in CHANGELOG.lower() or "passkey" in CHANGELOG.lower(),
 print()
 print("G. VERSION PINS + THE DOCS")
 print("-" * 64)
-need("versionCode 204" in GRADLE, "build.gradle versionCode 204")
-need('versionName "1.4.37-beta57"' in GRADLE,
-     'build.gradle versionName "1.4.37-beta57"')
-m = re.search(r"^## \[1\.4\.37-beta57\]", CHANGELOG, re.M)
+need("versionCode 215" in GRADLE, "build.gradle versionCode 215")
+need('versionName "1.4.37-beta68"' in GRADLE,
+     'build.gradle versionName "1.4.37-beta68"')
+m = re.search(r"^## \[1\.4\.37-beta68\]", CHANGELOG, re.M)
 need(m is not None, "the CHANGELOG carries the [1.4.37-beta16] section")
 need("test_v1437q.py" in REL, "the 108th rung wired into release.sh")
 need(REL.find("test_v1437q.py") > REL.find("test_v1437p.py"),
@@ -273,4 +273,4 @@ if FAILS:
         print("  - " + f)
     sys.exit(1)
 print("test_v1437q: ALL GREEN — the decongestion + diet round pinned "
-      "(204 / 1.4.37-beta57-beta57-beta56-beta55-beta54-beta53-beta52-beta51-beta50-beta49-beta48-beta47-beta46-beta45-beta44-beta43-beta42-beta41-beta40-beta39-beta38-beta37-beta36-beta35-beta34-beta33-beta32-beta31-beta30-beta29-beta28-beta27-beta26-beta25)")
+      "(215 / 1.4.37-beta68-beta68-beta65-beta64-beta63-beta62-beta61-beta60-beta59-beta58-beta57-beta56-beta55-beta54-beta53-beta52-beta51-beta50-beta49-beta48-beta47-beta46-beta45-beta44-beta43-beta42-beta41-beta40-beta39-beta38-beta37-beta36-beta35-beta34-beta33-beta32-beta31-beta30-beta29-beta28-beta27-beta26-beta25)")

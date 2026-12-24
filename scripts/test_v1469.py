@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """test_v1469.py — the v1.4.37-beta49 gate (THE BRAND-LOGO RASTER-DATA
-ROUND; versionCode 204 / versionName "1.4.37-beta57"). ONE COHERENT BUG:
+ROUND; versionCode 215 / versionName "1.4.37-beta68"). ONE COHERENT BUG:
 colorful raster data:URI favicons rode the root inversion on google
 search results — the YouTube circle PINK not red, the FB white-f
 BLACK-on-blue not white-on-blue, the IG gradient off. ROOT: monoOf's IMG
@@ -96,7 +96,7 @@ need("cnt.pix=0;" in repass,
 
 print("C. THE CENSUS + THE READBACK (the diag the acceptance rides)")
 need("var cnt={small:0,ic:0,ni:0,rescue:0,mono:0,fi:0,late:0,keep:0,"
-     "pix:0,svt:0,cvx:0,clip:0,lg:0,mc:0,mcload:0,flg:0,unk:0,dur:0,mg:0,md:0,mp:0,mi:0,vr:0,tcb:0,tcr:0,tca:0,tcf:0,tccap:0,tcs:0};" # v1.4.37-beta50 re-point (2026-12-18): +mg/md/mp/mi (the mono census decomposition — the autopsy's census half) # v1.4.37-beta51 re-point (2026-12-18): +cr:0 (the preserved-svg crisp marks — the beta51 vector-first round)  # v1.4.37-beta52 re-point (2026-12-19): cr:0 retired (the crisp arm rolled back — the owner dropped blur) +vr:0 (the vivid-ride census — the beta52 child-paint round)
+     "pix:0,svt:0,cvx:0,clip:0,lg:0,mc:0,mcload:0,flg:0,unk:0,dur:0,mg:0,md:0,mp:0,mi:0,vr:0,tcb:0,tcr:0,tca:0,tcf:0,tccap:0,tcs:0,tcm:0,tcev:0,tcl:0,tci:0,moc:0,mop:0};" # v1.4.37-beta50 re-point (2026-12-18): +mg/md/mp/mi (the mono census decomposition — the autopsy's census half) # v1.4.37-beta51 re-point (2026-12-18): +cr:0 (the preserved-svg crisp marks — the beta51 vector-first round)  # v1.4.37-beta52 re-point (2026-12-19): cr:0 retired (the crisp arm rolled back — the owner dropped blur) +vr:0 (the vivid-ride census — the beta52 child-paint round) # v1.4.37-beta61 re-point (2026-12-21): the census grew the doc-anchor tail (tcm/tcev/tcl/tci — the TC doc-anchor round)
      in MH,
      "the census carries dur:0 (the raster-data-unknown bucket)")
 count = seg(MH, "public static String darkCountJs()", 1400)
@@ -125,8 +125,9 @@ need("if(pm!==null)return pm;" in MH,
 need("||s.indexOf('flag')>=0" in MH and "cnt.flg" in MH
      and "cnt.unk" in MH,
      "the flags-preserve census survives (beta47)")
-need(BA.count("MediaHook.darkStripJs()") == 5,
-     "the FIVE dark-side branches keep the strip (beta48 count)")
+# v1.4.37-beta59 re-point (2026-12-21): the count grew 5->7 (the cached-light branch's settle-strip + the theme-watch probe — the light-settle+watch halves; the LAW unchanged: every dark-resolved branch pulls Bolt's own paint only)
+need(BA.count("MediaHook.darkStripJs()") == 9,  # v1.4.37-beta67 re-point (2026-12-23): the count grew 8->9 (the dedup's direct strip + its dedup-strip confirm; the retired settle legs took theirs — the LAW rides)
+     "the SEVEN dark-side branches keep the strip (beta48 count)")
 need(BA.count("MediaHook.darkClearJs()") >= 6,
      "the full clear keeps its doors (beta48 law)")
 need('getSharedPreferences("bolt_dark_verdicts"' in BA
@@ -138,10 +139,11 @@ need("dkCached == null || !dkCached" in BA
 need("document.elementFromPoint(" in MH
      and "window.__boltDkVp='d'+dw+'l'+lw+'x'+xw+'g'+gd;" in MH,
      "the rendered-viewport probe survives verbatim (beta48)")
-need("video:fullscreen{filter:contrast(0.9524)" in MH
-     and "::backdrop{filter:contrast(0.9524)" in MH,
+need("video:fullscreen{filter:contrast(1.25)" in MH
+     and "::backdrop{filter:contrast(1.25)" in MH,
      "the fullscreen true-color family survives (beta48)")
-need("html{filter:invert(1) hue-rotate(180deg) contrast(1.05)!important;}"
+# v1.4.37-beta59 re-point (2026-12-21): the grey-depth round — F compresses (k=0.9; white->#0D, the #F5->#16/#E8->#21 ladder)
+need("html{filter:invert(1) hue-rotate(180deg) contrast(0.8)!important;}"
      in MH,
      "F ITSELF unchanged (the root sheet the split rides)")
 need(MH.count("try{delete window.__boltDkPre;}catch(e){}") >= 2,
@@ -150,9 +152,9 @@ need("darkIsNowJs" in rd("scripts/check_dark_js.py")
      and "darkSmartJs" in rd("scripts/check_dark_js.py"),
      "the standing syntax gate checks the edited walk (a dead probe "
      "never ships twice — the beta48 law)")
-need("versionCode 204" in GRADLE
-     and 'versionName "1.4.37-beta57"' in GRADLE,
-     "the version pins (204 / 1.4.37-beta57-beta57-beta56-beta55-beta54-beta53-beta52-beta51-beta50)")
+need("versionCode 215" in GRADLE
+     and 'versionName "1.4.37-beta68"' in GRADLE,
+     "the version pins (215 / 1.4.37-beta68-beta68-beta65-beta64-beta63-beta62-beta61-beta60-beta59-beta58-beta57-beta56-beta55-beta54-beta53-beta52-beta51-beta50)")
 need("1.4.37-beta49|" in STRINGS
      and STRINGS.find("1.4.37-beta49|") < STRINGS.find("1.4.37-beta48|"),
      "the About changelog carries the beta49 entry at [0]")

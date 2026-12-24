@@ -1760,6 +1760,248 @@ python3 scripts/test_v1476.py || { echo "ERROR: beta56 gate failed"; exit 1; }
 # darkIsNowJs verdict set byte-untouched + the version pins 204/
 # 1.4.37-beta57.
 python3 scripts/test_v1477.py || { echo "ERROR: beta57 gate failed"; exit 1; }
+# scripts/test_v1478.py (THE APPLIED-THEME CONSULT ROUND — rung #119): the
+# verdict function itself reads the site's own dark theme — the
+# capability family (computed color-scheme:dark + the six html theme
+# attrs + the bare dark attr + the html dark class) now rides BETWEEN
+# the dw-win and the viewport light-veto, so an APPLIED dark theme
+# outranks a light CONTENT island (the chess.com board) -> native-dark
+# in BOTH cache paths (chess.com is cache-LIGHT so beta57's settle —
+# the native-dark branch only — never ran for it; the force-hold's
+# vetoed '0' kept the sheet over the site's own dark wrapper =
+# DOUBLE-INVERT = BRIGHT). The meta theme-color stays AFTER the veto
+# (the meta-only anonymous-github class); the family moved WHOLE (one
+# attrs list, the old post-veto copies retired); the door/preseed/TC
+# arm byte-untouched; darkSpaProbeJs embeds the function by reference
+# so the SPA re-decide inherits the fix. The node mock-DOM probe
+# (dark_verdict_probe_beta58: the attrs/computed-colorScheme/html-
+# class/META mocks — RED on the pristine beta57 tree / GREEN here) +
+# the beta56/57 verdict probes' attrs guard case re-pointed '0'->'1'
+# BY LAW (it IS the chess.com shape) + test_v1466/test_v1476's
+# family-order pins re-pointed + their windows widened 8000->16000
+# (the beta57 widen precedent) + the version pins 205/1.4.37-beta58.
+python3 scripts/test_v1478.py || { echo "ERROR: beta58 gate failed"; exit 1; }
+# v1.4.37-beta60 (P2, the pre-pass's own find) — THE STRAY STAMP
+# CORPSE (beta59's e25676d): the v1479 wiring landed AFTER the phase
+# close line, so the ladder runner (run_gates.py splits the gates
+# segment at the first phase-stamp line) NEVER extracted test_v1479
+# — the beta59 "#120 rung" claim rode a ladder that ended at
+# test_v1478 (#149). release.sh itself ran the gate (the else-branch
+# executes past the stray call) — the corpse is the LADDER's
+# blindness + the bookkeeping. THE FIX: the stray line dies; ONE
+# phase close ends the gates block after v1480; the ladder now
+# counts 151 rungs (v1479=#150, v1480=#151).
+# scripts/test_v1479.py (THE DARK-STABILITY + GREY-DEPTH ROUND — rung
+# #120): one coherent "dark stability + depth" bundle (the brain's
+# beta59 brief, MAINTAINER 33a7754; the owner's 12-21 15:11 beta58
+# log: chess.com starts bright ~2 s; the Play Store juggles; the Via
+# grey depth + the white masks): (1) the cached-LIGHT branch takes the
+# SAME settle the native-dark branch takes — no immediate force at the
+# commit instant — PLUS the early THEME-WATCH (a MutationObserver on
+# <html>'s attribute/class/color-scheme family, MediaHook.darkWatchJs,
+# strips the INSTANT an applied dark theme lands + the Java re-probes
+# at ~300/800/1500 ms catch a wrapper-div theme; near-zero bright
+# window); (2) THE FLIP HYSTERESIS — every decision read records into
+# the session ledger (darkLastRead) and the strip->force flips (the
+# settle-force leg, the cache-heal backstop) need TWO consecutive
+# agreeing reads (a lone transient records + defers — the flip-hold
+# line; the Play Store juggle dies); the DARK direction stays
+# single-read (the async-dark v1.3.91 safety net — the frozen law, a
+# named asymmetry in the handback); (3) THE GREY DEPTH — root
+# contrast(1.05)->0.9 (white->#0D dark-GREY, the #F5->#16/#E8->#21
+# elevation ladder), every F^-1 counter 0.9524->1.1111 (the exact
+# inverse; the CFLIP signature follows) + THE SHADOW DAMPING rule
+# (the pre-invert white low-alpha shadow that replaces the site
+# shadows — the Play Store white masks die) + the TC clone exemption.
+# The node fake-clock probe (dark_stability_probe_beta59: the door
+# sim + the observer run + the grey model — RED on the pristine
+# beta58 tree / GREEN here) + the version pins 206/1.4.37-beta59.
+python3 scripts/test_v1479.py || { echo "ERROR: beta59 gate failed"; exit 1; }
+# scripts/test_v1480.py (THE GREY-FLOOR + FORCE-PIN ROUND — rung #121):
+# one coherent "depth + stability + regression" bundle (the brain's
+# beta60 brief, MAINTAINER 5cff0f8; the owner's 12-21 16:43 beta59
+# log: the NEW aggressive white border around many elements — the
+# beta59 blanket white box-shadow; the grey floor still invisible at
+# k=0.9 (#0D reads black); the Play Store "does not stick many
+# times"): (1) THE SHADOW RETIREMENT — the blanket family carries
+# box-shadow:none!important now (the site shadow REMOVED, not
+# re-tinted; the white 0.24-alpha shadow lightened dark-pre-invert
+# edges into the post-invert LIGHT ring = the white border; depth
+# rides the grey ladder, never added shadows; the TC exemption +
+# the autofill lanes stay); (2) THE GREY FLOOR — k=0.8 (white ->
+# #1A, #F5 -> #22, #E8 -> #2C, black -> #E6) with EVERY F site and
+# EVERY F^-1 counter flipped together to the EXACT counter 1.25
+# (0.8 x 1.25 = 1.0000, no rounding class; the CFLIP walk-guard
+# signature follows); (3) THE BUILT-IN FORCE-DARK PIN —
+# play.google.com (exact-host, never the google.com base; the user
+# toggle outranks): the seed rides every document (reason=
+# force-pin), the commit-door cached read pinned LIGHT, the light
+# branch skips the observer + the watch probes, the settle
+# force-forces unconditionally, every strip leg guarded (the
+# late-flip force-pin-hold, the SPA re-decide, the toggle/sweep
+# doors, the watch probe). chess.com stays native — every non-
+# pinned path byte-identical (the frozen beta41-59 set). The
+# dark_depth_probe_beta60 run (the pin-policy detection + the
+# fake-clock door sim incl. the pinned store + the white-ring
+# model + the grey-floor model): RED 24 failures on the pristine
+# beta59 worktree / GREEN here + the version pins 207/
+# 1.4.37-beta60.
+python3 scripts/test_v1480.py || { echo "ERROR: beta60 gate failed"; exit 1; }
+
+# ---- 1y. v1.4.37-beta61 — THE TC DOC-ANCHOR + SMOOTH-SCROLL ROUND ----
+# one owner-bundled beta (the brain's brief 09f863e + addendum 0279777;
+# the owner's 19:45 beta60 field log: "it felt pretty laggy at times").
+# TWO rungs, wired BEFORE the single phase close (the beta60 §6.2 law):
+# scripts/test_v1481.py (THE TC DOC-ANCHOR — rung #152): the clones ride
+# DOCUMENT coordinates (position:absolute; the P0 lab: the top-layer
+# popover's CB is the ICB at document origin — no per-pass body-rect
+# subtraction); tcPos dirty-checks; the scroll door narrows to inner
+# scrollers (document scroll fires ZERO JS); the layout doors (load/MO/
+# fonts.ready); the shared IO cull + the cap eviction (the over-cap
+# permanent exclusion dies); the anim heuristic on doc coords (the
+# false-anim corpse dies); the teardown truth (listeners/rAF/IO/MO).
+# scripts/test_v1482.py (THE SAMPLER SCROLL ARM + THE FPS DERIVE + THE
+# PTR STAND-DOWN — rung #153): the scrollLive latch arms the frame
+# sampler on plain scroll; DiagSummary.fpsFromSamples (fpsAvg/fpsMin/
+# ftJank/ftN) fills the every-session n/a; the PTR DOWN stand-down +
+# the chain=skip word; the frozen refutations (the sleep table, the
+# SwitchSnapStore budget, the beta16 gate, the nested authority, the
+# beta4 storm-free law). RED->GREEN: scripts/dark_tcsync_probe_beta61.py
+# + scripts/scroll_perf_probe_beta61.py — RED confirmed on the pristine
+# beta60 worktree / GREEN here (the ~44 reads + 88 writes per scroll
+# step on a 22-clone page -> ZERO).
+# scripts/test_v1483.py (THE WEIGHT ROUND — rung #154): the waive belt
+# (applyRendererPolicies waive=!media&&!visible at both sites — the
+# no-media never-waive crash root dies; the didCrash=false no-escalation
+# stays; the waive-vector diag rendererPolicies tabs med vis waive), the
+# two-wave warm (the light-wave job filter + the idle gate + the 45 s
+# cap + the background priority + the light-stage-never-records-fp law),
+# the weight table + the performance profile (the owner's switch,
+# default OFF — never a silent cut), the cosmetic diet (the comma-grouped
+# sheet at the SAME admitted selectors + the lazy proc first pass + the
+# composition line), the weight-budget summary keys. RED->GREEN:
+# scripts/weight_probe_beta62.py — RED on the pristine beta61 worktree
+# (the no-media vector waives 0 of 113; the 103 KB per-selector sheet;
+# the monolithic warm) / GREEN here (112 of 113; 23 KB at the same
+# selectors; the staged warm).
+python3 scripts/test_v1481.py || { echo "ERROR: beta61 gate failed"; exit 1; }
+python3 scripts/test_v1482.py || { echo "ERROR: beta61 gate II failed"; exit 1; }
+python3 scripts/test_v1483.py || { echo "ERROR: beta62 gate failed"; exit 1; }
+
+# ---- 1y2. v1.4.37-beta63 — THE PRESET ROUND (rung #155) ----
+# the owner's directive ("make 4 filter presets in the surface setting
+# shield. Make it Fast, Balanced, Strong, Ultra"): ONE pref filterPreset
+# derives the effective built-in set + the cosmetic budget + the
+# scriptlet/procedural gates + the wave composition (the beta62
+# performance profile retires INTO the preset: ON -> balanced, OFF ->
+# strong, files-on-disk -> strong, fresh -> balanced — protection
+# preserved for every existing state, the default's move to Balanced is
+# the deliberate, NAMED change); the picker (Fast/Balanced/Strong/Ultra
+# radio rows + the live weight from the weight table) replaces beta62's
+# profileRow at the TOP of Filter Lists, <=2 taps from the Shield; a
+# manual list toggle snapshots + moves to Custom (shown); Fast runs NO
+# heavy wave (the load IS complete); the fingerprint + the cssCacheKey
+# carry the preset (no stale build, no stale sheet on a tier switch);
+# the preset tag rides the ready/weight/state/summary lines. RED->
+# GREEN: scripts/preset_probe_beta63.py — RED on the pristine beta62
+# worktree (one monolithic all-on set for every user; no sj/proc gates;
+# no preset tag anywhere) / GREEN here (fast 0.81MB / balanced 5.33MB /
+# strong 10.48MB — materially different engines).
+python3 scripts/test_v1484.py || { echo "ERROR: beta63 gate failed"; exit 1; }
+
+# ---- 1y3. v1.4.37-beta64 — MAKE FAST ACTUALLY FAST + SMOOTH CHATGPT
+# (rung #156): the owner's 13:16 beta63 field log read rules=313047
+# ms=4229 pss=333.4MB preset=fast while the weight table said 8178/0.8MB
+# — the catalog opt-ins (adguardbase+hageziult, measured on the frozen
+# fixtures: fast4 ~12K vs fast4+those two ~318K, the owner's 313047 in
+# the band) rode the Fast parse under beta63's "catalog rides beside
+# every tier" law, and the weight line iterated the built-in keys only.
+# THE LAWS THIS ROUND: the fast-truth gate (the catalog + custom lists
+# parse only in NON-fast tiers — under fast the ready build IS the four
+# built-ins + customRules + site fixes, ~12K rules / ~0.8MB, the
+# weight the picker always named); the honest weight line (cat=/cd= +
+# the total sums EVERY parsed source — the rules= vs total=
+# contradiction class dies); the capability-settle (a dark-capable
+# streaming SPA — chatgpt.com — under the dark renderer arms the
+# cached-light branch's own ~500ms settle and strips WITHOUT ever
+# arming the walk/MO/TC: the ChatGPT lag root); the ~500ms streaming
+# throttle (the walk/TC/scriptlet observers coalesce to one trailing
+# pass per window — the trailing pass ALWAYS lands; moc/mop census +
+# the mo-coalesce diag); the tunnel fast-path (under fast the override
+# clears — no request pays the loopback hop; the block answers the
+# interceptor's poison directly, the named fast-tier trade). RED->
+# GREEN: scripts/fast_truth_probe_beta64.py — RED on the pristine beta63
+# tree (the ungated catalog loop + the blind weight line + no capability
+# consult + the per-mutation observers + the unconditional tunnel) /
+# GREEN here.
+python3 scripts/test_v1485.py || { echo "ERROR: beta64 gate failed"; exit 1; }
+
+# ---- 1z4. v1.4.37-beta65 — THE CLEVER-WORKAROUND SPEED ROUND (rung
+# #157): the owner's 23:14 beta64 field log (Via 29s, Bolt 38s —
+# "optimise more, find clever workarounds without breaking existing
+# stuff, use online sources"). THE LAWS THIS ROUND: the instant-seed
+# premise honestly corrected (the docstart preseed has carried the FULL
+# darkFallbackCss sheet — measured 3.5KB — since beta47; the brief's
+# '186B marker' claim refuted against live code; the new instant-seed
+# diag line names the verdict + the sheet bytes); the cached-force
+# late-flip hysteresis (the google force->strip->force juggle dies: a
+# stored-LIGHT verdict's strip needs TWO consecutive dark reads — a
+# single transient read holds + one +2.5s confirm; unknown-verdict
+# hosts, the watch probes and the settles stay byte-identical so the
+# chatgpt capability-settle law holds); the startUpWebView API
+# (androidx.webkit 1.15.0->1.18.0; the official cold-start recipe at
+# BoltApp.onCreate, executor-carried, api=1/api=0 lines, the prewarm
+# fallback); the two-scheme WebPool (a second opposite-scheme spare arms
+# through the guarded refill — one construction per idle window; the
+# MODERATE+ trim shrinks the pool back to one; take=hit want=light is
+# the two-scheme proof; the scheme-truth law byte-identical per spare);
+# the deferred onCreate restore (the main pass parses ONLY the active
+# entry — the phoenix law; the background tabs fill off-main behind the
+# first paint; the partial-list save gate holds and the onStop flush
+# completes the fill synchronously first — a partial session NEVER
+# writes); the speculative-loading eval (PRECONNECT adopted at the
+# omnibox open — the engine origin warms, zero page bytes; PREFETCH +
+# PRERENDER refused: Chromium-internal bytes the per-site
+# noAds/tunnel-tier guards cannot see). RED->GREEN:
+# scripts/instant_speed_probe_beta65.py — RED on the pristine beta64
+# tree (no hysteresis, one-scheme pool, no startup API, the synchronous
+# full restore, no preconnect) / GREEN here.
+python3 scripts/test_v1486.py || { echo "ERROR: beta65 gate failed"; exit 1; }
+
+# ---- 1z5. v1.4.37-beta66 — THE REGRESSION-RECOVERY ROUND (rung #158,
+# counted from the run_gates extraction — 157 live before this one): the
+# owner's 12:09 beta65 field log (Via 32 s / Bolt 71 s vs the beta64
+# baseline's 29 s / 38 s; dhakatribune finish=18506 mc=2040; startup
+# webview ms=1200; dropped touches). THE LAWS THIS ROUND: the startUpWebView
+# REVERT (the app-start diag block loads the provider on main and defeated
+# the API's off-thread init, racing it — the call is dropped, webkit back
+# at 1.15.0, the WebPool prewarm carries the cold start exactly as
+# beta64, the 'startup webview api=removed' line is the evidence); the
+# FAST REBALANCE (Fast = the 4 light lists + EASYLIST — the display-ad
+# core, ~63K live rules, in the FIRST wave: fast runs no light stage,
+# its single full load parses EasyList with the rest so the ads are
+# blocked from page 1; the wave/budget/scriptlet gates unchanged; the
+# fast-truth gate unchanged — the catalog stays OFF fast; the picker
+# NAMES the inclusion, never silent); the TOUCH GATES (WebPool's
+# noteTouchActive latch set from dispatchTouchEvent DOWN/UP/CANCEL gates
+# the refill's entry — +500 ms re-arm, never mid-gesture — and the
+# restore's posted merge — +300 ms deferral, the flush path stays
+# synchronous per the process-death law); the spike lines ('main
+# spike=<ms> src=pool|restore' when >32 ms) + the touch-latency probe
+# ('touch latency=<ms>' on the >100 ms dropped-touch class); the net
+# tally ('net tally host=<base> blocked=<n> allowed=<n>
+# bytesBlocked=<n>KB(est)' per page — the ad-blocking PROOF, the 48
+# KB/request conservative estimate named). RED->GREEN:
+# scripts/recovery_probe_beta66.py — RED on the pristine beta65 tree
+# (the raced startup call + webkit 1.18.0 + the EasyList-less Fast +
+# no touch gates + no tally) / GREEN here.
+python3 scripts/test_v1487.py || { echo "ERROR: beta66 gate failed"; exit 1; }
+# v1.4.37-beta67 — rung #159 (THE EFFICIENCY ROUND: the E2 bake-off's
+# lab-negative record + the SPA repetition-dedup, the real-idle refill
+# window, the per-tab net tally, the heavy parse off the launch path
+# onto firstPaint; 158 live before this round)
+python3 scripts/test_v1488.py || { echo "ERROR: beta67 gate failed"; exit 1; }
+python3 scripts/test_v1489.py || { echo "ERROR: beta68 gate failed"; exit 1; }
 mark gates
 fi
 

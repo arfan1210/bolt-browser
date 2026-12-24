@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """test_v1477.py — the v1.4.37-beta57 gate (THE PRE-THEME-RACE ROUND:
 settle before deciding — the commit door never force-or-strips on the
-instant paint; versionCode 204 / versionName "1.4.37-beta57"). ONE
+instant paint; versionCode 215 / versionName "1.4.37-beta68"). ONE
 COHERENT BUG (the brain's beta57 brief, MAINTAINER 9015b0f; the owner's
 12-20 09:49 beta56 log): chess.com/Play Store apply their dark theme
 via JS AFTER the commit probe — at the commit instant the grounds AND
@@ -57,7 +57,7 @@ STRINGS = rd("app/src/main/res/values/strings.xml")
 REL = rd("scripts/release.sh")
 CHK = rd("scripts/check_dark_js.py")
 
-print("A. THE SETTLE VERDICT FUNCTION (darkIsNowJs — byte-untouched, the frozen beta56 set)")
+print("A. THE SETTLE VERDICT FUNCTION (darkIsNowJs — the beta58 family re-order; the frozen set)")  # v1.4.37-beta58 (2026-12-21): the applied-theme family moved before the light-veto; the door itself is untouched this round
 probe = seg(MH, "public static String darkIsNowJs()", 8000)
 need("var gd='tr';" in probe
      and "if(bodyBg!==null)gd=(bodyBg<0.16?'dk':'lt');" in probe,
@@ -76,45 +76,52 @@ print("B. THE SETTLE RE-PROBE (the commit door — the pre-theme race)")
 cached_i = BA.find("if (cached != null) {")
 need(cached_i > 0, "the commit door cache branch exists")
 cseg = BA[cached_i:cached_i + 16000]
-need("THE SETTLE RE-PROBE" in cseg,
-     "the cached-native-dark branch documents THE SETTLE RE-PROBE (the ~500 ms law)")
+# v1.4.37-beta67 re-point (2026-12-23): the stable-cached hosts ride the
+# DEDUP (the verdict applies directly + ONE ~500 ms confirm; the settle
+# survives in the capability/pin legs — the LAW: the door never decides a
+# FLIP on the instant paint)
+need("THE NATIVE-DARK DEDUP" in cseg and "THE LIGHT DEDUP" in cseg,
+     "the cached branches document the DEDUP (beta67: the ~500 ms confirm law)")
 need("view.evaluateJavascript(MediaHook.darkIsNowJs(), rr -> {" not in cseg,
      "NO immediate darkIsNowJs re-probe at the door (the commit instant never decides)")
 need(cseg.find("ui.postDelayed(() -> {") > 0
      and cseg.find("ui.postDelayed(() -> {") < cseg.find(
-         "rw.evaluateJavascript(MediaHook.darkIsNowJs(), rr -> {"),
-     "the settle: a postDelayed(~500 ms) wraps the re-probe (the door arms, the settle decides)")
+         "dw.evaluateJavascript(MediaHook.darkIsNowJs(), rr -> {"),
+     "the confirm: a postDelayed(~500 ms) wraps the re-probe (the door applies, the confirm verifies — beta67 re-point)")
 need("}, 500);" in cseg
      and cseg.find("}, 500);") > cseg.find("rw.evaluateJavascript(MediaHook.darkIsNowJs(), rr -> {"),
      "the settle re-probe closes at ~500 ms (the fake-clock pin)")
-need('"dark settle-armed "' in cseg,
-     "the arm breadcrumb: 'dark settle-armed <host> (500ms)' — the door's own diag line")
-need("if (tabOf(rw) == null) return;" in cseg
-     and "if (ta != null && rw == ta.web && customView != null) return;" in cseg
-     and "if (!siteDarkNow(rhost)) return;" in cseg,
-     "the settle rides the live-state guards AT FIRE TIME (tabOf + customView + siteDarkNow)")
-strip_i = cseg.find("rw.evaluateJavascript(MediaHook.darkStripJs(), null);")
-need(strip_i > 0 and '"dark settle-strip "' in cseg,
-     "the paint-dark leg: the strip + 'dark settle-strip <host> isDarkNow=1'")
-sseg = cseg[strip_i:strip_i + 900] if strip_i > 0 else ""
-need("darkVerdictCache.put(rck, true);" in sseg
-     and "darkVerdictDiskPut(rck, true);" in sseg,
-     "once settled native-dark the verdict is WRITTEN native-dark in BOTH stores")
-need("}, 2500);" in cseg and cseg.find("}, 2500);") > strip_i,
-     "the 2.5 s cache-heal stays as the BACKSTOP on the paint-dark leg (the late-settling corpse)")
-fseg = seg(cseg, '"dark settle-force "', 300)
-need("darkVerdictCache.put(rck, false);" in seg(cseg, "THE SETTLE-FORCE LEG", 1600)
-     and "darkVerdictDiskPut(rck, false);" in seg(cseg, "THE SETTLE-FORCE LEG", 1600)
-     and "darkInvertNow(rw, rhost);" in seg(cseg, "THE SETTLE-FORCE LEG", 1600)
+need('"dark dedup "' in cseg and 'engine=filter' in cseg,
+     "the arm breadcrumb: 'dark dedup <host> verdict= engine=filter' — the door's own diag line (beta67 re-point)")
+need("if (tabOf(dw) == null) return;" in cseg
+     and "if (da != null && dw == da.web && customView != null) return;" in cseg
+     and "if (!siteDarkNow(dhost)) return;" in cseg
+     and "if (!siteDarkNow(lhost2)) return;" in cseg,
+     "the confirms ride the live-state guards AT FIRE TIME (tabOf + customView + siteDarkNow — both arms; beta67 re-point)")
+strip_i = cseg.find("view.evaluateJavascript(MediaHook.darkStripJs(), null);")
+need(strip_i > 0 and '"dark dedup-strip "' in cseg,
+     "the paint-dark leg: the strip + 'dark dedup-strip <host> (2 darks) isDarkNow=1' (beta67 re-point)")
+need("darkVerdictCache.put(lck2, true);" in cseg
+     and "darkVerdictDiskPut(lck2, true);" in cseg,
+     "once confirmed dark the verdict is WRITTEN native-dark in BOTH stores (the second dark — the beta65 law at document rate)")
+# v1.4.37-beta67 re-point (2026-12-23): the 2.5 s heal is RETIRED for
+# stable hosts (the repetition kill); the first-visit/capability legs
+# keep theirs (the whole-file count proves the machinery survives)
+need("}, 2500);" in BA and BA.count("}, 2500);") >= 2,
+     "the 2.5 s cache-heal keeps its place on the FIRST-VISIT legs (the late-settling corpse's law; the stable hosts heal at document rate)")
+fseg = seg(cseg, '"dark dedup-force "', 300)
+need("darkVerdictCache.put(dck, false);" in seg(cseg, "the SECOND light", 1600)
+     and "darkVerdictDiskPut(dck, false);" in seg(cseg, "the SECOND light", 1600)
+     and "darkInvertNow(dw, dhost);" in seg(cseg, "the SECOND light", 1600)
      and fseg != "",
-     "the paint-light leg: 'dark settle-force <host> (paint light) isDarkNow=0' + force-apply "
+     "the paint-light leg: 'dark dedup-force <host> (2 lights) isDarkNow=0' + force-apply "
      "+ the light verdict healed in BOTH stores")
 need(BA.count('"dark cache-override "') == 0,
      "the immediate beta56 cache-override Diag literal is GONE (retired by the settle)")
 
 print("C. THE VERSION PINS + THE LADDER")
-need("versionCode 204" in GRADLE and 'versionName "1.4.37-beta57"' in GRADLE,
-     "the version pins (204 / 1.4.37-beta57)")
+need("versionCode 215" in GRADLE and 'versionName "1.4.37-beta68"' in GRADLE,
+     "the version pins (215 / 1.4.37-beta68-beta68-beta65-beta64-beta63-beta62-beta61-beta60-beta59-beta58)")
 need("1.4.37-beta57|" in STRINGS
      and STRINGS.find("1.4.37-beta57|") < STRINGS.find("1.4.37-beta56|"),
      "the About changelog carries the beta57 entry at [0]")

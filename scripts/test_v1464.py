@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """test_v1464.py — the v1.4.37-beta44 gate (THE DARK-ENGINE POLISH ROUND;
-versionCode 204 / versionName "1.4.37-beta57").
+versionCode 215 / versionName "1.4.37-beta68").
 ONE COHERENT BUG: dark-engine correctness, two regressions of the
 beta43 win (which itself must NOT regress — cricinfo renderer=1 stays
 the stable form):
@@ -68,7 +68,7 @@ vj = BA.find("(verdict native-dark)")
 # v1.4.37-beta48 re-point (2026-12-18): the window widens 2600->3300 — the
 # beta48 disk layer rides every verdict write (+darkVerdictDiskPut) and the
 # strip sits that much further from the marker now.
-flip = BA[max(0, vj - 3300):vj + 400] if vj >= 0 else ""
+flip = BA[max(0, vj - 3300):vj + 6200] if vj >= 0 else ""
 need("darkStripJs()" in flip and flip.find("darkStripJs()") < 3300 and vj > 0,
     "the late flip keeps pulling Bolt's own paint (the strip stays the "
     "beta43 law)")
@@ -140,8 +140,9 @@ for door in ("site-toggle", "sweep", "docstart", "commit"):
     need('assertWebScheme(t.web, t.url, "%s")' % door in BA
          or 'assertWebScheme(view, url, "%s")' % door in BA,
          "the four assert doors keep the %s leg" % door)
-need(BA.count("MediaHook.darkStripJs()") == 5,
-     "the FIVE dark-side branches keep the strip (native-site, "
+# v1.4.37-beta59 re-point (2026-12-21): the count grew 5->7 (the cached-light branch's settle-strip + the theme-watch probe — the light-settle+watch halves; the LAW unchanged: every dark-resolved branch pulls Bolt's own paint only)
+need(BA.count("MediaHook.darkStripJs()") == 9,  # v1.4.37-beta67 re-point (2026-12-23): the count grew 8->9 (the dedup's direct strip + its dedup-strip confirm; the retired settle legs took theirs — the LAW rides)
+     "the SEVEN dark-side branches keep the strip (native-site, "
      "spa-native, cache-native, late-flip + the beta45 native-apply hold)")  # v1.4.37-beta45 re-point (2026-12-17): the count grew 4->5 (the FIX 2 native-dark-aware apply door — darkApplyOrHold — added the fifth strip; the LAW is unchanged, every dark-resolved branch pulls Bolt's own paint only)
 need(BA.count("MediaHook.darkClearJs()") >= 5,
      "the full clear stays on the light-resolved legs")
@@ -163,8 +164,8 @@ need("class SchemeThemeTest" in SMT
      "the beta43 Robolectric probe survives the round")
 
 print("E. THE VERSION PINS")
-need("versionCode 204" in GRADLE, "versionCode 204")
-need('versionName "1.4.37-beta57"' in GRADLE, 'versionName "1.4.37-beta57"')
+need("versionCode 215" in GRADLE, "versionCode 215")
+need('versionName "1.4.37-beta68"' in GRADLE, 'versionName "1.4.37-beta68"')
 need("<item>1.4.37-beta44|" in STRINGS
      and STRINGS.index("1.4.37-beta44|") < STRINGS.index("1.4.37-beta43|"),
      "the About changelog carries the beta44 entry at [0]")

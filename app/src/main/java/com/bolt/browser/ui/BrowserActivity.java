@@ -3608,6 +3608,38 @@ public class BrowserActivity extends AppCompatActivity {
     public boolean dispatchTouchEvent(android.view.MotionEvent e) {
         try {
             int act = e.getActionMasked();
+            // v1.4.37-beta66 — THE TOUCH LATCH (the dropped-touch fix's
+            // input arm): the pane's gesture state feeds WebPool's idle
+            // window — the pool's ~300 ms spare construction and the
+            // restore's posted splice re-arm while a finger is down,
+            // never landing mid-gesture (the field's dropped touches).
+            // DOWN also arms THE TOUCH-LATENCY PROBE: one frame callback
+            // measures DOWN->first-frame and logs 'touch latency=<ms>'
+            // when the answer exceeds 100 ms — the dropped-touch class a
+            // blocked main thread produces (the spike lines name the
+            // blocker at its own site).
+            if (act == android.view.MotionEvent.ACTION_DOWN) {
+                com.bolt.browser.core.WebPool.noteTouchActive(true);
+                armTouchLatencyProbe();
+                // v1.4.37-beta68 (T1) — the ux-nav attribution's DOWN
+                // stamp (the user's clock; a fresh stamp on the ACTIVE
+                // tab's own view reads src=tap at onPageStarted).
+                uxLastDownAt = android.os.SystemClock.uptimeMillis();
+            }
+            if (act == android.view.MotionEvent.ACTION_UP
+                    || act == android.view.MotionEvent.ACTION_CANCEL) {
+                com.bolt.browser.core.WebPool.noteTouchActive(false);
+            }
+            // v1.4.37-beta62 — THE IDLE STAMP (one volatile write per touch):
+            // the filter engine's wave-2 idle gate reads this — no touch for
+            // 10 s means the user is reading, not loading, and the heavy
+            // full parse (background priority) may land without contending
+            // the renderer. The 45 s hard cap keeps full protection arriving
+            // for a non-stop session; the stamp NEVER gates a tab, a
+            // renderer, or the sleep table (the frozen laws stand).
+            if (act == android.view.MotionEvent.ACTION_DOWN) {
+                com.bolt.browser.adblock.FilterEngine.noteUserActivity();
+            }
             if (act == android.view.MotionEvent.ACTION_DOWN) {
                 tswipeHorizontal = false;
                 scrollShowDownY = e.getY();
@@ -4146,6 +4178,14 @@ public class BrowserActivity extends AppCompatActivity {
             frameSamples = new java.util.concurrent.ConcurrentLinkedQueue<>();
     private volatile boolean frameSamplingOn = false;
     private long lastFrameAtMs = 0;
+    /** v1.4.37-beta61 — THE SCROLL-LIVE LATCH: the sampler's fourth arm.
+     *  onContentScrolled (every WebView scroll delta — the v1.3.33
+     *  scroll-to-hide listener's own door) sets it + arms the sampler;
+     *  a ~150 ms idle postDelayed clears it so the callback self-stops
+     *  after the fling ends (the beta4 storm-free law: nothing is posted
+     *  between gestures; the clear rides the ui Handler). */
+    private volatile boolean scrollLive = false;
+    private final Runnable scrollLiveIdle = () -> scrollLive = false;
 
     /** arm the sampler at a gesture start (idempotent — Choreographer
      *  runs a callback once per post; the flag guards double-arms). */
@@ -4155,6 +4195,40 @@ public class BrowserActivity extends AppCompatActivity {
             frameSamplingOn = true;
             lastFrameAtMs = 0;
             android.view.Choreographer.getInstance().postFrameCallback(frameCallback);
+        } catch (Throwable ignored) {}
+    }
+
+    // v1.4.37-beta66 — THE TOUCH-LATENCY PROBE (the dropped-touch
+    // diagnosis): the DOWN stamps uptimeMillis and posts ONE frame
+    // callback (no re-post — the beta4 storm-free law holds); the first
+    // frame that lands after the DOWN answers the latency. A healthy
+    // main thread answers in one frame (~16 ms); a blocked one answers
+    // after its block — the >100 ms class logs 'touch latency=<ms>'
+    // (the dropped-touch corpse's own number, paired with the
+    // 'main spike=<ms> src=' lines the named suspects log at their own
+    // sites; a clean gesture stays silent — the diag names the dropper,
+    // not every tap).
+    private volatile long touchProbeDownAt = 0L;
+
+    /** arm the one-shot DOWN->first-frame measurement (Robolectric-safe:
+     *  a single post, never a standing loop). */
+    private void armTouchLatencyProbe() {
+        try {
+            touchProbeDownAt = android.os.SystemClock.uptimeMillis();
+            android.view.Choreographer.getInstance().postFrameCallback(
+                    frameTimeNanos -> {
+                        try {
+                            final long downAt = touchProbeDownAt;
+                            touchProbeDownAt = 0L;
+                            if (downAt <= 0L) return;
+                            final long latency =
+                                    android.os.SystemClock.uptimeMillis() - downAt;
+                            if (latency > 100L) {
+                                com.bolt.browser.util.Diag.log(BrowserActivity.this,
+                                        "touch latency=" + latency);
+                            }
+                        } catch (Throwable ignored) {}
+                    });
         } catch (Throwable ignored) {}
     }
 
@@ -4171,7 +4245,11 @@ public class BrowserActivity extends AppCompatActivity {
         @Override public void doFrame(long frameTimeNanos) {
             try {
                 long now = frameTimeNanos / 1000000L;
-                boolean live = edgeNavTracking || tswipeArmed
+                // v1.4.37-beta61 — || scrollLive: a plain page scroll/fling
+                // arms the sampler for the first time (the addendum's
+                // measurement gap: the sampler never watched scroll, so
+                // every browsing session read fpsMin=n/a)
+                boolean live = edgeNavTracking || tswipeArmed || scrollLive
                         || (flContent instanceof MediaAwareContent
                                 && ((MediaAwareContent) flContent).isPtrTracking());
                 if (lastFrameAtMs > 0) {
@@ -4224,8 +4302,27 @@ public class BrowserActivity extends AppCompatActivity {
             // v1.4.37 wip5 (P7): the scanner never opened reads n/a — the
             // beta4 corpse printed fpsMin=0/fpsAvg=0 and the summary lied
             if (com.bolt.browser.ui.QrScanActivity.cFpsN == 0) {
-                kv.put("fpsMin", "n/a");
-                kv.put("fpsAvg", "n/a");
+                // v1.4.37-beta61 — THE FPS DERIVE (the addendum's root 2b):
+                // the scanner never ran -> derive REAL browsing fps from the
+                // SAME frameSamples series (scroll/swipe/PTR frames) instead
+                // of the n/a placeholder; ftJank (deltas > 32 ms) + ftN ride
+                // beside; the empty-series leg keeps the honest n/a shape.
+                int[] fs = null;
+                try {
+                    Integer[] boxed = frameSamples.toArray(new Integer[0]);
+                    int[] s = new int[boxed.length];
+                    for (int i = 0; i < boxed.length; i++) s[i] = boxed[i];
+                    fs = com.bolt.browser.util.DiagSummary.fpsFromSamples(s);
+                } catch (Throwable ignored) {}
+                if (fs != null) {
+                    kv.put("fpsAvg", String.valueOf(fs[0]));
+                    kv.put("fpsMin", String.valueOf(fs[1]));
+                    kv.put("ftJank", String.valueOf(fs[2]));
+                    kv.put("ftN", String.valueOf(fs[3]));
+                } else {
+                    kv.put("fpsMin", "n/a");
+                    kv.put("fpsAvg", "n/a");
+                }
             } else {
                 kv.put("fpsMin", String.valueOf(com.bolt.browser.ui.QrScanActivity.cFpsMin));
                 kv.put("fpsAvg", com.bolt.browser.ui.QrScanActivity.cFpsAvg());
@@ -4235,16 +4332,56 @@ public class BrowserActivity extends AppCompatActivity {
                 kv.put("ftP50", String.valueOf(pp[0]));
                 kv.put("ftP95", String.valueOf(pp[1]));
             }
+            // v1.4.37-beta62 — THE WEIGHT BUDGET KEYS (the brief's one-line
+            // resource census — the weight round's own before/after
+            // channel): fMB = the filter lists' resident weight (the weight
+            // table's byte total — the owner's keep-or-cut number), cKB =
+            // the last armed cosmetic docstart payload (the diet's proof),
+            // awake = the never-waived renderers (media + visible tabs — the
+            // rest ride the waive belt). Privacy-safe counts only.
+            // v1.4.37-beta63 — THE PRESET TAG (the preset round's own key:
+            // the tier the session ran under — the before/after reads
+            // compare Fast vs Balanced sessions by name, not by inference).
+            try {
+                kv.put("preset", com.bolt.browser.adblock.FilterEngine.currentPreset());
+                long fB = com.bolt.browser.adblock.FilterEngine.weightBytes();
+                if (fB > 0) kv.put("fMB", String.valueOf(
+                        com.bolt.browser.adblock.FilterEngine.weightBytes() * 10L
+                                / 1_048_576L / 10L));
+                if (lastCosmeticBytes > 0)
+                    kv.put("cKB", String.valueOf(lastCosmeticBytes / 1024L));
+                int[] pc = lastPolicyCounts;
+                kv.put("awake", String.valueOf(pc[1] + pc[2]));
+            } catch (Throwable ignored) {}
             // v1.4.37-beta36 (P7) — THE SESSION HEALTH EXTENSION (the
             // standing layer's ask: the summary carries the inj volume, the
             // slowest nav stages, the bar/IME churn — "sluggish" becomes
             // numbers, comparable across betas; barToggles/imeInsetChg are
             // statAdd-bumped at the source sites, inj/injBytes/
             // slowCommit/slowFinish at the perf nav line).
+            // v1.4.37-beta68 (T1) — THE REAL-IMPACT KEYS (the brief's
+            // summary ask): the MEDIAN ready of the session's emitted
+            // ux-nav lines (the number the owner's stopwatch actually
+            // feels), the worst nav's flash count, and the session's
+            // total blocked (uxFlashMax/uxBlockedTot ride sessionStats
+            // at the emission; the median needs the samples).
+            try {
+                synchronized (uxReadyVals) {
+                    if (!uxReadyVals.isEmpty()) {
+                        int[] rv = new int[uxReadyVals.size()];
+                        for (int i = 0; i < rv.length; i++)
+                            rv[i] = uxReadyVals.get(i);
+                        Integer med = com.bolt.browser.util.DiagSummary.median(rv);
+                        if (med != null) kv.put("uxReadyMed", String.valueOf(med));
+                    }
+                }
+            } catch (Throwable ignored) {}
             com.bolt.browser.util.Diag.log(this,
                     com.bolt.browser.util.DiagSummary.sessionLine(kv));
             sessionStats.clear();   // the next summary covers the NEXT session
             frameSamples.clear();
+            try { synchronized (uxReadyVals) { uxReadyVals.clear(); } }
+            catch (Throwable ignored) {}
         } catch (Throwable ignored) {}
     }
 
@@ -4799,12 +4936,274 @@ public class BrowserActivity extends AppCompatActivity {
         } catch (Throwable ignored) {}
     }
 
+    /** v1.4.37-beta59 — THE THEME-WATCH PROBE (the Java half of the
+     *  watch the light-settle arms — the brain's beta59 brief): a timed
+     *  re-probe (~300/800/1500 ms) reading THE VERDICT (darkIsNowJs —
+     *  the same function every door reads); a DARK read strips + writes
+     *  native-dark in BOTH stores (a wrapper-div theme paints dark
+     *  without any html-level signal — the probe catches what the
+     *  observer cannot see; the theme-strip direction is single-read BY
+     *  DESIGN: a landed theme never waits for a second opinion). A
+     *  light read records into the hysteresis ledger only. The JS
+     *  observer's own instant strip reads back as window.__boltTW for
+     *  the log line — js=1 names the near-zero-bright-window path (the
+     *  observer stripped before the probe even fired). */
+    private void darkThemeWatchProbe(final WebView rw, final String rhost,
+                                     final String rck, final long ms) {
+        ui.postDelayed(() -> {
+            try {
+                // v1.4.37-beta60 — the belt-and-braces pin guard: a
+                // pinned host's watch probe never strips (the light
+                // branch already skips arming the watch for it; this
+                // guard keeps any future re-arm honest).
+                if (darkPinnedForce(rhost)) return;
+                if (tabOf(rw) == null) return;
+                Tab ta = activeTab();
+                if (ta != null && rw == ta.web && customView != null) return;
+                if (!siteDarkNow(rhost)) return;
+                rw.evaluateJavascript(MediaHook.darkIsNowJs(), rr -> {
+                    try {
+                        boolean themeDark = "1".equals(
+                                rr == null ? "0" : rr.replace("\"", ""));
+                        if (themeDark) {
+                            rw.evaluateJavascript(MediaHook.darkStripJs(), null);
+                            noteUxDark(rw, false);   // v1.4.37-beta68 (T1): the theme-watch STRIP
+                            synchronized (darkVerdictCache) {
+                                darkVerdictCache.put(rck, true);
+                            }
+                            darkVerdictDiskPut(rck, true);
+                            darkReadHyst(rck, true);
+                            rw.evaluateJavascript(
+                                    "(function(){try{return ''+(window.__boltTW||0);}"
+                                    + "catch(e){return '0'}})()", fj -> {
+                                try {
+                                    String js = fj == null ? "0" : fj.replace("\"", "");
+                                    com.bolt.browser.util.Diag.log(getApplicationContext(),
+                                            "dark theme-watch " + rhost
+                                                    + " isDarkNow=1 js=" + js);
+                                } catch (Throwable ignored) {}
+                            });
+                            logDarkVp(rw, "dark theme-watch " + rhost);
+                        } else {
+                            // the ledger entry (the sequence the settle's
+                            // and the heal's gates read)
+                            darkReadHyst(rck, false);
+                        }
+                    } catch (Throwable ignored) {}
+                });
+            } catch (Throwable ignored) {}
+        }, ms);
+    }
+
     /** v1.3.94 — apply the smart inversion NOW (the no-designed-dark
      *  fallback, or the declared-but-never-darkened case) plus the late
      *  pull (only ever inversion → none: a page that darkens after all
      *  gets its own colors back — re-inverting mid-read would flash).
      *  v1.4.18: with the ask-first hold retired, THIS is the only commit-
      *  time outcome for a probed-light page (see runWebDarkPass). */
+    /** v1.4.37-beta59/beta64 — THE LIGHT-SETTLE ARM (the commit door's
+     *  shared machinery, extracted verbatim by the fast-truth round): the
+     *  theme-watch observer (the html attribute/class/color-scheme family,
+     *  pinned hosts skip it) + the ~300/800/1500 ms watch probes + the
+     *  ~500 ms settle re-probe — paint dark at the settle: STRIP + the
+     *  verdict written native-dark in BOTH stores + the 2.5 s heal
+     *  backstop; paint light: darkInvertNow (the walk + the manual fixes
+     *  + the standing 2.5 s late-flip). Called by the cached-LIGHT branch
+     *  (beta59's own law) AND by the beta64 CAPABILITY-SETTLE path (a
+     *  dark-capable page under the dark renderer whose FIRST commit read
+     *  is light — the chatgpt.com class: its own theme rides the
+     *  prefers-color-scheme Bolt asserts; the settle strips the
+     *  self-darkening class WITHOUT ever arming the walk/MO/TC — the
+     *  streaming-SPA lag dies at the root). */
+    /** v1.4.37-beta67 (T1) — THE SHEET+WALK RE-ASSERT (the dedup's apply
+     *  leg for a cached-LIGHT host whose confirm reads light): the
+     *  idempotent same-id sheet replace + the manual fixes + the smart
+     *  walk — NO 2.5 s late-flip re-arm (the skip list's own law for
+     *  stable hosts; the seed-guard's rare dark-doc-start skip — a doc
+     *  whose seed never landed because its own doc-start signals read
+     *  dark — heals HERE, exactly where darkInvertNow's settle used to
+     *  heal it). Called from the light-dedup's confirm only. */
+    private void darkSheetWalkReassert(final WebView w, final String host) {
+        try {
+            noteUxDark(w, true);   // v1.4.37-beta68 (T1): the walk-reassert APPLY (covers every caller)
+            w.evaluateJavascript(MediaHook.cssInjectOnce(
+                    "bolt-darkcss", MediaHook.darkFallbackCss()), null);
+            try {
+                String fixDir = prefs.siteStr(host, "darkfix", "");
+                String fixCss = MediaHook.darkFixCss(fixDir);
+                if (!fixCss.isEmpty()) {
+                    w.evaluateJavascript(MediaHook.cssInjectOnce(
+                            "bolt-darkfix", fixCss), null);
+                }
+            } catch (Throwable ignored) {}
+            w.evaluateJavascript(MediaHook.darkSmartJs(), null);
+        } catch (Throwable ignored) {}
+    }
+
+    private void darkLightSettleArm(final WebView view, final String host,
+            final String ck) {
+        try {
+            final WebView lw = view;
+            final String lhost = host, lck = ck;
+                final boolean lpin = darkPinnedForce(lhost);
+                if (lpin) {
+                    // v1.4.37-beta60 — THE PIN'S WATCH SKIP: the
+                    // observer + the 300/800/1500 probes STRIP on a
+                    // dark read — a pinned host never strips, so the
+                    // watch never arms for it (the store's own dark
+                    // flickers UNDER the seeded sheet are the named
+                    // trade; the settle below re-asserts the sheet
+                    // unconditionally).
+                    try {
+                        if (darkPinLogged.add(lhost)) {
+                            com.bolt.browser.util.Diag.log(
+                                    getApplicationContext(),
+                                    "dark force-pin " + lhost
+                                            + " (built-in — no watch)");
+                        }
+                    } catch (Throwable ignored) {}
+                } else {
+                    try {
+                        view.evaluateJavascript(MediaHook.darkWatchJs(), null);
+                    } catch (Throwable ignored) {}
+                    com.bolt.browser.util.Diag.log(getApplicationContext(),
+                            "dark watch-arm " + lhost + " (300/800/1500)");
+                    darkThemeWatchProbe(lw, lhost, lck, 300);
+                    darkThemeWatchProbe(lw, lhost, lck, 800);
+                    darkThemeWatchProbe(lw, lhost, lck, 1500);
+                }
+                com.bolt.browser.util.Diag.log(getApplicationContext(),
+                        "dark settle-armed " + lhost + " (500ms)");
+                ui.postDelayed(() -> {
+                    try {
+                        if (tabOf(lw) == null) return;
+                        Tab la = activeTab();
+                        if (la != null && lw == la.web && customView != null) return;
+                        // the live-state guard (the beta31 law): the
+                        // settle fires ~500 ms after it armed; the dark
+                        // state is re-read AT FIRE TIME.
+                        if (!siteDarkNow(lhost)) return;
+                        lw.evaluateJavascript(MediaHook.darkIsNowJs(), rr -> {
+                            try {
+                                boolean paintDark = "1".equals(
+                                        rr == null ? "0" : rr.replace("\"", ""));
+                                if (lpin) {
+                                    // v1.4.37-beta60 — THE PIN'S SETTLE:
+                                    // ALWAYS invert, NEVER strip — the
+                                    // paint read (dark = the store's own
+                                    // theme flicker UNDER the seeded
+                                    // sheet; light = the steady state)
+                                    // rides the DIAG line, the DECISION
+                                    // is the policy: darkInvertNow
+                                    // re-asserts the sheet + the walk
+                                    // (idempotent — the same-id sheet
+                                    // replace; the seed-guard's rare
+                                    // dark-doc-start skip heals HERE).
+                                    // The 2.5 s heal backstop is retired
+                                    // for the pin (no strip exists to
+                                    // heal back from); the late-flip's
+                                    // own pin guard inside darkInvertNow
+                                    // holds a later dark landing.
+                                    darkReadHyst(lck, paintDark);
+                                    darkInvertNow(lw, lhost);
+                                    com.bolt.browser.util.Diag.log(
+                                            getApplicationContext(),
+                                            "dark settle-force " + lhost
+                                                    + " (pinned) isDarkNow="
+                                                    + (paintDark ? 1 : 0));
+                                    logDarkVp(lw, "dark settle-force " + lhost
+                                            + " (pinned)");
+                                } else if (paintDark) {
+                                    // the theme landed before the settle:
+                                    // strip (the seeded sheet lifts) +
+                                    // write native-dark in BOTH stores
+                                    // (the same writes the native-dark
+                                    // settle makes — the next document
+                                    // rides the native-dark branch).
+                                    lw.evaluateJavascript(
+                                            MediaHook.darkStripJs(), null);
+                                    noteUxDark(lw, false);   // v1.4.37-beta68 (T1): the settle STRIP
+                                    logDarkVp(lw, "dark settle-strip "
+                                            + lhost + " isDarkNow=1");
+                                    synchronized (darkVerdictCache) {
+                                        darkVerdictCache.put(lck, true);
+                                    }
+                                    darkVerdictDiskPut(lck, true);
+                                    darkReadHyst(lck, true);
+                                    // the 2.5 s heal backstop (the same
+                                    // shape the native-dark settle arms:
+                                    // a transient dark read must not
+                                    // strand a genuinely-light page
+                                    // stripped — the heal is the
+                                    // HYSTERESIS-GATED flip below)
+                                    final WebView hw = lw;
+                                    final String hhost = lhost, hck = lck;
+                                    ui.postDelayed(() -> {
+                                        try {
+                                            if (tabOf(hw) == null) return;
+                                            Tab ha = activeTab();
+                                            if (ha != null && hw == ha.web
+                                                    && customView != null) return;
+                                            if (!siteDarkNow(hhost)) return;
+                                            hw.evaluateJavascript(
+                                                    MediaHook.darkIsNowJs(), hr -> {
+                                                try {
+                                                    boolean stillDark = "1".equals(
+                                                            hr == null ? "0"
+                                                                    : hr.replace("\"", ""));
+                                                    if (!stillDark) {
+                                                        // v1.4.37-beta59 — the
+                                                        // heal is a FLIP
+                                                        // (strip -> force):
+                                                        // the HYSTERESIS
+                                                        // gate (the ledger —
+                                                        // a LONE light read
+                                                        // must not flip)
+                                                        if (darkReadHyst(hck, false)) {
+                                                            synchronized (darkVerdictCache) {
+                                                                darkVerdictCache.put(hck, false);
+                                                            }
+                                                            darkVerdictDiskPut(hck, false);
+                                                            darkInvertNow(hw, hhost);
+                                                            logDarkVp(hw, "dark cache-heal " + hhost);
+                                                        } else {
+                                                            logDarkVp(hw, "dark flip-hold "
+                                                                    + hhost
+                                                                    + " isDarkNow=0 (single)");
+                                                        }
+                                                    } else {
+                                                        darkReadHyst(hck, true);
+                                                    }
+                                                } catch (Throwable ignored) {}
+                                            });
+                                        } catch (Throwable ignored) {}
+                                    }, 2500);
+                                } else {
+                                    // genuinely light at the settle: the
+                                    // INITIAL apply — the read AGREES
+                                    // with the cached LIGHT verdict, so
+                                    // the flip-hysteresis never gates
+                                    // it (the brief's own law: "genuinely-
+                                    // light sites force at the ~500 ms
+                                    // settle"); the walk + the manual
+                                    // fixes + the 2.5 s backstop all
+                                    // ride darkInvertNow exactly as the
+                                    // beta58 shape did)
+                                    darkReadHyst(lck, false);
+                                    darkInvertNow(lw, lhost);
+                                    com.bolt.browser.util.Diag.log(
+                                            getApplicationContext(),
+                                            "dark settle-force " + lhost
+                                                    + " (paint light) isDarkNow=0");
+                                    logDarkVp(lw, "dark settle-force " + lhost);
+                                }
+                            } catch (Throwable ignored) {}
+                        });
+                    } catch (Throwable ignored) {}
+                }, 500);
+        } catch (Throwable ignored) {}
+    }
+
     protected void darkInvertNow(final WebView w, final String host) {
         try {
             // v1.4.37-beta48 (FIX 2) — THE MID-FS GUARD: a commit-pass or
@@ -4824,6 +5223,7 @@ public class BrowserActivity extends AppCompatActivity {
                     return;
                 }
             } catch (Throwable ignored) {}
+            noteUxDark(w, true);   // v1.4.37-beta68 (T1): the FORCE APPLY (darkInvertNow's own)
             w.evaluateJavascript(MediaHook.cssInjectOnce(
                     "bolt-darkcss", MediaHook.darkFallbackCss()), null);
             // v1.4.37-beta31 (P2) — the site's MANUAL DARK FIXES ride
@@ -4874,6 +5274,154 @@ public class BrowserActivity extends AppCompatActivity {
                         try {
                             if ("1".equals(
                                     res2 == null ? "0" : res2.replace("\"", ""))) {
+                                // v1.4.37-beta60 — THE PIN'S LATE LEG: a
+                                // pinned host's own dark landing mid-load
+                                // must NEVER strip the sheet (the unstable
+                                // theme is exactly what the pin ignores —
+                                // the store's dark flicker UNDER the sheet
+                                // is the named trade; the read rides the
+                                // diag line below, the sheet HOLDS).
+                                if (darkPinnedForce(host)) {
+                                    logDarkVp(w, "dark force-pin-hold " + host
+                                            + " isDarkNow=1");
+                                } else {
+                                // v1.4.37-beta65 — THE CACHED-FORCE
+                                // HYSTERESIS (the google juggle fix; the
+                                // owner's 23:14 beta64 log: force 23:16:34
+                                // -> late-flip strip 23:16:48 -> force
+                                // 23:16:56 — a single TRANSIENT native-
+                                // dark read re-decided a cached-light
+                                // verdict and the strip->re-force cycle
+                                // juggled the page for ~20 s). THE LAW: for
+                                // a host whose STORED verdict is LIGHT (a
+                                // cached-force site), the late-flip strip
+                                // requires the beta59 flip-hold dwell —
+                                // TWO consecutive dark reads. A single
+                                // dark read records into the ledger, logs
+                                // the hold, and re-arms ONE confirm probe
+                                // at +2.5 s; a second agreeing dark read
+                                // strips + writes native-dark (the wrong
+                                // verdict stays correctable — RARE, not
+                                // the primary path). Unknown-verdict hosts
+                                // keep the single-read strip (the async-
+                                // dark detection's own law); the watch
+                                // probes and the settles stay
+                                // byte-identical (the chatgpt
+                                // capability-settle's 500 ms strip is the
+                                // beta64 law). THE NAMED TRADE: a
+                                // genuinely-native-dark site carrying a
+                                // WRONG light verdict strips at ~5 s
+                                // instead of ~2.5 s, once — the verdict
+                                // then stays native-dark.
+                                boolean cachedForce = false;
+                                try {
+                                    Boolean hv = null;
+                                    String hck = darkCacheKey(host,
+                                            Fx.baseDomain(host));
+                                    synchronized (darkVerdictCache) {
+                                        hv = darkVerdictCache.get(hck);
+                                    }
+                                    if (hv == null) hv = darkVerdictDiskGet(hck);
+                                    cachedForce = (hv != null
+                                            && !hv.booleanValue());
+                                } catch (Throwable ignored) {}
+                                if (cachedForce && !darkReadHyst(
+                                        darkCacheKey(host, Fx.baseDomain(host)),
+                                        true)) {
+                                    // the single transient read: HOLD the
+                                    // strip (the sheet stays — the page
+                                    // keeps the dark the user asked for),
+                                    // record, and confirm once at +2.5 s
+                                    logDarkVp(w, "dark late-flip-hold "
+                                            + host + " (cached-force "
+                                            + "hysteresis) isDarkNow=1 (single)");
+                                    final WebView cw = w;
+                                    final String chost = host;
+                                    ui.postDelayed(() -> {
+                                        try {
+                                            if (tabOf(cw) == null) return;
+                                            Tab ct = activeTab();
+                                            if (ct != null && cw == ct.web
+                                                    && customView != null) return;
+                                            if (!siteDarkNow(chost)) return;
+                                            cw.evaluateJavascript(
+                                                    MediaHook.darkIsNowJs(), resC -> {
+                                                try {
+                                                    boolean stillDark = "1".equals(
+                                                            resC == null ? "0"
+                                                                    : resC.replace("\"", ""));
+                                                    if (stillDark && darkReadHyst(
+                                                            darkCacheKey(chost,
+                                                                    Fx.baseDomain(chost)),
+                                                            true)) {
+                                                        // two consecutive dark
+                                                        // reads — the flip is
+                                                        // real: strip + the
+                                                        // verdict heal (the
+                                                        // beta44 FIX A writes)
+                                                        if (darkPinnedForce(chost)) {
+                                                            logDarkVp(cw,
+                                                                    "dark force-pin-hold "
+                                                                            + chost
+                                                                            + " isDarkNow=1");
+                                                            return;
+                                                        }
+                                                        cw.evaluateJavascript(
+                                                                MediaHook.darkStripJs(),
+                                                                null);
+                                                        noteUxDark(cw, false);   // v1.4.37-beta68 (T1): the heal's late-flip STRIP
+                                                        boolean liveDark =
+                                                                siteDarkNow(chost);
+                                                        if (liveDark) {
+                                                            synchronized (
+                                                                    darkVerdictCache) {
+                                                                darkVerdictCache.put(
+                                                                        darkCacheKey(
+                                                                                chost,
+                                                                                Fx.baseDomain(chost)),
+                                                                        true);
+                                                            }
+                                                            darkVerdictDiskPut(
+                                                                    darkCacheKey(chost,
+                                                                            Fx.baseDomain(chost)),
+                                                                    true);
+                                                        }
+                                                        logDarkVp(cw, "dark late-flip "
+                                                                + chost
+                                                                + (liveDark
+                                                                ? " (verdict native-dark)"
+                                                                : "")
+                                                                + " isDarkNow=1 "
+                                                                + "(hysteresis)");
+                                                    } else if (!stillDark) {
+                                                        // the transient passed:
+                                                        // the forced state holds
+                                                        // (no strip this document;
+                                                        // the sheet never left)
+                                                        logDarkVp(cw, "dark late-flip-hold "
+                                                                + chost
+                                                                + " (cached-force "
+                                                                + "hysteresis) "
+                                                                + "isDarkNow=0 "
+                                                                + "(transient)");
+                                                    } else {
+                                                        // a second dark read with
+                                                        // an interleaved light
+                                                        // between — the alternating
+                                                        // paint the hysteresis
+                                                        // exists to ride out
+                                                        logDarkVp(cw, "dark late-flip-hold "
+                                                                + chost
+                                                                + " (cached-force "
+                                                                + "hysteresis) "
+                                                                + "isDarkNow=1 "
+                                                                + "(interleaved)");
+                                                    }
+                                                } catch (Throwable ignored) {}
+                                                });
+                                        } catch (Throwable ignored) {}
+                                    }, 2500);
+                                } else {
                                 // v1.4.37-beta43 (P3) — the strip-not-clear
                                 // law (the brief's own corpse: the late pull
                                 // cleared the STUB too — the page that looked
@@ -4882,6 +5430,7 @@ public class BrowserActivity extends AppCompatActivity {
                                 // pull now lifts only Bolt's own paint).
                                 w.evaluateJavascript(
                                         MediaHook.darkStripJs(), null);
+                                noteUxDark(w, false);   // v1.4.37-beta68 (T1): the late-flip STRIP
                                 // v1.4.37-beta44 (FIX A) — THE LATE-FLIP
                                 // VERDICT HEAL (the cricinfo
                                 // dark-goes-away-after-refresh/scroll
@@ -4923,6 +5472,8 @@ public class BrowserActivity extends AppCompatActivity {
                                                 ? " (verdict native-dark)"
                                                 : "")
                                                 + " isDarkNow=1");
+                                }
+                                }
                             } else {
                                 // v1.4.37-beta46 (P1) — THE FORCE-HOLD + the
                                 // FALSE-VERDICT WRITE (the acceptance's own
@@ -5010,6 +5561,28 @@ public class BrowserActivity extends AppCompatActivity {
                             if (!cnt.isEmpty()) {
                                 com.bolt.browser.util.Diag.log(getApplicationContext(),
                                         "dark icons " + host + " " + cnt);
+                            }
+                            // v1.4.37-beta64 — THE MO-COALESCE LINE (the
+                            // streaming throttle's own proof, read from the
+                            // same census): n = the mutation batches the
+                            // late-nodes observer SAW, passes = the
+                            // ~500 ms trailing passes that actually RAN.
+                            // A token-streaming SPA (the chatgpt class)
+                            // reads n in the hundreds against a handful of
+                            // passes — the per-token tax dying; a settled
+                            // page reads n ~= passes (nothing to coalesce).
+                            int mo1 = cnt.indexOf("moc=");
+                            if (mo1 >= 0) {
+                                String moc = cnt.substring(mo1);
+                                int p1 = 4;
+                                int p2 = moc.indexOf(" mop=");
+                                int p3 = moc.indexOf("mop=") + 4;
+                                String n = p2 > p1 ? moc.substring(p1, p2) : "";
+                                String passes = p3 > 4 && p3 <= moc.length()
+                                        ? moc.substring(p3).trim() : "";
+                                com.bolt.browser.util.Diag.log(getApplicationContext(),
+                                        "dark mo-coalesce " + host
+                                                + " n=" + n + " passes=" + passes);
                             }
                         } catch (Throwable ignored) {}
                     });
@@ -5197,12 +5770,21 @@ public class BrowserActivity extends AppCompatActivity {
                 try {
                     boolean nowDark = "1".equals(
                             res == null ? "0" : res.replace("\"", ""));
+                    // v1.4.37-beta60 — the manual doors honor the pin: a
+                    // pinned host's probe read never rides the
+                    // native-apply strip-hold (the toggle-ON leg + the
+                    // sweep's dark-ON half force-apply it — the sheet is
+                    // the pinned host's only state).
+                    if (nowDark && darkPinnedForce(host)) {
+                        nowDark = false;
+                    }
                     if (nowDark) {
                         // the strip-not-clear law (beta43): a resolved-dark
                         // native site pulls Bolt's own paint, never the
                         // page's scheme.
                         w.evaluateJavascript(
                                 MediaHook.darkStripJs(), null);
+                        noteUxDark(w, false);   // v1.4.37-beta68 (T1): the native-apply STRIP
                         synchronized (darkVerdictCache) {
                             darkVerdictCache.put(
                                     darkCacheKey(host,
@@ -5290,7 +5872,20 @@ public class BrowserActivity extends AppCompatActivity {
     /** v1.4.37-beta29 (P4) — the dark-seed dedupe (one line per host per
      *  session — the document-start pre-seed's evidence channel; the arm
      *  door runs at every load, the line must not). */
+    /** v1.4.37-beta67 (T1) — the dedup line's once-per-host-per-session
+     *  latch (the repetition-dedup's own evidence channel: 'dark dedup
+     *  host= verdict=light|native-dark engine=filter' names the path, the
+     *  verdict AND the E2 bake-off's decision — the E1 filter carries). */
+    private final java.util.HashSet<String> darkDedupLogged =
+            new java.util.HashSet<>();
     private final java.util.HashSet<String> darkSeedLogged =
+            new java.util.HashSet<String>();
+
+    /** v1.4.37-beta65 (leg A) — the instant-seed dedupe (the docstart leg's
+     *  own evidence line: which verdict the cached hint resolved to and
+     *  the SHEET BYTES that ride the document-start — the 3.5 KB-class
+     *  css= is the proof the full inversion lands BEFORE first paint). */
+    private final java.util.HashSet<String> darkInstantLogged =
             new java.util.HashSet<String>();
 
     /** v1.4.37-beta35 (P4/P8) — hosts whose RENDERER scheme answer was
@@ -5502,6 +6097,92 @@ public class BrowserActivity extends AppCompatActivity {
                 }
             };
 
+    /** v1.4.37-beta59 — THE FLIP-HYSTERESIS LEDGER (the brain's beta59
+     *  brief, MAINTAINER 33a7754; the owner's 12-21 15:11 log: the Play
+     *  Store "really struggles and juggles between the dark and light —
+     *  it did end up stabilizing at the dark mode later" — the read
+     *  chain: settle reads dark -> strip; the 2.5 s heal reads light ->
+     *  force + the verdict healed light; the next document's settle
+     *  reads dark -> strip ... every LONE probe read flipped the applied
+     *  state and the sheet toggled with every transient). THE LAW: every
+     *  darkIsNowJs decision read at the settle/watch/heal doors RECORDS
+     *  into this ledger, and a FLIP of the applied state in the
+     *  strip -> force direction (the settle-force leg, the cache-heal
+     *  backstop) additionally requires the PREVIOUS recorded read to
+     *  AGREE — two consecutive agreeing reads before the flip; a lone
+     *  transient records and DEFERS (the 'dark flip-hold' line — the
+     *  proving diag). The DARK direction stays single-read BY DESIGN
+     *  (the brief says "force<->strip" both ways; the hands' reading
+     *  rides HANDBACK §6 with the evidence): the theme-watch, the
+     *  settle-strip and the late-flip are the anti-BRIGHT laws — a
+     *  landed theme must never wait for a second opinion (the frozen
+     *  v1.3.91 async-dark safety net; gating the dark direction would
+     *  resurrect the every-page-view white flash on youtube/github, the
+     *  frozen beta41-58 set), while the light direction is where the
+     *  juggles actually live. Session-only by design (the juggle is
+     *  intra-session; the verdict stores carry the cross-session
+     *  truth). */
+    private final java.util.HashMap<String, Boolean> darkLastRead =
+            new java.util.HashMap<>();
+
+    /** the ledger read: records NOW for this verdict key and returns
+     *  whether the immediately-previous read agrees (two consecutive).
+     *  Both calls and gates run through this one door so the recorded
+     *  sequence can never drift from the deciding one. */
+    private boolean darkReadHyst(String ck, boolean now) {
+        Boolean prev;
+        synchronized (darkLastRead) {
+            prev = darkLastRead.get(ck);
+            darkLastRead.put(ck, now);
+        }
+        return prev != null && prev.booleanValue() == now;
+    }
+
+    // v1.4.37-beta64 — the fast-path diag's dedupe set (one line per host
+    // per session — the interceptor's direct-block leg under fast; the
+    // same shape every tunnel line already rides).
+    private final java.util.HashSet<String> tunnelFastLogged =
+            new java.util.HashSet<>();
+
+    // v1.4.37-beta60 — THE BUILT-IN FORCE-DARK PIN (the brain's beta60
+    // brief, MAINTAINER 5cff0f8; the owner's 12-21 16:43 beta59 log:
+    // "the playstore dark mode does not stick many times" — the store's
+    // own theme is UNSTABLE: it alternates light/dark during the SPA
+    // load and settles LIGHT, so every binary force/strip verdict
+    // juggles or strands the sheet off a light page — the beta59
+    // hysteresis held the strip while the store painted light = the
+    // not-sticking corpse). THE LAW: play.google.com is PINNED to
+    // FORCE-dark — ALWAYS invert, NEVER strip, never seed-native: the
+    // seed gate seeds it EVERY document (reason=force-pin — a stale
+    // native-dark verdict from an earlier round never stops the seed);
+    // the commit door reads its verdict as LIGHT whatever the
+    // memory/disk layers say; the light branch skips the observer +
+    // the 300/800/1500 watch probes (a watch strips on a dark read —
+    // the pin never strips); the settle force-forces UNCONDITIONALLY
+    // (a dark read at the settle is the store's own flicker UNDER the
+    // seeded sheet — the named trade, the '(pinned)' diag line); every
+    // strip leg is guarded (the darkInvertNow late-flip holds with
+    // the 'dark force-pin-hold' line, the SPA re-decide forces, the
+    // toggle/sweep doors force-apply, the watch probe carries a
+    // belt-and-braces return). chess.com and every other host ride the
+    // beta59 laws byte-identically (the brief's own carve-out: chess
+    // stays native). EXACT-HOST: play.google.com only, never the
+    // google.com base (the google color guard); the user's site dark
+    // toggle still OUTRANKS the pin (the OFF clear at the commit door
+    // runs before any pin leg — the pin is a verdict policy, not a
+    // toggle override).
+    private final java.util.HashSet<String> darkPinLogged =
+            new java.util.HashSet<>();
+
+    private boolean darkPinnedForce(String host) {
+        try {
+            return "play.google.com".equals(host == null ? ""
+                    : host.trim().toLowerCase(java.util.Locale.ROOT));
+        } catch (Throwable t) {
+            return false;
+        }
+    }
+
     /** v1.4.37-beta48 (FIX 1b) — THE VERDICT DISK LAYER (the brain's
      *  brief: "persist darkVerdictCache to disk so a known native-dark
      *  host never seeds on a later visit"). The corpse: the LRU above
@@ -5637,6 +6318,7 @@ public class BrowserActivity extends AppCompatActivity {
                                 "dark off " + host + " (site)");
                     }
                     view.evaluateJavascript(MediaHook.darkClearJs(), null);
+                    noteUxDark(view, false);   // v1.4.37-beta68 (T1): the site dark-OFF clear (a STRIP)
                 } catch (Throwable ignored) {}
                 return;
             }
@@ -5674,6 +6356,13 @@ public class BrowserActivity extends AppCompatActivity {
                                         ? "skip" : res.replace("\"", "");
                                 if ("skip".equals(v)) { st.darkPassUrl = url; return; }
                                 boolean nativeDark = "1".equals(v);
+                                // v1.4.37-beta60 — the SPA re-decide honors
+                                // the pin: a pinned host never rides the
+                                // spa-native strip (its verdict writes
+                                // LIGHT; the invert leg below forces).
+                                if (nativeDark && darkPinnedForce(sHost)) {
+                                    nativeDark = false;
+                                }
                                 synchronized (darkVerdictCache) {
                                     darkVerdictCache.put(
                                             darkCacheKey(sHost, sBase), nativeDark);
@@ -5688,6 +6377,7 @@ public class BrowserActivity extends AppCompatActivity {
                                     // law (see the native-site branch above).
                                     view.evaluateJavascript(
                                             MediaHook.darkStripJs(), null);
+                                    noteUxDark(view, false);   // v1.4.37-beta68 (T1): the spa-native STRIP
                                     com.bolt.browser.util.Diag.log(
                                             getApplicationContext(),
                                             "dark spa-native " + sHost);
@@ -5723,164 +6413,188 @@ public class BrowserActivity extends AppCompatActivity {
             // decides exactly like the session's own memory did.
             if (cached == null) cached = darkVerdictDiskGet(ck);
             if (cached != null) {
-                com.bolt.browser.util.Diag.log(getApplicationContext(),
-                        "dark commit-pass " + host + " (cache "
-                                + (cached ? "native-dark" : "light") + ")");
+                // v1.4.37-beta60 — THE PIN READ: a pinned host's verdict
+                // reads LIGHT whatever the memory/disk layers say (a
+                // stale native-dark write from an earlier round must
+                // never reach the settle-strip/heal legs — the light
+                // branch below is the pin's only path).
+                if (cached.booleanValue() && darkPinnedForce(host)) {
+                    cached = Boolean.FALSE;
+                }
+                // v1.4.37-beta67 (T1) — THE SPA REPETITION-DEDUP (the E2
+                // bake-off's shipped fallback; MAINTAINER c45588c): the E2
+                // gated-native-darkening swap went to the LAB FIRST and the
+                // lab said NO WITH EVIDENCE (scripts/efficiency_lab_beta67
+                // .py, playwright chromium-1200 = Chromium 143.0.7499.4:
+                // the WebContentsForceDark engine family could NOT be
+                // engaged AT ALL — every flag shape over http and data
+                // origins, headless AND headed, read the untouched paint;
+                // the engine is an ANDROID-WEBVIEW-ONLY code path in the
+                // modern tree, so the desktop lab cannot prove image-
+                // intactness or no-double-dark for the WebView-159 class,
+                // and the v1.3.90/91 corpses stand unrebutted on device —
+                // the brief's own swap law: no lab+device proof, no swap;
+                // the E1 filter engine stays THE engine, the decision
+                // record rides MAINTAINER + HANDBACK). WHAT SHIPS INSTEAD:
+                // on a repeat visit (the STABLE cached verdict — session or
+                // disk, the google class) the verdict is APPLIED DIRECTLY
+                // and ONE confirm probe (~500 ms) reads it back — the full
+                // 300/800/1500 watch probes + the 500 ms settle re-arm +
+                // the 2.5 s late-flip/heal re-arms are RETIRED for stable
+                // hosts (the repetition the owner's log read on every
+                // google SPA nav). THE KEPT LEGS: the theme-watch JS
+                // observer (the instant strip when a site's own theme
+                // lands — the chess.com corpse's killer, NOT on the skip
+                // list), the pin's settle re-assert (byte-identical), the
+                // first-visit probe chain + settle + heal (the verdict is
+                // born under the full frozen beta56/59/65 machinery), the
+                // SPA re-decide (the same-doc route change, the beta26
+                // zai law). THE FLIP GUARDS keep their hysteresis at
+                // DOCUMENT rate: a confirm that DISAGREES with the stored
+                // verdict is a LONE read (the ledger holds it; the NEXT
+                // document's confirm decides the flip) — the google
+                // juggle's own medicine. The named trade: a
+                // genuinely-wrong verdict heals one document later than
+                // the cascade's sub-second probes did; the repetition-
+                // kill buys the per-page overhead back (the stopwatch's
+                // lever).
+                try {
+                    if (darkDedupLogged.add(host)) {
+                        com.bolt.browser.util.Diag.log(getApplicationContext(),
+                                "dark dedup " + host + " verdict="
+                                        + (cached ? "native-dark" : "light")
+                                        + " engine=filter");
+                    }
+                } catch (Throwable ignored) {}
                 Tab t0 = tabOf(view);
                 if (t0 != null) t0.darkPassUrl = url;
-                if (cached) {
-                    // v1.4.37-beta57 — THE SETTLE RE-PROBE (the brain's
-                    // beta57 brief, MAINTAINER 9015b0f; the owner's 12-20
-                    // 09:51 chess.com corpse: the site applies its dark theme
-                    // via JS AFTER the commit probe — at the commit instant
-                    // the grounds AND the viewport paint are still LIGHT (the
-                    // log's own g=lt), so beta56's grounds-veto never fires
-                    // and its IMMEDIATE cache-override force-applied on the
-                    // PRE-THEME light; when the theme lands the page sits
-                    // dark UNDER Bolt's sheet = DOUBLE-INVERT = BRIGHT
-                    // (chess.com; the Play Store oscillates the same race).
-                    // THE LAW: the commit door NEVER forces or strips on the
-                    // instant paint — the paint decision SETTLES: a ~500 ms
-                    // re-probe (darkIsNowJs — the grounds-aware veto +
-                    // capability family, the settle verdict function,
-                    // unchanged) decides THEN: paint dark -> strip
-                    // (native-dark) + the verdict written native-dark in
-                    // BOTH stores; paint light -> force-apply + the verdict
-                    // healed light in BOTH stores. A JS theme gets its
-                    // half-second to land (chess.com -> dark -> strip, never
-                    // bright) without the 2.5 s white wait (the Play Store
-                    // mobile still light at settle -> force). Later commits
-                    // of a settled-native-dark host STILL settle — the same
-                    // re-probe catches a theme-off. The 2.5 s cache-heal
-                    // stays as the backstop inside the paint-dark leg; the
-                    // reverse direction keeps its late-flip inside
-                    // darkInvertNow.
-                    final WebView rw = view;
-                    final String rhost = host, rbase = base, rck = ck;
-                    com.bolt.browser.util.Diag.log(getApplicationContext(),
-                            "dark settle-armed " + rhost + " (500ms)");
+                if (darkPinnedForce(host)) {
+                    // THE PIN's own leg — byte-identical to the beta66 pin
+                    // path (darkLightSettleArm's pin half: no observer, no
+                    // watch probes — the pin's own skip law — and the
+                    // unconditional settle re-assert at 500 ms; the pin is
+                    // rare and its strip-never policy decides everything).
+                    darkLightSettleArm(view, host, ck);
+                } else if (cached) {
+                    // THE NATIVE-DARK DEDUP: apply the verdict DIRECTLY —
+                    // the strip lands NOW (idempotent on a clean page; the
+                    // anti-BRIGHT: the site's own dark from frame 1, any
+                    // stale inversion lifted at the earliest instant
+                    // instead of behind a 500 ms settle). ONE confirm probe
+                    // at ~500 ms: dark -> the ledger records, silent (the
+                    // page agrees with its verdict — nothing more runs);
+                    // light -> the beta57/59 FLIP gate (two consecutive
+                    // lights needed: a lone light holds this document, the
+                    // NEXT document's confirm decides the force + the
+                    // heal — the settle-force leg's own law, at document
+                    // rate now).
+                    final WebView dw = view;
+                    final String dhost = host, dck = ck;
+                    try {
+                        view.evaluateJavascript(MediaHook.darkStripJs(), null);
+                    } catch (Throwable ignored) {}
+                    noteUxDark(view, false);   // v1.4.37-beta68 (T1): the dedup native-dark STRIP
                     ui.postDelayed(() -> {
                         try {
-                            if (tabOf(rw) == null) return;
-                            Tab ta = activeTab();
-                            if (ta != null && rw == ta.web && customView != null) return;
-                            // v1.4.37-beta31 (P3) — THE LIVE-STATE GUARD: the
-                            // settle fires ~500 ms after it was armed; the
-                            // dark state is re-read AT FIRE TIME — an armed
-                            // leg never outruns the user's hand.
-                            if (!siteDarkNow(rhost)) return;
-                            rw.evaluateJavascript(MediaHook.darkIsNowJs(), rr -> {
-                        try {
-                            boolean paintDark = "1".equals(
-                                    rr == null ? "0" : rr.replace("\"", ""));
-                            if (paintDark) {
-                                // v1.4.37-beta43 (P3) — the strip-not-clear
-                                // law (see the native-site branch above): a
-                                // settled-AND-paint-dark verdict rides the
-                                // same scheme discipline.
-                                rw.evaluateJavascript(MediaHook.darkStripJs(), null);
-                                logDarkVp(rw, "dark settle-strip " + rhost
-                                                + " isDarkNow=1");
-                                // v1.4.37-beta57 — ONCE SETTLED NATIVE-DARK
-                                // the verdict is WRITTEN native-dark in BOTH
-                                // stores (the settle's own confirm; a later
-                                // commit still runs its settle to catch a
-                                // theme-off, but the seed gate never seeds a
-                                // settled-native-dark host).
-                                synchronized (darkVerdictCache) {
-                                    darkVerdictCache.put(rck, true);
-                                }
-                                darkVerdictDiskPut(rck, true);
-                                // v1.4.37-beta20 (P4) — THE CACHE HEAL (the
-                                // field report: "sometimes [dark mode] does
-                                // not activate/apply properly"). THE CORPSE:
-                                // a probe that once read native-dark (a dark
-                                // splash, a themed SPA that later served its
-                                // light page) cached TRUE forever — every
-                                // later light visit of that host sat
-                                // un-inverted in dark mode, with no path
-                                // back. THE LAW: the paint-dark leg keeps its
-                                // OWN 2.5 s re-probe — a page that reads
-                                // LIGHT under a verdict that said dark was a
-                                // WRONG verdict: invert now and heal the
-                                // cache entry so the next document is honest
-                                // again. The reverse direction (inversion ->
-                                // native dark) keeps its existing late-flip
-                                // inside darkInvertNow.
-                                final WebView fw = rw;
-                                final String fhost = rhost, fbase = rbase;
-                                ui.postDelayed(() -> {
-                        try {
-                            if (tabOf(fw) == null) return;
-                            Tab at = activeTab();
-                            if (at != null && fw == at.web && customView != null) return;
-                            // v1.4.37-beta31 (P3) — THE LIVE-STATE GUARD: the
-                            // heal leg fires up to 2.5 s after it was armed;
-                            // if the user pulled dark OFF inside that window
-                            // this leg would re-invert the page into the
-                            // OFF-state residue (the field's OFF PDFs: the
-                            // body inverted under a light header, nothing
-                            // ever clears it again). The dark state is re-read
-                            // AT FIRE TIME — an armed leg never outruns the
-                            // user's hand.
-                            if (!siteDarkNow(fhost)) return;
-                            // v1.4.37-beta46 (P1) — the heal re-probe is
-                            // darkIsNowJs (the presence-vs-paint law): a
-                            // stale TRUE verdict must be healable by the
-                            // page's CURRENT PAINT — under the old probe a
-                            // capability-but-light page (the cricinfo class)
-                            // kept answering dark and the wrong verdict was
-                            // UNHEALABLE at this leg.
-                            fw.evaluateJavascript(MediaHook.darkIsNowJs(), r -> {
+                            if (tabOf(dw) == null) return;
+                            Tab da = activeTab();
+                            if (da != null && dw == da.web && customView != null) return;
+                            if (!siteDarkNow(dhost)) return;   // the live-state guard (the beta31 law)
+                            dw.evaluateJavascript(MediaHook.darkIsNowJs(), rr -> {
                                 try {
-                                    boolean nowDark = "1".equals(
-                                            r == null ? "0" : r.replace("\"", ""));
-                                    if (!nowDark) {
+                                    boolean paintDark = "1".equals(
+                                            rr == null ? "0" : rr.replace("\"", ""));
+                                    if (paintDark) {
+                                        // the agreeing read records (the
+                                        // ledger's sequence stays current)
+                                        darkReadHyst(dck, true);
+                                        uxDarkTouch(dw);   // v1.4.37-beta68 (T1): the confirm's own clock
+                                    } else if (darkReadHyst(dck, false)) {
+                                        // the SECOND light: force + heal
+                                        // both stores (the beta59 law)
                                         synchronized (darkVerdictCache) {
-                                            darkVerdictCache.put(
-                                                    darkCacheKey(fhost, fbase), false);
+                                            darkVerdictCache.put(dck, false);
                                         }
-                                        // v1.4.37-beta48 (FIX 1b) — the disk
-                                        // layer rides the heal write.
-                                        darkVerdictDiskPut(
-                                                darkCacheKey(fhost, fbase), false);
-                                        darkInvertNow(fw, fhost);
-                                        logDarkVp(fw, "dark cache-heal " + fhost);
+                                        darkVerdictDiskPut(dck, false);
+                                        darkInvertNow(dw, dhost);
+                                        logDarkVp(dw, "dark dedup-force " + dhost
+                                                + " (2 lights) isDarkNow=0");
+                                    } else {
+                                        logDarkVp(dw, "dark dedup-hold " + dhost
+                                                + " isDarkNow=0 (single)");
                                     }
                                 } catch (Throwable ignored) {}
                             });
                         } catch (Throwable ignored) {}
-                    }, 2500);
-                            } else {
-                                // v1.4.37-beta57 — THE SETTLE-FORCE LEG (the
-                                // beta56 cache-override RETIRED from the
-                                // door — the immediate force raced the
-                                // theme): the paint still reads LIGHT at the
-                                // settle under the cached native-dark
-                                // verdict (the Play Store mobile class: the
-                                // desktop render poisoned the verdict, and
-                                // no theme lands) — force-apply the
-                                // inversion NOW and heal the verdict to
-                                // light in BOTH stores so the next
-                                // document's seed gate arms honestly; a
-                                // theme landing AFTER the settle keeps its
-                                // late-flip backstop inside darkInvertNow.
-                                synchronized (darkVerdictCache) {
-                                    darkVerdictCache.put(rck, false);
-                                }
-                                darkVerdictDiskPut(rck, false);
-                                darkInvertNow(rw, rhost);
-                                com.bolt.browser.util.Diag.log(getApplicationContext(),
-                                        "dark settle-force " + rhost
-                                                + " (paint light) isDarkNow=0");
-                                logDarkVp(rw, "dark settle-force " + rhost);
-                            }
-                        } catch (Throwable ignored) {}
-                    });
-                        } catch (Throwable ignored) {}
                     }, 500);
                 } else {
-                    darkInvertNow(view, host);
+                    // THE LIGHT DEDUP: the sheet ALREADY rides the doc-start
+                    // seed (the instant-seed law — dark from frame 1, the
+                    // cache-light reason; nothing to apply here). The
+                    // theme-watch observer STAYS armed (the early strip
+                    // when the site's own theme lands — the beta58/59
+                    // chess.com corpse's killer; the observer is NOT on the
+                    // brief's skip list). ONE confirm probe at ~500 ms:
+                    // light -> the smart WALK re-asserts (darkSmartJs alone
+                    // — the sheet is live from the seed, the walk pins the
+                    // class-set photos + the parity pass; the 2.5 s
+                    // late-flip re-arm inside darkInvertNow is retired for
+                    // the stable host); dark -> the beta65 cached-force
+                    // HYSTERESIS (two consecutive darks strip + write
+                    // native-dark; a lone dark holds — the google juggle's
+                    // own law, at document rate).
+                    final WebView lw2 = view;
+                    final String lhost2 = host, lck2 = ck;
+                    try {
+                        view.evaluateJavascript(MediaHook.darkWatchJs(), null);
+                    } catch (Throwable ignored) {}
+                    ui.postDelayed(() -> {
+                        try {
+                            if (tabOf(lw2) == null) return;
+                            Tab la2 = activeTab();
+                            if (la2 != null && lw2 == la2.web && customView != null) return;
+                            if (!siteDarkNow(lhost2)) return;   // the live-state guard (the beta31 law)
+                            lw2.evaluateJavascript(MediaHook.darkIsNowJs(), rr -> {
+                                try {
+                                    boolean paintDark = "1".equals(
+                                            rr == null ? "0" : rr.replace("\"", ""));
+                                    if (paintDark) {
+                                        if (darkReadHyst(lck2, true)) {
+                                            // the SECOND dark: strip + write
+                                            // native-dark in BOTH stores (the
+                                            // beta65 law's flip, at document
+                                            // rate — the verdict heals)
+                                            lw2.evaluateJavascript(
+                                                    MediaHook.darkStripJs(), null);
+                                            noteUxDark(lw2, false);   // v1.4.37-beta68 (T1): the dedup-strip
+                                            synchronized (darkVerdictCache) {
+                                                darkVerdictCache.put(lck2, true);
+                                            }
+                                            darkVerdictDiskPut(lck2, true);
+                                            logDarkVp(lw2, "dark dedup-strip " + lhost2
+                                                    + " (2 darks) isDarkNow=1");
+                                        } else {
+                                            logDarkVp(lw2, "dark dedup-hold " + lhost2
+                                                    + " isDarkNow=1 (single)");
+                                        }
+                                    } else {
+                                        // the agreeing light: the SHEET+WALK
+                                        // re-assert (idempotent same-id
+                                        // replace — the sheet is the seed's
+                                        // own on the normal doc; the
+                                        // seed-guard's RARE dark-doc-start
+                                        // skip heals HERE instead of inside
+                                        // darkInvertNow's settle — and the
+                                        // walk pins the class-set photos the
+                                        // sheet-only doc would leave
+                                        // negative, the v1.3.87 class)
+                                        darkReadHyst(lck2, false);
+                                        darkSheetWalkReassert(lw2, lhost2);
+                                    }
+                                } catch (Throwable ignored) {}
+                            });
+                        } catch (Throwable ignored) {}
+                    }, 500);
                 }
                 return;
             }
@@ -5931,6 +6645,15 @@ public class BrowserActivity extends AppCompatActivity {
                 try {
                     boolean nativeDark = "1".equals(
                             res == null ? "0" : res.replace("\"", ""));
+                    // v1.4.37-beta60 — THE PIN at the no-cache commit
+                    // probe: a pinned host forces whatever the page
+                    // paints (the doc-start seed already rode on a
+                    // known-light session; the verdict writes LIGHT so
+                    // every later document rides the pinned light
+                    // branch — the settle, never the native strip).
+                    if (nativeDark && darkPinnedForce(host)) {
+                        nativeDark = false;
+                    }
                     synchronized (darkVerdictCache) {
                         darkVerdictCache.put(darkCacheKey(host, base), nativeDark);
                     }
@@ -5956,14 +6679,67 @@ public class BrowserActivity extends AppCompatActivity {
                         // and the site reverted to light seconds later.
                         view.evaluateJavascript(
                                 MediaHook.darkStripJs(), null);
+                        noteUxDark(view, false);   // v1.4.37-beta68 (T1): the native-site STRIP
                         logDarkVp(view, "dark native-site " + host
                                         + " isDarkNow=1");
                     } else {
-                        // v1.4.18 — LIGHT AT COMMIT = INVERT NOW (the
-                        // ask-first hold died here; see the method doc)
-                        darkInvertNow(view, host);
-                        logDarkVp(view, "dark force-apply " + host
-                                        + " src=commit isDarkNow=0");
+                        // v1.4.37-beta64 — THE CAPABILITY-SETTLE (the
+                        // ChatGPT leg; the brain's brief: "verify the
+                        // chatgpt verdict — if Bolt is force-inverting
+                        // an already-dark ChatGPT, that is the lag root —
+                        // fix the verdict... the settle read"). A page
+                        // that reads LIGHT at the commit instant (the
+                        // no-cache probe's own honest paint read — the
+                        // beta46 presence-vs-paint law rides FIRST, the
+                        // verdict below is already the painted truth) but
+                        // whose computed color-scheme DECLARES it renders
+                        // dark (the color-scheme: dark [light] family —
+                        // chatgpt.com, claude.ai, every streaming SPA
+                        // that follows the OS scheme) under Bolt's DARK
+                        // renderer (matchMedia prefers-color-scheme:
+                        // dark — the night renderer's own assert) takes
+                        // the ~500 ms SETTLE the cached-light branch
+                        // takes, INSTEAD of inverting at the instant:
+                        // a page that self-darkens (its theme rides the
+                        // scheme Bolt asserts) STRIPS at the settle —
+                        // verdict native-dark in BOTH stores, NO walk,
+                        // NO late-nodes MO, NO TC clone ever arms — the
+                        // per-token dark cost on a streaming DOM dies at
+                        // the root; a page still light at the settle
+                        // forces exactly as the cricinfo class always
+                        // did (the beta18 law preserved — the ONLY named
+                        // trade is the capability page's ~500 ms hold
+                        // before its force; a LIGHT-only color-scheme
+                        // page never arms the settle: presence never
+                        // overrides paint, the beta46 law held).
+                        // (The darkIsNowJs applied-theme consult rides
+                        // BEFORE this branch for a page whose dark
+                        // already APPLIED at commit — a painted-dark
+                        // chatgpt strips on the spot today; THIS leg
+                        // catches the theme that lands a beat LATER.)
+                        view.evaluateJavascript(MediaHook.darkCapableJs(), cap -> {
+                            try {
+                                boolean capable = "1".equals(
+                                        cap == null ? "0" : cap.replace("\"", ""));
+                                if (capable && siteDarkNow(host)) {
+                                    com.bolt.browser.util.Diag.log(
+                                            getApplicationContext(),
+                                            "dark native-strip " + host
+                                                    + " reason=capable-settle"
+                                                    + " (streams self-dark)"
+                                                    + " isDarkNow=0");
+                                    darkLightSettleArm(view, host,
+                                            darkCacheKey(host, base));
+                                } else {
+                                    // v1.4.18 — LIGHT AT COMMIT = INVERT
+                                    // NOW (the ask-first hold died here;
+                                    // see the method doc)
+                                    darkInvertNow(view, host);
+                                    logDarkVp(view, "dark force-apply " + host
+                                                    + " src=commit isDarkNow=0");
+                                }
+                            } catch (Throwable ignored) {}
+                        });
                     }
                 } catch (Throwable ignored) {}
             });
@@ -8561,6 +9337,15 @@ public class BrowserActivity extends AppCompatActivity {
                     // the SAME door (the shorts-never-render law)
                     try { armUserscriptsDocStart(w, t.url); }
                     catch (Throwable ignored) {}
+                    // v1.4.37-beta68 (T1) — the ux-nav RESTORE trigger
+                    // stamp (the tab-history rebuild door — warm and
+                    // cold restores both stamp; the rebuilt page's own
+                    // trigger instant).
+                    try {
+                        uxTrigAt = android.os.SystemClock.uptimeMillis();
+                        uxTrigSrc = 4;
+                        uxTrigView = w;
+                    } catch (Throwable ignored) {}
                     boolean restored = false;
                     try { restored = t.restoreHist(w); } catch (Throwable ignored) {}
                     if (!restored) {
@@ -9219,14 +10004,29 @@ public class BrowserActivity extends AppCompatActivity {
      * of the media renderer itself: you cannot protect the media tab more than
      * the default already does.
      *
-     * What CAN be done is the mirror image: while any tab holds media, every
-     * OTHER hidden tab gets (IMPORTANT, waived-when-hidden) — the platform's
-     * documented sacrifice mode. Under memory pressure lmkd then reclaims the
-     * hidden tabs' renderers FIRST, freeing exactly the RAM the media
-     * renderer needs to keep playing; the media tab (and the visible tab)
-     * stay at the never-waived maximum. When nothing holds media, every tab
-     * is restored to the default max policy — zero behavior change vs
-     * v1.3.24 in the no-media case.
+     * v1.4.37-beta62 — THE WAIVE BELT (the weight round's crash root,
+     * the owner's 22:00 log: trimMemory 15 -> rendererGone didCrash=true
+     * prioAtExit=2 x4 -> app restart). THE CORPSE: the old gate was
+     * `waive = anyMedia && !media && !visible` — the NO-MEDIA case
+     * (anyMedia=false, the overwhelmingly common one) NEVER waived ANY
+     * tab, so every hidden renderer sat at (IMPORTANT, false) = the
+     * platform MAX; under real pressure (level 15) lmkd killed those
+     * max-priority renderers and the deaths read didCrash=TRUE — the
+     * crash-guard's escalation ladder (3rd death -> cache wipe, >4 ->
+     * crash-notice) then treated a MEMORY RECLAIM as a crash loop.
+     * THE LAW: waive = !media && !visible — every HIDDEN NON-MEDIA
+     * renderer rides (IMPORTANT, waived-when-hidden) ALWAYS, the
+     * platform's documented sacrifice mode; under pressure lmkd then
+     * reclaims the hidden renderers GRACEFULLY (didCrash=false -> the
+     * v1.4.21 phoenix rebuild on next show, no escalation, no app
+     * death). The visible tab and every media-holding tab keep (IMPORTANT,
+     * false) = never waived = the maximum protection.
+     * CRITICAL DISTINCTION (the frozen sleep laws stand): waive != sleep
+     * — it only lowers the priority so the OS MAY reclaim under REAL
+     * pressure; it never proactively kills a tab and never touches the
+     * sleep decision table (TabManager's recent-4/idle-10m/level-15
+     * thumbnail-only laws are byte-untouched). While media plays, the
+     * media case keeps its exact v1.3.25 shape.
      *
      * Renderer deaths from the waiver are fully handled: onRenderProcessGone
      * rebuilds the tab when it is next shown (v1.3.19+), so a sacrificed tab
@@ -9261,33 +10061,57 @@ public class BrowserActivity extends AppCompatActivity {
                     if (t == null || t.web == null) continue;
                     boolean media = (t.mediaPlaying || t.holdsMedia);
                     boolean visible = (i == tm.active && shownTabIndex == i && !t.isHome);
-                    // visible or media-holding tabs: (IMPORTANT, false) = never
-                    // waived = platform max. Hidden non-media tabs while media is
-                    // live somewhere: (IMPORTANT, true) = full protection in front,
-                    // WAIVED while hidden = first to be reclaimed under pressure.
-                    boolean waive = anyMedia && !media && !visible;
+                    // v1.4.37-beta62 — THE WAIVE BELT: visible or media-
+                    // holding tabs keep (IMPORTANT, false) = never waived =
+                    // platform max. Every OTHER hidden tab rides (IMPORTANT,
+                    // waived-when-hidden) — ALWAYS now, not just while media
+                    // plays somewhere: under real pressure lmkd reclaims the
+                    // hidden renderers FIRST (didCrash=false, the phoenix
+                    // rebuild on next show) instead of hard-killing
+                    // max-priority renderers that read as a crash loop (the
+                    // anyMedia gate was the 22:00 log's crash root).
+                    boolean waive = !media && !visible;
                     sig.append(i).append(waive ? 'w' : media ? 'm' : visible ? 'v' : '-');
                 }
             }
             String sigStr = sig.toString();
             if (sigStr.equals(lastPolicySig)) return;
             lastPolicySig = sigStr;
+            // v1.4.37-beta62 — the waive-vector counts (tabs/med/vis/waive),
+            // filled by the apply walk below, read by the diag line after.
+            final int[] diagCounts = new int[4];
             synchronized (tm.tabs) {   // v1.4.11: the thread law — size()+get() as one step
+                int med = 0, vis = 0, waived = 0, tabs = 0;
                 for (int i = 0; i < tm.tabs.size(); i++) {
                     Tab t = tm.tabs.get(i);
                     if (t == null || t.web == null) continue;
+                    tabs++;
                     boolean media = (t.mediaPlaying || t.holdsMedia);
                     boolean visible = (i == tm.active && shownTabIndex == i && !t.isHome);
-                    boolean waive = anyMedia && !media && !visible;
+                    boolean waive = !media && !visible;
+                    if (media) med++;
+                    if (visible) vis++;
+                    if (waive) waived++;
                     try {
                         t.web.setRendererPriorityPolicy(
                                 android.webkit.WebView.RENDERER_PRIORITY_IMPORTANT, waive);
                     } catch (Throwable ignored) {}
                 }
+                // v1.4.37-beta62 — THE WAIVE VECTOR (the weight round's diag:
+                // the next field log proves didCrash=false reclaims replaced
+                // the true-crash storms — the line names the vector that was
+                // the crash root: a trim-15 storm must read didCrash=false
+                // against waive>0; any didCrash=true line is a TRUE crash,
+                // a different corpse class). Privacy-safe counts only.
+                diagCounts[0] = tabs; diagCounts[1] = med;
+                diagCounts[2] = vis; diagCounts[3] = waived;
+                lastPolicyCounts = diagCounts;   // the summary's awake reads it
             }
             try {
                 com.bolt.browser.util.Diag.log(this, "rendererPolicies " + why
-                        + " anyMedia=" + anyMedia);
+                        + " anyMedia=" + anyMedia
+                        + " tabs=" + diagCounts[0] + " med=" + diagCounts[1]
+                        + " vis=" + diagCounts[2] + " waive=" + diagCounts[3]);
             } catch (Throwable ignored) {}
         } catch (Throwable ignored) {}
     }
@@ -12056,6 +12880,16 @@ public class BrowserActivity extends AppCompatActivity {
 
     protected void onContentScrolled(int delta, int scrollY) {
         try {
+            // v1.4.37-beta61 — THE SAMPLER SCROLL ARM (the addendum's root
+            // 2a): latch scrollLive + arm the Choreographer sampler + re-post
+            // the 150 ms idle clear (the latch outlives the fling by design —
+            // the self-stop keeps the storm-free law)
+            scrollLive = true;
+            frameSamplerArm();
+            try {
+                ui.removeCallbacks(scrollLiveIdle);
+                ui.postDelayed(scrollLiveIdle, 150L);
+            } catch (Throwable ignored) {}
             // v1.4.33 — THE STALE-BACKDROP MARK: every scroll event marks
             // the glass backdrops stale FIRST (the snapshot of the OLD
             // content is the bottom-flash corpse) — the solid bar colour
@@ -12509,6 +13343,201 @@ public class BrowserActivity extends AppCompatActivity {
     private final java.util.ArrayDeque<String> pageBlockLog =
             new java.util.ArrayDeque<>();
 
+    // v1.4.37-beta66 — THE NET TALLY (the ad-blocking PROOF line, the
+    // brief's own ask: "blocked= allowed= bytesBlocked= per page"): the
+    // CURRENT page's request verdict counters, reset at every
+    // onPageStarted beside the block log, printed once per document at
+    // the perf-nav line (onPageFinished). blocked= counts every request
+    // the shield refused (the interceptor's poison/redirect answer AND
+    // the tunnel-defer whose refusal is the block); allowed= counts
+    // every engine-consulted pass (the early-exit allows — adblock off,
+    // a per-site noAds override — are honestly counted too: the page
+    // really did allow them). bytesBlocked= is the DataSaver-class
+    // 48 KB/request CONSERVATIVE estimate (the true byte cost of a
+    // refused ad is unknowable without fetching it — the repo's own
+    // precedent, named as an estimate in the line's own comment). The
+    // IO thread mutates, the UI thread reads at finish — the monitor of
+    // the sibling ring guards both (same lock, one line of truth).
+    // v1.4.37-beta67 (T3) — THE GLOBAL COUNTERS ARE RETIRED (the 0/0
+    // corpse: activity-global ints meant ANY concurrent tab's
+    // onPageStarted reset them — the owner's rapid-switch pattern read
+    // blocked=0 allowed=0 on every page, each finish preceded by the
+    // NEXT page's start). The counters live on the TAB now (Tab.netBlocked/
+    // netAllowed under Tab.netTallyMon): reset at the tab's own start,
+    // counted at the tab's own verdict sites, read at the tab's own
+    // finish — the race dies by construction. The bytesBlocked= 48 KB/
+    // request conservative estimate stays the line's own convention.
+
+    /** count one verdict for THIS VIEW's tab's tally (IO thread safe —
+     *  the tab lookup is the tabs-list monitor's own reader, the counter
+     *  write rides the tab's dedicated tally monitor). */
+    private void noteNetTally(WebView view, boolean blocked) {
+        try {
+            Tab t = tabOf(view);
+            if (t == null) return;   // a view with no tab is dead (or a popup child) — nothing counts
+            synchronized (t.netTallyMon) {
+                if (blocked) t.netBlocked++;
+                else t.netAllowed++;
+            }
+        } catch (Throwable ignored) {}
+    }
+
+    // ================= v1.4.37-beta68 (T1) — THE UX-NAV TIMELINE =================
+    // ADDITIVE diagnostics only: every method below stamps fields, reads
+    // counters and logs — NOT ONE decision anywhere changes. The
+    // brief's own law: "ADDITIVE diag, no behavior change."
+
+    /** ONE dark mutation for THIS VIEW's tab: family A (the sheet goes
+     *  on — the seed, the force, the dedup light re-assert, the fs
+     *  restore) or family S (the sheet goes off — native-site, the
+     *  settle-strip, the late-flip, the theme-watch, the spa-native,
+     *  the dedup native-dark strip, the clear). A mutation that
+     *  RE-ENTERS a family already seen this document is one FLASH (the
+     *  apply->strip->apply the owner named; A->S->A reads 1,
+     *  A->S->A->S reads 2, the first application is not a flash).
+     *  uxDarkAt is the document's LAST-mutation clock the ready
+     *  window restarts from. If the document already FINISHED, the
+     *  ready poll re-arms (a mutation after finish extends the
+     *  stability window). UI thread only (the dark decisions and the
+     *  JS callbacks all land here). */
+    private void noteUxDark(WebView w, boolean applyFamily) {
+        try {
+            if (w == null) return;
+            Tab t = tabOf(w);
+            if (t == null) return;
+            synchronized (t.netTallyMon) {
+                // THE REVERSAL LAW: a flash is a FAMILY CHANGE that
+                // returns to a state already seen (apply->strip->apply).
+                // A same-family re-assert (the doc-start seed then the
+                // commit force-apply of the SAME sheet; the dedup's
+                // confirm re-assert) is idempotent — the applied state
+                // never changed — and is NOT a flash.
+                if (applyFamily) {
+                    if (t.uxDarkFam == 2 && t.uxSeenA) t.uxFlashes++;
+                    t.uxSeenA = true;
+                    t.uxDarkFam = 1;
+                } else {
+                    if (t.uxDarkFam == 1 && t.uxSeenS) t.uxFlashes++;
+                    t.uxSeenS = true;
+                    t.uxDarkFam = 2;
+                }
+                t.uxDarkAt = android.os.SystemClock.uptimeMillis();
+            }
+            if (t.uxFinishAt > 0L && t.uxEmitted == 0) uxPollReady(t, w);
+        } catch (Throwable ignored) {}
+    }
+
+    /** the CONFIRM touch (the dark tail's probe-only legs): the brief's
+     *  dark= family includes the CONFIRM probes — the native-dark dedup's
+     *  ~500 ms agreeing read mutates nothing but the timeline's ready
+     *  window must still cover it. Updates uxDarkAt only (no family, no
+     *  flash — a probe is not a mutation) and re-arms the poll. */
+    private void uxDarkTouch(WebView w) {
+        try {
+            if (w == null) return;
+            Tab t = tabOf(w);
+            if (t == null) return;
+            synchronized (t.netTallyMon) {
+                t.uxDarkAt = android.os.SystemClock.uptimeMillis();
+            }
+            if (t.uxFinishAt > 0L && t.uxEmitted == 0) uxPollReady(t, w);
+        } catch (Throwable ignored) {}
+    }
+
+    /** the ready poll: the visually-usable point is max(finish,
+     *  last-dark) + ~400 ms with NO further dark mutation (every
+     *  mutation re-arms from its own instant). The 2 s fallback is
+     *  anchored at the FINISH (an oscillating page reads its own name —
+     *  ready=timeout — and the poll always terminates; a newer
+     *  navigation superseding an un-emitted one force-emits the timeout
+     *  line at its own start). Self-reposting on the ui handler, one
+     *  pending poll per emission at most (guarded by the emit state). */
+    private void uxPollReady(final Tab t, final WebView w) {
+        try {
+            if (t == null || w == null) return;
+            if (t.uxEmitted != 0) return;          // already emitted for this doc
+            if (t.uxFinishAt <= 0L) return;          // nothing to be ready FOR yet
+            final long now = android.os.SystemClock.uptimeMillis();
+            final long base = Math.max(t.uxFinishAt, t.uxDarkAt);
+            final long deadline = t.uxFinishAt + 2000L;
+            if (now >= base + 400L) {
+                emitUxNav(t, w, false);
+            } else if (now >= deadline) {
+                emitUxNav(t, w, true);
+            } else {
+                final long wait = Math.min(base + 400L, deadline) - now;
+                ui.postDelayed(() -> uxPollReady(t, w), Math.max(20L, wait));
+            }
+        } catch (Throwable ignored) {}
+    }
+
+    /** the ONE timeline line (the round's headline): every ms a delta
+     *  from the tap; ready=timeout marks the finish+2 s fallback;
+     *  blocked/allowed read the tab's own tally AT ready. Also feeds
+     *  the summary aggregates (uxReadyMed/uxFlashMax/uxBlockedTot). */
+    private void emitUxNav(Tab t, WebView w, boolean timeout) {
+        try {
+            if (t == null) return;
+            long sTap = 0L, sStart = 0L, sCommit = 0L, sFinish = 0L, sDark = 0L;
+            int sSrc = 0, sFlashes = 0, nb = 0, na = 0;
+            synchronized (t.netTallyMon) {
+                if (t.uxEmitted != 0) return;   // once per document
+                t.uxEmitted = 1;
+                sTap = t.uxTapAt; sStart = t.uxStartAt; sCommit = t.uxCommitAt;
+                sFinish = t.uxFinishAt; sDark = t.uxDarkAt;
+                sSrc = t.uxSrc; sFlashes = t.uxFlashes;
+                nb = t.netBlocked; na = t.netAllowed;
+            }
+            emitUxNavVals(t, sTap, sStart, sCommit, sFinish, sDark,
+                    sSrc, sFlashes, nb, na, timeout);
+        } catch (Throwable ignored) {}
+    }
+
+    /** the timeline line's own builder — parameterized so BOTH callers
+     *  read honestly: the normal path passes the tab's live fields; the
+     *  SUPERSEDED path (a newer nav interrupted an un-emitted doc)
+     *  passes the snapshot taken before the reset. The timeout arm
+     *  emits ready=timeout (the finish+2 s fallback / the supersede). */
+    private void emitUxNavVals(Tab t, long uxTapAt, long uxStartAt, long uxCommitAt,
+            long uxFinishAt, long uxDarkAt, int uxSrc, int uxFlashes,
+            int nb, int na, boolean timeout) {
+        try {
+            if (t == null) return;
+            long now = android.os.SystemClock.uptimeMillis();
+            long ref = uxTapAt > 0L ? uxTapAt : uxStartAt;
+            String srcWord = "none";
+            if (uxSrc == 1) srcWord = "tap";
+            else if (uxSrc == 2) srcWord = "link";
+            else if (uxSrc == 3) srcWord = "typed";
+            else if (uxSrc == 4) srcWord = "restore";
+            Diag.log(BrowserActivity.this, "ux nav host="
+                    + com.bolt.browser.util.Fx.baseDomain(
+                            com.bolt.browser.util.Fx.hostOf(
+                                    t.url == null ? "" : t.url))
+                    + " src=" + srcWord
+                    + " tap=0"
+                    + " start=" + Math.max(0L, uxStartAt - ref)
+                    + " commit=" + (uxCommitAt > 0L ? Math.max(0L, uxCommitAt - ref) : -1)
+                    + " finish=" + (uxFinishAt > 0L ? Math.max(0L, uxFinishAt - ref) : -1)
+                    + " dark=" + (uxDarkAt > 0L ? Math.max(0L, uxDarkAt - ref) : 0)
+                    + " ready=" + (timeout ? "timeout"
+                            : String.valueOf(Math.max(0L, now - ref)))
+                    + " flashes=" + uxFlashes
+                    + " blocked=" + nb + " allowed=" + na);
+            // the summary aggregates (the standing stats)
+            try {
+                statMax("uxFlashMax", uxFlashes);
+                statAdd("uxBlockedTot", nb);
+                if (!timeout) {
+                    synchronized (uxReadyVals) {
+                        uxReadyVals.add((int) Math.max(0L, Math.min(now - ref, 60_000L)));
+                        if (uxReadyVals.size() > 256) uxReadyVals.remove(0);
+                    }
+                }
+            } catch (Throwable ignored) {}
+        } catch (Throwable ignored) {}
+    }
+
     /** record one blocked request (host + type + redirect kind). */
     private void notePageBlock(String reqHost, FilterEngine.Type type, String rd) {
         try {
@@ -12580,8 +13609,14 @@ public class BrowserActivity extends AppCompatActivity {
             f = String.valueOf(prefs.siteFilters(base));
             z = String.valueOf(prefs.siteZaps(base));
         } catch (Throwable ignored) {}
+        // v1.4.37-beta63 — THE PRESET RIDES THE CACHE KEY: a tier switch
+        // can leave the parse set (and the generation) IDENTICAL while
+        // the budget moves (balanced/custom at the same lists) — without
+        // the preset in the key the cssCache would serve the OLD tier's
+        // sheet for the rest of the process.
         return host + "|" + com.bolt.browser.adblock.FilterEngine.get().generation()
-                + "|" + listsOn + "|" + f.hashCode() + "|" + z.hashCode();
+                + "|" + listsOn + "|" + f.hashCode() + "|" + z.hashCode()
+                + "|" + com.bolt.browser.adblock.FilterEngine.currentPreset();
     }
 
     /** the CSS payload for a host: list selectors (when the adblock is
@@ -12870,6 +13905,40 @@ final java.util.function.BiConsumer<WebView, Long> probe =
     private final java.util.WeakHashMap<WebView, String> cosmeticWarmMiss =
             new java.util.WeakHashMap<>();
 
+    /** v1.4.37-beta62 — THE COMPOSITION MEASURE (the cosmetic diet's proof
+     *  instrument): the LAST buildCosmeticPayload's parts, {css, proc, sj,
+     *  riders} — set on the UI thread inside the build, read by the arm
+     *  site's diag line one call later (the composition names which half
+     *  weighs: the css sheet is the budgeted dominant, the proc/sj are the
+     *  runtimes, the riders are the dark-preseed/boost/defuser legs). */
+    private volatile int[] lastCosmeticParts = new int[4];
+
+    /** v1.4.37-beta62 — the last armed cosmetic payload's total bytes (the
+     *  session summary's cKB reads it — the one-line resource census). */
+    private volatile long lastCosmeticBytes = 0L;
+
+    /** v1.4.37-beta62 — the last applied renderer-policy vector (tabs/med/
+     *  vis/waive) — the session summary's awake = med+vis (the never-waived
+     *  renderer count; the weight-budget line's third key). */
+    private volatile int[] lastPolicyCounts = new int[4];
+    // v1.4.37-beta68 (T1) — THE UX-NAV ATTRIBUTION STATE (additive diag
+    // only). uxLastDownAt stamps every ACTION_DOWN (the user's clock);
+    // uxTrigAt/Src/View stamp the explicit nav funnels (link = the
+    // shouldOverrideUrlLoading fall-through, typed = the omnibox
+    // loadInTab funnel, restore = the tab-history rebuild door) — the
+    // LATEST explicit stamp fresh within ~2.5 s of onPageStarted wins
+    // the attribution, else a fresh DOWN (<=1.2 s) on the ACTIVE tab's
+    // own view reads src=tap, else src=none (a JS/redirect/meta nav with
+    // no user trigger — the honest fifth value; its deltas read from the
+    // nav's own start so the tap-latency numbers are never poisoned).
+    // uxReadyVals carries the session's emitted ready deltas for the
+    // summary's uxReadyMed (capped 256, oldest dropped).
+    private volatile long uxLastDownAt = 0L;
+    private volatile long uxTrigAt = 0L;
+    private volatile int uxTrigSrc = 0;      // 0 none, 1 tap, 2 link, 3 typed, 4 restore
+    private volatile WebView uxTrigView = null;
+    private final java.util.ArrayList<Integer> uxReadyVals = new java.util.ArrayList<>();
+
     /** v1.4.37-beta34 (P2) — build the family's full doc-start payload (the
      *  cosmetic CSS + procedural pass + uBO scriptlets + the boost/scheme/
      *  dark-preseed riders), EXACTLY as the arm path builds it. Empty string
@@ -12944,7 +14013,33 @@ final java.util.function.BiConsumer<WebView, Long> probe =
                     if (dkCached == null) {
                         dkCached = darkVerdictDiskGet(darkCacheKey(host, base));
                     }
-                    if (dkCached == null || !dkCached) {
+                    // v1.4.37-beta60 — THE PIN'S SEED ARM: a pinned host
+                    // seeds EVERY document (its verdict is LIGHT by
+                    // policy — a stale native-dark write from an earlier
+                    // round must never stop the seed; the reason names
+                    // the policy in the diag).
+                    // v1.4.37-beta65 (leg A) — THE INSTANT-SEED LINE (the
+                    // docstart leg's evidence, deduped per host per
+                    // session): verdict=force names the cached-light/
+                    // unknown/pinned arms whose doc-start payload carries
+                    // the FULL inversion sheet (css= the sheet bytes — the
+                    // 3.5 KB class, dark from frame 1); verdict=strip names
+                    // the cached-native-dark arms (css=0 — NOTHING seeds,
+                    // the site's own dark from frame 1, the beta56
+                    // no-double-dark law).
+                    try {
+                        if (darkInstantLogged.add(host)) {
+                            boolean willForce = (dkCached == null
+                                    || !dkCached || darkPinnedForce(host));
+                            com.bolt.browser.util.Diag.log(BrowserActivity.this,
+                                    "dark instant-seed " + host
+                                    + " verdict=" + (willForce ? "force" : "strip")
+                                    + " css=" + (willForce
+                                    ? MediaHook.darkFallbackCss().length() : 0));
+                        }
+                    } catch (Throwable ignored) {}
+                    if (dkCached == null || !dkCached || darkPinnedForce(host)) {
+                        noteUxDark(view, true);   // v1.4.37-beta68 (T1): the doc-start SEED (an APPLY)
                         // v1.4.37-beta31 (P2) — the host's MANUAL DARK FIX
                         // sheet rides the preseed too (both sheets land
                         // before first paint on a known-light host).
@@ -12967,10 +14062,12 @@ final java.util.function.BiConsumer<WebView, Long> probe =
                                     // siteBool answers the same value under
                                     // both defaults), unknown (the first
                                     // visit under the global default).
-                                    String seedReason = dkCached == null
+                                    String seedReason = darkPinnedForce(host)
+                                            ? "force-pin"
+                                            : (dkCached == null
                                             ? (siteDarkOverride(host)
                                             ? "override" : "unknown")
-                                            : "cache-light";
+                                            : "cache-light");
                                     com.bolt.browser.util.Diag.log(BrowserActivity.this,
                                             "dark seed host=" + host
                                             + " reason=" + seedReason);
@@ -12995,6 +14092,10 @@ final java.util.function.BiConsumer<WebView, Long> probe =
                 } catch (Throwable ignored) {}
                 return "";
             }
+            // v1.4.37-beta62 — the composition record (the diet's measure):
+            // {css, proc, sj, riders} lengths at build time.
+            lastCosmeticParts = new int[]{css.length(), proc.length(),
+                    sj.length(), bj.length()};
             return com.bolt.browser.util.CosmeticDocStart
                     .buildPayload(css, proc, sj + (bj.isEmpty() ? "" : bj));
         } catch (Throwable t) {
@@ -13033,6 +14134,19 @@ final java.util.function.BiConsumer<WebView, Long> probe =
 
     protected void onFiltersWarmSweep() {
         try {
+            // v1.4.37-beta64 — THE TUNNEL SYNCS WITH THE WARM (the
+            // fast-path round's own door): every load completion
+            // re-asserts the tier's tunnel state — fast clears the
+            // loopback override (the startup window's install heals
+            // here), every other tier re-installs it (idempotent, the
+            // beta63 law byte-identical). The preset switch in
+            // FilterListsActivity calls the same sync at the tap; THIS
+            // sweep is the belt that catches the process-start ordering
+            // (install() may have read the "balanced" default before the
+            // first load's preset snapshot landed).
+            try {
+                com.bolt.browser.util.TunnelBlock.syncPreset(BrowserActivity.this);
+            } catch (Throwable ignored) {}
             java.util.List<Tab> live = new ArrayList<>();
             synchronized (tm.tabs) {
                 for (int i = 0; i < tm.tabs.size(); i++) {
@@ -13149,9 +14263,18 @@ final java.util.function.BiConsumer<WebView, Long> probe =
             if (com.bolt.browser.util.CosmeticDocStart.arm(
                     view, host, base, payload)) {
                 try {
+                    // v1.4.37-beta62 — THE COMPOSITION LINE (the diet's
+                    // per-family proof): bytes= stays the total the payload
+                    // carries; css=/proc=/sj=/riders= name the halves (the
+                    // sheet's grouping should drop css= ~60% while the
+                    // others hold — the next field log reads the diet).
+                    int[] cp = lastCosmeticParts;
+                    lastCosmeticBytes = payload.length();
                     com.bolt.browser.util.Diag.log(BrowserActivity.this,
                             "cosmetic docstart host=" + base
-                                    + " bytes=" + payload.length());
+                                    + " bytes=" + payload.length()
+                                    + " css=" + cp[0] + " proc=" + cp[1]
+                                    + " sj=" + cp[2] + " riders=" + cp[3]);
                 } catch (Throwable ignored) {}
             } else if (!com.bolt.browser.util.CosmeticDocStart
                     .featureSupported()) {
@@ -13231,6 +14354,14 @@ final java.util.function.BiConsumer<WebView, Long> probe =
         if (input == null || input.trim().isEmpty()) return;
         String url = resolveInput(input.trim());
         Tab t = activeTab();
+        // v1.4.37-beta68 (T1) — the ux-nav TYPED trigger stamp (the
+        // omnibox GO funnel; view-agnostic — the fromHome rebuild swaps
+        // the view under the load).
+        try {
+            uxTrigAt = android.os.SystemClock.uptimeMillis();
+            uxTrigSrc = 3;
+            uxTrigView = null;
+        } catch (Throwable ignored) {}
         // GHOSTING FIX (same-tab path): a tab sitting on the home screen KEEPS
         // its WebView — with the last painted frame of the page the user left
         // ("opened youtube, went home, opened facebook -> youtube visible while
@@ -13547,6 +14678,17 @@ final java.util.function.BiConsumer<WebView, Long> probe =
             // the target host family's cosmetic payload BEFORE the new
             // document starts (the doc-start contract covers it; a
             // same-family tap is a no-op via the signature cache)
+            // v1.4.37-beta68 (T1) — the ux-nav LINK trigger stamp (the
+            // explicit funnel beat a bare DOWN for attribution — this
+            // door fires for link taps, form submits and JS redirects
+            // alike; the stamp is the nav's own trigger instant).
+            try {
+                if (url.startsWith("http") ) {
+                    uxTrigAt = android.os.SystemClock.uptimeMillis();
+                    uxTrigSrc = 2;
+                    uxTrigView = view;
+                }
+            } catch (Throwable ignored) {}
             try { armCosmeticDocStart(view, url); } catch (Throwable ignored) {}
             // v1.4.37-beta28 (P1b) — the userscript doc-start rides the
             // SAME door
@@ -13557,6 +14699,24 @@ final java.util.function.BiConsumer<WebView, Long> probe =
         @Override
         public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request) {
             try {
+                // v1.4.37-beta68 (T2) — THE RAW CONSULT COUNTER (the
+                // adblock-consult truth; additive only — counted at the
+                // ENTRY, before every early return, on the IO thread
+                // under the tab's own tally monitor; reset at the tab's
+                // own start, emitted at its finish). intercepts=0 on a
+                // subresource page names the runtime bypass (a Service
+                // Worker answering fetches from its own cache — the
+                // renderer never builds the request the interceptor
+                // would see); intercepts>0 names the consult live and
+                // the verdict/tally question the field log settles.
+                try {
+                    Tab ct = tabOf(view);
+                    if (ct != null) synchronized (ct.netTallyMon) {
+                        ct.netIntercepts++;
+                        if (request.isForMainFrame()) ct.netMain++;
+                        else ct.netSub++;
+                    }
+                } catch (Throwable ignored) {}
                 Uri u = request.getUrl();
                 String url = u.toString();
                 if (!url.startsWith("http")) return null;
@@ -13606,6 +14766,10 @@ final java.util.function.BiConsumer<WebView, Long> probe =
                 // adult block for subresources too — v1.4.37-beta19
                 // (P3): the FAILED-REQUEST LAW rides every block surface
                 if (prefs.blockAdult() && FilterEngine.get().isAdultHost(reqHost)) {
+                    // v1.4.37-beta67 (T3) — the adult block counts in the
+                    // tab's tally too (it returned a refused request the
+                    // beta66 tally never saw — an honest count, same class)
+                    noteNetTally(view, true);
                     return FilterEngine.blockedResponse();
                 }
 
@@ -13615,9 +14779,9 @@ final java.util.function.BiConsumer<WebView, Long> probe =
                 // DevTools network panel shows the honest verdict
                 // (adblock off / this site allowlisted are real allows).
                 if (prefs.siteAdblock(pageHost) == 1) { /* site forces blocking */ }
-                else if (!prefs.adblockEnabled()) { devAllow(request); return null; }
-                else if (prefs.siteBool(pageHost, "noAds", false)) { devAllow(request); return null; } // allowlisted
-                else if (prefs.siteAdblock(pageHost) == 0) { devAllow(request); return null; }         // site disabled
+                else if (!prefs.adblockEnabled()) { devAllow(request); noteNetTally(view, false); return null; }
+                else if (prefs.siteBool(pageHost, "noAds", false)) { devAllow(request); noteNetTally(view, false); return null; } // allowlisted
+                else if (prefs.siteAdblock(pageHost) == 0) { devAllow(request); noteNetTally(view, false); return null; }         // site disabled
 
                 FilterEngine.Type type = inferType(request);
                 if (type == FilterEngine.Type.DOCUMENT) return null;
@@ -13640,7 +14804,12 @@ final java.util.function.BiConsumer<WebView, Long> probe =
                 // 600 — a busy page cannot grow it)
                 com.bolt.browser.util.DevLog.net(url, type.name(),
                         rd == null ? "allow" : (rd.isEmpty() ? "block" : "redirect:" + rd));
+                if (rd == null) noteNetTally(view, false);   // v1.4.37-beta67 — the engine-consulted pass (per-tab)
                 if (rd != null) {
+                    // v1.4.37-beta66 — the tally counts the verdict class
+                    // from here (a refused request, whether the interceptor
+                    // answers it or the tunnel's refusal is the block)
+                    noteNetTally(view, true);
                     // v1.4.37-beta24 (P1) — THE TUNNEL DEFER LAW (the
                     // "as strong as uBlock" round): a PLAIN block whose
                     // verdict is HOST-ROOT-STABLE (the engine still says
@@ -13664,6 +14833,33 @@ final java.util.function.BiConsumer<WebView, Long> probe =
                                     BrowserActivity.this, reqHost, pageHost)) {
                         com.bolt.browser.util.DevLog.net(url, type.name(), "defer");
                         return null;   // the tunnel's refusal is the block
+                    }
+                    // v1.4.37-beta64 — THE TUNNEL FAST-PATH (the
+                    // fast-truth round's per-request leg): under the fast
+                    // preset the tunnel override is CLEARED (no request
+                    // pays the loopback hop — the override gate in
+                    // TunnelBlock.install) and the plain host-root block
+                    // answers HERE directly: the poison response
+                    // (blockedResponse — the beta23 failed-request law,
+                    // ERR_CONTENT_DECODING_FAILED: the subresource FAILS,
+                    // the honest blocker signal; the connection-level
+                    // net::ERR the tunnel gives is the non-Fast tiers'
+                    // law — the named fast-tier trade). Userscripts and
+                    // the cosmetic injection ride their own doc-start arms
+                    // (they never touched the tunnel). The line below
+                    // names the leg once per host per session (the
+                    // per-request delta reads in the next field log's
+                    // per-nav finish lines).
+                    if (rd.isEmpty() && reqHost != null
+                            && "fast".equals(com.bolt.browser.adblock
+                                    .FilterEngine.currentPreset())) {
+                        try {
+                            if (tunnelFastLogged.add(Fx.baseDomain(reqHost))) {
+                                com.bolt.browser.util.Diag.log(
+                                        getApplicationContext(), "tunnel fastpath=1 host="
+                                                + Fx.baseDomain(reqHost) + " preset=fast");
+                            }
+                        } catch (Throwable ignored) {}
                     }
                     // WIP 6 P5 — THE SHIELD TELEMETRY: the real blocked-request
                     // counter (the start-page pill + the arc badge read it)
@@ -13769,7 +14965,79 @@ final java.util.function.BiConsumer<WebView, Long> probe =
             super.onPageStarted(view, url, favicon);
             // v1.4.37-beta18 (P5) — the per-page block log belongs to the
             // document that is starting; the ring clears for the new page
-            try { synchronized (pageBlockLog) { pageBlockLog.clear(); } } catch (Throwable ignored) {}
+            try { synchronized (pageBlockLog) {
+                pageBlockLog.clear();
+                // v1.4.37-beta67 (T3) — the tally resets on THIS VIEW's OWN
+                // tab (the per-tab law: a concurrent tab's start can never
+                // zero another tab's counts — the 0/0 race the globals died
+                // of; the finish line prints this document's own totals)
+                Tab rst = tabOf(view);
+                if (rst != null) {
+                    // v1.4.37-beta68 (T1) — snapshot the previous
+                    // document's ux state BEFORE the reset (an
+                    // un-emitted doc with a finish force-emits its
+                    // timeout line at THIS start — no nav's truth dies
+                    // silently; the snapshot keeps the old numbers
+                    // honest while the fields roll to the new doc).
+                    long oTap = 0L, oStart = 0L, oCommit = 0L, oFinish = 0L, oDark = 0L;
+                    int oSrc = 0, oFlashes = 0, oEmitted = 0, oNb = 0, oNa = 0;
+                    synchronized (rst.netTallyMon) {
+                        oTap = rst.uxTapAt; oStart = rst.uxStartAt;
+                        oCommit = rst.uxCommitAt; oFinish = rst.uxFinishAt;
+                        oDark = rst.uxDarkAt; oSrc = rst.uxSrc;
+                        oFlashes = rst.uxFlashes; oEmitted = rst.uxEmitted;
+                        oNb = rst.netBlocked; oNa = rst.netAllowed;
+                        rst.netBlocked = 0;
+                        rst.netAllowed = 0;
+                        // v1.4.37-beta68 (T2) — the RAW consult counters
+                        // reset with the tally (per page; counted at the
+                        // interceptor's ENTRY — the 0/0-vs-bypass
+                        // discriminator's own truth).
+                        rst.netIntercepts = 0;
+                        rst.netMain = 0;
+                        rst.netSub = 0;
+                        // the new document's timeline starts here
+                        rst.uxEmitted = 0;
+                        rst.uxTapAt = 0L;
+                        rst.uxStartAt = android.os.SystemClock.uptimeMillis();
+                        rst.uxCommitAt = 0L;
+                        rst.uxFinishAt = 0L;
+                        rst.uxDarkAt = 0L;
+                        rst.uxDarkFam = 0;
+                        rst.uxSeenA = false;
+                        rst.uxSeenS = false;
+                        rst.uxFlashes = 0;
+                        rst.uxSrc = 0;
+                        // THE ATTRIBUTION LADDER (the freshest wins): an
+                        // EXPLICIT funnel stamp within ~2.5 s whose view
+                        // matches (or is view-agnostic) -> that src; else
+                        // a fresh DOWN (<=1.2 s) when the starting view IS
+                        // the active tab's own -> src=tap; else src=none
+                        // (a JS/redirect/meta nav — the honest fifth
+                        // value; the deltas read from the nav's own
+                        // start, tap=0 start=0, so the tap-latency
+                        // numbers are never poisoned).
+                        long now2 = android.os.SystemClock.uptimeMillis();
+                        if (uxTrigAt > 0L && now2 - uxTrigAt <= 2500L
+                                && (uxTrigView == null || uxTrigView == view)) {
+                            rst.uxSrc = uxTrigSrc;
+                            rst.uxTapAt = uxTrigAt;
+                        } else if (uxLastDownAt > 0L
+                                && now2 - uxLastDownAt <= 1200L) {
+                            Tab at2 = activeTab();
+                            if (at2 != null && at2.web == view) {
+                                rst.uxSrc = 1;
+                                rst.uxTapAt = uxLastDownAt;
+                            }
+                        }
+                        if (rst.uxSrc == 0) rst.uxTapAt = 0L;   // none: start is the reference
+                    }
+                    if (oFinish > 0L && oEmitted == 0) {
+                        emitUxNavVals(rst, oTap, oStart, oCommit, oFinish, oDark,
+                                oSrc, oFlashes, oNb, oNa, true);
+                    }
+                }
+            } } catch (Throwable ignored) {}
             // v1.4.32 — THE FINISH-PATH DIET: a new navigation cancels the
             // previous page's posted idle pass (favicon + page-text) — it
             // belongs to the document that is going away
@@ -13949,10 +15217,28 @@ final java.util.function.BiConsumer<WebView, Long> probe =
         @Override
         public void onPageCommitVisible(WebView view, String url) {
             super.onPageCommitVisible(view, url);
+            // v1.4.37-beta67 (T4) — THE FIRST-PAINT FIRE (the heavy parse's
+            // own door): the first real document's content commits -> the
+            // pending EasyList/heavy wave fires NOW (background-priority
+            // parse thread — the launch critical path already carried only
+            // the light core; the 10 s idle trigger is retired, the 45 s
+            // cap is the no-page backstop). A no-op once wave 2 has fired.
+            try {
+                com.bolt.browser.adblock.FilterEngine.onFirstPaint(
+                        BrowserActivity.this);
+            } catch (Throwable ignored) {}
             // v1.4.37-beta4 (P10) — the doc=new marker for the perf nav line
             try { docCommitSeen.put(view, Boolean.TRUE); } catch (Throwable ignored) {}
             // v1.4.31 — the perf nav commit latency (onPageStarted→commit)
             try { docCommitMs = android.os.SystemClock.uptimeMillis() - docStartMs; } catch (Throwable ignored) {}
+            // v1.4.37-beta68 (T1) — the ux-nav commit stamp (the tab's
+            // own field; a missing commit reads -1 in the timeline line).
+            try {
+                Tab uxc = tabOf(view);
+                if (uxc != null) synchronized (uxc.netTallyMon) {
+                    uxc.uxCommitAt = android.os.SystemClock.uptimeMillis();
+                }
+            } catch (Throwable ignored) {}
             // v1.4.37-beta2 (P3) — the cold-restore leg of the surface law:
             // the fresh document committed — the honest crossfade end for a
             // rebuilt WebView (the pre-draw fallback stays for the warm path)
@@ -14499,6 +15785,74 @@ final java.util.function.BiConsumer<WebView, Long> probe =
                             + " finish=" + fin + " inj=" + inj + " bytes=" + bytes
                             + " doc=" + (Boolean.TRUE.equals(docCommitSeen.get(view))
                                     ? "new" : "spa"));
+                    // v1.4.37-beta66 — THE NET TALLY LINE (the ad-blocking
+                    // proof the brief asked for, per page, beside the perf
+                    // numbers): the document's own verdict totals. host= is
+                    // the finished page's BASE domain (the privacy law), and
+                    // bytesBlocked= is the 48 KB/request conservative
+                    // estimate (the DataSaver convention — a refused ad's
+                    // true bytes are unknowable without fetching it; the
+                    // number is named an estimate wherever it is read).
+                    try {
+                        // v1.4.37-beta67 (T3) — the read is the FINISHING
+                        // VIEW's own tab's counters (per-tab truth — the
+                        // concurrent-tab stomp the globals died of is gone)
+                        int nb = 0, na = 0;
+                        Tab rt = tabOf(view);
+                        if (rt != null) {
+                            synchronized (rt.netTallyMon) {
+                                nb = rt.netBlocked;
+                                na = rt.netAllowed;
+                            }
+                        }
+                        Diag.log(BrowserActivity.this, "net tally host="
+                                + com.bolt.browser.util.Fx.baseDomain(
+                                        com.bolt.browser.util.Fx.hostOf(url == null ? "" : url))
+                                + " blocked=" + nb
+                                + " allowed=" + na
+                                + " bytesBlocked=" + (nb * 48L) + "KB(est)");
+                        // v1.4.37-beta68 (T2) — THE RAW CONSULT LINE (the
+                        // 0/0-vs-bypass discriminator's own truth, beside
+                        // the tally): intercepts = the RAW invocation
+                        // count at the MAIN client's method ENTRY (every
+                        // call, before any early return — the renderer
+                        // consulted the app at all?), mainframe/sub split
+                        // by isForMainFrame(); blocked/allowed ride the
+                        // same tab tally above (the pairing the brief's
+                        // 3-way read needs: intercepts=0 on a
+                        // subresource page = the consult never fires —
+                        // the SW-bypass class; intercepts>0 blocked=0 =
+                        // the verdict path; intercepts>0 blocked>0 = all
+                        // three work). host= is the privacy law's base
+                        // domain.
+                        try {
+                            int ni = 0, nm = 0, nsub = 0, nb2 = 0, na2 = 0;
+                            if (rt == null) throw new IllegalArgumentException("no tab");
+                            synchronized (rt.netTallyMon) {
+                                ni = rt.netIntercepts; nm = rt.netMain; nsub = rt.netSub;
+                                nb2 = rt.netBlocked; na2 = rt.netAllowed;
+                            }
+                            Diag.log(BrowserActivity.this, "net consult host="
+                                    + com.bolt.browser.util.Fx.baseDomain(
+                                            com.bolt.browser.util.Fx.hostOf(url == null ? "" : url))
+                                    + " intercepts=" + ni
+                                    + " mainframe=" + nm
+                                    + " sub=" + nsub
+                                    + " blocked=" + nb2 + " allowed=" + na2);
+                        } catch (Throwable ignored) {}
+                        // v1.4.37-beta68 (T1) — the finish stamp + the
+                        // ready poll arm (the timeline emits at
+                        // max(finish, last-dark) + ~400 ms; the 2 s
+                        // fallback reads ready=timeout; a newer nav
+                        // force-emits the supersede line at its own start).
+                        try {
+                            if (rt == null) throw new IllegalArgumentException("no tab");
+                            synchronized (rt.netTallyMon) {
+                                rt.uxFinishAt = android.os.SystemClock.uptimeMillis();
+                            }
+                            uxPollReady(rt, view);
+                        } catch (Throwable ignored) {}
+                    } catch (Throwable ignored) {}
                     // v1.4.37-beta36 (P7) — THE SESSION HEALTH EXTENSION
                     // (the standing layer: a sluggish beta is caught by
                     // NUMBERS — the summary's inj volume, the slowest nav
@@ -21495,6 +22849,7 @@ final java.util.function.BiConsumer<WebView, Long> probe =
                     if ("1".equals(had)) {
                         fsDarkWeb = w;
                         fsDarkHost = host;
+                        noteUxDark(w, false);   // v1.4.37-beta68 (T1): the fs STRIP
                         com.bolt.browser.util.Diag.log(BrowserActivity.this,
                                 "fs dark strip " + host);
                     }
@@ -21527,6 +22882,7 @@ final java.util.function.BiConsumer<WebView, Long> probe =
                 fixCss = MediaHook.darkFixCss(
                         prefs.siteStr(host, "darkfix", ""));
             } catch (Throwable ignored) {}
+            noteUxDark(w, true);   // v1.4.37-beta68 (T1): the fs RESTORE (an APPLY)
             w.evaluateJavascript(
                     MediaHook.darkFsRestoreJs(fixCss), null);
             w.evaluateJavascript(MediaHook.darkSmartJs(), null);
@@ -25022,6 +26378,68 @@ final java.util.function.BiConsumer<WebView, Long> probe =
      * and the suggestion list drops below it. With the address bar docked
      * at the bottom (urlBarBottom pref) it anchors to the bottom instead,
      * mirroring the bar it belongs to. */
+    /** v1.4.37-beta65 (leg E) — hosts already preconnected this session
+     *  (the spec preconnect's dedupe — one warm per engine origin per
+     *  session; the line rides once per host). */
+    private final java.util.HashSet<String> specPreconnected =
+            new java.util.HashSet<String>();
+
+    /** v1.4.37-beta65 (leg E) — THE ENGINE PRECONNECT: the active search
+     *  engine's origin (scheme://host from the engine URL template) warms
+     *  through androidx.webkit's official speculative-loading PRECONNECT
+     *  (Profile.preconnect — DNS + TCP/TLS handshake, zero page bytes).
+     *  The guards: the WebViewFeature.PRECONNECT gate, the default profile
+     *  (ProfileStore — the profile ordinary WebViews ride), the session
+     *  dedupe, and a full try/catch belt (an unsupported WebView names
+     *  api=0 and the omnibox flows on untouched). The diag:
+     *  'spec preconnect host=<origin> api=1' (or the api=0 skip line —
+     *  the negative probe is the evidence channel). */
+    private void specPreconnectEngine() {
+        try {
+            if (!androidx.webkit.WebViewFeature.isFeatureSupported(
+                    androidx.webkit.WebViewFeature.PRECONNECT)) {
+                try {
+                    com.bolt.browser.util.Diag.log(this,
+                            "spec preconnect skip reason=feature");
+                } catch (Throwable ignored) {}
+                return;
+            }
+            String[] engines = getResources().getStringArray(
+                    R.array.search_engine_urls);
+            int ei = prefs.searchEngine();
+            String fmt = engines[Math.max(0,
+                    Math.min(engines.length - 1, ei))];
+            // the engine template's origin (scheme://host — the preconnect
+            // target; the template carries the %s placeholder beyond it)
+            String origin = "";
+            try {
+                java.net.URL u = new java.net.URL(
+                        fmt.replace("%s", "x"));
+                origin = u.getProtocol() + "://" + u.getHost();
+            } catch (Throwable t) { return; }
+            if (origin.isEmpty() || !origin.startsWith("https")) return;
+            if (!specPreconnected.add(origin)) return;   // once per session
+            try {
+                androidx.webkit.ProfileStore ps =
+                        androidx.webkit.ProfileStore.getInstance();
+                androidx.webkit.Profile prof = ps == null
+                        ? null : ps.getOrCreateProfile("default");
+                if (prof == null) {
+                    com.bolt.browser.util.Diag.log(this,
+                            "spec preconnect skip reason=no-profile");
+                    return;
+                }
+                prof.preconnect(origin);
+                com.bolt.browser.util.Diag.log(this,
+                        "spec preconnect host=" + origin + " api=1");
+            } catch (Throwable t) {
+                com.bolt.browser.util.Diag.log(this,
+                        "spec preconnect host=" + origin + " api=0 cls="
+                                + (t == null ? "?" : t.getClass().getSimpleName()));
+            }
+        } catch (Throwable ignored) {}
+    }
+
     protected void showOmnibox() {
         ensureBarsShown();   // v1.3.33: bars visible while typing a URL
         android.view.View lay = getLayoutInflater().inflate(R.layout.dialog_omnibox, null);
@@ -25145,6 +26563,21 @@ final java.util.function.BiConsumer<WebView, Long> probe =
         et.selectAll();
         et.requestFocus();
         activeOmniField = et;   // v1.3.38: the voice result fills this field
+        // v1.4.37-beta65 (leg E) — THE SPECULATIVE-LOAD PRECONNECT (the
+        // one CLEAN leg of the official speculative-loading API family —
+        // WebView 159 / androidx.webkit 1.18): at the omnibox OPEN (before
+        // the first keystroke's debounced suggest request), the active
+        // search engine's origin connection warms — DNS + TCP/TLS, ZERO
+        // page bytes (nothing to block, nothing to spend, nothing the
+        // per-site noAds/tunnel-tier guards could ever object to — the
+        // exact "adopt only if clean" test; PREFETCH and PRERENDER were
+        // refused this round: their page bytes ride Chromium's own loader
+        // where Bolt's ad-block/tunnel guards cannot see them, and their
+        // CPU/mem/network weight fights the low-RAM law — the evaluation
+        // record rides MAINTAINER). Feature-gated PRECONNECT on the
+        // default profile, deduped per host per session, every failure
+        // honest and quiet (an unsupported build names api=0 and moves on).
+        try { specPreconnectEngine(); } catch (Throwable ignored) {}
         // paste from clipboard
         lay.findViewById(R.id.btn_omni_paste).setOnClickListener(v -> {
             try {

@@ -116,13 +116,17 @@ CASES = [
          opts=dict(htmlCs=dict(backgroundColor='rgb(255, 255, 255)'),
                    bodyCs=dict(backgroundColor='rgb(249, 249, 249)')),
          hitBg='rgb(255, 255, 255)', want='0', wantVp='d0l8x0glt'),
-    # the TDS/anonymous-github guard: light grounds + light viewport with
-    # DARK ATTRS — the veto still fires BEFORE the capability family
-    dict(name='veto-before-family guard: light grounds + light viewport + dark attrs stays LIGHT',
+    # v1.4.37-beta58 re-point (2026-12-21, MAINTAINER 966a39f): the
+    # applied-theme family now rides BEFORE the light-veto — an applied
+    # dark theme outranks a light content island (the chess.com cache-
+    # light corpse this round fixes) — so this shape FLIPS '0'->'1' by
+    # law. The TDS/anonymous-github guard itself is meta-only and keeps
+    # its own shape in the beta58 probe (the meta stays AFTER the veto).
+    dict(name='applied-theme guard (beta58 re-point): light grounds + light viewport + dark attrs reads NATIVE-DARK',
          opts=dict(htmlCs=dict(backgroundColor='rgb(255, 255, 255)'),
                    bodyCs=dict(backgroundColor='rgb(255, 255, 255)'),
                    attrs=dict(**{'data-color-scheme': 'dark', 'theme': 'dark'})),
-         hitBg='rgb(255, 255, 255)', want='0', wantVp='d0l8x0glt'),
+         hitBg='rgb(255, 255, 255)', want='1', wantVp='d0l8x0glt'),
     # the youtube guard: a dark container over a white html reads DARK via
     # dw (the grounds never reach the veto) — unchanged
     dict(name='youtube guard: dark viewport over white html reads DARK (dw branch, never the veto)',
@@ -174,29 +178,28 @@ need(r.returncode == 0,
 # INSIDE the postDelayed settle; the override leg renamed settle-force);
 # the LAW is unchanged: the cache is a seed-gate hint, never the commit
 # decision, the current paint decides.
-print('B. THE SETTLE RE-PROBE (the Play Store corpse; the beta57 shape)')
+print('B. THE SETTLE RE-PROBE (the Play Store corpse; the beta57 shape; v1.4.37-beta67 re-point 2026-12-23: the STABLE-CACHED hosts ride the dedup — the confirm re-probe precedes any FLIP, the first-visit/capability legs keep the settle)')
 cached_i = BA_TEXT.find('if (cached != null) {')
 need(cached_i > 0, 'the commit door cache branch exists')
 if cached_i > 0:
     seg = BA_TEXT[cached_i:cached_i + 16000]
-    reprobe_i = seg.find('THE SETTLE RE-PROBE')
-    isnow_i = seg.find('rw.evaluateJavascript(MediaHook.darkIsNowJs(), rr -> {')
-    override_i = seg.find('"dark settle-force "')
-    heal_i = seg.find('}, 2500);')
-    strip_i = seg.find('rw.evaluateJavascript(MediaHook.darkStripJs(), null);')
-    need(reprobe_i > 0 and reprobe_i < isnow_i,
-         'the cached-native-dark branch documents + runs the SETTLE RE-PROBE (the ~500 ms settle)')
-    need(isnow_i > 0 and strip_i > isnow_i and heal_i > strip_i,
-         'the settle re-probe PRECEDES the strip; the 2.5 s heal rides the paint-dark leg after it')
-    need(override_i > 0 and override_i > isnow_i,
-         "the paint-light leg logs 'dark settle-force <host> (paint light) isDarkNow=0'")
-    # the verdict heals in BOTH stores inside the settle-force leg
-    oseg = seg[override_i - 1400:override_i]
-    need('darkVerdictCache.put(rck, false)' in oseg
-         and 'darkVerdictDiskPut(rck, false)' in oseg,
-         'the settle-force heals the verdict in BOTH stores (memory + disk)')
-    need('darkInvertNow(rw, rhost);' in oseg,
-         'the settle-force applies the inversion at settle')
+    dedup_i = seg.find('THE NATIVE-DARK DEDUP')
+    isnow_i = seg.find('dw.evaluateJavascript(MediaHook.darkIsNowJs(), rr -> {')
+    force_i = seg.find('darkInvertNow(dw, dhost);')
+    strip_i = seg.find('view.evaluateJavascript(MediaHook.darkStripJs(), null);')
+    need(dedup_i > 0 and dedup_i < isnow_i,
+         'the cached-native-dark branch documents the DEDUP (beta67 re-point: the stable verdict applies directly)')
+    need(isnow_i > 0 and force_i > isnow_i,
+         'the CONFIRM re-probe PRECEDES any flip (the ~500 ms law the dedup keeps: the instant paint never decides a flip — the document-rate confirm does)')
+    need(strip_i > 0 and strip_i < isnow_i,
+         'the known-verdict strip lands at the door (the idempotent apply); the re-probe gates the FLIP, not the apply')
+    # the verdict heals in BOTH stores inside the dedup-force leg
+    fseg = seg[force_i - 1200:force_i + 400]
+    need('darkVerdictCache.put(dck, false)' in fseg
+         and 'darkVerdictDiskPut(dck, false)' in fseg,
+         'the dedup-force heals the verdict in BOTH stores (memory + disk — at document rate now)')
+    need('darkInvertNow(dw, dhost);' in fseg,
+         'the dedup-force applies the inversion at the second light')
     # the strip-only beta55 shape is GONE: a darkStripJs directly inside the
     # cached branch BEFORE any darkIsNowJs re-probe
     beta55_shape = re.search(r'if \(cached\) \{\s*// v1\.4\.37-beta43[^"]{0,400}?'
@@ -204,9 +207,12 @@ if cached_i > 0:
                              BA_TEXT, re.S)
     need(not beta55_shape,
          'the blind strip (beta55 shape: darkStripJs before any re-probe) is GONE')
-need(BA_TEXT.count('"dark settle-force "') == 2
-     and BA_TEXT.count('logDarkVp(rw, "dark settle-force " + rhost)') == 1,
-     'exactly one settle-force leg: the Diag breadcrumb + its logDarkVp vp tail')
+# v1.4.37-beta59 re-point (2026-12-21): the count grew 2->4 (the light branch's settle adds the second force leg — the Diag + logDarkVp pair per leg; the LAW unchanged)
+# v1.4.37-beta60 re-point (2026-12-21): the count grew 4->6 (the force-pin's own settle adds the '(pinned)' Diag + its logDarkVp pair)
+# v1.4.37-beta67 re-point (2026-12-23): the count shrank 6->4 (the stable-cached native-dark settle's force pair RETIRED with the dedup — the capability/pin legs keep theirs; the LAW rides the dedup-force at document rate)
+need(BA_TEXT.count('"dark settle-force "') == 4
+     and BA_TEXT.count('logDarkVp(rw, "dark settle-force " + rhost)') == 0,
+     'the settle-force legs (the capability + the pin settles; beta67: the stable hosts ride the dedup-force)')
 need("vp g" not in MH_TEXT and "'g'+gd" in MH_TEXT
      and "var gd='tr';" in MH_TEXT,
      "the grounds segment rides the vp diag (g=dk|lt|tr)")

@@ -1597,14 +1597,14 @@ public class MediaHook {
         // v1.4.37-beta28 (P4) - THE EXACT-COUNTER LAW (the field report:
         // "the profile picture in google search still has weird colour in
         // dark mode"). THE CORPSE: the root filter is F = invert(1)
-        // hue-rotate(180deg) contrast(1.05) (applied in that order), and
+        // hue-rotate(180deg) contrast(0.9) (applied in that order), and
         // the media counter was C = invert(1) hue-rotate(180deg) - the
         // composition F(C(p)) is NOT identity: invert and hue-rotate do
         // not commute (a residue hue shift on saturated colors) and the
         // 1.05 contrast rides unprotected photos. A colorful avatar
         // under that pair reads exactly as weird colour. THE LAW: every
         // counter carries the EXACT inverse of F as a CSS list -
-        // F^-1 = contrast(0.9524) hue-rotate(-180deg) invert(1)
+        // F^-1 = contrast(1.1111) hue-rotate(-180deg) invert(1)
         // (contrast first, negative hue, plain invert last: the list
         // applies in order and the composition F.F^-1 = identity EXACTLY
         // - contrast is affine around the 0.5 pivot so 1.05 x 0.9524 = 1,
@@ -1628,11 +1628,48 @@ public class MediaHook {
         //  computed-background walk below) is the steady-state owner and
         //  already speaks url() only — this closes the first-paint gap the
         //  same way.
-        return "html{filter:invert(1) hue-rotate(180deg) contrast(1.05)!important;}"
+        // v1.4.37-beta59 — THE GREY-DEPTH ROUND (the brain's beta59 brief,
+        // MAINTAINER 33a7754; the owner's 12-21 15:11 beta58 log: "see if
+        // you can fix ... the via like dark mode and the light shadow" —
+        // the Via ask: surfaces dark-GREY with DEPTH, not pure black).
+        // THE OLD: contrast(1.05) EXPANDED the post-invert range — white
+        // -> #000 pure black (flat, the elevation steps crushed together)
+        // and every dark site box-shadow (near-black alpha) inverted into
+        // a WHITE glow (the Play Store masks). THE LAW: k=0.9 COMPRESSES
+        // the range around the 0.5 pivot: white surfaces -> #0D
+        // dark-GREY, the near-white steps survive as an elevation LADDER
+        // (#F5 -> #16, #E8 -> #21 — the depth the eye reads), black text
+        // -> #F2 light-grey. EVERY F site (the root, the MC restores, the
+        // manual + directives) and every F^-1 counter (the media/DK/IF/
+        // fullscreen family, darkFixCss, the CFLIP signature the walk's
+        // filter guard compares against) flips TOGETHER: F = invert(1)
+        // hue-rotate(180deg) contrast(0.9), F^-1 = contrast(1.1111)
+        // hue-rotate(-180deg) invert(1) — the composition 0.9 x 1.1111
+        // = 1 (the exact-counter law holds; the 4-dp rounding class is
+        // the standing 0.9524 precedent). The older comments in this file
+        // that narrate 1.05/0.9524 are their rounds' HISTORY (the laws
+        // they name stand; the values moved); the beta49 pink-class
+        // numbers further below were verified under the old k — the
+        // residue class stands (k != 1 either way). The owner's eye tunes
+        // k from here (0.85 pushes white -> #13).
+        // v1.4.37-beta60 — THE GREY FLOOR (the brain's beta60 brief,
+        // MAINTAINER 5cff0f8; the owner's 12-21 16:43 beta59 log: the
+        // forced-dark sites "still don't show any signs of grey to
+        // separate places or give a depth perception" — the k=0.9 floor
+        // (#0D) reads BLACK to the eye, the ladder steps too subtle).
+        // THE LAW: k=0.8 — white -> #1A (a floor the eye READS as grey),
+        // #F5 -> #22, #E8 -> #2C (the elevation ladder), black -> #E6;
+        // the counter flips WITH it: 1.25 — and this time the
+        // composition is EXACT (0.8 x 1.25 = 1.0000; 1.25 = 1/0.8 with
+        // no rounding class). Every F site and every F^-1 counter below
+        // (root/MC/manual+directives vs media/DK/IF/fullscreen/darkFix/
+        // CFLIP) flipped TOGETHER per the exact-counter law. The owner's
+        // eye tunes k from here (0.75 pushes white -> #20).
+        return "html{filter:invert(1) hue-rotate(180deg) contrast(0.8)!important;}"
                 + "img,video,picture,canvas,svg,iframe,embed,object,[role=\"img\"],"
                 + "[style*=\"background-image:url(\"],[style*=\"background-image: url(\"],.__boltNI"
-                + "{filter:contrast(0.9524) hue-rotate(-180deg) invert(1)!important;}"
-                + ".__boltDK{filter:contrast(0.9524) hue-rotate(-180deg) invert(1)!important;}"
+                + "{filter:contrast(1.25) hue-rotate(-180deg) invert(1)!important;}"
+                + ".__boltDK{filter:contrast(1.25) hue-rotate(-180deg) invert(1)!important;}"
                 + ".__boltDK img,.__boltDK video,.__boltDK picture,.__boltDK canvas,"
                 + ".__boltDK svg,.__boltDK iframe,.__boltDK embed,.__boltDK object,"
                 + ".__boltDK [role=\"img\"],.__boltDK [style*=\"background-image:url(\"],"
@@ -1713,10 +1750,10 @@ public class MediaHook {
                 // rung as the class ones.
                 + "[style*=\"background-image:url(\"] .__boltMC,"
                 + "[style*=\"background-image: url(\"] .__boltMC"
-                + "{filter:invert(1) hue-rotate(180deg) contrast(1.05)!important;}"
+                + "{filter:invert(1) hue-rotate(180deg) contrast(0.8)!important;}"
                 + "img.__boltMC,video.__boltMC,picture.__boltMC,canvas.__boltMC,"
                 + "svg.__boltMC,iframe.__boltMC,embed.__boltMC,object.__boltMC"
-                + "{filter:invert(1) hue-rotate(180deg) contrast(1.05)!important;}"
+                + "{filter:invert(1) hue-rotate(180deg) contrast(0.8)!important;}"
                 // v1.4.37-beta24 (P2) — THE ODD-COUNT IMAGE LAW (the field
                 // report: "does not invert any kind of images like content,
                 // logo or profile pictures in websites like fb, yt or
@@ -1775,7 +1812,7 @@ public class MediaHook {
                 // original invisible-typing corpse stays dead (the computed
                 // color always contrasts its own effective ground) AND no
                 // artificial rectangle ever paints.
-                + ".__boltIF{filter:contrast(0.9524) hue-rotate(-180deg) invert(1)!important;}"
+                + ".__boltIF{filter:contrast(1.25) hue-rotate(-180deg) invert(1)!important;}"
                 + ".__boltIF.__boltL{color:#202124!important;caret-color:#202124!important;"
                 + "-webkit-text-fill-color:#202124!important;}"
                 + ".__boltIF.__boltL::placeholder{color:#5f6368!important;"
@@ -1793,6 +1830,36 @@ public class MediaHook {
                 + "html body *:not(img):not(video):not(picture):not(canvas)"
                 + ":not(svg):not(iframe):not(embed):not(object)"
                 + "{text-shadow:0 0 0.35px currentColor;}"
+                // v1.4.37-beta60 — THE SHADOW RETIREMENT (the brain's
+                // beta60 brief; the owner's 12-21 16:43 beta59 log: "many
+                // sites have an aggressive white border issue around many
+                // elements in dark mode now" — the NEW beta59
+                // regression). THE CORPSE: the beta59 damping blanket
+                // painted a WHITE 0.24-alpha shadow on EVERY element — on
+                // dark-pre-invert surfaces (buttons/badges/dark headers
+                // on light sites) the white blend LIGHTENS the edge strip
+                // pre-invert, and post-invert that strip is a LIGHT RING
+                // on the dark ground = the aggressive white border. THE
+                // LAW: box-shadow:NONE on the SAME family — the site
+                // shadow is REMOVED, not re-tinted: the depth SYSTEM is
+                // the grey ladder above (k=0.8: the #1A floor + the
+                // #22/#2C steps), a bolt-added shadow adds NOTHING the
+                // ladder does not already carry (the Via model: depth
+                // from the ladder, never from added shadows). The element
+                // list mirrors the old damping family (media excluded —
+                // the counters own those). !important beats the site's
+                // own shadows; the two :not(#__) bumpers keep the (0,2,
+                // 0,11) class so it also beats a single-class !important
+                // shadow; the autofill -webkit-box-shadow inset fills are
+                // a DIFFERENT property lane and keep their own
+                // higher-class rules; the true-color clones escape the
+                // root filter, so the TC subtree's exemption rule below
+                // keeps any blanket off an unfiltered clone.
+                + "html body *:not(#__):not(#__):not(img):not(video)"
+                + ":not(picture):not(canvas):not(svg):not(iframe)"
+                + ":not(embed):not(object)"
+                + "{box-shadow:none!important;}"
+                + ".__boltTC *:not(#__):not(#__){box-shadow:none!important;}"
                 // v1.4.37-beta48 (FIX 2) — THE FULLSCREEN-VIDEO TRUE-COLOR
                 // LAW (the brain's brief; the 12-18 field log's corpse:
                 // the fs show -> fs enter -> fs fsel=1 chain on
@@ -1817,11 +1884,11 @@ public class MediaHook {
                 // strip/restore pair); these counters are the belt for
                 // every fs path the strip cannot reach — an in-page
                 // fullscreen where the sheet is still present.
-                + "video:fullscreen{filter:contrast(0.9524) hue-rotate(-180deg)"
+                + "video:fullscreen{filter:contrast(1.25) hue-rotate(-180deg)"
                 + " invert(1)!important;}"
-                + ":fullscreen{filter:contrast(0.9524) hue-rotate(-180deg)"
+                + ":fullscreen{filter:contrast(1.25) hue-rotate(-180deg)"
                 + " invert(1)!important;}"
-                + "::backdrop{filter:contrast(0.9524) hue-rotate(-180deg)"
+                + "::backdrop{filter:contrast(1.25) hue-rotate(-180deg)"
                 + " invert(1)!important;}"
                 + ":fullscreen video,:fullscreen img,:fullscreen picture,"
                 + ":fullscreen canvas,:fullscreen svg,:fullscreen iframe"
@@ -1843,7 +1910,15 @@ public class MediaHook {
                 // before or after the clones) hides every clone — a logo clone
                 // must never float over a site modal; the darkSmartJs tcSync
                 // toggles html.__boltTCMute.
-                + ".__boltTC{position:fixed!important;inset:auto!important;margin:0"
+                // v1.4.37-beta61 — THE DOC-ANCHOR: position:absolute (not
+                // fixed) at DOCUMENT coordinates — the clone scrolls WITH
+                // the content on the compositor (zero JS during document
+                // scroll, pixel-locked by construction; the P0 lab:
+                // scripts/v1437g — the top-layer popover's containing block
+                // is the ICB at document origin, whatever body carries; the
+                // inset:auto+margin:0 overrides stay load-bearing — the UA
+                // popover auto-margins otherwise shift the box).
+                + ".__boltTC{position:absolute!important;inset:auto!important;margin:0"
                 + "!important;padding:0!important;border:0!important;background:"
                 + "transparent!important;overflow:visible!important;pointer-events:"
                 + "none!important;}"
@@ -2063,9 +2138,9 @@ public class MediaHook {
             String safe = sel.replace("\\", "\\\\").replace("'", "\\'");
             if (op == '+') {
                 sb.append(safe).append("{filter:invert(1) hue-rotate(180deg)"
-                        + " contrast(1.05)!important;}");
+                        + " contrast(0.8)!important;}");
             } else if (op == '-') {
-                sb.append(safe).append("{filter:contrast(0.9524) hue-rotate(-180deg)"
+                sb.append(safe).append("{filter:contrast(1.25) hue-rotate(-180deg)"
                         + " invert(1)!important;}");
             } else {
                 sb.append(safe).append("{display:none!important;}");
@@ -2348,6 +2423,42 @@ public class MediaHook {
                 + "if(bodyBg!==null)gd=(bodyBg<0.16?'dk':'lt');"
                 + "try{window.__boltDkVp='d'+dw+'l'+lw+'x'+xw+'g'+gd;}catch(e){}"
                 + "if(dw>=4&&dw>lw)return '1';"
+                // v1.4.37-beta58 — THE APPLIED-DARK-THEME CONSULT (the
+                // brain's beta58 brief, MAINTAINER 966a39f; the owner's
+                // 12-21 13:40 beta57 log: chess.com reads cache-light, so
+                // the settle never armed and the force-hold re-probe kept
+                // reading the veto below — the bright board covered the
+                // viewport, the wrapper theme left the html/body grounds
+                // light (g=lt), and the light-veto returned '0' BEFORE
+                // the applied-theme family ever ran: the site's own dark
+                // was INVISIBLE to the verdict and Bolt's sheet sat over
+                // it = DOUBLE-INVERT = BRIGHT. THE LAW: the applied-theme
+                // family (the computed color-scheme:dark token, the html
+                // theme attrs, the bare dark attr, the html dark class)
+                // rides BEFORE the viewport light-veto — an APPLIED dark
+                // theme outranks a light CONTENT island (the board) ->
+                // native-dark, in BOTH cache paths (the verdict function
+                // is what every door reads). The dw branch above still
+                // wins first (a dark viewport never needs the family —
+                // the youtube guard); the veto below still guards the
+                // NO-applied-theme light page (cricinfo's color-scheme
+                // reads light, no dark attrs); the meta stays AFTER the
+                // veto (the meta-only anonymous-github class). The blocks
+                // moved WHOLE — one attrs list, the old post-veto copies
+                // retired, no family drift.
+                + "try{var sch=getComputedStyle(document.documentElement).colorScheme||'';"
+                + "if(/^\\s*dark\\b/i.test(sch))return '1';}catch(x){}"
+                // the html theme-attr consult (moved with the family —
+                // the same six attrs the seed guard and the SPA probe
+                // read: the doors speak the SAME family, now also in the
+                // same order relative to their own vetoes)
+                + "try{var h=document.documentElement;"
+                + "var attrs=['data-theme','data-mode','data-color-mode','data-theme-mode','data-color-scheme','color-scheme'];"
+                + "for(var a2=0;a2<attrs.length;a2++){var v=h.getAttribute(attrs[a2])||'';"
+                + "if(/(^|[^a-z])dark([^a-z]|$)/i.test(v))return '1';}"
+                + "if(h.hasAttribute('dark'))return '1';"
+                + "var hc=(h.className||'')+' '+(h.getAttribute('data-color-mode')||'');"
+                + "if(/(^|\\s)(dark|theme-dark|dark-mode|night|nightmode)(\\s|$)/i.test(hc))return '1';}catch(x){}"
                 // v1.4.37-beta56 — THE GROUNDS-AWARE VETO: a LIGHT visible
                 // majority over DARK grounds is a light CONTENT ISLAND (the
                 // chess.com corpse: the bright board is legitimate content
@@ -2359,28 +2470,65 @@ public class MediaHook {
                 + "if(lw>=4&&lw>dw){"
                 + "if(gd==='dk')return '1';"
                 + "return '0';}"
-                // (2) color-scheme: dark, first token — transparent
-                // grounds only now (the canvas law)
-                + "try{var sch=getComputedStyle(document.documentElement).colorScheme||'';"
-                + "if(/^\\s*dark\\b/i.test(sch))return '1';}catch(x){}"
                 // (3) meta theme-color — the anonymous-github misfire
                 // class; the veto above is what keeps it honest
                 + "try{var mt=document.querySelector('meta[name=\"theme-color\"]');"
                 + "if(mt){var c=mt.getAttribute('content');var l2=lumOf(c);"
                 + "if(l2!==null&&l2<0.16)return '1';}}catch(x){}"
-                // (4) theme attributes on html (the YouTube/Reddit/X
-                // family; v1.4.37-beta48 — data-color-scheme joins the
-                // list: the preseed guard already reads it (the beta47
-                // github law) and the two doors must speak the SAME
-                // family — a transparent data-color-scheme=dark page
-                // reads dark here exactly as the seed guard reads it)
-                + "try{var h=document.documentElement;"
-                + "var attrs=['data-theme','data-mode','data-color-mode','data-theme-mode','data-color-scheme','color-scheme'];"
-                + "for(var a2=0;a2<attrs.length;a2++){var v=h.getAttribute(attrs[a2])||'';"
-                + "if(/(^|[^a-z])dark([^a-z]|$)/i.test(v))return '1';}"
-                + "if(h.hasAttribute('dark'))return '1';"
-                + "var hc=(h.className||'')+' '+(h.getAttribute('data-color-mode')||'');"
-                + "if(/(^|\\s)(dark|theme-dark|dark-mode|night|nightmode)(\\s|$)/i.test(hc))return '1';}catch(x){}"
+                // v1.4.37-beta56 — THE GROUNDS-AWARE VETO: a LIGHT visible
+                // majority over DARK grounds is a light CONTENT ISLAND (the
+                // chess.com corpse: the bright board is legitimate content
+                // on a native-dark page — the beta48 veto force-inverted the
+                // native-dark UI to BRIGHT). Dark grounds -> '1' (the page
+                // is native-dark; Bolt never force-inverts it). Light or
+                // transparent grounds keep the veto — presence never
+                // overrides paint (the beta46/cricinfo law).
+                + "if(lw>=4&&lw>dw){"
+                + "if(gd==='dk')return '1';"
+                + "return '0';}"
+                // (3) meta theme-color — the anonymous-github misfire
+                // class; the veto above is what keeps it honest
+                + "try{var mt=document.querySelector('meta[name=\"theme-color\"]');"
+                + "if(mt){var c=mt.getAttribute('content');var l2=lumOf(c);"
+                + "if(l2!==null&&l2<0.16)return '1';}}catch(x){}"
+                // (3) meta theme-color — the anonymous-github misfire
+                // class; the veto above is what keeps it honest
+                + "try{var mt=document.querySelector('meta[name=\"theme-color\"]');"
+                + "if(mt){var c=mt.getAttribute('content');var l2=lumOf(c);"
+                + "if(l2!==null&&l2<0.16)return '1';}}catch(x){}"
+                + "return '0';}catch(e){return '0'}})()";
+    }
+
+    /** v1.4.37-beta64 — THE CAPABILITY CONSULT (the ChatGPT leg's own
+     *  gate, read at the commit door's light path BEFORE the force):
+     *  '1' only when BOTH hold —
+     *    (a) the page's computed color-scheme DECLARES it renders dark
+     *        (the color-scheme: dark / dark light family — chatgpt.com,
+     *        claude.ai, every streaming SPA that follows the OS scheme),
+     *        and
+     *    (b) the RENDERER's own scheme IS dark (matchMedia prefers-
+     *        color-scheme: dark — the night renderer's assert; without
+     *        it a capability page would never self-darken and the settle
+     *        would hold a light page half a second for nothing).
+     *  A LIGHT-only color-scheme page (cricinfo's class) answers '0' —
+     *  presence never overrides paint, the beta46 law; the applied-theme
+     *  consult inside darkIsNowJs already answers '1' for a page whose
+     *  dark APPLIED at commit — THIS consult names the page that WILL
+     *  self-darken a beat later (the streaming-SPA gap the settle now
+     *  owns). Never throws; '0' on any failure (the force stays the
+     *  fallback). (single-quoted JS only — the extractor law) */
+    public static String darkCapableJs() {
+        return "(function(){try{"
+                + "try{var mm=window.matchMedia&&window.matchMedia("
+                + "'(prefers-color-scheme: dark)');"
+                + "if(!mm||!mm.matches)return '0';}catch(e){return '0';}"
+                + "try{var sch=getComputedStyle(document.documentElement)"
+                + ".colorScheme||'';"
+                + "if(/(^|\\s)dark(\\s|$)/i.test(sch))return '1';}catch(e){}"
+                + "try{var mt=document.querySelector("
+                + "'meta[name=\\\"color-scheme\\\"]');"
+                + "if(mt){var c=(mt.getAttribute('content')||'');"
+                + "if(/(^|\\s)dark(\\s|$)/i.test(c))return '1';}}catch(e){}"
                 + "return '0';}catch(e){return '0'}})()";
     }
 
@@ -2435,6 +2583,7 @@ public class MediaHook {
      *      un-invert and the parity walk itself.
      *  Chunked (16 ms slices, 40 ms gaps, 3500-element cap) as before; the
      *  observer processes late subtrees through BOTH passes for 12 s. */
+
     public static String darkSmartJs() {
         return "(function(){try{if(window.__boltDKrun)return;window.__boltDKrun=1;"
                 // v1.4.37-beta52 (FIX 3) — THE CRISP ROLLBACK (the
@@ -2458,11 +2607,19 @@ public class MediaHook {
                 //  a vivid child paint — the favicon corpse signature;
                 //  the next log must read vr=0) beside the cr retirement
                 //  (the crisp arm rolled back — the owner dropped blur).
-                + "var cnt={small:0,ic:0,ni:0,rescue:0,mono:0,fi:0,late:0,keep:0,pix:0,svt:0,cvx:0,clip:0,lg:0,mc:0,mcload:0,flg:0,unk:0,dur:0,mg:0,md:0,mp:0,mi:0,vr:0,tcb:0,tcr:0,tca:0,tcf:0,tccap:0,tcs:0};"
+                // v1.4.37-beta61 — the TC doc-anchor census tail: tcm
+                //  (1=doc-anchor), tcev (IO evictions at the 24-cap),
+                //  tcl (layout re-syncs where the doc rect changed), tci
+                //  (inner-scroller records — the gauge); tcs counts the
+                //  inner/layout syncs now (the DROP is the scroll-free
+                //  proof: document scroll fires none).
+                + "var cnt={small:0,ic:0,ni:0,rescue:0,mono:0,fi:0,late:0,keep:0,pix:0,svt:0,cvx:0,clip:0,lg:0,mc:0,mcload:0,flg:0,unk:0,dur:0,mg:0,md:0,mp:0,mi:0,vr:0,tcb:0,tcr:0,tca:0,tcf:0,tccap:0,tcs:0,tcm:0,tcev:0,tcl:0,tci:0,moc:0,mop:0};"
                 // v1.4.37-beta55 — THE TRUE-COLOR ARMING at the walk START (the
                 // queue must exist before the first markP -> tcQ; the end-of-
                 // walk arm DROPPED every first-walk mark — caught in review).
-                // Listeners + the 400 ms tick (build/sync/retire; 15 s wide,
+                // Listeners + the 400 ms tick (build/sync/retire) + the
+                // beta61 layout doors (load/MO/fonts.ready) + the shared
+                // IntersectionObserver; 15 s wide,
                 // then only while clones or a queue exist; dead-handed by
                 // __boltDKrun; a re-walk kills the previous arm first).
                 + "try{tcArm();}catch(x){}"
@@ -2485,7 +2642,7 @@ public class MediaHook {
                 // guard before the IC class could land). A computed filter
                 // that equals the signature is BOLT'S; anything else is
                 // the site's (the guard keeps skipping those).
-                + "var CFLIP='contrast(0.9524) hue-rotate(-180deg) invert(1)';"
+                + "var CFLIP='contrast(1.25) hue-rotate(-180deg) invert(1)';"
                 // luminance of a css color (mirrors darkProbeJs); null =
                 // transparent / too-transparent / unparseable
                 + "function lumOf(c){try{if(!c||c==='transparent')return null;"
@@ -3073,20 +3230,32 @@ public class MediaHook {
                 // LAYER (a popover=manual element; the one mechanism that escapes an
                 // ancestor filter - measured in the lab: the declared hex exactly, under
                 // the full production sheet; a dialog needs showModal, which makes the
-                // page inert, so it is unusable). The clone is position:fixed at the
-                // original's VIEWPORT rect (the root filter does NOT create a
-                // containing block - the lab measured the viewport CB), glued by a
-                // capture-phase scroll/resize listener (rAF-coalesced; inner scrollers
-                // too) + a 400 ms poll that also retires self-moving (animated)
-                // originals back to the counter path and rebuilds on an IMG src swap.
+                // the page inert, so it is unusable). The clone is position:absolute
+                // at the original's DOCUMENT rect (r.left+scrollX/r.top+scrollY —
+                // v1.4.37-beta61 THE DOC-ANCHOR: it scrolls WITH the content on the
+                // compositor, glued by construction; the fixed-position corpse
+                // chased compositor scroll with main-thread JS — the fling jank);
+                // the sync doors narrow to INNER scrollers (an 8-level ancestor
+                // scan marks rec.inner) + the layout doors (resize, capture 'load',
+                // a body childList-only MutationObserver, document.fonts.ready —
+                // all rAF-coalesced) + a 400 ms poll that also retires self-moving
+                // (animated) originals back to the counter path and rebuilds on an
+                // IMG src swap (the pure-CSS residual rides the poll — honest).
                 // The original stays hit-testable under opacity:0 (interaction intact).
                 // Bounded: IMG + inline SVG only (no foreignObject), 2..640 px a side,
                 // at most 24 live clones, 48 queued; video/canvas/iframe keep the
                 // counter (a clone cannot carry their frames). Mono media + riders keep
                 // the frozen path. Census (the dark icons line): tcb built, tcr
                 // retired, tca animated-retired, tcf failed (no popover support /
-                // exception), tccap over-cap, tcs syncs. The teardown handle
-                // window.__boltTCKill rides darkClearJs / darkStripJs.
+                // exception), tccap over-cap, tcs syncs; beta61 adds tcm (1=
+                // doc-anchor), tcev (IO evictions at the cap), tcl (layout
+                // re-syncs where the doc rect moved), tci (inner-scroller
+                // records). One shared IntersectionObserver (256 px band)
+                // hides non-intersecting clones (no rebuild) and at the 24-cap
+                // EVICTS the farthest non-intersecting live clone (re-queue
+                // eligible — the over-cap permanent exclusion dies). The
+                // teardown handle window.__boltTCKill rides darkClearJs /
+                // darkStripJs (the full teardown: listeners + rAF + IO + MO).
                 + "function tcQ(el){try{"
                 + "if(!el||!el.getBoundingClientRect)return;"
                 + "var t=(el.tagName||'').toUpperCase();"
@@ -3099,11 +3268,20 @@ public class MediaHook {
                 + "}catch(x){}}"
                 + "function tcPos(rec){try{"
                 + "var r=rec.el.getBoundingClientRect();"
-                + "var s=rec.c.style;"
-                + "s.setProperty('left',r.left+'px','important');"
-                + "s.setProperty('top',r.top+'px','important');"
-                + "s.setProperty('width',r.width+'px','important');"
-                + "s.setProperty('height',r.height+'px','important');"
+                // v1.4.37-beta61 — DOCUMENT coordinates (the doc-anchor), a
+                // 0.1 px quantize kills float-jitter rewrites, the dirty
+                // check writes ONLY on change (the no-op write churn corpse:
+                // 4 writes x 24 clones per scroll frame)
+                + "var x=Math.round((r.left+window.scrollX)*10)/10;"
+                + "var y=Math.round((r.top+window.scrollY)*10)/10;"
+                + "var w=Math.round(r.width*10)/10;"
+                + "var h=Math.round(r.height*10)/10;"
+                + "var s=rec.c.style;var ch=0;"
+                + "if(rec.px!==x){s.setProperty('left',x+'px','important');rec.px=x;ch=1;}"
+                + "if(rec.py!==y){s.setProperty('top',y+'px','important');rec.py=y;ch=1;}"
+                + "if(rec.pw!==w){s.setProperty('width',w+'px','important');rec.pw=w;ch=1;}"
+                + "if(rec.ph!==h){s.setProperty('height',h+'px','important');rec.ph=h;ch=1;}"
+                + "if(ch)cnt.tcl++;"
                 + "}catch(x){}}"
                 + "function tcMk(el){try{"
                 + "var cs=getComputedStyle(el);"
@@ -3141,14 +3319,29 @@ public class MediaHook {
                 + "c.showPopover();"
                 + "el.classList.add('__boltTCH');"
                 + "el.__boltTCc=c;"
-                + "var rec={el:el,c:c,inner:inner,src:src,anim:0,se:0,lx:r.left,ly:r.top};"
+                // v1.4.37-beta61 — the inner-scan (<=8 ancestor levels,
+                // computed overflow auto/scroll + scrollHeight>clientHeight
+                // -> rec.inner: the listener path stays for inner-scroller
+                // icons — the named trade) + the shared IO observe
+                + "var inn=0,anc=0,a=el.parentElement;"
+                + "while(a&&anc<8){try{var acs=getComputedStyle(a);"
+                + "var ov=acs.overflowY||acs.overflow;"
+                + "if((ov==='auto'||ov==='scroll'||ov==='overlay')&&a.scrollHeight>a.clientHeight){inn=1;break;}"
+                + "}catch(x){break;}a=a.parentElement;anc++;}"
+                + "if(inn)cnt.tci++;"
+                + "var rec={el:el,c:c,inner:inn,src:src,anim:0,se:0,lx:0,ly:0,px:null,py:null,pw:null,ph:null};"
                 + "window.__boltTCs.push(rec);"
+                + "try{if(window.__boltTCio)window.__boltTCio.observe(el);}catch(x){}"
                 + "cnt.tcb++;"
                 + "tcPos(rec);"
+                + "rec.lx=rec.px;rec.ly=rec.py;"
                 + "return true;"
                 + "}catch(x){cnt.tcf++;return false;}}"
                 + "function tcRm(i){try{"
                 + "var L=window.__boltTCs;var rec=L[i];"
+                // v1.4.37-beta61 — the IO observe stays (the scroll-back
+                // re-queue channel; the shared IO disconnects at tcKill)
+                + "try{if(window.__boltTCio&&rec.el)window.__boltTCio.observe(rec.el);}catch(x){}"
                 + "try{if(typeof rec.c.hidePopover==='function')rec.c.hidePopover();}catch(x){}"
                 + "try{rec.c.remove();}catch(x){}"
                 + "try{rec.el.classList.remove('__boltTCH');}catch(x){}"
@@ -3156,7 +3349,11 @@ public class MediaHook {
                 + "L.splice(i,1);"
                 + "cnt.tcr++;"
                 + "}catch(x){}}"
-                + "function tcSync(){try{"
+                + "function tcSync(inn){try{"
+                // v1.4.37-beta61 — inn=1: the inner-only door (the capture
+                // scroll listener calls it for INNER targets only — a
+                // document scroll never calls it at all); every other door
+                // (resize/load/MO/fonts/tick) syncs ALL
                 + "if(!window.__boltDKrun){tcKill();return;}"
                 + "var L=window.__boltTCs;if(!L.length)return;"
                 + "cnt.tcs++;"
@@ -3166,14 +3363,22 @@ public class MediaHook {
                 + "try{if(mute)document.documentElement.classList.add('__boltTCMute');"
                 + "else document.documentElement.classList.remove('__boltTCMute');}catch(x){}}"
                 + "for(var i=L.length-1;i>=0;i--){var rec=L[i];var el=rec.el;"
+                + "if(inn&&!rec.inner)continue;"
                 + "if(!document.documentElement.contains(el)||!document.body.contains(rec.c)){tcRm(i);continue;}"
                 + "var cs=getComputedStyle(el);"
                 + "if(cs.display==='none'||cs.visibility==='hidden'){tcRm(i);continue;}"
                 + "if((el.tagName||'').toUpperCase()==='IMG'&&(el.currentSrc||el.src||'')!==rec.src){tcRm(i);el.__boltTCq=0;tcQ(el);continue;}"
                 + "var r=el.getBoundingClientRect();"
                 + "if(r.width<1||r.height<1){tcRm(i);continue;}"
-                + "if(se===rec.se&&(r.left!==rec.lx||r.top!==rec.ly)){rec.anim++;}else{rec.anim=0;}"
-                + "rec.se=se;rec.lx=r.left;rec.ly=r.top;"
+                // v1.4.37-beta61 — the anim heuristic on DOCUMENT coords
+                // (root 2's corpse: a document fling moves the VIEWPORT
+                // rect of a static icon -> false anim++ -> the permanent
+                // tca retire; the doc coords only move under GENUINE
+                // self-motion)
+                + "var x=Math.round((r.left+window.scrollX)*10)/10;"
+                + "var y=Math.round((r.top+window.scrollY)*10)/10;"
+                + "if(se===rec.se&&(x!==rec.lx||y!==rec.ly)){rec.anim++;}else{rec.anim=0;}"
+                + "rec.se=se;rec.lx=x;rec.ly=y;"
                 + "if(rec.anim>=3){cnt.tca++;tcRm(i);el.__boltTCx=1;continue;}"
                 + "tcPos(rec);"
                 + "}"
@@ -3183,18 +3388,65 @@ public class MediaHook {
                 + "var Q=window.__boltTCQ;if(!Q)return;"
                 + "for(var i=Q.length-1;i>=0;i--){var el=Q[i];"
                 + "if(!document.documentElement.contains(el)){el.__boltTCq=0;Q.splice(i,1);continue;}"
-                + "if(window.__boltTCs.length>=24){cnt.tccap++;el.__boltTCx=1;el.__boltTCq=0;Q.splice(i,1);continue;}"
+                // v1.4.37-beta61 — THE IO EVICTION (the over-cap permanent
+                // exclusion corpse: icon-dense pages banned everything past
+                // 24 FOREVER — the Play Store grid class): at the cap evict
+                // the FARTHEST non-intersecting live clone (tcRm, re-queue
+                // eligible via the shared IO — NO tcx); all-24-visible ->
+                // defer (the queue holds the newcomer); tccap narrows to
+                // queue-full only (tcQ's 48 leg)
+                + "if(window.__boltTCs.length>=24){"
+                + "if(!tcEvict()){continue;}"
+                + "cnt.tcev++;}"
                 + "var v=tcMk(el);"
                 + "if(v===true||v===false){el.__boltTCq=0;Q.splice(i,1);}"
                 + "else{el.__boltTCn=(el.__boltTCn||0)+1;"
                 + "if(el.__boltTCn>6){el.__boltTCx=1;el.__boltTCq=0;Q.splice(i,1);}}"
                 + "}"
                 + "}catch(x){}}"
+                + "function tcEvict(){try{"
+                + "var L=window.__boltTCs;if(!L.length)return false;"
+                + "var best=-1,bd=-1;var vy=window.scrollY+window.innerHeight/2;"
+                + "for(var j=0;j<L.length;j++){var rc=L[j];"
+                + "if(rc.el.__boltTCv!==0)continue;"
+                + "var ry=rc.el.getBoundingClientRect().top+window.scrollY;"
+                + "var d=Math.abs(ry-vy);if(d>bd){bd=d;best=j;}}"
+                + "if(best<0)return false;"
+                + "tcRm(best);"
+                + "return true;"
+                + "}catch(x){return false;}}"
+                + "function tcIOcb(es){try{"
+                // v1.4.37-beta61 — the shared IntersectionObserver: hide/show
+                // the clone by visibility (NO rebuild, NO retirement); the
+                // evicted original that scrolls back in view RE-QUEUES here.
+                // CASCADE LAW: the write is a NORMAL inline (never
+                // !important) so the sheet's dialog-mute rule
+                // html.__boltTCMute .__boltTC{visibility:hidden!important}
+                // OUTRANKS it — a clone never floats over a site modal (the
+                // beta55 probe caught the important-write corpse pre-push).
+                + "for(var j=0;j<es.length;j++){var e=es[j];var el=e.target;"
+                + "var vis=e.isIntersecting?1:0;el.__boltTCv=vis;"
+                + "var c=el.__boltTCc;"
+                + "if(!c){if(vis&&!el.__boltTCq&&!el.__boltTCx)tcQ(el);continue;}"
+                + "try{c.style.setProperty('visibility',vis?'visible':'hidden');}catch(x){}}"
+                + "}catch(x){}}"
                 + "function tcKill(){try{"
                 + "var L=window.__boltTCs;"
                 + "for(var i=L.length-1;i>=0;i--)tcRm(i);"
                 + "var Q=window.__boltTCQ;Q.length=0;"
                 + "if(window.__boltTCiv){clearInterval(window.__boltTCiv);window.__boltTCiv=0;}"
+                // v1.4.37-beta61 — THE TEARDOWN TRUTH (the listener
+                // pile-up corpse: every re-walk stacked another pair on
+                // window; the pending rAF leaked; the IO/MO hung)
+                + "try{if(window.__boltTCr)cancelAnimationFrame(window.__boltTCr);window.__boltTCr=0;}catch(x){}"
+                // v1.4.37-beta64 — the trailing gate's timer dies with the
+                // arm too (the teardown truth's own beta64 tail).
+                + "try{if(window.__boltTCt){clearTimeout(window.__boltTCt);window.__boltTCt=0;}}catch(x){}"
+                + "try{var sls=window.__boltTCsl||[];"
+                + "for(var j=0;j<sls.length;j++){window.removeEventListener(sls[j][0],sls[j][1],sls[j][2]);}"
+                + "window.__boltTCsl=null;}catch(x){}"
+                + "try{if(window.__boltTCio){window.__boltTCio.disconnect();}window.__boltTCio=null;}catch(x){}"
+                + "try{if(window.__boltTCmo){window.__boltTCmo.disconnect();}window.__boltTCmo=null;}catch(x){}"
                 + "try{document.documentElement.classList.remove('__boltTCMute');}catch(x){}"
                 + "window.__boltTCm=false;"
                 + "}catch(x){}}"
@@ -3206,14 +3458,58 @@ public class MediaHook {
                 + "if(!window.__boltTCs.length&&!window.__boltTCQ.length&&Date.now()>window.__boltTCend){clearInterval(window.__boltTCiv);window.__boltTCiv=0;}"
                 + "}catch(x){}}"
                 + "function tcArm(){try{"
+                // v1.4.37-beta61 — THE RE-ARM KILL: a previous arm's
+                // listeners/IO/MO/rAF die FIRST (tcKill's full teardown —
+                // the beta60 corpse stacked another listener pair on every
+                // re-walk; the walk re-arms everything anyway)
+                + "if(window.__boltTCsl){try{tcKill();}catch(x){}}"
                 + "window.__boltTCs=[];window.__boltTCQ=[];window.__boltTCse=0;window.__boltTCm=false;"
                 + "window.__boltTCend=Date.now()+15000;"
                 + "window.__boltTCKill=tcKill;"
-                + "var sl=function(){if(window.__boltTCr)return;"
+                + "cnt.tcm=1;"
+                // v1.4.37-beta61 — the rAF coalescer (the se epoch bumps
+                // ONLY through a door — the self-motion detector still
+                // rides the 400 ms tick, which never bumps it)
+                + "var rq=function(){if(window.__boltTCr)return;"
                 + "window.__boltTCr=requestAnimationFrame(function(){window.__boltTCr=0;"
                 + "window.__boltTCse=(window.__boltTCse||0)+1;tcSync();});};"
+                // v1.4.37-beta64 — THE TRAILING GATE (the streaming
+                // throttle's TC half): the body MutationObserver + the
+                // fonts/load doors coalesce to ONE sync per ~400 ms
+                // window (a token-streaming DOM fired the rAF sync at
+                // EVERY frame — 24 clones x getBoundingClientRect per
+                // frame); scroll/resize keep the rAF door (the clone
+                // glue must stay instant under motion) and the 400 ms
+                // tick remains the floor. THE TRAILING PASS ALWAYS
+                // LANDS: the timer re-arms on every mutation batch and
+                // fires 400 ms after the last one.
+                + "var rqT=function(){if(window.__boltTCt)return;"
+                + "window.__boltTCt=setTimeout(function(){window.__boltTCt=0;rq();},400);};"
+                // THE INNER-ONLY SCROLL DOOR: a document scroll needs NO
+                // sync (the clone rides document coordinates — glued by
+                // construction); ONLY inner-scroller targets coalesce here
+                + "var sl=function(e){try{"
+                + "var t=e&&e.target;"
+                + "if(!t||t.nodeType!==1||t===document.documentElement||t===document)return;"
+                + "rq();}catch(x){}};"
+                + "var rl=function(){rq();};"
+                // THE LAYOUT DOORS: capture 'load' (late images/ads — the
+                // biggest real shifter) + the bounded body MutationObserver
+                // (childList+subtree ONLY) + document.fonts.ready (one)
+                                + "var ll=function(){rqT();};"   // v1.4.37-beta64: load rides the trailing gate (a late image on a streaming page)
                 + "window.addEventListener('scroll',sl,true);"
-                + "window.addEventListener('resize',sl,true);"
+                + "window.addEventListener('resize',rl,true);"
+                + "window.addEventListener('load',ll,true);"
+                + "try{var mo=new MutationObserver(function(muts){rqT();});"   // v1.4.37-beta64: the body MO rides the trailing gate
+                + "mo.observe(document.body,{childList:true,subtree:true});"
+                + "window.__boltTCmo=mo;}catch(x){}"
+                + "try{if(document.fonts&&document.fonts.ready)"
+                + "document.fonts.ready.then(function(){rqT();});}catch(x){}"   // v1.4.37-beta64: fonts too
+                + "window.__boltTCsl=[['scroll',sl,true],['resize',rl,true],['load',ll,true]];"
+                // THE SHARED IO (256 px prefetch band): the visibility cull
+                // + the re-queue channel + the eviction's candidate marks
+                + "try{window.__boltTCio=new IntersectionObserver(tcIOcb,"
+                + "{root:null,rootMargin:'256px'});}catch(x){window.__boltTCio=null;}"
                 + "window.__boltTCiv=setInterval(tcTick,400);"
                 + "}catch(x){}}"
                 + "function svgPaintMono(v){try{"
@@ -3379,7 +3675,7 @@ public class MediaHook {
                 // re-decided it — permanently inverted (the log's own
                 // signature: small=3064 mono=2073 pix=0 unk=1). F is
                 // hue-APPROXIMATE (invert(1) hue-rotate(180deg)
-                // contrast(1.05) sends #FF0000->#FF9393 PINK,
+                // contrast(0.9) sends #FF0000->#FF9393 PINK,
                 // #FFFFFF->#000000, #1877F2->#3DA0FF — verified
                 // numerically this round): colorful content must NEVER
                 // ride it (the beta47 tainted-preserve law) — the raster
@@ -4264,30 +4560,71 @@ public class MediaHook {
                 + "try{window.__boltDarkCount=cnt;}catch(x){}"
                 + "try{"
                 // the late-nodes observer (12 s, then rest) — added subtrees
-                // go through BOTH passes
+                // go through BOTH passes.
+                // v1.4.37-beta64 — THE STREAMING THROTTLE (the ChatGPT
+                // leg; the brain's brief: 'for a FORCED-dark site whose
+                // DOM mutates faster than N mutations/sec, COALESCE the
+                // dark re-decide... to at most one pass per ~500 ms (a
+                // trailing-edge debounce), never per-mutation': the old
+                // shape walked EVERY added subtree through both() inside
+                // the observer callback itself — on a token-streaming SPA
+                // (chatgpt: many mutation bursts per second, each carrying
+                // a whole subtree) that is a per-TOKEN walk with a
+                // getComputedStyle per element. THE LAW NOW: the observer
+                // BUFFERS added nodes into a capped pending set (400
+                // elements — the overflow drops honestly: the first 400
+                // of a burst carry the page) and ONE trailing pass runs
+                // ~500 ms after the last batch (moc counts the mutation
+                // batches seen, mop the passes actually run — the
+                // mo-coalesce diag's own ratio). THE TRAILING PASS ALWAYS
+                // LANDS (the frozen law): a settled DOM's last buffer
+                // gets its walk — the timer re-arms on every batch and
+                // fires 500 ms after the last one, and the 12 s window's
+                // own close (the flush below) walks whatever is still
+                // pending.
+                // v1.4.37-beta30 (P1) — THE DEAD-HAND LAW (kept verbatim):
+                // the late observer must never write a pin after the
+                // inversion is PULLED (darkClearJs disconnects it through
+                // the window.__boltDKmo handle); the flag gates the
+                // trailing pass too, and a cleared page drops its buffer.
+                + "var pend=[];"
                 + "var mo=new MutationObserver(function(muts){"
-                // v1.4.37-beta30 (P1) — THE DEAD-HAND LAW: the late
-                // observer must never write a pin after the inversion is
-                // PULLED (the field: thedailystar stays partially black
-                // with dark off — added nodes kept collecting inverted
-                // inline pins for up to 12 s after darkClearJs ran, with
-                // no page filter left to cancel them). Every async
-                // continuation of the walk now dies with the flag: the
-                // observer callback AND the chunk loop both check
-                // window.__boltDKrun, and darkClearJs disconnects the
-                // observer outright through the window.__boltDKmo handle.
                 + "if(!window.__boltDKrun)return;"
+                + "try{cnt.moc++;}catch(x){}"
                 + "for(var m=0;m<muts.length;m++){var ad=muts[m].addedNodes;"
                 + "for(var k=0;k<ad.length;k++){var nd=ad[k];"
                 + "if(!nd||nd.nodeType!==1)continue;"
-                + "try{if(nd.querySelectorAll){var sub=nd.querySelectorAll('*');"
-                + "for(var s2=0;s2<sub.length&&n<4500;s2++)both(sub[s2]);}both(nd);}catch(x){}}"
+                + "if(pend.length<400)pend.push(nd);}}"
+                + "if(window.__boltDKtm)return;"
+                + "window.__boltDKtm=setTimeout(function(){"
+                + "try{window.__boltDKtm=0;"
+                + "if(!window.__boltDKrun){pend.length=0;return;}"
+                + "try{cnt.mop++;}catch(x){}"
+                + "var q=pend;pend=[];"
+                + "for(var k2=0;k2<q.length;k2++){var nd2=q[k2];"
+                + "try{if(nd2.querySelectorAll){var sub=nd2.querySelectorAll('*');"
+                + "for(var s2=0;s2<sub.length&&n<4500;s2++)both(sub[s2]);}both(nd2);}catch(x){}}"
                 // v1.4.37-beta55 — the late batch feeds the TC builder at once
                 // (a late favicon clone lands with its walk, not 400 ms later).
-                + "try{tcBuild();}catch(x){}}});"
+                + "try{tcBuild();}catch(x){}"
+                + "}catch(x){}"
+                + "},500);});"
                 + "mo.observe(document.body,{childList:true,subtree:true});"
                 + "window.__boltDKmo=mo;"
-                + "setTimeout(function(){try{mo.disconnect();}catch(x){}},12000);"
+                + "setTimeout(function(){try{mo.disconnect();"
+                + "if(window.__boltDKtm){clearTimeout(window.__boltDKtm);window.__boltDKtm=0;}"
+                // v1.4.37-beta64 — THE 12 s FLUSH (the trailing-pass-lands
+                // law's own belt): the window's close walks the buffer the
+                // 500 ms timer never got to (the stream ended inside the
+                // last window) — the settled DOM always gets its last pass.
+                + "try{if(pend.length&&window.__boltDKrun){"
+                + "var q2=pend;pend=[];"
+                + "for(var k3=0;k3<q2.length;k3++){var nd3=q2[k3];"
+                + "try{if(nd3.querySelectorAll){var sub3=nd3.querySelectorAll('*');"
+                + "for(var s3=0;s3<sub3.length&&n<4500;s3++)both(sub3[s3]);}both(nd3);}catch(x){}}"
+                + "try{cnt.mop++;}catch(x){}"
+                + "try{tcBuild();}catch(x){}}}catch(x){}"
+                + "}catch(x){}},12000);"
                 + "}catch(x){}}"
                 + "}chunk();}catch(e){}})()";
     }
@@ -4342,9 +4679,24 @@ public class MediaHook {
                 // the old-WebView class), tccap = over the 24/48 cap, tcs =
                 // syncs. The acceptance: on google tcb>=1 tcf=0 and the
                 // tcpix line (BrowserActivity.logDarkTcpix) reads the declared hex.
+                // v1.4.37-beta61 — THE DOC-ANCHOR TAIL: tcm (1=doc-anchor —
+                // the acceptance line reads tcm=1), tcev (IO evictions at
+                // the cap — the Play Store scroll-down/back-up reads
+                // tcev>0 tccap~0 tca=0), tcl (layout re-syncs where the doc
+                // rect moved), tci (inner-scroller records — the gauge);
+                // tcs counts the inner/layout syncs now (the drop IS the
+                // scroll-free proof: a document scroll fires none).
                 + "+' mg='+(o.mg||0)+' md='+(o.md||0)+' mp='+(o.mp||0)+' mi='+(o.mi||0)+' vr='+(o.vr||0)"
                 + "+' tcb='+(o.tcb||0)+' tcr='+(o.tcr||0)+' tca='+(o.tca||0)"
-                + "+' tcf='+(o.tcf||0)+' tccap='+(o.tccap||0)+' tcs='+(o.tcs||0);"
+                + "+' tcf='+(o.tcf||0)+' tccap='+(o.tccap||0)+' tcs='+(o.tcs||0)"
+                + "+' tcm='+(o.tcm||0)+' tcev='+(o.tcev||0)+' tcl='+(o.tcl||0)+' tci='+(o.tci||0)"
+                // v1.4.37-beta64 — THE STREAMING THROTTLE TAIL (the
+                // mo-coalesce census): moc = the mutation batches the
+                // late-nodes observer SAW, mop = the trailing passes that
+                // actually RAN (the coalescing ratio the diag line reads —
+                // a token-streaming SPA pays ~1 pass per 500 ms window,
+                // never per batch).
+                + "+' moc='+(o.moc||0)+' mop='+(o.mop||0)"
                 + "}catch(e){return ''}})()";
     }
 
@@ -4717,6 +5069,48 @@ public class MediaHook {
                 + (fixCss == null || fixCss.isEmpty() ? "" :
                         cssInjectOnce("bolt-darkfix", fixCss))
                 + "return '1';}catch(e){return '0'}})()";
+    }
+
+    /** v1.4.37-beta59 — THE THEME-WATCH JS (the brain's beta59 brief,
+     *  MAINTAINER 33a7754; the owner's 12-21 15:11 beta58 log: chess.com
+     *  starts BRIGHT — its verdict reads cache-light so the commit door
+     *  immediate-forced, the site's own dark theme lands seconds later
+     *  UNDER the sheet, and only the 2.5 s backstop healed it = a ~2 s
+     *  bright window every first load). THE LAW: a MutationObserver on
+     *  <html>'s attribute/class/color-scheme family re-runs THE VERDICT
+     *  (darkIsNowJs, embedded by reference — the same verdict every door
+     *  reads) after a 60 ms debounce (theme frameworks write in bursts);
+     *  the FIRST dark read STRIPS instantly (the exact darkStripJs — the
+     *  sheet, the walk classes, the sticky inline writes all lift) and
+     *  raises window.__boltTW=1 — the Java half of the watch (the
+     *  ~300/800/1500 ms re-probes + the 500 ms settle, BrowserActivity)
+     *  reads the flag for the log and writes the verdicts into BOTH
+     *  stores on its own confirming read. Self-disarming: the observer
+     *  disconnects on the strip; a 6 s timeout retires a watch that
+     *  never fired (a theme that never lands); a theme that lives on a
+     *  wrapper div (no html-level signal — the beta58 honest gap) is
+     *  caught by the Java re-probes reading the painted viewport.
+     *  (single-quoted JS only — the extractor law; no double quotes in
+     *  body comments) */
+    public static String darkWatchJs() {
+        return "(function(){try{"
+                + "var V=function(){return " + darkIsNowJs() + ";};"
+                + "var S=function(){" + darkStripJs() + "};"
+                + "var tm=null;"
+                + "var mo=new MutationObserver(function(){try{"
+                + "if(tm)clearTimeout(tm);"
+                + "tm=setTimeout(function(){try{"
+                + "if(V()==='1'){S();try{window.__boltTW=1;}catch(x){}"
+                + "try{mo.disconnect();}catch(x){}}"
+                + "}catch(x){}},60);}catch(x){}});"
+                + "try{mo.observe(document.documentElement,"
+                + "{attributes:true,attributeFilter:['class','dark',"
+                + "'color-scheme','data-theme','data-mode',"
+                + "'data-color-mode','data-theme-mode',"
+                + "'data-color-scheme']});}catch(x){}"
+                + "setTimeout(function(){try{mo.disconnect();}catch(x){}}"
+                + ",6000);"
+                + "}catch(e){}})();";
     }
 
     /** v1.4.37-beta48 (FIX 1) — THE VIEWPORT-SAMPLE READ-BACK: the

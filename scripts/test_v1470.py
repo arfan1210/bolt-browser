@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """test_v1470.py — the v1.4.37-beta50 gate (THE YOUTUBE RED-SVG RESIDUE
-ROUND; versionCode 204 / versionName "1.4.37-beta57"). ONE COHERENT BUG:
+ROUND; versionCode 215 / versionName "1.4.37-beta68"). ONE COHERENT BUG:
 the YouTube red favicon STILL rides the inversion on google (pink-purple)
 — FB/IG were fixed by the beta49 raster split, but the YouTube rides the
 SVG mono path, which beta49 never touched. ROOT (verified against the
@@ -114,7 +114,7 @@ need("cnt.pix=0;" in repass,
 print("C. THE AUTOPSY DIAG (FIX 3 — the diag-as-truth law)")
 need("var cnt={small:0,ic:0,ni:0,rescue:0,mono:0,fi:0,late:0,keep:0,"
      "pix:0,svt:0,cvx:0,clip:0,lg:0,mc:0,mcload:0,flg:0,unk:0,dur:0,"
-     "mg:0,md:0,mp:0,mi:0,vr:0,tcb:0,tcr:0,tca:0,tcf:0,tccap:0,tcs:0};" in MH,  # v1.4.37-beta51 re-point (2026-12-18): +cr:0 (the preserved-svg crisp marks)  # v1.4.37-beta52 re-point (2026-12-19): cr:0 retired (the crisp arm rolled back — the owner dropped blur) +vr:0 (the vivid-ride census — the beta52 child-paint round)
+     "mg:0,md:0,mp:0,mi:0,vr:0,tcb:0,tcr:0,tca:0,tcf:0,tccap:0,tcs:0,tcm:0,tcev:0,tcl:0,tci:0,moc:0,mop:0};" in MH,  # v1.4.37-beta51 re-point (2026-12-18): +cr:0 (the preserved-svg crisp marks)  # v1.4.37-beta52 re-point (2026-12-19): cr:0 retired (the crisp arm rolled back — the owner dropped blur) +vr:0 (the vivid-ride census — the beta52 child-paint round) # v1.4.37-beta61 re-point (2026-12-21): the census grew the doc-anchor tail (tcm/tcev/tcl/tci — the TC doc-anchor round)
      "the census carries mg/md/mp/mi (the mono decomposition buckets)")
 need("try{window.__boltAU=[];window.__boltAP=[];window.__boltVR=[];}catch(x){}" in MH,  # v1.4.37-beta52 re-point (2026-12-19): __boltCRE retired (the crisp rollback) +__boltVR (the vivid-ride watchdog sample — the favicon's door surfaces under 825 gray rides)
      "the autopsy arrays init (the bounded ride/preserve samples)")
@@ -166,8 +166,9 @@ need("if(pm!==null)return pm;" in MH,
 need("||s.indexOf('flag')>=0" in MH and "cnt.flg" in MH
      and "cnt.unk" in MH and "cnt.dur" in MH,
      "the flags/raster preserve census survives (beta47+49)")
-need(BA.count("MediaHook.darkStripJs()") == 5,
-     "the FIVE dark-side branches keep the strip (beta48 count)")
+# v1.4.37-beta59 re-point (2026-12-21): the count grew 5->7 (the cached-light branch's settle-strip + the theme-watch probe — the light-settle+watch halves; the LAW unchanged: every dark-resolved branch pulls Bolt's own paint only)
+need(BA.count("MediaHook.darkStripJs()") == 9,  # v1.4.37-beta67 re-point (2026-12-23): the count grew 8->9 (the dedup's direct strip + its dedup-strip confirm; the retired settle legs took theirs — the LAW rides)
+     "the SEVEN dark-side branches keep the strip (beta48 count)")
 need(BA.count("MediaHook.darkClearJs()") >= 6,
      "the full clear keeps its doors (beta48 law)")
 need('getSharedPreferences("bolt_dark_verdicts"' in BA
@@ -179,17 +180,18 @@ need("dkCached == null || !dkCached" in BA
 need("document.elementFromPoint(" in MH
      and "window.__boltDkVp='d'+dw+'l'+lw+'x'+xw+'g'+gd;" in MH,
      "the rendered-viewport probe survives verbatim (beta48)")
-need("video:fullscreen{filter:contrast(0.9524)" in MH
-     and "::backdrop{filter:contrast(0.9524)" in MH,
+need("video:fullscreen{filter:contrast(1.25)" in MH
+     and "::backdrop{filter:contrast(1.25)" in MH,
      "the fullscreen true-color family survives (beta48)")
-need("html{filter:invert(1) hue-rotate(180deg) contrast(1.05)!important;}"
+# v1.4.37-beta59 re-point (2026-12-21): the grey-depth round — F compresses (k=0.9; white->#0D, the #F5->#16/#E8->#21 ladder)
+need("html{filter:invert(1) hue-rotate(180deg) contrast(0.8)!important;}"
      in MH,
      "F ITSELF unchanged (the root sheet the paint law rides)")
 need(MH.count("try{delete window.__boltDkPre;}catch(e){}") >= 2,
      "the clear AND the strip reset the seed marker (beta47)")
-need("versionCode 204" in GRADLE
-     and 'versionName "1.4.37-beta57"' in GRADLE,
-     "the version pins (204 / 1.4.37-beta57-beta57-beta56-beta55-beta54-beta53-beta52-beta51)")
+need("versionCode 215" in GRADLE
+     and 'versionName "1.4.37-beta68"' in GRADLE,
+     "the version pins (215 / 1.4.37-beta68-beta68-beta65-beta64-beta63-beta62-beta61-beta60-beta59-beta58-beta57-beta56-beta55-beta54-beta53-beta52-beta51)")
 need("1.4.37-beta50|" in STRINGS
      and STRINGS.find("1.4.37-beta50|") < STRINGS.find("1.4.37-beta49|"),
      "the About changelog carries the beta50 entry at [0]")

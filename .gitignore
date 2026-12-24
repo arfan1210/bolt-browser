@@ -15,3 +15,5 @@ scripts/.gate-results.txt
 *.iml
 .DS_Store
 __pycache__/
+
+.ghtoken

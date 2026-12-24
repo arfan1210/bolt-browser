@@ -210,6 +210,25 @@ public class BoltApp extends Application {
             } catch (Throwable ignored) {}
             if (prev != null) prev.uncaughtException(t, e);
         });
+        // v1.4.37-beta66 (ROOT 1) — THE startUpWebView REVERT (the
+        // regression-recovery round). beta65's leg-B call raced the
+        // provider: this call sat between the :incognito suffix block
+        // above and the "app start" Diag block below, but THAT Diag
+        // block calls WebViewCompat.getCurrentWebViewPackage +
+        // WebAuthnHelper.isPasskeySupportAvailable — BOTH load the
+        // provider ON THE MAIN THREAD — so the off-thread init was
+        // defeated and RACED (the owner's 12:09 field log: startup
+        // webview ms=1200 + the launch contention + the dropped touches;
+        // Via 32 s / Bolt 71 s — the beta64-era baseline was Via 29 s /
+        // Bolt 38 s). THE LAW: the call is GONE and the androidx.webkit
+        // dependency is back at 1.15.0 (the bump was needed only for this
+        // API); the WebPool prewarm below carries the cold start exactly
+        // as beta64 — the one damper that never regressed. The line below
+        // is the revert's own evidence (once per process), so the next
+        // field log reads api=removed, not api=1 ms=1200.
+        try {
+            com.bolt.browser.util.Diag.logSync(this, "startup webview api=removed");
+        } catch (Throwable ignored) {}
         try {
             String vn = "";
             try { vn = getPackageManager().getPackageInfo(getPackageName(), 0).versionName; }

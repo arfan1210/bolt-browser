@@ -61,6 +61,12 @@ public abstract class BaseListActivity extends AppCompatActivity {
         public boolean checked;
         public android.widget.CompoundButton.OnCheckedChangeListener switchChange;
         public boolean chevron = true;
+        /** v1.4.37-beta63 — THE RADIO ROW (the preset picker's single-choice
+         *  shape): the end slot carries a check mark — ACCENT when this
+         *  row is the active pick, transparent otherwise (the column stays
+         *  aligned); the row's click rides the normal click path (no
+         *  switch, no chevron). */
+        public boolean radioRow;
         /** v1.4.37-beta11 (P4) — THE DESTRUCTIVE FAMILY: a danger row
          *  paints its icon + title the muted red (isolated by the caller
          *  in its own bottom card — Gemini's deep settings spec). */
@@ -603,6 +609,17 @@ public abstract class BaseListActivity extends AppCompatActivity {
                 });
                 h.end.addView(sw, new LinearLayout.LayoutParams(-2, -2));
                 h.itemView.setOnClickListener(v -> sw.toggle(true));
+            } else if (r.radioRow) {
+                // v1.4.37-beta63 — the preset picker's marker: the accent
+                // check on the active tier, a transparent check on the rest
+                // (AppearanceActivity's own skin-row trick — the column
+                // never jumps between rows).
+                ImageView mark = new ImageView(BaseListActivity.this);
+                mark.setImageResource(R.drawable.ic_check);
+                mark.setColorFilter(r.checked
+                        ? Fx.accentText(BaseListActivity.this) : 0x00000000);
+                h.end.addView(mark, new LinearLayout.LayoutParams(
+                        Fx.dp(BaseListActivity.this, 20), Fx.dp(BaseListActivity.this, 20)));
             } else if (r.value != null) {
                 TextView v = Ui.valueChip(BaseListActivity.this, r.value);
                 LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-2, -2);

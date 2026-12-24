@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """test_v1448.py — the v1.4.37-beta28 gate (THE WARM-LAW ROUND;
-versionCode 204 / versionName "1.4.37-beta57"). The field's round asks:
+versionCode 215 / versionName "1.4.37-beta68"). The field's round asks:
 
   A  P1 — THE WARM LAW (the field: "the adblocks take a while to load,
      when I started the test first time… the score was below 10%
@@ -165,13 +165,13 @@ need("applySiteDarkNow" in BA and "reloadIfLive();" not in
 need('"dark off " + host + " (site)"' in BA,
      "the off-clear law writes its honest line")
 need("THE EXACT-COUNTER LAW" in MH
-     and 'contrast(0.9524) hue-rotate(-180deg) invert(1)' in MH,
+     and 'contrast(1.25) hue-rotate(-180deg) invert(1)' in MH,
      "every counter is the EXACT inverse of the root filter")
-need(MH.count('contrast(0.9524) hue-rotate(-180deg) invert(1)') >= 3,
+need(MH.count('contrast(1.25) hue-rotate(-180deg) invert(1)') >= 3,
      "the media + DK + island counters all carry the exact inverse")
 need("img.__boltMC,video.__boltMC,picture.__boltMC,canvas.__boltMC," in MH
      and "svg.__boltMC,iframe.__boltMC" in MH
-     and 'invert(1) hue-rotate(180deg) contrast(1.05)!important;' in MH,
+     and 'invert(1) hue-rotate(180deg) contrast(0.8)!important;' in MH,
      "the MC restore became the root list F itself")
 need("THE SCHEME ASK" in MH and "darkSchemeJs" in MH,
      "the scheme-ask patch exists with its dated note")
@@ -191,8 +191,8 @@ need('"snap skip reason=empty' in TX and '"snap sheet parts="' in TX,
      "the snap family writes its evidence + skip lines")
 need('"snap bars skip reason=cooldown"' in TX and '"snap bars armed"' in TX,
      "the bars arm + cooldown carry their lines")
-need("versionCode 204" in GRADLE, "versionCode 204 pinned")
-need('versionName "1.4.37-beta57"' in GRADLE, "versionName beta28 pinned")
+need("versionCode 215" in GRADLE, "versionCode 215 pinned")
+need('versionName "1.4.37-beta68"' in GRADLE, "versionName beta28 pinned")
 need("1.4.37-beta28 re-point" in STR and "<item>1.4.37-beta28|" in STR,
      "the About changelog carries the beta28 entry at [0]")
 need("## [1.4.37-beta28]" in CHG, "the CHANGELOG section exists")
