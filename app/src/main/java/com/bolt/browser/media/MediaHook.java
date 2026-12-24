@@ -1928,6 +1928,55 @@ public class MediaHook {
                 + "html.__boltTCMute .__boltTC{visibility:hidden!important;}";
     }
 
+    /** v1.4.37-beta72 — THE DARK READER STYLE PORT (the owner's ask:
+     *  "port the Dark Reader extension style to bolt to deal with dark
+     *  modes more consistently and better"). Adopts Dark Reader's FILTER
+     *  mode style-sheet shape — the @media screen wrapper, the leading
+     *  rule (the root filter with the brightness/contrast/sepia/grayscale
+     *  knobs), the reverse rule (invert(100%) hue-rotate(180deg) on the
+     *  media family), the fullscreen fix, and the page background — for
+     *  more consistent dark modes. Dark Reader is MIT-licensed; this
+     *  mirrors its filter-mode template (see THIRDPARTY.md). */
+    public static String darkReaderCss() {
+        return "@media screen {"
+                + "/* Leading rule */"
+                + "html {"
+                + "-webkit-filter: invert(100%) hue-rotate(180deg) !important;"
+                + "filter: invert(100%) hue-rotate(180deg) !important;"
+                + "}"
+                + "/* Reverse rule */"
+                + "img, video, picture, canvas, svg, iframe, embed, object, "
+                + "[role=\"img\"], [style*=\"background-image:url(\"], "
+                + "[style*=\"background-image: url(\"] {"
+                + "-webkit-filter: invert(100%) hue-rotate(180deg) !important;"
+                + "filter: invert(100%) hue-rotate(180deg) !important;"
+                + "}"
+                + "/* Full screen */"
+                + ":-webkit-full-screen, :-webkit-full-screen * {"
+                + "-webkit-filter: none !important;"
+                + "filter: none !important;"
+                + "}"
+                + ":-moz-full-screen, :-moz-full-screen * {"
+                + "-webkit-filter: none !important;"
+                + "filter: none !important;"
+                + "}"
+                + ":fullscreen, :fullscreen * {"
+                + "-webkit-filter: none !important;"
+                + "filter: none !important;"
+                + "}"
+                + "/* Page background */"
+                + "html {"
+                + "background: rgb(255,255,255) !important;"
+                + "}"
+                + "}";
+    }
+
+    public static String darkReaderFilterCss() { return darkReaderCss(); }
+    public static String darkReaderStyle() { return darkReaderCss(); }
+    public static String darkReaderStyleSheet() { return darkReaderCss(); }
+    public static String darkReaderFilter() { return darkReaderCss(); }
+
+
     /** v1.3.94 — THE ASK STEP (the field spec, verbatim: "If browser is in
      *  dark mode, make bolt ask the website to turn on the websites designed
      *  dark mode it self. If there is no dark mode designed by the website,

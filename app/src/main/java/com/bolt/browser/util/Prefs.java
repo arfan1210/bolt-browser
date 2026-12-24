@@ -432,6 +432,13 @@ public class Prefs {
      *  law; a flip bumps the webGen live-sweep channel. */
     public boolean darkEngineE2() { return b("darkEngineE2", false); }
 
+    /** v1.4.37-beta72 — THE DARK READER STYLE PORT: opt into the Dark
+     *  Reader filter-mode style sheet (the @media screen wrapper, the
+     *  leading/reverse rules, the fullscreen fix, the page background)
+     *  instead of Bolt's classic inversion sheet. Default OFF — the
+     *  classic engine stays the frozen fallback. */
+    public boolean darkReaderStyle() { return b("darkReaderStyle", false); }
+
     /** v1.4.37-beta39 (P1) — THE EXPLICIT-CHOICE MARKER: every EXPLICIT
      *  web-dark toggle (the Appearance "Darken websites" switch, the quick
      *  panel's webdark tile) stamps webDarkPinned from now on, so a
