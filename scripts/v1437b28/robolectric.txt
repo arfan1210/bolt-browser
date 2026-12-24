@@ -1,0 +1,4 @@
+== the beta69 Robolectric suite (testDebugUnitTest, the launch-smoke law) ==
+BUILD SUCCESSFUL (gradle --no-daemon testDebugUnitTest; the transcript's tail):
+  BUILD SUCCESSFUL
+Robolectric: 97 tests, 0 failures, 3 skipped (across 24 classes — the test-results XML counts)

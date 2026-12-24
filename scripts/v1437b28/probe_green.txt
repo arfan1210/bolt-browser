@@ -1,0 +1,34 @@
+== 1. THE CONSULT FIX (T1) — tree=beta69 ==
+  ok:   1 GREEN: pageHost derives from the OWNING TAB's tracked url (tabOf — the tabs-monitor reader the entry counter already rode; thread-safe), fallback the request's own URL
+  ok:   1 GREEN: the IO-thread thrower is GONE from the main interceptor (NO view.getUrl()/activeTab() on the IO thread — the round's law)
+  ok:   1 GREEN: the silent catch-all is DEAD — the named catch rides (the residual throw names itself)
+  ok:   1 GREEN: 'net consult ERR host=<base> n=<n> ex=<ClassName>' — the exception CLASS named
+  ok:   1 GREEN: the bounded per-host counter (128-host cap, its own monitor — a pathological page cannot grow it)
+  ok:   1 GREEN: the verdict chain BYTE-IDENTICAL (the fix moved only the pageHost source + the catch diag; the body-carrier law and the entry counter untouched)
+== 2. THE UX-NAV GUARDS (T2/T3) — tree=beta69 ==
+  ok:   2 GREEN: the baseline guard — unset start reads -1s (never uptimeMillis()-0 garbage)
+  ok:   2 GREEN: the median feed skipped for a no-baseline nav (a src=none prefetch never pollutes uxReadyMed)
+  ok:   2 GREEN: usable= = max(commit, dark) + the 400 ms stability window beside ready= (-1 when no base or no commit)
+== 3. THE CONSULT SIM (the fake-clock transcription) ==
+  ok:   3a: the OLD path transcribed — intercepts=152 blocked=0 allowed=0 (every verdict died BEFORE the tally; the beta68 corpse exact)
+  ok:   3a: all 152 swallowed by the catch-all (the silent return null — no block, no tally)
+  ok:   3b: the NAMED catch — ONE line per host per session, the exception CLASS named (197 throws -> 1 line: 'net consult ERR host=github n=1 ex=UIThreadOnly')
+  ok:   3b: the bounded counter counts on (197 for the host; the line fired once — the consult line's intercepts= carries the scale)
+  ok:   3c: the FIXED path — the verdict REACHES the tally (intercepts=3 blocked=2 allowed=1; the ad fixture blocks, the first-party resource allows)
+  ok:   3c: blocked>0 on the ad fixture (the ad-probe verification read the brief demands — doubleclick/googlesyndication blocked)
+  ok:   3d: the OLD activeTab().url fallback NPEs mid-switch (current() null — the second thrower of the beta68 corpse)
+  ok:   3d: the OLD getUrl() throw aborts the whole pageHost line (the outer catch-all — never the ternary's own fallback)
+  ok:   3d: the NEW derivation reads the OWNING tab's url mid-switch too (the active-tab race is gone by construction)
+  ok:   3e: the OLD builder on the no-baseline nav — finish/ready read uptimeMillis()-0 (the ~11 hours of garbage, transcribed)
+  ok:   3e: the NEW guard — commit=-1 finish=-1 ready=-1 (never a garbage delta; the honest no-baseline line)
+  ok:   3e: the median feed SKIPPED for the no-baseline nav (the prefetch never pollutes uxReadyMed; the honest nav feeds)
+  ok:   3f: the deltas hold (tap=1050: commit=779 finish=15479 dark=1290 — the dhakatribune field line transcribed)
+  ok:   3f: usable = max(commit, dark) + 400 = 1690 (the FIRST-usable point — the page is visually ready at ~1.3 s while finish rides the unblocked ad tail)
+  ok:   3f: ready stays the all-resources point (max(finish, dark) + the 400 ms stability — the owner's fully-loaded stopwatch unchanged)
+  ok:   3f: an uncommitted page reads usable=-1 (the visual anchor is commit); the timeout arm unchanged
+  ok:   3f: a no-baseline nav reads usable=-1 (never garbage)
+== 4. THE VERSION PINS ==
+  ok:   V GREEN: versionCode 216 / versionName 1.4.37-beta69
+  ok:   V GREEN: the About changelog's beta69 entry at [0]
+
+adblock_consult_probe_beta69: ALL GREEN — the adblock consult fix (the tab-derived pageHost + the named catch + the baseline guard + usable=) — tree=beta69

@@ -2002,6 +2002,10 @@ python3 scripts/test_v1487.py || { echo "ERROR: beta66 gate failed"; exit 1; }
 # onto firstPaint; 158 live before this round)
 python3 scripts/test_v1488.py || { echo "ERROR: beta67 gate failed"; exit 1; }
 python3 scripts/test_v1489.py || { echo "ERROR: beta68 gate failed"; exit 1; }
+# v1.4.37-beta69 — rung #161 (THE ADBLOCK CONSULT FIX: the tab-derived
+# pageHost survives the IO thread + the named catch + the baseline guard
+# + usable=; 160 live before this round)
+python3 scripts/test_v1490.py || { echo "ERROR: beta69 gate failed"; exit 1; }
 mark gates
 fi
 

@@ -46,7 +46,7 @@ DS = rd("app/src/main/java/com/bolt/browser/util/DiagSummary.java")
 GRADLE = rd("app/build.gradle")
 STRS = rd("app/src/main/res/values/strings.xml")
 
-is68 = ("versionCode 215" in GRADLE) and ('versionName "1.4.37-beta68"' in GRADLE)
+is68 = ('ux nav host=' in BA and 'net consult host=' in BA and 'uxPollReady' in BA)
 TREE = "beta68" if is68 else "beta67"
 
 # ============================================================
@@ -348,9 +348,9 @@ need(consult_read(9, 1, 8, 3, 6) == "HEALTHY",
 # ============================================================
 print("== 4. THE VERSION PINS ==")
 if is68:
-    need('versionCode 215' in GRADLE
-         and 'versionName "1.4.37-beta68"' in GRADLE,
-         "V GREEN: versionCode 215 / versionName 1.4.37-beta68")
+    need('versionCode 216' in GRADLE
+         and 'versionName "1.4.37-beta69"' in GRADLE,
+         "V GREEN: versionCode 216 / versionName 1.4.37-beta69")
     need('1.4.37-beta68|' in STRS
          and STRS.find("1.4.37-beta68|") < STRS.find("1.4.37-beta67|"),
          "V GREEN: the About changelog's beta68 entry at [0]")

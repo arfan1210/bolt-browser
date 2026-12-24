@@ -1,0 +1,28 @@
+== 1. THE CONSULT FIX (T1) — tree=beta68 ==
+  ok:   1 RED (beta68): the IO-thread pageHost derivation rides — the thrower (every verdict dies at this line)
+  ok:   1 RED (beta68): the catch is SILENT — no ERR line can ever name the swallow (the 152-intercepts/0-blocked corpse is unnameable)
+  ok:   1 RED (beta68): no baseline guard, no usable= — the finish=39884739 garbage class rides unguarded
+== 2. THE UX-NAV GUARDS (T2/T3) — tree=beta68 ==
+  ok:   2 RED (beta68): neither guard rides — the diag's own corpse (the github garbage line) still emits
+== 3. THE CONSULT SIM (the fake-clock transcription) ==
+  ok:   3a: the OLD path transcribed — intercepts=152 blocked=0 allowed=0 (every verdict died BEFORE the tally; the beta68 corpse exact)
+  ok:   3a: all 152 swallowed by the catch-all (the silent return null — no block, no tally)
+  ok:   3b: the NAMED catch — ONE line per host per session, the exception CLASS named (197 throws -> 1 line: 'net consult ERR host=github n=1 ex=UIThreadOnly')
+  ok:   3b: the bounded counter counts on (197 for the host; the line fired once — the consult line's intercepts= carries the scale)
+  ok:   3c: the FIXED path — the verdict REACHES the tally (intercepts=3 blocked=2 allowed=1; the ad fixture blocks, the first-party resource allows)
+  ok:   3c: blocked>0 on the ad fixture (the ad-probe verification read the brief demands — doubleclick/googlesyndication blocked)
+  ok:   3d: the OLD activeTab().url fallback NPEs mid-switch (current() null — the second thrower of the beta68 corpse)
+  ok:   3d: the OLD getUrl() throw aborts the whole pageHost line (the outer catch-all — never the ternary's own fallback)
+  ok:   3d: the NEW derivation reads the OWNING tab's url mid-switch too (the active-tab race is gone by construction)
+  ok:   3e: the OLD builder on the no-baseline nav — finish/ready read uptimeMillis()-0 (the ~11 hours of garbage, transcribed)
+  ok:   3e: the NEW guard — commit=-1 finish=-1 ready=-1 (never a garbage delta; the honest no-baseline line)
+  ok:   3e: the median feed SKIPPED for the no-baseline nav (the prefetch never pollutes uxReadyMed; the honest nav feeds)
+  ok:   3f: the deltas hold (tap=1050: commit=779 finish=15479 dark=1290 — the dhakatribune field line transcribed)
+  ok:   3f: usable = max(commit, dark) + 400 = 1690 (the FIRST-usable point — the page is visually ready at ~1.3 s while finish rides the unblocked ad tail)
+  ok:   3f: ready stays the all-resources point (max(finish, dark) + the 400 ms stability — the owner's fully-loaded stopwatch unchanged)
+  ok:   3f: an uncommitted page reads usable=-1 (the visual anchor is commit); the timeout arm unchanged
+  ok:   3f: a no-baseline nav reads usable=-1 (never garbage)
+== 4. THE VERSION PINS ==
+  ok:   V RED (beta68): versionCode 215 (the pristine RED tree)
+
+adblock_consult_probe_beta69: RED confirmed — tree=beta68 (the consult corpse: the IO-thread pageHost thrower + the silent catch-all + the unguarded garbage line — named leg by leg above)
