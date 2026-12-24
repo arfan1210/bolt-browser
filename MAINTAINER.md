@@ -7831,3 +7831,100 @@ The 15:46-15:51 log anchors (app start v1.4.37-beta71 vc=218): E2 ACTIVE — 'da
 **T2 THE RESPONSIVENESS PINPOINT — the touch-drop diagnostic (measurement-only, safe):** in dispatchTouchEvent, count ACTION_DOWN on the active tab's WebView; track whether a click/navigation follows within ~800 ms; log 'touch drop host= kb=<0|1> load=<phase> renderer=<busy|idle> downToNav=<ms|-1>' when a DOWN yields no click/nav (the dropped-touch class). Pair with the existing touch-latency probe (the main-thread leg). This pinpoints whether the drop is input-dispatch (the tap never clicks) vs renderer-busy (the click delayed) vs keyboard-re-focus (the first tap dismisses). The next field log names the cause; the FIX rides beta73 from that data (no blind touch fix this round). ALSO record the double-tap-zoom state (the viewport meta presence) per nav so the log can correlate.
 **THE GATE/PROBE/SWEEP/VERSION:** test_v1493 rung #164 pins the E2-default + the verdict-gate (allowed-bit logic, the probe-learning kept, the E1 inversion/late/walks stood down, the Appearance engine choice) + the touch-drop diagnostic + the frozen set (the consult fix, the ad-probe, the watchdog bar, the measurement layer). instant_load_probe_beta72 RED on pristine beta71 (E1 default + no touch-drop diag) / GREEN here. repin_gates_1493 sweep 218->219 + the About slide + the ONE dated re-point (the beta71 E2-gate pins -> the E2-default shape). versionCode 219 / versionName 1.4.37-beta72. Full ladder (count from run_gates extraction) + Robolectric + release.sh exit 0. secret_scan HARD. APK <3,000,000 B / 256-name. keytool-FIRST cert BCD57EB4...8AE4, sign OFFLINE LEGACY password. Tag wip P2 head BEFORE release; dual-publish SOURCE then RELEASES prerelease=true BOTH; /latest stays v1.4.36; main UNMOVED. ONE HANDBACK.md (seven sections, anchor-sliced, disagreements + loop catches named).
 **THE FIELD ASKS:** (1) the E2-default visual read on a FRESH native-dark host (images intact, no double-dark after the first-visit heal, no flash, fps>=55) + the per-site stopwatch (force-stop both, dark ON both, Google-search loads). (2) The touch-drop diagnostic log (the owner reproduces the 'click multiple times' on Google results; the log names the cause). **ROADMAP beta73+:** the touch FIX from the diagnostic; the BATCH-SELECTION UX (downloads multi-select, the settings darkening/desktop per-site batch); the element picker; the diagnostics round. THE LOOP LAW binds the beta72 prompt.
+
+## THE beta72 HANDS' ROUND RECORD (2026-12-24, zai — THE NATIVE-DARK
+PROMOTION + THE TOUCH-DROP DIAGNOSTIC delivered; v1.4.37-beta72 vc219 LIVE)
+
+**PUBLISHED**: SOURCE 495987441 + RELEASES 495987603 (prerelease=true
+BOTH, the pipeline's own PATCH leg; /latest stays v1.4.36 verified LIVE
+on the RELEASES endpoint + main UNMOVED — the owner's 3db4439; THE TAG
+v1.4.37-beta72 at 1881cb480c = THE WIP P2 HEAD EXACTLY (code-tree-
+identical; the beta71 doc-rider law held), pushed BEFORE the release
+creation (the stage stamps: gates smoke build tag stage pubsrc pubrel —
+the tag leg precedes pubsrc); APK 2,676,612 B under the 3 MB law, md5
+b0829e83802191921703af38154d7f0d matched on the download-backs AND
+the anonymous live downloads on BOTH; vc219/1.4.37-beta72 read back
+from inside the anonymously-downloaded published APK (aapt2 badging);
+cert bcd57eb4...8ae4 keytool-verified FIRST (the LEGACY store password
+opened the store the EIGHTEENTH straight round; the CERT fingerprint
+the invariant); secret_scan CLEAN at every push + step 0a + the release
+body gate; the FULL 164-rung ladder ALL GREEN (rung #164 = test_v1493,
+counted from the run_gates extraction — 163 live before;
+scripts/v1437b31/ladder_164.txt) + the Robolectric suite 98/0/3
+(scripts/v1437b31/robolectric.txt WITH the XML counts line — the suite
+GREW by the promotion's own pin: darkCommitPass_nativeDefault) +
+release.sh exit 0 in ONE invocation (all seven stages stamped). THE
+CHAIN: 7e7ae8df37 (CHANGELOG FIRST) + 12473350f0 (P1 the code, compile
+leg GREEN before the push: BUILD SUCCESSFUL, APK 2,676,612 B,
+cert-verified) + 1881cb480c (P2 the infra) + this handback commit.
+
+**T1 (THE MAJOR LEVER, DELIVERED)**: the E2 native darkener promoted to
+DEFAULT, VERDICT-GATED. The owner's E2 device read validated the paint
+(Bolt 33.13 s vs Via 29.87 s, cricinfo FASTER; the E1 filter engine
+was the ~15 s culprit) — so prefs.darkEngineE2 defaults ON now. THE
+VERDICT-LEARNING LEG at the commit door (runWebDarkPass's E2 branch):
+the probe runs ONLY for a still-unlearned host (no session verdict, no
+disk verdict — the first-visit chain stays), reads the page's OWN
+computed paint (darkIsNowJs is pure getComputedStyle/elementFromPoint —
+the native darkener's filter rides the compositor and NEVER reaches
+the JS reads, so the E2-era verdict is the site's own truth, never
+poisoned), the born verdict rides BOTH stores (session + disk), and
+the allowed-bit re-asserts against the fresh verdict in-document (the
+first-visit heal: a new native-dark host double-darkens briefly once,
+then the site's own dark takes over — the named trade). The pin law
+rides the E2 probe (a pinned host's verdict writes LIGHT). The E1 paint
+legs (the inversion sheet, the 2.5 s late re-probe, the lightresidue
+walks, the docstart dark riders) STAND DOWN under the default via the
+existing beta70 gates (the two return-guards + the three branch-doors +
+the armCosmeticDocStart dark-half gate). THE ENGINE CHOICE rides
+Appearance: Dark engine — Native (default) / Classic E1 fallback, the
+2-tap law (one tap reaches the fallback; the toggle diag + the webGen
+live sweep kept). The 'dark e2 host= engine=algdark' diag line KEPT.
+The Robolectric suite pins the promotion: darkCommitPass_nativeDefault
+(the E2 line fires once per host; the E1 commit-pass NEVER fires under
+the default) + darkCommitPass_oncePerDocument re-pins its engine to
+Classic (its own per-document law, unchanged).
+
+**T2 (THE RESPONSIVENESS PINPOINT, DELIVERED — measurement-only)**:
+the touch-drop diagnostic. dispatchTouchEvent's DOWN leg hit-tests the
+ACTIVE tab's own WebView (raw screen coordinates), snapshots the
+context (kb= via the IME visible-frame compare; load= the tab's ux-nav
+phase word; renderer= the busy proxy — the document load window in
+flight, the honest proxy since Java cannot read the renderer's own
+queue), and the tap-shape gate (UP within ~250 ms + little travel)
+keeps scrolls/flings/long-presses silent; NO nav within ~800 ms logs
+'touch drop host=<base> kb=<0|1> load=<phase> renderer=<busy|idle>
+downToNav=-1' (the dropped-touch class); a nav arriving in the late
+window (800 ms..~4 s) logs downToNav=<ms> (late) — the input-dispatch
+vs renderer-busy vs keyboard-re-focus discriminator; the pending state
+dies at the next DOWN and never outlives ~4 s (a later unrelated nav
+can never misattribute). Paired with the existing touch-latency probe
++ THE VIEWPORT-META RECORD per nav at the commit door (strict =
+device-width / loose / none — the double-tap-zoom correlation, the
+~300 ms single-tap hold suspect). NO blind touch fix — the fix rides
+beta73 from the next field log.
+
+**THE GATES/PROBE/SWEEP**: test_v1493 rung #164 (the E2-default + the
+verdict-gate + the touch-drop diagnostic + the frozen set: the consult
+fix, the ad-probe, the beta71 watchdog bar, the unclamped measurement
+layer, noteUxDark==16, the tcpix retirement) + instant_load_probe_beta72
+(RED exit-1-by-design on the pristine beta71 worktree: 13 failures —
+the E1 default, the stand-down learning, the device-test switch row,
+no touch-drop diagnostic, no viewport record; the transcript
+scripts/v1437b31/red_instant_load_probe.txt; GREEN here — the four
+sims over the owner's own device-read numbers: the first-visit heal,
+the light host keeps the native paint, the Classic opt-out, the
+settle-tail root kill) + repin_gates_1493 (the 218->219 sweep, 173
+files, idempotent — the second run repins 0; the About slide + the
+comment slot bumps; THE ONE dated re-point family: test_v1491 +
+test_v1492's beta71-era E2 pins re-pointed to the E2-default shape —
+the default-OFF pins, the device-test row pins, the gate-set message,
+the probe swap) + the CHANGELOG's field-reconciliation table (the
+owner's beta71 logs vs this round: the E2 read PROVEN SHIPPED as the
+default, the touch headline INSTRUMENTED, the light-mode gap
+SHIPPED-IN-CODE (the filter warm stands down under the native default),
+the E2-trap PROVEN HANDLED by the learning leg, the batch-selection ask
+QUEUED beta73+). THE LOOP's catches ride HANDBACK §6 (the 12-rung
+CHANGELOG-section ladder catch, the Robolectric default-flip pin class,
+the workerMain recycle corpse, the pin-wrap re-cuts, the P2 push's
+directory-entry abort — force=false held).
