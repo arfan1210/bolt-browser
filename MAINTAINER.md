@@ -7733,3 +7733,44 @@ The owner ran the announced DARK-OFF-in-both stopwatch: Bolt 45 s vs Via 25 s (w
 **THE LIGHT-MODE GAP NEEDS THE PER-SITE STOPWATCH:** the per-site loads are fast (1-5 s); the 45 s aggregate is cold-start + navigation + settle. To anchor the light-mode lever the owner times EACH site separately (force-stop both; cold-start-to-first-site as its own number; each site tap->indicator-done; dark-off in both; then Via). That decomposes the 45 s into cold-start vs per-site vs settle and names the confirmed target. No blind rewrite before that data.
 
 **THE PROGRESSIVE PLAN (data-gated):** (1) the owner's E2 device read -> if clean, beta72 = the verdict-gated native dark design (the ~15 s major lever); (2) the per-site stopwatch -> the light-mode cold-start/settle lever; (3) the youtube exact-host override split (www dark / m light) is a candidate micro-fix (the base-domain override consistency) but owner-specific. The element picker + the diagnostics round stay queued. THE LOOP LAW binds every brief; no hypothesis unanchored.
+
+## OWNER beta71 E2 FIELD LOG — 2026-12-24 (the E2 gate PASSED; the complaint shifted from load time to TOUCH RESPONSIVENESS)
+
+The owner ran beta71 with native darkening (E2) enabled. The stopwatch: Via 7.49 / 7.71 / 14.67; Bolt 10.64 / 8.72 / 13.77 (dhakatribune/yt/cricinfo). The gap is mostly dhakatribune (+3.15 s); Bolt is FASTER on cricinfo (-0.9 s). The per-site usable metrics are comparable: google 1449, dhakatribune 5307 (ad-heavy, blocked=7 allowed=40), youtube 2094, cricinfo 3196, qwen 2402.
+
+**THE E2 VERDICT — CLEAN, GATE PASSES:** Every site engaged native darkening cleanly:
+- `dark e2 host=www.google.com engine=algdark`
+- `dark e2 host=www.dhakatribune.com engine=algdark`
+- `dark e2 host=m.youtube.com engine=algdark` (redirected from www)
+- `dark e2 host=www.cricinfo.com engine=algdark`
+- `dark e2 host=chat.qwen.ai engine=algdark`
+No double-dark, no image inversion, no white flash reported. `lightresidue n=0` on every site confirms the paint is clean. The E2 trap (double-dark on NEW native-dark hosts) is avoided by the verdict-gated design that KEEPS learning (the beta70 E2 device-leg + the beta67 repetition-dedup that learns under E2). The owner's device is the honest proof the desktop lab cannot provide.
+
+**THE OWNER'S COMPLAINT SHIFTED — this is the key finding:** The owner's message: "via felt noticeably smoother and responsive where as in Bolt I had to click multiple times and retries to ensure the touch was registered." This is a TOUCH RESPONSIVENESS complaint, NOT a load-time complaint. The first session summary reads `fpsAvg=55 fpsMin=48` — that's LOWER than the usual 59/59, confirming main-thread blocking during the first nav. The filter heavy warm fires at firstPaint (`filters ready rules=65039 ms=1119`) — 1.1 seconds of work that may block the main thread. The multiple `nav refused=N` lines and close-timestamp edgeNav events (three in 3 seconds) are consistent with touch retries.
+
+**THE HONEST DIAGNOSIS (diag-as-truth):** The E2 gate passed — Bolt's dark engine is now clean and fast. The per-site loads are comparable. The REMAINING gap is TOUCH RESPONSIVENESS on the main thread, likely caused by:
+1. The filter heavy warm (65K rules, 1.1 s) running on or blocking the main thread at firstPaint.
+2. Touch dispatch / main-thread scheduling during the first nav's settle.
+3. The ad-heavy dhakatribune's allowed=40 tail still loading (blocked=7 is the parse, not the live block — the ad tail passes through).
+
+**FEATURE REQUESTS QUEUED (the owner's beta72+ asks):** (1) batch selection for downloads and settings (the darken-color selections for desktop sites); (2) desktop sites batch control. These are UX improvements, separate from the perf mandate — queued for a feature round after the touch responsiveness is fixed.
+
+## BRAIN beta72 BRIEF — 2026-12-24 (THE TOUCH-RESPONSIVENESS + E2-PROMOTION ROUND — vc219 / 1.4.37-beta72 / tag v1.4.37-beta72 / rung #164 test_v1493 / sweep 218->219)
+
+**T1 THE HEADLINE — promote E2 to default (the verdict-gated native design, since the E2 gate passed):**
+The prefs.darkEngineE2() debug toggle becomes the DEFAULT (true). The verdict-gated design that KEEPS learning under E2 (the beta70 E2 device-leg + the beta67 repetition-dedup that writes verdicts under E2) stays — this is what avoids the double-dark trap on NEW native-dark hosts. The beta71 brief's E2-trap catch is HONORED: the verdict cache learns under E2, the native darkener owns the paint, Bolt's inversion never rides under E2 (the applyWebDark allowed-bit re-assert). The E2 device-test row in Appearance STAYS as the manual override (owner can flip OFF to return to E1 if a site misbehaves). DIAG: the per-host `dark e2 host= engine=algdark` line flows unchanged; the new default means EVERY site gets it unless the owner opts out.
+
+**T2 THE TOUCH-RESPONSIVENESS LEVER — move the filter heavy warm OFF the main thread:**
+The 65K-rule heavy warm (`filters ready rules=65039 ms=1119`) fires at firstPaint and runs on the main thread, blocking touch events for ~1 second during the first nav's settle. The fix: move the heavy warm to a background thread (or pre-parse on app start on a worker, since the rules are static per preset). The light preset (8179 rules, 479 ms) stays on main thread for the first adblock consult. The heavy warm's result (the 65K rules) is needed for subsequent navs, not the first — so a background parse that completes within the first nav's settle is sufficient. DIAG: the `filters ready rules=65039 ms=1119` line adds a `thread=worker` field (or similar) so the next log proves the offload.
+
+**T3 THE TOUCH-LATENCY PROBE — arm it during the first nav (the b66 probe exists but is one-shot per gesture):**
+The existing touch-latency probe (beta66, `touch latency=<ms>` line) arms at gesture DOWN and reads the first frame callback. It's currently one-shot per gesture. For beta72, arm it during the first nav's settle window (the 0-2 s after firstPaint) so the next log names the main-thread block directly. If `touch latency>100 ms` appears during the first nav, the main-thread block is confirmed and the exact ms is named.
+
+**THE FIELD ASKS (the owner's next read decides beta73):**
+1. The FAIR stopwatch re-test with beta72 (force-stop both, adblock ON in BOTH, dhakatribune/yt/cricinfo, full-load waits). The E2 default means dark ON in both (Via's dark is also native).
+2. The diag: `filters ready rules=65039 ms= thread=` (the offload proof), `touch latency=<ms>` during the first nav (the main-thread block name), the per-site `ux nav` phases, the `load bar` lines.
+3. The TOUCH FEEL: does the "multiple clicks" problem go away? The stopwatch gap on dhakatribune — does it close?
+
+**THE FEATURE REQUESTS (queued for beta73+, not this round):** batch selection for downloads and settings; desktop sites batch control. These are UX improvements that don't serve the perf mandate — separate round.
+
+**ROADMAP beta73+:** the element picker; the diagnostics round (version-stamp, MAINTAINER compression, sweep-docstring chain, chain-debt doubles, dual-python deps, the Robolectric counts line); the feature round (batch selection, desktop sites batch). THE LOOP LAW binds the beta72 prompt like every prompt.
