@@ -96,12 +96,34 @@ object MenuCards {
             cv.layoutParams = lp
             strip.addView(cv)
         }
-        // re-center against the REAL measured width once laid out
+        // beta51 — default view never slices a logo: re-measure, shrink
+        // side until the whole row fits, then center; only if even the
+        // floor overflows do we rest at scroll 0 with whole leading cards.
         hs.post {
             val w = hs.width - hs.paddingLeft - hs.paddingRight
-            if (w > 0 && content in 1..w) {
-                val e = (w - content) / 2
+            if (w <= 0 || cards.isEmpty()) return@post
+            val n = cards.size
+            var sideNow = side
+            val fitSide = (w - (n - 1) * gap) / n
+            if (fitSide >= minSide && fitSide < sideNow) {
+                sideNow = fitSide
+                for (i in 0 until strip.childCount) {
+                    val child = strip.getChildAt(i)
+                    val clp = child.layoutParams as? LinearLayout.LayoutParams
+                            ?: continue
+                    clp.width = sideNow
+                    clp.height = sideNow
+                    child.layoutParams = clp
+                }
+            }
+            val contentNow = n * sideNow + (n - 1) * gap
+            if (contentNow <= w) {
+                val e = (w - contentNow) / 2
                 strip.setPadding(e, strip.paddingTop, e, strip.paddingBottom)
+                hs.scrollTo(0, 0)
+            } else {
+                strip.setPadding(0, strip.paddingTop, 0, strip.paddingBottom)
+                hs.scrollTo(0, 0)
             }
         }
         hs.addView(strip)

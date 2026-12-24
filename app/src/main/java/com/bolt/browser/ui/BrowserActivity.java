@@ -24491,10 +24491,10 @@ final java.util.function.BiConsumer<WebView, Long> probe =
             // destinations as DeepSettings/SettingsHome. Own try/catch.
             if (!qsEditing) {
                 try {
-                    // ---- v1.4.37-beta50 — 1:1 REFERENCE HEADER (beta49
-                    // retune): Bolt logo taller (matches the 24/13 text
-                    // block), Workspaces box grown + size-aware iconify so
-                    // the mark fills its colour; both still flush-left.
+                    // ---- v1.4.37-beta51 — ONE identity card (beta50's two rows
+                    // merged per field): Bolt · workspace, tabs · sign-in,
+                    // chevron → Workspaces. 3-dot strips stay scrollable
+                    // but the default view never slices an icon.
                     // (1) SEARCH field
                     LinearLayout shSearch = new LinearLayout(this);
                     shSearch.setOrientation(LinearLayout.HORIZONTAL);
@@ -24530,11 +24530,16 @@ final java.util.function.BiConsumer<WebView, Long> probe =
                     });
                     root.addView(shSearch, shSlp);
 
-                    // (2) BOLT IDENTITY row — brand tile (56dp ≈ the 24/13 text block),
-                    // backup + back
-                    LinearLayout shId = new LinearLayout(this);
-                    shId.setOrientation(LinearLayout.HORIZONTAL);
-                    shId.setGravity(android.view.Gravity.CENTER_VERTICAL);
+                    // (2) BOLT × WORKSPACES — ONE card (beta51 field: "Merge the bolt
+                    // and workspace into one in the quick settings"). Logo +
+                    // "Bolt · <space>" + "N tabs · <sign-in>" + chevron,
+                    // rounded surface, tap → Workspaces (the 1:1 image).
+                    LinearLayout shCard = new LinearLayout(this);
+                    shCard.setOrientation(LinearLayout.HORIZONTAL);
+                    shCard.setGravity(android.view.Gravity.CENTER_VERTICAL);
+                    shCard.setBackgroundResource(R.drawable.bg_card);
+                    int shPad = Fx.dp(this, 14);
+                    shCard.setPadding(shPad, Fx.dp(this, 12), shPad, Fx.dp(this, 12));
                     ImageView shLogo = new ImageView(this);
                     shLogo.setImageResource(com.bolt.browser.util.AppIconSwitch
                             .selectedIconResource(this));
@@ -24542,106 +24547,60 @@ final java.util.function.BiConsumer<WebView, Long> probe =
                     shLogo.setPadding(Fx.dp(this, 6), Fx.dp(this, 6),
                             Fx.dp(this, 6), Fx.dp(this, 6));
                     shLogo.setScaleType(ImageView.ScaleType.FIT_CENTER);
-                    shId.addView(shLogo, new LinearLayout.LayoutParams(
-                            Fx.dp(this, 56), Fx.dp(this, 56)));
-                    LinearLayout shIdCol = new LinearLayout(this);
-                    shIdCol.setOrientation(LinearLayout.VERTICAL);
-                    TextView shName = new TextView(this);
-                    shName.setText("Bolt");
-                    shName.setTextSize(24f);
-                    shName.setTypeface(com.bolt.browser.util.Ui.medium());
-                    shName.setTextColor(Fx.txt(this));
-                    shIdCol.addView(shName, new LinearLayout.LayoutParams(-2, -2));
-                    TextView shProf = new TextView(this);
-                    String pn = com.bolt.browser.util.Prefs.get(this).profileName();
-                    shProf.setText(pn.isEmpty() ? "Not set" : pn);
-                    shProf.setTextSize(13f);
-                    shProf.setTextColor(Fx.dim(this));
-                    shIdCol.addView(shProf, new LinearLayout.LayoutParams(-2, -2));
-                    LinearLayout.LayoutParams shIdColLp = new LinearLayout.LayoutParams(
-                            0, -2, 1f);
-                    shIdColLp.leftMargin = Fx.dp(this, 14);
-                    shId.addView(shIdCol, shIdColLp);
-                    ImageButton shBk = new ImageButton(this);
-                    shBk.setImageResource(R.drawable.ic_backup);
-                    shBk.setColorFilter(Fx.dim(this));
-                    // plain borderless — match the image (no round chip)
-                    shBk.setBackground(null);
-                    shBk.setContentDescription(getString(R.string.backup_export));
-                    shBk.setOnClickListener(v -> {
-                        closeQuickSettings();
-                        launchStamped(new Intent(this, BackupActivity.class));
-                    });
-                    shId.addView(shBk, new LinearLayout.LayoutParams(
-                            Fx.dp(this, 40), Fx.dp(this, 40)));
-                    ImageButton shEx = new ImageButton(this);
-                    shEx.setImageResource(R.drawable.ic_back);
-                    shEx.setColorFilter(Fx.dim(this));
-                    shEx.setBackground(null);
-                    shEx.setContentDescription("Back");
-                    shEx.setOnClickListener(v -> closeQuickSettings());
-                    shId.addView(shEx, new LinearLayout.LayoutParams(
-                            Fx.dp(this, 40), Fx.dp(this, 40)));
-                    LinearLayout.LayoutParams shIdLp = new LinearLayout.LayoutParams(
-                            -1, -2);
-                    shIdLp.leftMargin = Fx.dp(this, 16);
-                    shIdLp.rightMargin = Fx.dp(this, 16);
-                    shIdLp.bottomMargin = Fx.dp(this, 6);
-                    root.addView(shId, shIdLp);
-
-                    // (3) WORKSPACES row — box grown to 40dp (matches the 14/12 text
-                    // block) and iconify's pad now scales to the box so the
-                    // person mark fills its colour (beta50: the old fixed
-                    // 10dp pad left a 12dp glyph in a 32dp tile). Still
-                    // flush-left on the SAME 16dp margin as Bolt.
-                    LinearLayout shWs = new LinearLayout(this);
-                    shWs.setOrientation(LinearLayout.HORIZONTAL);
-                    shWs.setGravity(android.view.Gravity.CENTER_VERTICAL);
-                    shWs.setPadding(0, Fx.dp(this, 2), 0, Fx.dp(this, 2));
-                    ImageView shWsIc = new ImageView(this);
-                    shWsIc.setImageResource(R.drawable.ic_person);
-                    com.bolt.browser.util.Ui.iconify(shWsIc, true, 26);
-                    shWs.addView(shWsIc, new LinearLayout.LayoutParams(
-                            Fx.dp(this, 40), Fx.dp(this, 40)));
-                    LinearLayout shWsCol = new LinearLayout(this);
-                    shWsCol.setOrientation(LinearLayout.VERTICAL);
-                    TextView shWsT = new TextView(this);
-                    shWsT.setText(getString(R.string.workspaces));
-                    shWsT.setTextSize(14f);
-                    shWsT.setTypeface(com.bolt.browser.util.Ui.medium());
-                    shWsT.setTextColor(Fx.txt(this));
-                    shWsCol.addView(shWsT, new LinearLayout.LayoutParams(-2, -2));
-                    TextView shWsS = new TextView(this);
+                    shCard.addView(shLogo, new LinearLayout.LayoutParams(
+                            Fx.dp(this, 48), Fx.dp(this, 48)));
+                    LinearLayout shCol = new LinearLayout(this);
+                    shCol.setOrientation(LinearLayout.VERTICAL);
+                    TextView shTitle = new TextView(this);
+                    String shAct;
+                    int shTabs;
                     try {
-                        String act = com.bolt.browser.util.Workspaces.active(this);
-                        int n = com.bolt.browser.util.Workspaces.liveTabs(this).size();
-                        shWsS.setText(act + " · " + n + " tabs");
+                        shAct = com.bolt.browser.util.Workspaces.active(this);
+                        shTabs = com.bolt.browser.util.Workspaces.liveTabs(this).size();
                     } catch (Throwable ignored) {
-                        shWsS.setText("Personal · 0 tabs");
+                        shAct = "Personal";
+                        shTabs = 0;
                     }
-                    shWsS.setTextSize(12f);
-                    shWsS.setTextColor(Fx.dim(this));
-                    shWsCol.addView(shWsS, new LinearLayout.LayoutParams(-2, -2));
-                    LinearLayout.LayoutParams shWsColLp = new LinearLayout.LayoutParams(
+                    // image copy: "Bolt · Personal workspace" for the default
+                    // space; other spaces ride their own name after ·
+                    String shSpaceLabel = "Personal".equalsIgnoreCase(shAct)
+                            ? "Personal workspace" : shAct;
+                    shTitle.setText("Bolt · " + shSpaceLabel);
+                    shTitle.setTextSize(16f);
+                    shTitle.setTypeface(com.bolt.browser.util.Ui.medium());
+                    shTitle.setTextColor(Fx.txt(this));
+                    shTitle.setMaxLines(1);
+                    shTitle.setEllipsize(android.text.TextUtils.TruncateAt.END);
+                    shCol.addView(shTitle, new LinearLayout.LayoutParams(-2, -2));
+                    TextView shSub = new TextView(this);
+                    String shProf = com.bolt.browser.util.Prefs.get(this).profileName();
+                    String shSign = shProf.isEmpty() ? "Not signed in" : shProf;
+                    shSub.setText(shTabs + " tabs · " + shSign);
+                    shSub.setTextSize(13f);
+                    shSub.setTextColor(Fx.dim(this));
+                    shSub.setMaxLines(1);
+                    shSub.setEllipsize(android.text.TextUtils.TruncateAt.END);
+                    shCol.addView(shSub, new LinearLayout.LayoutParams(-2, -2));
+                    LinearLayout.LayoutParams shColLp = new LinearLayout.LayoutParams(
                             0, -2, 1f);
-                    shWsColLp.leftMargin = Fx.dp(this, 14);
-                    shWs.addView(shWsCol, shWsColLp);
-                    ImageView shWsCh = new ImageView(this);
-                    shWsCh.setImageResource(R.drawable.ic_chevron);
-                    shWsCh.setColorFilter(Fx.dim(this));
-                    shWs.addView(shWsCh, new LinearLayout.LayoutParams(
+                    shColLp.leftMargin = Fx.dp(this, 14);
+                    shCard.addView(shCol, shColLp);
+                    ImageView shCh = new ImageView(this);
+                    shCh.setImageResource(R.drawable.ic_chevron);
+                    shCh.setColorFilter(Fx.dim(this));
+                    shCard.addView(shCh, new LinearLayout.LayoutParams(
                             Fx.dp(this, 18), Fx.dp(this, 18)));
-                    shWs.setOnClickListener(v -> {
+                    shCard.setOnClickListener(v -> {
                         com.bolt.browser.util.Ui.tap(v);
                         closeQuickSettings();
                         launchStamped(new Intent(this, WorkspacesActivity.class));
                     });
-                    LinearLayout.LayoutParams shWsLp = new LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams shCardLp = new LinearLayout.LayoutParams(
                             -1, -2);
-                    shWsLp.leftMargin = Fx.dp(this, 16);
-                    shWsLp.rightMargin = Fx.dp(this, 16);
-                    shWsLp.bottomMargin = Fx.dp(this, 4);
-                    root.addView(shWs, shWsLp);
+                    shCardLp.leftMargin = Fx.dp(this, 16);
+                    shCardLp.rightMargin = Fx.dp(this, 16);
+                    shCardLp.bottomMargin = Fx.dp(this, 8);
+                    root.addView(shCard, shCardLp);
 
                     // ---- v1.4.37-beta47 — the Settings label + 9-row menu
                     // under the header is REMOVED (field: red X over that
@@ -24974,7 +24933,10 @@ final java.util.function.BiConsumer<WebView, Long> probe =
         final int minSide = Fx.dp(this, 40);
         if (!acts.isEmpty()) {
             int fit = (avail - (acts.size() - 1) * gap) / acts.size();
+            // beta51: ALWAYS take the fit when it clears the floor — a
+            // five-tile row must land whole in the default view
             if (fit >= minSide) side = Math.min(side, fit);
+            else side = Math.max(minSide, Math.min(side, fit));
         }
         final int sideF = side;
         final int content = acts.isEmpty() ? 0
@@ -24990,11 +24952,37 @@ final java.util.function.BiConsumer<WebView, Long> probe =
             lp.setMarginEnd(gap / 2);
             strip.addView(pill, lp);
         }
+        // beta51 — DEFAULT VIEW NEVER SLICES AN ICON: re-measure the real
+        // scroller width and, when the five tiles overflow, shrink side
+        // until the WHOLE row fits (still scrollable only if even the
+        // floor cannot hold them — then rest at scroll 0 with whole
+        // leading tiles; the cut stays in a gap, never on a glyph).
         hs.post(() -> {
             int w = hs.getWidth() - hs.getPaddingLeft() - hs.getPaddingRight();
-            if (w > 0 && content > 0 && content <= w) {
-                int e = (w - content) / 2;
+            if (w <= 0 || acts.isEmpty()) return;
+            int n = acts.size();
+            int sideNow = sideF;
+            int fitSide = (w - (n - 1) * gap) / n;
+            if (fitSide >= minSide && fitSide < sideNow) {
+                sideNow = fitSide;
+                for (int i = 0; i < strip.getChildCount(); i++) {
+                    View child = strip.getChildAt(i);
+                    LinearLayout.LayoutParams clp =
+                            (LinearLayout.LayoutParams) child.getLayoutParams();
+                    clp.width = sideNow;
+                    clp.height = sideNow;
+                    child.setLayoutParams(clp);
+                }
+            }
+            int contentNow = n * sideNow + (n - 1) * gap;
+            if (contentNow <= w) {
+                int e = (w - contentNow) / 2;
                 strip.setPadding(e, strip.getPaddingTop(), e, strip.getPaddingBottom());
+                hs.scrollTo(0, 0);
+            } else {
+                // even the floor overflows: whole leading tiles at rest
+                strip.setPadding(0, strip.getPaddingTop(), 0, strip.getPaddingBottom());
+                hs.scrollTo(0, 0);
             }
         });
         hs.addView(strip);

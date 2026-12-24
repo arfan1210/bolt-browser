@@ -69,14 +69,18 @@ object CompactMenuGrid {
         // columns remain uniform and are reached with horizontal swipe.
         val visibleColumns = 4
         val columnCount = maxOf(visibleColumns, (actions.size + 1) / 2)
+        // beta51 — ONE pad only: sheetBody already inset the list by
+        // hostPadDp, so a second horizontal pad on root made the matrix
+        // wider than the scroller (the 4th column sliced through the
+        // icon in the default view). Size against the OUTER inset; draw
+        // with zero horizontal pad so matrix width == scroller width.
         val hostContent = maxOf(Fx.dp(c, visibleColumns * 44),
                 c.resources.displayMetrics.widthPixels - 2 * Fx.dp(c, hostPadDp))
         val columnWidth = hostContent / visibleColumns
         val horizontalGap = Fx.dp(c, 8)
         val verticalGap = Fx.dp(c, 6)
         val cellHeight = Fx.dp(c, 76)
-        root.setPadding(Fx.dp(c, hostPadDp), Fx.dp(c, 6),
-                Fx.dp(c, hostPadDp), Fx.dp(c, 6))
+        root.setPadding(0, Fx.dp(c, 6), 0, Fx.dp(c, 6))
         val scroller = HorizontalScrollView(c)
         scroller.isHorizontalScrollBarEnabled = false
         scroller.isFillViewport = true
@@ -110,6 +114,10 @@ object CompactMenuGrid {
             if (over <= 0 && matrix.width > 0 && scroller.width > 0) {
                 val e = (scroller.width - matrix.width) / 2
                 matrix.setPadding(e, 0, e, 0)
+            } else if (over > 0) {
+                // scrollable overflow: rest at 0 so column 1–4 are whole;
+                // the cut lands in the inter-column gap, never a glyph
+                scroller.scrollTo(0, 0)
             }
         }
         root.addView(scroller, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT))
