@@ -7596,3 +7596,103 @@ THE MEASUREMENT LAYER STAYS BYTE-IDENTICAL: the ux-nav timeline's usable= field 
 **THE FIELD ASKS (the owner's next read decides beta72):** (1) the FAIR stopwatch re-test (force-stop both, adblock ON in BOTH, fb/yt/github OR dhakatribune/yt/cricinfo, full-load waits) + the diag: load bar host= bar=usable|timeout|watchdog usable= finish= (the strand hole closed — every nav emits a bar line now), the ux-nav phases, and CRUCIALLY the ad-heavy sites' net consult host=dhakatribune/cricinfo blocked= allowed= + the adprobe blocked=N/2 preset= line (blocked>0 on the ad-heavy sites = the live-blocking proof; blocked~0 there = the list-state corpse to chase in beta72). (2) The optional E2 ten-minute device read (Appearance -> Native dark engine device test ON -> dark e2 host= engine=algdark; images intact, no double-dark, no flash, fps>=55) — the evidence the verdict-gated native design needs.
 
 **ROADMAP beta72+:** the deeper E1 lean-down (the late re-probe event-driven instead of a fixed 2.5 s; the verdict round-trip cache); the verdict-gated native-dark design (AFTER the E2 device read — native dark for the common case + a LIGHTWEIGHT verdict gate that KEEPS learning, avoiding the double-dark trap); the adblock list-state chase if the ad-heavy tallies read blocked~0; the element picker; the diagnostics round (version-stamp, MAINTAINER compression, sweep-docstring chain, chain-debt doubles, dual-python deps, the Robolectric counts line). THE LOOP LAW binds the beta71 prompt like every prompt.
+
+
+## THE beta71 HANDS' ROUND RECORD (2026-12-24, zai — THE LOAD-INDICATOR
+ROBUSTNESS ROUND delivered; v1.4.37-beta71 vc218 LIVE)
+
+**PUBLISHED**: SOURCE 495779459 + RELEASES 495779607 (prerelease=true
+BOTH, the pipeline's own PATCH leg; /latest stays v1.4.36 verified live
+on BOTH; main UNMOVED — the owner's 3db4439; THE TAG v1.4.37-beta71 at
+de88658854 = THE WIP P2 HEAD EXACTLY (the beta70 doc-rider law CLOSED —
+the brain's beta71 law choice honored; the tagged tree IS the P2 tree),
+pushed BEFORE the release creation; APK 2,675,940 B under the 3 MB law,
+md5 0fb69433b46587bc30cfde6cfc125458 matched on the download-backs AND
+the anonymous live downloads on BOTH; cert bcd57eb4...8ae4 keytool-
+verified FIRST — the LEGACY store password opened the store the
+SEVENTEENTH straight round (the rotated offline file value stays STALE;
+the CERT fingerprint is the invariant); vc218/1.4.37-beta71 read back
+from inside the anonymously-downloaded published APK; secret_scan CLEAN
+at every push + the release body; the FULL 163-rung ladder ALL GREEN
+(rung #163 = test_v1492, counted from the run_gates extraction — 162
+live before; scripts/v1437b30/ladder_163.txt, the sliced three-chunk
+run) + the Robolectric suite 97/0/3 (scripts/v1437b30/robolectric.txt
+WITH the XML counts line — the beta70 VERIFY's counts-gap ask closed) +
+release.sh exit 0 in ONE invocation (all seven stages stamped). THE
+CHAIN: 17f2cb92 (CHANGELOG FIRST) + 1cbbba41 (the CHANGELOG repair —
+the loop's own truncation catch, §HANDBACK 6.2) + 9100c2ffd8 (P1 the
+code, compile leg GREEN before the push) + de88658854 (P2 the infra) +
+the handback commit.
+
+**T1 (THE HEADLINE, DELIVERED)**: the start-anchored watchdog + the
+first-usable clamp. THE STRAND HOLE CLOSED: uxPollBar anchors at START
+(if (t.uxStartAt <= 0L) return — the hard deadline max((finish|start)
++2.5 s, start+12 s) is ALWAYS reachable, commit or not; a commit-less
+SPA/redirect nav completes bar=watchdog — the commit-less backstop
+class's own name on the diag line; the bmd anchor (commit=-1, usable=-1,
+finish=40940, NO bar line ever) is the proof class); usable completes
+ONLY with a commit at base+400; the FIRST-USABLE CLAMP caps the dark
+settle at commit+1200 (base = commit>0 ? max(commit, min(dark,
+commit+1200)) : start — dark sites' bar completes at commit+1600 worst
+case vs beta70's commit+2900, 1.3 s back on every dark force-apply);
+THE START-ARM rides onPageStarted's per-nav reset (after the
+synchronized block, before the supersede emit); THE IMMEDIATE-HIDE
+COMPLETION MARK at both doors (the active tab's own load stamps
+pt.uxBarAt beside the GONE — no diag completes after the visual hide;
+background-tab hides byte-identical); deferLoadBar clamps identically
+(the commit<=0 + active-tab guards STAY). THE MEASUREMENT LAYER stays
+byte-identical (the ux-nav usable= keeps the unclamped max(commit,dark)
++400 — the divergence with the bar's clamped usable= is intentional
+and honest, pinned in the gate).
+
+**T2 (DELIVERED)**: THE TCPIX HOT-PATH RETIREMENT — the beta55
+composited-pixel proof's auto-call (a full main-thread software draw of
+the WebView into a ~4.4 MB ARGB bitmap per dark late-re-probe — the bmd
+jank nav class) RETIRED with the comment at the old call site; the
+method STAYS whole for manual diag; ZERO call sites remain. THE E2-TRAP
+CATCH honored: darkEngineE2 default NOT flipped (the whole E2 device-
+leg gate set rides the frozen set green).
+
+**THE PROBE + GATES**: instant_load_probe_beta71 (RED exit-1 with 11
+failures on the pristine beta70 worktree — the transcript
+scripts/v1437b30/red_instant_load_probe.txt / ALL GREEN here: the three
+sims over the owner's own field numbers — the bmd strand completes at
+start+12000 bar=watchdog where beta70 NEVER completed, the settle tail
+at commit+1600 vs beta70's commit+2900, the clean-dark shape identical)
++ test_v1492 rung #163 + repin_gates_1492 (the 217->218 sweep, 172
+files, idempotent — the second run repins 0; the About slide; THE ONE
+dated re-point family: test_v1491's section-A bar pins re-pointed to
+the beta71 shape + the ADDED start-arm pin + section-G's probe
+re-pointed to instant_load_probe_beta71 — the beta70 probe RETIRED
+behind the beta71 probe) + beta71_repoints (THE ONE drift the ladder
+named: test_v1475 rung #146 pinned the tcpix AUTO-CALL verbatim — the
+brain's "no gate pins the auto-call" REFUTED by the ladder itself; the
+pin re-pointed dated to the retirement law) + the release.sh rung
+wiring.
+
+**THE LOOP'S CATCHES** (the paper trail, HANDBACK §6): the truncated
+CHANGELOG-FIRST push (my own construction error — repaired at 1cbbba41
+before anything was built/tagged/published; the gitdata_push.py from-
+disk recipe born from it); the test_v1475 auto-call-pin refutation; the
+probe's arm-time-deadline + Bitmap-count pin bugs (caught by the RED
+run itself); the javadoc spacing anchor; the About comment slide; the
+robolectric-deps re-seed at the exact 150,646,262 B; the sweep's
+proactive predecessor un-exclusions; the Robolectric counts line
+closed. THE MAINTAINER SIZE LAW CLARIFIED for the brain's queue: the
+2026-12-15 SIZE POLICY supersedes the 60 KB cap — MAINTAINER stays
+uncapped BY DESIGN.
+
+**NEXT FIELD READ**: 'load bar host= bar=usable|timeout|watchdog
+usable= finish=' (the strand hole closed — every nav emits its bar
+line now; the bmd class reads bar=watchdog; dark sites read usable
+<=commit+1600); the ad-heavy sites' 'net consult blocked= allowed=' +
+'adprobe blocked=N/2 preset=' (the adblock question's deciders); the
+optional E2 ten-minute device read ('dark e2 toggle on=1' + per-host
+engine=algdark; images intact, no double-dark, no flash, fps>=55);
+fps>=55 + ftJank on the bmd-class nav (the tcpix retirement's proof).
+**ROADMAP**: beta72 = the field read decides (the adblock list-state
+chase if blocked~0 on the ad-heavy sites; the verdict-gated native-
+dark design AFTER the E2 device read; the element picker); the
+diagnostics round unchanged (version-stamp + the sweep-docstring
+chain + the chain-debt doubles + the dual-python deps — the
+MAINTAINER compression + the Robolectric counts line now closed).
