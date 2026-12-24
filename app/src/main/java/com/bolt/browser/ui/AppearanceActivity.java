@@ -479,34 +479,64 @@ public class AppearanceActivity extends AppCompatActivity {
         exRow.setOnClickListener(v ->
                 com.bolt.browser.ui.SiteDarkActivity.launch(this));
         list.addView(exRow);
-        // v1.4.37-beta70 (T3) — THE E2 DEVICE-LEG TOGGLE (the dark-engine
-        // bake-off's device half; a DEBUG row, default OFF): when ON, the
-        // native Chromium darkener owns the web paint for every
-        // resolved-dark site whose learned verdict is not native-dark
-        // (the E1 filter cascade stands down — zero JS, zero settle
-        // tail — the per-page overhead the bake-off named). The owner
-        // flips it for a ten-minute read: images intact, no double-dark,
-        // no flash, fps>=55 — the desktop lab cannot engage
-        // WebContentsForceDark (Android-WebView-only), so the device is
-        // the only honest proof. OFF keeps the filter engine
-        // (byte-identical E1); a flip live-sweeps the tabs (webGen).
-        LinearLayout e2Row = rowWithSwitch("Native dark engine (device test)",
-                "A ten-minute device test of the native darkening engine. "
-                + "Off (default): the current filter engine. On: Chromium "
-                + "darkens pages itself — testing whether it is faster and "
-                + "smoother. Watch images, double-darkening and flashes, "
-                + "then report",
-                prefs.darkEngineE2(),
-                on -> {
-                    prefs.set("darkEngineE2", on);
-                    try {
-                        com.bolt.browser.util.Diag.log(this,
-                                "dark e2 toggle on=" + (on ? 1 : 0));
-                    } catch (Throwable ignored) {}
-                    // the LIVE channel: the resume sweep strips E1's paint
-                    // + re-asserts the allowed bit + re-arms the payloads
-                    Fx.webGen++;
-                });
+        // v1.4.37-beta72 (T1) — THE ENGINE CHOICE (the promotion): the
+        // owner's E2 device read validated the native paint (Bolt
+        // 33.13 s vs Via 29.87 s — near parity, cricinfo FASTER; the
+        // E1 filter engine was the ~15 s culprit), so NATIVE is the
+        // DEFAULT. The row rides the 2-tap law: ONE tap here cycles the
+        // engine — Native (Chromium darkens pages itself, verdict-gated:
+        // a new native-dark site briefly double-darkens once then heals
+        // — the verdict keeps learning; zero JS, zero settle tail) /
+        // Classic (the E1 filter engine, the beta71 default — the
+        // fallback the owner reaches in one tap). The flip live-sweeps
+        // the tabs (webGen); the toggle diag + the per-host 'dark e2'
+        // line keep riding.
+        final TextView e2Val = new TextView(this);
+        e2Val.setTextColor(Fx.accentText(this));
+        e2Val.setTextSize(13);
+        e2Val.setTypeface(com.bolt.browser.util.Ui.medium());
+        e2Val.setMaxLines(1);
+        e2Val.setText(prefs.darkEngineE2() ? "Native" : "Classic");
+        LinearLayout e2Row = new LinearLayout(this);
+        e2Row.setOrientation(LinearLayout.HORIZONTAL);
+        e2Row.setGravity(Gravity.CENTER_VERTICAL);
+        e2Row.setBackground(Fx.cardBg(this, 0));
+        e2Row.setPadding(Fx.dp(this, 16), Fx.dp(this, 14), Fx.dp(this, 16), Fx.dp(this, 14));
+        LinearLayout.LayoutParams e2lp = new LinearLayout.LayoutParams(-1, -2);
+        e2lp.topMargin = Fx.dp(this, 4);
+        e2Row.setLayoutParams(e2lp);
+        LinearLayout e2col = new LinearLayout(this);
+        e2col.setOrientation(LinearLayout.VERTICAL);
+        TextView e2t = new TextView(this);
+        e2t.setText("Dark engine");
+        e2t.setTextSize(16);
+        e2t.setTextColor(Fx.txt(this));
+        e2col.addView(e2t, new LinearLayout.LayoutParams(-1, -2));
+        TextView e2s = new TextView(this);
+        e2s.setText("Native (default): the browser engine darkens pages "
+                + "itself — the ~15 s load win. A new dark site briefly "
+                + "double-darkens once, then heals (the verdict learns). "
+                + "Classic: the filter engine (the beta71 default). Tap "
+                + "to switch");
+        e2s.setTextSize(13);
+        e2s.setTextColor(Fx.dim(this));
+        e2col.addView(e2s, new LinearLayout.LayoutParams(-1, -2));
+        e2Row.addView(e2col, new LinearLayout.LayoutParams(0, -2, 1f));
+        e2Row.addView(e2Val, new LinearLayout.LayoutParams(-2, -2));
+        e2Row.setOnClickListener(v -> {
+            try {
+                boolean on = !prefs.darkEngineE2();
+                prefs.set("darkEngineE2", on);
+                e2Val.setText(on ? "Native" : "Classic");
+                try {
+                    com.bolt.browser.util.Diag.log(this,
+                            "dark e2 toggle on=" + (on ? 1 : 0));
+                } catch (Throwable ignored) {}
+                // the LIVE channel: the resume sweep strips E1's paint
+                // + re-asserts the allowed bit + re-arms the payloads
+                Fx.webGen++;
+            } catch (Throwable ignored) {}
+        });
         list.addView(e2Row);
 
         // ---- Font size ----

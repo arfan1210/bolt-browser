@@ -1030,16 +1030,19 @@ public class Tab {
             // bake-off's device half; the desktop lab CANNOT engage
             // WebContentsForceDark — Android-WebView-only in the modern
             // tree, the beta67 lab's structural negative — so the
-            // owner's device is the only honest proof). When the debug
-            // pref darkEngineE2 is ON and THIS url resolves site-dark,
+            // owner's device is the only honest proof). v1.4.37-beta72
+            // (T1) — THE PROMOTION: Native is the DEFAULT engine now
+            // (the owner's device read validated the paint). When
+            // darkEngineE2 is ON and THIS url resolves site-dark,
             // the NATIVE darkener owns the paint: allowed(true) for a
             // light/unknown-verdict host (Chromium's auto-dark applies
             // its own dark); a LEARNED native-dark verdict keeps
             // allowed(false) — the site's own dark paints, no
             // double-dark (the v1.3.90 corpse class, gated by the
             // verdict the E1 machinery learned; the disk store
-            // survives processes). OFF (the default) keeps the
-            // byte-identical E1 opt-OUT (the v1.3.91 law stands).
+            // survives processes). Classic (E1, the beta71 default)
+            // keeps the byte-identical E1 opt-OUT (the v1.3.91 law
+            // stands).
             boolean e2Allowed = false;
             try {
                 Prefs pe = Prefs.get(c);

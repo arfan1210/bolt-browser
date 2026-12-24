@@ -123,10 +123,15 @@ public class ViewportGatesTest {
         // the diag's "dark commit-pass" line (the v1.4.18 breadcrumb —
         // the chain's eval itself rides the raw evaluateJavascript, so
         // the breadcrumb IS the evidence channel).
+        // v1.4.37-beta72 (T1) — the engine pin: the native darkener is the
+        // DEFAULT now, and under it the E1 cascade stands down (no
+        // commit-pass breadcrumb at all); this test measures the CLASSIC
+        // engine's own per-document law, so the engine pins to E1 here.
         setup(null);
         // pin the ambient dark pref OFF (Robolectric's night mode must not
         // run the chain for us — the probe measures the SITE flag)
         a.prefs.set("webDark", false);
+        a.prefs.set("darkEngineE2", false);
         a.prefs.setSite("example.com", "dark", true);
         client().onPageStarted(t.web, "https://chat.example.com/room", null);
         diagClear();
@@ -138,6 +143,39 @@ public class ViewportGatesTest {
         assertEquals("a second dark commit on the SAME document NEVER "
                 + "re-runs the chain (the per-document token — the Gmail "
                 + "inj ladder is dead)", 0, diagCount("dark commit-pass"));
+        a.prefs.setSite("example.com", "dark", false);
+        a.prefs.set("webDark", false);
+        a.prefs.set("darkEngineE2", true);
+    }
+
+    @Test
+    public void darkCommitPass_nativeDefault() {
+        // v1.4.37-beta72 (T1) — THE PROMOTION'S own pin: under the NATIVE
+        // default the commit door rides the E2 branch — the allowed-bit
+        // re-assert + the per-host 'dark e2' diag line + the
+        // verdict-learning leg — and the E1 cascade's "dark commit-pass"
+        // breadcrumb NEVER fires (the paint is native; the Classic
+        // chain's own per-document law rides the engine-pinned test
+        // above).
+        setup(null);
+        a.prefs.set("webDark", false);
+        a.prefs.set("darkEngineE2", true);
+        a.prefs.setSite("example.com", "dark", true);
+        client().onPageStarted(t.web, "https://chat.example.com/room", null);
+        diagClear();
+        client().onPageCommitVisible(t.web, "https://chat.example.com/room");
+        assertTrue("the E2 diag line fired for the host under the default "
+                + "engine (the allowed-bit re-assert's own breadcrumb)",
+                diagCount("dark e2 host=chat.example.com engine=algdark") >= 1);
+        assertEquals("the E1 chain's commit-pass breadcrumb NEVER fires "
+                + "under the native default (the cascade stood down)",
+                0, diagCount("dark commit-pass"));
+        diagClear();
+        client().onPageCommitVisible(t.web, "https://chat.example.com/room");
+        assertEquals("the E2 line fires ONCE per host per session (the "
+                + "dedupe law)", 0, diagCount("dark e2 host="));
+        assertEquals("the second commit stays cascade-free under the "
+                + "native default too", 0, diagCount("dark commit-pass"));
         a.prefs.setSite("example.com", "dark", false);
         a.prefs.set("webDark", false);
     }

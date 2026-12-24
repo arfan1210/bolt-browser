@@ -3620,10 +3620,18 @@ public class BrowserActivity extends AppCompatActivity {
                 // stamp (the user's clock; a fresh stamp on the ACTIVE
                 // tab's own view reads src=tap at onPageStarted).
                 uxLastDownAt = android.os.SystemClock.uptimeMillis();
+                // v1.4.37-beta72 (T2) — the touch-drop diagnostic's DOWN
+                // leg (measurement-only; taps fall through untouched).
+                touchDropNoteDown(e);
             }
             if (act == android.view.MotionEvent.ACTION_UP
                     || act == android.view.MotionEvent.ACTION_CANCEL) {
                 com.bolt.browser.core.WebPool.noteTouchActive(false);
+                // v1.4.37-beta72 (T2) — the tap-shape gate closes at the
+                // UP (a CANCEL is not a tap's answer).
+                if (act == android.view.MotionEvent.ACTION_UP) {
+                    touchDropNoteUp(e);
+                }
             }
             // v1.4.37-beta62 — THE IDLE STAMP (one volatile write per touch):
             // the filter engine's wave-2 idle gate reads this — no touch for
@@ -4205,6 +4213,36 @@ public class BrowserActivity extends AppCompatActivity {
     // not every tap).
     private volatile long touchProbeDownAt = 0L;
 
+    // v1.4.37-beta72 (T2) — THE TOUCH-DROP DIAGNOSTIC (measurement-only;
+    // no behavior change rides this round): a TAP-shape DOWN on the
+    // ACTIVE tab's own WebView snapshots the context (the keyboard
+    // state, the tab's load phase, the renderer-busy proxy = the
+    // document load window in flight — Java cannot read the renderer's
+    // own queue, the named-suspect window is the honest proxy; the next
+    // field log decides) and watches ~800 ms for a click/navigation to
+    // answer it. A tap that yields NO nav in the window logs
+    // 'touch drop host=<base> kb=<0|1> load=<phase>
+    // renderer=<busy|idle> downToNav=-1' (the dropped-touch class the
+    // owner named: "I had to click multiple times and retries to
+    // ensure the touch was registered"); a nav arriving LATE (the
+    // window .. ~4 s) logs the same line with its ms (the
+    // renderer-busy / delayed-click class — the tap reached the page,
+    // the page answered late). The tap-shape gate (UP within ~250 ms +
+    // little travel) keeps scrolls/flings/long-presses silent; the
+    // pending state dies at the next DOWN and never outlives ~4 s (a
+    // later unrelated nav can never misattribute). Paired with the
+    // touch-latency probe (the main-thread leg) + the per-nav
+    // viewport-meta record (the double-tap-zoom correlation) the next
+    // field log names the cause; the FIX rides beta73 — no blind touch
+    // fix this round.
+    private WebView tdropView = null;      // the pending tap's view (the active tab's own)
+    private long tdropAt = 0L;             // the tap's DOWN instant
+    private float tdropX = 0f, tdropY = 0f;
+    private int tdropKb = 0;               // the keyboard state at the DOWN
+    private String tdropHost = "", tdropPhase = "none", tdropRenderer = "idle";
+    private long tdropNavAt = 0L;          // a nav on the pending view within the window
+    private long tdropFiredAt = 0L;         // the -1 line's own stamp
+
     /** arm the one-shot DOWN->first-frame measurement (Robolectric-safe:
      *  a single post, never a standing loop). */
     private void armTouchLatencyProbe() {
@@ -4225,6 +4263,122 @@ public class BrowserActivity extends AppCompatActivity {
                         } catch (Throwable ignored) {}
                     });
         } catch (Throwable ignored) {}
+    }
+
+    /** v1.4.37-beta72 (T2) — the touch-drop diagnostic's DOWN leg:
+     *  the hit-rect test names the ACTIVE tab's own WebView (raw
+     *  screen coordinates — container-agnostic); the context snapshot
+     *  rides the tab's own ux-nav fields at the DOWN instant. */
+    private void touchDropNoteDown(android.view.MotionEvent e) {
+        try {
+            tdropView = null; tdropAt = 0L; tdropNavAt = 0L; tdropFiredAt = 0L;
+            Tab at = activeTab();
+            if (at == null || at.web == null) return;
+            int[] loc = new int[2];
+            at.web.getLocationOnScreen(loc);
+            float rx = e.getRawX(), ry = e.getRawY();
+            if (rx < loc[0] || rx >= loc[0] + at.web.getWidth()
+                    || ry < loc[1] || ry >= loc[1] + at.web.getHeight()) return;
+            tdropView = at.web;
+            tdropAt = android.os.SystemClock.uptimeMillis();
+            tdropX = e.getX(); tdropY = e.getY();
+            tdropKb = keyboardLikelyOpen() ? 1 : 0;
+            tdropHost = com.bolt.browser.util.Fx.baseDomain(
+                    com.bolt.browser.util.Fx.hostOf(
+                            at.url == null ? "" : at.url));
+            tdropPhase = uxPhaseWord(at);
+            tdropRenderer = (at.loadingNow
+                    || (at.uxStartAt > 0L && at.uxFinishAt <= 0L))
+                    ? "busy" : "idle";
+        } catch (Throwable ignored) {}
+    }
+
+    /** v1.4.37-beta72 (T2) — the tap-shape gate's UP leg: only a DOWN
+     *  answered by an UP within ~250 ms with little travel (a TAP, not
+     *  a scroll/fling/long-press) arms the drop check at ~800 ms. */
+    private void touchDropNoteUp(android.view.MotionEvent e) {
+        try {
+            if (tdropAt <= 0L || tdropView == null) return;
+            long upAt = android.os.SystemClock.uptimeMillis();
+            float dx = Math.abs(e.getX() - tdropX), dy = Math.abs(e.getY() - tdropY);
+            if (upAt - tdropAt > 250L || dx > 40f || dy > 40f) {
+                tdropAt = 0L;          // a scroll/drag/long-press — not a tap
+                return;
+            }
+            final long myDown = tdropAt;
+            ui.postDelayed(() -> touchDropCheck(myDown), 800L);
+        } catch (Throwable ignored) {}
+    }
+
+    /** v1.4.37-beta72 (T2) — the drop line itself: no click/nav within
+     *  the ~800 ms window names the dropped-touch class; the ~3.2 s
+     *  late window after it catches the DELAYED click (the
+     *  renderer-busy suspect) as a nav with downToNav=<ms>, then the
+     *  pending state dies for good (never a misattributed late nav). */
+    private void touchDropCheck(long myDown) {
+        try {
+            if (tdropAt != myDown || tdropView == null) return;
+            if (tdropNavAt > 0L) return;              // the nav answered in the window
+            tdropFiredAt = android.os.SystemClock.uptimeMillis();
+            com.bolt.browser.util.Diag.log(BrowserActivity.this,
+                    "touch drop host=" + tdropHost
+                    + " kb=" + tdropKb
+                    + " load=" + tdropPhase
+                    + " renderer=" + tdropRenderer
+                    + " downToNav=-1");
+            ui.postDelayed(() -> {
+                if (tdropAt == myDown) tdropAt = 0L;  // the pending expires
+            }, 3200L);
+        } catch (Throwable ignored) {}
+    }
+
+    /** v1.4.37-beta72 (T2) — the NAV leg: a nav on the pending tap's
+     *  own view answers it — inside the window silently (a clean
+     *  gesture stays silent, the probe family's own law), in the late
+     *  window with the delayed line's own ms. */
+    private void touchDropNoteNav(WebView view) {
+        try {
+            if (tdropAt <= 0L || tdropView == null || view != tdropView) return;
+            long now = android.os.SystemClock.uptimeMillis();
+            if (now - tdropAt <= 800L) {
+                tdropNavAt = now;                     // clean — no line
+                return;
+            }
+            if (tdropFiredAt > 0L) {
+                com.bolt.browser.util.Diag.log(BrowserActivity.this,
+                        "touch drop host=" + tdropHost
+                        + " kb=" + tdropKb
+                        + " load=" + tdropPhase
+                        + " renderer=" + tdropRenderer
+                        + " downToNav=" + (now - tdropAt) + " (late)");
+            }
+            tdropAt = 0L;                              // answered either way
+        } catch (Throwable ignored) {}
+    }
+
+    /** v1.4.37-beta72 (T2) — the kb= field's honest source: the IME
+     *  covering >~1/6 of the decor view's height (the visible-frame
+     *  compare — no focus guesswork). */
+    private boolean keyboardLikelyOpen() {
+        try {
+            android.graphics.Rect r = new android.graphics.Rect();
+            getWindow().getDecorView().getWindowVisibleDisplayFrame(r);
+            int vh = getWindow().getDecorView().getHeight();
+            return vh > 0 && (vh - r.height()) * 6 > vh;
+        } catch (Throwable t) { return false; }
+    }
+
+    /** v1.4.37-beta72 (T2) — the load= field's phase word (the tab's
+     *  own ux-nav timeline at the DOWN instant; the measurement
+     *  layer's own vocabulary). */
+    private String uxPhaseWord(Tab t) {
+        try {
+            if (t.uxStartAt <= 0L) return "none";
+            if (t.loadingNow) return "loading";
+            if (t.uxCommitAt <= 0L) return "start";
+            if (t.uxFinishAt <= 0L) return t.uxBarAt > 0L ? "settle" : "commit";
+            return "done";
+        } catch (Throwable x) { return "none"; }
     }
 
     private void frameSamplerDisarm() {
@@ -6361,19 +6515,25 @@ public class BrowserActivity extends AppCompatActivity {
             // bake-off's device half — the honest question the desktop
             // lab could never answer: WebContentsForceDark is
             // Android-WebView-only, the beta67 lab's structural
-            // negative). When the debug pref is ON, the NATIVE darkener
-            // owns the paint and this door — the whole E1 cascade behind
-            // it: the off-clear, the probes, the settle, the watch, the
-            // dedup, the verdict writes — STANDS DOWN. The allowed-bit
+            // negative). v1.4.37-beta72 (T1) — THE PROMOTION'S LEARNING
+            // LAW: when the engine is Native (the default now) the
+            // NATIVE darkener owns the PAINT and the E1 paint cascade
+            // behind this door — the settle, the watch, the dedup —
+            // STANDS DOWN, but the VERDICT PROBE STILL LEARNS (the
+            // E2-trap guard): darkIsNowJs reads the page's OWN computed
+            // paint (the native darkener's filter rides the compositor —
+            // getComputedStyle never sees it), so the E2-era verdict is
+            // the site's own native-dark-vs-light truth, never poisoned,
+            // and the allowed-bit re-reads it at the re-assert below: a
+            // NEW native-dark host's first visit paints double-dark
+            // briefly (the named trade) then heals when the born verdict
+            // flips allowed(false); a light host's verdict keeps
+            // allowed(true) — the native paint stands. The allowed-bit
             // re-assert rides applyWebDark (allowed(true) for a
             // resolved-dark host whose learned verdict is not
             // native-dark; a native-dark verdict keeps allowed(false) —
-            // the site's own dark, no double-dark); the verdict cache
-            // never learns under the native paint (an E2-era verdict
-            // would poison E1 when the owner flips back — every cache
-            // write lives behind this return). The e2 line names the
-            // state once per host per session; OFF (the default) never
-            // reaches this gate.
+            // the site's own dark, no double-dark). The e2 line names
+            // the state once per host per session.
             if (prefs.darkEngineE2()) {
                 try {
                     Tab et = tabOf(view);
@@ -6383,6 +6543,55 @@ public class BrowserActivity extends AppCompatActivity {
                     if (darkE2Logged.add(host)) {
                         com.bolt.browser.util.Diag.log(getApplicationContext(),
                                 "dark e2 host=" + host + " engine=algdark");
+                    }
+                } catch (Throwable ignored) {}
+                // v1.4.37-beta72 (T1) — THE VERDICT-LEARNING LEG (the
+                // E2-trap guard the promotion rides): the probe runs
+                // ONLY for a still-unlearned host (no session verdict,
+                // no disk verdict — the first-visit chain stays, the
+                // verdict must be born); the born verdict rides BOTH
+                // stores and the allowed-bit re-asserts against it right
+                // here (the in-document heal). The E1 paint legs (the
+                // inversion sheet, the settle, the watch, the walks)
+                // never run under the native engine.
+                try {
+                    if (siteDarkNow(host)) {
+                        final String ck = darkCacheKey(host, base);
+                        Boolean e2vc;
+                        synchronized (darkVerdictCache) {
+                            e2vc = darkVerdictCache.get(ck);
+                        }
+                        if (e2vc == null) e2vc = darkVerdictDiskGet(ck);
+                        if (e2vc == null) {
+                            view.evaluateJavascript(
+                                    MediaHook.darkIsNowJs(), ev -> {
+                                try {
+                                    boolean nativeDark = "1".equals(
+                                            ev == null ? "0" : ev.replace("\"", ""));
+                                    // the pin law rides the E2 probe too
+                                    // (a pinned host's verdict writes LIGHT —
+                                    // the darkener stays forced on it)
+                                    if (nativeDark && darkPinnedForce(host)) {
+                                        nativeDark = false;
+                                    }
+                                    synchronized (darkVerdictCache) {
+                                        darkVerdictCache.put(ck, nativeDark);
+                                    }
+                                    darkVerdictDiskPut(ck, nativeDark);
+                                    // the allowed-bit re-reads the BORN
+                                    // verdict: a native-dark host's own
+                                    // paint takes over (the first-visit
+                                    // heal, in-document)
+                                    try {
+                                        Tab vt = tabOf(view);
+                                        if (vt != null) {
+                                            vt.applyWebDark(
+                                                    BrowserActivity.this, view);
+                                        }
+                                    } catch (Throwable ignored) {}
+                                } catch (Throwable ignored) {}
+                            });
+                        }
                     }
                 } catch (Throwable ignored) {}
                 return;
@@ -15211,6 +15420,10 @@ final java.util.function.BiConsumer<WebView, Long> probe =
         @Override
         public void onPageStarted(WebView view, String url, Bitmap favicon) {
             super.onPageStarted(view, url, favicon);
+            // v1.4.37-beta72 (T2) — the touch-drop diagnostic's NAV leg:
+            // a nav on the pending tap's own view answers it (the view
+            // match filters background-tab loads).
+            touchDropNoteNav(view);
             // v1.4.37-beta18 (P5) — the per-page block log belongs to the
             // document that is starting; the ring clears for the new page
             try { synchronized (pageBlockLog) {
@@ -15580,6 +15793,34 @@ final java.util.function.BiConsumer<WebView, Long> probe =
             // until the last subresource landed (seconds on a slow page).
             // The chain body + the run-token guard law: runWebDarkPass.
             runWebDarkPass(view, url);
+            // v1.4.37-beta72 (T2) — THE VIEWPORT-META RECORD (per nav —
+            // the double-tap-zoom correlation leg of the touch-drop
+            // diagnostic): a page WITHOUT a strict width=device-width
+            // viewport keeps the WebView's double-tap-zoom detection
+            // armed — its ~300 ms hold on a single tap is a named
+            // touch-drop suspect; the per-nav strictness line rides
+            // beside the touch-drop lines so the next field log
+            // correlates them directly (strict = device-width, loose =
+            // a viewport meta without it, none = no meta).
+            try {
+                view.evaluateJavascript(
+                        "(function(){try{var m=document.querySelector("
+                        + "'meta[name=viewport]');if(!m)return 'none';"
+                        + "var c=(m.getAttribute('content')||'');"
+                        + "return /width\\s*=\\s*device-width/i.test(c)"
+                        + "?'strict':'loose';}catch(e){return 'none'}})()",
+                        vr -> {
+                    try {
+                        com.bolt.browser.util.Diag.log(
+                                getApplicationContext(), "viewport host="
+                                + com.bolt.browser.util.Fx.baseDomain(
+                                        com.bolt.browser.util.Fx.hostOf(
+                                                url == null ? "" : url))
+                                + " meta=" + (vr == null ? "none"
+                                : vr.replace("\"", "")));
+                    } catch (Throwable ignored) {}
+                });
+            } catch (Throwable ignored) {}
             if (!incognito) injectUserscripts(view, url, "start");
         }
 
