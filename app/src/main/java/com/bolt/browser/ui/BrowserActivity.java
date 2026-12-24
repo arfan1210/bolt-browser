@@ -5647,7 +5647,13 @@ public class BrowserActivity extends AppCompatActivity {
                     // path measured #C04338 for #D93025 (the clamp loss); the
                     // clone must read the declared hex. tcpix=none when no
                     // clone is in the viewport (honest).
-                    logDarkTcpix(w, host);
+                    // v1.4.37-beta71 (T2) — the tcpix composited-pixel proof
+                    // RETIRES from the production hot path: it software-drew
+                    // the WHOLE WebView into a ~4.4 MB ARGB bitmap on the
+                    // main thread per dark late-re-probe (the 3 GB device
+                    // jank+churn). The verdict never depended on it (a
+                    // beta55 fix proof); logDarkTcpix stays for manual diag
+                    // — the auto-call is gone.
                     // v1.4.37-beta52 (FIX 3) — THE CRISP ROLLBACK: the
                     // beta51 'dark svgcrisp' readback line RETIRES with
                     // the whole __boltCR arm (the owner dropped the blur
@@ -13527,36 +13533,55 @@ public class BrowserActivity extends AppCompatActivity {
      *  the poll terminates and the bar never strands (bar=timeout
      *  names the fallback class in the diag). Self-reposting on the ui
      *  handler, one pending poll per document at most (the uxBarAt
-     *  guard). */
+     *  guard).
+     *  v1.4.37-beta71 (T1) — THE ROBUST BAR: the poll anchors at START
+     *  (the SPA/redirect strand class — the owner's bmd read commit=-1,
+     *  no bar line ever; the deadline is ALWAYS reachable, commit or
+     *  not); the FIRST-USABLE CLAMP caps the dark settle at commit+1200
+     *  (the 2.5 s late re-probe no longer delays the bar); the deadline
+     *  completes bar=timeout (committed, slow) or bar=watchdog (the
+     *  commit-less backstop class). */
     private void uxPollBar(final Tab t, final WebView w) {
         try {
             if (t == null || w == null) return;
             if (t.uxBarAt != 0L) return;           // completed for this doc
-            if (t.uxCommitAt <= 0L) return;        // never committed — armed at commit
+            if (t.uxStartAt <= 0L) return;         // beta71: anchor at START, not commit
             final long now = android.os.SystemClock.uptimeMillis();
-            final long base = Math.max(t.uxCommitAt, t.uxDarkAt);
+            // beta71 T1 FIRST-USABLE LAW: usable anchors at the FIRST commit; a late
+            // dark correction (the 2.5 s re-probe / confirm touch) never pushes it past
+            // commit + 1200 ms (the first-settle window). With NO commit-visible (the
+            // SPA/redirect strand class) base anchors at START so the hard deadline is
+            // ALWAYS reachable - the bar never strands.
+            final long commit = t.uxCommitAt;
+            final long base = commit > 0L
+                    ? Math.max(commit, Math.min(t.uxDarkAt, commit + 1200L))
+                    : t.uxStartAt;
             final long deadline = Math.max(
                     (t.uxFinishAt > 0L ? t.uxFinishAt : t.uxStartAt) + 2500L,
                     t.uxStartAt + 12000L);
-            if (now >= base + 400L) {
+            if (commit > 0L && now >= base + 400L) {
                 completeLoadBar(t, w, "usable");
             } else if (now >= deadline) {
-                completeLoadBar(t, w, "timeout");
+                completeLoadBar(t, w, commit > 0L ? "timeout" : "watchdog");
             } else {
-                final long wait = Math.min(base + 400L, deadline) - now;
-                ui.postDelayed(() -> uxPollBar(t, w), Math.max(20L, wait));
+                final long target = commit > 0L ? Math.min(base + 400L, deadline) : deadline;
+                ui.postDelayed(() -> uxPollBar(t, w), Math.max(20L, target - now));
             }
         } catch (Throwable ignored) {}
     }
 
     /** v1.4.37-beta70 (T1) — the completion: retire the bar (and the Volt
      *  sparkline) when THIS tab still owns the shared strip, and emit
-     *  the proving line — bar=usable|timeout usable=<the indicator's
+     *  the proving line — bar=usable|timeout|watchdog usable=<the indicator's
      *  instant from the nav's own reference> finish=<ms|-1> (finish=-1
      *  names the honest state at completion: the background-resource
      *  tail still loading — the dhakatribune class: bar done ~1.7 s
      *  while finish rides 15.5 s of unblocked ads; the next field log
-     *  reads the win directly on this line). */
+     *  reads the win directly on this line).
+     *  v1.4.37-beta71 — bar=watchdog names the COMMIT-LESS backstop class:
+     *  the start-anchored deadline completing a nav that never fired
+     *  onPageCommitVisible (the bmd strand hole closed — every nav emits
+     *  its bar line now, one way or another). */
     private void completeLoadBar(final Tab t, final WebView w, String kind) {
         try {
             if (t == null || w == null) return;
@@ -13588,8 +13613,9 @@ public class BrowserActivity extends AppCompatActivity {
     /** v1.4.37-beta70 (T1) — THE BAR DEFERRAL decision for the
      *  progress-100 / finish paths: defer the visual hide ONLY while
      *  the ACTIVE tab's own load has a committed baseline and its
-     *  usable point (max(commit, dark) + ~400 ms) is still in the
-     *  future. Everything else — a background tab's callbacks, a page
+     *  usable point (max(commit, min(dark, commit+1200)) + ~400 ms —
+     *  the beta71 first-usable clamp) is still in the future.
+     *  Everything else — a background tab's callbacks, a page
      *  that never committed, an already-completed bar — hides
      *  immediately (the old law, byte-identical). */
     private boolean deferLoadBar(Tab t, WebView w) {
@@ -13599,7 +13625,10 @@ public class BrowserActivity extends AppCompatActivity {
             if (t.uxCommitAt <= 0L) return false;     // nothing usable to wait for
             if (t != activeTab()) return false;        // only the active tab's own bar
             final long now = android.os.SystemClock.uptimeMillis();
-            final long base = Math.max(t.uxCommitAt, t.uxDarkAt);
+            // beta71 T1: the first-usable clamp — a late dark correction never
+            // pushes the deferral's usable past commit+1200 (the same law as
+            // uxPollBar's base; commit>0 is guaranteed by the guard above).
+            final long base = Math.max(t.uxCommitAt, Math.min(t.uxDarkAt, t.uxCommitAt + 1200L));
             return now < base + 400L;                  // usable still in the future
         } catch (Throwable ignored) {
             return false;
@@ -15256,6 +15285,10 @@ final java.util.function.BiConsumer<WebView, Long> probe =
                         }
                         if (rst.uxSrc == 0) rst.uxTapAt = 0L;   // none: start is the reference
                     }
+                    // beta71 T1: the watchdog arms at START — the deadline
+                    // is reachable even if onPageCommitVisible never fires
+                    // (the poll's base anchors at uxStartAt until the commit).
+                    uxPollBar(rst, view);
                     if (oFinish > 0L && oEmitted == 0) {
                         emitUxNavVals(rst, oTap, oStart, oCommit, oFinish, oDark,
                                 oSrc, oFlashes, oNb, oNa, true);
@@ -15667,6 +15700,18 @@ final java.util.function.BiConsumer<WebView, Long> probe =
                 uxPollBar(tabOf(view), view);
             } else {
                 vProgress.setVisibility(View.GONE);
+                // v1.4.37-beta71 (T1d) — the immediate-hide completion mark
+                // (the finish door's twin of the progress-100 mark): when the
+                // hiding tab is the active tab's own load the mark stops the
+                // start-armed watchdog at the visual hide (no diag completes
+                // after it); a background tab's hide stays byte-identical.
+                Tab pt = tabOf(view);
+                if (pt != null && pt == activeTab() && pt.web == view) {
+                    synchronized (pt.netTallyMon) {
+                        if (pt.uxBarAt == 0L)
+                            pt.uxBarAt = android.os.SystemClock.uptimeMillis();
+                    }
+                }
             }
             // v1.4.37-beta40 (P9) — THE PER-NAV REFUSAL COUNT (the brief's
             //  diag ask): the page's own block ring's size rides at the
@@ -16516,6 +16561,19 @@ final java.util.function.BiConsumer<WebView, Long> probe =
                     }
                 } else {
                     vProgress.setVisibility(View.GONE);
+                    // v1.4.37-beta71 (T1d) — the immediate-hide completion
+                    // mark: the old path hid the bar visually; under the
+                    // start-armed watchdog a pending poll would otherwise
+                    // run on to its deadline and complete its diag AFTER
+                    // the visual hide. When the hiding tab is the active
+                    // tab's own load the mark stops the poll here; a
+                    // background tab's hide stays byte-identical (no mark).
+                    if (pt != null && pt == activeTab() && pt.web == view) {
+                        synchronized (pt.netTallyMon) {
+                            if (pt.uxBarAt == 0L)
+                                pt.uxBarAt = android.os.SystemClock.uptimeMillis();
+                        }
+                    }
                 }
                 // v1.4.35 — progress 100 means the load is done even when
                 // onPageFinished races late: the X retires, the watchdog
