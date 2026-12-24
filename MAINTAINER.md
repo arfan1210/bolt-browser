@@ -7348,3 +7348,51 @@ ROADMAP: beta70 = the E2 device-leg toggle (the dark polish, once the
 load gap is closed) + the element picker; the diagnostics round
 unchanged. THE NEXT FIELD READ: net consult blocked>0, the ux finish
 collapse, the stopwatch vs Via, uxBlockedTot>0.
+
+## BRAIN beta70 BRIEF — 2026-12-24 (THE INSTANT-LOAD ROUND — carried by the
+hands' round prompt itself, the brain sandbox was down; recorded here as
+the brain's beta70 entry per the round's instruction. The owner's 09:48
+beta69 field log: the consult fix CONFIRMED working (net consult
+allowed=29/43/81 now counts; the IO-thread exception is dead) — the owner
+tested adblock OFF so blocking wasn't exercised; ux nav reads usable
+~1-3 s but finish 2-7.5 s (z.ai 6155, accounts.google 7552); Via's
+"instant" = its indicator completes at first paint.)
+
+T1 HEADLINE: the loading indicator (vProgress / onProgressChanged) must
+COMPLETE at the USABLE point (onPageCommitVisible + dark settled + short
+stability), NOT at onPageFinished (all resources). CONFIRM where it
+currently completes; if it waits for finish, move completion to usable;
+background resources continue loading. This is the Via-instant lever.
+Keep a subtle 'still loading' cue if needed, but the main bar/spinner
+is done at usable.
+
+T2: PROVE adblock blocking live — the ad-probe (doubleclick/
+googlesyndication) must read blocked>0 with adblock ON (the consult is
+fixed). The owner re-tests adblock ON for the fair stopwatch. With ads
+blocked, finish collapses.
+
+T3: the dark engine overhead (engine=filter still walks/settles per
+page; z.ai usable 5.4 s) — the E2 DEVICE-LEG toggle: a debug pref the
+owner flips for a ten-minute device read (images intact, no
+double-dark, no flash, fps>=55). The desktop lab CANNOT engage
+WebContentsForceDark (Android-only), so the device is the only honest
+proof. If clean, E2 becomes the engine; E1 filter stays the fallback.
+
+FROZEN: Fast-truth+EasyList, picker, waive+crash-guard, coalesce+
+fingerprint, tunnel fast-path/non-Fast, beta41 scheme-leak+scheme-truth,
+beta56 verdict+hysteresis+heal+dedup, beta69 tab-derived pageHost +
+consult catch-diag, beta61 fps>=55, 3MB APK law, body-carrier/noAds/
+userscript arms.
+
+CHAIN: CHANGELOG FIRST -> P1 (compile leg) -> P2 test_v1491 rung #162
+(count from extraction, 161 live) + instant_load_probe_beta70 + sweep
+216->217 + dated re-points. Full ladder (162) + Robolectric 97/0/3 ->
+release.sh: keytool cert BCD57EB4...8AE4 LEGACY password FIRST, size
+<3,000,000 B, 256-char name, tag at wip P2 head BEFORE release
+creation, dual-publish SOURCE then RELEASES prerelease=true BOTH,
+/latest keeps v1.4.36(150), main unmoved by release, anonymous md5
+backs, vc217 from inside APK. secret_scan HARD. ONE HANDBACK. VERSION
+v1.4.37-beta70 / versionCode 217.
+
+REMINDER: LOOP METHOD governs every step — 3 consecutive clean reviews
+before any final output, push, or publish.
