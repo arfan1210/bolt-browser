@@ -172,8 +172,8 @@ if is63:
          '3 GREEN: the cssCacheKey carries the preset (no stale sheet on an identical-parse switch)')
     need('" preset=" + sPreset' in FE or 'preset=" + sPreset' in FE,
          '3 GREEN: the ready line tags every load with its tier')
-    need('versionCode 218' in GRADLE and 'versionName "1.4.37-beta71"' in GRADLE,
-         '3 GREEN: the version pins (218 / 1.4.37-beta71-beta71-beta70-beta69-beta68-beta65-beta64)')
+    need('versionCode 219' in GRADLE and 'versionName "1.4.37-beta72"' in GRADLE,
+         '3 GREEN: the version pins (219 / 1.4.37-beta72-beta72-beta71-beta70-beta69-beta68-beta65-beta64)')
 else:
     need('filterPreset' not in PR and 'filterListOn' not in PR,
          '3 RED (beta62): no preset pref — the migration could not exist')

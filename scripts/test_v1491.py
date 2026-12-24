@@ -163,8 +163,10 @@ need(FE.find("adprobe") > FE.find("filters ready rules="),
      "reads its subset; the full parse completes the pair)")
 
 print("D. T3 — THE E2 DEVICE-LEG (the debug toggle + the stand-down)")
-need('public boolean darkEngineE2() { return b("darkEngineE2", false); }' in PR,
-     "the debug pref (default OFF — E1 filter is the shipped law)")
+need('public boolean darkEngineE2() { return b("darkEngineE2", true); }' in PR,
+     "beta72 re-point: the E2 default is ON — the PROMOTION (the owner's "
+     "E2 device read validated the paint; the verdict gate + the "
+     "commit door's learning leg closed the E2-trap by LEARNING)")
 need("e2Allowed = pe.darkEngineE2()" in TAB
      and "!nativeDarkVerdict(c, url)" in TAB
      and "setAlgorithmicDarkeningAllowed(w.getSettings(),\n"
@@ -191,11 +193,12 @@ need(BA.count("if (prefs.darkEngineE2()) return;") == 2,
 need(BA.count("if (prefs.darkEngineE2()) {") == 3,
      "the sweep + the site-toggle doors carry the e2 branch (strip "
      "E1's live paint + re-assert applyWebDark + re-arm the payloads)")
-need('"Native dark engine (device test)"' in AP
+need('"Dark engine"' in AP
      and '"dark e2 toggle on="' in AP
      and "Fx.webGen++" in AP,
-     "the Appearance row: the ten-minute device read's own switch (the "
-     "flip live-sweeps through the standing webGen channel)")
+     "beta72 re-point: the Appearance row is THE ENGINE CHOICE (Native "
+     "default / Classic E1 — the 2-tap law; the toggle diag + the "
+     "webGen live sweep keep riding)")
 need("applyWebDark(BrowserActivity.this, view)" in BA
      or "t.applyWebDark(this, t.web)" in BA,
      "the e2 re-assert rides applyWebDark at every door (the "
@@ -229,9 +232,9 @@ need("prefs.siteBool(pageHost, \"noAds\", false)" in BA
      "the noAds + body-carrier laws stay (the frozen arms)")
 
 print("F. THE VERSION PINS + THE WIRING")
-need('versionCode 218' in GRADLE
-     and 'versionName "1.4.37-beta71"' in GRADLE,
-     "versionCode 218 / versionName 1.4.37-beta71")
+need('versionCode 219' in GRADLE
+     and 'versionName "1.4.37-beta72"' in GRADLE,
+     "versionCode 219 / versionName 1.4.37-beta72")
 need("1.4.37-beta70|" in STRS
      and STRS.find("1.4.37-beta70|") < STRS.find("1.4.37-beta69|"),
      "the About changelog order (beta70 at [0], beta69 slid to [1])")
@@ -240,7 +243,7 @@ need("test_v1491.py" in REL,
 
 print("G. THE PROBE")
 r = subprocess.run([sys.executable,
-                    os.path.join(ROOT, "scripts/instant_load_probe_beta71.py")],
+                    os.path.join(ROOT, "scripts/instant_load_probe_beta72.py")],
                    capture_output=True, text=True)
 tail = "\n".join((r.stdout + r.stderr).strip().split("\n")[-2:])
 print(tail)

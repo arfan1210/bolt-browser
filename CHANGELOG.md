@@ -91,6 +91,42 @@ downToNav=-1 vs downToNav=<ms> late vs kb=1 + the viewport meta
 correlation). ROADMAP beta73+: the touch FIX from the diagnostic's
 evidence; the batch-selection UX (the owner's ask); the element
 picker; the diagnostics round.
+**THE FIELD-RECONCILIATION TABLE (the owner's beta71 logs vs this round
+— every reported item, its verdict, and the diag that decides it):**
+- E2 device read (PASSED: clean on every site, images intact, no
+  double-dark, no flash, fps 60/59 ftJank=0; the gap collapsed to
+  ~3.3 s, cricinfo FASTER; the E1 engine was the ~15 s culprit) ->
+  PROVEN SHIPPED: the validated native engine is THE DEFAULT now
+  (verdict-gated, the learning leg, the engine-choice fallback). The
+  deciding diag: `dark e2 host= engine=algdark` per host + the
+  per-site stopwatch (field ask #1).
+- The touch-responsiveness headline ("Via felt noticeably smoother;
+  I had to click multiple times and retries to ensure the touch was
+  registered"; objective metrics CLEAN) -> INSTRUMENTED: the
+  touch-drop diagnostic names the cause class on the next log
+  (input-dispatch vs renderer-busy vs keyboard-re-focus); the FIX
+  rides beta73 from that evidence — no blind fix this round. The
+  deciding diag: `touch drop host= kb= load= renderer= downToNav=
+  <ms|-1>` + the paired `touch latency=` line + `viewport host=
+  meta=` (the double-tap-zoom correlation).
+- The light-mode gap (dark-off: Bolt 45 s vs Via 25 s; the ~1.1 s
+  filter heavy warm on the main thread named the blocker) ->
+  SHIPPED-IN-CODE: under the native default the E1 filter cascade —
+  the heavy warm included — stands DOWN entirely for dark-host
+  browsing; the residual light-mode gap (cold start, full-settle)
+  rides the next field read. The deciding diag: the per-site
+  stopwatch + the `ux-nav usable= finish=` lines.
+- The E2-trap on a FRESH native-dark host (a blind default would
+  double-dark new dark sites) -> PROVEN HANDLED: the verdict-learning
+  leg births the verdict on the first visit and the allowed-bit
+  re-asserts in-document (the site's own dark takes over; the named
+  trade is one brief first-visit double-dark; the Robolectric suite
+  pins the promotion). The deciding diag: the fresh-host heal read
+  (field ask #1).
+- The batch-selection feature ask (downloads + settings multi-select,
+  per-site desktop/darken batch) -> QUEUED beta73+ (the roadmap; the
+  touch fix first).
+
 ## [1.4.37-beta71] — 2026-12-24 (THE LOAD-INDICATOR ROBUSTNESS ROUND —
 the loading indicator can never strand again; the first-usable clamp;
 the dark-engine hot-path software draw retired)

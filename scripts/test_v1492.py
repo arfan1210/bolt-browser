@@ -180,10 +180,10 @@ need(BA.count("logDarkTcpix(") == 1,
      "nothing on any hot path)")
 
 print("D. THE FROZEN SET (spot pins) — the round touched NOTHING else")
-need('public boolean darkEngineE2() { return b("darkEngineE2", false); }' in PR,
-     "the E2 debug pref stays default OFF (the E2-trap catch honored — "
-     "the verdict-learning stand-down makes a blind default a "
-     "double-dark machine)")
+need('public boolean darkEngineE2() { return b("darkEngineE2", true); }' in PR,
+     "beta72 re-point: the E2 default is ON — the promotion (the "
+     "owner's E2 device read validated the paint; the trap closed by "
+     "the verdict gate + the learning leg, not by standing down)")
 need("e2Allowed = pe.darkEngineE2()" in TAB
      and "!nativeDarkVerdict(c, url)" in TAB
      and "setAlgorithmicDarkeningAllowed(w.getSettings(),\n"
@@ -224,15 +224,16 @@ need('"dark dedup "' in BA and "darkDedupLogged" in BA,
 need("prefs.siteBool(pageHost, \"noAds\", false)" in BA
      and "if (carriesBody) return null;" in BA,
      "the noAds + body-carrier laws stay (the frozen arms)")
-need('"Native dark engine (device test)"' in AP
+need('"Dark engine"' in AP
      and '"dark e2 toggle on="' in AP
      and "Fx.webGen++" in AP,
-     "the E2 Appearance row stays whole")
+     "beta72 re-point: the Appearance row is THE ENGINE CHOICE (Native "
+     "default / Classic E1 — the 2-tap law)")
 
 print("E. THE VERSION PINS + THE ABOUT ORDER + THE WIRING")
-need('versionCode 218' in GRADLE
-     and 'versionName "1.4.37-beta71"' in GRADLE,
-     "versionCode 218 / versionName 1.4.37-beta71")
+need('versionCode 219' in GRADLE
+     and 'versionName "1.4.37-beta72"' in GRADLE,
+     "versionCode 219 / versionName 1.4.37-beta72")
 need("1.4.37-beta71|" in STRS
      and STRS.find("1.4.37-beta71|") < STRS.find("1.4.37-beta70|"),
      "the About changelog order (beta71 at [0], beta70 slid to [1], "
@@ -243,18 +244,16 @@ need("test_v1492.py" in REL,
 
 print("F. THE PROBE")
 r = subprocess.run([sys.executable,
-                    os.path.join(ROOT, "scripts/instant_load_probe_beta71.py")],
+                    os.path.join(ROOT, "scripts/instant_load_probe_beta72.py")],
                    capture_output=True, text=True)
 tail = "\n".join((r.stdout + r.stderr).strip().split("\n")[-2:])
 print(tail)
 need(r.returncode == 0,
-     "the beta71 robust-bar probe is GREEN (the start-anchored "
-     "watchdog + the first-usable clamp + the immediate-hide mark + "
-     "the tcpix retirement; the three sims ride the owner's own "
-     "field numbers — the bmd strand closes at start+12000 "
-     "bar=watchdog, the settle tail completes at commit+1600; RED "
-     "was 11 failures on the pristine beta70 tree — the transcript "
-     "rides scripts/v1437b30/red_instant_load_probe.txt)")
+     "beta72 re-point: the native-dark probe is GREEN (the E2 default "
+     "+ the verdict-learning leg + the engine-choice row + the "
+     "touch-drop diagnostic + the viewport record; RED was 13 failures "
+     "on the pristine beta71 tree — the transcript rides "
+     "scripts/v1437b31/red_instant_load_probe.txt)")
 
 print()
 if FAILS:

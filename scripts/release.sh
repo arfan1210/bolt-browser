@@ -2030,6 +2030,28 @@ python3 scripts/test_v1491.py || { echo "ERROR: beta70 gate failed"; exit 1; }
 # the E2-trap catch honored (darkEngineE2 default NOT flipped); 162 live
 # before this round)
 python3 scripts/test_v1492.py || { echo "ERROR: beta71 gate failed"; exit 1; }
+# v1.4.37-beta72 — rung #164 (THE NATIVE-DARK PROMOTION + THE
+# TOUCH-DROP DIAGNOSTIC ROUND: the owner's E2 device read validated the
+# native paint — Bolt 33.13 s vs Via 29.87 s, near parity, cricinfo
+# FASTER; the E1 filter engine was the ~15 s culprit — so the native
+# darkener is the DEFAULT, VERDICT-GATED: allowed(true) for a
+# light/unknown-verdict host, allowed(false) for a learned native-dark
+# verdict (the site's own dark, no double-dark); the verdict probe
+# KEEPS LEARNING under the native paint (the commit door's learning
+# leg — the E2-trap guard closed by learning, not by standing down) so
+# a new native-dark host heals after its first visit (the named trade:
+# one brief first-visit double-dark); the E1 paint legs (the inversion
+# sheet, the 2.5 s late re-probe, the lightresidue walks, the docstart
+# dark riders) stand down under the default; the engine choice rides
+# Appearance (Native default / Classic E1 — the 2-tap law) + the
+# touch-drop diagnostic (dispatchTouchEvent: a tap-shape DOWN on the
+# active tab's own WebView with no click/nav in ~800 ms logs 'touch
+# drop host= kb= load= renderer= downToNav=<ms|-1>'; a late nav names
+# the delayed-click class; the viewport-meta record per nav carries
+# the double-tap-zoom correlation; NO blind touch fix — the next field
+# log names the cause, the fix rides beta73); 163 live before this
+# round)
+python3 scripts/test_v1493.py || { echo "ERROR: beta72 gate failed"; exit 1; }
 mark gates
 fi
 

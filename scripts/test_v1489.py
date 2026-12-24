@@ -208,9 +208,9 @@ need('private static WebView spareAlt;' in WP,
      "the two-scheme pool stays")
 need('"startup webview api=removed"' in APP,
      "the beta66 startup revert stays whole")
-need('versionCode 218' in GRADLE
-     and 'versionName "1.4.37-beta71"' in GRADLE,
-     "versionCode 218 / versionName 1.4.37-beta71")
+need('versionCode 219' in GRADLE
+     and 'versionName "1.4.37-beta72"' in GRADLE,
+     "versionCode 219 / versionName 1.4.37-beta72")
 need('1.4.37-beta68|' in STRS
      and STRS.find("1.4.37-beta68|") < STRS.find("1.4.37-beta67|"),
      "the About changelog order (beta68 at [0], beta67 slid to [1])")
