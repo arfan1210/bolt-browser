@@ -479,6 +479,35 @@ public class AppearanceActivity extends AppCompatActivity {
         exRow.setOnClickListener(v ->
                 com.bolt.browser.ui.SiteDarkActivity.launch(this));
         list.addView(exRow);
+        // v1.4.37-beta70 (T3) — THE E2 DEVICE-LEG TOGGLE (the dark-engine
+        // bake-off's device half; a DEBUG row, default OFF): when ON, the
+        // native Chromium darkener owns the web paint for every
+        // resolved-dark site whose learned verdict is not native-dark
+        // (the E1 filter cascade stands down — zero JS, zero settle
+        // tail — the per-page overhead the bake-off named). The owner
+        // flips it for a ten-minute read: images intact, no double-dark,
+        // no flash, fps>=55 — the desktop lab cannot engage
+        // WebContentsForceDark (Android-WebView-only), so the device is
+        // the only honest proof. OFF keeps the filter engine
+        // (byte-identical E1); a flip live-sweeps the tabs (webGen).
+        LinearLayout e2Row = rowWithSwitch("Native dark engine (device test)",
+                "A ten-minute device test of the native darkening engine. "
+                + "Off (default): the current filter engine. On: Chromium "
+                + "darkens pages itself — testing whether it is faster and "
+                + "smoother. Watch images, double-darkening and flashes, "
+                + "then report",
+                prefs.darkEngineE2(),
+                on -> {
+                    prefs.set("darkEngineE2", on);
+                    try {
+                        com.bolt.browser.util.Diag.log(this,
+                                "dark e2 toggle on=" + (on ? 1 : 0));
+                    } catch (Throwable ignored) {}
+                    // the LIVE channel: the resume sweep strips E1's paint
+                    // + re-asserts the allowed bit + re-arms the payloads
+                    Fx.webGen++;
+                });
+        list.addView(e2Row);
 
         // ---- Font size ----
         list.addView(section(getString(R.string.font_size)));

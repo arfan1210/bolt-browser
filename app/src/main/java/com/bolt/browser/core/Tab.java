@@ -78,6 +78,13 @@ public class Tab {
     public boolean uxSeenA = false, uxSeenS = false;
     public int uxFlashes = 0;
     public int uxEmitted = 0;
+    /** v1.4.37-beta70 (T1) — THE INSTANT-LOAD BAR: the instant the
+     *  loading indicator COMPLETED for this document (0 = pending);
+     *  the usable-point poll (uxPollBar) writes it once per document
+     *  and the progress-100 / finish paths defer their visual hide
+     *  while it is pending (the Via-instant lever: the bar is done at
+     *  usable, the background-resource tail rides on unloaded). */
+    public long uxBarAt = 0L;
     public int netIntercepts = 0, netMain = 0, netSub = 0;
    
     /** runtime-only: this tab's page last reported media PLAYING. Per-tab truth —
@@ -1019,9 +1026,32 @@ public class Tab {
         // webview= diag line names as algdark_supported= — the answer the
         // log carries is the answer the gate armed).
         try {
+            // v1.4.37-beta70 (T3) — THE E2 DEVICE-LEG (the dark-engine
+            // bake-off's device half; the desktop lab CANNOT engage
+            // WebContentsForceDark — Android-WebView-only in the modern
+            // tree, the beta67 lab's structural negative — so the
+            // owner's device is the only honest proof). When the debug
+            // pref darkEngineE2 is ON and THIS url resolves site-dark,
+            // the NATIVE darkener owns the paint: allowed(true) for a
+            // light/unknown-verdict host (Chromium's auto-dark applies
+            // its own dark); a LEARNED native-dark verdict keeps
+            // allowed(false) — the site's own dark paints, no
+            // double-dark (the v1.3.90 corpse class, gated by the
+            // verdict the E1 machinery learned; the disk store
+            // survives processes). OFF (the default) keeps the
+            // byte-identical E1 opt-OUT (the v1.3.91 law stands).
+            boolean e2Allowed = false;
+            try {
+                Prefs pe = Prefs.get(c);
+                e2Allowed = pe.darkEngineE2()
+                        && pe.siteBool(Fx.hostOf(url == null ? "" : url),
+                                "dark", pe.webDark())
+                        && !nativeDarkVerdict(c, url);
+            } catch (Throwable t) {}
             if (algDarkeningSupported()) {
                 androidx.webkit.WebSettingsCompat
-                        .setAlgorithmicDarkeningAllowed(w.getSettings(), false);
+                        .setAlgorithmicDarkeningAllowed(w.getSettings(),
+                                e2Allowed);
             } else if (android.os.Build.VERSION.SDK_INT >= 29) {
                 w.getSettings().setForceDark(WebSettings.FORCE_DARK_OFF);
             }
@@ -1064,6 +1094,29 @@ public class Tab {
             }
             w.setBackgroundColor(siteDark ? Fx.webBgDark(c) : Fx.webBgLight(c));
         } catch (Throwable ignored) {}
+    }
+
+    /** v1.4.37-beta70 (T3) — the E2 gate's verdict read: the E1
+     *  machinery's disk store (bolt_dark_verdicts — the beta48 disk
+     *  layer, written by every verdict write, survives processes)
+     *  answers whether this host's LEARNED verdict is native-dark (its
+     *  own dark paints — allowed(false), no double-dark); a
+     *  light-verdict or unknown host opts IN to the native darkener.
+     *  Pure local prefs read — no engine, no JS, never throws. */
+    private static boolean nativeDarkVerdict(Context c, String url) {
+        try {
+            Prefs p = Prefs.get(c);
+            String host = Fx.hostOf(url == null ? "" : url);
+            boolean siteDark = p.siteBool(host, "dark", p.webDark());
+            android.content.SharedPreferences sp = c.getSharedPreferences(
+                    "bolt_dark_verdicts", android.content.Context.MODE_PRIVATE);
+            if (sp == null) return false;
+            String v = sp.getString(
+                    "v:" + host + "|" + p.webDark() + "|" + siteDark, null);
+            return "1".equals(v);
+        } catch (Throwable t) {
+            return false;
+        }
     }
 
     public void capture() {

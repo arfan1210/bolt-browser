@@ -417,6 +417,21 @@ public class Prefs {
      *  decoupled default owns the content again. */
     public boolean webDark() { return has("webDark") ? b("webDark", false) : false; }
 
+    /** v1.4.37-beta70 (T3) — THE E2 DEVICE-LEG TOGGLE (the dark-engine
+     *  bake-off's device half): a DEBUG pref, default OFF. ON: the
+     *  native Chromium darkener (setAlgorithmicDarkeningAllowed) owns
+     *  the web paint for every resolved-dark host whose learned verdict
+     *  is not native-dark, and the E1 filter cascade (the doc-start
+     *  seed, the commit doors, the settle/watch/dedup probes) stands
+     *  down — zero JS, zero settle tail (the per-page overhead the
+     *  bake-off named: z.ai usable 5.4 s under engine=filter). The
+     *  owner flips it for a ten-minute device read (images intact, no
+     *  double-dark, no flash, fps>=55); the desktop lab cannot engage
+     *  WebContentsForceDark (Android-WebView-only), so the device is
+     *  the only honest proof. OFF returns the byte-identical E1 filter
+     *  law; a flip bumps the webGen live-sweep channel. */
+    public boolean darkEngineE2() { return b("darkEngineE2", false); }
+
     /** v1.4.37-beta39 (P1) — THE EXPLICIT-CHOICE MARKER: every EXPLICIT
      *  web-dark toggle (the Appearance "Darken websites" switch, the quick
      *  panel's webdark tile) stamps webDarkPinned from now on, so a

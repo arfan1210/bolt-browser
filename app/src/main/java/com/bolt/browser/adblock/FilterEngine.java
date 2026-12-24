@@ -1352,6 +1352,29 @@ public class FilterEngine {
                         + " preset=" + sPreset
                         + (lightStage ? " stage=light" : ""));
             } catch (Throwable ignored) {}
+            // v1.4.37-beta70 (T2) — THE AD-PROBE (the live-blocking
+            // proof the field log never had): the beta69 consult fix
+            // made the engine's verdicts REACH the tally — the owner's
+            // adblock-ON re-test now needs the honest in-app read:
+            // doubleclick.net + googlesyndication.com probed through
+            // the LIVE engine at every filters-ready (blocked>0 proves
+            // the parse blocks ads whatever the page-side Service-
+            // Worker shapes do; 0/2 names a list-state corpse on the
+            // spot — a missing/stale list, an over-thin preset). Pure
+            // local verdicts, no network, no page context — the
+            // classic ||host^ rules are party-agnostic. The light-stage
+            // ready honestly reads its subset (peterlowe's doubleclick
+            // class) and the full parse's line completes the pair.
+            try {
+                int adp = 0;
+                if (this.blocked("https://doubleclick.net/",
+                        "", Type.OTHER, null)) adp++;
+                if (this.blocked("https://www.googlesyndication.com/",
+                        "", Type.OTHER, null)) adp++;
+                Diag.log(c, "adprobe blocked=" + adp + "/2"
+                        + " preset=" + sPreset
+                        + (lightStage ? " stage=light" : ""));
+            } catch (Throwable ignored) {}
             // v1.4.37-beta62 — THE WEIGHT LINE (the per-list weight table —
             // the owner's keep-or-cut decision data; one line per load).
             try {

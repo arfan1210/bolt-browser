@@ -4747,7 +4747,22 @@ public class BrowserActivity extends AppCompatActivity {
                         // paints itself dark rides the strip-hold (sheet=0,
                         // no walk, verdict healed native-dark, named in the
                         // diag); only an honestly-light page inverts.
-                        if (on) darkApplyOrHold(t.web, th, "site-toggle");
+                        if (prefs.darkEngineE2()) {
+                            // v1.4.37-beta70 (T3) — the toggle door under
+                            // the device leg: the site's resolution moved —
+                            // applyWebDark re-asserts the allowed bit from
+                            // the FRESH resolution; any E1 paint the live
+                            // document carried rides out; the re-armed
+                            // doc-start carries no dark riders.
+                            try {
+                                t.applyWebDark(this, t.web);
+                            } catch (Throwable ignored) {}
+                            t.web.evaluateJavascript(
+                                    MediaHook.darkClearJs(), null);
+                            try {
+                                armCosmeticDocStart(t.web, t.url);
+                            } catch (Throwable ignored) {}
+                        } else if (on) darkApplyOrHold(t.web, th, "site-toggle");
                         else {
                             t.web.evaluateJavascript(
                                     MediaHook.darkClearJs(), null);
@@ -4844,7 +4859,25 @@ public class BrowserActivity extends AppCompatActivity {
                         // walk + the 2.5 s double-inverted window on every
                         // Appearance change — the probe decides, the
                         // native-dark page holds the strip.
-                        if (siteDarkNow(host)) {
+                        if (prefs.darkEngineE2()) {
+                            // v1.4.37-beta70 (T3) — THE SWEEP'S E2 HALF: the
+                            // debug pref is ON — strip whatever E1 paint the
+                            // live documents carry (a mid-session flip never
+                            // leaves the filter sheet standing under the
+                            // native darkener), re-assert the allowed-bit
+                            // law (applyWebDark), re-arm the doc-start
+                            // registration (the e2-gated payload drops the
+                            // dark riders), and move on — no probe, no
+                            // sheet, no walk, no verdict writes.
+                            try {
+                                t.applyWebDark(this, t.web);
+                            } catch (Throwable ignored) {}
+                            t.web.evaluateJavascript(
+                                    MediaHook.darkClearJs(), null);
+                            try {
+                                armCosmeticDocStart(t.web, t.url);
+                            } catch (Throwable ignored) {}
+                        } else if (siteDarkNow(host)) {
                             darkApplyOrHold(t.web, host, "sweep");
                         } else {
                             t.web.evaluateJavascript(
@@ -5218,6 +5251,13 @@ public class BrowserActivity extends AppCompatActivity {
                     return;
                 }
             } catch (Throwable ignored) {}
+            // v1.4.37-beta70 (T3) — THE E2 STAND-DOWN (belt-and-braces:
+            // every caller is gated at its own door — the runWebDarkPass
+            // e2 gate, the sweep's e2 branch, applySiteDarkNow's — but
+            // the engine's one and only FORCE-APPLY method guards
+            // ITSELF: under the device-leg toggle the native darkener
+            // owns the paint and NOTHING of E1 lands).
+            if (prefs.darkEngineE2()) return;
             noteUxDark(w, true);   // v1.4.37-beta68 (T1): the FORCE APPLY (darkInvertNow's own)
             w.evaluateJavascript(MediaHook.cssInjectOnce(
                     "bolt-darkcss", MediaHook.darkFallbackCss()), null);
@@ -5760,6 +5800,11 @@ public class BrowserActivity extends AppCompatActivity {
      *  The isDarkNow= segment on both diag lines is the decision's own
      *  read-back. */
     protected void darkApplyOrHold(final WebView w, final String host, final String src) {
+        // v1.4.37-beta70 (T3) — THE E2 STAND-DOWN: the native-dark-aware
+        // apply door is E1 machinery — under the device-leg toggle the
+        // native darkener owns the paint (no probe, no sheet, no walk;
+        // the allowed-bit re-assert rides applyWebDark at the doors).
+        if (prefs.darkEngineE2()) return;
         try {
             w.evaluateJavascript(MediaHook.darkIsNowJs(), res -> {
                 try {
@@ -6306,6 +6351,36 @@ public class BrowserActivity extends AppCompatActivity {
             // the post-paint half of the same law.
             try { assertWebScheme(view, url, "commit"); }
             catch (Throwable ignored) {}
+            // v1.4.37-beta70 (T3) — THE E2 DEVICE-LEG'S COMMIT DOOR (the
+            // bake-off's device half — the honest question the desktop
+            // lab could never answer: WebContentsForceDark is
+            // Android-WebView-only, the beta67 lab's structural
+            // negative). When the debug pref is ON, the NATIVE darkener
+            // owns the paint and this door — the whole E1 cascade behind
+            // it: the off-clear, the probes, the settle, the watch, the
+            // dedup, the verdict writes — STANDS DOWN. The allowed-bit
+            // re-assert rides applyWebDark (allowed(true) for a
+            // resolved-dark host whose learned verdict is not
+            // native-dark; a native-dark verdict keeps allowed(false) —
+            // the site's own dark, no double-dark); the verdict cache
+            // never learns under the native paint (an E2-era verdict
+            // would poison E1 when the owner flips back — every cache
+            // write lives behind this return). The e2 line names the
+            // state once per host per session; OFF (the default) never
+            // reaches this gate.
+            if (prefs.darkEngineE2()) {
+                try {
+                    Tab et = tabOf(view);
+                    if (et != null) et.applyWebDark(BrowserActivity.this, view);
+                } catch (Throwable ignored) {}
+                try {
+                    if (darkE2Logged.add(host)) {
+                        com.bolt.browser.util.Diag.log(getApplicationContext(),
+                                "dark e2 host=" + host + " engine=algdark");
+                    }
+                } catch (Throwable ignored) {}
+                return;
+            }
             // v1.4.37-beta28 (P4) — THE OFF-CLEAR LAW: dark is OFF for this
             // host (the exact-host resolver above) — the page keeps Bolt's
             // inversion from an earlier state ONLY if the clear never ran;
@@ -13412,6 +13487,10 @@ public class BrowserActivity extends AppCompatActivity {
                 t.uxDarkAt = android.os.SystemClock.uptimeMillis();
             }
             if (t.uxFinishAt > 0L && t.uxEmitted == 0) uxPollReady(t, w);
+            // v1.4.37-beta70 (T1): the dark mutation re-arms the BAR
+            // poll (the usable point rides max(commit, dark) — the bar
+            // waits out the settle tail with the page).
+            if (t.uxCommitAt > 0L && t.uxBarAt == 0L) uxPollBar(t, w);
         } catch (Throwable ignored) {}
     }
 
@@ -13429,7 +13508,102 @@ public class BrowserActivity extends AppCompatActivity {
                 t.uxDarkAt = android.os.SystemClock.uptimeMillis();
             }
             if (t.uxFinishAt > 0L && t.uxEmitted == 0) uxPollReady(t, w);
+            // v1.4.37-beta70 (T1): the confirm touch re-arms the BAR
+            // poll too (the settle tail the timeline must cover).
+            if (t.uxCommitAt > 0L && t.uxBarAt == 0L) uxPollBar(t, w);
         } catch (Throwable ignored) {}
+    }
+
+    /** v1.4.37-beta70 (T1) — THE INSTANT-LOAD BAR POLL: the loading
+     *  indicator completes at the USABLE point — max(commit,
+     *  last-dark) + ~400 ms stability — the same clock the ux-nav
+     *  usable= field names, NEVER at onPageFinished: between usable
+     *  and finish the background resources keep loading while the page
+     *  is already usable (the z.ai class: usable ~1-3 s, finish 6.2 s;
+     *  accounts.google 7.5 s — the tail the indicator no longer waits
+     *  for). Every dark mutation re-arms from its own instant (the
+     *  settle tail); the hard deadline (finish+2.5 s / start+12 s,
+     *  whichever first — the uxPollReady deadline family) guarantees
+     *  the poll terminates and the bar never strands (bar=timeout
+     *  names the fallback class in the diag). Self-reposting on the ui
+     *  handler, one pending poll per document at most (the uxBarAt
+     *  guard). */
+    private void uxPollBar(final Tab t, final WebView w) {
+        try {
+            if (t == null || w == null) return;
+            if (t.uxBarAt != 0L) return;           // completed for this doc
+            if (t.uxCommitAt <= 0L) return;        // never committed — armed at commit
+            final long now = android.os.SystemClock.uptimeMillis();
+            final long base = Math.max(t.uxCommitAt, t.uxDarkAt);
+            final long deadline = Math.max(
+                    (t.uxFinishAt > 0L ? t.uxFinishAt : t.uxStartAt) + 2500L,
+                    t.uxStartAt + 12000L);
+            if (now >= base + 400L) {
+                completeLoadBar(t, w, "usable");
+            } else if (now >= deadline) {
+                completeLoadBar(t, w, "timeout");
+            } else {
+                final long wait = Math.min(base + 400L, deadline) - now;
+                ui.postDelayed(() -> uxPollBar(t, w), Math.max(20L, wait));
+            }
+        } catch (Throwable ignored) {}
+    }
+
+    /** v1.4.37-beta70 (T1) — the completion: retire the bar (and the Volt
+     *  sparkline) when THIS tab still owns the shared strip, and emit
+     *  the proving line — bar=usable|timeout usable=<the indicator's
+     *  instant from the nav's own reference> finish=<ms|-1> (finish=-1
+     *  names the honest state at completion: the background-resource
+     *  tail still loading — the dhakatribune class: bar done ~1.7 s
+     *  while finish rides 15.5 s of unblocked ads; the next field log
+     *  reads the win directly on this line). */
+    private void completeLoadBar(final Tab t, final WebView w, String kind) {
+        try {
+            if (t == null || w == null) return;
+            synchronized (t.netTallyMon) {
+                if (t.uxBarAt != 0L) return;
+                t.uxBarAt = android.os.SystemClock.uptimeMillis();
+            }
+            Tab at = activeTab();
+            if (at != null && at == t && at.web == w) {
+                vProgress.setVisibility(View.GONE);
+                setCapsuleProgress(100);
+            }
+            long ref = 0L, fin = 0L;
+            synchronized (t.netTallyMon) {
+                ref = t.uxTapAt > 0L ? t.uxTapAt : t.uxStartAt;
+                fin = t.uxFinishAt;
+            }
+            long barMs = Math.max(0L, t.uxBarAt - ref);
+            Diag.log(BrowserActivity.this, "load bar host="
+                    + com.bolt.browser.util.Fx.baseDomain(
+                            com.bolt.browser.util.Fx.hostOf(
+                                    t.url == null ? "" : t.url))
+                    + " bar=" + kind
+                    + " usable=" + barMs
+                    + " finish=" + (fin > 0L ? Math.max(0L, fin - ref) : -1));
+        } catch (Throwable ignored) {}
+    }
+
+    /** v1.4.37-beta70 (T1) — THE BAR DEFERRAL decision for the
+     *  progress-100 / finish paths: defer the visual hide ONLY while
+     *  the ACTIVE tab's own load has a committed baseline and its
+     *  usable point (max(commit, dark) + ~400 ms) is still in the
+     *  future. Everything else — a background tab's callbacks, a page
+     *  that never committed, an already-completed bar — hides
+     *  immediately (the old law, byte-identical). */
+    private boolean deferLoadBar(Tab t, WebView w) {
+        try {
+            if (t == null || w == null) return false;
+            if (t.uxBarAt != 0L) return false;         // already completed
+            if (t.uxCommitAt <= 0L) return false;     // nothing usable to wait for
+            if (t != activeTab()) return false;        // only the active tab's own bar
+            final long now = android.os.SystemClock.uptimeMillis();
+            final long base = Math.max(t.uxCommitAt, t.uxDarkAt);
+            return now < base + 400L;                  // usable still in the future
+        } catch (Throwable ignored) {
+            return false;
+        }
     }
 
     /** the ready poll: the visually-usable point is max(finish,
@@ -13943,6 +14117,9 @@ final java.util.function.BiConsumer<WebView, Long> probe =
     // nav's own start so the tap-latency numbers are never poisoned).
     // uxReadyVals carries the session's emitted ready deltas for the
     // summary's uxReadyMed (capped 256, oldest dropped).
+    // v1.4.37-beta70 (T3) — the e2 diag's per-host dedupe (once per host
+    // per session, the darkInstantLogged family).
+    private final java.util.HashSet<String> darkE2Logged = new java.util.HashSet<>();
     private volatile long uxLastDownAt = 0L;
     private volatile long uxTrigAt = 0L;
     private volatile int uxTrigSrc = 0;      // 0 none, 1 tap, 2 link, 3 typed, 4 restore
@@ -13978,7 +14155,15 @@ final java.util.function.BiConsumer<WebView, Long> probe =
             // dark-OFF host never asks (light stays light). The payload
             // length changes with the dark state, so the signature cache
             // re-registers honestly on a toggle.
-            if (siteDarkNow(host)) {
+            // v1.4.37-beta70 (T3) — the E2 stand-down at the payload's
+            // dark half: the scheme ask + the doc-start seed are E1
+            // machinery (Chromium's native darkener owns the paint —
+            // its own scheme handling, no injection, no first-paint
+            // sheet); the cosmetic/scriptlet/boost riders below are
+            // dark-independent and keep riding (byte-identical payload
+            // minus the dark riders — the signature re-registers on the
+            // flip through the arm doors).
+            if (siteDarkNow(host) && !prefs.darkEngineE2()) {
                 String dj = MediaHook.darkSchemeJs();
                 if (!dj.isEmpty()) dj = "try{" + dj + "}catch(e){}";
                 bj = dj + (bj.isEmpty() ? "" : bj);
@@ -15042,6 +15227,11 @@ final java.util.function.BiConsumer<WebView, Long> probe =
                         rst.uxSeenS = false;
                         rst.uxFlashes = 0;
                         rst.uxSrc = 0;
+                        // v1.4.37-beta70 (T1): the bar-completion guard
+                        // resets with the document (a superseded pending
+                        // bar simply dies uncompleted — the new document's
+                        // own bar cycle starts at its own commit).
+                        rst.uxBarAt = 0L;
                         // THE ATTRIBUTION LADDER (the freshest wins): an
                         // EXPLICIT funnel stamp within ~2.5 s whose view
                         // matches (or is view-agnostic) -> that src; else
@@ -15272,6 +15462,11 @@ final java.util.function.BiConsumer<WebView, Long> probe =
                 if (uxc != null) synchronized (uxc.netTallyMon) {
                     uxc.uxCommitAt = android.os.SystemClock.uptimeMillis();
                 }
+                // v1.4.37-beta70 (T1) — THE USABLE CLOCK STARTS: the bar
+                // poll arms at the commit stamp (the usable point is
+                // max(commit, last-dark) + ~400 ms; the dark mutations
+                // re-arm it, the finish backstop hides as before).
+                uxPollBar(uxc, view);
             } catch (Throwable ignored) {}
             // v1.4.37-beta2 (P3) — the cold-restore leg of the surface law:
             // the fresh document committed — the honest crossfade end for a
@@ -15458,7 +15653,21 @@ final java.util.function.BiConsumer<WebView, Long> probe =
         @Override
         public void onPageFinished(WebView view, String url) {
             super.onPageFinished(view, url);
-            vProgress.setVisibility(View.GONE);
+            // v1.4.37-beta70 (T1) — THE INSTANT-LOAD LAW at the finish
+            // boundary: the visual indicator completed at the USABLE
+            // point already (commit + dark + ~400 ms — see uxPollBar);
+            // finish is the all-resources boundary the indicator no
+            // longer waits for. The deferral holds ONLY for the active
+            // tab's own load with a committed baseline still inside its
+            // settle window — everything else (background tabs, error
+            // pages, the exotic no-commit shapes) hides exactly as
+            // before. The finish callbacks themselves are untouched:
+            // background resources keep loading, every finish law rides.
+            if (deferLoadBar(tabOf(view), view)) {
+                uxPollBar(tabOf(view), view);
+            } else {
+                vProgress.setVisibility(View.GONE);
+            }
             // v1.4.37-beta40 (P9) — THE PER-NAV REFUSAL COUNT (the brief's
             //  diag ask): the page's own block ring's size rides at the
             //  finish boundary — the per-nav telemetry (nav refused=N) that
@@ -15517,7 +15726,11 @@ final java.util.function.BiConsumer<WebView, Long> probe =
                 }
             } catch (Throwable ignored) {}
             // WIP 6 P2: the Volt sparkline retires with the same moment
-            setCapsuleProgress(100);
+            // v1.4.37-beta70 (T1): the sparkline retires at the USABLE
+            // point too — its frozen last tick is the subtle 'still
+            // loading' cue between progress-100 and usable;
+            // completeLoadBar retires it at the usable instant.
+            if (!deferLoadBar(tabOf(view), view)) setCapsuleProgress(100);
             // v1.4.35 — THE LOAD IS OVER: the X returns to being reload and
             // the watchdog disarms (a finished load can never stall).
             Tab lf = tabOf(view);
@@ -15885,6 +16098,10 @@ final java.util.function.BiConsumer<WebView, Long> probe =
                                 rt.uxFinishAt = android.os.SystemClock.uptimeMillis();
                             }
                             uxPollReady(rt, view);
+                            // v1.4.37-beta70 (T1): the finish boundary
+                            // re-arms the bar poll's deadline (a pending
+                            // usable completes at finish+2.5 s worst case).
+                            if (rt.uxBarAt == 0L) uxPollBar(rt, view);
                         } catch (Throwable ignored) {}
                     } catch (Throwable ignored) {}
                     // v1.4.37-beta36 (P7) — THE SESSION HEALTH EXTENSION
@@ -16272,11 +16489,37 @@ final java.util.function.BiConsumer<WebView, Long> probe =
         public void onProgressChanged(WebView view, int newProgress) {
             super.onProgressChanged(view, newProgress);
             if (newProgress >= 100) {
-                vProgress.setVisibility(View.GONE);
+                // v1.4.37-beta70 (T1) — THE INSTANT-LOAD LAW: the
+                // indicator's VISUAL completion moved to the USABLE
+                // point (onPageCommitVisible + dark settled + ~400 ms
+                // stability — the same instant the ux-nav usable= field
+                // names). progress-100 is the all-resources instant, NOT
+                // the usable one — the page is USABLE at ~1-3 s while
+                // finish rides the unblocked ad tail to 2-7.5 s; the bar
+                // no longer waits for it (Via's own indicator completes
+                // at first paint; ours completes at usable, the honest
+                // first-usable point). The frozen full-width strip
+                // between progress-100 and usable IS the subtle 'still
+                // loading' cue; the X/stop button + loadingNow keep the
+                // all-resources state. Only the ACTIVE tab's own load
+                // defers (a background tab's 100 hides exactly as
+                // before); a page that never committed hides as always.
+                Tab pt = tabOf(view);
+                if (deferLoadBar(pt, view)) {
+                    uxPollBar(pt, view);
+                    // the frozen full-width strip (the subtle cue)
+                    int w100 = flRoot.getWidth();
+                    int want100 = Math.max(Fx.dp(BrowserActivity.this, 6), w100);
+                    if (vProgress.getLayoutParams().width != want100) {
+                        vProgress.getLayoutParams().width = want100;
+                        vProgress.requestLayout();
+                    }
+                } else {
+                    vProgress.setVisibility(View.GONE);
+                }
                 // v1.4.35 — progress 100 means the load is done even when
                 // onPageFinished races late: the X retires, the watchdog
                 // disarms (same law as onPageFinished).
-                Tab pt = tabOf(view);
                 if (pt != null) pt.loadingNow = false;
                 cancelStallWatchdog("progress");
                 if (pt != null && pt == activeTab()) updateBars();
