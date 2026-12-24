@@ -24531,6 +24531,163 @@ final java.util.function.BiConsumer<WebView, Long> probe =
             // destinations as DeepSettings/SettingsHome. Own try/catch.
             if (!qsEditing) {
                 try {
+                    // ---- v1.4.37-beta46 — 1:1 REFERENCE HEADER (field:
+                    // "you did not clone everything as it is in the image,
+                    // like the bolt logo, search, workspaces, backup etc…
+                    // expand at top for the boxes from the image"). The three
+                    // image boxes ride ABOVE the existing Settings menu; the
+                    // menu itself is untouched below.
+                    // (1) SEARCH field
+                    LinearLayout shSearch = new LinearLayout(this);
+                    shSearch.setOrientation(LinearLayout.HORIZONTAL);
+                    shSearch.setGravity(android.view.Gravity.CENTER_VERTICAL);
+                    shSearch.setBackgroundResource(R.drawable.bg_settings_search);
+                    shSearch.setPadding(Fx.dp(this, 14), 0, Fx.dp(this, 6), 0);
+                    LinearLayout.LayoutParams shSlp = new LinearLayout.LayoutParams(
+                            -1, Fx.dp(this, 44));
+                    shSlp.leftMargin = Fx.dp(this, 16);
+                    shSlp.rightMargin = Fx.dp(this, 16);
+                    shSlp.topMargin = Fx.dp(this, 4);
+                    shSlp.bottomMargin = Fx.dp(this, 14);
+                    ImageView shSi = new ImageView(this);
+                    shSi.setImageResource(R.drawable.ic_search);
+                    shSi.setColorFilter(Fx.dim(this));
+                    shSearch.addView(shSi, new LinearLayout.LayoutParams(
+                            Fx.dp(this, 22), Fx.dp(this, 22)));
+                    TextView shSt = new TextView(this);
+                    shSt.setText(getString(R.string.settings_search_hint));
+                    shSt.setTextSize(16f);
+                    shSt.setTextColor(Fx.dim(this));
+                    shSt.setSingleLine(true);
+                    LinearLayout.LayoutParams shStlp = new LinearLayout.LayoutParams(
+                            0, -2, 1f);
+                    shStlp.leftMargin = Fx.dp(this, 10);
+                    shSearch.addView(shSt, shStlp);
+                    // tap the field → the real settings search (SettingsHome)
+                    shSearch.setOnClickListener(v -> {
+                        com.bolt.browser.util.Ui.tap(v);
+                        closeQuickSettings();
+                        Ui.launchSatellite(BrowserActivity.this,
+                                SettingsHomeActivity.class);
+                    });
+                    root.addView(shSearch, shSlp);
+
+                    // (2) BOLT IDENTITY row — brand tile, name, profile,
+                    // backup + back (the image's plain icon buttons)
+                    LinearLayout shId = new LinearLayout(this);
+                    shId.setOrientation(LinearLayout.HORIZONTAL);
+                    shId.setGravity(android.view.Gravity.CENTER_VERTICAL);
+                    ImageView shLogo = new ImageView(this);
+                    shLogo.setImageResource(com.bolt.browser.util.AppIconSwitch
+                            .selectedIconResource(this));
+                    shLogo.setBackgroundResource(R.drawable.bg_brand_tile);
+                    shLogo.setPadding(Fx.dp(this, 4), Fx.dp(this, 4),
+                            Fx.dp(this, 4), Fx.dp(this, 4));
+                    shLogo.setScaleType(ImageView.ScaleType.FIT_CENTER);
+                    shId.addView(shLogo, new LinearLayout.LayoutParams(
+                            Fx.dp(this, 36), Fx.dp(this, 36)));
+                    LinearLayout shIdCol = new LinearLayout(this);
+                    shIdCol.setOrientation(LinearLayout.VERTICAL);
+                    TextView shName = new TextView(this);
+                    shName.setText("Bolt");
+                    shName.setTextSize(28f);
+                    shName.setTypeface(com.bolt.browser.util.Ui.medium());
+                    shName.setTextColor(Fx.txt(this));
+                    shIdCol.addView(shName, new LinearLayout.LayoutParams(-2, -2));
+                    TextView shProf = new TextView(this);
+                    String pn = com.bolt.browser.util.Prefs.get(this).profileName();
+                    shProf.setText(pn.isEmpty() ? "Not set" : pn);
+                    shProf.setTextSize(15f);
+                    shProf.setTextColor(Fx.dim(this));
+                    shIdCol.addView(shProf, new LinearLayout.LayoutParams(-2, -2));
+                    LinearLayout.LayoutParams shIdColLp = new LinearLayout.LayoutParams(
+                            0, -2, 1f);
+                    shIdColLp.leftMargin = Fx.dp(this, 14);
+                    shId.addView(shIdCol, shIdColLp);
+                    ImageButton shBk = new ImageButton(this);
+                    shBk.setImageResource(R.drawable.ic_backup);
+                    shBk.setColorFilter(Fx.dim(this));
+                    // plain borderless — match the image (no round chip)
+                    shBk.setBackground(null);
+                    shBk.setContentDescription(getString(R.string.backup_export));
+                    shBk.setOnClickListener(v -> {
+                        closeQuickSettings();
+                        launchStamped(new Intent(this, BackupActivity.class));
+                    });
+                    shId.addView(shBk, new LinearLayout.LayoutParams(
+                            Fx.dp(this, 40), Fx.dp(this, 40)));
+                    ImageButton shEx = new ImageButton(this);
+                    shEx.setImageResource(R.drawable.ic_back);
+                    shEx.setColorFilter(Fx.dim(this));
+                    shEx.setBackground(null);
+                    shEx.setContentDescription("Back");
+                    shEx.setOnClickListener(v -> closeQuickSettings());
+                    shId.addView(shEx, new LinearLayout.LayoutParams(
+                            Fx.dp(this, 40), Fx.dp(this, 40)));
+                    LinearLayout.LayoutParams shIdLp = new LinearLayout.LayoutParams(
+                            -1, -2);
+                    shIdLp.leftMargin = Fx.dp(this, 16);
+                    shIdLp.rightMargin = Fx.dp(this, 16);
+                    shIdLp.bottomMargin = Fx.dp(this, 12);
+                    root.addView(shId, shIdLp);
+
+                    // (3) WORKSPACES card — accent icon tile + live subtitle
+                    LinearLayout shWs = new LinearLayout(this);
+                    shWs.setOrientation(LinearLayout.HORIZONTAL);
+                    shWs.setGravity(android.view.Gravity.CENTER_VERTICAL);
+                    try {
+                        GradientDrawable wsBg = new GradientDrawable();
+                        wsBg.setColor(Fx.surface(this));
+                        wsBg.setCornerRadius(Fx.dp(this, 16));
+                        shWs.setBackground(wsBg);
+                    } catch (Throwable ignored) {}
+                    shWs.setPadding(Fx.dp(this, 14), Fx.dp(this, 14),
+                            Fx.dp(this, 14), Fx.dp(this, 14));
+                    ImageView shWsIc = new ImageView(this);
+                    shWsIc.setImageResource(R.drawable.ic_person);
+                    com.bolt.browser.util.Ui.iconify(shWsIc, true);
+                    shWs.addView(shWsIc, new LinearLayout.LayoutParams(
+                            Fx.dp(this, 36), Fx.dp(this, 36)));
+                    LinearLayout shWsCol = new LinearLayout(this);
+                    shWsCol.setOrientation(LinearLayout.VERTICAL);
+                    TextView shWsT = new TextView(this);
+                    shWsT.setText(getString(R.string.workspaces));
+                    shWsT.setTextSize(18f);
+                    shWsT.setTypeface(com.bolt.browser.util.Ui.medium());
+                    shWsT.setTextColor(Fx.txt(this));
+                    shWsCol.addView(shWsT, new LinearLayout.LayoutParams(-2, -2));
+                    TextView shWsS = new TextView(this);
+                    try {
+                        String act = com.bolt.browser.util.Workspaces.active(this);
+                        int n = com.bolt.browser.util.Workspaces.liveTabs(this).size();
+                        shWsS.setText(act + " · " + n + " tabs");
+                    } catch (Throwable ignored) {
+                        shWsS.setText("Personal · 0 tabs");
+                    }
+                    shWsS.setTextSize(14f);
+                    shWsS.setTextColor(Fx.dim(this));
+                    shWsCol.addView(shWsS, new LinearLayout.LayoutParams(-2, -2));
+                    LinearLayout.LayoutParams shWsColLp = new LinearLayout.LayoutParams(
+                            0, -2, 1f);
+                    shWsColLp.leftMargin = Fx.dp(this, 14);
+                    shWs.addView(shWsCol, shWsColLp);
+                    ImageView shWsCh = new ImageView(this);
+                    shWsCh.setImageResource(R.drawable.ic_chevron);
+                    shWsCh.setColorFilter(Fx.dim(this));
+                    shWs.addView(shWsCh, new LinearLayout.LayoutParams(
+                            Fx.dp(this, 18), Fx.dp(this, 18)));
+                    shWs.setOnClickListener(v -> {
+                        com.bolt.browser.util.Ui.tap(v);
+                        closeQuickSettings();
+                        launchStamped(new Intent(this, WorkspacesActivity.class));
+                    });
+                    LinearLayout.LayoutParams shWsLp = new LinearLayout.LayoutParams(
+                            -1, -2);
+                    shWsLp.leftMargin = Fx.dp(this, 16);
+                    shWsLp.rightMargin = Fx.dp(this, 16);
+                    shWsLp.bottomMargin = Fx.dp(this, 4);
+                    root.addView(shWs, shWsLp);
+
                     TextView settingsLbl = new TextView(this);
                     settingsLbl.setText("Settings");
                     settingsLbl.setTextSize(13f);
@@ -24748,7 +24905,8 @@ final java.util.function.BiConsumer<WebView, Long> probe =
             int want = Fx.dp(this, 117) + 3 * (qsTileH + qsCellGapV)
                     + Fx.dp(this, 12) + Fx.dp(this, 64);
             // beta43: the quick-destinations strip rides the sheet when shown
-            if (!qsEditing) want += Fx.dp(this, 400);  // Settings label + 9-row menu
+            // beta46: +180dp for the 1:1 image header (search/id/workspaces)
+            if (!qsEditing) want += Fx.dp(this, 580);  // header + Settings label + 9-row menu
             int cap = Math.max(Math.min(want, (int) (sH * 0.62f)), (int) (sH * 0.48f));
             cap = Math.max(cap, Fx.dp(this, 360));
             quickSheet = com.bolt.browser.util.Ui.showSheetRise(this, root, cap);
