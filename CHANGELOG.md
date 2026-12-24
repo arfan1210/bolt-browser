@@ -2,6 +2,149 @@
 
 # Changelog
 
+## [1.4.37-beta73] — 2026-12-24 (THE TOUCH-CLICK REGISTRATION
+PINPOINT + THE DHAKATRIBUNE VARIANCE BAND — the diagnostic's signal
+itself fixed: DOWN->CLICK, not DOWN->NAV; the ad-tail network variance
+separated from code)
+
+versionCode 220 / "1.4.37-beta73". ONE beta (the brain's beta73 brief —
+commit 9f02c89 in MAINTAINER; the owner's beta72 field log: 15.66 /
+9.32 / 14.61 s on dhakatribune/yt/cricinfo = 39.59 s vs the beta71 E2
+device-read's 33.13 s — Dhakatribune +5.02 s the headline regression
+suspect, YT +0.6 / cricinfo +0.84 within run variance; the E2 default
+ACTIVE on every nav with the verdict-gate skipping the probe for
+learned hosts — zero probe cost, the promotion is NOT the suspect; the
+brain's analysis, verified against the live code this round: the
+runWebDarkPass probe runs ONLY for still-unlearned hosts (the owner's
+70-beta verdicts skip it entirely), so the +5 s decomposes into the
+ad-tail finish variance (dhakatribune finish 5653->7664, blocked=7
+identical) + the tap retries the owner feels; and the beta72
+touch-drop diagnostic measured the WRONG SIGNAL — DOWN->NAVIGATION —
+and fired FALSE POSITIVES: qwen CHAT taps that never navigate by
+design, and home-screen taps misattributed to the omnibox's src=typed
+google-search nav 3.2 s later; double-tap-zoom REFUTED (viewport
+meta=strict on every test site). The real issue is DOWN->CLICK
+registration. This round fixes the INSTRUMENT; the targeted touch FIX
+rides beta74 from the next field log — no blind touch fix.)
+
+T1 — THE CLICK-REGISTRATION DIAGNOSTIC (measurement-only; taps fall
+through untouched; the WebView-bounds gate and the tap-shape gate
+UP<250 ms / travel<40 px kept exactly):
+- (a) THE PAGE-SIDE CLICK COUNTER (MediaHook.clickCounterJs, composed
+  into the core() doc-start payload behind the __boltCoreArmed guard —
+  main frame only, once per document, three capture-phase document
+  listeners, three bounded numbers): `__boltClickN` counts DOM 'click'
+  events (with `__boltClickAt` = the page-clock ms each fired) and
+  `__boltPon` counts 'pointerup'/'touchend' (the synth path's own
+  input-arrival witness). THE SPLIT is the hands' refinement over the
+  brief's unified counter, named with evidence: a unified
+  click+pointerup+touchend counter would read a tap whose input ARRIVED
+  but whose click never synthesized (the tap-detection-hold class — a
+  prime suspect) as "registered" via the touchend increment — the exact
+  false negative that would defeat the diagnostic's purpose. The split
+  discriminates: downToClick=-1 + pon=0 = the input never dispatched
+  (the true dispatch drop); downToClick=-1 + pon=1 = the input arrived
+  but no click synthesized (the synth/tap-hold class); click=+1 =
+  registered (silent — the clean-gesture law).
+- (b) THE HIT-TEST GATE (kills the qwen-chat / empty-area false
+  positives): at the tap's DOWN the page-side read hit-tests
+  document.elementFromPoint(x,y).closest('a,button,[role=button],
+  [onclick],input,select,textarea,label') — ONLY a CLICKABLE target arms
+  the drop check; a tap on plain text or empty space stays silent. The
+  one-shot DOWN read (a single evaluateJavascript per content tap)
+  snapshots the page clock + both counters + the hit verdict; the ~800 ms
+  check reads them back — no click on a clickable target = the dropped
+  tap. The DOWN read never landing (a busy renderer) leaves the honest
+  silence (no baseline, no line).
+- (c) THE SRC-ATTRIBUTION (kills the omnibox misattribution): a nav
+  answers a pending tap ONLY if it is tap-triggered — the ux-nav
+  attribution ladder's src=tap (a fresh DOWN on the active tab's own
+  view) or src=link (the shouldOverrideUrlLoading funnel) — NEVER
+  src=typed/restore/none. The nav leg moved from the top of
+  onPageStarted (where the src was not yet computed — the misattribution
+  root) to AFTER the attribution ladder, passing the computed src.
+- (d) THE FLING FIELD: fling=<0|1> records whether the page was
+  actively scrolling at the DOWN instant (the scrollLive latch — the
+  first-tap-stops-a-fling-then-the-second-clicks suspect; a fling=1 drop
+  line names that class on sight).
+- THE LINE: 'touch drop host= kb=<0|1> load=<phase> renderer=<busy|idle>
+  clickable=1 fling=<0|1> pon=<0|1> downToClick=-1'; the late window
+  (~3.2 s) logs 'downToClick=<ms> (late)' (a delayed CLICK — the synth
+  delay class) or 'downToClick=<ms> (late nav)' (a delayed src-gated
+  nav); downToClick's ms is the page-clock delta from the DOWN
+  snapshot (the page's own clock — the honest per-page measure). The
+  next field log NAMES the cause: input-dispatch drop (clickable=1
+  pon=0 downToClick=-1) vs synth/tap-hold (clickable=1 pon=1
+  downToClick=-1) vs synth delay (downToClick late) vs fling-stop
+  (fling=1). The touch-latency probe pairing + the per-nav viewport
+  record stay.
+
+T2 — THE DHAKATRIBUNE VARIANCE BAND (the per-nav finish-phase
+breakdown so the ad-tail network variance separates from code):
+'ux phases host=<base> commitToPaint=<ms|-1> paintToFinish=<ms|-1>
+adTailSettle=<ms|-1> tailReq=<n>' — one line per navigation: the
+firstPaint stamp (one Choreographer frame callback at
+onPageCommitVisible — the first frame after the committed content
+exists; the renderer's own paint API is unreachable from Java on API
+29, the frame-callback stamp names its own proxy honestly), the finish
+stamp (the existing onPageFinished), and the AD-TAIL SETTLE watcher
+(~700 ms polls of the tab's own netIntercepts — the ad/tracker
+subresource consults that keep flowing after finish; QUIET = no new
+consults between consecutive polls -> settled; bounded at 5 polls
+(~3.5 s cap), then adTailSettle=-1 names the never-quiet tail
+honestly). tailReq counts the consults in the finish->settle window
+(the tail's own size). The owner runs dhakatribune 2-3x: the band
+names whether the +5 s was ad-tail variance (adTailSettle large,
+tailReq high, commitToPaint/paintToFinish stable) or a real regression
+(any code-bound phase drifting).
+
+THE GATES/PROBE/SWEEP: test_v1494 = rung #165 (counted from the
+run_gates extraction — 164 live before; the click-registration
+diagnostic pins: the counter method + its core() composition, the DOWN
+read expression, the decision ladder (the hit-gate / the answered-gate
+/ the counter compare), the drop line's new fields, the late lines,
+the src-gated nav leg + its post-attribution call site, the fling
+source; the finish-phase breakdown pins: the Tab fields, the reset,
+the paint stamp, the tail watcher, the 'ux phases' line; the frozen set:
+the E2-default verdict-gate, the beta69 consult fix, the ad-probe, the
+beta71 watchdog bar, the unclamped measurement layer, noteUxDark==16,
+the tcpix retirement, the viewport record + touch-latency pairing kept).
+instant_load_probe_beta73 (RED exit-1-by-design on the pristine beta72
+worktree: 14 failures — the DOWN->NAV signal, no click counter, no
+hit-test gate, no src-attribution, no fling field, no pon discriminator,
+no 'ux phases' line, no paint stamp, the version pins 219/beta72; the
+transcript scripts/v1437b32/red_instant_load_probe.txt; GREEN here: the
+counter sim + the hit-test sim + the src-attribution sim + the
+phase-breakdown sim, node --check on the extracted counter + the two
+expressions — the standing syntax law). repin_gates_1494 (the
+219->220 sweep, idempotent; the About slide; THE ONE dated re-point
+family: test_v1493's beta72 touch-drop pins -> the click-registration
+shape + its section-E probe re-pointed to instant_load_probe_beta73 —
+the beta72 probe RETIRES behind the beta73 probe, the standing
+convention) + the v1390 versionCode band join (the 220s — the
+versionCode DECADE crossing the beta53 law names). versionCode 220 /
+versionName "1.4.37-beta73"; the About entry at [0].
+
+THE FIELD-RECONCILIATION TABLE (the owner's beta72 reports vs this
+round):
+
+| the owner's reported issue | the verdict this round | the deciding diag |
+| --- | --- | --- |
+| Dhakatribune +5 s vs the beta71 E2 read (15.66 vs 10.64; finish 7664 vs 5653) | NOT a code regression — the E2 verdict-gate verified CORRECT (the probe runs only for unlearned hosts; the owner's learned verdicts skip it; ux dark=0, riders=0 identical); the decomposition = ad-tail finish variance + tap-retry overhead | the variance band: 'ux phases host=dhakatribune.com ...' x 2-3 runs (adTailSettle + tailReq large, the code-bound phases stable) |
+| "had to click multiple times and retries" (the beta72 diagnostic fired NOISY: qwen taps that never navigate; home taps misattributed to omnibox navs) | THE INSTRUMENT FIXED: the diagnostic now measures DOWN->CLICK on CLICKABLE targets with src-gated nav answers — the false-positive classes dead by construction | the reproduction on google results: 'touch drop ... clickable=1 fling= pon= downToClick=<ms|-1>' (pon=0 = dispatch drop; pon=1 = synth/tap-hold; late = synth delay; fling=1 = fling-stop) |
+| double-tap-zoom suspect | REFUTED by the field log (viewport meta=strict on every test site) — the per-nav viewport record stays for the correlation | 'viewport host= meta=' + the drop lines |
+| the E2-default visual (no code change needed — the promotion held) | UNTOUCHED (the brain's brief: "do NOT touch it" — honored byte-identically) | 'dark e2 host= engine=algdark' per nav, unchanged |
+| the batch-selection feature ask | QUEUED beta74+ (the touch fix first; one bug per beta) | the roadmap |
+
+RELEASED: v1.4.37-beta73 / vc220; the publish trail rides HANDBACK.md
+(the live record): prerelease=true on BOTH repos, /latest keeps
+v1.4.36 (vc150), main UNMOVED, the tag at the wip P2 head
+(code-tree-identical) pushed BEFORE the release creation, the LEGACY
+store password (the rotated offline value stays STALE — the CERT
+fingerprint BCD57EB4...8AE4 is the invariant, keytool-verified FIRST),
+APK < 3,000,000 B, the 256-char name law, secret_scan CLEAN at every
+push.
+
 ## [1.4.37-beta72] — 2026-12-24 (THE NATIVE-DARK PROMOTION + THE
 TOUCH-DROP DIAGNOSTIC — the ~15 s dark-engine lever validated on device
 and shipped as the default; the responsiveness pinpoint instrument)
