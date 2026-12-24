@@ -164,8 +164,13 @@ need("nightCfgContext" in TAB,
      "the night-config context builder exists")
 need("newSchemeWeb" in TAB,
      "the scheme-born WebView constructor (wrapper law + base swap)")
-need("createConfigurationContext(cfg)" in TAB,
-     "the uiMode override rides a real configuration context")
+# 2026-12-24 side-branch dropdown fix (dated re-point): the context is a
+# ContextThemeWrapper over the caller + applyOverrideConfiguration — the
+# Activity base keeps the window token so WebView <select> popups can show;
+# the night uiMode override still rides the configuration.
+need("applyOverrideConfiguration(cfg)" in TAB
+     and "ContextThemeWrapper(base" in TAB,
+     "the uiMode override rides a ContextThemeWrapper over the caller")
 need("UI_MODE_NIGHT_YES" in TAB,
      "the night bit lands in the configuration")
 need("schemeDark = resolvedSiteDark" in TAB or "resolvedSiteDark(c, url)" in TAB,

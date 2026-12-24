@@ -1189,12 +1189,16 @@ public class Tab {
             cfg.uiMode = (cfg.uiMode & ~Configuration.UI_MODE_NIGHT_MASK)
                     | (night ? Configuration.UI_MODE_NIGHT_YES
                              : Configuration.UI_MODE_NIGHT_NO);
-            Context c = base.createConfigurationContext(cfg);
-            try {
-                c.setTheme(night
-                        ? com.bolt.browser.R.style.Theme_Bolt_WebScheme_Dark
-                        : com.bolt.browser.R.style.Theme_Bolt_WebScheme_Light);
-            } catch (Throwable ignored) {}
+            // 2026-12-24 side-branch dropdown fix (dated re-point): the old
+            // createConfigurationContext returned a plain ContextImpl with no
+            // Activity window token, so the WebView's native <select> popup
+            // (for example the MyAnimeList start/end date and season lists)
+            // never showed. A ContextThemeWrapper over the caller keeps the
+            // Activity base (its window manager and token) and still carries
+            // the night uiMode AND the scheme-flag overlay the renderer reads.
+            Context c = new android.view.ContextThemeWrapper(base,
+                    night ? com.bolt.browser.R.style.Theme_Bolt_WebScheme_Dark : com.bolt.browser.R.style.Theme_Bolt_WebScheme_Light);
+            try { c.applyOverrideConfiguration(cfg); } catch (Throwable ignored) {}
             return c;
         } catch (Throwable t) {
             return base;

@@ -94,12 +94,17 @@ need('<style name="Theme.Bolt.WebScheme.Light" parent="Theme.Bolt">' in STYLES
      "Theme.Bolt.WebScheme.Light exists (parent Theme.Bolt, isLightTheme=true)")
 
 print("B. THE THEME LEG (nightCfgContext arms the flag the renderer reads)")
-need("createConfigurationContext(cfg)" in TJ,
+# 2026-12-24 side-branch dropdown fix (dated re-point): nightCfgContext is
+# a ContextThemeWrapper over the caller with applyOverrideConfiguration — the
+# Activity base keeps the window token so the native WebView <select> popup
+# shows; the uiMode override and the scheme overlay pair still carry the law.
+need("applyOverrideConfiguration(cfg)" in TJ
+     and "ContextThemeWrapper(base" in TJ,
      "the configuration context stays (the uiMode half — the honest "
      "read-back the assert door reads)")
 need("Theme_Bolt_WebScheme_Dark" in TJ and "Theme_Bolt_WebScheme_Light" in TJ,
      "nightCfgContext carries the scheme-flag overlay pair")
-need("c.setTheme(night" in TJ,
+need("night ? com.bolt.browser.R.style.Theme_Bolt_WebScheme_Dark : com.bolt.browser.R.style.Theme_Bolt_WebScheme_Light" in TJ,
      "the overlay rides the night bit itself (one boolean, one truth)")
 
 print("C. THE LIVE TRACKING (the brief's item 1 — no manual refresh)")

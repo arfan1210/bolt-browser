@@ -1,0 +1,120 @@
+name: Side build release
+
+# Builds a side-installable APK for the feature/fix branch and publishes it as
+# a prerelease. The side build has:
+#   - a different applicationId (com.bolt.browser.side) so it installs next to
+#     the main Bolt app;
+#   - a fresh RANDOM signing key generated for every run (no update-on-top);
+#   - its own launcher label ("Bolt Side") and a "-side" versionName.
+on:
+  push:
+    branches:
+      - feat/features-fixes
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: side-build-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build-release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - name: Check out branch
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android platform 34
+        run: |
+          yes | sdkmanager --licenses >/dev/null 2>&1 || true
+          sdkmanager "platforms;android-34" "build-tools;34.0.0" "platform-tools"
+
+      - name: Set up Gradle 8.9
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+
+      - name: Apply side-build identity
+        run: |
+          set -euo pipefail
+          # Different applicationId => installs alongside the main Bolt app.
+          sed -i 's/applicationId "com.bolt.browser"/applicationId "com.bolt.browser.side"/' app/build.gradle
+          # Mark the version name so the APK is easy to tell apart.
+          sed -i -E 's/versionName "([^"]+)"/versionName "\1-side"/' app/build.gradle
+          # Different launcher label.
+          sed -i 's#<string name="app_name">Bolt</string>#<string name="app_name">Bolt Side</string>#' app/src/main/res/values/strings.xml
+          grep -n 'applicationId \|versionName ' app/build.gradle | head -5
+          grep -n 'name="app_name"' app/src/main/res/values/strings.xml
+
+      - name: Generate a fresh random signing key
+        run: |
+          set -euo pipefail
+          KS="$RUNNER_TEMP/side-random.keystore"
+          PW=$(openssl rand -hex 16)
+          rm -f "$KS"
+          keytool -genkeypair -v \
+            -keystore "$KS" -storetype PKCS12 \
+            -alias bolt -keyalg RSA -keysize 2048 -validity 10000 \
+            -storepass "$PW" -keypass "$PW" \
+            -dname "CN=Bolt Side Random, OU=Side, O=Side, L=Dhaka, C=BD"
+          # build.gradle's release signing config reads these env vars; when
+          # present, the debug buildType signs with this random key too.
+          echo "BOLT_STORE_FILE=$KS" >> "$GITHUB_ENV"
+          echo "BOLT_STORE_PASSWORD=$PW" >> "$GITHUB_ENV"
+          echo "BOLT_KEY_ALIAS=bolt" >> "$GITHUB_ENV"
+          echo "BOLT_KEY_PASSWORD=$PW" >> "$GITHUB_ENV"
+
+      - name: Build debug APK
+        run: |
+          set -euo pipefail
+          gradle :app:assembleDebug --no-daemon --stacktrace
+          ls -l app/build/outputs/apk/debug/
+
+      - name: Verify and stage APK
+        id: stage
+        run: |
+          set -euo pipefail
+          APK=$(find app/build/outputs/apk/debug -maxdepth 1 -name '*.apk' | head -1)
+          test -n "$APK"
+          ls -l "$APK"
+          sha256sum "$APK"
+          echo "--- badging ---"
+          BT=$(ls -d "$ANDROID_HOME"/build-tools/34.0.0 2>/dev/null || ls -d /usr/local/lib/android/sdk/build-tools/34.0.0 2>/dev/null || true)
+          if [ -n "$BT" ]; then
+            "$BT/aapt2" dump badging "$APK" | grep -E "^package:|^application-label:" || true
+          fi
+          echo "--- certificate ---"
+          APKSIGNER=$(find "${ANDROID_HOME:-/usr/local/lib/android/sdk}" -name apksigner 2>/dev/null | sort | tail -1)
+          if [ -n "$APKSIGNER" ]; then
+            "$APKSIGNER" verify --print-certs "$APK" | head -10 || true
+          fi
+          VNAME=$(sed -n -E 's/.*versionName "([^"]+)".*/\1/p' app/build.gradle | head -1)
+          OUT="Bolt-Side-${VNAME}-run${{ github.run_number }}.apk"
+          cp "$APK" "$OUT"
+          echo "asset=$OUT" >> "$GITHUB_OUTPUT"
+
+      - name: Publish GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          ASSET="${{ steps.stage.outputs.asset }}"
+          TAG="side-$(date -u +%Y%m%d)-run${{ github.run_number }}"
+          NOTES='Side build from branch feat/features-fixes. Installs alongside the main Bolt app (package com.bolt.browser.side). Signed with a fresh random key for this run (no update-on-top). Fix: HTML select dropdowns (for example MyAnimeList date and season pickers) now open inside the WebView: the WebView context wraps the caller Activity, so the native dropdown popup has a valid window token.'
+          gh release create "$TAG" "$ASSET" \
+            --target "${{ github.sha }}" \
+            --title "Bolt Side - dropdown fix ($ASSET)" \
+            --prerelease \
+            --notes "$NOTES"

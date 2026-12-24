@@ -27148,7 +27148,7 @@ final java.util.function.BiConsumer<WebView, Long> probe =
             if (f.exists()) f.delete();
             vsearchCapture = f;
             Uri uri = androidx.core.content.FileProvider.getUriForFile(this,
-                    "com.bolt.browser.fileprovider", f);
+                    getPackageName() + ".fileprovider", f);
             Intent ci = new Intent(MediaStore.ACTION_IMAGE_CAPTURE);
             ci.putExtra(MediaStore.EXTRA_OUTPUT, uri);
             ci.addFlags(Intent.FLAG_GRANT_WRITE_URI_PERMISSION

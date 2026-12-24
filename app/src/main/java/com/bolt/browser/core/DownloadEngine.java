@@ -1898,7 +1898,7 @@ public class DownloadEngine {
             } else {
                 File f = new File(u.getPath());
                 android.net.Uri shared = androidx.core.content.FileProvider.getUriForFile(
-                        ctx, "com.bolt.browser.fileprovider", f);
+                        ctx, ctx.getPackageName() + ".fileprovider", f);
                 i.setDataAndType(shared, mime);
                 i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
             }
