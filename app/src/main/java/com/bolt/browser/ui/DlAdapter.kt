@@ -302,6 +302,12 @@ class DlAdapter(
         fun onPrimary(it: Item)
         /** long-press — the action sheet */
         fun onOptions(it: Item)
+        /** true while the screen is in batch-selection mode */
+        fun isSelecting(): Boolean
+        /** true when this download is part of the batch selection */
+        fun isSelected(id: Long): Boolean
+        /** tap in selection mode — toggle this download */
+        fun onToggleSelect(it: Item)
     }
 
     var cards: Boolean = false
@@ -492,9 +498,17 @@ class DlAdapter(
         h.sub.text = statusLine(d)
         h.sub.setTextColor(if (d.status == ST_FAILED) errColor() else Fx.dim(act))
         bindProgress(h.bar, d)
-        bindAction(h.actBtn, d)
-        h.itemView.setOnClickListener { _ -> host.onPrimary(d) }
-        h.itemView.setOnLongClickListener { _ -> host.onOptions(d); true }
+        val selecting = host.isSelecting()
+        h.actBtn.visibility = if (selecting) View.GONE else View.VISIBLE
+        bindCheck(h.check, d, selecting)
+        if (selecting) {
+            h.itemView.setOnClickListener { _ -> host.onToggleSelect(d) }
+            h.itemView.setOnLongClickListener { _ -> host.onToggleSelect(d); true }
+        } else {
+            bindAction(h.actBtn, d)
+            h.itemView.setOnClickListener { _ -> host.onPrimary(d) }
+            h.itemView.setOnLongClickListener { _ -> host.onOptions(d); true }
+        }
     }
 
     // ---------------------------------------------------------------- card
@@ -516,8 +530,30 @@ class DlAdapter(
         h.sub.text = statusLine(d)
         h.sub.setTextColor(if (d.status == ST_FAILED) errColor() else Fx.dim(act))
         bindProgress(h.bar, d)
-        h.itemView.setOnClickListener { _ -> host.onPrimary(d) }
-        h.itemView.setOnLongClickListener { _ -> host.onOptions(d); true }
+        val selecting = host.isSelecting()
+        bindCheck(h.check, d, selecting)
+        if (selecting) {
+            h.itemView.setOnClickListener { _ -> host.onToggleSelect(d) }
+            h.itemView.setOnLongClickListener { _ -> host.onToggleSelect(d); true }
+        } else {
+            h.itemView.setOnClickListener { _ -> host.onPrimary(d) }
+            h.itemView.setOnLongClickListener { _ -> host.onOptions(d); true }
+        }
+    }
+
+    /** the batch-selection check circle: hidden outside selection mode,
+     *  an empty track when unselected, an accent check when selected. */
+    private fun bindCheck(check: ImageView, d: Item, selecting: Boolean) {
+        if (!selecting) {
+            check.visibility = View.GONE
+            return
+        }
+        val on = host.isSelected(d.id)
+        check.visibility = View.VISIBLE
+        check.setBackgroundResource(if (on) R.drawable.bg_chip_active else R.drawable.bg_chip)
+        check.setImageResource(if (on) R.drawable.ic_check else 0)
+        check.colorFilter = if (on)
+            PorterDuffColorFilter(Fx.accent(act), PorterDuff.Mode.SRC_IN) else null
     }
 
     // ---------------------------------------------------------------- shared pieces
@@ -631,6 +667,7 @@ class DlAdapter(
         val title: TextView = v.findViewById(R.id.tv_dl_title)
         val sub: TextView = v.findViewById(R.id.tv_dl_sub)
         val actBtn: ImageButton = v.findViewById(R.id.btn_dl_act)
+        val check: ImageView = v.findViewById(R.id.iv_dl_check)
         val bar: ProgressBar = v.findViewById(R.id.pb_dl)
     }
 
@@ -640,6 +677,7 @@ class DlAdapter(
         val glyph: ImageView = v.findViewById(R.id.iv_dl_icon)
         val title: TextView = v.findViewById(R.id.tv_dl_title)
         val sub: TextView = v.findViewById(R.id.tv_dl_sub)
+        val check: ImageView = v.findViewById(R.id.iv_dl_check)
         val bar: ProgressBar = v.findViewById(R.id.pb_dl)
     }
 

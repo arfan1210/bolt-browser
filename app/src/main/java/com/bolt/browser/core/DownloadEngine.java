@@ -92,6 +92,11 @@ public class DownloadEngine {
          *  one-time-link windows (see prewarm()); cleared on adoption; never
          *  persisted (a restored item is an ordinary paused one). */
         public volatile boolean prewarming = false;
+        /** v1.4.37-beta72-side: the prewarm body finished into [id].part
+         *  while the rename dialog is open. The worker parks the item here
+         *  (ST_PAUSED) and does NOT create the destination file until the
+         *  user confirms; adoptPrewarm() queues the local save path. */
+        public volatile boolean prewarmReady = false;
 
         JSONObject toJson() {
             try {
@@ -256,7 +261,7 @@ public class DownloadEngine {
 
     /** Storage hygiene, called at app start (v1.3.12): delete .part files in
      *  the cache staging dir that no longer belong to any tracked item —
-     *  orphans from a killed process or from items aged out of the 200-entry
+     *  orphans from a killed process or from items removed from the download
      *  history — plus any part older than 7 days. Failed-download residue must
      *  never accumulate. v1.4.37-beta39 (P6): the parts dir is filesDir
      *  (persistent - the resume state outlives the process by design; the
@@ -365,8 +370,11 @@ public class DownloadEngine {
             // leave a torn file behind.
             synchronized (lock) {
                 JSONArray a = new JSONArray();
-                for (Item it : items) a.put(it.toJson());
-                while (a.length() > 200) a.remove(a.length() - 1);
+                // v1.4.37-beta72-side: keep the full download history (the old
+                // 200-record trim silently dropped records on reload). An
+                // unconfirmed prewarm is NOT persisted: it exists only while
+                // the rename dialog is open and dies with a cancel/dismiss.
+                for (Item it : items) if (!it.prewarming) a.put(it.toJson());
                 Fx.writeJsonArray(queueFile(), a);
             }
         } catch (Throwable ignored) {}
@@ -424,6 +432,13 @@ public class DownloadEngine {
 
     /** Enqueue an http/https download. Returns the item id. */
     public long enqueue(String url, String name, String mime, String ua, String referer) {
+        return enqueueInternal(url, name, mime, ua, referer, false);
+    }
+
+    /** Shared enqueue path; [prewarm] marks the item BEFORE the worker can
+     *  claim it so a fast transfer can never save before the confirm. */
+    private long enqueueInternal(String url, String name, String mime,
+            String ua, String referer, boolean prewarm) {
         if (url == null) return -1;
         Item it = new Item();
         it.id = nextId();
@@ -440,6 +455,7 @@ public class DownloadEngine {
         // from the mime when we have one; the real Content-Type (and magic-byte
         // sniffing) refines it again before the file is written.
         it.name = ensureExt(it.name, it.mime);
+        if (prewarm) it.prewarming = true;
         synchronized (lock) { items.add(0, it); }
         persist();
         notifyUi(true);
@@ -485,15 +501,13 @@ public class DownloadEngine {
             synchronized (lock) {
                 for (Item it : items) {
                     if (it.prewarming && url.equals(it.url)
-                            && (it.status == ST_RUNNING || it.status == ST_QUEUED)) {
+                            && (it.status == ST_RUNNING || it.status == ST_QUEUED
+                            || it.status == ST_PAUSED)) {
                         return it.id;   // the dedupe law above
                     }
                 }
             }
-            long id = enqueue(url, name, mime, ua, referer);
-            Item it = byId(id);
-            if (it != null) it.prewarming = true;
-            return id;
+            return enqueueInternal(url, name, mime, ua, referer, true);
         } catch (Throwable t) {
             return -1;
         }
@@ -511,14 +525,25 @@ public class DownloadEngine {
         try {
             Item it = byId(id);
             if (it == null || !it.prewarming) return false;
-            it.prewarming = false;
             if (it.status != ST_RUNNING && it.status != ST_QUEUED
                     && it.status != ST_PAUSED) return false;
             if (name != null && !name.trim().isEmpty()) {
                 String n = safeName(name.trim());
                 if (!n.isEmpty()) it.name = ensureExt(n, it.mime);
             }
+            it.prewarming = false;
+            // A finished prewarm parked in ST_PAUSED: queue the local save
+            // leg (the bytes are already in the .part; no second fetch).
+            if (it.status == ST_PAUSED && it.prewarmReady) {
+                it.pauseReq = false;
+                it.cancelReq = false;
+                it.status = ST_QUEUED;
+            } else if (it.status == ST_RUNNING) {
+                ui.post(this::startDlService);
+            }
             persist();
+            notifyUi(true);
+            pump();
             return true;
         } catch (Throwable t) {
             return false;
@@ -627,14 +652,22 @@ public class DownloadEngine {
         return null;
     }
 
-    /** snapshot, newest first */
+    /** snapshot, newest first; unconfirmed prewarms stay private to the
+     *  dialog until the user confirms or cancels them. */
     public List<Item> list() {
-        synchronized (lock) { return new ArrayList<>(items); }
+        synchronized (lock) {
+            List<Item> out = new ArrayList<>(items.size());
+            for (Item it : items) if (!it.prewarming) out.add(it);
+            return out;
+        }
     }
 
     public boolean anyActive() {
         synchronized (lock) {
-            for (Item it : items) if (it.status == ST_RUNNING || it.status == ST_QUEUED) return true;
+            for (Item it : items) {
+                if (!it.prewarming
+                        && (it.status == ST_RUNNING || it.status == ST_QUEUED)) return true;
+            }
         }
         return false;
     }
@@ -695,9 +728,9 @@ public class DownloadEngine {
         it.speed = 0;
         persist();
         notifyUi(true);
-        ui.post(this::startDlService);
+        if (!it.prewarming) ui.post(this::startDlService);
         File part = partFile(it); // partFile() guarantees the parent dir exists
-        boolean paused = false, cancelled = false;
+        boolean paused = false, cancelled = false, parked = false;
         try {
             if (it.url.startsWith("data:")) {
                 byte[] bytes = decodeDataUrl(it.url);
@@ -746,9 +779,26 @@ public class DownloadEngine {
                 for (int attempt = 0; attempt < 4; attempt++) {
                     if (it.cancelReq) break;
                     try {
-                        downloadHttp(it, part);
-                        if (it.pauseReq) { paused = true; break; }
-                        if (it.cancelReq) { cancelled = true; break; }
+                        if (it.prewarmReady) {
+                            // Confirmed prewarm: the body is already in the
+                            // .part; skip the network and run the save leg.
+                            it.prewarmReady = false;
+                        } else {
+                            downloadHttp(it, part);
+                            if (it.pauseReq) { paused = true; break; }
+                            if (it.cancelReq) { cancelled = true; break; }
+                            // THE HOLD-UNTIL-CONFIRM LAW: the rename dialog is
+                            // still open — keep the finished bytes in the
+                            // .part and do not create the destination file or
+                            // fire the completion popup yet.
+                            if (it.prewarming) {
+                                it.prewarmReady = true;
+                                it.status = ST_PAUSED;
+                                it.speed = 0;
+                                parked = true;
+                                break;
+                            }
+                        }
                         // v1.3.90 — THE HTML-GARBAGE GUARD: an expired token
                         // or a session-loss redirect lands the ENGINE's
                         // re-request on a 200 HTML page (the WebView saw the
@@ -822,6 +872,7 @@ public class DownloadEngine {
             }
             if (paused) { it.status = ST_PAUSED; }
             else if (cancelled) { removeItem(it); return; }
+            else if (parked) { it.status = ST_PAUSED; }   // waiting for confirm
             else if (it.status != ST_DONE && it.status != ST_FAILED) {
                 it.status = it.cancelReq ? ST_FAILED : ST_PAUSED;
             }
@@ -832,8 +883,8 @@ public class DownloadEngine {
         persist();
         notifyUi(true);
         it.speed = 0; // stale speeds must never leak into paused/done/failed rows
-        if (it.status == ST_DONE) { notifyDone(it); fireComplete(it); }
-        else if (it.status == ST_FAILED) { notifyDone(it); fireFailed(it); }
+        if (!it.prewarming && it.status == ST_DONE) { notifyDone(it); fireComplete(it); }
+        else if (!it.prewarming && it.status == ST_FAILED) { notifyDone(it); fireFailed(it); }
         // v1.4.37-beta37 (P1) — THE OUTCOME LINE (the brief's own first ask:
         // "add dl result at the run-loop outcome — 3 betas blind without
         // it"). EVERY terminal state logs once, with the final HTTP code,

@@ -320,6 +320,10 @@
     <string name="active_downloads">Active</string>
     <string name="share_file">Share file</string>
     <string name="dl_link_copied">Link copied</string>
+    <string name="select_downloads">Select downloads</string>
+    <string name="remove_selected_q">Remove %1$d selected downloads?</string>
+    <string name="share_selected_empty">Select at least one finished download to share</string>
+    <string name="nothing_to_do">Nothing to do for the selected downloads</string>
 
     <!-- long-press context menu -->
     <string name="open_in_new_tab">Open in new tab</string>

@@ -44,6 +44,13 @@ public class DownloadsActivity extends BaseListActivity implements DownloadEngin
     private ImageButton viewBtn;
     private boolean cards;
 
+    // ---- v1.4.37-beta72-side: batch selection (multi-select) ----
+    private boolean selecting = false;
+    private final java.util.LinkedHashSet<Long> selectedIds = new java.util.LinkedHashSet<>();
+    private ImageButton selectBtn;
+    private View catBar, selBar, batchBar;
+    private TextView selInfo, selToggle, batchShare, batchPause, batchRetry, batchRemove;
+
     // ---- v1.3.40 (round-4 #8): category tabs + retry-all ----
     private static final String[] CATS = {"all", "docs", "images", "video", "audio", "apk", "arch"};
     private static final String[] CAT_LABELS = {"All", "Docs", "Images", "Video", "Audio", "APK", "Archives"};
@@ -86,6 +93,12 @@ public class DownloadsActivity extends BaseListActivity implements DownloadEngin
             public void onOptions(DownloadEngine.Item it) {
                 DlSheet.INSTANCE.show(DownloadsActivity.this, it);
             }
+            @Override
+            public boolean isSelecting() { return selecting; }
+            @Override
+            public boolean isSelected(long id) { return selectedIds.contains(id); }
+            @Override
+            public void onToggleSelect(DownloadEngine.Item it) { toggleSelection(it); }
         });
         glm = new GridLayoutManager(this, 2);
         glm.setSpanSizeLookup(new GridLayoutManager.SpanSizeLookup() {
@@ -101,6 +114,8 @@ public class DownloadsActivity extends BaseListActivity implements DownloadEngin
         actionBtn.setOnClickListener(v -> confirmClearFinished());
         buildViewToggle();
         buildCatRow();
+        buildSelectionBar();
+        buildBatchBar();
         // v1.3.91 — the shared sort pass (the same glyph + sheet as
         // bookmarks / history / saved pages; downloads adds the size rows)
         sortLabels = new String[]{
@@ -156,6 +171,18 @@ public class DownloadsActivity extends BaseListActivity implements DownloadEngin
             });
             viewBtn.setColorFilter(Fx.tint(this));
             header.addView(viewBtn, Math.max(0, header.indexOfChild(actionBtn)));
+            // batch-select toggle (check mark enters selection mode)
+            selectBtn = new ImageButton(this);
+            selectBtn.setBackgroundResource(R.drawable.bg_item_round);
+            selectBtn.setImageResource(R.drawable.ic_check);
+            selectBtn.setContentDescription(getString(R.string.select_downloads));
+            selectBtn.setColorFilter(Fx.tint(this));
+            selectBtn.setVisibility(View.GONE);
+            selectBtn.setOnClickListener(v -> {
+                com.bolt.browser.util.Ui.tap(v);
+                if (selecting) exitSelection(); else enterSelection();
+            });
+            header.addView(selectBtn, Math.max(0, header.indexOfChild(actionBtn)));
         } catch (Throwable ignored) {}
     }
 
@@ -243,9 +270,256 @@ public class DownloadsActivity extends BaseListActivity implements DownloadEngin
             });
             row.addView(askChip, new LinearLayout.LayoutParams(-2, -2));
             restyleAskChip();
+            catBar = hsv;
             root.addView(hsv, 1);   // between the header and the list
             restyleChips();
         } catch (Throwable ignored) {}
+    }
+
+    // ---------------------------------------------------------------- batch selection
+
+    /** the selection status row that replaces the category chips while
+     *  picking downloads: count + Select all / Deselect all + Done. */
+    private void buildSelectionBar() {
+        try {
+            LinearLayout root = (LinearLayout) rv.getParent();
+            LinearLayout bar = new LinearLayout(this);
+            bar.setOrientation(LinearLayout.HORIZONTAL);
+            bar.setGravity(android.view.Gravity.CENTER_VERTICAL);
+            int side = Fx.dp(this, 14);
+            int v = Fx.dp(this, 6);
+            bar.setPadding(side, v, side, v);
+            selInfo = new TextView(this);
+            selInfo.setTextSize(13);
+            selInfo.setTypeface(com.bolt.browser.util.Ui.medium());
+            selInfo.setTextColor(Fx.txt(this));
+            bar.addView(selInfo, new LinearLayout.LayoutParams(0, -2, 1f));
+            selToggle = new TextView(this);
+            selToggle.setTextSize(13);
+            selToggle.setTypeface(com.bolt.browser.util.Ui.medium());
+            selToggle.setTextColor(Fx.accent(this));
+            selToggle.setPadding(Fx.dp(this, 12), v, Fx.dp(this, 12), v);
+            selToggle.setBackgroundResource(R.drawable.bg_item_round);
+            bar.addView(selToggle, new LinearLayout.LayoutParams(-2, -2));
+            TextView done = new TextView(this);
+            done.setText(R.string.done);
+            done.setTextSize(13);
+            done.setTypeface(com.bolt.browser.util.Ui.medium());
+            done.setTextColor(Fx.accent(this));
+            done.setPadding(Fx.dp(this, 12), v, Fx.dp(this, 12), v);
+            done.setBackgroundResource(R.drawable.bg_item_round);
+            done.setOnClickListener(x -> {
+                com.bolt.browser.util.Ui.tap(x);
+                exitSelection();
+            });
+            bar.addView(done, new LinearLayout.LayoutParams(-2, -2));
+            selBar = bar;
+            bar.setVisibility(View.GONE);
+            root.addView(bar, 1);
+        } catch (Throwable ignored) {}
+    }
+
+    /** the bottom batch-action bar: Share / Pause / Retry / Remove. */
+    private void buildBatchBar() {
+        try {
+            LinearLayout root = (LinearLayout) rv.getParent();
+            LinearLayout bar = new LinearLayout(this);
+            bar.setOrientation(LinearLayout.HORIZONTAL);
+            bar.setGravity(android.view.Gravity.CENTER_VERTICAL);
+            int p = Fx.dp(this, 10);
+            bar.setPadding(p, Fx.dp(this, 6), p, p);
+            batchShare = batchButton(bar, R.string.share, v -> batchShare());
+            batchPause = batchButton(bar, R.string.pause_dl, v -> batchPause());
+            batchRetry = batchButton(bar, R.string.retry, v -> batchRetry());
+            batchRemove = batchButton(bar, R.string.remove, v -> batchRemove());
+            batchBar = bar;
+            bar.setVisibility(View.GONE);
+            root.addView(bar, new LinearLayout.LayoutParams(-1, -2));
+        } catch (Throwable ignored) {}
+    }
+
+    private TextView batchButton(LinearLayout bar, int labelRes, View.OnClickListener click) {
+        TextView b = new TextView(this);
+        b.setText(labelRes);
+        b.setTextSize(13);
+        b.setGravity(android.view.Gravity.CENTER);
+        b.setTypeface(com.bolt.browser.util.Ui.medium());
+        b.setBackgroundResource(R.drawable.bg_item_round);
+        b.setClickable(true);
+        b.setOnClickListener(click);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, Fx.dp(this, 42), 1f);
+        lp.setMargins(Fx.dp(this, 3), 0, Fx.dp(this, 3), 0);
+        bar.addView(b, lp);
+        return b;
+    }
+
+    private void enterSelection() {
+        selecting = true;
+        selectedIds.clear();
+        dlAd.notifyDataSetChanged();
+        updateSelectionUi();
+        Fx.toast(this, getString(R.string.select_hint));
+    }
+
+    private void exitSelection() {
+        selecting = false;
+        selectedIds.clear();
+        dlAd.notifyDataSetChanged();
+        reload();
+    }
+
+    private void toggleSelection(DownloadEngine.Item it) {
+        if (!selectedIds.remove(it.id)) selectedIds.add(it.id);
+        dlAd.notifyDataSetChanged();
+        updateSelectionUi();
+    }
+
+    private void updateSelectionUi() {
+        try {
+            boolean hasItems = !items.isEmpty();
+            if (selectBtn != null) {
+                selectBtn.setVisibility(selecting || hasItems ? View.VISIBLE : View.GONE);
+                selectBtn.setImageResource(selecting ? R.drawable.ic_close : R.drawable.ic_check);
+                selectBtn.setContentDescription(getString(
+                        selecting ? R.string.exit_selection : R.string.select_downloads));
+                selectBtn.setColorFilter(Fx.tint(this));
+            }
+            if (selBar != null) selBar.setVisibility(selecting ? View.VISIBLE : View.GONE);
+            if (catBar != null) catBar.setVisibility(selecting ? View.GONE : View.VISIBLE);
+            if (batchBar != null) batchBar.setVisibility(selecting ? View.VISIBLE : View.GONE);
+            if (!selecting) return;
+            selInfo.setText(getString(R.string.selected_count, selectedIds.size()));
+            boolean all = hasItems && selectedIds.size() == items.size();
+            selToggle.setText(all ? getString(R.string.deselect_all)
+                    : getString(R.string.select_all, items.size()));
+            selToggle.setOnClickListener(v -> {
+                if (all) selectedIds.clear();
+                else for (DownloadEngine.Item it : items) selectedIds.add(it.id);
+                dlAd.notifyDataSetChanged();
+                updateSelectionUi();
+            });
+            int shareN = 0, pauseN = 0, retryN = 0;
+            for (DownloadEngine.Item it : pickSelected()) {
+                if (it.status == DownloadEngine.ST_DONE) shareN++;
+                if (it.status == DownloadEngine.ST_RUNNING
+                        || it.status == DownloadEngine.ST_QUEUED) pauseN++;
+                if (it.status == DownloadEngine.ST_FAILED
+                        || it.status == DownloadEngine.ST_PAUSED) retryN++;
+            }
+            styleBatch(batchShare, shareN > 0, false);
+            styleBatch(batchPause, pauseN > 0, false);
+            styleBatch(batchRetry, retryN > 0, false);
+            styleBatch(batchRemove, selectedIds.size() > 0, true);
+            TextView t = findViewById(R.id.tv_g_title);
+            if (t != null) t.setText(getString(R.string.selected_count, selectedIds.size()));
+        } catch (Throwable ignored) {}
+    }
+
+    private void styleBatch(TextView b, boolean enabled, boolean danger) {
+        try {
+            if (b == null) return;
+            b.setEnabled(enabled);
+            b.setAlpha(enabled ? 1f : 0.38f);
+            b.setTextColor(!enabled ? Fx.dim(this)
+                    : danger ? 0xFFDC2626 : Fx.accent(this));
+        } catch (Throwable ignored) {}
+    }
+
+    private List<DownloadEngine.Item> pickSelected() {
+        List<DownloadEngine.Item> out = new ArrayList<>();
+        for (DownloadEngine.Item it : DownloadEngine.get(this).list()) {
+            if (selectedIds.contains(it.id)) out.add(it);
+        }
+        return out;
+    }
+
+    private void batchShare() {
+        try {
+            List<DownloadEngine.Item> picks = new ArrayList<>();
+            for (DownloadEngine.Item it : pickSelected()) {
+                if (it.status == DownloadEngine.ST_DONE
+                        && it.finalUri != null && !it.finalUri.isEmpty()) picks.add(it);
+            }
+            if (picks.isEmpty()) {
+                Fx.toast(this, getString(R.string.share_selected_empty));
+                return;
+            }
+            DownloadEngine eng = DownloadEngine.get(this);
+            ArrayList<android.net.Uri> uris = new ArrayList<>();
+            String mime = null;
+            boolean mixed = false;
+            for (DownloadEngine.Item it : picks) {
+                android.content.Intent view = eng.openFileIntent(it);
+                if (view == null || view.getData() == null) continue;
+                uris.add(view.getData());
+                String t = view.getType();
+                if (mime == null) mime = t;
+                else if (t == null || !mime.equals(t)) mixed = true;
+            }
+            if (uris.isEmpty()) {
+                Fx.toast(this, getString(R.string.share_selected_empty));
+                return;
+            }
+            if (uris.size() == 1) {
+                android.content.Intent send = new android.content.Intent(
+                        android.content.Intent.ACTION_SEND);
+                send.setType(mime == null ? "*/*" : mime);
+                send.putExtra(android.content.Intent.EXTRA_STREAM, uris.get(0));
+                send.addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                startActivity(android.content.Intent.createChooser(send, getString(R.string.share)));
+                return;
+            }
+            android.content.Intent send = new android.content.Intent(
+                    android.content.Intent.ACTION_SEND_MULTIPLE);
+            send.setType(mixed || mime == null ? "*/*" : mime);
+            send.putExtra(android.content.Intent.EXTRA_STREAM, uris);
+            send.addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            android.content.ClipData clip = android.content.ClipData.newUri(
+                    getContentResolver(), "downloads", uris.get(0));
+            for (int i = 1; i < uris.size(); i++)
+                clip.addItem(new android.content.ClipData.Item(uris.get(i)));
+            send.setClipData(clip);
+            startActivity(android.content.Intent.createChooser(send, getString(R.string.share)));
+        } catch (Throwable e) {
+            Fx.toast(this, getString(R.string.share_selected_empty));
+        }
+    }
+
+    private void batchPause() {
+        DownloadEngine eng = DownloadEngine.get(this);
+        int n = 0;
+        for (DownloadEngine.Item it : pickSelected()) {
+            if (it.status == DownloadEngine.ST_RUNNING
+                    || it.status == DownloadEngine.ST_QUEUED) { eng.pause(it.id); n++; }
+        }
+        if (n == 0) Fx.toast(this, getString(R.string.nothing_to_do));
+        reload();
+    }
+
+    private void batchRetry() {
+        DownloadEngine eng = DownloadEngine.get(this);
+        int n = 0;
+        for (DownloadEngine.Item it : pickSelected()) {
+            if (it.status == DownloadEngine.ST_FAILED
+                    || it.status == DownloadEngine.ST_PAUSED) { eng.resume(it.id); n++; }
+        }
+        if (n == 0) Fx.toast(this, getString(R.string.nothing_to_do));
+        reload();
+    }
+
+    private void batchRemove() {
+        final List<DownloadEngine.Item> picks = pickSelected();
+        if (picks.isEmpty()) return;
+        final DownloadEngine eng = DownloadEngine.get(this);
+        com.bolt.browser.util.Ui.askSheet(this,
+                getString(R.string.remove_selected_q, picks.size()),
+                getString(R.string.remove), getString(R.string.cancel), () -> {
+                    for (DownloadEngine.Item it : picks) eng.delete(it.id);
+                    selecting = false;
+                    selectedIds.clear();
+                    dlAd.notifyDataSetChanged();
+                    reload();
+                });
     }
 
     /** the ask-every-time chip's label + look follows the live pref */
@@ -317,15 +591,21 @@ public class DownloadsActivity extends BaseListActivity implements DownloadEngin
         // flat header and the sort flip ANIMATES (notifyItemMoved glide)
         String flatLabel = sortMode > 0 && sortLabels != null
                 && sortMode < sortLabels.length ? sortLabels[sortMode] : null;
+        if (selecting) {
+            java.util.HashSet<Long> visible = new java.util.HashSet<>();
+            for (DownloadEngine.Item it : items) visible.add(it.id);
+            selectedIds.retainAll(visible);
+        }
         dlAd.submit(items, sortMode != 0, flatLabel, sortMode != 0);
         showEmpty(items.isEmpty());   // v1.3.35: modern empty state
         boolean hasFinished = false;
         for (DownloadEngine.Item it : items) {
             if (it.status == DownloadEngine.ST_DONE) { hasFinished = true; break; }
         }
-        actionBtn.setVisibility(hasFinished ? View.VISIBLE : View.GONE);
+        actionBtn.setVisibility(!selecting && hasFinished ? View.VISIBLE : View.GONE);
+        updateSelectionUi();
         TextView t = findViewById(R.id.tv_g_title);
-        if (t != null) t.setText(getString(R.string.downloads) + " ("
+        if (t != null && !selecting) t.setText(getString(R.string.downloads) + " ("
                 + (cat.equals("all") ? items.size() : items.size() + "/" + all.size()) + ")");
         ui.removeCallbacks(refreshLoop);
         if (DownloadEngine.get(this).anyActive()) ui.postDelayed(refreshLoop, 500);
