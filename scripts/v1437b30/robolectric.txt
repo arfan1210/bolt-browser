@@ -1,0 +1,2 @@
+-- test-results XML parse: 97 tests / 0 failures / 3 skipped --
+(the beta70 VERIFY counts-gap ask closed: the suite size is audit-able from the repo alone; BUILD SUCCESSFUL above is the run's own output)

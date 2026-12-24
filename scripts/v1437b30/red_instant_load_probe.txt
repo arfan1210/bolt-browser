@@ -1,0 +1,34 @@
+A. T1 — THE START-ANCHORED WATCHDOG (the bar never strands)
+  ok:   the poll + the completion + the deferral decision ride
+  FAIL: the poll anchors at START, not commit — the deadline backstop is ALWAYS reachable even when onPageCommitVisible never fires
+  FAIL: the base: commit>0 ? max(commit, min(dark, commit+1200)) : start — the FIRST-USABLE CLAMP (a late dark correction never pushes usable past commit+1200)
+  FAIL: usable completes ONLY with a commit at base+400 (an uncommitted nav never reads bar=usable — it rides the watchdog)
+  FAIL: the deadline completes kind=timeout (committed, slow) | watchdog (commit-less backstop — the strand class's own name)
+  ok:   the deadline = max((finish|start)+2.5 s, start+12 s) — always terminates, the bar never strands
+  FAIL: THE START-ARM: onPageStarted's per-nav reset arms the poll at the document's own start (inside if(rst!=null), after the synchronized block, before the supersede emit)
+  FAIL: deferLoadBar clamps identically (the commit<=0 + active-tab guards STAY — background tabs and no-commit shapes hide as before)
+  FAIL: THE IMMEDIATE-HIDE MARK at BOTH doors (progress-100 + finish): the active tab's own load marks the bar completed beside the GONE so no diag completes after the visual hide (background hides byte-identical — no mark)
+B. THE THREE SIMS (the owner's own beta70 field numbers)
+  ok:   THE STRAND (bmd: commit=-1/finish 40940): beta70 NEVER completed (the stuck indicator — the field truth) / beta71 completes at start+12000 bar=watchdog (sim: 12000 vs never)
+  ok:   THE SETTLE-TAIL (commit 1000/dark 3500): beta70 completed at commit+2900 (the diagnostic settle waited OUT — 3900) / beta71 completes at commit+1600 worst case (2600) — the first-usable clamp, 1.3 s back on every dark force-apply
+  ok:   the clean dark shape (commit 1398/dark 1798 — the clamp does not bite): usable 2198 on BOTH laws — the non-dark-locked pages are byte-identical
+C. T2 — THE TCPIX HOT-PATH RETIREMENT (the jank lever)
+  FAIL: the auto-call is GONE from the +2500 ms late-re-probe (the production hot path no longer software-draws the WHOLE WebView into a ~4.4 MB ARGB bitmap on the main thread per dark late-re-probe)
+  ok:   the logDarkTcpix method STAYS whole (manual diag)
+  FAIL: the retirement comment names the law at the old call site
+  FAIL: logDarkTcpix rides ZERO call sites (the definition alone — the method stays whole for manual diag, nothing on any hot path)
+D. THE VERSION PINS
+  FAIL: versionCode 218 / versionName 1.4.37-beta71
+
+instant_load_probe_beta71: 11 FAILURE(S)
+  - the poll anchors at START, not commit — the deadline backstop is ALWAYS reachable even when onPageCommitVisible never fires
+  - the base: commit>0 ? max(commit, min(dark, commit+1200)) : start — the FIRST-USABLE CLAMP (a late dark correction never pushes usable past commit+1200)
+  - usable completes ONLY with a commit at base+400 (an uncommitted nav never reads bar=usable — it rides the watchdog)
+  - the deadline completes kind=timeout (committed, slow) | watchdog (commit-less backstop — the strand class's own name)
+  - THE START-ARM: onPageStarted's per-nav reset arms the poll at the document's own start (inside if(rst!=null), after the synchronized block, before the supersede emit)
+  - deferLoadBar clamps identically (the commit<=0 + active-tab guards STAY — background tabs and no-commit shapes hide as before)
+  - THE IMMEDIATE-HIDE MARK at BOTH doors (progress-100 + finish): the active tab's own load marks the bar completed beside the GONE so no diag completes after the visual hide (background hides byte-identical — no mark)
+  - the auto-call is GONE from the +2500 ms late-re-probe (the production hot path no longer software-draws the WHOLE WebView into a ~4.4 MB ARGB bitmap on the main thread per dark late-re-probe)
+  - the retirement comment names the law at the old call site
+  - logDarkTcpix rides ZERO call sites (the definition alone — the method stays whole for manual diag, nothing on any hot path)
+  - versionCode 218 / versionName 1.4.37-beta71

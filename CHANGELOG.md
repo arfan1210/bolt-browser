@@ -89,6 +89,19 @@ beta70 worktree (11 failures; the transcript rides
 scripts/v1437b30/red_instant_load_probe.txt) / ALL GREEN on this
 tree.
 
+### THE FIELD RECONCILIATION (the owner's beta70 log vs this round's
+delivery — the handback law's table; the next field read decides each
+PROVEN-on-device line)
+
+| the owner's reported issue | the verdict this round | the deciding diag |
+| --- | --- | --- |
+| the stuck loading spot ("refused to load any sites in dark mode"; bmd commit=-1 usable=-1 finish=40940, NO load-bar line ever) | PROVEN FIXED IN CODE — the start-anchored watchdog arms at onPageStarted; the deadline is ALWAYS reachable; every nav completes its bar now | the field re-test: 'load bar host=bmd.gov.bd bar=watchdog usable=~12000 finish=-1' (the commit-less class's own name) |
+| the jank nav (fpsAvg=40 fpsMin=29 ftJank=1) | PROVEN FIXED IN CODE (the prime suspect retired) — the tcpix main-thread software draw no longer rides the dark late-re-probe | the field re-test: the nav's fps + the absence of the jank class on dark late-re-probes |
+| the settle-tail delay (dark sites' bar at commit+2900) | PROVEN FIXED IN CODE — the first-usable clamp caps the settle at commit+1200 | 'load bar ... usable=<commit+1600 worst case>' on the dark force-apply sites |
+| 59 s vs Via 30 s (the stopwatch) | STILL OPEN — the load-path levers landed (the clamp + the jank retirement); the ad-heavy question is the remaining suspect | the fair adblock-ON re-test + the ad-heavy tallies |
+| blocked~0 on the visible sites (the adblock question) | STILL OPEN — the beta70 ad-probe proves the PARSE blocks; the LIVE blocking on dhakatribune/cricinfo needs the field read | 'net consult host=dhakatribune/cricinfo blocked= allowed=' + 'adprobe blocked=N/2 preset=' |
+| the E2 ten-minute device read | STILL OPEN (the owner's optional flip; the default stays OFF — the E2-trap catch honored) | 'dark e2 toggle on=1' + per-host 'dark e2 host= engine=algdark' + the eye |
+
 ### THE ROUND'S EVIDENCE CHAIN (the loop law's paper trail)
 
 CHANGELOG FIRST (this entry); P1 = the code (the compile leg GREEN

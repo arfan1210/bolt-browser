@@ -2013,6 +2013,23 @@ python3 scripts/test_v1490.py || { echo "ERROR: beta69 gate failed"; exit 1; }
 # toggle ships OFF with the whole E1 cascade gated behind it; 161 live
 # before this round)
 python3 scripts/test_v1491.py || { echo "ERROR: beta70 gate failed"; exit 1; }
+# v1.4.37-beta71 — rung #163 (THE LOAD-INDICATOR ROBUSTNESS ROUND: the
+# loading indicator can never strand again — the start-anchored watchdog
+# (uxPollBar anchors at START, the deadline max((finish|start)+2.5s,
+# start+12s) ALWAYS reachable; bar=watchdog names the commit-less
+# backstop class — the owner's bmd read commit=-1 usable=-1 finish=40940
+# with no load-bar line ever, closed) + the FIRST-USABLE CLAMP (a late
+# dark correction never pushes usable past commit+1200: dark sites'
+# bar completes at commit+1600 worst case vs beta70's commit+2900; the
+# ux-nav measurement layer stays byte-identical, its usable= unclamped —
+# the divergence intentional and honest) + the immediate-hide completion
+# mark at both doors + the tcpix hot-path retirement (the beta55
+# composited-pixel proof auto-call software-drew the WHOLE WebView into
+# a ~4.4MB ARGB bitmap on the main thread per dark late-re-probe —
+# retired, the method stays for manual diag; the bmd jank nav class) +
+# the E2-trap catch honored (darkEngineE2 default NOT flipped); 162 live
+# before this round)
+python3 scripts/test_v1492.py || { echo "ERROR: beta71 gate failed"; exit 1; }
 mark gates
 fi
 

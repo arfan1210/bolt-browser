@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """test_v1475.py — the v1.4.37-beta55 gate (THE TRUE-COLOR ARM — the
-lossless-render round; versionCode 217 / versionName "1.4.37-beta70").
+lossless-render round; versionCode 218 / versionName "1.4.37-beta71").
 ONE COHERENT BUG (the brain's beta55 brief, MAINTAINER 6caa422): a
 preserved colourful element renders through F(F^-1(x)) — the media
 counter under the root filter — and the round trip is LOSSY for
@@ -138,17 +138,17 @@ print("C. THE DIAG (the composited-pixel proof)")
 need("public static String darkTcSampleJs()" in MH
      and "return o.join(';')" in seg(MH, "public static String darkTcSampleJs()", 1500),
      "darkTcSampleJs returns innerWidth + the in-view clone rects + the declared hex")
-need("logDarkTcpix(w, host);" in BA and "protected void logDarkTcpix(final WebView w, final String host)" in BA
+need("logDarkTcpix(w, host);" not in BA and "protected void logDarkTcpix(final WebView w, final String host)" in BA
      and "w.draw(cv);" in BA and "bmp.getPixel(px, py)" in BA
      and "\"dark tcpix \" + host" in BA,
-     "BrowserActivity draws the WebView and reads the pixels under the clones (the tcpix line)")
+     "BrowserActivity draws the WebView and reads the pixels under the clones (the tcpix line — beta71 re-point (2026-12-24): the AUTO-CALL retired from the production hot path (the main-thread ~4.4 MB software draw per dark late-re-probe, the jank lever); the METHOD + the pixel-read body + the diag line STAY whole as the manual diag the law guards)")
 need("\"darkTcSampleJs\"" in CHK,
      "the syntax gate covers darkTcSampleJs (the beta48 widening law: every evaluateJavascript method is node-checked)")
 
 print("D. THE VERSION PINS + THE LADDER")
-need("versionCode 217" in GRADLE
-     and 'versionName "1.4.37-beta70"' in GRADLE,
-     "the version pins (217 / 1.4.37-beta70-beta70-beta69-beta68-beta65-beta64-beta63-beta62-beta61-beta60-beta59-beta58-beta57-beta56)")
+need("versionCode 218" in GRADLE
+     and 'versionName "1.4.37-beta71"' in GRADLE,
+     "the version pins (218 / 1.4.37-beta71-beta71-beta70-beta69-beta68-beta65-beta64-beta63-beta62-beta61-beta60-beta59-beta58-beta57-beta56)")
 need("1.4.37-beta55|" in STRINGS
      and STRINGS.find("1.4.37-beta55|") < STRINGS.find("1.4.37-beta54|"),
      "the About changelog carries the beta55 entry at [0]")

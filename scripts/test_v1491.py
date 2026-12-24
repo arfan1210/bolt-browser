@@ -76,16 +76,21 @@ need("private void uxPollBar(final Tab t, final WebView w)" in BA
      and "private void completeLoadBar(" in BA
      and "private boolean deferLoadBar(Tab t, WebView w)" in BA,
      "the poll + the completion + the deferral decision ride")
-need("final long base = Math.max(t.uxCommitAt, t.uxDarkAt);" in BA
-     and "if (now >= base + 400L) {" in BA
+need("if (t.uxStartAt <= 0L) return;" in BA
+     and "Math.min(t.uxDarkAt, commit + 1200L)" in BA
+     and "if (commit > 0L && now >= base + 400L) {" in BA
      and "completeLoadBar(t, w, \"usable\")" in BA,
-     "usable = max(commit, last-dark) + ~400 ms — the same clock the "
-     "ux-nav usable= field names")
+     "beta71 re-point: usable anchors at START (the strand hole closed "
+     "— the deadline always reachable); the FIRST-USABLE CLAMP caps the "
+     "dark settle at commit+1200 (a late dark correction never pushes "
+     "usable past it); usable completes ONLY with a commit")
 need("(t.uxFinishAt > 0L ? t.uxFinishAt : t.uxStartAt) + 2500L" in BA
      and "t.uxStartAt + 12000L" in BA
-     and "completeLoadBar(t, w, \"timeout\")" in BA,
+     and "completeLoadBar(t, w, commit > 0L ? \"timeout\" : \"watchdog\")" in BA,
      "the hard deadline (finish+2.5 s / start+12 s) — the poll always "
-     "terminates, the bar never strands (bar=timeout names the class)")
+     "terminates, the bar never strands (beta71 re-point: bar=timeout "
+     "the committed-slow class | bar=watchdog the COMMIT-LESS backstop "
+     "class — the bmd strand's own name)")
 need("if (deferLoadBar(pt, view)) {" in BA
      and "uxPollBar(pt, view);" in BA
      and "// the frozen full-width strip (the subtle cue)" in BA,
@@ -100,6 +105,11 @@ need("uxPollBar(uxc, view);" in BA
      and "if (rt.uxBarAt == 0L) uxPollBar(rt, view);" in BA,
      "the re-arm sites: the commit stamp + the dark mutations (both "
      "arms) + the finish backstop — the settle tail rides the clock")
+need("uxPollBar(rst, view);" in BA
+     and "the watchdog arms at START" in BA,
+     "beta71 re-point: THE START-ARM rides onPageStarted's per-nav "
+     "reset — the poll is armed from the document's own start, the "
+     "deadline reachable even without a commit (the bmd strand class)")
 need("if (t != activeTab()) return false;" in BA,
      "the deferral holds ONLY for the ACTIVE tab's own load (a "
      "background tab's callbacks hide as before — the old law)")
@@ -219,9 +229,9 @@ need("prefs.siteBool(pageHost, \"noAds\", false)" in BA
      "the noAds + body-carrier laws stay (the frozen arms)")
 
 print("F. THE VERSION PINS + THE WIRING")
-need('versionCode 217' in GRADLE
-     and 'versionName "1.4.37-beta70"' in GRADLE,
-     "versionCode 217 / versionName 1.4.37-beta70")
+need('versionCode 218' in GRADLE
+     and 'versionName "1.4.37-beta71"' in GRADLE,
+     "versionCode 218 / versionName 1.4.37-beta71")
 need("1.4.37-beta70|" in STRS
      and STRS.find("1.4.37-beta70|") < STRS.find("1.4.37-beta69|"),
      "the About changelog order (beta70 at [0], beta69 slid to [1])")
@@ -230,15 +240,16 @@ need("test_v1491.py" in REL,
 
 print("G. THE PROBE")
 r = subprocess.run([sys.executable,
-                    os.path.join(ROOT, "scripts/instant_load_probe_beta70.py")],
+                    os.path.join(ROOT, "scripts/instant_load_probe_beta71.py")],
                    capture_output=True, text=True)
 tail = "\n".join((r.stdout + r.stderr).strip().split("\n")[-2:])
 print(tail)
 need(r.returncode == 0,
-     "the instant-load probe is GREEN (the bar completes at the usable "
-     "point over the owner's own field numbers; the ad-probe + the E2 "
-     "stand-down pinned; RED was 22 failures on the pristine beta69 "
-     "tree — the transcript rides scripts/v1437b29/)")
+     "the beta71 robust-bar probe is GREEN (the start-anchored "
+     "watchdog + the first-usable clamp + the immediate-hide mark + "
+     "the tcpix retirement; RED was 11 failures on the pristine "
+     "beta70 tree — the transcript rides "
+     "scripts/v1437b30/red_instant_load_probe.txt)")
 
 print()
 if FAILS:

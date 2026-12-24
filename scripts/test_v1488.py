@@ -220,9 +220,9 @@ need('armDeferredRestore' in TM and 'bgRestorePending' in TM,
 need('WebPool.prewarm(BoltApp.this)' in APP
      and '"startup webview api=removed"' in APP,
      "the beta66 startup revert stays whole (the api=removed line)")
-need('versionCode 217' in GRADLE
-     and 'versionName "1.4.37-beta70"' in GRADLE,
-     "versionCode 217 / versionName 1.4.37-beta70")
+need('versionCode 218' in GRADLE
+     and 'versionName "1.4.37-beta71"' in GRADLE,
+     "versionCode 218 / versionName 1.4.37-beta71")
 need('1.4.37-beta67|' in STRS
      and STRS.find("1.4.37-beta67|") < STRS.find("1.4.37-beta66|"),
      "the About changelog order (beta67 at [0], beta66 slid to [1])")
