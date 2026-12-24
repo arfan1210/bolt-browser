@@ -146,27 +146,30 @@ need('"touch drop host="' in BA
      and '" kb=" + tdropKb' in BA
      and '" load=" + tdropPhase' in BA
      and '" renderer=" + tdropRenderer' in BA
-     and '" downToNav=-1"' in BA,
-     "the drop line: 'touch drop host=<base> kb=<0|1> load=<phase> "
-     "renderer=<busy|idle> downToNav=-1' — the dropped-touch class the "
-     "owner named ('I had to click multiple times and retries to ensure "
-     "the touch was registered')")
-need('" downToNav=" + (now - tdropAt) + " (late)"' in BA,
-     "the late-nav discriminator: a nav arriving in the ~3.2 s late "
-     "window logs its own ms — input-dispatch (the tap never clicks, "
-     "-1) vs renderer-busy (the click delayed, the ms) vs "
-     "keyboard-re-focus (the kb= field) — the three suspects the "
-     "device-read named, distinguished on ONE line family")
+     and '" clickable=1"' in BA
+     and '" fling=" + tdropFling' in BA
+     and '" pon=" + ponBit' in BA
+     and '" downToClick=-1"' in BA,
+     "beta73 re-point: the drop line measures DOWN->CLICK now — "
+     "'touch drop host= kb= load= renderer= clickable=1 fling=<0|1> "
+     "pon=<0|1> downToClick=-1' (only a CLICKABLE target arms the line; "
+     "pon discriminates the dispatch drop from the synth class — the "
+     "beta72 DOWN->NAV false positives are dead)")
+need('" downToClick=" + ms + " (late)"' in BA
+     and '" (late nav)"' in BA,
+     "beta73 re-point: the late window keeps BOTH delayed lines — the "
+     "delayed CLICK (downToClick=<ms> late, the page-clock delta — the "
+     "synth-delay class) + the delayed src-gated nav (late nav)")
 need("touchDropNoteDown(e);" in BA
      and "touchDropNoteUp(e);" in BA
-     and "touchDropNoteNav(view);" in BA
+     and "touchDropNoteNav(view, rst.uxSrc);" in BA
      and "private void touchDropCheck(long myDown)" in BA,
-     "the diagnostic's legs: the DOWN leg in dispatchTouchEvent "
-     "(measurement-only — taps fall through untouched, nothing "
-     "intercepts), the tap-shape gate at the UP (UP within ~250 ms + "
-     "little travel — scrolls/flings/long-presses stay silent), the NAV "
-     "leg at onPageStarted (the view match filters background-tab "
-     "loads), the ~800 ms window check")
+     "beta73 re-point: the diagnostic's legs — the DOWN leg in "
+     "dispatchTouchEvent (measurement-only; the ONE page-side read "
+     "snapshots the counters + the hit verdict), the tap-shape gate at "
+     "the UP, the SRC-GATED nav leg AFTER the attribution ladder (only "
+     "src=tap|link answers — the omnibox misattribution killed), the "
+     "~800 ms counter check")
 need("private boolean keyboardLikelyOpen()" in BA
      and "getWindowVisibleDisplayFrame" in BA
      and "private String uxPhaseWord(Tab t)" in BA,
@@ -231,9 +234,9 @@ need("if (tabOf(lw2) == null) return;" in BA,
      "confirm's live-state law, spot-pinned)")
 
 print("D. THE VERSION PINS + THE ABOUT ORDER + THE WIRING")
-need('versionCode 219' in GRADLE
-     and 'versionName "1.4.37-beta72"' in GRADLE,
-     "versionCode 219 / versionName 1.4.37-beta72")
+need('versionCode 220' in GRADLE
+     and 'versionName "1.4.37-beta73"' in GRADLE,
+     "versionCode 220 / versionName 1.4.37-beta73")
 need("1.4.37-beta72|" in STRS
      and STRS.find("1.4.37-beta72|") < STRS.find("1.4.37-beta71|")
      and STRS.find("1.4.37-beta71|") < STRS.find("1.4.37-beta70|"),
@@ -245,16 +248,16 @@ need("test_v1493.py" in REL,
 
 print("E. THE PROBE")
 r = subprocess.run([sys.executable,
-                    os.path.join(ROOT, "scripts/instant_load_probe_beta72.py")],
+                    os.path.join(ROOT, "scripts/instant_load_probe_beta73.py")],
                    capture_output=True, text=True)
 tail = "\n".join((r.stdout + r.stderr).strip().split("\n")[-2:])
 print(tail)
 need(r.returncode == 0,
-     "the beta72 native-dark probe is GREEN (the E2 default + the "
-     "verdict-learning leg + the engine-choice row + the touch-drop "
-     "diagnostic + the viewport record; RED was 13 failures on the "
-     "pristine beta71 tree — the transcript rides "
-     "scripts/v1437b31/red_instant_load_probe.txt)")
+     "beta73 re-point: the click-registration probe is GREEN (the "
+     "counter arm + the hit-test gate + the src-attribution + the "
+     "finish-phase breakdown; RED was 27 failures on the pristine "
+     "beta72 tree — the transcript rides "
+     "scripts/v1437b32/red_instant_load_probe.txt)")
 
 print()
 if FAILS:

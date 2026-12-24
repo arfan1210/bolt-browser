@@ -168,8 +168,8 @@ need("sdOriginX = sdLastX;" in act,
 
 print("V1 — version pin")
 # v1.4.37-beta13 re-point (2026-12-11): the 160s band joins (beta13 = 160)
-need(re.search(r"versionCode 10[3456789]\b|versionCode 1[23][0-9]\b|versionCode 1[45678][0-9]\b|versionCode 19[0-9]\b|versionCode 20[0-9]\b|versionCode 21[0-9]\b", gradle) is not None,  # v1.4.37-beta53 re-point (2026-12-19): the 200s band joins (beta53 = 200)  # v1.4.37-beta43 re-point (2026-12-16): the 190s band joins (beta43 = 190)  # v1.4.37-beta33 re-point (2026-12-14): the 180s band joins (beta33 = 180)  # v1.4.37-beta23 re-point (2026-12-12): the 170s band joins (beta23 = 170)  # v1.4.26 re-point (2026-11-21): the 140s band joined  # v1.4.36 re-point (2026-12-01): the 150s band joins
-     "versionCode 103-170 (v1.4.9: 123 in the class)")
+need(re.search(r"versionCode 10[3456789]\b|versionCode 1[23][0-9]\b|versionCode 1[45678][0-9]\b|versionCode 19[0-9]\b|versionCode 20[0-9]\b|versionCode 21[0-9]\b|versionCode 22[0-9]\b", gradle) is not None,  # v1.4.37-beta73 re-point (2026-12-24): the 220s band joins (beta73 = 220)  # v1.4.37-beta53 re-point (2026-12-19): the 200s band joins (beta53 = 200)  # v1.4.37-beta43 re-point (2026-12-16): the 190s band joins (beta43 = 190)  # v1.4.37-beta33 re-point (2026-12-14): the 180s band joins (beta33 = 180)  # v1.4.37-beta23 re-point (2026-12-12): the 170s band joins (beta23 = 170)  # v1.4.26 re-point (2026-11-21): the 140s band joined  # v1.4.36 re-point (2026-12-01): the 150s band joins
+     "versionCode 103-220 (v1.4.9: 123 in the class)")
 need(re.search(r'versionName "1\.(3\.1|4\.[0123456789])', gradle) is not None,
      'versionName 1.3.1xx / 1.4.x (v1.4.9: 1.4.9 in the class)')
 

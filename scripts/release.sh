@@ -2052,6 +2052,27 @@ python3 scripts/test_v1492.py || { echo "ERROR: beta71 gate failed"; exit 1; }
 # log names the cause, the fix rides beta73); 163 live before this
 # round)
 python3 scripts/test_v1493.py || { echo "ERROR: beta72 gate failed"; exit 1; }
+# v1.4.37-beta73 — rung #165 (THE TOUCH-CLICK REGISTRATION PINPOINT +
+# THE DHAKATRIBUNE VARIANCE BAND: the beta72 touch-drop diagnostic
+# measured DOWN->NAV and fired false positives — qwen-chat taps that
+# never navigate by design, home taps misattributed to the omnibox's
+# src=typed nav; the round fixes the INSTRUMENT to DOWN->CLICK: the
+# page-side click counter (MediaHook.clickCounterJs — __boltClickN the
+# DOM clicks + __boltPon the pointerup/touchend input-arrival witness;
+# THE SPLIT discriminates dispatch-drop (pon=0) vs synth/tap-hold
+# (pon=1) vs registered), the elementFromPoint hit-test gate (only a
+# CLICKABLE target arms the check — the qwen/empty-area false positives
+# die), the src-attribution (only src=tap|link answers a pending tap —
+# the omnibox misattribution killed), the fling= field (scrollLive at
+# DOWN), the line 'touch drop host= kb= load= renderer= clickable=1
+# fling= pon= downToClick=<ms|-1>' + the late window (the delayed
+# click / the delayed src-gated nav); + the per-nav finish-phase
+# breakdown 'ux phases host= commitToPaint= paintToFinish=
+# adTailSettle= tailReq=' (the Choreographer first-paint stamp + the
+# ~700ms ad-tail settle poll) so the Dhakatribune ad-tail variance
+# separates from code; NO blind touch fix — the fix rides beta74 from
+# the data; 164 live before this round)
+python3 scripts/test_v1494.py || { echo "ERROR: beta73 gate failed"; exit 1; }
 mark gates
 fi
 

@@ -110,7 +110,7 @@ the E2-default verdict-gate, the beta69 consult fix, the ad-probe, the
 beta71 watchdog bar, the unclamped measurement layer, noteUxDark==16,
 the tcpix retirement, the viewport record + touch-latency pairing kept).
 instant_load_probe_beta73 (RED exit-1-by-design on the pristine beta72
-worktree: 14 failures — the DOWN->NAV signal, no click counter, no
+worktree: 27 failures — the DOWN->NAV signal, no click counter, no
 hit-test gate, no src-attribution, no fling field, no pon discriminator,
 no 'ux phases' line, no paint stamp, the version pins 219/beta72; the
 transcript scripts/v1437b32/red_instant_load_probe.txt; GREEN here: the
