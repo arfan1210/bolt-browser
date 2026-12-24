@@ -1,5 +1,110 @@
 # Changelog
 
+# Changelog
+
+## [1.4.37-beta69] — 2026-12-24 (THE ADBLOCK CONSULT FIX — the beta68
+measurement CAUGHT it: the interceptor fires on every request but a
+silent exception swallowed every verdict; the ad-heavy finish gap
+closes; the first beta where blocking WORKS on the Fast tier)
+
+versionCode 216 / "1.4.37-beta69". ONE owner-bundled beta (the brain's
+brief, MAINTAINER ee3b015 — the owner's 08:02 beta68 field log: Bolt
+70 s. THE MEASUREMENT WORKED: the beta68 round's own lines named the
+bug six blind rounds missed). THE LOOP LAW (MAINTAINER 9b5b3a4)
+governed every step.
+
+### THE DIAGNOSIS (the beta68 lines' own verdict, reviewed against the
+live code). `net consult host=dhakatribune.com intercepts=152
+mainframe=0 sub=152 blocked=0 allowed=0` (github 197, cricinfo 44, qwen
+43, youtube 10): shouldInterceptRequest IS called — the entry counter
+(fire tabOf(view), thread-safe) counted 152 — but blocked=0 AND
+allowed=0 means NOT ONE request reached the verdict tally (noteNetTally
+fires on BOTH the allow and the block arms). By elimination the 152
+subresources all returned BEFORE the verdict, and the only path between
+the entry counter and the verdict that can do that is the CATCH-ALL:
+`catch (Throwable ignored) {}` swallowed an exception for EVERY
+request and returned null (allow, uncounted). The prime suspect, code
+anchored: `String pageHost = Fx.hostOf(view.getUrl() != null ?
+view.getUrl() : activeTab().url);` — shouldInterceptRequest runs on the
+WebView IO THREAD, `view.getUrl()` is a UI-thread-only WebView getter,
+and the `activeTab().url` fallback NPEs mid-tab-switch. The throw ->
+the catch-all -> return null -> NO block, NO tally. THIS is why Fast
+never blocks: under non-Fast the TUNNEL refused CONNECTs independently
+(masking the dead interceptor since forever); under Fast the tunnel
+override is cleared (beta64), so the broken interceptor is the ONLY
+block surface and NOTHING blocks. The load gap it caused rides the
+owner's own stopwatch: `ux nav host=dhakatribune.com commit=779
+dark=1290 ready=15924` — visually usable at ~1.3 s, finish at 15.5 s of
+UNBLOCKED ad subresources (Via blocks them: ~2-3 s).
+
+### TARGET 1 (HEADLINE) — THE CONSULT FIX. The interceptor survives the
+IO thread:
+
+- **pageHost derives from the OWNING TAB's tracked url** — `Tab
+  consultTab = tabOf(view); String pageHost = Fx.hostOf(consultTab !=
+  null && consultTab.url != null ? consultTab.url : url);` — tabOf is
+  the tabs-list monitor's own reader (thread-safe; the beta68 entry
+  counter already rode it), t.url is stamped at onPageStarted; the
+  fallback is the request's own URL (a nav racing its own tab wiring).
+  NO `view.getUrl()` / `activeTab()` on the IO thread — the law this
+  round writes. The verdict/block logic is byte-identical (it was
+  never reached; now it is).
+- **the silent catch is DEAD** — `catch (Throwable ignored) {}` becomes
+  the NAMED catch: `noteConsultErr(consultEx, request)` emits
+  `net consult ERR host=<base> n=<n> ex=<ClassName>` ONCE per host per
+  session (a bounded per-host counter, 128-host cap, its own monitor —
+  additive diag). Any RESIDUAL throw now names itself in the owner's
+  log; no more silent swallows.
+- **VERIFY live (the round's own proving reads)**: the ad-probe page
+  (doubleclick/googlesyndication) reads `net consult ... blocked>0`;
+  dhakatribune reads `net consult blocked>0` and its `ux nav finish=`
+  collapses from ~15 s toward the Via class; `net consult ERR ... ex=`
+  ABSENT (the fix's own proof — present = a residual thrower named).
+- **GUARD (the frozen set)**: the body-carrier law (POST/PUT never
+  blocked), the per-site noAds, the userscript doc-start arms, the
+  adult block, the tunnel defer/fast-path laws — all unchanged; only
+  the pageHost source + the catch diag move. The popup child's network
+  pass carries the same IO-thread `v.getUrl()` shape but is a SEPARATE,
+  unmeasured surface (no consult counter, no field-log evidence) —
+  left untouched this round, named honestly here as the beta70
+  candidate it is (fixing it properly needs the child's own URL
+  tracking; a request-URL fallback would mis-scope its verdicts).
+
+### TARGET 2 — THE UX-NAV BASELINE GUARD (the diag's own corpse). The
+beta68 field log carried `ux nav host=github.com src=none tap=0
+start=0 commit=-1 finish=39884739 ready=39885139` — a prefetch/restore
+nav with NO committed start baseline computed `finish =
+uptimeMillis() - 0` = ~11 hours of garbage. GUARD: when uxStartAt is
+unset (0) the phase deltas read -1 (`commit=-1 finish=-1 ready=-1`,
+dark only when stamped) — never a garbage delta — and the median feed
+is SKIPPED (a src=none prefetch never pollutes uxReadyMed).
+
+### TARGET 3 — THE `usable=` POINT (honest, minor). `ready=` stays the
+owner's fully-loaded stopwatch (max(finish, dark) + 400 ms stability),
+but the line gains `usable=<ms> = max(commit, dark) + the 400 ms
+stability window` beside it — the FIRST-usable point (the ~1.3 s the
+page is visually ready) distinct from the all-resources point. With the
+baseline unset or the page never committed, usable=-1. The adblock fix
+(T1) is what collapses finish; this only makes the distinction
+readable per nav: `... finish=<ms> dark=<ms> usable=<ms> ready=<ms>
+...`.
+
+### THE PROVING DIAGS (the round rides richer than it found it): the
+`net consult` line now reads `blocked>0` on ad pages (the fix's own
+proof); `net consult ERR host= n= ex=` (once per host per session —
+any residual thrower named); the ux-nav line's baseline guard (no
+garbage, no median pollution) + the new `usable=` field; the summary
+keys uxReadyMed (clean) / uxFlashMax / uxBlockedTot (now >0). The
+adblock_consult_probe_beta69 (RED = the beta68
+intercepts>0/blocked=0 exception-swallow class, GREEN = the tab-derived
+pageHost reaches the verdict + blocked>0 + the baseline guard + the
+usable arithmetic) rides scripts/ with its transcripts; test_v1490 =
+gate rung #161.
+
+### INSTRUMENT NOTES (privacy law, unchanged): hosts ride base domains
+only; counts, timings and exception CLASS NAMES only — never raw URLs,
+keys, passwords, cookies or keystrokes.
+
 ## [1.4.37-beta68] — 2026-12-23 (THE REAL-IMPACT MEASUREMENT ROUND —
 we were optimizing BLIND: the tap->fully-usable timeline incl the adblock
 phase + the dark apply-remove-apply flashes, and the raw adblock-consult
