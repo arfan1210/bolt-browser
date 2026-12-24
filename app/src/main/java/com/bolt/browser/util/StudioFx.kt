@@ -441,7 +441,10 @@ internal class StudioFx(private val density: Float) {
 
         val bolt = track(boltKeys, p, ease)
         if (bolt[0] > 0.004f) {
-            val unit = min(h * .45f, 368f) / 340f  // slightly smaller per field ask; snowy thunder
+            // SAME HEIGHT as the default thunder (drawCenter: short * 0.42):
+            // iceBody spans 290 units (y 28..318), so unit maps that to
+            // min(w,h) * 0.42 — frost was ~1.8x too big at .45/368.
+            val unit = min(w, h) * 0.42f / 290f
             ensureBoltGlow(unit)
             canvas.save()
             canvas.translate(w / 2f, h / 2f + bolt[1])
