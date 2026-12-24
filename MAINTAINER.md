@@ -7953,3 +7953,140 @@ The owner's beta72 per-site stopwatch (Dhakatribune / YT / cricinfo, native dark
 **T2 — THE DHAKATRIBUNE VARIANCE BAND:** add a per-nav finish-phase breakdown (commit->firstPaint->finish->adTailSettle) so the next log separates the ad-tail network variance from code. The owner runs Dhakatribune 2-3x; the band names whether the +2 s finish is variance (likely) or a real regression.
 **THE GATE/PROBE/SWEEP/VERSION:** test_v1494 rung #165 pins the click-registration diagnostic (the click counter, the hit-test gate, the src-attribution, the fling field) + the finish-phase breakdown + the frozen set (the E2-default verdict-gate, the consult fix, the ad-probe, the watchdog bar, the measurement layer). instant_load_probe_beta73 RED on pristine beta72 (DOWN->NAV signal, no click counter) / GREEN here. repin_gates_1494 sweep 219->220 + About slide + the ONE dated re-point (the beta72 touch-drop pins -> the click-registration shape). versionCode 220 / versionName 1.4.37-beta73. Full ladder (count from run_gates extraction) + Robolectric + release.sh exit 0. secret_scan HARD. APK <3,000,000 B / 256-name. keytool-FIRST cert BCD57EB4...8AE4, sign OFFLINE LEGACY password. Tag wip P2 head BEFORE release; dual-publish SOURCE then RELEASES prerelease=true BOTH; /latest stays v1.4.36; main UNMOVED. ONE HANDBACK.md (seven sections, anchor-sliced, disagreements + loop catches named).
 **THE FIELD ASKS:** (1) reproduce the 'click multiple times' on GOOGLE SEARCH RESULTS (tap a result link repeatedly) with the new diag — the 'touch drop ... clickable=1 downToClick=' line names the cause. (2) Dhakatribune 2-3x for the variance band. **ROADMAP beta74+:** the targeted touch FIX from the click-registration data; the BATCH-SELECTION UX (downloads multi-select, settings darkening/desktop per-site batch — the owner's standing ask); the element picker; the diagnostics round. THE LOOP LAW binds the beta73 prompt.
+
+## THE beta73 HANDS' ROUND RECORD (2026-12-24, zai — THE TOUCH-CLICK
+REGISTRATION PINPOINT + THE DHAKATRIBUNE VARIANCE BAND delivered;
+v1.4.37-beta73 vc220 LIVE)
+
+**PUBLISHED**: SOURCE 496398295 + RELEASES 496398457 (prerelease=true
+BOTH, the pipeline's own PATCH leg; /latest stays v1.4.36 verified
+LIVE on BOTH endpoints + main UNMOVED — the owner's 3db4439; THE TAG
+v1.4.37-beta73 at b29a4759 = THE WIP P2 HEAD EXACTLY (code-tree-
+identical; the beta71 doc-rider law held), pushed BEFORE the release
+creation; APK 2,694,028 B under the 3 MB law, md5
+d47cb8ec73787f2525c548ab5335454b matched on the download-backs AND
+the anonymous live downloads on BOTH; vc220/1.4.37-beta73 read back
+from inside the anonymously-downloaded published APK (aapt2 badging);
+cert bcd57eb4...8ae4 keytool-verified FIRST — the LEGACY store
+password opened the store the NINETEENTH straight round (the rotated
+offline file value stays STALE; the CERT fingerprint is the invariant);
+secret_scan CLEAN at every push + step 0a + the release body gate; the
+FULL 165-rung ladder ALL GREEN (rung #165 = test_v1494, counted from
+the run_gates extraction — 164 live before; the transcript
+scripts/v1437b32/ladder_165.txt, the sliced three-chunk run) + the
+Robolectric suite 98/0/3 (scripts/v1437b32/robolectric.txt WITH the
+XML counts line — the beta72 baseline held; the round added NO
+Robolectric test: the diagnostic is measurement-only) + release.sh
+exit 0 — ONE natural invocation (all seven stages stamped; the exit-0
+proof rode a second invocation through the stage stamps). THE CHAIN:
+182fbbbd (CHANGELOG FIRST) + 24358efa (P1 the code, compile leg GREEN
+before the push) + b29a4759 (P2 the infra) + this handback commit.
+
+**T1 (THE INSTRUMENT'S SIGNAL FIX, DELIVERED — measurement-only; taps
+fall through untouched; NO blind touch fix — the fix rides beta74 from
+the next field log)**: the beta72 diagnostic measured DOWN->NAVIGATION
+and fired FALSE POSITIVES (the qwen-chat taps that never navigate by
+design; the home taps the omnibox's src=typed nav misattributed 3.2 s
+later — the owner's own beta72 log evidence, the brain's analysis). The
+signal is now DOWN->CLICK: (a) THE PAGE-SIDE CLICK COUNTER
+(MediaHook.clickCounterJs, composed into the core() doc-start payload
+behind the __boltCoreArmed guard — main frame only, once per document,
+three capture-phase document listeners, three bounded numbers):
+__boltClickN counts DOM clicks (with __boltClickAt = the page-clock ms
+each fired) + __boltPon counts pointerup/touchend (the input-arrival
+witness) — THE SPLIT is the hands' refinement over the brief's unified
+counter, REFUTED with evidence (a unified click+pointerup+touchend
+number would read a tap whose input ARRIVED but whose click never
+synthesized — the tap-detection-hold class — as "registered" via the
+touchend increment: the exact false negative that would defeat the
+diagnostic's purpose); (b) THE HIT-TEST GATE — the ONE page-side DOWN
+read (elementFromPoint+closest over the clickable family at the tap's
+own CSS point, view px / page scale, guarded) snapshots the page clock
++ both counters + the clickable verdict: only a CLICKABLE target arms
+the drop check (the qwen-chat / empty-area false positives die); the
+~800 ms check reads back — no click on a clickable target = THE
+DROPPED TAP, the line 'touch drop host= kb= load= renderer=
+clickable=1 fling= pon= downToClick=-1'; a DOWN read that never
+landed = the honest silence (no baseline, no line); (c)
+SRC-ATTRIBUTION — the nav leg MOVED from the top of onPageStarted
+(where the src was not yet computed — the misattribution root) to
+AFTER the attribution ladder: only src=tap|link answers a pending tap,
+NEVER src=typed/restore/none; (d) THE FLING FIELD — fling=<0|1> reads
+the scrollLive latch at the DOWN (the first-tap-stops-a-fling
+suspect). The late window (~3.2 s) names a DELAYED click
+(downToClick=<ms> late — the page-clock delta from the DOWN snapshot)
+or a delayed src-gated nav (late nav) — the synth-delay class. The
+WebView-bounds gate + the tap-shape gate (UP<250 ms, travel<40 px) +
+the viewport-meta record + the touch-latency pairing KEPT
+byte-identically. The E2-default verdict-gate byte-UNTOUCHED (the
+brief's "do NOT touch it" honored — verified: the probe runs only for
+still-unlearned hosts).
+
+**T2 (THE VARIANCE BAND, DELIVERED)**: the per-nav finish-phase
+breakdown 'ux phases host=<base> commitToPaint=<ms|-1>
+paintToFinish=<ms|-1> adTailSettle=<ms|-1> tailReq=<n>' — the
+Choreographer FIRST-PAINT STAMP at onPageCommitVisible (one frame
+callback — the first frame after the committed content exists; the
+API-29-honest proxy, once per document) + THE AD-TAIL SETTLE WATCHER
+(armed at the finish stamp; ~700 ms polls of the tab's own
+netIntercepts; QUIET = no new consults between consecutive polls =
+settled; bounded at 5 polls ~3.5 s, then adTailSettle=-1 names the
+never-quiet tail honestly; one watcher per tab) — the Dhakatribune
+ad-tail network variance separates from the code-bound phases (the
+owner runs the site 2-3x; the band names whether the +5 s was variance
+(adTailSettle/tailReq large, the code phases stable) or a real
+regression).
+
+**THE PROBE + GATES**: instant_load_probe_beta73 (RED exit-1-by-design
+on the pristine beta72 worktree 1881cb480c: **27 failures** — the
+DOWN->NAV signal, no click counter, no hit-test gate, no
+src-attribution, no fling field, no pon discriminator, no 'ux phases'
+line, no paint stamp, the version pins 219/beta72; the transcript
+scripts/v1437b32/red_instant_load_probe.txt; GREEN here: the counter
+sim + the discriminator table + the src-attribution table + the
+phase-breakdown sims + node --check on BOTH the extracted counter AND
+the DOWN read expression — the standing beta48 syntax law) + rung
+#165 (test_v1494: A the counter arm; B the ladder; C the breakdown;
+D the frozen set — the E2 default + the verdict-gate + the learning
+leg + the allowed-bit + the consult fix + the ad-probe + the watchdog
+bar + the unclamped layer + noteUxDark==16 + the tcpix retirement;
+the version pins + the About order + the RED-transcript count pin (27,
+from the transcript, never prose)) + repin_gates_1494 (the 219->220
+sweep, 140 files, idempotent — the second run repins 0; the About
+slide; THE ONE dated re-point family: test_v1493's beta72 touch-drop
+pins -> the click-registration shape + its section-E probe re-pointed
+to instant_load_probe_beta73 — the beta72 probe RETIRES) + the v1390
+versionCode 220s BAND JOIN (the DECADE crossing the beta53 law names)
++ the v1398 seg-window widenings (the standing dated class — the
+finish-phase reset + the nav leg rode onPageStarted's head 11400->
+12600; the paint stamp rode the commit door's head 4400->4600 /
+3400->4600) + the release.sh rung wiring.
+
+**THE LOOP'S CATCHES** (the paper trail, HANDBACK §6): the probe's
+hit-test pin form (the Java concat breaks the selector across
+literals — the pin-the-WRAPPED-text law again); the node sim's missing
+`var window = globalThis` (the counter's window refs silently
+flatlined inside its own try/catch — caught by the first GREEN run);
+the hand-edited pin's literal-newline SyntaxError (repaired); the
+CHANGELOG's RED count corrected 14 -> 27 (the count from the
+transcript, never prose); the stale beta72 javadoc above the fields
+(the comment-truth law — rewritten to the click-registration law);
+the fresh-sandbox recycle set (local.properties lost sdk.dir; the
+stale transforms wipe; the robolectric-deps re-seed at the exact
+150,646,262 B; the local main fetch; the clean-tree sync before
+release.sh — the API pushes leave the local tree dirty until reset
+--hard to origin/wip).
+
+**NEXT FIELD READ** (the acceptance list): the google-results
+reproduction of the "had to tap multiple times" — 'touch drop
+host=google.com ... clickable=1 fling= pon= downToClick=<ms|-1>' (pon=0
+= the dispatch drop; pon=1 = the synth/tap-hold class; late = the
+synth delay; fling=1 = the fling-stop) — THE FIX rides beta74 from
+that data; dhakatribune x2-3 — 'ux phases host=dhakatribune.com ...
+adTailSettle= tailReq=' (the variance band names whether the +5 s was
+the ad tail or code); the frozen set unchanged (the E2 lines, the
+watchdog bar, the per-site stopwatch). **ROADMAP**: beta74 = the
+targeted touch fix + the batch-selection UX (the owner's standing
+ask); the element picker; the diagnostics round (version-stamp + the
+sweep-docstring chain + the chain-debt doubles + the dual-python
+deps).
