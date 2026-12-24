@@ -86,6 +86,20 @@ public class Tab {
      *  usable, the background-resource tail rides on unloaded). */
     public long uxBarAt = 0L;
     public int netIntercepts = 0, netMain = 0, netSub = 0;
+    // v1.4.37-beta73 (T2) — THE FINISH-PHASE BREAKDOWN FIELDS (the
+    // Dhakatribune variance band): uxPaintAt is the first frame after
+    // the commit (the ONE Choreographer frame callback at
+    // onPageCommitVisible — the firstPaint proxy; the renderer's own
+    // paint API is unreachable from Java on API 29, the stamp names its
+    // own proxy honestly; once per document), uxTailAt the ad-tail
+    // settle instant, uxTailBase the intercept count at the finish (the
+    // tail's own size base), uxTailSeen the last poll's count (the
+    // quiet comparator), uxTailPending the one-watcher-per-tab guard.
+    // Reset at the tab's own onPageStarted with the ux family.
+    public long uxPaintAt = 0L;
+    public long uxTailAt = 0L;
+    public int uxTailBase = 0, uxTailSeen = 0;
+    public boolean uxTailPending = false;
    
     /** runtime-only: this tab's page last reported media PLAYING. Per-tab truth —
      *  the activity aggregates across tabs; the old single global flag took the

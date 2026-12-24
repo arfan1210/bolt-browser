@@ -4213,34 +4213,52 @@ public class BrowserActivity extends AppCompatActivity {
     // not every tap).
     private volatile long touchProbeDownAt = 0L;
 
-    // v1.4.37-beta72 (T2) — THE TOUCH-DROP DIAGNOSTIC (measurement-only;
-    // no behavior change rides this round): a TAP-shape DOWN on the
-    // ACTIVE tab's own WebView snapshots the context (the keyboard
-    // state, the tab's load phase, the renderer-busy proxy = the
-    // document load window in flight — Java cannot read the renderer's
-    // own queue, the named-suspect window is the honest proxy; the next
-    // field log decides) and watches ~800 ms for a click/navigation to
-    // answer it. A tap that yields NO nav in the window logs
-    // 'touch drop host=<base> kb=<0|1> load=<phase>
-    // renderer=<busy|idle> downToNav=-1' (the dropped-touch class the
-    // owner named: "I had to click multiple times and retries to
-    // ensure the touch was registered"); a nav arriving LATE (the
-    // window .. ~4 s) logs the same line with its ms (the
-    // renderer-busy / delayed-click class — the tap reached the page,
-    // the page answered late). The tap-shape gate (UP within ~250 ms +
-    // little travel) keeps scrolls/flings/long-presses silent; the
-    // pending state dies at the next DOWN and never outlives ~4 s (a
-    // later unrelated nav can never misattribute). Paired with the
+    // v1.4.37-beta73 (T1) — THE TOUCH-CLICK REGISTRATION DIAGNOSTIC
+    // (measurement-only; no behavior change rides this round; the beta73
+    // brief's SIGNAL FIX: beta72 measured DOWN->NAVIGATION and fired
+    // false positives — qwen-chat taps never navigate by design, and
+    // the omnibox's src=typed nav was misattributed to a home tap): the
+    // signal is now DOWN->CLICK. A TAP-shape DOWN on the ACTIVE tab's
+    // own WebView snapshots the context (the keyboard state, the tab's
+    // load phase, the renderer-busy proxy = the document load window in
+    // flight — Java cannot read the renderer's own queue, the
+    // named-suspect window is the honest proxy) + THE PAGE-SIDE
+    // COUNTERS (MediaHook's click-counter arm: __boltClickN = DOM
+    // clicks, __boltPon = pointerup/touchend input arrival) + THE
+    // HIT-TEST verdict (elementFromPoint+closest — only a CLICKABLE
+    // target arms the drop check; the chat/empty-area false positives
+    // die) + the fling bit (scrollLive at the DOWN). At ~800 ms: a
+    // click registered or a src-gated nav answered = clean (SILENT);
+    // no click on a clickable target logs 'touch drop host=<base>
+    // kb=<0|1> load=<phase> renderer=<busy|idle> clickable=1
+    // fling=<0|1> pon=<0|1> downToClick=-1' — pon=0 = the input never
+    // dispatched (the true dispatch drop), pon=1 = the input arrived
+    // but no click synthesized (the tap-hold / synth class); the late
+    // window (~3.2 s) names a DELAYED click or src-gated nav
+    // (downToClick=<ms> late / late nav) — the synth-delay class. The
+    // tap-shape gate (UP within ~250 ms + little travel) keeps
+    // scrolls/flings/long-presses silent; the pending state dies at
+    // the next DOWN and never outlives ~3.2 s. Paired with the
     // touch-latency probe (the main-thread leg) + the per-nav
     // viewport-meta record (the double-tap-zoom correlation) the next
-    // field log names the cause; the FIX rides beta73 — no blind touch
+    // field log names the cause; the FIX rides beta74 — no blind touch
     // fix this round.
     private WebView tdropView = null;      // the pending tap's view (the active tab's own)
     private long tdropAt = 0L;             // the tap's DOWN instant
     private float tdropX = 0f, tdropY = 0f;
     private int tdropKb = 0;               // the keyboard state at the DOWN
     private String tdropHost = "", tdropPhase = "none", tdropRenderer = "idle";
-    private long tdropNavAt = 0L;          // a nav on the pending view within the window
+    // v1.4.37-beta73 (T1) — the click-registration leg's own state: the
+    // DOWN-time page-side snapshot (the page clock + both counters + the
+    // hit-test verdict; -1 = the read never landed — the honest silence),
+    // the fling bit (scrollLive at the DOWN), and the src-gated answer
+    // bit. downToNav is RETIRED (the beta72 false-positive signal).
+    private long tdropClick0 = -1L;        // __boltClickN at the DOWN (-1 = no baseline)
+    private long tdropPon0 = -1L;           // __boltPon at the DOWN
+    private long tdropPage0 = 0L;            // the page's own clock at the DOWN
+    private int tdropHit = 0;                // the DOWN hit-test verdict (clickable)
+    private int tdropFling = 0;             // the page was scrolling at the DOWN
+    private boolean tdropAnswered = false;  // a src=tap|link nav answered
     private long tdropFiredAt = 0L;         // the -1 line's own stamp
 
     /** arm the one-shot DOWN->first-frame measurement (Robolectric-safe:
@@ -4265,13 +4283,20 @@ public class BrowserActivity extends AppCompatActivity {
         } catch (Throwable ignored) {}
     }
 
-    /** v1.4.37-beta72 (T2) — the touch-drop diagnostic's DOWN leg:
-     *  the hit-rect test names the ACTIVE tab's own WebView (raw
-     *  screen coordinates — container-agnostic); the context snapshot
-     *  rides the tab's own ux-nav fields at the DOWN instant. */
+    /** v1.4.37-beta73 (T1) — the touch-drop diagnostic's DOWN leg: the
+     *  hit-rect test names the ACTIVE tab's own WebView (raw screen
+     *  coordinates — container-agnostic); the context snapshot rides
+     *  the tab's own ux-nav fields + the scrollLive latch (the fling=
+     *  field — the first-tap-stops-a-fling suspect) at the DOWN
+     *  instant; the ONE page-side read snapshots the click counters +
+     *  the hit-test verdict at the tap's own coordinates (CSS px —
+     *  view px / page scale; the pinch-offset approximation named
+     *  honestly). measurement-only; taps fall through untouched. */
     private void touchDropNoteDown(android.view.MotionEvent e) {
         try {
-            tdropView = null; tdropAt = 0L; tdropNavAt = 0L; tdropFiredAt = 0L;
+            tdropView = null; tdropAt = 0L; tdropFiredAt = 0L;
+            tdropAnswered = false;
+            tdropClick0 = -1L; tdropPon0 = -1L; tdropPage0 = 0L; tdropHit = 0;
             Tab at = activeTab();
             if (at == null || at.web == null) return;
             int[] loc = new int[2];
@@ -4290,6 +4315,46 @@ public class BrowserActivity extends AppCompatActivity {
             tdropRenderer = (at.loadingNow
                     || (at.uxStartAt > 0L && at.uxFinishAt <= 0L))
                     ? "busy" : "idle";
+            // v1.4.37-beta73 (T1d) — THE FLING FIELD: the page was
+            // actively scrolling/flinging at the DOWN instant (the
+            // scrollLive latch — the beta61 sampler's own flag; the
+            // first tap that stops a fling is the named suspect class).
+            tdropFling = scrollLive ? 1 : 0;
+            // v1.4.37-beta73 (T1a/T1b) — THE ONE PAGE-SIDE DOWN READ:
+            // the page clock + both counters + the hit-test at the
+            // tap's own CSS point. elementFromPoint+closest answers
+            // "was the target CLICKABLE" (the a/button/role/onclick/
+            // input/select/textarea/label family) — only a clickable
+            // target arms the drop check (the qwen-chat / empty-area
+            // false positives die here).
+            final long myDown = tdropAt;
+            final WebView dw = at.web;
+            float sc = 1f;
+            try { sc = dw.getScale(); } catch (Throwable ignored) {}
+            if (sc <= 0.01f) sc = 1f;
+            float cssX = (rx - loc[0]) / sc, cssY = (ry - loc[1]) / sc;
+            dw.evaluateJavascript(
+                    "(function(){try{var el=document.elementFromPoint("
+                    + cssX + "," + cssY + ");"
+                    + "var c=el&&el.closest?el.closest('a,button,"
+                    + "[role=button],[onclick],input,select,textarea,"
+                    + "label'):null;"
+                    + "return Date.now()+':'+(window.__boltClickN||0)"
+                    + "+':'+(window.__boltPon||0)+':'+(c?1:0);"
+                    + "}catch(e){return ''}})()",
+                    v -> {
+                try {
+                    if (tdropAt != myDown || tdropView != dw) return;  // stale
+                    String s = v == null ? "" : v.replace("\"", "");
+                    String[] p = s.split(":");
+                    if (p.length == 4) {
+                        tdropPage0 = Long.parseLong(p[0]);
+                        tdropClick0 = Long.parseLong(p[1]);
+                        tdropPon0 = Long.parseLong(p[2]);
+                        tdropHit = Integer.parseInt(p[3]);
+                    }
+                } catch (Throwable ignored) {}
+            });
         } catch (Throwable ignored) {}
     }
 
@@ -4310,38 +4375,112 @@ public class BrowserActivity extends AppCompatActivity {
         } catch (Throwable ignored) {}
     }
 
-    /** v1.4.37-beta72 (T2) — the drop line itself: no click/nav within
-     *  the ~800 ms window names the dropped-touch class; the ~3.2 s
-     *  late window after it catches the DELAYED click (the
-     *  renderer-busy suspect) as a nav with downToNav=<ms>, then the
-     *  pending state dies for good (never a misattributed late nav). */
+    /** v1.4.37-beta73 (T1) — the ~800 ms CHECK: the counter read-back
+     *  decides. A src-gated nav answered, or a click registered
+     *  in-window = a clean gesture (SILENT — the probe family's own
+     *  law); no click on a CLICKABLE target = THE DROPPED TAP: the
+     *  line fires with the input-arrival bit (pon=) — pon=0 = the
+     *  input never dispatched (the true dispatch drop), pon=1 = the
+     *  input arrived but no click synthesized (the tap-hold / synth
+     *  class); the late window (~3.2 s) then names a DELAYED click or
+     *  a delayed src-gated nav (downToClick=<ms> late) — the
+     *  synth-delay class. A DOWN read that never landed (a busy
+     *  renderer) leaves the honest silence: no baseline, no line. */
     private void touchDropCheck(long myDown) {
         try {
             if (tdropAt != myDown || tdropView == null) return;
-            if (tdropNavAt > 0L) return;              // the nav answered in the window
-            tdropFiredAt = android.os.SystemClock.uptimeMillis();
-            com.bolt.browser.util.Diag.log(BrowserActivity.this,
-                    "touch drop host=" + tdropHost
-                    + " kb=" + tdropKb
-                    + " load=" + tdropPhase
-                    + " renderer=" + tdropRenderer
-                    + " downToNav=-1");
-            ui.postDelayed(() -> {
-                if (tdropAt == myDown) tdropAt = 0L;  // the pending expires
-            }, 3200L);
+            final WebView w = tdropView;
+            w.evaluateJavascript(
+                    "(function(){try{return Date.now()+':'+"
+                    + "(window.__boltClickN||0)+':'+(window.__boltPon||0)"
+                    + "+':'+(window.__boltClickAt||0);}catch(e){return ''}})()",
+                    v -> {
+                try {
+                    if (tdropAt != myDown || tdropView != w) return;
+                    String s = v == null ? "" : v.replace("\"", "");
+                    String[] p = s.split(":");
+                    if (p.length != 4) { tdropAt = 0L; return; }   // unreadable
+                    long clickN = Long.parseLong(p[1]);
+                    long ponN = Long.parseLong(p[2]);
+                    if (tdropAnswered) { tdropAt = 0L; return; }   // a src-gated nav answered
+                    if (tdropClick0 < 0L) { tdropAt = 0L; return; } // no baseline
+                    if (tdropHit == 0) { tdropAt = 0L; return; }   // THE HIT-TEST GATE
+                    if (clickN > tdropClick0) { tdropAt = 0L; return; } // registered — clean
+                    // THE DROPPED TAP
+                    tdropFiredAt = android.os.SystemClock.uptimeMillis();
+                    int ponBit = (ponN > tdropPon0) ? 1 : 0;
+                    com.bolt.browser.util.Diag.log(BrowserActivity.this,
+                            "touch drop host=" + tdropHost
+                            + " kb=" + tdropKb
+                            + " load=" + tdropPhase
+                            + " renderer=" + tdropRenderer
+                            + " clickable=1"
+                            + " fling=" + tdropFling
+                            + " pon=" + ponBit
+                            + " downToClick=-1");
+                    ui.postDelayed(() -> touchDropLate(myDown), 2400L);
+                } catch (Throwable ignored) { tdropAt = 0L; }
+            });
         } catch (Throwable ignored) {}
     }
 
-    /** v1.4.37-beta72 (T2) — the NAV leg: a nav on the pending tap's
-     *  own view answers it — inside the window silently (a clean
-     *  gesture stays silent, the probe family's own law), in the late
-     *  window with the delayed line's own ms. */
-    private void touchDropNoteNav(WebView view) {
+    /** v1.4.37-beta73 (T1) — the LATE WINDOW: a click that lands in the
+     *  ~3.2 s after the drop line names the synth-delay class with its
+     *  own ms (the page-clock delta from the DOWN snapshot — the
+     *  page's own clock, the honest per-page measure); the pending
+     *  then dies for good (a later unrelated click/nav can never
+     *  misattribute — the beta72 expiry law kept). */
+    private void touchDropLate(long myDown) {
+        try {
+            if (tdropAt != myDown || tdropView == null || tdropFiredAt <= 0L) return;
+            final WebView w = tdropView;
+            w.evaluateJavascript(
+                    "(function(){try{return (window.__boltClickN||0)"
+                    + "+':'+(window.__boltClickAt||0);}catch(e){return ''}})()",
+                    v -> {
+                try {
+                    if (tdropAt == myDown) {
+                        String s = v == null ? "" : v.replace("\"", "");
+                        String[] p = s.split(":");
+                        if (p.length == 2) {
+                            long clickN = Long.parseLong(p[0]);
+                            long clickAt = Long.parseLong(p[1]);
+                            if (clickN > tdropClick0) {
+                                long ms = Math.max(0L, clickAt - tdropPage0);
+                                com.bolt.browser.util.Diag.log(BrowserActivity.this,
+                                        "touch drop host=" + tdropHost
+                                        + " kb=" + tdropKb
+                                        + " load=" + tdropPhase
+                                        + " renderer=" + tdropRenderer
+                                        + " downToClick=" + ms + " (late)");
+                            }
+                        }
+                    }
+                } catch (Throwable ignored) {}
+                if (tdropAt == myDown) tdropAt = 0L;   // the pending expires
+            });
+        } catch (Throwable ignored) { tdropAt = 0L; }
+    }
+
+    /** v1.4.37-beta73 (T1c) — the NAV leg, SRC-GATED: a nav answers
+     *  the pending tap ONLY if it is tap-triggered — the ux-nav
+     *  attribution ladder's src=tap (a fresh DOWN on the active tab's
+     *  own view) or src=link (the shouldOverrideUrlLoading funnel) —
+     *  NEVER src=typed/restore/none (the omnibox's typed nav never
+     *  answers a home-screen tap again — the beta72 misattribution
+     *  class). Called AFTER the attribution ladder computes this nav's
+     *  own src (the call site moved from the top of onPageStarted,
+     *  where the src was not yet computed — the misattribution root).
+     *  In-window it answers silently (a clean gesture stays silent);
+     *  in the late window it logs its own delayed line (a JS/touch
+     *  handler navigated late — the delayed-registration evidence). */
+    private void touchDropNoteNav(WebView view, int src) {
         try {
             if (tdropAt <= 0L || tdropView == null || view != tdropView) return;
+            if (src != 1 && src != 2) return;      // typed/restore/none never answer
             long now = android.os.SystemClock.uptimeMillis();
             if (now - tdropAt <= 800L) {
-                tdropNavAt = now;                     // clean — no line
+                tdropAnswered = true;               // clean — no line
                 return;
             }
             if (tdropFiredAt > 0L) {
@@ -4350,10 +4489,65 @@ public class BrowserActivity extends AppCompatActivity {
                         + " kb=" + tdropKb
                         + " load=" + tdropPhase
                         + " renderer=" + tdropRenderer
-                        + " downToNav=" + (now - tdropAt) + " (late)");
+                        + " downToClick=" + (now - tdropAt) + " (late nav)");
             }
-            tdropAt = 0L;                              // answered either way
+            tdropAt = 0L;                           // answered either way
         } catch (Throwable ignored) {}
+    }
+
+    /** v1.4.37-beta73 (T2) — THE AD-TAIL SETTLE WATCHER: polls the
+     *  finishing tab's own netIntercepts (~700 ms apart, bounded at 5
+     *  polls); QUIET (no new consults between consecutive polls) = the
+     *  ad tail settled -> emit the per-nav finish-phase breakdown (the
+     *  commit->firstPaint->finish->adTailSettle chain + the tail's own
+     *  consult count) so the ad-tail network variance separates from
+     *  the code-bound phases (the Dhakatribune variance band). A newer
+     *  nav on the tab (the start instant moved) kills the watcher; the
+     *  cap emits adTailSettle=-1 (the never-quiet tail named honestly).
+     *  One watcher per tab (the uxTailPending guard). */
+    private void uxTailWatch(final Tab t, final WebView w,
+            final long myStart, final int poll) {
+        try {
+            if (t == null || w == null) return;
+            long commitAt = 0L, paintAt = 0L, finishAt = 0L, tailAt = 0L;
+            int ni = 0;
+            synchronized (t.netTallyMon) {
+                if (t.uxStartAt != myStart) {          // superseded by a newer nav
+                    t.uxTailPending = false;
+                    return;
+                }
+                ni = t.netIntercepts;
+                commitAt = t.uxCommitAt; paintAt = t.uxPaintAt;
+                finishAt = t.uxFinishAt;
+            }
+            boolean quiet = (ni == t.uxTailSeen);
+            if (quiet || poll >= 5) {
+                synchronized (t.netTallyMon) {
+                    t.uxTailAt = android.os.SystemClock.uptimeMillis();
+                    tailAt = t.uxTailAt;
+                    t.uxTailPending = false;
+                }
+                String host = com.bolt.browser.util.Fx.baseDomain(
+                        com.bolt.browser.util.Fx.hostOf(t.url == null ? "" : t.url));
+                com.bolt.browser.util.Diag.log(BrowserActivity.this,
+                        "ux phases host=" + host
+                        + " commitToPaint=" + (paintAt > 0L && commitAt > 0L
+                                ? Math.max(0L, paintAt - commitAt) : -1)
+                        + " paintToFinish=" + (paintAt > 0L && finishAt > 0L
+                                ? Math.max(0L, finishAt - paintAt) : -1)
+                        + " adTailSettle=" + (quiet && finishAt > 0L
+                                ? Math.max(0L, tailAt - finishAt) : -1)
+                        + " tailReq=" + Math.max(0, ni - t.uxTailBase));
+            } else {
+                synchronized (t.netTallyMon) {
+                    t.uxTailSeen = ni;                 // the quiet comparator rolls
+                }
+                ui.postDelayed(() -> uxTailWatch(t, w, myStart, poll + 1), 700L);
+            }
+        } catch (Throwable ignored) {
+            try { synchronized (t.netTallyMon) { t.uxTailPending = false; } }
+            catch (Throwable ignored2) {}
+        }
     }
 
     /** v1.4.37-beta72 (T2) — the kb= field's honest source: the IME
@@ -15420,10 +15614,10 @@ final java.util.function.BiConsumer<WebView, Long> probe =
         @Override
         public void onPageStarted(WebView view, String url, Bitmap favicon) {
             super.onPageStarted(view, url, favicon);
-            // v1.4.37-beta72 (T2) — the touch-drop diagnostic's NAV leg:
-            // a nav on the pending tap's own view answers it (the view
-            // match filters background-tab loads).
-            touchDropNoteNav(view);
+            // v1.4.37-beta73 (T1c) — the touch-drop diagnostic's NAV leg
+            // moved BELOW (after the attribution ladder computes this
+            // nav's own src — only a tap-triggered nav answers a pending
+            // tap; the view match still filters background-tab loads).
             // v1.4.37-beta18 (P5) — the per-page block log belongs to the
             // document that is starting; the ring clears for the new page
             try { synchronized (pageBlockLog) {
@@ -15474,6 +15668,14 @@ final java.util.function.BiConsumer<WebView, Long> probe =
                         // bar simply dies uncompleted — the new document's
                         // own bar cycle starts at its own commit).
                         rst.uxBarAt = 0L;
+                        // v1.4.37-beta73 (T2): the finish-phase breakdown
+                        // fields reset with the document (the paint stamp +
+                        // the ad-tail watcher state — a superseded watcher
+                        // dies at the next poll's start-instant compare).
+                        rst.uxPaintAt = 0L;
+                        rst.uxTailAt = 0L;
+                        rst.uxTailBase = 0; rst.uxTailSeen = 0;
+                        rst.uxTailPending = false;
                         // THE ATTRIBUTION LADDER (the freshest wins): an
                         // EXPLICIT funnel stamp within ~2.5 s whose view
                         // matches (or is view-agnostic) -> that src; else
@@ -15498,6 +15700,13 @@ final java.util.function.BiConsumer<WebView, Long> probe =
                         }
                         if (rst.uxSrc == 0) rst.uxTapAt = 0L;   // none: start is the reference
                     }
+                    // v1.4.37-beta73 (T1c) — the touch-drop diagnostic's
+                    // NAV leg rides HERE, AFTER the attribution ladder
+                    // computed this nav's own src: only a TAP-TRIGGERED
+                    // nav (src=tap|link) answers a pending tap — the
+                    // omnibox's typed nav never answers a home tap again
+                    // (the beta72 misattribution class).
+                    touchDropNoteNav(view, rst.uxSrc);
                     // beta71 T1: the watchdog arms at START — the deadline
                     // is reachable even if onPageCommitVisible never fires
                     // (the poll's base anchors at uxStartAt until the commit).
@@ -15708,6 +15917,32 @@ final java.util.function.BiConsumer<WebView, Long> probe =
                 if (uxc != null) synchronized (uxc.netTallyMon) {
                     uxc.uxCommitAt = android.os.SystemClock.uptimeMillis();
                 }
+                // v1.4.37-beta73 (T2) — THE FIRST-PAINT STAMP (the
+                // finish-phase breakdown's second milestone): ONE
+                // Choreographer frame callback at the commit — the first
+                // frame after the committed content exists is the honest
+                // firstPaint proxy (the renderer's own paint API is
+                // unreachable from Java on API 29; the stamp names its own
+                // proxy honestly). Once per document (the uxPaintAt==0
+                // guard; reset at the nav's own start).
+                try {
+                    final Tab pt = uxc;
+                    if (pt != null) synchronized (pt.netTallyMon) {
+                        if (pt.uxPaintAt == 0L) {
+                            android.view.Choreographer.getInstance()
+                                    .postFrameCallback(ftn -> {
+                                try {
+                                    synchronized (pt.netTallyMon) {
+                                        if (pt.uxPaintAt == 0L) {
+                                            pt.uxPaintAt = android.os
+                                                    .SystemClock.uptimeMillis();
+                                        }
+                                    }
+                                } catch (Throwable ignored) {}
+                            });
+                        }
+                    }
+                } catch (Throwable ignored) {}
                 // v1.4.37-beta70 (T1) — THE USABLE CLOCK STARTS: the bar
                 // poll arms at the commit stamp (the usable point is
                 // max(commit, last-dark) + ~400 ms; the dark mutations
@@ -16388,6 +16623,30 @@ final java.util.function.BiConsumer<WebView, Long> probe =
                             // re-arms the bar poll's deadline (a pending
                             // usable completes at finish+2.5 s worst case).
                             if (rt.uxBarAt == 0L) uxPollBar(rt, view);
+                            // v1.4.37-beta73 (T2) — THE AD-TAIL WATCHER
+                            // (the finish-phase breakdown's last leg):
+                            // after finish the ad/tracker subresources
+                            // keep consulting the interceptor — poll the
+                            // tab's own netIntercepts every ~700 ms; QUIET
+                            // (no new consults between consecutive polls)
+                            // = settled -> the 'ux phases' line. Bounded:
+                            // 5 polls (~3.5 s cap; adTailSettle=-1 names
+                            // the never-quiet tail), one watcher per tab.
+                            boolean tArmed = false;
+                            synchronized (rt.netTallyMon) {
+                                if (!rt.uxTailPending && rt.uxTailAt <= 0L) {
+                                    rt.uxTailPending = true;
+                                    rt.uxTailBase = rt.netIntercepts;
+                                    rt.uxTailSeen = rt.netIntercepts;
+                                    tArmed = true;
+                                }
+                            }
+                            if (tArmed) {
+                                final Tab tw = rt;
+                                final long tStart = rt.uxStartAt;
+                                ui.postDelayed(() ->
+                                        uxTailWatch(tw, view, tStart, 1), 700L);
+                            }
                         } catch (Throwable ignored) {}
                     } catch (Throwable ignored) {}
                     // v1.4.37-beta36 (P7) — THE SESSION HEALTH EXTENSION

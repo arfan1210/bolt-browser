@@ -113,6 +113,38 @@ public class MediaHook {
         }
     }
 
+    /** v1.4.37-beta73 (T1a) — THE CLICK-COUNTER ARM: the page-side
+     *  witness the touch-drop diagnostic reads (the brain's brief asked
+     *  for it "via the media hook" — this IS the media hook's every-
+     *  document payload). Three capture-phase document listeners, two
+     *  counters: __boltClickN counts DOM 'click' events (with
+     *  __boltClickAt = the page-clock ms each fired) and __boltPon
+     *  counts pointerup/touchend (the synth path's own input-arrival
+     *  witness). THE SPLIT is the hands' refinement over the brief's
+     *  unified counter, named with evidence: a unified click+pointerup+
+     *  touchend number would read a tap whose input ARRIVED but whose
+     *  click never synthesized (the tap-detection-hold class — a prime
+     *  suspect) as "registered" via the touchend increment — the exact
+     *  false negative that would defeat the diagnostic's purpose. The
+     *  split discriminates: no click + no input = the true dispatch
+     *  drop; no click + input arrived = the synth/tap-hold class; click
+     *  = registered. Bounded: three listeners, three numbers, no
+     *  teardown (they die with the document); composed into core()
+     *  behind the __boltCoreArmed guard (once per document, main
+     *  frame only). */
+    public static String clickCounterJs() {
+        return "try{"
+                + "window.__boltClickN=0;window.__boltClickAt=0;window.__boltPon=0;"
+                + "document.addEventListener('click',function(){"
+                + "try{window.__boltClickN++;window.__boltClickAt=Date.now();}"
+                + "catch(x){}},true);"
+                + "document.addEventListener('pointerup',function(){"
+                + "try{window.__boltPon++;}catch(x){}},true);"
+                + "document.addEventListener('touchend',function(){"
+                + "try{window.__boltPon++;}catch(x){}},true);"
+                + "}catch(e){}";
+    }
+
     /** Core script injected at onPageStarted (v1.4.31: one fallback per
      *  document on non-document-start WebViews) or registered at document
      *  start. */
@@ -134,6 +166,11 @@ public class MediaHook {
                 // standing references.
                 + "if(window.__boltCoreArmed||window.__boltCore)return;"
                 + "window.__boltCoreArmed=1;window.__boltCore=1;\n"
+                // v1.4.37-beta73 (T1a) — THE CLICK-COUNTER ARM rides the
+                // every-document core payload (behind the armed guard —
+                // once per document, main frame only): the touch-drop
+                // diagnostic's page-side witness.
+                + clickCounterJs() + "\n"
                 + "var SET=" + settings + ";\n"
                 + "var chains=new WeakMap();\n"
                 // foreign audio-claim tracking: patch createMediaElementSource BEFORE
