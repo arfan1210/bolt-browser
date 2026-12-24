@@ -82,11 +82,18 @@ if is67:
          "family produced NO darkening on the desktop chromium — p1_darkened_"
          "e2 false: the swap law's lab leg is UNSATISFIED, the swap did "
          "not ship)")
-    need('setAlgorithmicDarkeningAllowed(w.getSettings(), false)' in TAB
-         and 'setAlgorithmicDarkeningAllowed(w.getSettings(), true)' not in TAB,
-         "1 GREEN: NO algorithmic-darkening ON arm shipped (the beta40 "
-         "opt-OUT stays the only setter call — the E1 filter engine owns "
-         "the pages)")
+    # v1.4.37-beta70 re-point: the beta70 DEVICE-LEG LAW supersedes the
+    # swap-not-shipped record — the swap ships GATED behind the debug
+    # toggle + the native-dark verdict gate (never BLIND; OFF keeps the
+    # E1 opt-out byte-identical; the lab's negative is honored BY the
+    # gate — the desktop chromium produced no darkening, so only the
+    # owner's device can decide).
+    need('e2Allowed = pe.darkEngineE2()' in TAB
+         and '!nativeDarkVerdict(c, url)' in TAB,
+         "1 GREEN: the algorithmic-darkening arm ships GATED (beta70 "
+         "re-point: the debug toggle + the verdict gate; OFF keeps the "
+         "E1 opt-out byte-identical — the filter engine owns every "
+         "default page)")
     need('WebContentsForceDark' in open(lab, encoding='utf8',
          errors='replace').read() if os.path.exists(lab) else False,
          "1 GREEN: the lab's flag matrix is named in the record (the "
@@ -296,8 +303,8 @@ else:
 
 # ---------------- the version pins ----------------
 if is67:
-    need('versionCode 216' in GRADLE and 'versionName "1.4.37-beta69"' in GRADLE,
-         "V GREEN: versionCode 216 / versionName 1.4.37-beta69")
+    need('versionCode 217' in GRADLE and 'versionName "1.4.37-beta70"' in GRADLE,
+         "V GREEN: versionCode 217 / versionName 1.4.37-beta70")
     need('1.4.37-beta67|' in STRS,
          "V GREEN: the About changelog's beta67 entry present")
 else:

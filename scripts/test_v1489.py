@@ -190,10 +190,12 @@ need('if (request.isForMainFrame()) ct.netMain++;' in BA
 need('"dark dedup "' in BA and 'darkDedupLogged' in BA,
      "the beta67 dedup stays whole (the frozen set — the round touches "
      "no verdict)")
-need('setAlgorithmicDarkeningAllowed(w.getSettings(), false)' in TAB
-     and 'setAlgorithmicDarkeningAllowed(w.getSettings(), true)' not in TAB,
-     "the E2 swap still did not ship (the beta67 decision record — "
-     "frozen)")
+need('e2Allowed = pe.darkEngineE2()' in TAB
+     and '!nativeDarkVerdict(c, url)' in TAB,
+     "the E2 swap ships GATED (beta70 re-point: the device-leg law — "
+     "the debug toggle + the native-dark verdict gate; OFF keeps the "
+     "byte-identical E1 opt-out — the desktop lab could never prove it "
+     "blind, the beta67 record stands honored)")
 
 print("F. THE FROZEN SET (spot pins) + THE VERSION PINS")
 need('|| "easylist".equals(key);' in FE,
@@ -206,9 +208,9 @@ need('private static WebView spareAlt;' in WP,
      "the two-scheme pool stays")
 need('"startup webview api=removed"' in APP,
      "the beta66 startup revert stays whole")
-need('versionCode 216' in GRADLE
-     and 'versionName "1.4.37-beta69"' in GRADLE,
-     "versionCode 216 / versionName 1.4.37-beta69")
+need('versionCode 217' in GRADLE
+     and 'versionName "1.4.37-beta70"' in GRADLE,
+     "versionCode 217 / versionName 1.4.37-beta70")
 need('1.4.37-beta68|' in STRS
      and STRS.find("1.4.37-beta68|") < STRS.find("1.4.37-beta67|"),
      "the About changelog order (beta68 at [0], beta67 slid to [1])")

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """test_v1461.py — the v1.4.37-beta41 gate (THE RENDERER-SCHEME LEAK'S
-COMPLETION ROUND; versionCode 216 / versionName "1.4.37-beta69").
+COMPLETION ROUND; versionCode 217 / versionName "1.4.37-beta70").
 ONE BUG ONLY (the brain's brief): the TDS dark-on-dark renderer-scheme
 leak. The brief's two headline changes were VERIFIED against the live
 tree FIRST (the standing review law) and were already landed by the
@@ -96,8 +96,8 @@ print("B. THE ALGDARK FIELD (the scheme lines)")
 need("public static boolean algDarkeningSupported()" in TJ,
      "the ONE feature resolver: Tab.algDarkeningSupported (the gate's "
      "own question, never-throwing)")
-need("if (algDarkeningSupported())" in TJ.split("public void applyWebDark")[1][:3600],
-     "applyWebDark arms its opt-out through the ONE resolver (one "
+need("if (algDarkeningSupported())" in TJ.split("public void applyWebDark")[1][:5400],
+     "applyWebDark arms its opt-out through the ONE resolver (one " # v1.4.37-beta70 re-point (2026-12-24): the E2 device-leg comment block rides applyWebDark's head before the resolver gate — the window widens; the gate law itself is unchanged
      "question, one truth)")
 need('" algdark_supported=" + (algDarkeningSupported() ? 1 : 0)' in TJ,
      "the construct + container webview= lines carry algdark_supported=")
@@ -146,8 +146,8 @@ need("poolTake_nightCaller_lightWant_swapsToDay" in SCHEME_TEST,
      "lands on NIGHT_NO (the raw-swap shape left NIGHT_YES)")
 
 print("F. THE STANDING LAW (the brief's already-landed half, frozen)")
-need("algDarkeningSupported()" in TJ.split("public void applyWebDark")[1][:2400]
-     or "WebViewFeature.ALGORITHMIC_DARKENING" in TJ.split("public void applyWebDark")[1][:2400],
+need("algDarkeningSupported()" in TJ.split("public void applyWebDark")[1][:5400]
+     or "WebViewFeature.ALGORITHMIC_DARKENING" in TJ.split("public void applyWebDark")[1][:5400], # v1.4.37-beta70 re-point (2026-12-24): the E2 device-leg comment block rides applyWebDark's head before the resolver gate — the window widens; the gate law itself is unchanged
      "applyWebDark keeps the WEBVIEW feature gate (all device APIs — the "
      "SDK>=33 platform gate never fired on API-29)")
 need(TJ.count("setBaseContext(nightCfgContext(") >= 2,
@@ -157,8 +157,8 @@ need("nightCfgContext(" in WP.split("public static synchronized WebView take")[1
      "WebPool.take keeps the nightCfgContext(real, wantNight) swap")
 
 print("G. THE VERSION PINS")
-need("versionCode 216" in GRADLE, "versionCode 216")
-need('versionName "1.4.37-beta69"' in GRADLE, 'versionName "1.4.37-beta69"')
+need("versionCode 217" in GRADLE, "versionCode 217")
+need('versionName "1.4.37-beta70"' in GRADLE, 'versionName "1.4.37-beta70"')
 
 print()
 if FAILS:

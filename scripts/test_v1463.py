@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """test_v1463.py — the v1.4.37-beta43 gate (THE DARK-MODE-STICKS ROUND;
-versionCode 216 / versionName "1.4.37-beta69").
+versionCode 217 / versionName "1.4.37-beta70").
 ONE BUG ONLY (the brain's brief): dark-mode state doesn't stick / doesn't
 apply live — github/cricinfo revert to light seconds after going dark, and
 a per-site/global dark toggle needs a manual refresh. THE ROOT this round
@@ -166,16 +166,16 @@ need("window.__boltMM:window.matchMedia" in BA,
      "the REAL renderer read at page-commit keeps riding the __boltMM probe")
 need(TJ.count("siteDark ? Fx.webBgDark(c) : Fx.webBgLight(c)") == 2,
      "the beta42 canvas pair keeps BOTH paint sites (buildWeb + applyWebDark)")
-need("if (algDarkeningSupported())" in TJ.split("public void applyWebDark")[1][:3600],
+need("if (algDarkeningSupported())" in TJ.split("public void applyWebDark")[1][:5400],
      "applyWebDark keeps the algdark resolver gate (the auto-darkener "
-     "stays opted out — this round only tells the page the truth)")
+     "stays opted out — this round only tells the page the truth)") # v1.4.37-beta70 re-point (2026-12-24): the E2 device-leg comment block rides applyWebDark's head before the resolver gate — the window widens; the gate law itself is unchanged
 need('"Save diagnostics (.txt)"' in BA
      or '"Save diagnostics (.txt)"' in rd("app/src/main/java/com/bolt/browser/ui/SettingsItemsActivity.java"),
      "the one-tap Save-diagnostics door survives the round")
 
 print("H. THE VERSION PINS")
-need("versionCode 216" in GRADLE, "versionCode 216")
-need('versionName "1.4.37-beta69"' in GRADLE, 'versionName "1.4.37-beta69"')
+need("versionCode 217" in GRADLE, "versionCode 217")
+need('versionName "1.4.37-beta70"' in GRADLE, 'versionName "1.4.37-beta70"')
 
 print()
 if FAILS:

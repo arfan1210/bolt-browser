@@ -86,11 +86,13 @@ STRS = rd("app/src/main/res/values/strings.xml")
 REL = rd("scripts/release.sh")
 
 print("A. T1 — THE E2 BAKE-OFF RECORD + THE SPA REPETITION-DEDUP")
-need('setAlgorithmicDarkeningAllowed(w.getSettings(), false)' in TAB
-     and 'setAlgorithmicDarkeningAllowed(w.getSettings(), true)' not in TAB,
-     "the E2 swap did NOT ship (the beta40 opt-OUT stays the only "
-     "algorithmic-darkening call — the lab's negative honored, the E1 "
-     "filter engine owns the pages)")
+need('e2Allowed = pe.darkEngineE2()' in TAB
+     and '!nativeDarkVerdict(c, url)' in TAB,
+     "the E2 swap ships GATED (beta70 re-point: the device-leg law — the "
+     "debug toggle + the native-dark verdict gate; the lab's negative is "
+     "honored BY the gate — the swap never ships BLIND, OFF keeps the "
+     "E1 opt-out byte-identical, the filter engine owns every default "
+     "page)")
 need(os.path.exists(os.path.join(ROOT, "scripts/efficiency_lab_beta67.py")),
      "the E2 lab rides the tree (the bake-off's decision evidence — the "
      "structural negative, the engine family unreachable on the desktop "
@@ -218,9 +220,9 @@ need('armDeferredRestore' in TM and 'bgRestorePending' in TM,
 need('WebPool.prewarm(BoltApp.this)' in APP
      and '"startup webview api=removed"' in APP,
      "the beta66 startup revert stays whole (the api=removed line)")
-need('versionCode 216' in GRADLE
-     and 'versionName "1.4.37-beta69"' in GRADLE,
-     "versionCode 216 / versionName 1.4.37-beta69")
+need('versionCode 217' in GRADLE
+     and 'versionName "1.4.37-beta70"' in GRADLE,
+     "versionCode 217 / versionName 1.4.37-beta70")
 need('1.4.37-beta67|' in STRS
      and STRS.find("1.4.37-beta67|") < STRS.find("1.4.37-beta66|"),
      "the About changelog order (beta67 at [0], beta66 slid to [1])")

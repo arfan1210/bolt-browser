@@ -2006,6 +2006,13 @@ python3 scripts/test_v1489.py || { echo "ERROR: beta68 gate failed"; exit 1; }
 # pageHost survives the IO thread + the named catch + the baseline guard
 # + usable=; 160 live before this round)
 python3 scripts/test_v1490.py || { echo "ERROR: beta69 gate failed"; exit 1; }
+# v1.4.37-beta70 — rung #162 (THE INSTANT-LOAD ROUND: the loading
+# indicator completes at the USABLE point — onPageCommitVisible + dark
+# settled + ~400 ms stability, never onPageFinished; the ad-probe
+# proves live blocking at every filters-ready; the E2 device-leg debug
+# toggle ships OFF with the whole E1 cascade gated behind it; 161 live
+# before this round)
+python3 scripts/test_v1491.py || { echo "ERROR: beta70 gate failed"; exit 1; }
 mark gates
 fi
 

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """test_v1462.py — the v1.4.37-beta42 gate (THE DARK-CANVAS ROUND;
-versionCode 216 / versionName "1.4.37-beta69").
+versionCode 217 / versionName "1.4.37-beta70").
 ONE BUG ONLY (the brain's brief): the dark CANVAS / snap-letterbox on
 light pages under a dark UI. The beta41 renderer fix LANDED (the field
 log proves it: TDS reads theme commit dark=0 renderer=0 stub=0 and
@@ -146,8 +146,8 @@ need("Assume.assumeTrue" in CPT and "backgroundsMaterialize" in CPT,
      "where backgrounds exist)")
 
 print("F. THE STANDING LAW (beta41's legs, frozen)")
-need("if (algDarkeningSupported())" in TJ.split("public void applyWebDark")[1][:3600],
-     "applyWebDark keeps the WEBVIEW feature gate (the algdark resolver)")
+need("if (algDarkeningSupported())" in TJ.split("public void applyWebDark")[1][:5400],
+     "applyWebDark keeps the WEBVIEW feature gate (the algdark resolver)") # v1.4.37-beta70 re-point (2026-12-24): the E2 device-leg comment block rides applyWebDark's head before the resolver gate — the window widens; the gate law itself is unchanged
 need(TJ.count("setBaseContext(nightCfgContext(") >= 2,
      "newSchemeWeb + createContainerWeb keep the nightCfgContext base swap")
 need("window.__boltMM:window.matchMedia" in BA,
@@ -157,8 +157,8 @@ need('"Save diagnostics (.txt)"' in BA
      "the one-tap Save-diagnostics door survives the round")
 
 print("G. THE VERSION PINS")
-need("versionCode 216" in GRADLE, "versionCode 216")
-need('versionName "1.4.37-beta69"' in GRADLE, 'versionName "1.4.37-beta69"')
+need("versionCode 217" in GRADLE, "versionCode 217")
+need('versionName "1.4.37-beta70"' in GRADLE, 'versionName "1.4.37-beta70"')
 
 print()
 if FAILS:
