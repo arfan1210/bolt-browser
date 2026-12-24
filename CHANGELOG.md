@@ -2,6 +2,138 @@
 
 # Changelog
 
+## [1.4.37-beta70] — 2026-12-24 (THE INSTANT-LOAD ROUND — the loading
+indicator completes at the USABLE point, not at every-last-resource;
+the ad-probe proves blocking live at every filter refresh; the E2
+native-darkening device-leg toggle ships OFF behind its gates)
+
+versionCode 217 / "1.4.37-beta70". ONE owner-bundled beta (the brain's
+beta70 brief — carried by the round prompt itself, the brain sandbox
+was down; recorded in MAINTAINER as the brain's beta70 entry — the
+owner's 09:48 beta69 field log: the consult fix CONFIRMED working
+(net consult allowed=29/43/81 now counts; the IO-thread exception is
+dead; the owner tested adblock OFF so blocking wasn't exercised), ux
+nav reads usable ~1-3 s but finish 2-7.5 s (z.ai 6155, accounts.google
+7552) — and Via's "instant" is its indicator completing at first
+paint). THE LOOP LAW (MAINTAINER 9b5b3a4) governed every step: plan ->
+produce from the live tree + MAINTAINER + the field log -> review ->
+re-review -> 3 consecutive clean reviews before any push/publish.
+
+### T1 (HEADLINE) — THE INSTANT-LOAD LAW: the indicator completes at
+USABLE. CONFIRMED where it currently completed (the standing question
+the brief asked first): onProgressChanged at newProgress>=100 and
+onPageFinished both hid vProgress (and retired the Volt sparkline via
+setCapsuleProgress(100)) — the ALL-RESOURCES instant. A page is
+VISUALLY USABLE at max(commit, last-dark-settled) + a short stability
+window (the exact clock the beta69 usable= field names: z.ai usable
+~2.5 s while finish rides 6.2 s of background tail; dhakatribune
+usable 1.7 s vs finish 15.5 s). THE LAW: the bar/spinner completes at
+the usable point — uxPollBar (max(uxCommitAt, uxDarkAt) + ~400 ms
+stability; every dark mutation re-arms it, the settle tail rides the
+clock) with a hard deadline (finish+2.5 s / start+12 s — bar=timeout
+names the fallback class, the poll always terminates, the bar never
+strands). Between progress-100 and usable the frozen full-width strip
+is the SUBTLE still-loading cue (the Volt sparkline frozen last tick
+the same); the X/stop button + loadingNow keep the all-resources
+state. The deferral holds ONLY for the ACTIVE tab's own load with a
+committed baseline (background tabs, error pages, the exotic
+no-commit shapes hide exactly as before); the finish callbacks are
+byte-untouched — background resources keep loading, only the VISUAL
+completion moved. THE PROVING LINE: load bar host=<base>
+bar=usable|timeout usable=<ms> finish=<ms|-1> — finish=-1 names the
+honest state at completion (the tail still loading; the next field
+log reads the win directly: bar done ~1.7-2.9 s on the owner's own
+z.ai/dhakatribune numbers while finish rides 6.2-15.5 s). THE SIM (the
+probe's fake-clock leg, the owner's own field numbers as fixtures):
+z.ai 6155->2900, dhakatribune 15479->1690, a dark-OFF page 1400->1000
+(the instant lever rides for EVERY page, dark or not), the late-dark
+tail capped at finish+2.5 s, a never-committed page hides at finish
+exactly as before.
+
+### T2 — THE AD-PROBE (the live-blocking proof): the beta69 consult fix
+made the engine's verdicts REACH the tally; the owner's adblock-ON
+re-test needs the honest in-app read — adprobe blocked=N/2
+preset=<tier> at EVERY filters-ready: doubleclick.net +
+googlesyndication.com probed through the LIVE engine blocked()
+(pure local verdicts — no network, no page context; the classic
+||host^ rules are party-agnostic). blocked>0 proves the parse blocks
+ads whatever the page-side Service-Worker shapes do; 0/2 names a
+list-state corpse on the spot (a missing/stale list, an over-thin
+preset). The light stage honestly reads its subset (peterlowe
+doubleclick class; easylist rides the firstPaint wave and the full
+parse line completes the pair). With ads blocked the finish
+collapses — the owner's fair stopwatch reads the adblock-ON re-test.
+
+### T3 — THE E2 DEVICE-LEG TOGGLE (the dark-engine bake-off device
+half): the desktop lab CANNOT engage WebContentsForceDark
+(Android-WebView-only in the modern tree — the beta67 lab structural
+negative), so the device is the only honest proof. THE SHIP: a debug
+pref darkEngineE2 (default OFF — the E1 filter law is the shipped
+state; OFF returns byte-identical behavior), an Appearance row
+("Native dark engine (device test)") the owner flips for a ten-minute
+read (images intact, no double-dark, no flash, fps>=55). When ON:
+Tab.applyWebDark carries the allowed-bit law —
+setAlgorithmicDarkeningAllowed(true) for a resolved-dark host whose
+learned verdict is NOT native-dark (the verdict read: the E1 disk
+store bolt_dark_verdicts, the beta48 layer, survives processes); a
+native-dark verdict keeps allowed(FALSE) — the site's own dark paints,
+no double-dark (the v1.3.90 corpse class gated by the verdict). The
+whole E1 cascade STANDS DOWN for the toggle duration — the commit
+door e2 gate (runWebDarkPass returns after an applyWebDark re-assert +
+the dark e2 host= engine=algdark line once per host per session: no
+probes, no settle, no watch, no dedup — and NO verdict writes: an
+E2-era verdict would poison E1 when the owner flips back), the
+doc-start dark riders (the scheme ask + the seed) gated out of the
+payload, the force-apply doors (darkInvertNow + darkApplyOrHold)
+guarding themselves, the sweep + the site-toggle doors carrying the e2
+branch (strip E1 live paint + re-assert + re-arm the payloads). The
+engine=filter fallback stays THE engine (the beta67 decision honored —
+the swap ships GATED, never blind). If the device read is clean, E2
+becomes the engine in a later round; E1 filter stays the fallback.
+
+### THE PROBE (the RED->GREEN instrument):
+scripts/instant_load_probe_beta70.py — the bar POLICY detected from
+the live Java (the anchors) + the transcribed arithmetic over the
+fake clock with the owner own field numbers as fixtures + the
+ad-probe and E2 stand-down source pins + the frozen-set spot pins. RED
+exit-1-by-design on the pristine beta69 tree (22 failures: the
+no-deferral bar policy — the hide at progress-100/finish — no
+ad-probe, no E2 gates; the transcript rides
+scripts/v1437b29/red_instant_load_probe.txt) / ALL GREEN on this
+tree.
+
+### FROZEN (verified untouched — the spot pins ride the gate): the
+beta69 consult fix (the tab-derived pageHost + the named catch) +
+usable= + the baseline guard; the beta67 dedup + the per-tab tally +
+the firstPaint heavy wave; the beta66 startup revert + the
+EasyList-in-Fast; the beta62 two-wave + fingerprint; the tunnel
+fast-path/non-Fast law; the body-carrier + noAds + userscript arms;
+the 15 noteUxDark stamps (the flash law); the 3,000,000 B APK law;
+the secret hard gate; the LEGACY-password/cert pin (the CERT
+fingerprint BCD57EB4...8AE4 is the invariant, keytool-verified FIRST —
+the rotated offline file value stays STALE).
+
+### THE ROUND'S EVIDENCE CHAIN (the loop law's paper trail)
+
+CHANGELOG FIRST (this entry); P1 = the code (the compile leg GREEN
+before any push: BUILD SUCCESSFUL — the 22 exact-anchor edits ride
+scripts/beta70_edits.py + scripts/beta70_edits2.py, the anti-recycle
+evidence); P2 = test_v1491 rung #162 (counted from the run_gates
+extraction — 161 live before; wired into release.sh AFTER test_v1490
+BEFORE the single mark-gates close) + instant_load_probe_beta70 +
+repin_gates_1491 (the 216->217 sweep, idempotent — the second run
+repins 0; the About slide; the ONE dated re-point: test_v1490 E2-swap
+pin re-pointed to the beta70 GATED shape — the beta67 record never
+ship BLIND is exactly what the gated ship honors); the full ladder
+(162 expected) + the Robolectric 97/0/3; release.sh exit 0 (the
+keytool cert verify with the LEGACY password FIRST, the <3,000,000 B
+size check, the 256-char name law, the tag at the wip P2 head BEFORE
+the release creation, dual-publish SOURCE then RELEASES
+prerelease=true BOTH, /latest stays v1.4.36 (150), main UNMOVED by the
+release, the anonymous md5 download-backs, vc217 read from inside the
+APK, the secret gate HARD); ONE HANDBACK (the seven sections, the
+loop catches named, the disagreements with evidence).
+
 ## [1.4.37-beta69] — 2026-12-24 (THE ADBLOCK CONSULT FIX — the beta68
 measurement CAUGHT it: the interceptor fires on every request but a
 silent exception swallowed every verdict; the ad-heavy finish gap
