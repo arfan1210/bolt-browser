@@ -2,6 +2,102 @@
 
 # Changelog
 
+## [1.4.37-beta74] — 2026-12-25 (THE KEYBOARD-OPEN CLICK FIX + THE TAIL-REQUEST BREAKDOWN — the anchored responsiveness fix + the perf-lever pinpoint)
+
+versionCode 221 / "1.4.37-beta74". ONE beta (the brain's beta74 brief —
+commit 1828442 in MAINTAINER; the owner's beta73 head-to-head: Bolt
+12.55 / 9.47 / 17.37 s vs Via 10.68 / 6.80 / 14.17 — Via wins every
+site; the beta73 ux-phases line proves FIRST PAINT COMPETITIVE
+(commitToPaint 5-51 ms — nothing to fix at the paint door); the gap is
+the TAIL (paintToFinish 1.4-5.3 s + adTailSettle 1.4-3.5 s, tailReq up
+to 107); and the beta73 click-registration diagnostic ANCHORED the
+touch drop: 'touch drop host=qwen.ai kb=1 load=done renderer=idle
+clickable=1 fling=0 pon=1 downToClick=-1' — the input ARRIVED at the
+page, the target was CLICKABLE, the keyboard was OPEN, NO click
+synthesized = the keyboard-open tap->click synthesis failure. The fix
+rides THIS round; the tail's perf fix rides beta75 from the new
+breakdown's data — NO blind blocking change.)
+
+T1 — THE KEYBOARD-OPEN CLICK FIX (the headline; the anchored
+responsiveness cause): when a tap's input arrives on a CLICKABLE
+target while the IME is open and no click synthesizes, the click now
+DELIVERS ON THE DOWN HIT-TEST TARGET: the page-side __boltTD anchor
+(the DOWN read's elementFromPoint+closest element, stored at the
+tap's own CSS point — view px / page scale, the guarded mapping) +
+THE REPAIR LEG at ~450 ms post-DOWN (armed at the tap-shape UP that
+already confirmed a TAP; the native synthesis — when it works —
+lands within a frame or two of the UP, so a click that has not landed
+by ~450 ms is dead for the anchored class): el.click(), a REAL click
+event (bubbles — the counter reads it, the page's own handlers fire:
+a link navigates, a button acts). The gates, ALL required: still
+pending, hit=1, kb=1 (the ANCHORED class only — a kb=0 drop is an
+un-anchored class and NO blind fix rides it), the input ARRIVED
+(pon>baseline — the dispatch worked, the synthesis failed), NO click
+yet, no src-gated nav answer in-window. A repair that delivers logs
+'touch repair kb-click host=<base> downToClick=<ms>' (the
+user-perceived delivery latency, the uptime delta from the DOWN); the
+~800 ms check then reads the incremented counter -> clean, SILENT —
+the drop line STOPS for the covered class (the fix's own proof); a
+repair that cannot deliver (the element left the document — an SPA
+re-render between the tap and the repair) leaves the drop line as the
+honest failure channel. A normal clean tap stays SILENT (no
+regression); a kb=0 drop, a pon=0 dispatch drop, a non-clickable tap
+— all unchanged, the diagnostic keeps logging them for the next field
+log. THE INVESTIGATED-AND-REFUTED CANDIDATE (on the record): "defer
+the IME-hide resize until after the click dispatch" — the activity is
+adjustResize (the system's own window resize on IME-hide is NOT
+deferrable app-side) and Bolt's OWN padding contributions already
+ride the beta36 mid-IME hold (verified live: the kbBarHidden release
+converges to the pre-IME values — the padding early-return fires, NO
+Bolt-side resize in the common path); the runtime soft-input-mode
+flip mid-gesture is the beta36 IME-corpse class, refused. The
+anchored repair is the implementable fix.
+
+T2 — THE TAIL-REQUEST BREAKDOWN (measurement-only): the tail consults
+ride a bounded 128-entry ring on the tab ("base|type|verdict|atMs"
+under netTallyMon — recorded at noteNetTally, the ONE chokepoint
+every verdict site already rides; reset with the document; base
+domains only — the no-secret-diag law) and the settle watcher emits
+'ux tail host=<base> top=<host:type:verdict xN>[;<entry2>] blocked=<n>
+allowed=<n> slowest=<host> <ms>' beside the 'ux phases' line: the
+top-2 consult groups (the ad-initiator chain BY NAME — the blockable
+half) vs the page's own lazy resources (the careful trade), the
+tail's blocked/allowed split, and the slowest holder (the
+latest-arriving consult's delay past the finish — the honest
+measurable proxy; the renderer-side fetch durations are not visible
+to the interceptor). The perf FIX rides beta75 from this data.
+
+THE FIELD-RECONCILIATION TABLE (the owner's beta73 head-to-head vs
+this round):
+| the reported issue | the verdict | the deciding diag |
+| --- | --- | --- |
+| the "click multiple times" touch registration (the anchored kb=1 drop) | FIXED-IN-CODE (the anchored repair: the el.click() delivery on the DOWN target at ~450 ms) | 'touch repair kb-click host= downToClick=' on the device — the drop line stops for the covered class; the next field log proves it |
+| Via wins every site (+1.87/+2.67/+3.18 s) — the load-time gap | INSTRUMENTED (the first paint PROVEN competitive, commitToPaint 5-51 ms; the gap is the TAIL) | 'ux tail host= top= blocked= allowed= slowest=' — the next field log names the ad-initiator chain vs the page's own lazy load; the fix rides beta75 |
+| the beta73 click-registration diagnostic itself | PROVEN (it anchored the cause this round's fix rides) | the beta73 log's own 'clickable=1 pon=1 downToClick=-1' line |
+
+THE GATES/PROBE/SWEEP: test_v1495 = rung #166 (counted from the
+run_gates extraction — 165 live before; pins the keyboard-open click
+fix — the __boltTD anchor + the repair leg's gates + the 450 ms arm +
+the proof line + the drop line as the failure channel — the
+tail-request breakdown — the ring + the record site + the 'ux tail'
+line + the reset — + the frozen set: the E2-default verdict-gate, the
+beta69 consult fix, the ad-probe, the beta71 watchdog bar, the
+click-registration diagnostic, the unclamped measurement layer) +
+instant_load_probe_beta74 (RED exit-1-by-design on the pristine
+beta73 worktree — the transcript scripts/v1437b33/red_instant_load_probe.txt
+/ GREEN here) + repin_gates_1495 (the 220->221 sweep + the About
+index slide + THE ONE dated re-point family: test_v1494's section-F
+probe re-pointed to instant_load_probe_beta74 — the beta73 probe
+RETIRES behind the beta74 probe, the standing convention) + the
+release.sh rung wiring. THE VERSION PINS: build.gradle 221 /
+"1.4.37-beta74"; the About changelog beta74 at [0] (beta73 slid to
+[1]). APK < 3,000,000 B (the size law); the LEGACY store password /
+cert BCD57EB4…8AE4 keytool-FIRST; the tag at the wip P2 head
+(code-tree-identical) pushed BEFORE the release creation;
+dual-publish SOURCE then RELEASES, prerelease=true BOTH; /latest
+keeps v1.4.36 (vc150); main UNMOVED. THE LOOP LAW governed every
+step (3 consecutive clean reviews before any push/publish).
+
 ## [1.4.37-beta73] — 2026-12-24 (THE TOUCH-CLICK REGISTRATION
 PINPOINT + THE DHAKATRIBUNE VARIANCE BAND — the diagnostic's signal
 itself fixed: DOWN->CLICK, not DOWN->NAV; the ad-tail network variance
