@@ -164,14 +164,16 @@ else:
 if is67:
     need('public int netBlocked = 0;' in TAB and 'netTallyMon' in TAB,
          "3 GREEN: the counters live ON THE TAB (the per-tab law)")
-    need('private void noteNetTally(WebView view, boolean blocked)' in BA,
-         "3 GREEN: the note is keyed by the view's own tab")
+    need('private void noteNetTally(WebView view, boolean blocked,' in BA,
+         "3 GREEN: the note is keyed by the view's own tab (beta74 "
+         "re-point: the signature gained the tail-ring args)")
     need('netTallyBlocked = 0;' not in BA,
          "3 GREEN: the activity-global counters are RETIRED (the 0/0 "
          "corpse's root)")
-    need('noteNetTally(view, true);' in BA and 'noteNetTally(view, false);' in BA,
+    need('noteNetTally(view, true,' in BA and 'noteNetTally(view, false,' in BA,
          "3 GREEN: every verdict site counts (allows, blocks, the adult "
-         "leg)")
+         "leg; beta74 re-point: the 4-arg comma forms — the law "
+         "unchanged)")
 else:
     need('netTallyBlocked = 0;' in BA,
          "3 RED (beta66): the GLOBAL counters + the shared reset (the "
@@ -303,8 +305,8 @@ else:
 
 # ---------------- the version pins ----------------
 if is67:
-    need('versionCode 220' in GRADLE and 'versionName "1.4.37-beta73"' in GRADLE,
-         "V GREEN: versionCode 220 / versionName 1.4.37-beta73")
+    need('versionCode 221' in GRADLE and 'versionName "1.4.37-beta74"' in GRADLE,
+         "V GREEN: versionCode 221 / versionName 1.4.37-beta74")
     need('1.4.37-beta67|' in STRS,
          "V GREEN: the About changelog's beta67 entry present")
 else:

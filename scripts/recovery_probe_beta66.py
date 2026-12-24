@@ -189,10 +189,11 @@ else:
 
 # ---------------- leg 4: the net tally ----------------
 if is66:
-    need('private void noteNetTally(WebView view, boolean blocked)' in BA
+    need('private void noteNetTally(WebView view, boolean blocked,' in BA
          and '"net tally host="' in BA,
          "4 GREEN: the counters + the per-page tally line (beta67 "
-         "dated re-point: the note is view-keyed — the per-tab law)")
+         "dated re-point: the note is view-keyed — the per-tab law; "
+         "beta74 re-point: the signature gained the tail-ring args)")
     need('" bytesBlocked=" + (nb * 48L)' in BA,
          "4 GREEN: the 48 KB/request conservative estimate (the "
          "DataSaver convention, named)")

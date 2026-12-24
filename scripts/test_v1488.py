@@ -151,16 +151,24 @@ need('isTouchActive()' in TM and 'postDelayed(() ->' in TM,
 print("C. T3 — THE PER-TAB NET TALLY")
 need('public int netBlocked = 0;' in TAB and 'netTallyMon' in TAB,
      "the counters live ON THE TAB (the 0/0 corpse's root removed)")
-need('private void noteNetTally(WebView view, boolean blocked)' in BA,
-     "the note is keyed by the view's own tab (IO-safe)")
+need('private void noteNetTally(WebView view, boolean blocked,' in BA,
+     "the note is keyed by the view's own tab (IO-safe; beta74 "
+     "re-point: the signature gained the tail-ring args — the "
+     "per-tab law unchanged)")
 need('netTallyBlocked = 0;' not in BA and 'netTallyBlocked' not in BA,
      "the activity-global counters are RETIRED")
-need('noteNetTally(view, false);' in BA and 'noteNetTally(view, true);' in BA,
-     "every verdict site counts per tab (allows + blocks)")
-need('noteNetTally(view, true);\n                    return FilterEngine.blockedResponse();' in BA
-     or 'noteNetTally(view, true);' in BA.split('isAdultHost')[1][:400]
+need('noteNetTally(view, false,' in BA and 'noteNetTally(view, true,' in BA,
+     "every verdict site counts per tab (allows + blocks; beta74 "
+     "re-point: the 4-arg comma forms — the law unchanged)")
+need(('noteNetTally(view, true, Fx.baseDomain(u.getHost()),'
+      '\n                            request.isForMainFrame());'
+      '\n                    return FilterEngine.blockedResponse();') in BA
+     or 'noteNetTally(view, true,' in BA.split('isAdultHost')[2][:600]
      if 'isAdultHost' in BA else False,
-     "the adult-host block leg counts (a refused request the tally never saw)")
+     "the adult-host block leg counts (a refused request the tally "
+     "never saw; beta74 re-point: the 4-arg comma form, the window "
+     "re-anchored on the interceptor's own isAdultHost — the law "
+     "unchanged)")
 need('"net tally host="' in BA and '" bytesBlocked=" + (nb * 48L)' in BA,
      "the tally line at the perf-nav beat (the 48 KB/request estimate)")
 need('Tab rt = tabOf(view);' in BA and 'rt.netBlocked' in BA,
@@ -220,9 +228,9 @@ need('armDeferredRestore' in TM and 'bgRestorePending' in TM,
 need('WebPool.prewarm(BoltApp.this)' in APP
      and '"startup webview api=removed"' in APP,
      "the beta66 startup revert stays whole (the api=removed line)")
-need('versionCode 220' in GRADLE
-     and 'versionName "1.4.37-beta73"' in GRADLE,
-     "versionCode 220 / versionName 1.4.37-beta73")
+need('versionCode 221' in GRADLE
+     and 'versionName "1.4.37-beta74"' in GRADLE,
+     "versionCode 221 / versionName 1.4.37-beta74")
 need('1.4.37-beta67|' in STRS
      and STRS.find("1.4.37-beta67|") < STRS.find("1.4.37-beta66|"),
      "the About changelog order (beta67 at [0], beta66 slid to [1])")

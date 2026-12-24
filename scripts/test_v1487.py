@@ -207,21 +207,24 @@ need('armTouchLatencyProbe()' in BA and '"touch latency=" + latency' in BA,
      "dropped-touch class logs)")
 
 print("D. THE NET TALLY (the ad-blocking proof, per page)")
-need('private void noteNetTally(WebView view, boolean blocked)' in BA
+need('private void noteNetTally(WebView view, boolean blocked,' in BA
      and 'netTallyBlocked' not in BA,
      "the PER-TAB counters + the IO-safe note (beta67 dated re-point: "
      "the counters live on Tab, keyed by the view — the activity "
-     "globals RETIRED)")
+     "globals RETIRED; beta74 re-point: the signature gained the "
+     "tail-ring args — the per-tab law unchanged)")
 need('rst.netBlocked = 0;' in BA and 'rst.netAllowed = 0;' in BA,
      "the reset rides the TAB's own onPageStarted (beta67: keyed by "
      "the starting view's own tab)")
-need('devAllow(request); noteNetTally(view, false)' in BA,
+need('devAllow(request); noteNetTally(view, false,' in BA,
      "the early-exit allows count per tab (adblock off / noAds / site "
-     "disabled — beta67: the view-keyed note)")
-need('if (rd == null) noteNetTally(view, false);' in BA
-     and 'noteNetTally(view, true);' in BA,
+     "disabled — beta67: the view-keyed note; beta74 re-point: the "
+     "call rides the new ring args — the law unchanged)")
+need('if (rd == null) noteNetTally(view, false,' in BA
+     and 'noteNetTally(view, true,' in BA,
      "the engine verdict counts both ways per tab (the pass and the "
-     "refused — the tunnel-defer too)")
+     "refused — the tunnel-defer too; beta74 re-point: the 4-arg "
+     "comma forms — the per-tab law unchanged)")
 need('"net tally host="' in BA and '" bytesBlocked=" + (nb * 48L)' in BA,
      "the tally line at the perf-nav beat (bytesBlocked the 48 KB/"
      "request conservative estimate — the DataSaver convention, named)")
@@ -249,9 +252,9 @@ need('presetScriptlets(String preset)' in FE,
      "the scriptlet/proc gates untouched")
 
 print("F. THE VERSION PINS + THE PROBE")
-need('versionCode 220' in GRADLE
-     and 'versionName "1.4.37-beta73"' in GRADLE,
-     "versionCode 220 / versionName 1.4.37-beta73")
+need('versionCode 221' in GRADLE
+     and 'versionName "1.4.37-beta74"' in GRADLE,
+     "versionCode 221 / versionName 1.4.37-beta74")
 need('1.4.37-beta66|' in STRS
      and STRS.find("1.4.37-beta66|") < STRS.find("1.4.37-beta65|"),
      "the About changelog order (beta66 at [0], beta65 slid to [1])")

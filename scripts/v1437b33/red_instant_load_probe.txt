@@ -1,0 +1,70 @@
+A. T1 — THE KEYBOARD-OPEN CLICK FIX (the anchored repair)
+  FAIL: the DOWN read stores window.__boltTD=c — the hit-test element at the tap's own CSS point (the repair's delivery target)
+  FAIL: the DOWN read's comment names the __boltTD anchor (the comment-truth law)
+  FAIL: THE REPAIR LEG exists (touchDropRepair — the click delivers ON the DOWN HIT-TEST TARGET)
+  FAIL: the repair arms at ~450 ms post-DOWN (the tap-shape UP confirmed a TAP; the native synthesis — when it works — lands within a frame or two of the UP, so a click that has not landed by ~450 ms is dead for the anchored class; the ~800 ms check stays the failure channel)
+  FAIL: the Java-side gates: hit=1 + kb=1 (the ANCHORED class ONLY — a kb=0 drop is un-anchored and NO blind fix rides it) + no nav answer + the baselines landed
+  FAIL: the repair expression: el.click() on the __boltTD target — a REAL click event (bubbles: the counter reads it, the page's own handlers fire — a link navigates, a button acts)
+  FAIL: the page-side atomic gates embedded in the expression: NO click yet (a click that landed needs no repair) + the input ARRIVED (pon>baseline — the dispatch worked, the synthesis failed)
+  ok:   the assembled repair expression is valid JS (the standing beta48 syntax law — a dead probe never ships twice)
+  FAIL: THE PROOF LINE: 'touch repair kb-click host=<base> downToClick=<ms>' (the user-perceived delivery latency)
+  ok:   the drop line STAYS as the failure channel (the element-gone repair + the un-anchored classes keep their honest line)
+  ok:   the ~800 ms check reads the incremented counter -> clean, SILENT (the drop line STOPS for the covered class — the fix's own proof)
+  ok:   the tap-shape gate KEPT (the repair and the check arm on the same gate)
+  ok:   the WebView-bounds gate KEPT
+  FAIL: the investigated-and-refuted candidate rides the round record (the CHANGELOG's own paragraph: defer-the-IME-hide-resize — refuted with evidence: the system resize is not deferrable app-side, Bolt's own padding already rides the beta36 mid-IME hold, the kbBarHidden release converges)
+B. T1 — THE BEHAVIORAL SIM (node; the owner's own anchored numbers)
+  ok:   the repair sim (the beta74 policy): the anchored tap's input arrives (pon+2, no native click) -> the repair fires el.click() on the DOWN target -> __boltClickN increments -> the ~800 ms check reads it -> clean SILENT (the drop line stops for the covered class); the element-gone repair declines ('0' — the drop line stays its channel); a click that landed first declines ('c' — NO double); the pon=0 dispatch drop declines ('p')
+  ok:   the counter the repair incremented reads at the check (the fix's own proof, modeled on the owner's anchored numbers)
+  ok:   the beta73 policy modeled: the same anchored tap with NO repair leg reads clickN==baseline at the check -> the drop line fires (the RED outcome — the instrument's own discrimination)
+C. T2 — THE TAIL-REQUEST BREAKDOWN (measurement-only)
+  FAIL: THE TAIL RING on Tab (the bounded verdict-consult log)
+  FAIL: the ring records at noteNetTally (the ONE chokepoint every verdict site rides) under netTallyMon, bounded at 128
+  FAIL: noteNetTally's signature carries the base + the main-frame bit
+  FAIL: all SIX verdict call sites ride the new args (base domains only — the no-secret-diag law)
+  FAIL: the ring resets with the document (beside the counters)
+  FAIL: THE BREAKDOWN LINE: 'ux tail host=<base> top=<host:type:verdict xN>[;<entry2>] blocked=<n> allowed=<n> slowest=<host> <ms>'
+  FAIL: the top-2 groups (the ad-initiator chain BY NAME vs the page's own lazy resources)
+  FAIL: the aggregation filters the post-finish window only (the tail's own consults)
+  FAIL: the slowest holder named honestly (the latest-arriving consult's delay past the finish — the renderer-side fetch durations are not visible to the interceptor, the honest measurable proxy)
+  ok:   the breakdown math: the groups + the counts + the top-2 + the slowest holder (the latest-arriving consult's delay past the finish — modeled on the owner's own tailReq=2-107 class)
+  ok:   the pre-finish consults stay OUT of the tail window (the at<finishAt filter + the no-consults emit gate — a quiet-from-the-start settle emits no breakdown line)
+D. THE FROZEN SET (spot pins — the round touched NOTHING else)
+  ok:   the E2 default stays ON (the beta72 promotion — the brief's 'do NOT touch it' honored)
+  ok:   the verdict-gate + the learning leg stay byte-identical
+  ok:   the allowed-bit re-assert stays
+  ok:   the beta69 consult fix stays (the tab-derived pageHost)
+  ok:   the ad-probe stays
+  ok:   the beta71 watchdog bar stays
+  ok:   the unclamped measurement layer stays
+  ok:   noteUxDark count == 16
+  ok:   the tcpix hot-path retirement stays
+  ok:   the E2 per-host diag line stays
+  ok:   the beta73 click-registration counter stays byte-identical (THE SPLIT: __boltClickN the DOM clicks + __boltPon the input-arrival witness)
+E. THE VERSION PINS + THE WIRING
+  FAIL: build.gradle: versionCode 221 / versionName 1.4.37-beta74
+  ok:   the About changelog order (beta74 at [0], beta73 slid to [1], beta72 to [2])
+  FAIL: this round's gate is wired into release.sh (rung #166 — 165 live before)
+
+instant_load_probe_beta74: 20 FAILURE(S)
+  - the DOWN read stores window.__boltTD=c — the hit-test element at the tap's own CSS point (the repair's delivery target)
+  - the DOWN read's comment names the __boltTD anchor (the comment-truth law)
+  - THE REPAIR LEG exists (touchDropRepair — the click delivers ON the DOWN HIT-TEST TARGET)
+  - the repair arms at ~450 ms post-DOWN (the tap-shape UP confirmed a TAP; the native synthesis — when it works — lands within a frame or two of the UP, so a click that has not landed by ~450 ms is dead for the anchored class; the ~800 ms check stays the failure channel)
+  - the Java-side gates: hit=1 + kb=1 (the ANCHORED class ONLY — a kb=0 drop is un-anchored and NO blind fix rides it) + no nav answer + the baselines landed
+  - the repair expression: el.click() on the __boltTD target — a REAL click event (bubbles: the counter reads it, the page's own handlers fire — a link navigates, a button acts)
+  - the page-side atomic gates embedded in the expression: NO click yet (a click that landed needs no repair) + the input ARRIVED (pon>baseline — the dispatch worked, the synthesis failed)
+  - THE PROOF LINE: 'touch repair kb-click host=<base> downToClick=<ms>' (the user-perceived delivery latency)
+  - the investigated-and-refuted candidate rides the round record (the CHANGELOG's own paragraph: defer-the-IME-hide-resize — refuted with evidence: the system resize is not deferrable app-side, Bolt's own padding already rides the beta36 mid-IME hold, the kbBarHidden release converges)
+  - THE TAIL RING on Tab (the bounded verdict-consult log)
+  - the ring records at noteNetTally (the ONE chokepoint every verdict site rides) under netTallyMon, bounded at 128
+  - noteNetTally's signature carries the base + the main-frame bit
+  - all SIX verdict call sites ride the new args (base domains only — the no-secret-diag law)
+  - the ring resets with the document (beside the counters)
+  - THE BREAKDOWN LINE: 'ux tail host=<base> top=<host:type:verdict xN>[;<entry2>] blocked=<n> allowed=<n> slowest=<host> <ms>'
+  - the top-2 groups (the ad-initiator chain BY NAME vs the page's own lazy resources)
+  - the aggregation filters the post-finish window only (the tail's own consults)
+  - the slowest holder named honestly (the latest-arriving consult's delay past the finish — the renderer-side fetch durations are not visible to the interceptor, the honest measurable proxy)
+  - build.gradle: versionCode 221 / versionName 1.4.37-beta74
+  - this round's gate is wired into release.sh (rung #166 — 165 live before)
+exit=1

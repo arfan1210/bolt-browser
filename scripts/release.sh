@@ -2073,6 +2073,32 @@ python3 scripts/test_v1493.py || { echo "ERROR: beta72 gate failed"; exit 1; }
 # separates from code; NO blind touch fix — the fix rides beta74 from
 # the data; 164 live before this round)
 python3 scripts/test_v1494.py || { echo "ERROR: beta73 gate failed"; exit 1; }
+# v1.4.37-beta74 — rung #166 (THE KEYBOARD-OPEN CLICK FIX + THE
+# TAIL-REQUEST BREAKDOWN: the beta73 log ANCHORED the drop class —
+# 'kb=1 clickable=1 pon=1 downToClick=-1' = the input arrived, the
+# target was clickable, the IME was open, no click synthesized — so
+# the round delivers the click ON THE DOWN HIT-TEST TARGET: the
+# page-side __boltTD anchor (the DOWN read's elementFromPoint+closest
+# element) + the repair leg at ~450 ms (touchDropRepair — el.click(),
+# a REAL click event: a link navigates, a button acts; the gates: hit=
+# 1 + kb=1 (the ANCHORED class ONLY — a kb=0 drop is un-anchored, no
+# blind fix) + the baselines landed + no in-window nav answer +
+# page-side atomic no-click-yet + pon-arrived) + the proof line 'touch
+# repair kb-click host= downToClick='; the ~800 ms check then reads the
+# incremented counter -> clean SILENT (the drop line STOPS for the
+# covered class — the fix's own proof); the element-gone repair leaves
+# the drop line as the honest failure channel; the investigated-and-
+# refuted candidate recorded: defer-the-IME-hide-resize (the system
+# adjustResize window resize is not deferrable app-side + Bolt's own
+# padding already rides the beta36 mid-IME hold); + the
+# tail-request breakdown (measurement-only): the 128-entry
+# verdict-consult ring on Tab recorded at noteNetTally (the ONE
+# chokepoint every verdict site rides) + the 'ux tail host= top=
+# <host:type:verdict xN> blocked= allowed= slowest=<host> <ms>' line
+# at the settle — the ad-initiator chain BY NAME vs the page's own
+# lazy resources; the perf FIX rides beta75 from the data, NO blind
+# blocking change; 165 live before this round)
+python3 scripts/test_v1495.py || { echo "ERROR: beta74 gate failed"; exit 1; }
 mark gates
 fi
 
