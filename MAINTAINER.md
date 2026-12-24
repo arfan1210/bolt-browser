@@ -8108,3 +8108,142 @@ The owner's head-to-head (Dhakatribune / YT / cricinfo, native dark, Google-sear
 **T2 THE PERF-LEVER PINPOINT — the tail-request breakdown (measurement-only):** extend uxTailWatch to log the tail's consults by host+type+verdict (the ad-initiator chain vs the page's own lazy resources): 'ux tail host= top=<host:type:verdict xN> blocked=<n> allowed=<n> slowest=<host ms>'. This NAMES which requests dominate the adTailSettle/paintToFinish — the blockable ad-initiator chain (the fix: block the initiators earlier) vs the page's own lazy resources (the fix: the load-event timing / lazy-load, a careful trade). The perf FIX rides beta75 from this data — no blind blocking change (the b64 Fast-truth lesson: over-blocking broke sites).
 **THE GATE/PROBE/SWEEP/VERSION:** test_v1495 rung #166 pins the keyboard-open click fix (the clickable+IME-open click synthesis) + the tail-request breakdown + the frozen set (the E2-default verdict-gate, the consult fix, the ad-probe, the watchdog bar, the click-registration diagnostic, the measurement layer). instant_load_probe_beta74 RED on pristine beta73 (keyboard-open clickable tap drops) / GREEN here. repin_gates_1495 sweep 220->221 + About slide + the ONE dated re-point. versionCode 221 / versionName 1.4.37-beta74. Full ladder (count from run_gates extraction) + Robolectric + release.sh exit 0. secret_scan HARD. APK <3,000,000 B / 256-name. keytool-FIRST cert BCD57EB4...8AE4, sign OFFLINE LEGACY password (the Bolt Signing Backup from ZAi storePassword; the rotated Bolt-Keystore-Password.txt is STALE; the uploaded bolt.keystore.txt is lossy mojibake — sign from the offline copy). Tag wip P2 head BEFORE release; dual-publish SOURCE then RELEASES prerelease=true BOTH; /latest stays v1.4.36; main UNMOVED. ONE HANDBACK.md (seven sections, anchor-sliced, disagreements + loop catches named).
 **THE FIELD ASKS:** (1) the keyboard-open tap test (open the keyboard on a page, tap a link/button — does it click first try now? the drop line should stop). (2) The head-to-head stopwatch (the tail breakdown log names the perf lever). **ROADMAP beta75+:** the tail perf FIX from the breakdown; the BATCH-SELECTION UX (the owner's standing ask: downloads multi-select, settings darkening/desktop per-site batch); the element picker; the diagnostics round. THE LOOP LAW binds the beta74 prompt.
+
+## THE beta74 HANDS' ROUND RECORD (2026-12-25, zai — THE KEYBOARD-OPEN
+CLICK FIX + THE TAIL-REQUEST BREAKDOWN delivered; v1.4.37-beta74 vc221
+LIVE)
+
+**PUBLISHED**: SOURCE 496523048 + RELEASES 496523194 (prerelease=true
+BOTH, the pipeline's own PATCH leg; /latest stays v1.4.36 verified
+LIVE on the RELEASES endpoint + main UNMOVED — the owner's 3db4439;
+THE TAG v1.4.37-beta74 at 3b3e5d6b = THE WIP P2 HEAD EXACTLY
+(code-tree-identical; no doc riders after P2), pushed BEFORE the
+release creation (the stage stamps: gates smoke build tag stage pubsrc
+pubrel); APK 2,694,756 B under the 3 MB law, md5
+93cf98e55936a5c0ac1f596aad06e148 matched on the download-backs AND
+the anonymous live download on BOTH; vc221/1.4.37-beta74 read back
+from inside the anonymously-downloaded published APK (aapt2 badging);
+cert bcd57eb4...8ae4 keytool-verified FIRST — the LEGACY store
+password opened the store the TWENTIETH straight round (the rotated
+offline file value stays STALE; the CERT fingerprint is the invariant);
+secret_scan CLEAN at every push + step 0a + the release-body gate; the
+FULL 166-rung ladder ALL GREEN (rung #166 = test_v1495, counted from
+the run_gates extraction — 165 live before; scripts/
+v1437b33/ladder_166.txt: 166 rungs, 166 PASS, 0 FAIL, the sliced
+three-chunk run) + the Robolectric suite 98/0/3 (scripts/
+v1437b33/robolectric.txt WITH the XML counts line — the beta73
+baseline held; the round added NO Robolectric test: the repair is
+probe-instrumented) + release.sh exit 0 in ONE natural invocation (all
+seven stages stamped). THE CHAIN: bf907188 (CHANGELOG FIRST) +
+8ecf2552 (P1 the code, compile leg GREEN before the push: BUILD
+SUCCESSFUL, APK 2,694,756 B, cert-verified on the built APK; the
+exact-anchor edits ride scripts/beta74_edits.py, the anti-recycle
+evidence) + 3b3e5d6b (P2 the infra) + the handback commit.
+
+**T1 (THE HEADLINE, DELIVERED) — THE ANCHORED REPAIR**: the beta73
+diagnostic's own anchored line ('touch drop host=qwen.ai kb=1
+load=done renderer=idle clickable=1 fling=0 pon=1 downToClick=-1') is
+the keyboard-open tap->click synthesis failure (the input ARRIVED at
+the page on a CLICKABLE target with the IME OPEN, no click
+synthesized); the click now DELIVERS ON THE DOWN HIT-TEST TARGET: (a)
+THE PAGE-SIDE __boltTD ANCHOR — the DOWN read's elementFromPoint+
+closest element at the tap's own CSS point, stored page-side (one
+reference, no listeners, dies with the document); (b) THE REPAIR LEG
+at ~450 ms post-DOWN (armed at the tap-shape UP, ~350 ms ahead of the
+check): el.click() — a REAL click event (bubbles: the counter reads
+it, the page's handlers fire; a link navigates, a button acts); the
+Java gates ALL required (still pending + hit=1 + kb=1 — the ANCHORED
+class ONLY, NO blind fix for kb=0/pon=0/un-anchored classes + the
+baselines landed + no src-gated nav answer) + the ATOMIC page-side
+gates (NO click yet — a click that landed needs no repair; the input
+ARRIVED — the dispatch worked, the synthesis failed); (c) the proof
+line 'touch repair kb-click host=<base> downToClick=<ms>' (the
+user-perceived delivery latency); the ~800 ms check then reads the
+incremented counter -> clean SILENT — THE DROP LINE STOPS FOR THE
+COVERED CLASS (the brief's own acceptance criterion); an element-gone
+repair (an SPA re-render between the tap and the repair) leaves the
+drop line as the honest failure channel; a normal clean tap stays
+SILENT (no regression). THE INVESTIGATED-AND-REFUTED CANDIDATE (the
+brief's #1, on the record with evidence): defer-the-IME-hide-resize —
+the activity is adjustResize (the system's own window resize on
+IME-hide is NOT deferrable app-side), Bolt's OWN padding already rides
+the beta36 mid-IME hold (the kbBarHidden release converges to the
+pre-IME values — the padding early-return fires, NO Bolt-side resize
+in the common path), and the runtime soft-input-mode flip mid-gesture
+is the beta36 IME-corpse class — REFUSED; the shipped fix is the
+brief's own candidate #2 (anchor the synthesized click to the DOWN
+hit-test target).
+
+**T2 (DELIVERED — measurement-only)**: THE TAIL-REQUEST BREAKDOWN —
+the 128-entry verdict-consult ring on Tab ("base|type|verdict|atMs"
+under netTallyMon, base domains only — the no-secret-diag law;
+recorded at noteNetTally, the ONE chokepoint every verdict site rides
+— its signature gains reqBase+mainFrame, all SIX call sites updated;
+reset with the document) + the settle watcher's 'ux tail host=<base>
+top=<host:type:verdict xN>[;<entry2>] blocked=<n> allowed=<n>
+slowest=<host> <ms>' emit — the top-2 groups (the ad-initiator chain
+BY NAME — blockable — vs the page's own lazy resources — the careful
+trade), the tail's blocked/allowed split, and the slowest holder (the
+latest-arriving consult's delay past the finish — the honest
+measurable proxy; the renderer-side fetch durations are not visible
+to the interceptor). The perf FIX rides beta75 from this data — NO
+blind blocking change (the b64 Fast-truth lesson).
+
+**THE PROBE + GATES**: instant_load_probe_beta74 (RED exit-1-by-design
+on the pristine beta73 worktree (the tag v1.4.37-beta73): 20 failures
+— the transcript scripts/v1437b33/red_instant_load_probe.txt / ALL
+GREEN here: the repair policy sim — the anchored tap's input arrives,
+the repair fires el.click() on the DOWN target, the counter
+increments, the ~800 ms check reads clean SILENT (the drop line
+stops for the covered class); the element-gone '0' / the
+click-landed 'c' no-double / the pon=0 'p' decline gates; the
+beta73-policy sim reads the drop line — the RED outcome; + the
+aggregation sim + node --check on the assembled repair expression —
+the standing beta48 syntax law) + test_v1495 rung #166 (the fix pins
++ the breakdown pins + the frozen set + the version pins + the RED
+transcript count) + repin_gates_1495 (the 220->221 sweep, 142 files,
+idempotent — the second run repins 0; the About slide; THE ONE dated
+re-point family: test_v1494's section-F probe re-pointed to
+instant_load_probe_beta74 — the beta73 probe RETIRES behind the
+beta74 probe, the standing convention) + beta74_repoints (the
+ladder-named drift: noteNetTally's 4-arg signature — the beta66/
+beta67-era pins in test_v1487/test_v1488/recovery_probe_beta66/
+efficiency_probe_beta67 re-pointed with dated notes, the per-tab LAWS
+unchanged; the loop's own catch: my first v1488 re-point dropped the
+contiguous adult-leg arm and mis-anchored the split window on the
+FIRST isAdultHost — the shouldOverrideUrlLoading site, not the
+interceptor's — repaired to the contiguous 4-arg form + the [2]
+window re-anchored on the interceptor's own isAdultHost, the
+correction recorded in the script itself).
+
+**THE LOOP'S CATCHES** (the paper trail, HANDBACK §6): the
+beta74_edits.py first draft died at its own Python syntax error (an
+unclosed triple-quote) AND its first anchor mis-read the comment
+style (the javadoc ` * ` vs the file's `//` lines — the anchor
+count asserted 0 and refused to land: the assert-first edit script
+catching its own author); the v1488 re-point corpse (above); the
+stale .gradle-home transforms at the first compile (the beta43 law
+paid again — rm + regen); the probe's refutation pin hunted the
+CHANGELOG's phrase across a line wrap — re-cut to line-safe
+fragments; the bash triple-backtick hang in the handback builder's
+verification command (a command-substitution corpse, named for the
+next round's tool discipline).
+
+**NEXT FIELD READ** (the acceptance list): the keyboard-open tap test
+(open the keyboard on a page, tap a link/button — it clicks FIRST TRY
+now; 'touch repair kb-click host= downToClick=' is the proof line;
+the drop line stops for the covered class; a surviving drop line
+with no repair line = the element-left-the-document class — the
+named next-corpse channel); the head-to-head stopwatch (dhakatribune/
+yt/cricinfo vs Via) + 'ux tail host= top= blocked= allowed=
+slowest=' (the ad-initiator chain BY NAME — the beta75 perf lever);
+the frozen set unchanged (the E2 lines, the load-bar lines, fps>=55).
+
+**ROADMAP**: beta75 = the tail perf FIX from the breakdown's data
+(block the ad-initiator chain earlier / the careful lazy-resource
+trade — NO blind blocking change); the BATCH-SELECTION UX (the
+owner's standing ask); the element picker; the diagnostics round
+(version-stamp + the sweep-docstring chain + the chain-debt doubles +
+the dual-python deps). The repair's double-click residue class (a
+native click surviving past ~450 ms) rides the field log's late
+lines if it ever bites.

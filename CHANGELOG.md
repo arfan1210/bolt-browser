@@ -84,7 +84,9 @@ line + the reset — + the frozen set: the E2-default verdict-gate, the
 beta69 consult fix, the ad-probe, the beta71 watchdog bar, the
 click-registration diagnostic, the unclamped measurement layer) +
 instant_load_probe_beta74 (RED exit-1-by-design on the pristine
-beta73 worktree — the transcript scripts/v1437b33/red_instant_load_probe.txt
+beta73 worktree: 20 failures — no repair leg, no __boltTD anchor, no
+proof line, no tail ring, no 'ux tail' line, the version pins
+220/beta73; the transcript scripts/v1437b33/red_instant_load_probe.txt
 / GREEN here) + repin_gates_1495 (the 220->221 sweep + the About
 index slide + THE ONE dated re-point family: test_v1494's section-F
 probe re-pointed to instant_load_probe_beta74 — the beta73 probe

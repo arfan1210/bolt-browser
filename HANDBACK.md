@@ -1,149 +1,86 @@
-# HANDBACK.md — v1.4.37-beta73 (the brain's review channel)
+# HANDBACK.md — v1.4.37-beta74 (the brain's review channel)
 
-THE TOUCH-CLICK REGISTRATION PINPOINT + THE DHAKATRIBUNE VARIANCE BAND
-ROUND (the brain's beta73 brief, MAINTAINER 9f02c89; the owner's beta72
-field log: 15.66 / 9.32 / 14.61 s = 39.59 s — Dhakatribune +5.02 s the
-headline regression suspect, YT +0.6 / cricinfo +0.84 within run
-variance; the beta72 touch-drop diagnostic fired NOISY — qwen-chat taps
-that never navigate by design read as drops, home taps were
-misattributed to the omnibox's src=typed nav 3.2 s later;
-double-tap-zoom REFUTED — viewport meta=strict on every test site; the
-brain's analysis verified against the live code: the E2-default
-verdict-gate is CORRECT (runWebDarkPass runs the probe ONLY for
-unlearned hosts) — do NOT touch it; the real issue is DOWN->CLICK
-registration). THE LOOP LAW governed the whole round: plan -> produce
-from the live tree + MAINTAINER + the field log + the prompt -> review
--> re-review -> 3 consecutive clean reviews before every push and the
-publish; the round's catches ride §6.
+THE KEYBOARD-OPEN CLICK FIX + THE TAIL-REQUEST BREAKDOWN ROUND (the
+brain's beta74 brief, MAINTAINER 1828442; the owner's beta73
+head-to-head: Bolt 12.55 / 9.47 / 17.37 s vs Via 10.68 / 6.80 / 14.17
+— Via wins every site; the beta73 ux-phases line proves FIRST PAINT
+COMPETITIVE (commitToPaint 5-51 ms), the gap is the TAIL
+(paintToFinish 1.4-5.3 s + adTailSettle 1.4-3.5 s, tailReq up to 107);
+the beta73 click-registration diagnostic ANCHORED the touch drop:
+'touch drop host=qwen.ai kb=1 load=done renderer=idle clickable=1
+fling=0 pon=1 downToClick=-1' — the keyboard-open tap->click
+synthesis failure. THE LOOP LAW governed the whole round: plan ->
+produce from the live tree + MAINTAINER + HANDBACK + the field log +
+the prompt -> review -> re-review -> 3 consecutive clean reviews
+before every push and the publish; the round's catches ride §6.
 
 ## (1) VERSION / IDs
 
-- versionCode 220 / "1.4.37-beta73", read back from inside the
-  anonymously-downloaded published APK (aapt2 badging:
-  versionCode='220' versionName='1.4.37-beta73').
-- APK 2,694,028 B (the 3,000,000 B law), md5
-  d47cb8ec73787f2525c548ab5335454b — matched across the built APK, the
-  staged download/ copy, BOTH repos' published assets AND the
+- versionCode 221 / "1.4.37-beta74", read back from inside the
+  ANONYMOUSLY-downloaded published APK (aapt2 badging:
+  versionCode='221' versionName='1.4.37-beta74').
+- APK 2,694,756 B (the 3,000,000 B law), md5
+  93cf98e55936a5c0ac1f596aad06e148 — matched across the built APK,
+  the staged download/ copy, BOTH repos' published assets AND the
   anonymous live download (the pipeline's own download-back verify +
   the anonymous re-download).
-- SOURCE release id 496398295, RELEASES release id 496398457 —
+- SOURCE release id 496523048, RELEASES release id 496523194 —
   prerelease=true on BOTH (the pipeline's own PATCH leg), the asset
-  name Bolt-v1.4.37-beta73.apk (23 chars — the 256-char law).
-- /latest stays v1.4.36 on BOTH (API-verified after the publish); main
-  UNMOVED (the owner's 3db4439 at the tip).
-- The tag v1.4.37-beta73 at the wip P2 head b29a4759 exactly
-  (code-tree-identical), pushed BEFORE the release creation (the stage
-  stamps: gates smoke build tag stage pubsrc pubrel — the tag leg
-  precedes pubsrc/pubrel).
+  name Bolt-v1.4.37-beta74.apk (23 chars — the 256-char law).
+- /latest stays v1.4.36 on BOTH (the pipeline's own beta-aware
+  verification leg); main UNMOVED (the owner's 3db4439 at the tip).
+- The tag v1.4.37-beta74 at the wip P2 head 3b3e5d6b exactly
+  (code-tree-identical — no doc riders after P2), pushed BEFORE the
+  release creation (the stage stamps: gates smoke build tag stage
+  pubsrc pubrel — the tag leg precedes pubsrc/pubrel).
 - cert bcd57eb42ca770a340f78ad64b56999d6238f88ab194cc8c787ee46082938ae4
   (keytool-verified FIRST — the LEGACY store password opened the store
-  the NINETEENTH straight round; the rotated offline file value stays
+  the TWENTIETH straight round; the rotated offline file value stays
   STALE; the CERT fingerprint is the invariant).
-- The chain: 182fbbbd (CHANGELOG FIRST — the 12-rung CHANGELOG-section
-  ladder law held) + 24358efa (P1 the code, compile leg GREEN before
-  the push: BUILD SUCCESSFUL, APK 2,694,028 B, cert-verified on the
-  built APK) + b29a4759 (P2 the infra) + this handback commit.
-- The FULL 165-rung ladder ALL GREEN (rung #165 = test_v1494, counted
-  from the run_gates extraction — 164 live before; the transcript
-  scripts/v1437b32/ladder_165.txt — 165 rung lines, 0 failures, the
-  sliced three-chunk run with rung 49's v1398 seg-window widening
-  re-verified in its own slice) + the Robolectric suite 98/0/3
-  (scripts/v1437b32/robolectric.txt WITH the test-results XML counts
-  line — the beta72 baseline held; the round added NO Robolectric test:
-  the diagnostic is measurement-only) + release.sh exit 0 — ONE natural
-  invocation over the pre-stamped gates+smoke (all seven stages
-  stamped; the exit-0 proof rode a second invocation through the
-  stage stamps).
+- The chain: bf907188 (CHANGELOG FIRST) + 8ecf2552 (P1 the code, the
+  compile leg GREEN before the push: BUILD SUCCESSFUL, APK 2,694,756 B,
+  cert-verified on the built APK; the exact-anchor edits ride
+  scripts/beta74_edits.py, the anti-recycle evidence) + 3b3e5d6b (P2
+  the infra) + this handback commit.
+- The FULL 166-rung ladder ALL GREEN (rung #166 = test_v1495, counted
+  from the run_gates extraction — 165 live before; the transcript
+  scripts/v1437b33/ladder_166.txt: 166 rungs, 166 PASS, 0 FAIL, the
+  sliced three-chunk run) + the Robolectric suite 98/0/3
+  (scripts/v1437b33/robolectric.txt WITH the test-results XML counts
+  line — the beta73 baseline held; the round added NO Robolectric test:
+  the repair + the breakdown are probe-instrumented) + release.sh exit
+  0 in ONE natural invocation (all seven stages stamped).
 
 ## (2) THE DIAGNOSIS VERIFIED AGAINST THE LIVE TREE
 
-T1's ground truth (verified BEFORE any edit): the beta72 diagnostic's
-false positives were STRUCTURAL — touchDropNoteNav was called at the TOP
-of onPageStarted, BEFORE the ux-nav attribution ladder computes the
-nav's own src, so ANY nav on the pending view answered it (an omnibox
-src=typed nav answering a home tap 3.2 s later — the owner's own log
-evidence); and "no nav" fired on ANY tap (a qwen-chat tap that sends a
-message / scrolls never navigates BY DESIGN). The E2 verdict-gate was
-verified byte-untouched this round (the brief's "do NOT touch it"
-honored): the probe runs only for still-unlearned hosts at the commit
-door, the owner's 70-beta verdicts skip it entirely, so the +5 s
-Dhakatribune read was ad-tail variance + tap retries, NOT probe cost.
+T1's ground truth (verified BEFORE any edit): the beta73 diagnostic's
+anchored line decodes exactly as the brief read it — touchDropCheck
+L4389-4425's ladder: clickable=1 (the hit-test gate passed: the tap
+hit the a/button/role/onclick/input/select/textarea/label family),
+pon=1 (the pointerup/touchend counter incremented: the input ARRIVED
+at the page — NOT a dispatch drop), kb=1 (keyboardLikelyOpen at the
+DOWN), downToClick=-1 (no DOM click fired in the ~800 ms window) —
+the input arrives but the click never synthesizes while the IME is
+open. The brief's candidate #1 (defer the IME-hide resize) was
+INVESTIGATED against the live tree and REFUTED (§6.1): the activity
+is windowSoftInputMode=adjustResize — the system's own window resize
+on IME-hide is not deferrable from the app side; Bolt's OWN padding
+contribution already rides the beta36 MID-IME HOLD (verified live: the
+kbBarHidden release converges to the pre-IME values — applyContent-
+Insets' curT==tp && curB==bp early-return fires, NO Bolt-side resize
+in the common path). The implemented fix is the brief's own candidate
+#2: anchor the synthesized click to the DOWN hit-test target.
 
-T2's ground truth: no per-nav firstPaint stamp existed (only the
-launch-time firstPaintOffsetMs for the app's own first frame); the
-ad-tail settle was UNMEASURED — the net-consult counters reset at the
-nav's start and read at finish, but the ad tail that keeps consulting
-AFTER finish (the owner's dhakatribune finish 5653->7664 class) had
-no instrument at all.
+T2's ground truth: no per-consult breakdown existed — the beta73
+watcher counted consults (tailReq) but never named them; the verdict
+sites all rode noteNetTally (the ONE chokepoint — the ring rides it
+with no new call arms).
 
 ## (3) THE VERBATIM FINAL CODE (anchor-sliced from the live file)
 
-### T1a — THE CLICK-COUNTER ARM (MediaHook.clickCounterJs — the
-page-side witness, composed into core())
+### T1a — THE DOWN-TARGET ANCHOR (the DOWN read stores __boltTD)
 
 ```java
-    public static String clickCounterJs() {
-        return "try{"
-                + "window.__boltClickN=0;window.__boltClickAt=0;window.__boltPon=0;"
-                + "document.addEventListener('click',function(){"
-                + "try{window.__boltClickN++;window.__boltClickAt=Date.now();}"
-                + "catch(x){}},true);"
-                + "document.addEventListener('pointerup',function(){"
-                + "try{window.__boltPon++;}catch(x){}},true);"
-                + "document.addEventListener('touchend',function(){"
-                + "try{window.__boltPon++;}catch(x){}},true);"
-                + "}catch(e){}";
-    }
-```
-
-```java
-                + "if(window.__boltCoreArmed||window.__boltCore)return;"
-                + "window.__boltCoreArmed=1;window.__boltCore=1;\n"
-                // v1.4.37-beta73 (T1a) — THE CLICK-COUNTER ARM rides the
-                // every-document core payload (behind the armed guard —
-                // once per document, main frame only): the touch-drop
-                // diagnostic's page-side witness.
-                + clickCounterJs() + "\n"
-```
-
-### T1b/T1d — THE DOWN LEG (the hit-test read + the fling field)
-
-```java
-    private void touchDropNoteDown(android.view.MotionEvent e) {
-        try {
-            tdropView = null; tdropAt = 0L; tdropFiredAt = 0L;
-            tdropAnswered = false;
-            tdropClick0 = -1L; tdropPon0 = -1L; tdropPage0 = 0L; tdropHit = 0;
-            Tab at = activeTab();
-            if (at == null || at.web == null) return;
-            int[] loc = new int[2];
-            at.web.getLocationOnScreen(loc);
-            float rx = e.getRawX(), ry = e.getRawY();
-            if (rx < loc[0] || rx >= loc[0] + at.web.getWidth()
-                    || ry < loc[1] || ry >= loc[1] + at.web.getHeight()) return;
-            tdropView = at.web;
-            tdropAt = android.os.SystemClock.uptimeMillis();
-            tdropX = e.getX(); tdropY = e.getY();
-            tdropKb = keyboardLikelyOpen() ? 1 : 0;
-            tdropHost = com.bolt.browser.util.Fx.baseDomain(
-                    com.bolt.browser.util.Fx.hostOf(
-                            at.url == null ? "" : at.url));
-            tdropPhase = uxPhaseWord(at);
-            tdropRenderer = (at.loadingNow
-                    || (at.uxStartAt > 0L && at.uxFinishAt <= 0L))
-                    ? "busy" : "idle";
-            // v1.4.37-beta73 (T1d) — THE FLING FIELD: the page was
-            // actively scrolling/flinging at the DOWN instant (the
-            // scrollLive latch — the beta61 sampler's own flag; the
-            // first tap that stops a fling is the named suspect class).
-            tdropFling = scrollLive ? 1 : 0;
-            // v1.4.37-beta73 (T1a/T1b) — THE ONE PAGE-SIDE DOWN READ:
-            // the page clock + both counters + the hit-test at the
-            // tap's own CSS point. elementFromPoint+closest answers
-            // "was the target CLICKABLE" (the a/button/role/onclick/
-            // input/select/textarea/label family) — only a clickable
-            // target arms the drop check (the qwen-chat / empty-area
-            // false positives die here).
             final long myDown = tdropAt;
             final WebView dw = at.web;
             float sc = 1f;
@@ -156,6 +93,7 @@ page-side witness, composed into core())
                     + "var c=el&&el.closest?el.closest('a,button,"
                     + "[role=button],[onclick],input,select,textarea,"
                     + "label'):null;"
+                    + "window.__boltTD=c;"
                     + "return Date.now()+':'+(window.__boltClickN||0)"
                     + "+':'+(window.__boltPon||0)+':'+(c?1:0);"
                     + "}catch(e){return ''}})()",
@@ -170,403 +108,337 @@ page-side witness, composed into core())
                         tdropPon0 = Long.parseLong(p[2]);
                         tdropHit = Integer.parseInt(p[3]);
                     }
-                } catch (Throwable ignored) {}
-            });
-        } catch (Throwable ignored) {}
-    }
-```
+    ```
 
-### T1a — THE ~800 ms CHECK (the counter read-back decides) + THE
-LATE WINDOW
+### T1b — THE REPAIR ARM (the tap-shape UP gates both legs)
 
 ```java
-    private void touchDropCheck(long myDown) {
+            final long myDown = tdropAt;
+            ui.postDelayed(() -> touchDropCheck(myDown), 800L);
+            // v1.4.37-beta74 (T1) — THE KEYBOARD-OPEN CLICK GUARD: the
+            // repair leg arms at the same tap-shape gate, ~350 ms ahead
+            // of the check (the native synthesis — when it works — lands
+            // within a frame or two of the UP, so a click that has not
+            // landed by ~450 ms post-DOWN is dead for the anchored
+            // class; the check at ~800 ms stays the failure channel).
+            ui.postDelayed(() -> touchDropRepair(myDown), 450L);```
+
+### T1c — THE KEYBOARD-OPEN CLICK GUARD (the anchored repair)
+
+```java
+    /** v1.4.37-beta74 (T1) — THE KEYBOARD-OPEN CLICK GUARD (the anchored
+     *  repair; the beta73 field log's own anchored class — 'kb=1
+     *  clickable=1 pon=1 downToClick=-1', the owner's "had to click
+     *  multiple times"): the input ARRIVED at the page on a CLICKABLE
+     *  target while the IME was OPEN, and no click synthesized. At
+     *  ~450 ms post-DOWN the click DELIVERS ON THE DOWN HIT-TEST
+     *  TARGET — the page-side window.__boltTD reference the DOWN read
+     *  stored (elementFromPoint+closest at the tap's own CSS point) —
+     *  via el.click(), a REAL click event (bubbles: the counter reads
+     *  it, the page's own handlers fire — a link navigates, a button
+     *  acts). The Java-side gates, ALL required: the tap still pending,
+     *  hit=1, kb=1 (the ANCHORED class ONLY — a kb=0 drop is an
+     *  un-anchored class and NO blind fix rides it), the baselines
+     *  landed, no src-gated nav answer in-window; page-side (atomic,
+     *  one roundtrip): NO click yet (a click that landed needs no
+     *  repair) and the input ARRIVED (pon>baseline — the dispatch
+     *  worked, the synthesis failed). A repair that delivers logs
+     *  'touch repair kb-click host=<base> downToClick=<ms>' (the
+     *  user-perceived delivery latency, the uptime delta from the
+     *  DOWN); the ~800 ms check then reads the incremented counter ->
+     *  clean, SILENT — the drop line STOPS for the covered class (the
+     *  fix's own proof). A repair that cannot deliver (the element
+     *  left the document — an SPA re-render between the tap and the
+     *  repair) leaves the drop line as the honest failure channel. A
+     *  normal clean tap stays SILENT (no regression) — a kb=0 or
+     *  non-clickable or no-baseline tap never reaches the eval. The
+     *  named trade: a native click that would have landed LATE (after
+     *  the repair — the beta73 field log shows the anchored class
+     *  never synthesizes late: downToClick=-1 with no late lines) would
+     *  double the click; bounded by the anchored class's observed
+     *  behavior. */
+    private void touchDropRepair(long myDown) {
         try {
             if (tdropAt != myDown || tdropView == null) return;
+            if (tdropHit == 0 || tdropKb == 0 || tdropAnswered) return;
+            if (tdropClick0 < 0L || tdropPon0 < 0L) return;
             final WebView w = tdropView;
             w.evaluateJavascript(
-                    "(function(){try{return Date.now()+':'+"
-                    + "(window.__boltClickN||0)+':'+(window.__boltPon||0)"
-                    + "+':'+(window.__boltClickAt||0);}catch(e){return ''}})()",
+                    "(function(){try{var el=window.__boltTD;"
+                    + "if(!el||!el.isConnected)return '0';"
+                    + "if((window.__boltClickN||0)>" + tdropClick0
+                    + ")return 'c';"
+                    + "if(!((window.__boltPon||0)>" + tdropPon0
+                    + "))return 'p';"
+                    + "el.click();return '1';"
+                    + "}catch(e){return ''}})()",
                     v -> {
                 try {
                     if (tdropAt != myDown || tdropView != w) return;
                     String s = v == null ? "" : v.replace("\"", "");
-                    String[] p = s.split(":");
-                    if (p.length != 4) { tdropAt = 0L; return; }   // unreadable
-                    long clickN = Long.parseLong(p[1]);
-                    long ponN = Long.parseLong(p[2]);
-                    if (tdropAnswered) { tdropAt = 0L; return; }   // a src-gated nav answered
-                    if (tdropClick0 < 0L) { tdropAt = 0L; return; } // no baseline
-                    if (tdropHit == 0) { tdropAt = 0L; return; }   // THE HIT-TEST GATE
-                    if (clickN > tdropClick0) { tdropAt = 0L; return; } // registered — clean
-                    // THE DROPPED TAP
-                    tdropFiredAt = android.os.SystemClock.uptimeMillis();
-                    int ponBit = (ponN > tdropPon0) ? 1 : 0;
+                    if (!"1".equals(s)) return;   // gone / a click landed / no input
+                    long ms = android.os.SystemClock.uptimeMillis() - myDown;
                     com.bolt.browser.util.Diag.log(BrowserActivity.this,
-                            "touch drop host=" + tdropHost
-                            + " kb=" + tdropKb
-                            + " load=" + tdropPhase
-                            + " renderer=" + tdropRenderer
-                            + " clickable=1"
-                            + " fling=" + tdropFling
-                            + " pon=" + ponBit
-                            + " downToClick=-1");
-                    ui.postDelayed(() -> touchDropLate(myDown), 2400L);
-                } catch (Throwable ignored) { tdropAt = 0L; }
+                            "touch repair kb-click host=" + tdropHost
+                            + " downToClick=" + ms);
+                } catch (Throwable ignored) {}
             });
         } catch (Throwable ignored) {}
-    }
-    private void touchDropLate(long myDown) {
-        try {
-            if (tdropAt != myDown || tdropView == null || tdropFiredAt <= 0L) return;
-            final WebView w = tdropView;
-            w.evaluateJavascript(
-                    "(function(){try{return (window.__boltClickN||0)"
-                    + "+':'+(window.__boltClickAt||0);}catch(e){return ''}})()",
-                    v -> {
-                try {
-                    if (tdropAt == myDown) {
-                        String s = v == null ? "" : v.replace("\"", "");
-                        String[] p = s.split(":");
-                        if (p.length == 2) {
-                            long clickN = Long.parseLong(p[0]);
-                            long clickAt = Long.parseLong(p[1]);
-                            if (clickN > tdropClick0) {
-                                long ms = Math.max(0L, clickAt - tdropPage0);
-                                com.bolt.browser.util.Diag.log(BrowserActivity.this,
-                                        "touch drop host=" + tdropHost
-                                        + " kb=" + tdropKb
-                                        + " load=" + tdropPhase
-                                        + " renderer=" + tdropRenderer
-                                        + " downToClick=" + ms + " (late)");
-                            }
-                        }
-                    }
-                } catch (Throwable ignored) {}
-                if (tdropAt == myDown) tdropAt = 0L;   // the pending expires
-            });
-        } catch (Throwable ignored) { tdropAt = 0L; }
     }
 ```
 
-### T1c — THE SRC-GATED NAV LEG + THE AD-TAIL SETTLE WATCHER
+### T2a — THE TAIL RING CHOKEPOINT (noteNetTally)
 
 ```java
-    private void touchDropNoteNav(WebView view, int src) {
+    /** count one verdict for THIS VIEW's tab's tally (IO thread safe —
+     *  the tab lookup is the tabs-list monitor's own reader, the counter
+     *  write rides the tab's dedicated tally monitor).
+     *  v1.4.37-beta74 (T2) — THE TAIL RING: every verdict consult also
+     *  rides the tab's bounded 128-entry ring ("base|type|verdict|
+     *  atMs", the same monitor — base domains only, the no-secret-diag
+     *  law) — the tail watcher's breakdown reads it at the settle (the
+     *  post-finish window's own consults; noteNetTally is the ONE
+     *  chokepoint every verdict site already rides, so the ring needs
+     *  no new call arms). */
+    private void noteNetTally(WebView view, boolean blocked,
+            String reqBase, boolean mainFrame) {
         try {
-            if (tdropAt <= 0L || tdropView == null || view != tdropView) return;
-            if (src != 1 && src != 2) return;      // typed/restore/none never answer
-            long now = android.os.SystemClock.uptimeMillis();
-            if (now - tdropAt <= 800L) {
-                tdropAnswered = true;               // clean — no line
-                return;
-            }
-            if (tdropFiredAt > 0L) {
-                com.bolt.browser.util.Diag.log(BrowserActivity.this,
-                        "touch drop host=" + tdropHost
-                        + " kb=" + tdropKb
-                        + " load=" + tdropPhase
-                        + " renderer=" + tdropRenderer
-                        + " downToClick=" + (now - tdropAt) + " (late nav)");
-            }
-            tdropAt = 0L;                           // answered either way
-        } catch (Throwable ignored) {}
-    }
-    private void uxTailWatch(final Tab t, final WebView w,
-            final long myStart, final int poll) {
-        try {
-            if (t == null || w == null) return;
-            long commitAt = 0L, paintAt = 0L, finishAt = 0L, tailAt = 0L;
-            int ni = 0;
+            Tab t = tabOf(view);
+            if (t == null) return;   // a view with no tab is dead (or a popup child) — nothing counts
             synchronized (t.netTallyMon) {
-                if (t.uxStartAt != myStart) {          // superseded by a newer nav
-                    t.uxTailPending = false;
-                    return;
-                }
-                ni = t.netIntercepts;
-                commitAt = t.uxCommitAt; paintAt = t.uxPaintAt;
-                finishAt = t.uxFinishAt;
+                if (blocked) t.netBlocked++;
+                else t.netAllowed++;
+                t.netTailRing.addLast((reqBase == null ? "" : reqBase)
+                        + "|" + (mainFrame ? "main" : "sub")
+                        + "|" + (blocked ? "blocked" : "allowed")
+                        + "|" + android.os.SystemClock.uptimeMillis());
+                if (t.netTailRing.size() > 128) t.netTailRing.pollFirst();
             }
-            boolean quiet = (ni == t.uxTailSeen);
-            if (quiet || poll >= 5) {
-                synchronized (t.netTallyMon) {
-                    t.uxTailAt = android.os.SystemClock.uptimeMillis();
-                    tailAt = t.uxTailAt;
-                    t.uxTailPending = false;
-                }
-                String host = com.bolt.browser.util.Fx.baseDomain(
-                        com.bolt.browser.util.Fx.hostOf(t.url == null ? "" : t.url));
-                com.bolt.browser.util.Diag.log(BrowserActivity.this,
-                        "ux phases host=" + host
-                        + " commitToPaint=" + (paintAt > 0L && commitAt > 0L
-                                ? Math.max(0L, paintAt - commitAt) : -1)
-                        + " paintToFinish=" + (paintAt > 0L && finishAt > 0L
-                                ? Math.max(0L, finishAt - paintAt) : -1)
-                        + " adTailSettle=" + (quiet && finishAt > 0L
-                                ? Math.max(0L, tailAt - finishAt) : -1)
+        } catch (Throwable ignored) {}
+    }```
+
+### T2b — ONE OF THE SIX VERDICT CALL SITES (the block leg)
+
+```java
+                    // v1.4.37-beta66 — the tally counts the verdict class
+                    // from here (a refused request, whether the interceptor
+                    // answers it or the tunnel's refusal is the block)
+                    noteNetTally(view, true, Fx.baseDomain(u.getHost()),
+                            request.isForMainFrame());```
+
+### T2c — THE RING'S PER-NAV RESET
+
+```java
+                        rst.netIntercepts = 0;
+                        rst.netMain = 0;
+                        rst.netSub = 0;
+                        // v1.4.37-beta74 (T2) — the tail ring resets with
+                        // the counters (the breakdown is per-document).
+                        rst.netTailRing.clear();```
+
+### T2d — THE SETTLE WATCHER'S BREAKDOWN EMIT
+
+```java
                         + " tailReq=" + Math.max(0, ni - t.uxTailBase));
-            } else {
-                synchronized (t.netTallyMon) {
-                    t.uxTailSeen = ni;                 // the quiet comparator rolls
-                }
-                ui.postDelayed(() -> uxTailWatch(t, w, myStart, poll + 1), 700L);
-            }
-        } catch (Throwable ignored) {
-            try { synchronized (t.netTallyMon) { t.uxTailPending = false; } }
-            catch (Throwable ignored2) {}
-        }
-    }
-```
-
-### THE CALL SITES (the nav leg AFTER the attribution ladder; the
-watcher arm at the finish stamp)
-
-```java
-                    // v1.4.37-beta73 (T1c) — the touch-drop diagnostic's
-                    // NAV leg rides HERE, AFTER the attribution ladder
-                    // computed this nav's own src: only a TAP-TRIGGERED
-                    // nav (src=tap|link) answers a pending tap — the
-                    // omnibox's typed nav never answers a home tap again
-                    // (the beta72 misattribution class).
-                    touchDropNoteNav(view, rst.uxSrc);
-                    // beta71 T1: the watchdog arms at START — the deadline
-                    // is reachable even if onPageCommitVisible never fires
-                    // (the poll's base anchors at uxStartAt until the commit).
-                    uxPollBar(rst, view);
-```
-
-```java
-                            // v1.4.37-beta73 (T2) — THE AD-TAIL WATCHER
-                            // (the finish-phase breakdown's last leg):
-                            // after finish the ad/tracker subresources
-                            // keep consulting the interceptor — poll the
-                            // tab's own netIntercepts every ~700 ms; QUIET
-                            // (no new consults between consecutive polls)
-                            // = settled -> the 'ux phases' line. Bounded:
-                            // 5 polls (~3.5 s cap; adTailSettle=-1 names
-                            // the never-quiet tail), one watcher per tab.
-                            boolean tArmed = false;
-                            synchronized (rt.netTallyMon) {
-                                if (!rt.uxTailPending && rt.uxTailAt <= 0L) {
-                                    rt.uxTailPending = true;
-                                    rt.uxTailBase = rt.netIntercepts;
-                                    rt.uxTailSeen = rt.netIntercepts;
-                                    tArmed = true;
-                                }
-                            }
-                            if (tArmed) {
-                                final Tab tw = rt;
-                                final long tStart = rt.uxStartAt;
-                                ui.postDelayed(() ->
-                                        uxTailWatch(tw, view, tStart, 1), 700L);
-```
-
-### T2 — THE FIRST-PAINT STAMP (onPageCommitVisible) + THE FIELDS
-RESET (onPageStarted)
-
-```java
-                // v1.4.37-beta73 (T2) — THE FIRST-PAINT STAMP (the
-                // finish-phase breakdown's second milestone): ONE
-                // Choreographer frame callback at the commit — the first
-                // frame after the committed content exists is the honest
-                // firstPaint proxy (the renderer's own paint API is
-                // unreachable from Java on API 29; the stamp names its own
-                // proxy honestly). Once per document (the uxPaintAt==0
-                // guard; reset at the nav's own start).
+                // v1.4.37-beta74 (T2) — THE TAIL-REQUEST BREAKDOWN: the
+                // settle watcher's own ring read — the post-finish
+                // window's consults BY NAME (base|type|verdict), the
+                // top-2 groups (the ad-initiator chain vs the page's own
+                // lazy resources), the tail's blocked/allowed split, and
+                // the slowest holder (the latest-arriving consult's
+                // delay past the finish — the honest measurable proxy;
+                // the renderer-side fetch durations are not visible to
+                // the interceptor). Only a tail with consults emits; the
+                // 128-entry ring bounds the breakdown (the phases line's
+                // tailReq stays the full count).
                 try {
-                    final Tab pt = uxc;
-                    if (pt != null) synchronized (pt.netTallyMon) {
-                        if (pt.uxPaintAt == 0L) {
-                            android.view.Choreographer.getInstance()
-                                    .postFrameCallback(ftn -> {
-                                try {
-                                    synchronized (pt.netTallyMon) {
-                                        if (pt.uxPaintAt == 0L) {
-                                            pt.uxPaintAt = android.os
-                                                    .SystemClock.uptimeMillis();
-                                        }
-                                    }
-                                } catch (Throwable ignored) {}
-                            });
+                    if (Math.max(0, ni - t.uxTailBase) > 0 && finishAt > 0L) {
+                        java.util.ArrayList<String> snap;
+                        synchronized (t.netTallyMon) {
+                            snap = new java.util.ArrayList<>(t.netTailRing);
+                        }
+                        java.util.HashMap<String, int[]> groups =
+                                new java.util.HashMap<>();
+                        int tb = 0, ta = 0;
+                        String slowHost = "";
+                        long slowMs = 0L;
+                        for (String rec : snap) {
+                            String[] f = rec.split("\\|");
+                            if (f.length != 4) continue;
+                            long at = 0L;
+                            try { at = Long.parseLong(f[3]); }
+                            catch (Throwable ignored) { continue; }
+                            if (at < finishAt) continue;   // the tail window only
+                            String key = f[0] + ":" + f[1] + ":" + f[2];
+                            int[] c = groups.get(key);
+                            if (c == null) { c = new int[1]; groups.put(key, c); }
+                            c[0]++;
+                            if ("blocked".equals(f[2])) tb++; else ta++;
+                            if (at - finishAt > slowMs) {
+                                slowMs = at - finishAt;
+                                slowHost = f[0];
+                            }
+                        }
+                        if (tb + ta > 0) {
+                            java.util.ArrayList<String> keys =
+                                    new java.util.ArrayList<>(groups.keySet());
+                            java.util.Collections.sort(keys,
+                                    (x, y) -> groups.get(y)[0] - groups.get(x)[0]);
+                            StringBuilder top = new StringBuilder();
+                            for (int k = 0; k < Math.min(2, keys.size()); k++) {
+                                if (k > 0) top.append(";");
+                                top.append(keys.get(k))
+                                        .append(" x").append(groups.get(keys.get(k))[0]);
+                            }
+                            com.bolt.browser.util.Diag.log(BrowserActivity.this,
+                                    "ux tail host=" + host
+                                    + " top=" + top
+                                    + " blocked=" + tb
+                                    + " allowed=" + ta
+                                    + " slowest=" + slowHost + " " + slowMs);
                         }
                     }
                 } catch (Throwable ignored) {}
-                // v1.4.37-beta70 (T1) — THE USABLE CLOCK STARTS: the bar
-                // poll arms at the commit stamp (the usable point is
-                // max(commit, last-dark) + ~400 ms; the dark mutations
-                // re-arm it, the finish backstop hides as before).
-                uxPollBar(uxc, view);
-```
+            } else {```
+
+### T2e — THE TAB FIELD
 
 ```java
-                        // v1.4.37-beta73 (T2): the finish-phase breakdown
-                        // fields reset with the document (the paint stamp +
-                        // the ad-tail watcher state — a superseded watcher
-                        // dies at the next poll's start-instant compare).
-                        rst.uxPaintAt = 0L;
-                        rst.uxTailAt = 0L;
-                        rst.uxTailBase = 0; rst.uxTailSeen = 0;
-                        rst.uxTailPending = false;
+    // v1.4.37-beta74 (T2) — THE TAIL-REQUEST BREAKDOWN's own ring: the
+    // bounded 128-entry verdict-consult log ("base|type|verdict|atMs",
+    // base domains only — the no-secret-diag law) under netTallyMon;
+    // recorded at noteNetTally (the ONE chokepoint every verdict site
+    // rides), reset with the document beside the counters, read by the
+    // settle watcher's breakdown at the tail's settle. The bound keeps
+    // a pathological tail honest (the oldest entries evict; the phases
+    // line's tailReq stays the full count).
+    public final java.util.ArrayDeque<String> netTailRing =
+            new java.util.ArrayDeque<>();
 ```
-
-### THE TAB FIELDS (the finish-phase breakdown's own state)
-
-```java
-    // v1.4.37-beta73 (T2) — THE FINISH-PHASE BREAKDOWN FIELDS (the
-    // Dhakatribune variance band): uxPaintAt is the first frame after
-    // the commit (the ONE Choreographer frame callback at
-    // onPageCommitVisible — the firstPaint proxy; the renderer's own
-    // paint API is unreachable from Java on API 29, the stamp names its
-    // own proxy honestly; once per document), uxTailAt the ad-tail
-    // settle instant, uxTailBase the intercept count at the finish (the
-    // tail's own size base), uxTailSeen the last poll's count (the
-    // quiet comparator), uxTailPending the one-watcher-per-tab guard.
-    // Reset at the tab's own onPageStarted with the ux family.
-    public long uxPaintAt = 0L;
-    public long uxTailAt = 0L;
-    public int uxTailBase = 0, uxTailSeen = 0;
-    public boolean uxTailPending = false;
-```
-
 
 ## (4) THE RED->GREEN PROBE OUTPUT
 
-scripts/instant_load_probe_beta73.py — RED exit-1-by-design on the
-pristine beta72 worktree (the P2 head 1881cb480c via `git worktree
-add`): **27 failures** — the counter arm absent, the composition
-absent, the hit-test fragments absent, the baseline fields absent, the
-hit-gate / clean / answered / no-baseline legs absent, the drop line's
-new fields absent, the late lines absent, the src-gated nav leg absent,
-the fling source absent, the CSS-point mapping absent, downToNav still
-live (the false-positive signal), the counter sim flat (no counter), the
-Tab fields / reset / paint stamp / watcher / 'ux phases' line absent,
-the version pins 219/beta72, the release.sh wiring absent. The
-transcript rides scripts/v1437b32/red_instant_load_probe.txt; the tail:
+scripts/instant_load_probe_beta74.py — RED exit-1-by-design on the
+pristine beta73 worktree (the tag v1.4.37-beta73 = b29a4759 via `git
+worktree add`): **20 failures** — no repair leg, no __boltTD anchor,
+no repair expression, no Java gates, no proof line, no tail ring, no
+breakdown line, the version pins 220/beta73, the wiring absent. The
+transcript rides scripts/v1437b33/red_instant_load_probe.txt (the
+tail: the version-pin failures + `exit=1`).
 
-```
-  - THE BREAKDOWN LINE: 'ux phases host= commitToPaint= paintToFinish= adTailSettle= tailReq=' (...)
-  - build.gradle: versionCode 220 / versionName 1.4.37-beta73
-  - this round's gate is wired into release.sh (rung #165 — 164 live before)
-instant_load_probe_beta73: 27 FAILURE(S)
-```
-
-GREEN on this tree (ALL GREEN): the counter sim (a normal tap reads
-clickN+1/pon+2; the input-arrived-no-click class reads pon+2/clickN+0 —
-the synth class the brief's unified counter would misfile as REGISTERED;
-the dispatch drop reads all-flat; the clickAt rides the page clock),
-the discriminator table, the src-attribution table, the phase-breakdown
-sims (quiet vs the cap), the late-ms math, and node --check on BOTH the
-extracted clickCounterJs AND the DOWN read expression (the standing
-beta48 syntax law — a dead probe never ships twice).
+GREEN on this tree (ALL GREEN): the static pins + node --check on the
+assembled repair expression (the standing beta48 syntax law) + THE
+REPAIR POLICY SIM (node, the REAL extracted counter + the mock DOM
+whose elementFromPoint+closest resolves the clickable el with
+isConnected + click()): the anchored tap's input arrives (pon+2, no
+native click) -> the repair fires el.click() on the DOWN target ->
+__boltClickN increments -> the ~800 ms check reads it -> clean SILENT
+(the drop line stops for the covered class); the element-gone repair
+declines ('0' — the drop line stays its channel); a click that landed
+first declines ('c' — NO double); the pon=0 dispatch drop declines
+('p'); THE BETA73-POLICY SIM (the repair leg absent) reads clickN ==
+baseline at the check -> the drop line fires — the RED outcome the
+instrument discriminates on; + the aggregation sim (the top-2 groups +
+the blocked/allowed counts + the slowest holder + the pre-finish
+filter + the no-consults emit gate).
 
 ## (5) THE ACCEPTANCE + THE PROVING DIAG LINES (the owner's device read)
 
-- THE CLICK-REGISTRATION REPRODUCTION (field ask #1): reproduce the "had
-  to tap multiple times" on GOOGLE SEARCH RESULTS (tap a result link
-  repeatedly). The deciding lines:
-  `touch drop host=google.com kb=<0|1> load=<phase> renderer=<busy|idle>
-  clickable=1 fling=<0|1> pon=<0|1> downToClick=<ms|-1>` — the FOUR
-  causes the line family discriminates: **input-dispatch drop**
-  (clickable=1 pon=0 downToClick=-1 — the input never reached the page),
-  **synth/tap-hold failure** (clickable=1 pon=1 downToClick=-1 — the
-  input arrived but no click synthesized), **synth delay**
-  (downToClick=<ms> late — the click landed late), **fling-stop**
-  (fling=1 — the first tap stopped a fling). `touch latency=<ms>` (the
-  main-thread leg) + `viewport host= meta=` (the zoom correlation)
-  stay paired. The FIX rides beta74 from this data — no blind fix
-  shipped this round.
-- THE DHAKATRIBUNE VARIANCE BAND (field ask #2): run dhakatribune 2-3x.
-  The deciding line: `ux phases host=dhakatribune.com commitToPaint=
-  <ms> paintToFinish=<ms> adTailSettle=<ms> tailReq=<n>` — the ad-tail
-  network variance (adTailSettle large, tailReq high, the code-bound
-  commitToPaint/paintToFinish stable across runs) separates from a real
-  regression (any code-bound phase drifting run-over-run). A
-  never-quiet tail reads adTailSettle=-1 (the 5-poll cap's honest
-  timeout).
-- The E2 default: `dark e2 host= engine=algdark` per nav + the
-  per-site stopwatch — unchanged from beta72 (byte-untouched this
-  round).
+- THE KEYBOARD-OPEN TAP TEST (field ask #1): open the keyboard on a
+  page (type in the page's own search field), tap a link/button — it
+  clicks FIRST TRY now. The deciding lines: `touch repair kb-click
+  host=<base> downToClick=<ms>` (the fix's own proof — the anchored
+  drop detected + the click delivered on the DOWN target at the ms
+  named); the `touch drop ... clickable=1 pon=1 downToClick=-1` line
+  STOPS for the covered class (a surviving line + no repair line =
+  the element-left-the-document class — an SPA re-render between the
+  tap and the repair, the named next-corpse channel); a normal clean
+  tap stays SILENT.
+- THE HEAD-TO-HEAD STOPWATCH (field ask #2): dhakatribune/yt/cricinfo
+  vs Via. The deciding line: `ux tail host=<base> top=<host:type:
+  verdict xN>[;<entry2>] blocked=<n> allowed=<n> slowest=<host> <ms>`
+  — the ad-initiator chain BY NAME (blockable — the beta75 lever)
+  vs the page's own lazy resources (the careful trade); the slowest
+  holder names which host held the tail open longest past the finish.
+  The `ux phases host= commitToPaint= paintToFinish= adTailSettle=
+  tailReq=` line rides unchanged (the code phases vs the network
+  variance).
+- The frozen set reads unchanged: `dark e2 host= engine=algdark`
+  per nav, the E2 default, the load-bar lines, `filters ready ...`,
+  fpsAvg>=55.
 
 ## (6) THE DISAGREEMENTS + THE LOOP'S CATCHES (on the record)
 
-1. **THE SPLIT — the brief's unified counter refuted with evidence (the
-   round's one material deviation, named in the code's own comment)**:
-   the brief asked for ONE counter incremented by click+pointerup+
-   touchend. A unified counter cannot discriminate the TWO drop classes
-   the diagnostic exists to name: a tap whose input ARRIVED but whose
-   click never synthesized (the tap-detection-hold — a prime suspect,
-   and the exact class touchend-increment would hide) would read
-   "registered" via the touchend increment — a FALSE NEGATIVE that
-   defeats the instrument's purpose. The landed shape keeps TWO numbers
-   (`__boltClickN` = DOM clicks only, with the page-clock
-   `__boltClickAt`; `__boltPon` = pointerup/touchend — the
-   input-arrival witness) and the line gained one field beyond the
-   brief's format: `pon=<0|1>`. Every field the brief named is present;
-   the split ADDS the discrimination the brief's own taxonomy
-   ("input-dispatch drop vs synth delay") requires. The brief's (b)
-   hit-test, (c) src-attribution, (d) fling landed exactly as written.
-2. **THE TWO CLOCKS, both honest, named**: the late CLICK line's ms is
-   the PAGE-clock delta from the DOWN snapshot (clickAt - page0, the
-   page's own measure); the late NAV line's ms is the UPTIME delta (now
-   - tdropAt, the Java clock). The tags "(late)" vs "(late nav)" name
-   which line family each rides; the probe pins both.
-3. **The loop's catches (the paper trail)**:
-   (a) the probe's hit-test pin form — the Java string concat breaks
-       the selector across literals (`el.closest('a,button,"` +
-       `"[role=button],...`), so the first pin (a contiguous selector)
-       could never match the FILE; re-cut to the three literal
-       fragments (the pin-the-WRAPPED-text law, standing since beta72).
-   (b) the probe's node sim lacked `var window = globalThis` — node
-       has no `window`; the counter's window refs threw inside its own
-       try/catch and the sim silently flatlined; caught by the first
-       GREEN run, fixed.
-   (c) a hand-edit of the gate's transcript pin introduced a literal
-       newline inside a Python string (SyntaxError) — repaired; the
-       standing lesson: keep pin edits single-line or via script.
-   (d) the CHANGELOG's RED count first said 14 — the measured count is
-       27 (from the transcript, never prose; the beta60 §6.1 law).
-   (e) the v1398 seg-window widenings (the fourth round running — the
-       standing dated class): the finish-phase reset + the src-gated
-       nav leg rode onPageStarted's head (11400 -> 12600, measured
-       12281); the first-paint stamp rode the commit door's head (4400
-       -> 4600 and 3400 -> 4600, measured 4283/4262). Laws unchanged;
-       the dated notes ride in-file.
-   (f) the stale beta72 javadoc above the touch-drop fields still
-       described the DOWN->NAV law — the comment-truth law: rewritten
-       to the beta73 click-registration law before the push.
-   (g) the fresh-sandbox recycle set, paid again: local.properties was
-       overwritten with signing creds only (sdk.dir lost — the first
-       compile died at lintVitalReportRelease); re-staged with BOTH.
-       The stale .gradle-home transforms metadata (the beta43 law:
-       rm caches/8.9/transforms + workerMain, they re-seed). The
-       robolectric-deps re-seed at the exact 150,646,262 B android-all
-       jar through the aliyun mirror. The local main ref fetch (the
-       beta40 no-op-push law). The clean-tree sync to the remote head
-       before release.sh (git status must be empty — the API pushes
-       leave the local tree dirty until reset --hard to origin/wip).
-4. **The renderer=busy proxy honesty (carried from beta72, still
-   named)**: Java cannot read the WebView renderer's own queue on API
-   29 — the line's renderer= field reads the DOCUMENT LOAD WINDOW in
-   flight. The next field log decides whether the proxy discriminates.
-5. **The CSS-point mapping approximation**: elementFromPoint rides view
-   px / page scale (getScale); under pinch-zoom the visual-viewport
-   offset is not undone — the hit-test could miss on a pinch-zoomed
-   page (a miss reads clickable=0 = the honest silence, not a false
-   line). Named here so the brain reads a zoomed-page miss correctly.
+1. **THE REFUTED CANDIDATE #1 (defer the IME-hide resize) — the
+   round's material disagreement, evidence on the record**: the
+   brief's first candidate is NOT implementable app-side — the
+   activity is adjustResize (the system's own window resize on
+   IME-hide cannot be deferred from the app), Bolt's OWN padding
+   contribution already rides the beta36 mid-IME hold (verified live:
+   the kbBarHidden release converges to the pre-IME values — the
+   padding early-return fires, no Bolt-side resize in the common
+   path), and flipping windowSoftInputMode mid-gesture (the runtime
+   adjustNothing dodge) is the beta36 IME-corpse class — refused.
+   The shipped fix is the brief's own candidate #2 (anchor the
+   synthesized click to the DOWN hit-test target), armed as the
+   ~450 ms repair.
+2. **THE REPAIR TIMING (~450 ms, not the 800 ms check)**: the brief
+   demanded the click "MUST synthesize on the DOWN target" without a
+   moment; arming the repair at ~450 ms post-DOWN (the tap-shape UP
+   confirmed the tap; the native synthesis — when it works — lands
+   within a frame or two of the UP, so a click that has not landed by
+   ~450 ms is dead for the anchored class) means the counter read at
+   the ~800 ms check goes clean-SILENT — meeting the brief's own
+   "the drop line stops on keyboard-open clickable taps" criterion. A
+   repair at the 800 ms check itself would have logged the drop line
+   beside the repair — the criterion unmet. The named trade: a native
+   click arriving AFTER the repair would double the click — bounded
+   by the anchored class's observed behavior (the beta73 log: every
+   anchored read was downToClick=-1 with ZERO late lines in the
+   class).
+3. **THE TOP-2 EXTENSION**: the brief's line named a single top entry;
+   the emit carries the top-2 groups (one host rarely names a chain —
+   the brief's own "names the ad-initiator chain" ask). Additive; the
+   field label unchanged.
+4. **THE SLOWEST PROXY**: the renderer-side fetch durations are not
+   visible to the interceptor — slowest= carries the
+   latest-arriving consult's delay past the finish (the honest
+   measurable proxy; the host that held the tail open longest), named
+   in the code's own comment.
+5. **The loop's catches (the paper trail)**:
+   (a) beta74_edits.py's first draft died at its own Python syntax
+       error (an unclosed triple-quote in the DOWN-read edit) AND its
+       first anchor mis-read the comment style (` * ` javadoc vs the
+       file's `//` lines — the anchor count asserted 0 and refused to
+       land the edit: the assert-first edit script catching its own
+       author, the standing pattern).
+   (b) THE v1488 RE-POINT CORPSE (the ladder's own catch): my first
+       dated re-point of the adult-leg pin dropped the contiguous arm
+       and re-anchored the split window on the FIRST isAdultHost —
+       which is the shouldOverrideUrlLoading site, NOT the
+       interceptor's (BA.split('isAdultHost')[1] stops before the
+       interceptor's own adult block). Repaired to the contiguous
+       4-arg form + the [2] window re-anchored on the interceptor's
+       own isAdultHost; the correction recorded in
+       scripts/beta74_repoints.py itself.
+   (c) The first compile died at the recycled sandbox's stale
+       .gradle-home transforms metadata (the beta43 law paid again:
+       rm caches/8.9/transforms + workerMain, they re-seed).
+   (d) The probe's refutation pin first hunted the CHANGELOG's
+       wrapped phrase (it wraps across lines — the contiguous needle
+       could never match); re-cut to line-safe fragments.
 
 ## (7) THE ROADMAP (queued — DO NOT TAKE in the next round)
 
-- beta74 (the brain's call, the field read decides): THE TARGETED TOUCH
-  FIX from the click-registration data (the four classes the line
-  family discriminates: input-dispatch drop / synth-tap-hold / synth
-  delay / fling-stop); the BATCH-SELECTION UX (downloads multi-select,
-  the per-site desktop/darken batch — the owner's standing ask).
-- The element picker (queued since beta52); the diagnostics round (the
-  version-stamp, the sweep-docstring chain, the chain-debt doubles,
-  the dual-python deps — MAINTAINER compression + the Robolectric
-  counts line are CLOSED).
-- The E2-era wrong-verdict heal question (a first-visit verdict born
-  wrong has no sub-second E1-era heal legs under the native paint) —
-  watch the fresh-host read; a late-confirm probe under E2 is a
-  candidate if the field log names it.
+- beta75 (the brain's call, the field read decides): THE TAIL PERF FIX
+  from the breakdown's data (block the ad-initiator chain earlier /
+  the careful lazy-resource trade — NO blind blocking change, the b64
+  Fast-truth lesson); the BATCH-SELECTION UX (the owner's standing
+  ask: downloads multi-select, the settings darkening/desktop
+  per-site batch); the element picker; the diagnostics round
+  (version-stamp + the sweep-docstring chain + the chain-debt
+  doubles + the dual-python deps).
+- THE E2-era watch items (carried): the wrong-verdict heal question on
+  a fresh host; the repair's double-click residue class (a native
+  click surviving past 450 ms — the field log's late lines would
+  name it).
