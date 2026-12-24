@@ -24359,46 +24359,6 @@ final java.util.function.BiConsumer<WebView, Long> probe =
      * tile is always the very last matrix tile, the window is PRE-SIZED
      * before show, and the sheet slides UP from the bottom edge.
      */
-    /** one settings-category row on the 3-bar sheet's Settings menu. */
-    private View qsMenuRow(int icon, String title, Runnable onClick) {
-        LinearLayout row = new LinearLayout(this);
-        row.setOrientation(LinearLayout.HORIZONTAL);
-        row.setGravity(android.view.Gravity.CENTER_VERTICAL);
-        row.setPadding(Fx.dp(this, 12), Fx.dp(this, 10), Fx.dp(this, 12), Fx.dp(this, 10));
-        row.setBackground(com.bolt.browser.util.Fx.cardBg(this, 14));
-        ImageView glyph = new ImageView(this);
-        glyph.setImageResource(icon);
-        com.bolt.browser.util.Ui.iconify(glyph, true);
-        row.addView(glyph, new LinearLayout.LayoutParams(Fx.dp(this, 34), Fx.dp(this, 34)));
-        TextView name = new TextView(this);
-        name.setText(title);
-        name.setTextSize(14.5f);
-        name.setTypeface(com.bolt.browser.util.Ui.medium());
-        name.setTextColor(com.bolt.browser.util.Fx.txt(this));
-        LinearLayout.LayoutParams nlp = new LinearLayout.LayoutParams(0, -2, 1f);
-        nlp.leftMargin = Fx.dp(this, 12);
-        row.addView(name, nlp);
-        ImageView chev = new ImageView(this);
-        chev.setImageResource(R.drawable.ic_chevron);
-        chev.setColorFilter(com.bolt.browser.util.Fx.dim(this));
-        row.addView(chev, new LinearLayout.LayoutParams(Fx.dp(this, 16), Fx.dp(this, 16)));
-        LinearLayout.LayoutParams rlp = new LinearLayout.LayoutParams(-1, -2);
-        rlp.bottomMargin = Fx.dp(this, 6);
-        row.setLayoutParams(rlp);
-        row.setOnClickListener(v -> {
-            com.bolt.browser.util.Ui.tap(v);
-            onClick.run();
-        });
-        return row;
-    }
-
-    /** SettingsItemsActivity intent for a deep category (general/tabs/…). */
-    private Intent qsItemsIntent(String cat) {
-        Intent i = new Intent(this, com.bolt.browser.ui.SettingsItemsActivity.class);
-        i.putExtra(com.bolt.browser.ui.DeepSettingsActivity.CAT, cat);
-        return i;
-    }
-
     protected void showQuickSettings() {
         try {
             // the re-render guard: this dismiss belongs to the rebuild, not
@@ -24531,12 +24491,10 @@ final java.util.function.BiConsumer<WebView, Long> probe =
             // destinations as DeepSettings/SettingsHome. Own try/catch.
             if (!qsEditing) {
                 try {
-                    // ---- v1.4.37-beta46 — 1:1 REFERENCE HEADER (field:
-                    // "you did not clone everything as it is in the image,
-                    // like the bolt logo, search, workspaces, backup etc…
-                    // expand at top for the boxes from the image"). The three
-                    // image boxes ride ABOVE the existing Settings menu; the
-                    // menu itself is untouched below.
+                    // ---- v1.4.37-beta47 — 1:1 REFERENCE HEADER (beta46
+                    // clone, retuned): bigger brand tile, thinner Workspaces,
+                    // and the crossed-out Settings menu is GONE — the three
+                    // image boxes sit alone above the tile matrix.
                     // (1) SEARCH field
                     LinearLayout shSearch = new LinearLayout(this);
                     shSearch.setOrientation(LinearLayout.HORIZONTAL);
@@ -24581,11 +24539,11 @@ final java.util.function.BiConsumer<WebView, Long> probe =
                     shLogo.setImageResource(com.bolt.browser.util.AppIconSwitch
                             .selectedIconResource(this));
                     shLogo.setBackgroundResource(R.drawable.bg_brand_tile);
-                    shLogo.setPadding(Fx.dp(this, 4), Fx.dp(this, 4),
-                            Fx.dp(this, 4), Fx.dp(this, 4));
+                    shLogo.setPadding(Fx.dp(this, 5), Fx.dp(this, 5),
+                            Fx.dp(this, 5), Fx.dp(this, 5));
                     shLogo.setScaleType(ImageView.ScaleType.FIT_CENTER);
                     shId.addView(shLogo, new LinearLayout.LayoutParams(
-                            Fx.dp(this, 36), Fx.dp(this, 36)));
+                            Fx.dp(this, 44), Fx.dp(this, 44)));
                     LinearLayout shIdCol = new LinearLayout(this);
                     shIdCol.setOrientation(LinearLayout.VERTICAL);
                     TextView shName = new TextView(this);
@@ -24641,13 +24599,13 @@ final java.util.function.BiConsumer<WebView, Long> probe =
                         wsBg.setCornerRadius(Fx.dp(this, 16));
                         shWs.setBackground(wsBg);
                     } catch (Throwable ignored) {}
-                    shWs.setPadding(Fx.dp(this, 14), Fx.dp(this, 14),
-                            Fx.dp(this, 14), Fx.dp(this, 14));
+                    shWs.setPadding(Fx.dp(this, 12), Fx.dp(this, 7),
+                            Fx.dp(this, 12), Fx.dp(this, 7));
                     ImageView shWsIc = new ImageView(this);
                     shWsIc.setImageResource(R.drawable.ic_person);
                     com.bolt.browser.util.Ui.iconify(shWsIc, true);
                     shWs.addView(shWsIc, new LinearLayout.LayoutParams(
-                            Fx.dp(this, 36), Fx.dp(this, 36)));
+                            Fx.dp(this, 32), Fx.dp(this, 32)));
                     LinearLayout shWsCol = new LinearLayout(this);
                     shWsCol.setOrientation(LinearLayout.VERTICAL);
                     TextView shWsT = new TextView(this);
@@ -24685,79 +24643,14 @@ final java.util.function.BiConsumer<WebView, Long> probe =
                             -1, -2);
                     shWsLp.leftMargin = Fx.dp(this, 16);
                     shWsLp.rightMargin = Fx.dp(this, 16);
-                    shWsLp.bottomMargin = Fx.dp(this, 4);
+                    shWsLp.bottomMargin = Fx.dp(this, 2);
                     root.addView(shWs, shWsLp);
 
-                    TextView settingsLbl = new TextView(this);
-                    settingsLbl.setText("Settings");
-                    settingsLbl.setTextSize(13f);
-                    settingsLbl.setTypeface(com.bolt.browser.util.Ui.medium());
-                    settingsLbl.setTextColor(Fx.dim(this));
-                    settingsLbl.setPadding(Fx.dp(this, 20), Fx.dp(this, 8),
-                            Fx.dp(this, 14), Fx.dp(this, 4));
-                    root.addView(settingsLbl, new LinearLayout.LayoutParams(-1, -2));
+                    // ---- v1.4.37-beta47 — the Settings label + 9-row menu
+                    // under the header is REMOVED (field: red X over that
+                    // portion). Header (search/id/workspaces) stays; full
+                    // categories live on SettingsHome via the dock tile.
 
-                    // vertical category list (the image's menu), capped so
-                    // the tile matrix still fits the rise window
-                    android.widget.ScrollView menuScroll = new android.widget.ScrollView(this);
-                    menuScroll.setOverScrollMode(View.OVER_SCROLL_NEVER);
-                    menuScroll.setVerticalScrollBarEnabled(false);
-                    LinearLayout menuList = new LinearLayout(this);
-                    menuList.setOrientation(LinearLayout.VERTICAL);
-                    menuList.setPadding(Fx.dp(this, 16), 0, Fx.dp(this, 16), Fx.dp(this, 4));
-
-                    // 1 Quick Settings
-                    menuList.addView(qsMenuRow(R.drawable.ic_tune, "Quick Settings",
-                            () -> { closeQuickSettings();
-                                    launchStamped(new Intent(this,
-                                            com.bolt.browser.ui.QuickTilesActivity.class)); }));
-                    // 2 Appearance
-                    menuList.addView(qsMenuRow(R.drawable.ic_droplet,
-                            getString(R.string.appearance),
-                            () -> { closeQuickSettings();
-                                    launchStamped(new Intent(this,
-                                            com.bolt.browser.ui.AppearanceActivity.class)); }));
-                    // 3 General & search
-                    menuList.addView(qsMenuRow(R.drawable.ic_gear,
-                            getString(R.string.cat_general),
-                            () -> { closeQuickSettings();
-                                    launchStamped(qsItemsIntent("general")); }));
-                    // 4 Tabs & workspaces
-                    menuList.addView(qsMenuRow(R.drawable.ic_tabcount,
-                            getString(R.string.cat_tabs),
-                            () -> { closeQuickSettings();
-                                    launchStamped(qsItemsIntent("tabs")); }));
-                    // 5 Privacy & shield
-                    menuList.addView(qsMenuRow(R.drawable.ic_lock,
-                            getString(R.string.cat_privacy),
-                            () -> { closeQuickSettings();
-                                    launchStamped(qsItemsIntent("privacy")); }));
-                    // 6 Media & downloads
-                    menuList.addView(qsMenuRow(R.drawable.ic_volume,
-                            getString(R.string.cat_media),
-                            () -> { closeQuickSettings();
-                                    launchStamped(qsItemsIntent("media")); }));
-                    // 7 Passwords, profiles & passkeys
-                    menuList.addView(qsMenuRow(R.drawable.ic_lock,
-                            "Passwords, profiles & passkeys",
-                            () -> { closeQuickSettings();
-                                    launchStamped(new Intent(this,
-                                            com.bolt.browser.ui.PasswordVaultActivity.class)); }));
-                    // 8 Backup & advanced
-                    menuList.addView(qsMenuRow(R.drawable.ic_code,
-                            getString(R.string.cat_advanced),
-                            () -> { closeQuickSettings();
-                                    launchStamped(qsItemsIntent("advanced")); }));
-                    // 9 About Bolt
-                    menuList.addView(qsMenuRow(R.drawable.ic_info,
-                            getString(R.string.about_bolt),
-                            () -> { closeQuickSettings();
-                                    launchStamped(new Intent(this,
-                                            com.bolt.browser.ui.AboutActivity.class)); }));
-
-                    menuScroll.addView(menuList);
-                    // menu shares weight with the tile matrix below
-                    root.addView(menuScroll, new LinearLayout.LayoutParams(-1, 0, 1.2f));
                 } catch (Throwable ignored) {}
             }
 
@@ -24904,10 +24797,12 @@ final java.util.function.BiConsumer<WebView, Long> probe =
             int sH = getResources().getDisplayMetrics().heightPixels;
             int want = Fx.dp(this, 117) + 3 * (qsTileH + qsCellGapV)
                     + Fx.dp(this, 12) + Fx.dp(this, 64);
-            // beta43: the quick-destinations strip rides the sheet when shown
-            // beta46: +180dp for the 1:1 image header (search/id/workspaces)
-            if (!qsEditing) want += Fx.dp(this, 580);  // header + Settings label + 9-row menu
-            int cap = Math.max(Math.min(want, (int) (sH * 0.62f)), (int) (sH * 0.48f));
+            // beta47: header only (menu removed) + TALLER rise window —
+            // field: "make the surface setting taller to increase more space"
+            // while the matrix keeps the pre-beta40 tile law (beta17/18
+            // square side + capped gap; never retuned here).
+            if (!qsEditing) want += Fx.dp(this, 230);  // search + identity + thin Workspaces
+            int cap = Math.max(Math.min(want, (int) (sH * 0.74f)), (int) (sH * 0.56f));
             cap = Math.max(cap, Fx.dp(this, 360));
             quickSheet = com.bolt.browser.util.Ui.showSheetRise(this, root, cap);
             try {
