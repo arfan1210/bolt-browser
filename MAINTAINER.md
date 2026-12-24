@@ -7284,3 +7284,20 @@ consult line (the SW-bypass verdict on google/youtube/cricinfo), the
 summary's uxReadyMed/uxFlashMax/uxBlockedTot, the stopwatch. **ROADMAP
 (the brain's)**: beta69 = the fix the ux-nav names + the E2 device-leg
 toggle; beta70 = the element picker; the diagnostics round unchanged.
+
+## Arena Beta 41 — Frost and Neon Prism, 1:1 from AI Studio; beta68 engine
+
+- Merged `wip/v1437` (v1.4.37-beta68, the beta58-68 engine rounds) into the Arena branch. versionCode 217.
+- Frost and Neon Prism are now a direct port of the AI Studio scenes (`util/StudioFx.kt`): the same SVG paths, gradients, layout, glows, keyframes and per-keyframe cubic-bezier easing.
+- Restored the Frost storm-sky tint that the native version had dropped.
+- Pika, Wizard and the default Bolt are unchanged from beta 40.
+
+LEARNINGS:
+- Why Frost/Prism never matched: the native code redrew the shapes by hand (beta40 traced the launcher icons), removed the sky, and ran a DecelerateInterpolator over the whole timeline, which warps every keyframe. CSS applies its easing per keyframe interval on a linear clock.
+- Port from the source numbers (viewBox units, CSS px = dp), not by eye. `StudioFx.kt` mirrors `FrostStormFx.tsx`, `NeonPrismFx.tsx` and `index.css`; change the web source first.
+- Hardware canvases lack mask filters for paths, so glows are Gaussian-blurred once into small bitmaps.
+- Verification: rendered through a Java2D stand-in for android.graphics and compared with Chromium renders of the AI Studio components at 390x844 (mean difference about 2/255 Frost, under 1/255 Prism). This is not a device test.
+
+NEXT:
+- Device check of both effects (start-up hitch while the glows are built, frame rate).
+- Audit the themed loading bars, wallpapers and app transitions against AI Studio (`ThemedProgressBar.tsx`, `wallpapers/`).

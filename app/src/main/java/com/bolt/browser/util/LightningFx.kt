@@ -23,6 +23,7 @@ import android.view.ViewTreeObserver
 import android.view.ViewGroup
 import android.view.animation.AccelerateDecelerateInterpolator
 import android.view.animation.DecelerateInterpolator
+import android.view.animation.LinearInterpolator
 import java.io.File
 import java.io.FileOutputStream
 import java.util.Random
@@ -155,6 +156,8 @@ object LightningFx {
     ) : View(context) {
 
         private var progress = 0f
+        /** 1:1 AI Studio scenes (Frost, Neon Prism). */
+        private val studio = StudioFx(resources.displayMetrics.density)
         private var animator: ValueAnimator? = null
         private val main = Handler(Looper.getMainLooper())
 
@@ -175,36 +178,8 @@ object LightningFx {
             lineTo(14.5f, 33f); close()
         }
 
-        // Neon prism bolt (viewBox 700x660)
-        private val neonBolt = Path().apply {
-            // exact ic_brand_neon bolt traced from 512² icon (×700/512):
-            // top edge → right arm → waist → bottom tip → left point → close
-            moveTo(399f, 82f); lineTo(539f, 82f); lineTo(424f, 246f)
-            lineTo(571f, 295f); lineTo(492f, 328f); lineTo(256f, 528f)
-            lineTo(331f, 324f); lineTo(213f, 321f); close()
-        }
-
         // Sparks for center theme
         private val sparks = Array(12) { FloatArray(4) } // angle, distFrac, len, delay01
-
-        // AI Studio Vh() snowflake table: xFrac, yFrac, sizeFrac(of short),
-        // driftXFrac, fallYFrac, spinDeg, delay01, opacity
-        private val snowVh = arrayOf(
-            floatArrayOf(.06f, .08f, 28f, .024f, .22f, 120f, .00f, .90f),
-            floatArrayOf(.16f, .02f, 20f, -.018f, .26f, -135f, .09f, .80f),
-            floatArrayOf(.26f, .12f, 34f, .030f, .24f, 95f, .04f, .92f),
-            floatArrayOf(.36f, .04f, 18f, -.020f, .27f, -165f, .14f, .78f),
-            floatArrayOf(.46f, .10f, 26f, .016f, .23f, 130f, .06f, .86f),
-            floatArrayOf(.58f, .06f, 36f, -.028f, .255f, -110f, .02f, .92f),
-            floatArrayOf(.68f, .14f, 22f, .022f, .22f, 150f, .11f, .82f),
-            floatArrayOf(.78f, .04f, 30f, -.026f, .25f, -125f, .07f, .88f),
-            floatArrayOf(.89f, .12f, 26f, -.018f, .215f, 145f, .05f, .86f),
-            floatArrayOf(.12f, .36f, 24f, .026f, .19f, -125f, .12f, .78f),
-            floatArrayOf(.31f, .42f, 20f, -.016f, .185f, 135f, .16f, .74f),
-            floatArrayOf(.64f, .38f, 24f, .020f, .195f, -140f, .10f, .78f),
-            floatArrayOf(.83f, .40f, 22f, -.024f, .18f, 125f, .13f, .80f),
-            floatArrayOf(.49f, .30f, 16f, .014f, .21f, 160f, .18f, .72f)
-        )
 
         private val accent = try {
             if (incognito) ZenTokens.incognitoAccent(context) else ZenTokens.accent(context)
@@ -291,8 +266,11 @@ object LightningFx {
             val dur = Motion.ms(context, durationMs).coerceAtLeast(400L)
             ValueAnimator.ofFloat(0f, 1f).apply {
                 this.duration = dur
-                interpolator = when (mode) {
-                    Mode.SHUTDOWN -> AccelerateDecelerateInterpolator()
+                // Frost/Prism carry the source's own per-keyframe easing, so
+                // their clock must be linear; the other three keep theirs.
+                interpolator = when {
+                    iconId >= 3 -> LinearInterpolator()
+                    mode == Mode.SHUTDOWN -> AccelerateDecelerateInterpolator()
                     else -> DecelerateInterpolator()
                 }
                 addUpdateListener {
@@ -323,8 +301,8 @@ object LightningFx {
                 0 -> drawCenter(canvas, w, h)
                 1 -> drawPika(canvas, w, h)
                 2 -> drawWizard(canvas, w, h)
-                3 -> drawFrost(canvas, w, h)
-                else -> drawNeon(canvas, w, h)
+                3 -> studio.frost(canvas, w, h, progress * durations[3])
+                else -> studio.prism(canvas, w, h, progress * durations[4])
             }
         }
 
@@ -356,61 +334,6 @@ object LightningFx {
             fill.shader = null
         }
 
-        /**
-         * ic_brand_frost crystal thunder — traced from the 512² icon:
-         * 4-point star with concave notches and a long bottom spike.
-         * NOT the AI Studio classic zigzag and NOT a blocky polygon.
-         */
-        private val frostIceBolt = Path().apply {
-            moveTo(287f, 55f)     // top peak
-            lineTo(318f, 148f)    // right of top spike (notch)
-            lineTo(392f, 173f)    // right star arm tip
-            lineTo(345f, 230f)    // right waist (concave)
-            lineTo(372f, 286f)    // lower-right point
-            lineTo(242f, 395f)    // long bottom spike tip
-            lineTo(131f, 278f)    // lower-left point
-            lineTo(195f, 220f)    // left waist (concave)
-            lineTo(175f, 148f)    // left star arm tip
-            lineTo(255f, 135f)    // left of top spike (notch)
-            close()
-        }
-        private val frostIceSnowHead = Path().apply {
-            // snow cap riding the top peak
-            moveTo(275f, 58f)
-            lineTo(300f, 60f)
-            lineTo(316f, 146f)
-            lineTo(298f, 138f)
-            lineTo(284f, 150f)
-            lineTo(270f, 138f)
-            lineTo(256f, 148f)
-            lineTo(252f, 136f)
-            close()
-        }
-        private val frostIceSnowShelf = Path().apply {
-            // soft highlight band across the upper body
-            moveTo(210f, 175f)
-            lineTo(340f, 200f)
-            lineTo(325f, 240f)
-            lineTo(230f, 215f)
-            close()
-        }
-        private val frostIceFacetTop = Path().apply {
-            // light face on the top spike (right of center ridge)
-            moveTo(287f, 55f); lineTo(318f, 148f); lineTo(290f, 140f); close()
-        }
-        private val frostIceFacetMid = Path().apply {
-            // right arm inner face
-            moveTo(345f, 230f); lineTo(392f, 173f); lineTo(372f, 286f); lineTo(350f, 270f); close()
-        }
-        private val frostIceFacetTip = Path().apply {
-            // right face of bottom spike
-            moveTo(372f, 286f); lineTo(242f, 395f); lineTo(300f, 330f); close()
-        }
-        private val frostIceFacetLeft = Path().apply {
-            // left arm inner face
-            moveTo(175f, 148f); lineTo(195f, 220f); lineTo(131f, 278f); lineTo(170f, 230f); close()
-        }
-
         private fun drawCenterBoltAt(
             c: Canvas, cx: Float, cy: Float, heightPx: Float,
             deg: Float, alphaF: Float, body: Paint
@@ -426,141 +349,6 @@ object LightningFx {
             val sv = c.save(); c.concat(matrix)
             c.drawPath(centerBolt, body)
             c.restoreToCount(sv)
-        }
-
-        /** 6-arm AI Studio snowflake (Jh): 3 axes @ 0/60/120 + barbs + hub. */
-        private fun drawSnowflake(c: Canvas, cx: Float, cy: Float, size: Float, deg: Float, alphaF: Float) {
-            if (alphaF <= 0.02f || size < 2f) return
-            val s = size / 40f
-            stroke.color = argb(0xFFFFFFFF.toInt(), alphaF)
-            stroke.strokeWidth = (1.9f * s).coerceAtLeast(1f)
-            stroke.strokeCap = Paint.Cap.ROUND
-            stroke.strokeJoin = Paint.Join.ROUND
-            fill.color = argb(0xFFE0F2FE.toInt(), alphaF)
-            val sv = c.save()
-            c.rotate(deg, cx, cy)
-            c.translate(cx - 20f * s, cy - 20f * s)
-            c.scale(s, s)
-            for (a in intArrayOf(0, 60, 120)) {
-                val r = c.save()
-                c.rotate(a.toFloat(), 20f, 20f)
-                c.drawLine(20f, 3.5f, 20f, 36.5f, stroke)
-                // barbs
-                val barb = Path().apply {
-                    moveTo(15.8f, 8.5f); lineTo(20f, 12.5f); lineTo(24.2f, 8.5f)
-                    moveTo(15.8f, 31.5f); lineTo(20f, 27.5f); lineTo(24.2f, 31.5f)
-                }
-                c.drawPath(barb, stroke)
-                c.restoreToCount(r)
-            }
-            stroke.color = argb(0xFF38BDF8.toInt(), alphaF)
-            stroke.strokeWidth = 1f
-            c.drawCircle(20f, 20f, 2.8f, stroke)
-            fill.color = argb(0xFFE0F2FE.toInt(), alphaF)
-            c.drawCircle(20f, 20f, 2.2f, fill)
-            c.restoreToCount(sv)
-            stroke.strokeWidth = 2f
-        }
-
-        /**
-         * AI Studio Himalayas (1200×320): far ridge + snowcaps + near ridge +
-         * mist band — exact path points from the frost-peaks SVG.
-         */
-        private fun drawHimalayas(c: Canvas, w: Float, h: Float, alphaF: Float, dy: Float) {
-            if (alphaF <= 0.03f) return
-            val sx = w / 1200f
-            // User: mountains too low / not enough snowy — cover ~52% of the
-            // screen (AI Studio's 34vh was a desktop window; phone needs more).
-            val bandH = min(h * 0.52f, w * 1.15f)
-            val sy = bandH / 320f
-            fun X(v: Float): Float = v * sx
-            fun Y(v: Float): Float = h - bandH + v * sy + dy
-
-            // far ridge (him-far: #E0F2FE → #64748B → #1E293B)
-            val far = Path().apply {
-                moveTo(X(0f), Y(320f)); lineTo(X(0f), Y(212f))
-                lineTo(X(86f), Y(164f)); lineTo(X(142f), Y(184f))
-                lineTo(X(238f), Y(112f)); lineTo(X(318f), Y(158f))
-                lineTo(X(406f), Y(126f)); lineTo(X(502f), Y(178f))
-                lineTo(X(588f), Y(64f)); lineTo(X(668f), Y(128f))
-                lineTo(X(744f), Y(96f)); lineTo(X(846f), Y(168f))
-                lineTo(X(954f), Y(92f)); lineTo(X(1042f), Y(148f))
-                lineTo(X(1136f), Y(118f)); lineTo(X(1200f), Y(162f))
-                lineTo(X(1200f), Y(320f)); close()
-            }
-            fill.shader = LinearGradient(
-                0f, Y(64f), 0f, Y(320f),
-                intArrayOf(0xFFE0F2FE.toInt(), 0xFF64748B.toInt(), 0xFF1E293B.toInt()),
-                floatArrayOf(0f, 0.52f, 1f),
-                Shader.TileMode.CLAMP
-            )
-            fill.alpha = (alphaF * 0.96f * 255).toInt().coerceIn(0, 255)
-            c.drawPath(far, fill)
-            // extra snow shelf along the far skyline (more "snowy" per user)
-            stroke.color = argb(0xFFF0F9FF.toInt(), alphaF * 0.55f)
-            stroke.strokeWidth = (bandH * 0.012f).coerceAtLeast(2f)
-            val ridge = Path().apply {
-                moveTo(X(0f), Y(212f)); lineTo(X(86f), Y(164f)); lineTo(X(142f), Y(184f))
-                lineTo(X(238f), Y(112f)); lineTo(X(318f), Y(158f)); lineTo(X(406f), Y(126f))
-                lineTo(X(502f), Y(178f)); lineTo(X(588f), Y(64f)); lineTo(X(668f), Y(128f))
-                lineTo(X(744f), Y(96f)); lineTo(X(846f), Y(168f)); lineTo(X(954f), Y(92f))
-                lineTo(X(1042f), Y(148f)); lineTo(X(1136f), Y(118f)); lineTo(X(1200f), Y(162f))
-            }
-            c.drawPath(ridge, stroke)
-
-            // snowcaps (exact AI Studio polygons)
-            fill.shader = null
-            fun cap(pts: FloatArray, color: Int, a: Float) {
-                val path = Path()
-                path.moveTo(X(pts[0]), Y(pts[1]))
-                var i = 2
-                while (i < pts.size) { path.lineTo(X(pts[i]), Y(pts[i + 1])); i += 2 }
-                path.close()
-                fill.color = argb(color, alphaF * a)
-                c.drawPath(path, fill)
-            }
-            cap(floatArrayOf(238f, 112f, 284f, 156f, 242f, 152f, 218f, 170f, 188f, 154f), 0xFFF0F9FF.toInt(), 0.88f)
-            cap(floatArrayOf(588f, 64f, 650f, 132f, 602f, 126f, 574f, 152f, 534f, 140f), 0xFFFFFFFF.toInt(), 0.94f)
-            cap(floatArrayOf(744f, 96f, 794f, 150f, 752f, 142f, 726f, 158f, 704f, 142f), 0xFFE0F2FE.toInt(), 0.82f)
-            cap(floatArrayOf(954f, 92f, 1012f, 148f, 968f, 138f, 936f, 156f, 902f, 138f), 0xFFF0F9FF.toInt(), 0.86f)
-
-            // near ridge (him-near: #334155 → #1E293B → #0F172A)
-            val near = Path().apply {
-                moveTo(X(0f), Y(320f)); lineTo(X(0f), Y(238f))
-                lineTo(X(112f), Y(188f)); lineTo(X(204f), Y(224f))
-                lineTo(X(322f), Y(176f)); lineTo(X(442f), Y(232f))
-                lineTo(X(560f), Y(198f)); lineTo(X(692f), Y(246f))
-                lineTo(X(824f), Y(172f)); lineTo(X(956f), Y(226f))
-                lineTo(X(1086f), Y(178f)); lineTo(X(1200f), Y(220f))
-                lineTo(X(1200f), Y(320f)); close()
-            }
-            fill.shader = LinearGradient(
-                0f, Y(176f), 0f, Y(320f),
-                intArrayOf(0xFF334155.toInt(), 0xFF1E293B.toInt(), 0xFF0F172A.toInt()),
-                floatArrayOf(0f, 0.55f, 1f),
-                Shader.TileMode.CLAMP
-            )
-            fill.alpha = (alphaF * 255).toInt().coerceIn(0, 255)
-            c.drawPath(near, fill)
-
-            // near snowcaps
-            fill.shader = null
-            cap(floatArrayOf(112f, 188f, 162f, 218f, 124f, 214f, 96f, 226f, 74f, 212f), 0xFFBAE6FD.toInt(), 0.72f)
-            cap(floatArrayOf(322f, 176f, 382f, 216f, 336f, 206f, 302f, 222f, 272f, 204f), 0xFFE0F2FE.toInt(), 0.78f)
-            cap(floatArrayOf(824f, 172f, 888f, 214f, 842f, 206f, 806f, 224f, 774f, 202f), 0xFFE0F2FE.toInt(), 0.80f)
-            cap(floatArrayOf(1086f, 178f, 1138f, 212f, 1096f, 204f, 1064f, 220f, 1038f, 202f), 0xFFBAE6FD.toInt(), 0.72f)
-
-            // mist band (him-mist)
-            fill.shader = LinearGradient(
-                0f, Y(210f), 0f, Y(320f),
-                argb(0xFFE0F2FE.toInt(), 0f),
-                argb(0xFFBAE6FD.toInt(), 0.46f),
-                Shader.TileMode.CLAMP
-            )
-            fill.alpha = (alphaF * 255).toInt().coerceIn(0, 255)
-            c.drawRect(X(0f), Y(210f), X(1200f), Y(320f), fill)
-            fill.shader = null
-            fill.alpha = 255
         }
 
         /** Full AI Studio front-facing chubby Pikachu (viewBox 110). */
@@ -982,382 +770,6 @@ object LightningFx {
                     fill.shader = null
                     fill.alpha = 255
                 }
-            }
-        }
-
-        // ---------------------------------------------------- icon 3 FROST
-
-        private fun drawFrost(c: Canvas, w: Float, h: Float) {
-            val p = progress
-            val short = min(w, h)
-
-            // NO full-screen sky fill — transparent-BG law.
-            // Soft top flash only (local).
-            val skyA = when {
-                p < 0.16f -> p / 0.16f
-                p < 0.74f -> 1f - 0.08f * seg(p, 0.16f, 0.74f)
-                else -> 0.92f * (1f - seg(p, 0.74f, 1f))
-            }
-            val flash = when {
-                p < 0.26f -> 0f
-                p < 0.36f -> seg(p, 0.26f, 0.36f)
-                p < 0.46f -> 1f - 0.7f * seg(p, 0.36f, 0.46f)
-                p < 0.72f -> 0.3f + 0.55f * sin(seg(p, 0.46f, 0.72f) * Math.PI).toFloat()
-                else -> 0.3f * (1f - seg(p, 0.72f, 1f))
-            }
-            if (flash > 0.02f) {
-                radial(c, w * 0.5f, h * 0.16f, short * 0.55f, 0xFFE0F2FE.toInt(), flash * 0.40f * skyA)
-            }
-
-            // clouds band (local, top third only — not full-bleed)
-            val cloudA = when {
-                p < 0.22f -> p / 0.22f
-                p < 0.72f -> 1f
-                else -> 1f - seg(p, 0.72f, 1f)
-            }
-            val cloudDy = when {
-                p < 0.22f -> -48f * (1f - easeOut(p / 0.22f))
-                p < 0.72f -> 0f
-                else -> -38f * seg(p, 0.72f, 1f)
-            }
-            if (cloudA > 0.03f) {
-                // exact AI Studio storm paths (1200×320), mapped to top band
-                val sx = w / 1200f
-                val band = min(h * 0.28f, 300f)
-                val sy = band / 320f
-                fun CX(v: Float) = v * sx
-                fun CY(v: Float) = v * sy + cloudDy
-
-                val rim = Path().apply {
-                    moveTo(CX(-60f), CY(0f)); lineTo(CX(1260f), CY(0f)); lineTo(CX(1260f), CY(158f))
-                    cubicTo(CX(1210f), CY(205f), CX(1130f), CY(198f), CX(1075f), CY(162f))
-                    cubicTo(CX(1020f), CY(220f), CX(915f), CY(215f), CX(860f), CY(172f))
-                    cubicTo(CX(795f), CY(232f), CX(680f), CY(232f), CX(612f), CY(184f))
-                    cubicTo(CX(545f), CY(238f), CX(422f), CY(232f), CX(365f), CY(178f))
-                    cubicTo(CX(305f), CY(224f), CX(205f), CY(218f), CX(148f), CY(168f))
-                    cubicTo(CX(88f), CY(212f), CX(12f), CY(204f), CX(-60f), CY(156f))
-                    close()
-                }
-                fill.shader = LinearGradient(0f, CY(0f), 0f, CY(200f),
-                    0xFF1E293B.toInt(), 0xFF64748B.toInt(), Shader.TileMode.CLAMP)
-                fill.alpha = (cloudA * 0.88f * 255).toInt().coerceIn(0, 255)
-                c.drawPath(rim, fill)
-
-                val dark = Path().apply {
-                    moveTo(CX(-40f), CY(0f)); lineTo(CX(1240f), CY(0f)); lineTo(CX(1240f), CY(116f))
-                    cubicTo(CX(1185f), CY(168f), CX(1098f), CY(162f), CX(1042f), CY(124f))
-                    cubicTo(CX(982f), CY(178f), CX(880f), CY(172f), CX(820f), CY(128f))
-                    cubicTo(CX(756f), CY(190f), CX(645f), CY(186f), CX(588f), CY(138f))
-                    cubicTo(CX(518f), CY(196f), CX(408f), CY(186f), CX(350f), CY(132f))
-                    cubicTo(CX(288f), CY(182f), CX(192f), CY(174f), CX(134f), CY(126f))
-                    cubicTo(CX(76f), CY(172f), CX(-2f), CY(162f), CX(-40f), CY(120f))
-                    close()
-                }
-                fill.shader = LinearGradient(0f, CY(0f), 0f, CY(160f),
-                    0xFF070C18.toInt(), 0xFF334155.toInt(), Shader.TileMode.CLAMP)
-                fill.alpha = (cloudA * 255).toInt().coerceIn(0, 255)
-                c.drawPath(dark, fill)
-                fill.shader = null
-                fill.alpha = 255
-            }
-
-            // HIMALAYAS — exact AI Studio peaks (user: you did not copy them)
-            val peakA = when {
-                p < 0.24f -> p / 0.24f
-                p < 0.72f -> 1f
-                else -> 1f - 0.08f * seg(p, 0.72f, 1f)
-            }
-            val peakDy = when {
-                p < 0.24f -> 44f * (1f - easeOut(p / 0.24f))
-                p < 0.72f -> 0f
-                else -> 34f * seg(p, 0.72f, 1f)
-            }
-            drawHimalayas(c, w, h, peakA, peakDy)
-
-            // ice bolt drop (bolt-frost-icebolt) = APP ICON thunder, snow-on-head
-            // exact ic_brand_frost crystal star-bolt — not the classic zigzag
-            val iceP = p
-            val iceY: Float
-            val iceScale: Float
-            val iceA: Float
-            when {
-                iceP < 0.16f -> { iceY = -short * 0.20f; iceScale = 0.55f; iceA = 0f }
-                iceP < 0.28f -> {
-                    val t = easeOut(seg(iceP, 0.16f, 0.28f))
-                    iceY = -short * 0.20f * (1f - t)
-                    iceScale = 0.55f + 0.48f * t
-                    iceA = t
-                }
-                iceP < 0.40f -> {
-                    iceY = 0f
-                    iceScale = 1.03f - 0.03f * seg(iceP, 0.28f, 0.40f)
-                    iceA = 0.88f + 0.12f * seg(iceP, 0.28f, 0.40f)
-                }
-                iceP < 0.72f -> {
-                    iceY = 0f
-                    iceScale = 1f + 0.04f * sin(seg(iceP, 0.40f, 0.72f) * Math.PI).toFloat()
-                    iceA = 1f
-                }
-                else -> {
-                    val t = seg(iceP, 0.72f, 1f)
-                    iceY = short * 0.10f * t
-                    iceScale = 1f - 0.08f * t
-                    iceA = 1f - t
-                }
-            }
-            if (iceA > 0.03f) {
-                // APP ICON thunder exactly (ic_brand_frost / bolt-frost-icebolt):
-                // crystal 4-point star-bolt + snow-on-head — icon silhouette.
-                val unitH = short * 0.52f * iceScale
-                val cx = w * 0.5f
-                val cy = h * 0.46f + iceY
-                // crystal star y 55..395 (340px), center ≈ (261, 225) in 512 space
-                // soft local glow only (no bolt-shaped silhouette artifact)
-                radial(c, cx, cy, unitH * 0.55f, 0xFF7DD3FC.toInt(), iceA * 0.38f)
-
-                val iceScaleU = unitH / 340f
-                matrix.reset()
-                matrix.postScale(iceScaleU, iceScaleU)
-                matrix.postTranslate(cx - 261f * iceScaleU, cy - 225f * iceScaleU)
-                val ssv = c.save(); c.concat(matrix)
-
-                // drop shadow (AI Studio translate(4,6) #0284C7)
-                fill.shader = null
-                fill.color = argb(0xFF0284C7.toInt(), iceA * 0.42f)
-                val shadow = Path(frostIceBolt)
-                val sh = c.save(); c.translate(4f, 6f)
-                c.drawPath(shadow, fill)
-                c.restoreToCount(sh)
-
-                // body: ice gradient + white magic border (exact icon/AI Studio)
-                fill.shader = LinearGradient(
-                    242f, 395f, 287f, 55f,
-                    intArrayOf(
-                        0xFFFFFFFF.toInt(), 0xFFF0F9FF.toInt(),
-                        0xFFBAE6FD.toInt(), 0xFF38BDF8.toInt()
-                    ),
-                    floatArrayOf(0f, 0.30f, 0.68f, 1f),
-                    Shader.TileMode.CLAMP
-                )
-                fill.alpha = (iceA * 255).toInt().coerceIn(0, 255)
-                c.drawPath(frostIceBolt, fill)
-
-                stroke.color = argb(0xFFFFFFFF.toInt(), iceA)
-                stroke.strokeWidth = 5.5f
-                stroke.strokeJoin = Paint.Join.ROUND
-                stroke.strokeCap = Paint.Cap.ROUND
-                c.drawPath(frostIceBolt, stroke)
-                fill.shader = null
-
-                // icon facets
-                fill.color = argb(0xFFFFFFFF.toInt(), iceA * 0.82f)
-                c.drawPath(frostIceFacetTop, fill)
-                fill.color = argb(0xFFE0F2FE.toInt(), iceA * 0.78f)
-                c.drawPath(frostIceFacetMid, fill)
-                fill.color = argb(0xFF0EA5E9.toInt(), iceA * 0.34f)
-                c.drawPath(frostIceFacetTip, fill)
-                fill.color = argb(0xFF7DD3FC.toInt(), iceA * 0.52f)
-                c.drawPath(frostIceFacetLeft, fill)
-
-                // SNOW ON HEAD — icon's snow cap (exact AI Studio paths)
-                fill.color = argb(0xFFFFFFFF.toInt(), iceA * 0.98f)
-                c.drawPath(frostIceSnowHead, fill)
-                fill.color = argb(0xFFFFFFFF.toInt(), iceA * 0.95f)
-                c.drawPath(frostIceSnowShelf, fill)
-
-                c.restoreToCount(ssv)
-                fill.color = argb(0xFFFFFFFF.toInt(), 1f)
-                fill.alpha = 255
-            }
-
-            // snowflakes (bolt-snowflake-fall) — real Jh glyphs
-            // REAL 6-arm snowflakes from AI Studio Vh() table (user: lacking snowflakes)
-            if (p > 0.06f && p < 0.98f) {
-                for (n in snowVh) {
-                    val delay = n[6]
-                    val lifeRaw = (p - delay) / (0.92f - delay).coerceAtLeast(0.05f)
-                    if (lifeRaw <= 0f) continue
-                    val life = lifeRaw.coerceIn(0f, 1f)
-                    val sx = (n[0] + n[3] * life) * w
-                    val sy = (n[1] * h) + n[4] * life * h
-                    val a = when {
-                        life < 0.16f -> life / 0.16f
-                        life > 0.74f -> (1f - (life - 0.74f) / 0.26f)
-                        else -> 1f
-                    } * n[7] * skyA
-                    val sizePx = (n[2] / 36f) * short * 0.10f  // scale px sizes to screen
-                    val deg = n[5] * life
-                    drawSnowflake(c, sx, sy, sizePx, deg, a)
-                }
-            }
-        }
-
-        // ---------------------------------------------------- icon 4 NEON
-
-        private fun drawNeon(c: Canvas, w: Float, h: Float) {
-            val p = progress
-            val short = min(w, h)
-
-            // LOCAL wash only (transparent-BG law) — ic_brand_neon blue-purple
-            val washA = when {
-                p < 0.22f -> p / 0.22f
-                p < 0.72f -> 1f - 0.16f * seg(p, 0.22f, 0.72f)
-                else -> 0.84f * (1f - seg(p, 0.72f, 1f))
-            }
-            radial(c, w * 0.52f, h * 0.48f, short * 0.48f, 0xFFA279E4.toInt(), washA * 0.20f)
-            radial(c, w * 0.30f, h * 0.72f, short * 0.32f, 0xFF4A97C1.toInt(), washA * 0.14f)
-
-            val box = min(w * 0.90f, h * 0.86f)
-            val sx = box / 700f
-            val sy = box / 660f
-            val ox = (w - 700f * sx) * 0.5f
-            val oy = (h - 660f * sy) * 0.5f
-            fun X(v: Float): Float = ox + v * sx
-            fun Y(v: Float): Float = oy + v * sy
-
-            // ===== NARRATIVE: light hits the prism → refraction fan → rays form the bolt =====
-
-            // 1) white beam strikes the prism (bolt-prism-beam)
-            val beamP = easeOut(seg(p, 0.02f, 0.20f))
-            val beamA = when {
-                p < 0.02f -> 0f
-                p < 0.84f -> 1f
-                else -> 1f - seg(p, 0.84f, 1f)
-            }
-            if (beamP > 0.02f && beamA > 0.03f) {
-                val x1 = X(18f); val y1 = Y(572f)
-                val x2 = X(18f + (128f - 18f) * beamP); val y2 = Y(572f + (528f - 572f) * beamP)
-                stroke.strokeCap = Paint.Cap.ROUND
-                stroke.color = argb(0xFFFFFFFF.toInt(), beamA * 0.26f)
-                stroke.strokeWidth = 9f * sx
-                c.drawLine(x1, y1, x2, y2, stroke)
-                stroke.color = argb(0xFFFFFFFF.toInt(), beamA)
-                stroke.strokeWidth = 3.2f * sx
-                c.drawLine(x1, y1, x2, y2, stroke)
-            }
-
-            // 2) prism body (glass triangle the beam hits)
-            val bodyP = easeOut(seg(p, 0.10f, 0.28f))
-            val bodyA = when {
-                p < 0.10f -> 0f
-                p < 0.78f -> 1f
-                else -> 1f - seg(p, 0.78f, 1f)
-            }
-            if (bodyP > 0.02f && bodyA > 0.03f) {
-                val cx = X(152f); val cy = Y(528f)
-                val sc = 0.65f + 0.39f * bodyP
-                matrix.reset()
-                matrix.postScale(sx * sc, sy * sc)
-                matrix.postTranslate(cx - 152f * sx * sc, cy - 528f * sy * sc)
-                val tri = Path().apply {
-                    moveTo(152f, 470f); lineTo(202f, 558f); lineTo(102f, 558f); close()
-                }
-                fill.shader = LinearGradient(X(102f), Y(558f), X(202f), Y(470f),
-                    0xCCFFFFFF.toInt(), 0x66FFFFFF.toInt(), Shader.TileMode.CLAMP)
-                fill.alpha = (bodyA * 255).toInt().coerceIn(0, 255)
-                val sv = c.save(); c.concat(matrix)
-                c.drawPath(tri, fill)
-                // inner reflection line (icon's white edge)
-                stroke.color = argb(0xFFFFFFFF.toInt(), bodyA * 0.9f)
-                stroke.strokeWidth = 3.2f * sx
-                c.drawPath(tri, stroke)
-                c.restoreToCount(sv)
-                fill.shader = null
-                fill.alpha = 255
-                // hit sparkle where the beam meets the glass
-                if (beamP > 0.9f) {
-                    radial(c, X(128f), Y(528f), short * 0.08f,
-                        0xFFFFFFFF.toInt(), beamA * bodyA * 0.55f)
-                }
-            }
-
-            // 3) refraction fan — rays in the ICON's blue→purple→pink→amber band
-            //    (bolt-prism-fan); they sweep out from the prism toward the bolt slot
-            val fanP = easeOut(seg(p, 0.16f, 0.42f))
-            val fanA = when {
-                p < 0.16f -> 0f
-                p < 0.58f -> 0.92f
-                p < 0.78f -> 0.92f - 0.55f * seg(p, 0.58f, 0.78f) // rays collapse as bolt forms
-                else -> 0.37f * (1f - seg(p, 0.78f, 1f))
-            }
-            if (fanP > 0.02f && fanA > 0.03f) {
-                val oxp = X(180f); val oyp = Y(520f)
-                fun fanTri(tx: Float, ty: Float, mx: Float, my: Float, color: Int, mult: Float) {
-                    val path = Path()
-                    path.moveTo(oxp, oyp)
-                    path.lineTo(oxp + (X(tx) - oxp) * fanP, oyp + (Y(ty) - oyp) * fanP)
-                    path.lineTo(oxp + (X(mx) - oxp) * fanP, oyp + (Y(my) - oyp) * fanP)
-                    path.close()
-                    fill.color = argb(color, fanA * mult)
-                    c.drawPath(path, fill)
-                }
-                // icon-sampled: blue → periwinkle → purple → orchid (no red-yellow)
-                fanTri(355f, 280f, 295f, 392f, 0xFF4A97C1.toInt(), 0.22f / 0.92f)
-                fanTri(510f, 255f, 365f, 380f, 0xFF7085DA.toInt(), 0.19f / 0.92f)
-                fanTri(575f, 145f, 430f, 305f, 0xFFA279E4.toInt(), 0.13f / 0.92f)
-                // fourth ray: orchid (cool, not pink/amber)
-                fanTri(420f, 360f, 340f, 430f, 0xFFDA7CF9.toInt(), 0.16f / 0.92f)
-            }
-
-            // 4) the refracted rays CONVERGE into the hero bolt (bolt-neon-hero):
-            //    bolt materializes IN PLACE at its final slot as rays land —
-            //    never slides up from the bottom
-            val heroP = p
-            val heroScale: Float
-            val heroA: Float
-            when {
-                heroP < 0.36f -> { heroScale = 0.14f; heroA = 0f }
-                heroP < 0.56f -> {
-                    val t = easeOut(seg(heroP, 0.36f, 0.56f))
-                    heroScale = 0.14f + 0.90f * t
-                    heroA = t
-                }
-                heroP < 0.78f -> {
-                    heroScale = 1.04f - 0.04f * seg(heroP, 0.56f, 0.78f)
-                    heroA = 1f
-                }
-                else -> {
-                    val t = easeOut(seg(heroP, 0.78f, 1f))
-                    heroScale = 1f + 0.06f * t
-                    heroA = 1f - t
-                }
-            }
-            if (heroA > 0.03f) {
-                // fixed final center — formation only, no translation
-                val cx = X(392f)
-                val cy = Y(305f)
-                val sc = heroScale
-                radial(c, cx, cy, short * 0.40f * sc, 0xFFA279E4.toInt(), heroA * 0.30f)
-                val body = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                    style = Paint.Style.FILL
-                    shader = LinearGradient(
-                        // icon spine: bottom light-blue → purple bulk → pink → amber tip
-                        X(256f), Y(528f), X(469f), Y(82f),
-                        intArrayOf(
-                            0xFF98C3D2.toInt(),  // bottom tip light blue
-                            0xFF5596C0.toInt(),  // blue
-                            0xFF738BD2.toInt(),  // blue-purple
-                            0xFFA790F1.toInt(),  // lavender
-                            0xFFBC82EC.toInt(),  // purple (bulk)
-                            0xFFDE7ADB.toInt(),  // orchid
-                            0xFFEC67A8.toInt(),  // pink (thin band)
-                            0xFFF8A75B.toInt()   // amber only at extreme tip
-                        ),
-                        floatArrayOf(0f, 0.14f, 0.30f, 0.46f, 0.62f, 0.78f, 0.90f, 1f),
-                        Shader.TileMode.CLAMP
-                    )
-                }
-                matrix.reset()
-                matrix.postScale(sx * sc, sy * sc)
-                matrix.postTranslate(cx - 392f * sx * sc, cy - 305f * sy * sc)
-                val sv = c.save(); c.concat(matrix)
-                body.alpha = (heroA * 255).toInt().coerceIn(0, 255)
-                c.drawPath(neonBolt, body)
-                body.shader = null
-                stroke.color = argb(0xFFFFFFFF.toInt(), heroA * 0.82f)
-                stroke.strokeWidth = 4f
-                c.drawPath(neonBolt, stroke)
-                c.restoreToCount(sv)
             }
         }
     } // end ThemedFxView

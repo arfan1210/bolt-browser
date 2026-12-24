@@ -98,4 +98,12 @@ need("sizeShortcutMatrix" in settings and "setFillViewport(true)" in settings,
 need("new LinearLayout.LayoutParams(0, -2, 1f)" in settings,
      "settings shortcut matrix columns must share width evenly (weight 1)")
 
+studio = read("app/src/main/java/com/bolt/browser/util/StudioFx.kt")
+need("studio.frost(" in lightning and "studio.prism(" in lightning,
+     "Frost and Neon Prism must play the 1:1 AI Studio port")
+need("iconId >= 3 -> LinearInterpolator()" in lightning,
+     "the port carries its own keyframe easing; its clock must stay linear")
+need("2320f" in studio and "2020f" in studio and "2280f" in studio,
+     "Frost, Prism and snowflake timings must match the AI Studio CSS")
+
 print("Arena visual fidelity gate: PASS")

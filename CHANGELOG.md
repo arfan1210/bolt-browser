@@ -10,6 +10,13 @@
 
 # Changelog
 
+## Arena Beta 41 — Frost and Neon Prism, 1:1 from AI Studio; beta68 engine
+
+- Merged `wip/v1437` (v1.4.37-beta68, the beta58-68 engine rounds) into the Arena branch. versionCode 217.
+- Frost and Neon Prism are now a direct port of the AI Studio scenes (`util/StudioFx.kt`): the same SVG paths, gradients, layout, glows, keyframes and per-keyframe cubic-bezier easing.
+- Restored the Frost storm-sky tint that the native version had dropped.
+- Pika, Wizard and the default Bolt are unchanged from beta 40.
+
 ## Arena visual fidelity follow-up — 2026-12-22
 
 - The five adaptive launcher icons now use Android-safe foreground insets
