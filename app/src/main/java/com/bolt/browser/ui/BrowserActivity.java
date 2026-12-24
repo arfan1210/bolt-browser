@@ -5054,8 +5054,15 @@ public class BrowserActivity extends AppCompatActivity {
     private void darkSheetWalkReassert(final WebView w, final String host) {
         try {
             noteUxDark(w, true);   // v1.4.37-beta68 (T1): the walk-reassert APPLY (covers every caller)
-            w.evaluateJavascript(MediaHook.cssInjectOnce(
-                    "bolt-darkcss", MediaHook.darkFallbackCss()), null);
+            if (prefs.darkReaderStyle()) {
+                try { w.evaluateJavascript(
+                        "(function(){try{var s=document.getElementById('bolt-darkcss');if(s)s.remove();}catch(e){}})()", null); } catch (Throwable ignored) {}
+                w.evaluateJavascript(MediaHook.cssInjectOnce(
+                        "bolt-darkreader", MediaHook.darkReaderCss()), null);
+            } else {
+                w.evaluateJavascript(MediaHook.cssInjectOnce(
+                        "bolt-darkcss", MediaHook.darkFallbackCss()), null);
+            }
             try {
                 String fixDir = prefs.siteStr(host, "darkfix", "");
                 String fixCss = MediaHook.darkFixCss(fixDir);
@@ -5259,8 +5266,16 @@ public class BrowserActivity extends AppCompatActivity {
             // owns the paint and NOTHING of E1 lands).
             if (prefs.darkEngineE2()) return;
             noteUxDark(w, true);   // v1.4.37-beta68 (T1): the FORCE APPLY (darkInvertNow's own)
-            w.evaluateJavascript(MediaHook.cssInjectOnce(
-                    "bolt-darkcss", MediaHook.darkFallbackCss()), null);
+            if (prefs.darkReaderStyle()) {
+                // remove any classic sheet first, then land the Dark Reader sheet
+                try { w.evaluateJavascript(
+                        "(function(){try{var s=document.getElementById('bolt-darkcss');if(s)s.remove();}catch(e){}})()", null); } catch (Throwable ignored) {}
+                w.evaluateJavascript(MediaHook.cssInjectOnce(
+                        "bolt-darkreader", MediaHook.darkReaderCss()), null);
+            } else {
+                w.evaluateJavascript(MediaHook.cssInjectOnce(
+                        "bolt-darkcss", MediaHook.darkFallbackCss()), null);
+            }
             // v1.4.37-beta31 (P2) — the site's MANUAL DARK FIXES ride
             // beside the engine sheet: the user's +/x directives are the
             // hand on the verdict the engine alone cannot reach (the
@@ -23220,8 +23235,13 @@ final java.util.function.BiConsumer<WebView, Long> probe =
                         prefs.siteStr(host, "darkfix", ""));
             } catch (Throwable ignored) {}
             noteUxDark(w, true);   // v1.4.37-beta68 (T1): the fs RESTORE (an APPLY)
-            w.evaluateJavascript(
-                    MediaHook.darkFsRestoreJs(fixCss), null);
+            if (prefs.darkReaderStyle()) {
+                w.evaluateJavascript(
+                        MediaHook.darkFsRestoreDarkReaderJs(fixCss), null);
+            } else {
+                w.evaluateJavascript(
+                        MediaHook.darkFsRestoreJs(fixCss), null);
+            }
             w.evaluateJavascript(MediaHook.darkSmartJs(), null);
             com.bolt.browser.util.Diag.log(this, "fs dark restore " + host);
         } catch (Throwable ignored) {}

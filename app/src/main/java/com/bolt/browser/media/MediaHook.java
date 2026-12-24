@@ -4954,6 +4954,7 @@ public class MediaHook {
     public static String darkClearJs() {
         return "(function(){try{"
                 + "var s=document.getElementById('bolt-darkcss');if(s)s.remove();"
+                + "var sdr=document.getElementById('bolt-darkreader');if(sdr)sdr.remove();"
                 // v1.4.37-beta31 (P2) — the manual dark-fix sheet rides out
                 // with the dark sheet (a leftover fix filter would paint
                 // inverted patches on the now-light page).
@@ -5045,6 +5046,7 @@ public class MediaHook {
     public static String darkStripJs() {
         return "(function(){try{"
                 + "var s=document.getElementById('bolt-darkcss');if(s)s.remove();"
+                + "var sdr=document.getElementById('bolt-darkreader');if(sdr)sdr.remove();"
                 + "var fx=document.getElementById('bolt-darkfix');if(fx)fx.remove();"
                 + "var ps=document.getElementById('bolt-psfl');if(ps)ps.remove();"
                 + "try{if(window.__boltDKmo){window.__boltDKmo.disconnect();"
@@ -5099,6 +5101,7 @@ public class MediaHook {
      * clean page (the strip's own law). */
     public static String darkFsStripJs() {
         return "(function(){try{var had=document.getElementById('bolt-darkcss')?1:0;"
+                + "if(!had)had=document.getElementById('bolt-darkreader')?1:0;"
                 + darkStripJs()
                 + "try{window.__boltFsDk=had;}catch(e){}"
                 + "return ''+had;}catch(e){return '0'}})()";
@@ -5115,6 +5118,16 @@ public class MediaHook {
     public static String darkFsRestoreJs(String fixCss) {
         return "(function(){try{"
                 + cssInjectOnce("bolt-darkcss", darkFallbackCss())
+                + (fixCss == null || fixCss.isEmpty() ? "" :
+                        cssInjectOnce("bolt-darkfix", fixCss))
+                + "return '1';}catch(e){return '0'}})()";
+    }
+
+    /** Dark Reader variant of the fullscreen restore: lands the Dark
+     *  Reader sheet (bolt-darkreader) instead of the classic one. */
+    public static String darkFsRestoreDarkReaderJs(String fixCss) {
+        return "(function(){try{"
+                + cssInjectOnce("bolt-darkreader", darkReaderCss())
                 + (fixCss == null || fixCss.isEmpty() ? "" :
                         cssInjectOnce("bolt-darkfix", fixCss))
                 + "return '1';}catch(e){return '0'}})()";

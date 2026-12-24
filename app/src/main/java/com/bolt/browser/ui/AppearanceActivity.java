@@ -509,6 +509,25 @@ public class AppearanceActivity extends AppCompatActivity {
                 });
         list.addView(e2Row);
 
+        // v1.4.37-beta72 — DARK READER STYLE (opt-in): uses the Dark
+        // Reader filter-mode style sheet instead of Bolt's classic
+        // inversion sheet. Default off (classic stays the fallback).
+        LinearLayout drRow = rowWithSwitch("Dark Reader style (beta)",
+                "Use the Dark Reader filter-mode style sheet for dark "
+                + "pages instead of Bolt's classic inversion. Off "
+                + "(default): classic engine. On: Dark Reader style. "
+                + "Live-applies to open tabs.",
+                prefs.darkReaderStyle(),
+                on -> {
+                    prefs.set("darkReaderStyle", on);
+                    try {
+                        com.bolt.browser.util.Diag.log(this,
+                                "dark reader style on=" + (on ? 1 : 0));
+                    } catch (Throwable ignored) {}
+                    Fx.webGen++;
+                });
+        list.addView(drRow);
+
         // ---- Font size ----
         list.addView(section(getString(R.string.font_size)));
         final TextView fsVal = new TextView(this);
