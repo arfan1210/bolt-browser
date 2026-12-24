@@ -1196,7 +1196,7 @@ public class Tab {
             // never showed. A ContextThemeWrapper over the caller keeps the
             // Activity base (its window manager and token) and still carries
             // the night uiMode AND the scheme-flag overlay the renderer reads.
-            Context c = new android.view.ContextThemeWrapper(base,
+            android.view.ContextThemeWrapper c = new android.view.ContextThemeWrapper(base,
                     night ? com.bolt.browser.R.style.Theme_Bolt_WebScheme_Dark : com.bolt.browser.R.style.Theme_Bolt_WebScheme_Light);
             try { c.applyOverrideConfiguration(cfg); } catch (Throwable ignored) {}
             return c;
