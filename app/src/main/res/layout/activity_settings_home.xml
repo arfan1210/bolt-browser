@@ -76,6 +76,10 @@
             </LinearLayout>
             <ImageView android:layout_width="18dp" android:layout_height="18dp" android:src="@drawable/ic_chevron"/>
         </LinearLayout>
+        <!-- v1.4.37-beta42 — quick destinations moved from deep settings -->
+        <LinearLayout android:id="@+id/ll_sh_quick" android:orientation="vertical"
+            android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:layout_marginBottom="10dp"/>
         <!-- the CARD TIER: horizontally scrolling destination cards -->
         <LinearLayout android:id="@+id/ll_sh_strip" android:orientation="vertical"
             android:layout_width="match_parent" android:layout_height="wrap_content"

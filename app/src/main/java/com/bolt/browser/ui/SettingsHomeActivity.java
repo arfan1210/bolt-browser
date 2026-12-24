@@ -93,6 +93,35 @@ public class SettingsHomeActivity extends AppCompatActivity {
                         + "along. The old Sessions and the backup login name live here now.");
         refreshWorkspaceState();
 
+        // v1.4.37-beta42 — THE QUICK DESTINATIONS (moved from deep settings):
+        // Appearance / Workspaces / Backup / Passwords / Filter lists ride the
+        // surface landing as a no-cutoff horizontal strip (the field ask:
+        // "move the menu … from the deep settings to the surface settings").
+        android.view.ViewGroup quickHost = findViewById(R.id.ll_sh_quick);
+        List<com.bolt.browser.util.MenuCards.Card> quick = new ArrayList<>();
+        quick.add(com.bolt.browser.util.MenuCards.card(R.drawable.ic_droplet,
+                getString(R.string.appearance),
+                "Theme, accent color, dark mode, fonts and interaction switches.",
+                () -> startActivity(new Intent(this, AppearanceActivity.class))));
+        quick.add(com.bolt.browser.util.MenuCards.card(R.drawable.ic_person,
+                getString(R.string.workspaces),
+                "Named spaces with their own tab sets — Study, Entertainment, Work.",
+                () -> startActivity(new Intent(this, WorkspacesActivity.class))));
+        quick.add(com.bolt.browser.util.MenuCards.card(R.drawable.ic_backup,
+                getString(R.string.backup_export),
+                "Export, import and choose exactly what rides along.",
+                () -> startActivity(new Intent(this, BackupActivity.class))));
+        quick.add(com.bolt.browser.util.MenuCards.card(R.drawable.ic_lock,
+                "Passwords",
+                "The encrypted login vault, behind the device credential.",
+                () -> startActivity(new Intent(this, PasswordVaultActivity.class))));
+        quick.add(com.bolt.browser.util.MenuCards.card(R.drawable.ic_script,
+                getString(R.string.filter_lists),
+                "Which blocklists the adblock engine loads.",
+                () -> startActivity(new Intent(this, FilterListsActivity.class))));
+        // hostPad 18 matches the body's 18dp inset — cards fit, never half-cut
+        quickHost.addView(com.bolt.browser.util.MenuCards.cardStrip(this, quick, 18));
+
         android.view.ViewGroup stripHost = findViewById(R.id.ll_sh_strip);
         List<com.bolt.browser.util.MenuCards.Card> cards = new ArrayList<>();
         cards.add(com.bolt.browser.util.MenuCards.card(R.drawable.ic_bookmark,
@@ -221,6 +250,10 @@ public class SettingsHomeActivity extends AppCompatActivity {
         scroller.setHorizontalScrollBarEnabled(false);
         scroller.setClipToPadding(false);
         scroller.setFillViewport(true);
+        // beta-42: a 6dp bleed on each side so a partially-scrolled card
+        // never reads as "sides cut" against the screen edge
+        int edge = Fx.dp(this, 6);
+        scroller.setPadding(edge, 0, edge, 0);
         scroller.addView(matrix, new android.widget.HorizontalScrollView.LayoutParams(-1, -2));
         scroller.post(() -> sizeShortcutMatrix(scroller, matrix));
         return scroller;
