@@ -11823,22 +11823,37 @@ public class BrowserActivity extends AppCompatActivity {
             // 150 ms against pure duplicates.
             boolean imeHolds = false;
             try { imeHolds = keyboardOpen() && customView == null; } catch (Throwable t) {}
+            // Allow the one-shot bottom inset drop when the keyboard-bar law
+            // hides the bottom-edge bar; otherwise flContent keeps its old
+            // colorBg padding strip right above the keyboard. Keep curT so
+            // scroll toggles remain held mid-IME.
+            boolean kbBarRelease = kbBarHidden && curB > 0 && bp == 0;
             if (imeHolds) {
                 // v1.3.89 exception: the fullscreen IME pad is the composer's
                 // own lifeline (blind typing) — it rides even mid-IME (the
                 // fullscreen window never resizes for the IME; this pad is
                 // not a resize competitor).
                 if (fsKbBottom <= 0) {
-                    imeInsetHold = true;
-                    statAdd("imeInsetChg", 1);
-                    long nowMs = android.os.SystemClock.uptimeMillis();
-                    if (nowMs - lastImeInsetChgAt > 150L) {
-                        lastImeInsetChgAt = nowMs;
-                        com.bolt.browser.util.Diag.log(this, "ime inset-hold "
-                                + curT + "/" + curB + "->" + tp + "/" + bp
-                                + " kbBar=" + kbBarHidden + " bars=" + barsShown);
+                    if (kbBarRelease) {
+                        tp = curT;
+                        statAdd("imeInsetChg", 1);
+                        try {
+                            com.bolt.browser.util.Diag.log(this, "ime inset-kb-release "
+                                    + curT + "/" + curB + "->" + tp + "/" + bp
+                                    + " kbBar=" + kbBarHidden + " bars=" + barsShown);
+                        } catch (Throwable ignored) {}
+                    } else {
+                        imeInsetHold = true;
+                        statAdd("imeInsetChg", 1);
+                        long nowMs = android.os.SystemClock.uptimeMillis();
+                        if (nowMs - lastImeInsetChgAt > 150L) {
+                            lastImeInsetChgAt = nowMs;
+                            com.bolt.browser.util.Diag.log(this, "ime inset-hold "
+                                    + curT + "/" + curB + "->" + tp + "/" + bp
+                                    + " kbBar=" + kbBarHidden + " bars=" + barsShown);
+                        }
+                        return;   // the padding change lands when the IME leaves
                     }
-                    return;   // the padding change lands when the IME leaves
                 }
             } else {
                 // the IME is gone: a held change releases NOW (this same
@@ -11989,6 +12004,7 @@ public class BrowserActivity extends AppCompatActivity {
             blurBottom.setLayoutParams(lpb);
             blurTop.setAlpha(barsShown ? 1f : 0f);
             blurBottom.setAlpha(barsShown ? 1f : 0f);
+            syncKbBarBlurVisibility();
             updateBlurSnapshots();
         } catch (Throwable ignored) {}
     }
@@ -12030,8 +12046,9 @@ public class BrowserActivity extends AppCompatActivity {
             if (now - lastBlurSnap < gap) return;
             lastBlurSnap = now;
             // v1.3.36: the snapshot side follows the bar's actual placement
-            snapBlur(blurTop, !urlBarAtBottom());
-            snapBlur(blurBottom, urlBarAtBottom());
+            boolean flip = urlBarAtBottom();
+            if (!kbBarHidden || !flip) snapBlur(blurTop, !flip);
+            if (!kbBarHidden || flip) snapBlur(blurBottom, flip);
         } catch (Throwable ignored) {}
     }
 
@@ -12352,6 +12369,7 @@ public class BrowserActivity extends AppCompatActivity {
                                     urlBarAtBottom() ? R.id.topbar : R.id.bottombar);
                             if (bottomEdgeBar != null)
                                 bottomEdgeBar.setVisibility(kb ? View.GONE : View.VISIBLE);
+                            syncKbBarBlurVisibility();
                             applyContentInsets(false);
                         }
                         // v1.4.37-beta35 (P9) — THE HIDDEN-BAR REBASE: while
@@ -12387,6 +12405,7 @@ public class BrowserActivity extends AppCompatActivity {
                                 urlBarAtBottom() ? R.id.topbar : R.id.bottombar);
                         if (bottomEdgeBar != null)
                             bottomEdgeBar.setVisibility(View.VISIBLE);
+                        syncKbBarBlurVisibility();
                         applyContentInsets(false);
                     }
                     // v1.3.78 — THE KEYBOARD TRUCE: the bars STAY while the
@@ -12415,14 +12434,26 @@ public class BrowserActivity extends AppCompatActivity {
      *  (see THE HIDDEN-BAR REBASE at the call site). */
     protected void reassertKbBarState(boolean kb) {
         try {
-            if (kb && !kbBarHidden && prefs.kbHideBar()
+            boolean hideNow = kb && prefs.kbHideBar()
                     && !com.bolt.browser.util.Fullscreen.on(this)
-                    && customView == null) {
+                    && customView == null;
+            if (hideNow && !kbBarHidden) {
                 kbBarHidden = true;
                 View bottomEdgeBar = findViewById(
                         urlBarAtBottom() ? R.id.topbar : R.id.bottombar);
                 if (bottomEdgeBar != null)
                     bottomEdgeBar.setVisibility(View.GONE);
+                syncKbBarBlurVisibility();
+                applyContentInsets(false);
+            } else if (!hideNow && kbBarHidden) {
+                // the symmetric reassert: a missed close transition (or a
+                // pref flip mid-IME) never leaves the bar hidden with bp=0.
+                kbBarHidden = false;
+                View bottomEdgeBar = findViewById(
+                        urlBarAtBottom() ? R.id.topbar : R.id.bottombar);
+                if (bottomEdgeBar != null)
+                    bottomEdgeBar.setVisibility(View.VISIBLE);
+                syncKbBarBlurVisibility();
                 applyContentInsets(false);
             }
             // THE HIDDEN-BAR REBASE (the same law the transition site rides):
@@ -12444,6 +12475,19 @@ public class BrowserActivity extends AppCompatActivity {
                     bbx.setTranslationY(flipx ? -off : off);
                 }
             }
+        } catch (Throwable ignored) {}
+    }
+
+    /** Keep the bottom-edge glass backdrop hidden whenever kbBarHidden hides
+     *  the docked bottom bar, so no dark rectangle stays above the keyboard. */
+    protected void syncKbBarBlurVisibility() {
+        try {
+            boolean flip = urlBarAtBottom();
+            ImageView topEdgeBlur = flip ? blurBottom : blurTop;
+            ImageView botEdgeBlur = flip ? blurTop : blurBottom;
+            if (topEdgeBlur != null) topEdgeBlur.setVisibility(View.VISIBLE);
+            if (botEdgeBlur != null)
+                botEdgeBlur.setVisibility(kbBarHidden ? View.GONE : View.VISIBLE);
         } catch (Throwable ignored) {}
     }
 

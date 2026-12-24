@@ -123,9 +123,9 @@ jobs:
           set -euo pipefail
           ASSET="${{ steps.stage.outputs.asset }}"
           TAG="side-$(date -u +%Y%m%d)-run${{ github.run_number }}"
-          NOTES='Side build from branch feat/features-fixes. Installs alongside the main Bolt app (package com.bolt.browser.side). Signed with a fresh random key for this run (no update-on-top). Fixes: downloads no longer start and finish before you confirm the rename dialog (the prefetched bytes wait until you tap Download); the 200-record limit is removed so the full download history stays; and the downloads list now has batch selection with Share, Pause, Retry and Remove.'
+          NOTES='Side build from branch feat/features-fixes. Installs alongside the main Bolt app (package com.bolt.browser.side). Signed with a fresh random key for this run (no update-on-top). Fixes: when the bottom toolbar hides while typing, the black bottom-bar strip above the keyboard is gone too. The page now uses the full space above the keyboard, and the bottom-edge glass backdrop hides with the bar.'
           gh release create "$TAG" "$ASSET" \
             --target "${{ github.sha }}" \
-            --title "Bolt Side - downloads beta ($ASSET)" \
+            --title "Bolt Side - keyboard bar fix ($ASSET)" \
             --prerelease \
             --notes "$NOTES"
