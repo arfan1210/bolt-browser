@@ -3,6 +3,8 @@ package com.bolt.browser.ui;
 import android.content.Intent;
 import android.graphics.drawable.GradientDrawable;
 import android.os.Bundle;
+import android.widget.EditText;
+import android.widget.ImageButton;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
@@ -28,9 +30,10 @@ import java.util.List;
  *  top-right gear as the single deep-settings entry. New: SETTINGS SEARCH —
  *  a field that filters a hand-rolled index of every setting row in the
  *  app and deep-links to the right screen (the Google Settings pattern).
- *  v1.4.37-beta48: the search field + Bolt identity + Workspaces card are
- *  removed from this landing (they live on the QS sheet); the page opens
- *  at the Settings strip and category list. */
+ *  v1.4.37-beta48: identity left for QS. v1.4.37-beta49: search bar
+ *  RESTORED; top strip is Personalised settings ordered by live usage;
+ *  the 2×4 library matrix is gone; the Quick Settings row lives under
+ *  Appearance instead. */
 public class SettingsHomeActivity extends AppCompatActivity {
 
     private Prefs prefs;
@@ -47,9 +50,8 @@ public class SettingsHomeActivity extends AppCompatActivity {
         setContentView(R.layout.activity_settings_home);
         prefs = Prefs.get(this);
 
-        // v1.4.37-beta48 — search field, Bolt identity row, and the
-        // Workspaces card are REMOVED from deep settings (red X): they
-        // live on the QS sheet now. This page starts at the Settings strip.
+        // v1.4.37-beta49 — identity stays on QS; search bar is back at
+        // the top of THIS page; the strip below is Personalised settings.
 
         // v1.3.34 — accent icon containers on every card (the Google
         // Settings / LibreTube signature look)
@@ -67,71 +69,10 @@ public class SettingsHomeActivity extends AppCompatActivity {
             }
         }
 
-        // v1.4.37-beta44 — THE SETTINGS MENU (field: "setting menus are
-        // still not in the surface setting"). Explicit label + the five
-        // destinations, own try/catch so a strip fault never blanks the page.
-        try {
-            android.view.ViewGroup quickHost = findViewById(R.id.ll_sh_quick);
-            TextView menuLbl = new TextView(this);
-            menuLbl.setText("Settings");
-            menuLbl.setTextSize(13);
-            menuLbl.setTypeface(Ui.medium());
-            menuLbl.setTextColor(Fx.dim(this));
-            LinearLayout.LayoutParams mlp = new LinearLayout.LayoutParams(-1, -2);
-            mlp.setMargins(Fx.dp(this, 2), Fx.dp(this, 4), 0, Fx.dp(this, 4));
-            quickHost.addView(menuLbl, mlp);
-
-            List<com.bolt.browser.util.MenuCards.Card> quick = new ArrayList<>();
-            quick.add(com.bolt.browser.util.MenuCards.card(R.drawable.ic_droplet,
-                    getString(R.string.appearance),
-                    "Theme, accent color, dark mode, fonts and interaction switches.",
-                    () -> startActivity(new Intent(this, AppearanceActivity.class))));
-            quick.add(com.bolt.browser.util.MenuCards.card(R.drawable.ic_person,
-                    getString(R.string.workspaces),
-                    "Named spaces with their own tab sets — Study, Entertainment, Work.",
-                    () -> startActivity(new Intent(this, WorkspacesActivity.class))));
-            quick.add(com.bolt.browser.util.MenuCards.card(R.drawable.ic_backup,
-                    getString(R.string.backup_export),
-                    "Export, import and choose exactly what rides along.",
-                    () -> startActivity(new Intent(this, BackupActivity.class))));
-            quick.add(com.bolt.browser.util.MenuCards.card(R.drawable.ic_lock,
-                    "Passwords",
-                    "The encrypted login vault, behind the device credential.",
-                    () -> startActivity(new Intent(this, PasswordVaultActivity.class))));
-            quick.add(com.bolt.browser.util.MenuCards.card(R.drawable.ic_script,
-                    getString(R.string.filter_lists),
-                    "Which blocklists the adblock engine loads.",
-                    () -> startActivity(new Intent(this, FilterListsActivity.class))));
-            quickHost.addView(com.bolt.browser.util.MenuCards.cardStrip(this, quick, 18));
-        } catch (Throwable ignored) {}
-
-        android.view.ViewGroup stripHost = findViewById(R.id.ll_sh_strip);
-        List<com.bolt.browser.util.MenuCards.Card> cards = new ArrayList<>();
-        cards.add(com.bolt.browser.util.MenuCards.card(R.drawable.ic_bookmark,
-                getString(R.string.bookmarks), "Saved pages with folders — tap a bookmark to open it.",
-                () -> Ui.launchSatellite(this, BookmarksActivity.class)));
-        cards.add(com.bolt.browser.util.MenuCards.card(R.drawable.ic_history,
-                getString(R.string.history), "Recently visited pages; clear them from Privacy → Clear browsing data.",
-                () -> Ui.launchSatellite(this, HistoryActivity.class)));
-        cards.add(com.bolt.browser.util.MenuCards.card(R.drawable.ic_download,
-                getString(R.string.downloads), "Bolt's own download engine: queue, pause/resume/retry.",
-                () -> Ui.launchSatellite(this, DownloadsActivity.class)));
-        cards.add(com.bolt.browser.util.MenuCards.card(R.drawable.ic_offline,
-                getString(R.string.offline_pages), "Pages saved as files that open without network.",
-                () -> Ui.launchSatellite(this, OfflinePagesActivity.class)));
-        cards.add(com.bolt.browser.util.MenuCards.card(R.drawable.ic_history,
-                "Watch later", "Your saved reading and video queue.",
-                () -> Ui.launchSatellite(this, WatchLaterActivity.class)));
-        cards.add(com.bolt.browser.util.MenuCards.card(R.drawable.ic_lock,
-                getString(R.string.authenticator), "One-time codes for your saved accounts.",
-                () -> Ui.launchSatellite(this, AuthenticatorActivity.class)));
-        cards.add(com.bolt.browser.util.MenuCards.card(R.drawable.ic_lock,
-                "Password vault", "Encrypted saved logins, protected by your device credential.",
-                () -> Ui.launchSatellite(this, PasswordVaultActivity.class)));
-        cards.add(com.bolt.browser.util.MenuCards.card(R.drawable.ic_script,
-                "Userscripts", "Manage scripts that customize pages you visit.",
-                () -> Ui.launchSatellite(this, com.bolt.browser.scripts.UserscriptsActivity.class)));
-        stripHost.addView(settingsCardStrip(cards));
+        // v1.4.37-beta49 — PERSONALISED SETTINGS: the top strip ranks a
+        // destination pool by how often each was opened (setUse_* prefs).
+        // The old fixed "Settings" five and the 2×4 library matrix are gone.
+        buildPersonalisedStrip();
         settingsCategorySection(findViewById(R.id.ll_sh_deep));
 
         // the LIST TIER: the two toggles as compact rows (was two big cards)
@@ -277,8 +218,8 @@ public class SettingsHomeActivity extends AppCompatActivity {
         int ti = Math.max(0, Math.min(themes.length - 1, prefs.i("theme", 1)));
         String[] engines = getResources().getStringArray(R.array.search_engine_names);
         int ei = Math.max(0, Math.min(engines.length - 1, prefs.searchEngine()));
-        addSettingsCategory(host, R.drawable.ic_tune, "Quick Settings",
-                com.bolt.browser.util.QuickTiles.active(this).size() + " tiles · tap to customize", "quicktiles");
+        // beta49: the Quick Settings row is gone from this list (it lives
+        // under Appearance now — "sort of redundant" per the field).
         addSettingsCategory(host, R.drawable.ic_droplet, getString(R.string.appearance),
                 themes[ti] + " · " + com.bolt.browser.util.Motion.label(this), "appearance");
         addSettingsCategory(host, R.drawable.ic_gear, getString(R.string.cat_general),
@@ -334,17 +275,8 @@ public class SettingsHomeActivity extends AppCompatActivity {
         row.addView(chevron, new LinearLayout.LayoutParams(Fx.dp(this, 16), Fx.dp(this, 16)));
         row.setOnClickListener(v -> {
             Ui.tap(v);
-            if ("quicktiles".equals(destination)) {
-                startActivity(new Intent(this, QuickTilesActivity.class));
-            } else if ("appearance".equals(destination)) {
-                startActivity(new Intent(this, AppearanceActivity.class));
-            } else if ("passwords".equals(destination)) {
-                startActivity(new Intent(this, PasswordVaultActivity.class));
-            } else if ("about".equals(destination)) {
-                startActivity(new Intent(this, AboutActivity.class));
-            } else {
-                deepLink(destination);
-            }
+            bumpUse(destination);
+            openDestination(destination);
         });
         LinearLayout.LayoutParams rlp = new LinearLayout.LayoutParams(-1, -2);
         rlp.bottomMargin = Fx.dp(this, 6);
@@ -406,9 +338,114 @@ public class SettingsHomeActivity extends AppCompatActivity {
     @Override
     protected void onResume() {
         super.onResume();
-        // beta48: identity/profile views left with the crossed header —
-        // only the category list refreshes on return.
+        // beta49: identity lives on QS; category list + the usage-ordered
+        // Personalised strip both refresh on return (usage may have moved).
         settingsCategorySection(findViewById(R.id.ll_sh_deep));
+        buildPersonalisedStrip();
+    }
+
+    /** v1.4.37-beta49 — one tap = +1 on setUse_<key>; the top strip
+     *  reorders around what the user actually opens. */
+    private void bumpUse(String key) {
+        try {
+            String k = "setUse_" + key;
+            prefs.set(k, prefs.i(k, 0) + 1);
+        } catch (Throwable ignored) { }
+    }
+
+    /**
+     * v1.4.37-beta49 — PERSONALISED SETTINGS. Fixed pool of destinations;
+     * each open (from this strip or the category list) bumps setUse_<key>.
+     * Top 5 by count — ties keep pool order, so a fresh install still reads
+     * Appearance → Workspaces → Backup → Passwords → Filter lists until
+     * usage says otherwise.
+     */
+    private void buildPersonalisedStrip() {
+        try {
+            android.view.ViewGroup host = findViewById(R.id.ll_sh_quick);
+            if (host == null) return;
+            host.removeAllViews();
+            TextView menuLbl = new TextView(this);
+            menuLbl.setText("Personalised settings");
+            menuLbl.setTextSize(13);
+            menuLbl.setTypeface(Ui.medium());
+            menuLbl.setTextColor(Fx.dim(this));
+            LinearLayout.LayoutParams mlp = new LinearLayout.LayoutParams(-1, -2);
+            mlp.setMargins(Fx.dp(this, 2), Fx.dp(this, 4), 0, Fx.dp(this, 4));
+            host.addView(menuLbl, mlp);
+
+            final String[] keys = {
+                    "appearance", "workspaces", "backup", "passwords", "filter_lists",
+                    "general", "tabs", "privacy", "media", "advanced", "about"
+            };
+            final int[] icons = {
+                    R.drawable.ic_droplet, R.drawable.ic_person, R.drawable.ic_backup,
+                    R.drawable.ic_lock, R.drawable.ic_script,
+                    R.drawable.ic_gear, R.drawable.ic_tabcount, R.drawable.ic_lock,
+                    R.drawable.ic_volume, R.drawable.ic_code, R.drawable.ic_info
+            };
+            final String[] labels = {
+                    getString(R.string.appearance), getString(R.string.workspaces),
+                    getString(R.string.backup_export), "Passwords", getString(R.string.filter_lists),
+                    getString(R.string.cat_general), getString(R.string.cat_tabs),
+                    getString(R.string.cat_privacy), getString(R.string.cat_media),
+                    getString(R.string.cat_advanced), getString(R.string.about_bolt)
+            };
+            final String[] hints = {
+                    "Theme, accent, dark mode, fonts and interaction.",
+                    "Named spaces with their own tab sets.",
+                    "Export, import and choose what rides along.",
+                    "The encrypted login vault, behind device credential.",
+                    "Which blocklists the adblock engine loads.",
+                    "Home page, search engine, suggestions, session.",
+                    "Groups, card/list layout, tab behaviour.",
+                    "Shield, trackers, cookies, clear data, app lock.",
+                    "Volume, background audio, picture-in-picture.",
+                    "User agent, keep-screen-on, repair tools.",
+                    "Version, licenses, update checker."
+            };
+            Integer[] idx = new Integer[keys.length];
+            for (int i = 0; i < keys.length; i++) idx[i] = i;
+            // stable selection sort by use count desc (pool order on ties)
+            for (int a = 0; a < idx.length; a++) {
+                for (int b = a + 1; b < idx.length; b++) {
+                    int ua = prefs.i("setUse_" + keys[idx[a]], 0);
+                    int ub = prefs.i("setUse_" + keys[idx[b]], 0);
+                    if (ub > ua) { Integer t = idx[a]; idx[a] = idx[b]; idx[b] = t; }
+                }
+            }
+            List<com.bolt.browser.util.MenuCards.Card> quick = new ArrayList<>();
+            for (int n = 0; n < 5 && n < idx.length; n++) {
+                final int i = idx[n];
+                quick.add(com.bolt.browser.util.MenuCards.card(icons[i],
+                        labels[i], hints[i], () -> {
+                            bumpUse(keys[i]);
+                            openDestination(keys[i]);
+                        }));
+            }
+            host.addView(com.bolt.browser.util.MenuCards.cardStrip(this, quick, 18));
+        } catch (Throwable ignored) { }
+    }
+
+    /** route a pool/category key to its screen (shared by both entry points). */
+    private void openDestination(String destination) {
+        if ("quicktiles".equals(destination)) {
+            startActivity(new Intent(this, QuickTilesActivity.class));
+        } else if ("appearance".equals(destination)) {
+            startActivity(new Intent(this, AppearanceActivity.class));
+        } else if ("passwords".equals(destination)) {
+            startActivity(new Intent(this, PasswordVaultActivity.class));
+        } else if ("about".equals(destination)) {
+            startActivity(new Intent(this, AboutActivity.class));
+        } else if ("workspaces".equals(destination)) {
+            startActivity(new Intent(this, WorkspacesActivity.class));
+        } else if ("backup".equals(destination)) {
+            startActivity(new Intent(this, BackupActivity.class));
+        } else if ("filter_lists".equals(destination)) {
+            startActivity(new Intent(this, FilterListsActivity.class));
+        } else {
+            deepLink(destination);
+        }
     }
 
     // ------------------------------------------------------------ v1.3.36 settings search
@@ -600,18 +637,32 @@ public class SettingsHomeActivity extends AppCompatActivity {
         startActivity(i);
     }
 
-    /** beta48: the search field left with the crossed header — keep the
-     *  index built (search entries still deep-link) but no field to wire. */
+    /** beta49: the search bar is BACK — wire the field, clear button, and
+     *  results column exactly as the pre-beta48 landing did. */
     private void setupSearch() {
-        results = null;
+        results = findViewById(R.id.ll_sh_results);
         contentCards = findViewById(R.id.ll_sh_main);
         index = buildIndex();
+        final EditText et = findViewById(R.id.et_sh_search);
+        final ImageButton clear = findViewById(R.id.btn_sh_search_clear);
+        ImageView si = findViewById(R.id.iv_sh_search);
+        if (si != null) si.setColorFilter(Fx.dim(this));
+        if (et == null || results == null) return;
+        et.addTextChangedListener(new android.text.TextWatcher() {
+            public void afterTextChanged(android.text.Editable s) { renderSearch(s.toString()); }
+            public void beforeTextChanged(CharSequence a, int b, int c, int d) {}
+            public void onTextChanged(CharSequence a, int b, int c, int d) {}
+        });
+        if (clear != null) clear.setOnClickListener(v -> et.setText(""));
     }
 
     /** rebuild the results column for a query (case-insensitive substring on
      *  title and category). */
     private void renderSearch(String q) {
         if (results == null || contentCards == null) return;
+        android.view.View clearBtn = findViewById(R.id.btn_sh_search_clear);
+        if (clearBtn != null) clearBtn.setVisibility(
+                q == null || q.isEmpty() ? android.view.View.GONE : android.view.View.VISIBLE);
         boolean active = q != null && !q.trim().isEmpty();
         contentCards.setVisibility(active ? android.view.View.GONE : android.view.View.VISIBLE);
         results.setVisibility(active ? android.view.View.VISIBLE : android.view.View.GONE);

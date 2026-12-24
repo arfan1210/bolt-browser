@@ -192,6 +192,15 @@ public class AppearanceActivity extends AppCompatActivity {
         // are untouched, only the rows' home moved; the census gate pins
         // key equality).
 
+        // v1.4.37-beta49 — Quick Settings moved HERE (was its own row on
+        // the Settings landing; the field called it redundant there).
+        list.addView(section("Quick Settings"));
+        list.addView(rowWithChevron("Customize tiles",
+                com.bolt.browser.util.QuickTiles.active(this).size()
+                        + " tiles on the 3-bar sheet · tap to add, remove, reorder",
+                "",
+                v -> startActivity(new Intent(this, QuickTilesActivity.class))));
+
         // ---- Group 1: Buttons & bars ----
         list.addView(section("Buttons & bars"));
         // v1.3.38: the remapping UI is now a REAL SCREEN (QuickActionsActivity,

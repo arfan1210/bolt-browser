@@ -1,8 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- v1.4.37-beta48 — the surface header (search field, Bolt identity,
-     Workspaces card) is REMOVED: those live on the QS sheet now (red X
-     over this block). Deep settings starts at the Settings strip and
-     the category list below. -->
+<!-- v1.4.37-beta49 — search bar RESTORED at the top; identity stays
+     on QS. Top strip = Personalised settings (usage-ordered); the 2×4
+     library matrix is gone; Quick Settings row moved under Appearance. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:orientation="vertical" android:layout_width="match_parent"
     android:layout_height="match_parent" android:background="?attr/colorBg">
@@ -11,17 +10,36 @@
     <LinearLayout android:id="@+id/ll_sh_content" android:orientation="vertical" android:layout_width="match_parent"
         android:layout_height="wrap_content" android:paddingStart="16dp" android:paddingEnd="16dp"
         android:paddingTop="8dp" android:paddingBottom="28dp">
+        <!-- v1.4.37-beta49 — search bar restored (red "search here"). -->
+        <LinearLayout android:orientation="horizontal" android:layout_width="match_parent"
+            android:layout_height="44dp" android:gravity="center_vertical"
+            android:background="@drawable/bg_settings_search" android:layout_marginTop="4dp"
+            android:layout_marginBottom="14dp"
+            android:paddingStart="14dp" android:paddingEnd="6dp">
+            <ImageView android:layout_width="22dp" android:layout_height="22dp"
+                android:src="@drawable/ic_search" android:id="@+id/iv_sh_search"/>
+            <EditText android:id="@+id/et_sh_search" android:layout_width="0dp"
+                android:layout_height="match_parent" android:layout_weight="1"
+                android:background="@null" android:paddingStart="10dp" android:paddingEnd="10dp"
+                android:textSize="16sp" android:singleLine="true" android:imeOptions="actionSearch"
+                android:inputType="text" android:hint="@string/settings_search_hint"
+                android:textColor="?attr/colorText" android:textColorHint="?attr/colorTextDim"
+                android:importantForAutofill="no"/>
+            <ImageButton android:id="@+id/btn_sh_search_clear" android:layout_width="40dp"
+                android:layout_height="40dp" android:src="@drawable/ic_close"
+                android:background="?attr/selectableItemBackgroundBorderless" android:visibility="gone"
+                android:contentDescription="@string/clear" android:tooltipText="@string/clear"/>
+        </LinearLayout>
+        <LinearLayout android:id="@+id/ll_sh_results" android:orientation="vertical"
+            android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:visibility="gone"/>
         <LinearLayout android:id="@+id/ll_sh_main" android:orientation="vertical"
             android:layout_width="match_parent" android:layout_height="wrap_content">
-        <!-- v1.4.37-beta48 — search + identity + Workspaces removed (QS owns them). -->
-        <!-- v1.4.37-beta42 — quick destinations moved from deep settings -->
+        <!-- v1.4.37-beta49 — Personalised settings (was the fixed Settings strip).
+             The old 2×4 library card matrix is removed. -->
         <LinearLayout android:id="@+id/ll_sh_quick" android:orientation="vertical"
             android:layout_width="match_parent" android:layout_height="wrap_content"
             android:layout_marginBottom="10dp"/>
-        <!-- the CARD TIER: horizontally scrolling destination cards -->
-        <LinearLayout android:id="@+id/ll_sh_strip" android:orientation="vertical"
-            android:layout_width="match_parent" android:layout_height="wrap_content"
-            android:layout_marginBottom="14dp"/>
         <!-- Deep-settings categories now live on the unified Settings home. -->
         <LinearLayout android:id="@+id/ll_sh_deep" android:orientation="vertical"
             android:layout_width="match_parent" android:layout_height="wrap_content"

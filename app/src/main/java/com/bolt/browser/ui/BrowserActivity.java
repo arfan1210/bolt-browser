@@ -24491,10 +24491,10 @@ final java.util.function.BiConsumer<WebView, Long> probe =
             // destinations as DeepSettings/SettingsHome. Own try/catch.
             if (!qsEditing) {
                 try {
-                    // ---- v1.4.37-beta48 — 1:1 REFERENCE HEADER (beta47
-                    // retune): logos grown to meet their text blocks, both
-                    // text sets a touch smaller (Bolt still larger than
-                    // Workspaces), menu still gone — three boxes above tiles.
+                    // ---- v1.4.37-beta49 — 1:1 REFERENCE HEADER (beta48
+                    // retune): Bolt logo a touch larger, Workspaces shrunk
+                    // to card scale, both rows flush-left on the same
+                    // margin so the two icons line up.
                     // (1) SEARCH field
                     LinearLayout shSearch = new LinearLayout(this);
                     shSearch.setOrientation(LinearLayout.HORIZONTAL);
@@ -24530,7 +24530,7 @@ final java.util.function.BiConsumer<WebView, Long> probe =
                     });
                     root.addView(shSearch, shSlp);
 
-                    // (2) BOLT IDENTITY row — brand tile (48dp), 24/13 text
+                    // (2) BOLT IDENTITY row — brand tile (52dp), 24/13 text
                     // (still larger than Workspaces), backup + back
                     LinearLayout shId = new LinearLayout(this);
                     shId.setOrientation(LinearLayout.HORIZONTAL);
@@ -24543,7 +24543,7 @@ final java.util.function.BiConsumer<WebView, Long> probe =
                             Fx.dp(this, 5), Fx.dp(this, 5));
                     shLogo.setScaleType(ImageView.ScaleType.FIT_CENTER);
                     shId.addView(shLogo, new LinearLayout.LayoutParams(
-                            Fx.dp(this, 48), Fx.dp(this, 48)));
+                            Fx.dp(this, 52), Fx.dp(this, 52)));
                     LinearLayout shIdCol = new LinearLayout(this);
                     shIdCol.setOrientation(LinearLayout.VERTICAL);
                     TextView shName = new TextView(this);
@@ -24586,31 +24586,26 @@ final java.util.function.BiConsumer<WebView, Long> probe =
                             -1, -2);
                     shIdLp.leftMargin = Fx.dp(this, 16);
                     shIdLp.rightMargin = Fx.dp(this, 16);
-                    shIdLp.bottomMargin = Fx.dp(this, 12);
+                    shIdLp.bottomMargin = Fx.dp(this, 6);
                     root.addView(shId, shIdLp);
 
-                    // (3) WORKSPACES card — accent icon tile + live subtitle
+                    // (3) WORKSPACES row — card-scale (32dp icon, 14/12 text),
+                    // flush-left on the SAME 16dp margin as the Bolt logo
+                    // so the two icons share one left edge (beta49).
                     LinearLayout shWs = new LinearLayout(this);
                     shWs.setOrientation(LinearLayout.HORIZONTAL);
                     shWs.setGravity(android.view.Gravity.CENTER_VERTICAL);
-                    try {
-                        GradientDrawable wsBg = new GradientDrawable();
-                        wsBg.setColor(Fx.surface(this));
-                        wsBg.setCornerRadius(Fx.dp(this, 16));
-                        shWs.setBackground(wsBg);
-                    } catch (Throwable ignored) {}
-                    shWs.setPadding(Fx.dp(this, 12), Fx.dp(this, 7),
-                            Fx.dp(this, 12), Fx.dp(this, 7));
+                    shWs.setPadding(0, Fx.dp(this, 4), 0, Fx.dp(this, 4));
                     ImageView shWsIc = new ImageView(this);
                     shWsIc.setImageResource(R.drawable.ic_person);
                     com.bolt.browser.util.Ui.iconify(shWsIc, true);
                     shWs.addView(shWsIc, new LinearLayout.LayoutParams(
-                            Fx.dp(this, 40), Fx.dp(this, 40)));
+                            Fx.dp(this, 32), Fx.dp(this, 32)));
                     LinearLayout shWsCol = new LinearLayout(this);
                     shWsCol.setOrientation(LinearLayout.VERTICAL);
                     TextView shWsT = new TextView(this);
                     shWsT.setText(getString(R.string.workspaces));
-                    shWsT.setTextSize(16f);
+                    shWsT.setTextSize(14f);
                     shWsT.setTypeface(com.bolt.browser.util.Ui.medium());
                     shWsT.setTextColor(Fx.txt(this));
                     shWsCol.addView(shWsT, new LinearLayout.LayoutParams(-2, -2));
@@ -24622,7 +24617,7 @@ final java.util.function.BiConsumer<WebView, Long> probe =
                     } catch (Throwable ignored) {
                         shWsS.setText("Personal · 0 tabs");
                     }
-                    shWsS.setTextSize(13f);
+                    shWsS.setTextSize(12f);
                     shWsS.setTextColor(Fx.dim(this));
                     shWsCol.addView(shWsS, new LinearLayout.LayoutParams(-2, -2));
                     LinearLayout.LayoutParams shWsColLp = new LinearLayout.LayoutParams(
@@ -24643,7 +24638,7 @@ final java.util.function.BiConsumer<WebView, Long> probe =
                             -1, -2);
                     shWsLp.leftMargin = Fx.dp(this, 16);
                     shWsLp.rightMargin = Fx.dp(this, 16);
-                    shWsLp.bottomMargin = Fx.dp(this, 2);
+                    shWsLp.bottomMargin = Fx.dp(this, 4);
                     root.addView(shWs, shWsLp);
 
                     // ---- v1.4.37-beta47 — the Settings label + 9-row menu
