@@ -3,8 +3,6 @@ package com.bolt.browser.ui;
 import android.content.Intent;
 import android.graphics.drawable.GradientDrawable;
 import android.os.Bundle;
-import android.widget.EditText;
-import android.widget.ImageButton;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
@@ -405,37 +403,12 @@ public class SettingsHomeActivity extends AppCompatActivity {
         return sw;
     }
 
-    /** Show the launcher identity currently selected in Appearance settings. */
-    private void refreshBrandIcon() {
-        ImageView brand = findViewById(R.id.iv_sh_logo);
-        if (brand == null) return;
-        brand.setImageResource(com.bolt.browser.util.AppIconSwitch
-                .selectedIconResource(this));
-    }
-
-    /** the Workspaces card subtitle: live space + its live tab count. */
-    private void refreshWorkspaceState() {
-        try {
-            TextView sub = findViewById(R.id.tv_sh_ws_sub);
-            if (sub == null) return;
-            String act = com.bolt.browser.util.Workspaces.active(this);
-            int n = com.bolt.browser.util.Workspaces.liveTabs(this).size();
-            sub.setText(act + " · " + n + " tabs");
-        } catch (Throwable ignored) { }
-    }
-
     @Override
     protected void onResume() {
         super.onResume();
-        refreshBrandIcon();
-        // returning from Workspaces (switch/edit) refreshes both surfaces
-        refreshWorkspaceState();
+        // beta48: identity/profile views left with the crossed header —
+        // only the category list refreshes on return.
         settingsCategorySection(findViewById(R.id.ll_sh_deep));
-        TextView prof = findViewById(R.id.tv_sh_profile);
-        if (prof != null) {
-            String n = prefs.profileName();
-            prof.setText(n.isEmpty() ? "Not set" : n);
-        }
     }
 
     // ------------------------------------------------------------ v1.3.36 settings search
@@ -627,34 +600,18 @@ public class SettingsHomeActivity extends AppCompatActivity {
         startActivity(i);
     }
 
-    /** Wire search so results replace the landing content while the search
-     *  field remains visible; clearing restores the cards. */
+    /** beta48: the search field left with the crossed header — keep the
+     *  index built (search entries still deep-link) but no field to wire. */
     private void setupSearch() {
-        results = findViewById(R.id.ll_sh_results);
+        results = null;
         contentCards = findViewById(R.id.ll_sh_main);
         index = buildIndex();
-        final EditText et = findViewById(R.id.et_sh_search);
-        // beta48: the search field was removed with the crossed header —
-        // index still builds for any external caller; no field to wire.
-        if (et == null || results == null) return;
-        final ImageButton clear = findViewById(R.id.btn_sh_search_clear);
-        ImageView si = findViewById(R.id.iv_sh_search);
-        if (si != null) si.setColorFilter(Fx.dim(this));
-        et.addTextChangedListener(new android.text.TextWatcher() {
-            public void afterTextChanged(android.text.Editable s) { renderSearch(s.toString()); }
-            public void beforeTextChanged(CharSequence a, int b, int c, int d) {}
-            public void onTextChanged(CharSequence a, int b, int c, int d) {}
-        });
-        if (clear != null) clear.setOnClickListener(v -> et.setText(""));
     }
 
     /** rebuild the results column for a query (case-insensitive substring on
      *  title and category). */
     private void renderSearch(String q) {
         if (results == null || contentCards == null) return;
-        android.view.View clearBtn = findViewById(R.id.btn_sh_search_clear);
-        if (clearBtn != null) clearBtn.setVisibility(
-                q == null || q.isEmpty() ? android.view.View.GONE : android.view.View.VISIBLE);
         boolean active = q != null && !q.trim().isEmpty();
         contentCards.setVisibility(active ? android.view.View.GONE : android.view.View.VISIBLE);
         results.setVisibility(active ? android.view.View.VISIBLE : android.view.View.GONE);
