@@ -29,7 +29,10 @@ import java.util.List;
  *  reported settings duplication) and the duplicate gear card follows the
  *  top-right gear as the single deep-settings entry. New: SETTINGS SEARCH —
  *  a field that filters a hand-rolled index of every setting row in the
- *  app and deep-links to the right screen (the Google Settings pattern). */
+ *  app and deep-links to the right screen (the Google Settings pattern).
+ *  v1.4.37-beta48: the search field + Bolt identity + Workspaces card are
+ *  removed from this landing (they live on the QS sheet); the page opens
+ *  at the Settings strip and category list. */
 public class SettingsHomeActivity extends AppCompatActivity {
 
     private Prefs prefs;
@@ -46,52 +49,25 @@ public class SettingsHomeActivity extends AppCompatActivity {
         setContentView(R.layout.activity_settings_home);
         prefs = Prefs.get(this);
 
-        TextView prof = findViewById(R.id.tv_sh_profile);
-        prof.setText(prefs.profileName().isEmpty() ? "Not set" : prefs.profileName());
-        refreshBrandIcon();
-
-        int dim = Fx.dim(this);
-        ImageButton gear = findViewById(R.id.btn_sh_gear);
-        ImageButton exit = findViewById(R.id.btn_sh_exit);
-        gear.setImageResource(R.drawable.ic_backup);
-        gear.setColorFilter(dim);
-        gear.setContentDescription(getString(R.string.backup_export));
-        gear.setTooltipText(getString(R.string.backup_export));
-        exit.setImageResource(R.drawable.ic_back);
-        exit.setColorFilter(dim);
-        exit.setContentDescription("Back to browser");
-        exit.setTooltipText("Back to browser");
+        // v1.4.37-beta48 — search field, Bolt identity row, and the
+        // Workspaces card are REMOVED from deep settings (red X): they
+        // live on the QS sheet now. This page starts at the Settings strip.
 
         // v1.3.34 — accent icon containers on every card (the Google
         // Settings / LibreTube signature look)
-        int[] iconIds = {R.id.iv_sh_person, R.id.iv_sh_backup};
+        int[] iconIds = {R.id.iv_sh_backup};
         for (int id : iconIds) {
             ImageView iv = findViewById(id);
             if (iv != null) Ui.iconify(iv, true);
         }
         // light skins: cards get a whisper of elevation
         if (Ui.wantShadows(this)) {
-            int[] cardIds = {R.id.card_profile, R.id.card_backup};
+            int[] cardIds = {R.id.card_backup};
             for (int id : cardIds) {
                 android.view.View v = findViewById(id);
                 if (v != null) v.setElevation(Fx.dp(this, 1));
             }
         }
-
-        gear.setOnClickListener(v -> startActivity(new Intent(this, BackupActivity.class)));
-        exit.setOnClickListener(v -> finish());
-
-        // AI Studio-inspired landing: a Workspaces identity card and a
-        // larger horizontally scrolling shortcut strip. Legacy toggle rows
-        // stay hidden from the landing surface but remain searchable.
-        findViewById(R.id.card_profile).setOnClickListener(v ->
-                startActivity(new Intent(this,
-                        com.bolt.browser.ui.WorkspacesActivity.class)));
-        com.bolt.browser.util.MenuCards.explain(findViewById(R.id.card_profile), this,
-                getString(R.string.workspaces),
-                "Named spaces with their own tab sets — switch and the open tabs ride "
-                        + "along. The old Sessions and the backup login name live here now.");
-        refreshWorkspaceState();
 
         // v1.4.37-beta44 — THE SETTINGS MENU (field: "setting menus are
         // still not in the surface setting"). Explicit label + the five
@@ -503,7 +479,8 @@ public class SettingsHomeActivity extends AppCompatActivity {
         out.add(new Entry(R.drawable.ic_backup, getString(R.string.backup_export),
                 getString(R.string.settings), () -> startActivity(new Intent(this, BackupActivity.class))));
         out.add(new Entry(R.drawable.ic_person, getString(R.string.profile),
-                getString(R.string.settings), () -> findViewById(R.id.card_profile).performClick()));
+                getString(R.string.settings),
+                () -> startActivity(new Intent(this, WorkspacesActivity.class))));
         out.add(new Entry(R.drawable.ic_filter, getString(R.string.adblock),
                 getString(R.string.settings), () -> {
                     if (adSwitch != null) adSwitch.toggle(true);
@@ -657,6 +634,9 @@ public class SettingsHomeActivity extends AppCompatActivity {
         contentCards = findViewById(R.id.ll_sh_main);
         index = buildIndex();
         final EditText et = findViewById(R.id.et_sh_search);
+        // beta48: the search field was removed with the crossed header —
+        // index still builds for any external caller; no field to wire.
+        if (et == null || results == null) return;
         final ImageButton clear = findViewById(R.id.btn_sh_search_clear);
         ImageView si = findViewById(R.id.iv_sh_search);
         if (si != null) si.setColorFilter(Fx.dim(this));
@@ -665,13 +645,15 @@ public class SettingsHomeActivity extends AppCompatActivity {
             public void beforeTextChanged(CharSequence a, int b, int c, int d) {}
             public void onTextChanged(CharSequence a, int b, int c, int d) {}
         });
-        clear.setOnClickListener(v -> et.setText(""));
+        if (clear != null) clear.setOnClickListener(v -> et.setText(""));
     }
 
     /** rebuild the results column for a query (case-insensitive substring on
      *  title and category). */
     private void renderSearch(String q) {
-        findViewById(R.id.btn_sh_search_clear).setVisibility(
+        if (results == null || contentCards == null) return;
+        android.view.View clearBtn = findViewById(R.id.btn_sh_search_clear);
+        if (clearBtn != null) clearBtn.setVisibility(
                 q == null || q.isEmpty() ? android.view.View.GONE : android.view.View.VISIBLE);
         boolean active = q != null && !q.trim().isEmpty();
         contentCards.setVisibility(active ? android.view.View.GONE : android.view.View.VISIBLE);

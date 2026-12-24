@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- v1.4.37-beta46 — 1:1 clone of the reference surface header: search
-     field, Bolt identity (brand tile + backup + back), Workspaces card —
-     proportions measured from the reference image. The surface setting
-     content below (quick strip, card tier, categories) is unchanged. -->
+<!-- v1.4.37-beta48 — the surface header (search field, Bolt identity,
+     Workspaces card) is REMOVED: those live on the QS sheet now (red X
+     over this block). Deep settings starts at the Settings strip and
+     the category list below. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:orientation="vertical" android:layout_width="match_parent"
     android:layout_height="match_parent" android:background="?attr/colorBg">
@@ -11,80 +11,9 @@
     <LinearLayout android:id="@+id/ll_sh_content" android:orientation="vertical" android:layout_width="match_parent"
         android:layout_height="wrap_content" android:paddingStart="16dp" android:paddingEnd="16dp"
         android:paddingTop="8dp" android:paddingBottom="28dp">
-        <!-- v1.4.37-beta46 — 1:1 reference image: 44dp field, 16dp radius,
-             surface2 fill, full-bleed side inset — clearly not a menu row. -->
-        <LinearLayout android:orientation="horizontal" android:layout_width="match_parent"
-            android:layout_height="44dp" android:gravity="center_vertical"
-            android:background="@drawable/bg_settings_search" android:layout_marginTop="4dp"
-            android:layout_marginBottom="14dp"
-            android:paddingStart="14dp" android:paddingEnd="6dp">
-            <ImageView android:layout_width="22dp" android:layout_height="22dp"
-                android:src="@drawable/ic_search" android:id="@+id/iv_sh_search"/>
-            <EditText android:id="@+id/et_sh_search" android:layout_width="0dp"
-                android:layout_height="match_parent" android:layout_weight="1"
-                android:background="@null" android:paddingStart="10dp" android:paddingEnd="10dp"
-                android:textSize="16sp" android:singleLine="true" android:imeOptions="actionSearch"
-                android:inputType="text" android:hint="@string/settings_search_hint"
-                android:textColor="?attr/colorText" android:textColorHint="?attr/colorTextDim"
-                android:importantForAutofill="no"/>
-            <ImageButton android:id="@+id/btn_sh_search_clear" android:layout_width="40dp"
-                android:layout_height="40dp" android:src="@drawable/ic_close"
-                android:background="?attr/selectableItemBackgroundBorderless" android:visibility="gone"
-                android:contentDescription="@string/clear" android:tooltipText="@string/clear"/>
-        </LinearLayout>
-        <LinearLayout android:id="@+id/ll_sh_results" android:orientation="vertical"
-            android:layout_width="match_parent" android:layout_height="wrap_content"
-            android:visibility="gone"/>
         <LinearLayout android:id="@+id/ll_sh_main" android:orientation="vertical"
             android:layout_width="match_parent" android:layout_height="wrap_content">
-        <!-- v1.4.37-beta46 — 1:1 reference identity row: launcher-style
-             brand tile, 28sp name, 15sp profile, plain 40dp backup/back. -->
-        <LinearLayout android:orientation="horizontal" android:layout_width="match_parent"
-            android:layout_height="wrap_content" android:gravity="center_vertical"
-            android:layout_marginTop="6dp" android:layout_marginBottom="14dp">
-            <ImageView android:id="@+id/iv_sh_logo" android:layout_width="36dp"
-                android:layout_height="36dp" android:src="@drawable/ic_brand_bolt"
-                android:background="@drawable/bg_brand_tile"
-                android:padding="4dp" android:scaleType="fitCenter"/>
-            <LinearLayout android:orientation="vertical" android:layout_width="0dp"
-                android:layout_height="wrap_content" android:layout_weight="1" android:layout_marginStart="14dp">
-                <TextView android:id="@+id/tv_sh_name" android:layout_width="wrap_content"
-                    android:layout_height="wrap_content" android:text="Bolt"
-                    android:textColor="?attr/colorText" android:textSize="28sp"
-                    android:fontFamily="sans-serif-medium"/>
-                <TextView android:id="@+id/tv_sh_profile" android:layout_width="wrap_content"
-                    android:layout_height="wrap_content" android:textColor="?attr/colorTextDim" android:textSize="15sp"/>
-            </LinearLayout>
-            <ImageButton android:id="@+id/btn_sh_gear" android:layout_width="40dp"
-                android:layout_height="40dp" android:padding="8dp"
-                android:src="@drawable/ic_backup" android:background="?attr/selectableItemBackgroundBorderless"
-                android:contentDescription="@string/backup_export" android:tooltipText="@string/backup_export"/>
-            <ImageButton android:id="@+id/btn_sh_exit" android:layout_width="40dp"
-                android:layout_height="40dp" android:padding="8dp"
-                android:src="@drawable/ic_back" android:background="?attr/selectableItemBackgroundBorderless"
-                android:contentDescription="@string/back" android:tooltipText="@string/back"/>
-        </LinearLayout>
-        <!-- v1.4.37-beta46 — 1:1 reference Workspaces card: 14dp pad,
-             36dp accent icon tile, 18sp title, 14sp live subtitle. -->
-        <LinearLayout android:id="@+id/card_profile" android:orientation="horizontal"
-            android:layout_width="match_parent" android:layout_height="wrap_content"
-            android:background="@drawable/bg_card" android:padding="14dp" android:layout_marginBottom="10dp"
-            android:gravity="center_vertical">
-            <ImageView android:id="@+id/iv_sh_person" android:layout_width="36dp"
-                android:layout_height="36dp"
-                android:src="@drawable/ic_person"/>
-            <LinearLayout android:orientation="vertical" android:layout_width="0dp"
-                android:layout_height="wrap_content" android:layout_weight="1" android:layout_marginStart="14dp">
-                <TextView android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="@string/workspaces" android:textColor="?attr/colorText" android:textSize="18sp"
-                    android:fontFamily="sans-serif-medium"/>
-                <TextView android:id="@+id/tv_sh_ws_sub" android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:textColor="?attr/colorTextDim" android:textSize="14sp"/>
-            </LinearLayout>
-            <ImageView android:layout_width="18dp" android:layout_height="18dp" android:src="@drawable/ic_chevron"/>
-        </LinearLayout>
+        <!-- v1.4.37-beta48 — search + identity + Workspaces removed (QS owns them). -->
         <!-- v1.4.37-beta42 — quick destinations moved from deep settings -->
         <LinearLayout android:id="@+id/ll_sh_quick" android:orientation="vertical"
             android:layout_width="match_parent" android:layout_height="wrap_content"

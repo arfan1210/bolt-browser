@@ -24491,10 +24491,10 @@ final java.util.function.BiConsumer<WebView, Long> probe =
             // destinations as DeepSettings/SettingsHome. Own try/catch.
             if (!qsEditing) {
                 try {
-                    // ---- v1.4.37-beta47 — 1:1 REFERENCE HEADER (beta46
-                    // clone, retuned): bigger brand tile, thinner Workspaces,
-                    // and the crossed-out Settings menu is GONE — the three
-                    // image boxes sit alone above the tile matrix.
+                    // ---- v1.4.37-beta48 — 1:1 REFERENCE HEADER (beta47
+                    // retune): logos grown to meet their text blocks, both
+                    // text sets a touch smaller (Bolt still larger than
+                    // Workspaces), menu still gone — three boxes above tiles.
                     // (1) SEARCH field
                     LinearLayout shSearch = new LinearLayout(this);
                     shSearch.setOrientation(LinearLayout.HORIZONTAL);
@@ -24530,8 +24530,8 @@ final java.util.function.BiConsumer<WebView, Long> probe =
                     });
                     root.addView(shSearch, shSlp);
 
-                    // (2) BOLT IDENTITY row — brand tile, name, profile,
-                    // backup + back (the image's plain icon buttons)
+                    // (2) BOLT IDENTITY row — brand tile (48dp), 24/13 text
+                    // (still larger than Workspaces), backup + back
                     LinearLayout shId = new LinearLayout(this);
                     shId.setOrientation(LinearLayout.HORIZONTAL);
                     shId.setGravity(android.view.Gravity.CENTER_VERTICAL);
@@ -24543,19 +24543,19 @@ final java.util.function.BiConsumer<WebView, Long> probe =
                             Fx.dp(this, 5), Fx.dp(this, 5));
                     shLogo.setScaleType(ImageView.ScaleType.FIT_CENTER);
                     shId.addView(shLogo, new LinearLayout.LayoutParams(
-                            Fx.dp(this, 44), Fx.dp(this, 44)));
+                            Fx.dp(this, 48), Fx.dp(this, 48)));
                     LinearLayout shIdCol = new LinearLayout(this);
                     shIdCol.setOrientation(LinearLayout.VERTICAL);
                     TextView shName = new TextView(this);
                     shName.setText("Bolt");
-                    shName.setTextSize(28f);
+                    shName.setTextSize(24f);
                     shName.setTypeface(com.bolt.browser.util.Ui.medium());
                     shName.setTextColor(Fx.txt(this));
                     shIdCol.addView(shName, new LinearLayout.LayoutParams(-2, -2));
                     TextView shProf = new TextView(this);
                     String pn = com.bolt.browser.util.Prefs.get(this).profileName();
                     shProf.setText(pn.isEmpty() ? "Not set" : pn);
-                    shProf.setTextSize(15f);
+                    shProf.setTextSize(13f);
                     shProf.setTextColor(Fx.dim(this));
                     shIdCol.addView(shProf, new LinearLayout.LayoutParams(-2, -2));
                     LinearLayout.LayoutParams shIdColLp = new LinearLayout.LayoutParams(
@@ -24605,12 +24605,12 @@ final java.util.function.BiConsumer<WebView, Long> probe =
                     shWsIc.setImageResource(R.drawable.ic_person);
                     com.bolt.browser.util.Ui.iconify(shWsIc, true);
                     shWs.addView(shWsIc, new LinearLayout.LayoutParams(
-                            Fx.dp(this, 32), Fx.dp(this, 32)));
+                            Fx.dp(this, 40), Fx.dp(this, 40)));
                     LinearLayout shWsCol = new LinearLayout(this);
                     shWsCol.setOrientation(LinearLayout.VERTICAL);
                     TextView shWsT = new TextView(this);
                     shWsT.setText(getString(R.string.workspaces));
-                    shWsT.setTextSize(18f);
+                    shWsT.setTextSize(16f);
                     shWsT.setTypeface(com.bolt.browser.util.Ui.medium());
                     shWsT.setTextColor(Fx.txt(this));
                     shWsCol.addView(shWsT, new LinearLayout.LayoutParams(-2, -2));
@@ -24622,7 +24622,7 @@ final java.util.function.BiConsumer<WebView, Long> probe =
                     } catch (Throwable ignored) {
                         shWsS.setText("Personal · 0 tabs");
                     }
-                    shWsS.setTextSize(14f);
+                    shWsS.setTextSize(13f);
                     shWsS.setTextColor(Fx.dim(this));
                     shWsCol.addView(shWsS, new LinearLayout.LayoutParams(-2, -2));
                     LinearLayout.LayoutParams shWsColLp = new LinearLayout.LayoutParams(
