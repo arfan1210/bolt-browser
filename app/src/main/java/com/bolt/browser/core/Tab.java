@@ -100,6 +100,16 @@ public class Tab {
     public long uxTailAt = 0L;
     public int uxTailBase = 0, uxTailSeen = 0;
     public boolean uxTailPending = false;
+    // v1.4.37-beta74 (T2) — THE TAIL-REQUEST BREAKDOWN's own ring: the
+    // bounded 128-entry verdict-consult log ("base|type|verdict|atMs",
+    // base domains only — the no-secret-diag law) under netTallyMon;
+    // recorded at noteNetTally (the ONE chokepoint every verdict site
+    // rides), reset with the document beside the counters, read by the
+    // settle watcher's breakdown at the tail's settle. The bound keeps
+    // a pathological tail honest (the oldest entries evict; the phases
+    // line's tailReq stays the full count).
+    public final java.util.ArrayDeque<String> netTailRing =
+            new java.util.ArrayDeque<>();
    
     /** runtime-only: this tab's page last reported media PLAYING. Per-tab truth —
      *  the activity aggregates across tabs; the old single global flag took the

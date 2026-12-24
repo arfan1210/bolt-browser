@@ -4242,7 +4242,14 @@ public class BrowserActivity extends AppCompatActivity {
     // touch-latency probe (the main-thread leg) + the per-nav
     // viewport-meta record (the double-tap-zoom correlation) the next
     // field log names the cause; the FIX rides beta74 — no blind touch
-    // fix this round.
+    // fix this round. v1.4.37-beta74 (T1) — THE FIX SHIPPED, anchored
+    // by that log: 'kb=1 clickable=1 pon=1 downToClick=-1' = the
+    // keyboard-open tap->click synthesis failure (the input arrives,
+    // the click never synthesizes while the IME is open), and THE
+    // KEYBOARD-OPEN CLICK GUARD delivers it: the page-side __boltTD
+    // anchor (the DOWN read's hit-test element) + the repair leg at
+    // ~450 ms (touchDropRepair) — the ANCHORED class only; the drop
+    // line stays the failure channel for every other class.
     private WebView tdropView = null;      // the pending tap's view (the active tab's own)
     private long tdropAt = 0L;             // the tap's DOWN instant
     private float tdropX = 0f, tdropY = 0f;
@@ -4327,6 +4334,10 @@ public class BrowserActivity extends AppCompatActivity {
             // input/select/textarea/label family) — only a clickable
             // target arms the drop check (the qwen-chat / empty-area
             // false positives die here).
+            // v1.4.37-beta74 (T1) — the read ALSO anchors the DOWN
+            // target for the repair: window.__boltTD = the hit-test
+            // element (the keyboard-open click guard's delivery
+            // target, see touchDropRepair).
             final long myDown = tdropAt;
             final WebView dw = at.web;
             float sc = 1f;
@@ -4339,6 +4350,7 @@ public class BrowserActivity extends AppCompatActivity {
                     + "var c=el&&el.closest?el.closest('a,button,"
                     + "[role=button],[onclick],input,select,textarea,"
                     + "label'):null;"
+                    + "window.__boltTD=c;"
                     + "return Date.now()+':'+(window.__boltClickN||0)"
                     + "+':'+(window.__boltPon||0)+':'+(c?1:0);"
                     + "}catch(e){return ''}})()",
@@ -4372,6 +4384,73 @@ public class BrowserActivity extends AppCompatActivity {
             }
             final long myDown = tdropAt;
             ui.postDelayed(() -> touchDropCheck(myDown), 800L);
+            // v1.4.37-beta74 (T1) — THE KEYBOARD-OPEN CLICK GUARD: the
+            // repair leg arms at the same tap-shape gate, ~350 ms ahead
+            // of the check (the native synthesis — when it works — lands
+            // within a frame or two of the UP, so a click that has not
+            // landed by ~450 ms post-DOWN is dead for the anchored
+            // class; the check at ~800 ms stays the failure channel).
+            ui.postDelayed(() -> touchDropRepair(myDown), 450L);
+        } catch (Throwable ignored) {}
+    }
+
+    /** v1.4.37-beta74 (T1) — THE KEYBOARD-OPEN CLICK GUARD (the anchored
+     *  repair; the beta73 field log's own anchored class — 'kb=1
+     *  clickable=1 pon=1 downToClick=-1', the owner's "had to click
+     *  multiple times"): the input ARRIVED at the page on a CLICKABLE
+     *  target while the IME was OPEN, and no click synthesized. At
+     *  ~450 ms post-DOWN the click DELIVERS ON THE DOWN HIT-TEST
+     *  TARGET — the page-side window.__boltTD reference the DOWN read
+     *  stored (elementFromPoint+closest at the tap's own CSS point) —
+     *  via el.click(), a REAL click event (bubbles: the counter reads
+     *  it, the page's own handlers fire — a link navigates, a button
+     *  acts). The Java-side gates, ALL required: the tap still pending,
+     *  hit=1, kb=1 (the ANCHORED class ONLY — a kb=0 drop is an
+     *  un-anchored class and NO blind fix rides it), the baselines
+     *  landed, no src-gated nav answer in-window; page-side (atomic,
+     *  one roundtrip): NO click yet (a click that landed needs no
+     *  repair) and the input ARRIVED (pon>baseline — the dispatch
+     *  worked, the synthesis failed). A repair that delivers logs
+     *  'touch repair kb-click host=<base> downToClick=<ms>' (the
+     *  user-perceived delivery latency, the uptime delta from the
+     *  DOWN); the ~800 ms check then reads the incremented counter ->
+     *  clean, SILENT — the drop line STOPS for the covered class (the
+     *  fix's own proof). A repair that cannot deliver (the element
+     *  left the document — an SPA re-render between the tap and the
+     *  repair) leaves the drop line as the honest failure channel. A
+     *  normal clean tap stays SILENT (no regression) — a kb=0 or
+     *  non-clickable or no-baseline tap never reaches the eval. The
+     *  named trade: a native click that would have landed LATE (after
+     *  the repair — the beta73 field log shows the anchored class
+     *  never synthesizes late: downToClick=-1 with no late lines) would
+     *  double the click; bounded by the anchored class's observed
+     *  behavior. */
+    private void touchDropRepair(long myDown) {
+        try {
+            if (tdropAt != myDown || tdropView == null) return;
+            if (tdropHit == 0 || tdropKb == 0 || tdropAnswered) return;
+            if (tdropClick0 < 0L || tdropPon0 < 0L) return;
+            final WebView w = tdropView;
+            w.evaluateJavascript(
+                    "(function(){try{var el=window.__boltTD;"
+                    + "if(!el||!el.isConnected)return '0';"
+                    + "if((window.__boltClickN||0)>" + tdropClick0
+                    + ")return 'c';"
+                    + "if(!((window.__boltPon||0)>" + tdropPon0
+                    + "))return 'p';"
+                    + "el.click();return '1';"
+                    + "}catch(e){return ''}})()",
+                    v -> {
+                try {
+                    if (tdropAt != myDown || tdropView != w) return;
+                    String s = v == null ? "" : v.replace("\"", "");
+                    if (!"1".equals(s)) return;   // gone / a click landed / no input
+                    long ms = android.os.SystemClock.uptimeMillis() - myDown;
+                    com.bolt.browser.util.Diag.log(BrowserActivity.this,
+                            "touch repair kb-click host=" + tdropHost
+                            + " downToClick=" + ms);
+                } catch (Throwable ignored) {}
+            });
         } catch (Throwable ignored) {}
     }
 
@@ -4538,6 +4617,65 @@ public class BrowserActivity extends AppCompatActivity {
                         + " adTailSettle=" + (quiet && finishAt > 0L
                                 ? Math.max(0L, tailAt - finishAt) : -1)
                         + " tailReq=" + Math.max(0, ni - t.uxTailBase));
+                // v1.4.37-beta74 (T2) — THE TAIL-REQUEST BREAKDOWN: the
+                // settle watcher's own ring read — the post-finish
+                // window's consults BY NAME (base|type|verdict), the
+                // top-2 groups (the ad-initiator chain vs the page's own
+                // lazy resources), the tail's blocked/allowed split, and
+                // the slowest holder (the latest-arriving consult's
+                // delay past the finish — the honest measurable proxy;
+                // the renderer-side fetch durations are not visible to
+                // the interceptor). Only a tail with consults emits; the
+                // 128-entry ring bounds the breakdown (the phases line's
+                // tailReq stays the full count).
+                try {
+                    if (Math.max(0, ni - t.uxTailBase) > 0 && finishAt > 0L) {
+                        java.util.ArrayList<String> snap;
+                        synchronized (t.netTallyMon) {
+                            snap = new java.util.ArrayList<>(t.netTailRing);
+                        }
+                        java.util.HashMap<String, int[]> groups =
+                                new java.util.HashMap<>();
+                        int tb = 0, ta = 0;
+                        String slowHost = "";
+                        long slowMs = 0L;
+                        for (String rec : snap) {
+                            String[] f = rec.split("\\|");
+                            if (f.length != 4) continue;
+                            long at = 0L;
+                            try { at = Long.parseLong(f[3]); }
+                            catch (Throwable ignored) { continue; }
+                            if (at < finishAt) continue;   // the tail window only
+                            String key = f[0] + ":" + f[1] + ":" + f[2];
+                            int[] c = groups.get(key);
+                            if (c == null) { c = new int[1]; groups.put(key, c); }
+                            c[0]++;
+                            if ("blocked".equals(f[2])) tb++; else ta++;
+                            if (at - finishAt > slowMs) {
+                                slowMs = at - finishAt;
+                                slowHost = f[0];
+                            }
+                        }
+                        if (tb + ta > 0) {
+                            java.util.ArrayList<String> keys =
+                                    new java.util.ArrayList<>(groups.keySet());
+                            java.util.Collections.sort(keys,
+                                    (x, y) -> groups.get(y)[0] - groups.get(x)[0]);
+                            StringBuilder top = new StringBuilder();
+                            for (int k = 0; k < Math.min(2, keys.size()); k++) {
+                                if (k > 0) top.append(";");
+                                top.append(keys.get(k))
+                                        .append(" x").append(groups.get(keys.get(k))[0]);
+                            }
+                            com.bolt.browser.util.Diag.log(BrowserActivity.this,
+                                    "ux tail host=" + host
+                                    + " top=" + top
+                                    + " blocked=" + tb
+                                    + " allowed=" + ta
+                                    + " slowest=" + slowHost + " " + slowMs);
+                        }
+                    }
+                } catch (Throwable ignored) {}
             } else {
                 synchronized (t.netTallyMon) {
                     t.uxTailSeen = ni;                 // the quiet comparator rolls
@@ -13798,14 +13936,27 @@ public class BrowserActivity extends AppCompatActivity {
 
     /** count one verdict for THIS VIEW's tab's tally (IO thread safe —
      *  the tab lookup is the tabs-list monitor's own reader, the counter
-     *  write rides the tab's dedicated tally monitor). */
-    private void noteNetTally(WebView view, boolean blocked) {
+     *  write rides the tab's dedicated tally monitor).
+     *  v1.4.37-beta74 (T2) — THE TAIL RING: every verdict consult also
+     *  rides the tab's bounded 128-entry ring ("base|type|verdict|
+     *  atMs", the same monitor — base domains only, the no-secret-diag
+     *  law) — the tail watcher's breakdown reads it at the settle (the
+     *  post-finish window's own consults; noteNetTally is the ONE
+     *  chokepoint every verdict site already rides, so the ring needs
+     *  no new call arms). */
+    private void noteNetTally(WebView view, boolean blocked,
+            String reqBase, boolean mainFrame) {
         try {
             Tab t = tabOf(view);
             if (t == null) return;   // a view with no tab is dead (or a popup child) — nothing counts
             synchronized (t.netTallyMon) {
                 if (blocked) t.netBlocked++;
                 else t.netAllowed++;
+                t.netTailRing.addLast((reqBase == null ? "" : reqBase)
+                        + "|" + (mainFrame ? "main" : "sub")
+                        + "|" + (blocked ? "blocked" : "allowed")
+                        + "|" + android.os.SystemClock.uptimeMillis());
+                if (t.netTailRing.size() > 128) t.netTailRing.pollFirst();
             }
         } catch (Throwable ignored) {}
     }
@@ -15412,7 +15563,8 @@ final java.util.function.BiConsumer<WebView, Long> probe =
                     // v1.4.37-beta67 (T3) — the adult block counts in the
                     // tab's tally too (it returned a refused request the
                     // beta66 tally never saw — an honest count, same class)
-                    noteNetTally(view, true);
+                    noteNetTally(view, true, Fx.baseDomain(u.getHost()),
+                            request.isForMainFrame());
                     return FilterEngine.blockedResponse();
                 }
 
@@ -15422,9 +15574,9 @@ final java.util.function.BiConsumer<WebView, Long> probe =
                 // DevTools network panel shows the honest verdict
                 // (adblock off / this site allowlisted are real allows).
                 if (prefs.siteAdblock(pageHost) == 1) { /* site forces blocking */ }
-                else if (!prefs.adblockEnabled()) { devAllow(request); noteNetTally(view, false); return null; }
-                else if (prefs.siteBool(pageHost, "noAds", false)) { devAllow(request); noteNetTally(view, false); return null; } // allowlisted
-                else if (prefs.siteAdblock(pageHost) == 0) { devAllow(request); noteNetTally(view, false); return null; }         // site disabled
+                else if (!prefs.adblockEnabled()) { devAllow(request); noteNetTally(view, false, Fx.baseDomain(u.getHost()), request.isForMainFrame()); return null; }
+                else if (prefs.siteBool(pageHost, "noAds", false)) { devAllow(request); noteNetTally(view, false, Fx.baseDomain(u.getHost()), request.isForMainFrame()); return null; } // allowlisted
+                else if (prefs.siteAdblock(pageHost) == 0) { devAllow(request); noteNetTally(view, false, Fx.baseDomain(u.getHost()), request.isForMainFrame()); return null; }         // site disabled
 
                 FilterEngine.Type type = inferType(request);
                 if (type == FilterEngine.Type.DOCUMENT) return null;
@@ -15447,12 +15599,15 @@ final java.util.function.BiConsumer<WebView, Long> probe =
                 // 600 — a busy page cannot grow it)
                 com.bolt.browser.util.DevLog.net(url, type.name(),
                         rd == null ? "allow" : (rd.isEmpty() ? "block" : "redirect:" + rd));
-                if (rd == null) noteNetTally(view, false);   // v1.4.37-beta67 — the engine-consulted pass (per-tab)
+                if (rd == null) noteNetTally(view, false,
+                        Fx.baseDomain(u.getHost()),
+                        request.isForMainFrame());   // v1.4.37-beta67 — the engine-consulted pass (per-tab)
                 if (rd != null) {
                     // v1.4.37-beta66 — the tally counts the verdict class
                     // from here (a refused request, whether the interceptor
                     // answers it or the tunnel's refusal is the block)
-                    noteNetTally(view, true);
+                    noteNetTally(view, true, Fx.baseDomain(u.getHost()),
+                            request.isForMainFrame());
                     // v1.4.37-beta24 (P1) — THE TUNNEL DEFER LAW (the
                     // "as strong as uBlock" round): a PLAIN block whose
                     // verdict is HOST-ROOT-STABLE (the engine still says
@@ -15651,6 +15806,9 @@ final java.util.function.BiConsumer<WebView, Long> probe =
                         rst.netIntercepts = 0;
                         rst.netMain = 0;
                         rst.netSub = 0;
+                        // v1.4.37-beta74 (T2) — the tail ring resets with
+                        // the counters (the breakdown is per-document).
+                        rst.netTailRing.clear();
                         // the new document's timeline starts here
                         rst.uxEmitted = 0;
                         rst.uxTapAt = 0L;
