@@ -7232,3 +7232,119 @@ consult line (the SW-bypass verdict on google/youtube/cricinfo), the
 summary's uxReadyMed/uxFlashMax/uxBlockedTot, the stopwatch. **ROADMAP
 (the brain's)**: beta69 = the fix the ux-nav names + the E2 device-leg
 toggle; beta70 = the element picker; the diagnostics round unchanged.
+
+## BRAIN beta69 BRIEF — 2026-12-24 (the owner's 08:02 beta68 field log): THE ADBLOCK CONSULT FIX — the new diag CAUGHT it: intercepts fire (152/197) but blocked=0 AND allowed=0 = an exception swallows every verdict before it counts; dhakatribune finish=15s of UNBLOCKED ads is the load gap
+
+(A Qwen/BRAIN entry — docs-only, under THE LOOP LAW. The beta68
+measurement WORKED — it named the bug six blind rounds missed. The owner:
+Bolt 70s. The ux-nav + net-consult lines are the breakthrough. VERSION
+v1.4.37-beta69 / vc216.)
+
+THE DIAGNOSIS (the new diag proves it, reviewed against the live code):
+- 'net consult host=dhakatribune.com intercepts=152 mainframe=0 sub=152
+  blocked=0 allowed=0' (github 197, cricinfo 44, qwen 43, youtube 10).
+  shouldInterceptRequest IS called (the entry counter netIntercepts++ via
+  tabOf(view) WORKS — 152 times). But blocked=0 AND allowed=0 means NOT
+  ONE request reached the verdict tally (noteNetTally fires on BOTH the
+  allow rd==null path AND the block rd!=null path). By elimination the
+  152 subresources all return BEFORE the verdict — and since subresources
+  are not DOCUMENT (inferType returns DOCUMENT only for isForMainFrame)
+  and pass carriesBody/reqHost, the ONLY remaining path is the CATCH-ALL:
+  'catch (Throwable ignored) {}' swallows an EXCEPTION thrown between the
+  entry counter and the verdict, returning null (allow, uncounted) for
+  EVERY request.
+- THE PRIME SUSPECT (code-anchored): 'String pageHost = Fx.hostOf(
+  view.getUrl() != null ? view.getUrl() : activeTab().url);' —
+  shouldInterceptRequest runs on the WebView IO THREAD, but view.getUrl()
+  is a UI-THREAD-ONLY WebView method (returns null / throws off-thread),
+  and the fallback activeTab().url = tm.current().url NPEs when current()
+  is null mid-switch. Either throws -> the catch-all -> return null ->
+  NO block, NO tally. THIS is why Fast never blocks: under non-Fast the
+  TUNNEL refused CONNECTs independently (masking the dead interceptor);
+  under Fast the tunnel is cleared, so the broken interceptor is the
+  ONLY block surface and nothing blocks.
+- THE LOAD GAP CONFIRMED: 'ux nav host=dhakatribune.com ... commit=779
+  finish=15479 dark=1290 ready=15924' — the page is VISUALLY usable at
+  ~1.3s (commit 779 + dark 1290) but FINISH takes 15.5s: 152 subresources
+  (ads/trackers) loading UNBLOCKED. Via blocks them -> finish ~2-3s. The
+  other sites' ux-ready is ~1.6s (uxReadyMed=1575) — competitive; the
+  dhakatribune-class ad-heavy outlier is the gap. Block the ads -> finish
+  collapses -> the stopwatch closes.
+
+THE FIX (TARGET 1, HEADLINE — make the interceptor survive the IO thread):
+1. DERIVE pageHost FROM THE TAB, NOT view.getUrl(): 'Tab t = tabOf(view);
+   String pageHost = Fx.hostOf(t != null && t.url != null ? t.url :
+   (request.getUrl()!=null ? request.getUrl().toString() : ""));' —
+   tabOf(view) is the tabs-monitor reader (thread-safe, the entry counter
+   already uses it); t.url is the tab's tracked page URL (stamped on
+   onPageStarted). NO view.getUrl() / activeTab() on the IO thread.
+2. NAME ANY RESIDUAL THROW: replace the silent 'catch (Throwable ignored)'
+   with a bounded counter + the exception class logged ONCE per host per
+   session: 'net consult ERR host=<base> n=<n> ex=<ClassName>' — so if any
+   other line still throws, the next log NAMES it (no more silent
+   swallow). The counter is additive diag.
+3. VERIFY live: the ad-probe page (doubleclick/googlesyndication) must
+   read blocked>0; dhakatribune's net consult must read blocked>0 and its
+   ux finish must collapse. The probe fixture already matches; this makes
+   the LIVE path reach it.
+GUARD: the body-carrier law (POST/PUT never blocked), the per-site noAds,
+the userscript doc-start arms, the adult block — all unchanged; only the
+pageHost derivation + the catch diag move. The block verdict logic itself
+is byte-identical (it was never reached).
+
+TARGET 2 — THE UX-NAV BASELINE BUG (the diag's own corpse): 'ux nav
+host=github.com src=none tap=0 start=0 commit=-1 finish=39884739
+ready=39885139' — a prefetch/restore nav with NO committed baseline
+computes finish = uptimeMillis() - 0 = ~11 hours of garbage. GUARD: when
+the start/commit baseline is unset (0), emit commit=-1 finish=-1
+ready=-1 (or skip the line) — never a garbage delta. The src=none
+(prefetch) case must not pollute uxReadyMed.
+
+TARGET 3 — THE READY DEFINITION (honest, minor): ready = max(finish,
+dark) + stability currently waits for ALL resources (finish). The page is
+VISUALLY usable at commit+dark (~1.3s). Keep ready as-is for the owner's
+"fully loaded" stopwatch, BUT add 'usable=<ms>' = max(commit, dark) +
+stability (the first-usable point) so the log distinguishes "usable" from
+"all resources done". The adblock fix (T1) is what collapses finish; this
+just makes the distinction visible.
+
+GUARDS (frozen): the Fast-truth + EasyList; the preset picker; the waive
+belt + crash-guard; the coalesce + fingerprint; the tunnel fast-path/non-
+Fast law; the beta41 scheme-leak + scheme-truth; the beta56 verdict +
+hysteresis + heal + dedup; the beta61 fps>=55; the 3,000,000 B APK law;
+the secret hard gate; the LEGACY-password/cert pin. The interceptor fix
+changes ONLY the pageHost source + the catch diag; the verdict/block
+logic is untouched.
+
+INSTRUMENT: 'net consult ... blocked>0' on the ad probe + dhakatribune
+(the fix's proof); 'net consult ERR ... ex=' (any residual throw named);
+the ux-nav baseline guard (no garbage); 'usable=' beside 'ready='. The
+summary uxReadyMed + uxBlockedTot (now >0). The decision record rides
+MAINTAINER + HANDBACK.
+
+GATE test_v1490 = rung #161 (count from the run_gates extraction — 160
+verified live; the IO-thread pageHost pin + the catch-diag pin + the
+ux-nav baseline guard + the frozen set), wired BEFORE the single 'mark
+gates' close. PROBE adblock_consult_probe_beta69 (RED = the beta68
+intercepts>0/blocked=0 exception-swallow, GREEN = the tab-derived
+pageHost reaches the verdict + blocked>0 on the ad fixture + the baseline
+guard). VERSION v1.4.37-beta69 / vc216; CHANGELOG FIRST; compile leg
+before push; full ladder (161 expected) + Robolectric 97/0/3; release.sh
+exit 0; tag at the wip P2 head BEFORE release creation; dual-publish
+SOURCE then RELEASES prerelease=true BOTH, /latest stays v1.4.36 (150);
+main UNMOVED by the release; anonymous md5 download-backs; vc216 read
+from inside the APK; bundles+patches per problem; ONE HANDBACK (seven
+sections, anchor-sliced verbatim, disagreements with evidence, the loop's
+catches named). THE LOOP LAW governs every step (3 consecutive clean
+reviews before any push/publish).
+
+OWNER ACCEPTANCE (RMX2020): dhakatribune's net consult reads blocked>0
+and its ux finish collapses from 15s toward ~2-3s; the ad-probe blocks;
+the stopwatch CLOSES on Via; no garbage ux-nav lines; the scroll stays
+fps>=55. THIS is the load-speed lever six rounds missed — the measurement
+finally named it.
+
+ROADMAP: beta70 = the E2 device-leg toggle (the dark polish, once the
+load gap is closed) + the element picker; the diagnostics round
+unchanged. THE NEXT FIELD READ: net consult blocked>0, the ux finish
+collapse, the stopwatch vs Via, uxBlockedTot>0.
