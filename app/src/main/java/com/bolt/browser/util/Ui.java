@@ -307,8 +307,17 @@ public class Ui {
     }
 
     /** restyle an XML-declared ImageView in place as an icon container
-     *  (bg + padding + tint), keeping the layout around it untouched. */
+     *  (bg + padding + tint), keeping the layout around it untouched.
+     *  v1.4.37-beta50 — the pad SCALES to the view's real size (the old
+     *  fixed (42−22)/2 = 10dp pad crushed a 32dp container to a 12dp
+     *  glyph — the QS Workspaces "tiny icon inside the colour" field).
+     *  Default glyph stays 22dp; pass [glyphDp] for a fatter mark. */
     public static void iconify(ImageView iv, boolean accentStyle) {
+        iconify(iv, accentStyle, 22);
+    }
+
+    /** size-aware iconify — [glyphDp] is the desired mark inside the box. */
+    public static void iconify(ImageView iv, boolean accentStyle, int glyphDp) {
         Context c = iv.getContext();
         GradientDrawable g = new GradientDrawable();
         g.setCornerRadius(Fx.dp(c, Fx.iconRadius(c)));
@@ -317,7 +326,12 @@ public class Ui {
             g.setStroke(Math.max(1, Fx.dp(c, 1)),
                     com.bolt.browser.util.Prefs.get(c).isDark() ? 0x40FFFFFF : 0x291B1B2E);
         iv.setBackground(g);
-        int pad = (int) ((Fx.dp(c, 42) - Fx.dp(c, 22)) / 2f);
+        int size = iv.getWidth();
+        if (size <= 0 && iv.getLayoutParams() != null && iv.getLayoutParams().width > 0)
+            size = iv.getLayoutParams().width;
+        if (size <= 0) size = Fx.dp(c, 42);
+        int glyph = Fx.dp(c, glyphDp);
+        int pad = Math.max(Fx.dp(c, 2), (size - glyph) / 2);
         iv.setPadding(pad, pad, pad, pad);
         iv.setColorFilter(accentStyle ? Fx.accentText(c) : Fx.tint(c));
         if (Fx.isFlat(c)) embolden(iv);

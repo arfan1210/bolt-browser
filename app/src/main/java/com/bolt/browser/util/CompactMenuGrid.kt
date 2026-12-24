@@ -101,6 +101,17 @@ object CompactMenuGrid {
             matrix.addView(column, LinearLayout.LayoutParams(columnWidth, LinearLayout.LayoutParams.WRAP_CONTENT))
         }
         scroller.addView(matrix, FrameLayout.LayoutParams(columnWidth * columnCount, LinearLayout.LayoutParams.WRAP_CONTENT))
+        // beta50 — CENTERED FIELD: a matrix narrower than the viewport
+        // centers (fillViewport + measured edge padding); a wider one
+        // starts at scroll 0 with the first column whole — the cut only
+        // ever lands in the inter-column gap, never through a logo.
+        scroller.post {
+            val over = matrix.width - scroller.width
+            if (over <= 0 && matrix.width > 0 && scroller.width > 0) {
+                val e = (scroller.width - matrix.width) / 2
+                matrix.setPadding(e, 0, e, 0)
+            }
+        }
         root.addView(scroller, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT))
         return root
     }

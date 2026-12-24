@@ -860,9 +860,21 @@ public class AppearanceActivity extends AppCompatActivity {
         scroller.setHorizontalScrollBarEnabled(false);
         scroller.setFillViewport(true);
         scroller.setOverScrollMode(View.OVER_SCROLL_NEVER);
+        scroller.setClipToPadding(false);
         LinearLayout gallery = new LinearLayout(this);
         gallery.setOrientation(LinearLayout.HORIZONTAL);
         gallery.setGravity(Gravity.CENTER);
+        // beta50 — fit all five identities inside the content width so the
+        // default look is a centered row with no half-cut logo (the old
+        // fixed 62dp cards + 3dp margins overran a 360dp field and sliced
+        // the end tile).
+        final int galleryN = AppIconSwitch.COUNT;
+        final int galleryGap = Fx.dp(this, 6);
+        final int galleryAvail = getResources().getDisplayMetrics().widthPixels
+                - Fx.dp(this, 18) * 2;
+        final int galleryCardW = Math.max(Fx.dp(this, 48),
+                Math.min(Fx.dp(this, 62),
+                        (galleryAvail - galleryGap * galleryN) / galleryN));
         for (int i = 0; i < AppIconSwitch.COUNT; i++) {
             final int idx = i;
             final boolean active = idx == selected;
@@ -894,8 +906,8 @@ public class AppearanceActivity extends AppCompatActivity {
             state.setTextColor(Fx.accent(this));
             state.setGravity(Gravity.CENTER);
             card.addView(state, new LinearLayout.LayoutParams(-1, -2));
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(Fx.dp(this, 62), Fx.dp(this, 100));
-            lp.setMargins(Fx.dp(this, 3), 0, Fx.dp(this, 3), 0);
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(galleryCardW, Fx.dp(this, 100));
+            lp.setMargins(galleryGap / 2, 0, galleryGap / 2, 0);
             gallery.addView(card, lp);
             card.setContentDescription(labels[idx] + (active ? ", selected" : ""));
             card.setOnClickListener(v -> {
@@ -917,6 +929,13 @@ public class AppearanceActivity extends AppCompatActivity {
             });
         }
         scroller.addView(gallery, new HorizontalScrollView.LayoutParams(-2, -2));
+        scroller.post(() -> {
+            int over = gallery.getWidth() - scroller.getWidth();
+            if (over <= 0 && gallery.getWidth() > 0 && scroller.getWidth() > 0) {
+                int e = (scroller.getWidth() - gallery.getWidth()) / 2;
+                gallery.setPadding(e, 0, e, 0);
+            }
+        });
         body.addView(scroller, new LinearLayout.LayoutParams(-1, -2));
         sheet[0] = Ui.showSheet(this, body);
     }

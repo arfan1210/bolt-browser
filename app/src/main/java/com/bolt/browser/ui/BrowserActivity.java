@@ -24491,10 +24491,10 @@ final java.util.function.BiConsumer<WebView, Long> probe =
             // destinations as DeepSettings/SettingsHome. Own try/catch.
             if (!qsEditing) {
                 try {
-                    // ---- v1.4.37-beta49 — 1:1 REFERENCE HEADER (beta48
-                    // retune): Bolt logo a touch larger, Workspaces shrunk
-                    // to card scale, both rows flush-left on the same
-                    // margin so the two icons line up.
+                    // ---- v1.4.37-beta50 — 1:1 REFERENCE HEADER (beta49
+                    // retune): Bolt logo taller (matches the 24/13 text
+                    // block), Workspaces box grown + size-aware iconify so
+                    // the mark fills its colour; both still flush-left.
                     // (1) SEARCH field
                     LinearLayout shSearch = new LinearLayout(this);
                     shSearch.setOrientation(LinearLayout.HORIZONTAL);
@@ -24530,8 +24530,8 @@ final java.util.function.BiConsumer<WebView, Long> probe =
                     });
                     root.addView(shSearch, shSlp);
 
-                    // (2) BOLT IDENTITY row — brand tile (52dp), 24/13 text
-                    // (still larger than Workspaces), backup + back
+                    // (2) BOLT IDENTITY row — brand tile (56dp ≈ the 24/13 text block),
+                    // backup + back
                     LinearLayout shId = new LinearLayout(this);
                     shId.setOrientation(LinearLayout.HORIZONTAL);
                     shId.setGravity(android.view.Gravity.CENTER_VERTICAL);
@@ -24539,11 +24539,11 @@ final java.util.function.BiConsumer<WebView, Long> probe =
                     shLogo.setImageResource(com.bolt.browser.util.AppIconSwitch
                             .selectedIconResource(this));
                     shLogo.setBackgroundResource(R.drawable.bg_brand_tile);
-                    shLogo.setPadding(Fx.dp(this, 5), Fx.dp(this, 5),
-                            Fx.dp(this, 5), Fx.dp(this, 5));
+                    shLogo.setPadding(Fx.dp(this, 6), Fx.dp(this, 6),
+                            Fx.dp(this, 6), Fx.dp(this, 6));
                     shLogo.setScaleType(ImageView.ScaleType.FIT_CENTER);
                     shId.addView(shLogo, new LinearLayout.LayoutParams(
-                            Fx.dp(this, 52), Fx.dp(this, 52)));
+                            Fx.dp(this, 56), Fx.dp(this, 56)));
                     LinearLayout shIdCol = new LinearLayout(this);
                     shIdCol.setOrientation(LinearLayout.VERTICAL);
                     TextView shName = new TextView(this);
@@ -24589,18 +24589,20 @@ final java.util.function.BiConsumer<WebView, Long> probe =
                     shIdLp.bottomMargin = Fx.dp(this, 6);
                     root.addView(shId, shIdLp);
 
-                    // (3) WORKSPACES row — card-scale (32dp icon, 14/12 text),
-                    // flush-left on the SAME 16dp margin as the Bolt logo
-                    // so the two icons share one left edge (beta49).
+                    // (3) WORKSPACES row — box grown to 40dp (matches the 14/12 text
+                    // block) and iconify's pad now scales to the box so the
+                    // person mark fills its colour (beta50: the old fixed
+                    // 10dp pad left a 12dp glyph in a 32dp tile). Still
+                    // flush-left on the SAME 16dp margin as Bolt.
                     LinearLayout shWs = new LinearLayout(this);
                     shWs.setOrientation(LinearLayout.HORIZONTAL);
                     shWs.setGravity(android.view.Gravity.CENTER_VERTICAL);
-                    shWs.setPadding(0, Fx.dp(this, 4), 0, Fx.dp(this, 4));
+                    shWs.setPadding(0, Fx.dp(this, 2), 0, Fx.dp(this, 2));
                     ImageView shWsIc = new ImageView(this);
                     shWsIc.setImageResource(R.drawable.ic_person);
-                    com.bolt.browser.util.Ui.iconify(shWsIc, true);
+                    com.bolt.browser.util.Ui.iconify(shWsIc, true, 26);
                     shWs.addView(shWsIc, new LinearLayout.LayoutParams(
-                            Fx.dp(this, 32), Fx.dp(this, 32)));
+                            Fx.dp(this, 40), Fx.dp(this, 40)));
                     LinearLayout shWsCol = new LinearLayout(this);
                     shWsCol.setOrientation(LinearLayout.VERTICAL);
                     TextView shWsT = new TextView(this);
@@ -24957,27 +24959,44 @@ final java.util.function.BiConsumer<WebView, Long> probe =
     private View quickActionStrip(List<com.bolt.browser.util.CompactMenuGrid.Action> acts) {
         android.widget.HorizontalScrollView hs = new android.widget.HorizontalScrollView(this);
         hs.setHorizontalScrollBarEnabled(false);
+        // beta50 — CENTERED FIELD (same law as MenuCards.cardStrip): the
+        // side is re-fit against the REAL rendered gap so a five-tile row
+        // lands inside the sheet, leftover centers it, and a measure-pass
+        // re-centers against the live width — no mid-icon cut at rest.
+        hs.setClipToPadding(false);
+        hs.setOverScrollMode(View.OVER_SCROLL_NEVER);
         LinearLayout strip = new LinearLayout(this);
         strip.setOrientation(LinearLayout.HORIZONTAL);
-        // THE NO-CUTOFF LAW: the largest square that fits the host's real
-        // content width (the sheet body's 18dp inset), never more
-        final int side = com.bolt.browser.util.Ui.stripSide(this, acts.size(), 18, 4);
         final int gap = Math.min(com.bolt.browser.util.Ui.gridGap(this), Fx.dp(this, 8));
-        // the leftover after n tiles + (n−1) gaps centers the row — a
-        // fitting strip never reads as a cut-off scroller
-        int need = acts.size() * side + (acts.size() - 1) * gap;
-        int content = getResources().getDisplayMetrics().widthPixels - Fx.dp(this, 18) * 2;
-        int edge = Math.max(0, (content - need) / 2);
+        final int gapDp = Math.max(4, Math.round(gap / getResources().getDisplayMetrics().density));
+        int side = com.bolt.browser.util.Ui.stripSide(this, acts.size(), 18, gapDp);
+        final int avail = getResources().getDisplayMetrics().widthPixels - Fx.dp(this, 18) * 2;
+        final int minSide = Fx.dp(this, 40);
+        if (!acts.isEmpty()) {
+            int fit = (avail - (acts.size() - 1) * gap) / acts.size();
+            if (fit >= minSide) side = Math.min(side, fit);
+        }
+        final int sideF = side;
+        final int content = acts.isEmpty() ? 0
+                : acts.size() * sideF + (acts.size() - 1) * gap;
+        int edge = Math.max(0, (avail - content) / 2);
         strip.setPadding(edge, Fx.dp(this, 2), edge, Fx.dp(this, 2));
         for (com.bolt.browser.util.CompactMenuGrid.Action act : acts) {
             LinearLayout pill = com.bolt.browser.util.Ui.zenTile(this,
                     act.iconRes, act.label, null, false, act.description,
                     act.onClick);
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(side, side);
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(sideF, sideF);
             lp.setMarginStart(gap / 2);
             lp.setMarginEnd(gap / 2);
             strip.addView(pill, lp);
         }
+        hs.post(() -> {
+            int w = hs.getWidth() - hs.getPaddingLeft() - hs.getPaddingRight();
+            if (w > 0 && content > 0 && content <= w) {
+                int e = (w - content) / 2;
+                strip.setPadding(e, strip.getPaddingTop(), e, strip.getPaddingBottom());
+            }
+        });
         hs.addView(strip);
         return hs;
     }
