@@ -441,7 +441,7 @@ internal class StudioFx(private val density: Float) {
 
         val bolt = track(boltKeys, p, ease)
         if (bolt[0] > 0.004f) {
-            val unit = min(h * .495f, 405f) / 340f  // -25% per field ask; snowy thunder
+            val unit = min(h * .45f, 368f) / 340f  // slightly smaller per field ask; snowy thunder
             ensureBoltGlow(unit)
             canvas.save()
             canvas.translate(w / 2f, h / 2f + bolt[1])
