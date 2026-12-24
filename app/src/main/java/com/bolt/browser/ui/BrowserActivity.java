@@ -24484,6 +24484,53 @@ final java.util.function.BiConsumer<WebView, Long> probe =
             }
             root.addView(top, new LinearLayout.LayoutParams(-1, -2));
 
+            // ---- v1.4.37-beta43 — THE QUICK DESTINATIONS ON THE 3-BAR SURFACE
+            // (the field ask: "move the menu … to the surface settings opened
+            // by the bottom 3bar"). The five deep-settings cards (Appearance,
+            // Workspaces, Backup, Passwords, Filter lists) ride THIS sheet —
+            // the one the 3-bar opens — as a no-cutoff horizontal strip.
+            // Hidden in edit mode so the grid editor owns the screen.
+            if (!qsEditing) {
+                java.util.List<com.bolt.browser.util.MenuCards.Card> quick =
+                        new java.util.ArrayList<>();
+                quick.add(com.bolt.browser.util.MenuCards.card(R.drawable.ic_droplet,
+                        getString(R.string.appearance),
+                        "Theme, accent color, dark mode, fonts and interaction switches.",
+                        () -> { closeQuickSettings();
+                                launchStamped(new Intent(this,
+                                        com.bolt.browser.ui.AppearanceActivity.class)); }));
+                quick.add(com.bolt.browser.util.MenuCards.card(R.drawable.ic_person,
+                        getString(R.string.workspaces),
+                        "Named spaces with their own tab sets — Study, Entertainment, Work.",
+                        () -> { closeQuickSettings();
+                                launchStamped(new Intent(this,
+                                        com.bolt.browser.ui.WorkspacesActivity.class)); }));
+                quick.add(com.bolt.browser.util.MenuCards.card(R.drawable.ic_backup,
+                        getString(R.string.backup_export),
+                        "Export, import and choose exactly what rides along.",
+                        () -> { closeQuickSettings();
+                                launchStamped(new Intent(this,
+                                        com.bolt.browser.ui.BackupActivity.class)); }));
+                quick.add(com.bolt.browser.util.MenuCards.card(R.drawable.ic_lock,
+                        "Passwords",
+                        "The encrypted login vault, behind the device credential.",
+                        () -> { closeQuickSettings();
+                                launchStamped(new Intent(this,
+                                        com.bolt.browser.ui.PasswordVaultActivity.class)); }));
+                quick.add(com.bolt.browser.util.MenuCards.card(R.drawable.ic_script,
+                        getString(R.string.filter_lists),
+                        "Which blocklists the adblock engine loads.",
+                        () -> { closeQuickSettings();
+                                launchStamped(new Intent(this,
+                                        com.bolt.browser.ui.FilterListsActivity.class)); }));
+                // hostPad = 16dp family (the no-cutoff law) — five cards fit
+                View quickStrip = com.bolt.browser.util.MenuCards.cardStrip(this, quick, 16);
+                LinearLayout.LayoutParams qlp = new LinearLayout.LayoutParams(-1, -2);
+                qlp.topMargin = Fx.dp(this, 4);
+                qlp.bottomMargin = Fx.dp(this, 6);
+                root.addView(quickStrip, qlp);
+            }
+
             // ---- THE BODY: the GRID EDITOR (edit mode — P3) or the paged
             // 4x4 MATRIX (normal). Both own their own scrolling; the rows
             // stay weighted so the matrix tiles scale to the available area
@@ -24627,6 +24674,8 @@ final java.util.function.BiConsumer<WebView, Long> probe =
             int sH = getResources().getDisplayMetrics().heightPixels;
             int want = Fx.dp(this, 117) + 3 * (qsTileH + qsCellGapV)
                     + Fx.dp(this, 12) + Fx.dp(this, 64);
+            // beta43: the quick-destinations strip rides the sheet when shown
+            if (!qsEditing) want += Fx.dp(this, 86);
             int cap = Math.max(Math.min(want, (int) (sH * 0.62f)), (int) (sH * 0.48f));
             cap = Math.max(cap, Fx.dp(this, 360));
             quickSheet = com.bolt.browser.util.Ui.showSheetRise(this, root, cap);

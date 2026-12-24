@@ -262,39 +262,26 @@ internal class StudioFx(private val density: Float) {
     private val mistShader = vertical(RectF(0f, 210f, 1200f, 320f),
         0f to 0x00E0F2FE, 1f to argb(0xBAE6FD, .46f))
 
-    // Exact ic_brand_frost crystal star (512² → local, h=290): top peak,
-    // right arm + waist notch, long bottom spike, left arm + waist notch.
-    private val iceBody = poly(
-        126.7f, 28.0f,   // top peak
-        150.8f, 91.7f,   // right-top notch
-        203.6f, 115.9f,  // right arm tip
-        148.6f, 169.3f,  // right waist notch
-        188.2f, 195.7f,  // lower-right point
-        69.6f, 318.0f,   // long bottom spike tip
-        12.4f, 189.8f,   // lower-left point
-        71.8f, 134.2f,   // left waist notch
-        45.4f, 95.4f,    // left arm tip
-        102.5f, 85.9f    // left-top notch
-    )
-    private val iceShader = boxGradient(RectF(12.4f, 28.0f, 203.6f, 318.0f), .2f, 0f, .8f, 1f,
+    // SNOWY THUNDER — classic lightning bolt silhouette (the field ask:
+    // "I want a snowy thunder, not an irregular snow-ice block"). Ice
+    // shader + snow cap/shelf + ice facets; the app icon stays untouched.
+    private val iceBody = poly(74f, 28f, 156f, 28f, 122f, 138f, 176f, 138f, 76f, 318f, 98f, 182f, 40f, 182f)
+    private val iceShader = boxGradient(RectF(40f, 28f, 176f, 318f), .2f, 0f, .8f, 1f,
         intArrayOf(0xFFFFFFFF.toInt(), 0xFFF0F9FF.toInt(), 0xFFBAE6FD.toInt(), 0xFF38BDF8.toInt()),
         floatArrayOf(0f, .30f, .68f, 1f))
-    // crystal facets radiating from the spine center (icon's ice-cut look)
     private val iceFacets = listOf(
-        Triple(poly(126.7f, 28.0f, 102.5f, 85.9f, 112.0f, 142.4f), 0xFFFFFF, .82f),
-        Triple(poly(126.7f, 28.0f, 150.8f, 91.7f, 112.0f, 142.4f), 0xF0F9FF, .74f),
-        Triple(poly(150.8f, 91.7f, 203.6f, 115.9f, 148.6f, 169.3f, 112.0f, 142.4f), 0xE0F2FE, .78f),
-        Triple(poly(148.6f, 169.3f, 188.2f, 195.7f, 69.6f, 318.0f, 112.0f, 142.4f), 0xBAE6FD, .58f),
-        Triple(poly(102.5f, 85.9f, 45.4f, 95.4f, 71.8f, 134.2f, 112.0f, 142.4f), 0xE0F2FE, .76f),
-        Triple(poly(71.8f, 134.2f, 12.4f, 189.8f, 69.6f, 318.0f, 112.0f, 142.4f), 0x7DD3FC, .50f))
-    // snow rides the top peak and the right arm shelf (icon snow-on-bolt)
+        Triple(poly(74f, 28f, 156f, 28f, 122f, 138f, 92f, 138f), 0xFFFFFF, .82f),
+        Triple(poly(98f, 182f, 176f, 138f, 110f, 224f), 0xE0F2FE, .78f),
+        Triple(poly(98f, 182f, 110f, 224f, 76f, 318f), 0x0EA5E9, .34f),
+        Triple(poly(40f, 182f, 98f, 182f, 92f, 138f), 0x7DD3FC, .52f))
+    // snow rides the top bar and the waist shelf — the "snowy" in snowy thunder
     private val snowCap = Path().apply {
-        moveTo(108f, 34f); quadTo(126f, 18f, 144f, 32f); quadTo(152f, 48f, 138f, 56f)
-        quadTo(120f, 62f, 104f, 52f); quadTo(98f, 42f, 108f, 34f); close()
+        moveTo(66f, 30f); quadTo(92f, 16f, 116f, 26f); quadTo(140f, 17f, 164f, 30f)
+        quadTo(158f, 44f, 134f, 42f); quadTo(100f, 45f, 72f, 41f); close()
     }
     private val snowShelf = Path().apply {
-        moveTo(158f, 96f); quadTo(178f, 88f, 196f, 104f); quadTo(190f, 118f, 172f, 116f)
-        quadTo(158f, 112f, 152f, 104f); close()
+        moveTo(122f, 136f); quadTo(148f, 126f, 178f, 139f); quadTo(170f, 150f, 144f, 148f)
+        quadTo(126f, 149f, 118f, 142f); close()
     }
 
     private fun drawIce(c: Canvas) {
@@ -454,12 +441,12 @@ internal class StudioFx(private val density: Float) {
 
         val bolt = track(boltKeys, p, ease)
         if (bolt[0] > 0.004f) {
-            val unit = min(h * .495f, 405f) / 340f  // beta-42: 25% smaller per field ask
+            val unit = min(h * .495f, 405f) / 340f  // -25% per field ask; snowy thunder
             ensureBoltGlow(unit)
             canvas.save()
             canvas.translate(w / 2f, h / 2f + bolt[1])
             canvas.scale(bolt[2] * unit, bolt[2] * unit)
-            canvas.translate(-108f, -173f)  // crystal bbox center
+            canvas.translate(-110f, -170f)  // zigzag bolt center
             val a = glowArea
             val id = canvas.saveLayerAlpha(a.left, a.top, a.right, a.bottom, (bolt[0] * 255f).roundToInt())
             blit(canvas, glowFar!!, a, glowRes)

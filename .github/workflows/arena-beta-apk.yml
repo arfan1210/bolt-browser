@@ -25,7 +25,7 @@ jobs:
   build-and-release:
     # Keep these APKs isolated to the Arena feature branch; never build or
     # publish them from main or from another branch.
-    if: github.ref == 'refs/heads/arena/92905aa3-bolt-browser' && (github.event_name != 'push' || startsWith(github.event.head_commit.message, '[arena-beta-42-release]'))
+    if: github.ref == 'refs/heads/arena/92905aa3-bolt-browser' && (github.event_name != 'push' || startsWith(github.event.head_commit.message, '[arena-beta-43-release]'))
     runs-on: ubuntu-latest
     steps:
       - name: Check out this branch
@@ -118,7 +118,7 @@ jobs:
           set -euo pipefail
           version="$(awk -F'\"' '/versionName / { print $2; exit }' app/build.gradle)-arena"
           # Arena release numbering is independent of upstream beta tags.
-          beta_number=42
+          beta_number=43
           name="Bolt-${version}-${beta_number}.apk"
           cp app/build/outputs/apk/arena/release/app-arena-release.apk "$RUNNER_TEMP/$name"
           echo "name=$name" >> "$GITHUB_OUTPUT"
