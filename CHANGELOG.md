@@ -2,6 +2,95 @@
 
 # Changelog
 
+## [1.4.37-beta72] — 2026-12-24 (THE NATIVE-DARK PROMOTION + THE
+TOUCH-DROP DIAGNOSTIC — the ~15 s dark-engine lever validated on device
+and shipped as the default; the responsiveness pinpoint instrument)
+
+versionCode 219 / "1.4.37-beta72". ONE owner-bundled beta (the brain's
+beta72 brief — commit b2d13b9 in MAINTAINER; the owner's E2
+DEVICE-READ field log: under the E2 native engine Bolt 33.13 s vs Via
+29.87 s total on dhakatribune/yt/cricinfo — NEAR PARITY, cricinfo
+FASTER than Via (13.77 vs 14.67); the E1 filter engine WAS the ~15 s
+culprit (light-mode 45 s vs 25 s, dark-on ~60 s); the E2 gate PASSED —
+clean on every site, images intact, no double-dark, no flash, fps 60/59
+ftJank=0, dark=0 on every nav — the cascade stood down, zero JS, zero
+settle tail; the complaint shifted to TOUCH RESPONSIVENESS: "Via felt
+noticeably smoother and responsive; in Bolt I had to click multiple
+times and retries to ensure the touch was registered", with the
+objective metrics CLEAN — the drop is not main-thread, not the activity
+observers, not the omnibox keyboard).
+
+T1 THE MAJOR LEVER — the E2 native darkener PROMOTED TO DEFAULT,
+VERDICT-GATED (never blind — the E2-trap closed by LEARNING, not by
+standing down): prefs.darkEngineE2 default ON; the allowed-bit law
+(Tab.applyWebDark): allowed(true) for a resolved-dark host whose
+verdict is light-or-unknown (Chromium's algorithmic darkener owns the
+paint), allowed(false) for a LEARNED native-dark verdict (the site's
+own dark paints — no double-dark); THE VERDICT-LEARNING LEG at the
+commit door (runWebDarkPass): the probe runs ONLY for a
+still-unlearned host, reads the page's OWN computed paint (the native
+darkener's filter rides the compositor — getComputedStyle never sees
+it, the E2-era verdict is the site's own truth, never poisoned), the
+born verdict rides BOTH stores (session + disk) and the allowed-bit
+re-asserts in-document — a NEW native-dark host double-darkens briefly
+on its first visit then heals (the named trade, the owner's fresh-host
+field ask); the pin law rides the E2 probe (a pinned host's verdict
+writes LIGHT — the darkener stays forced); the E1 paint legs (the
+inversion sheet, the 2.5 s late re-probe, the lightresidue walks, the
+docstart dark riders) STAND DOWN under the default; the engine choice
+rides Appearance — Native (default) / Classic E1 fallback, THE 2-TAP
+LAW (one tap reaches the fallback) — with the toggle diag + the webGen
+live sweep kept; the 'dark e2 host= engine=algdark' diag line STAYS.
+T2 THE RESPONSIVENESS PINPOINT — THE TOUCH-DROP DIAGNOSTIC
+(measurement-only; NO blind touch fix this round — the next field log
+names the cause, the fix rides beta73): a tap-shape DOWN on the active
+tab's own WebView (hit-rect on raw screen coordinates) snapshots the
+context — kb=<0|1> (the IME covering >~1/6 of the decor view), load=
+<phase> (the tab's own ux-nav timeline word), renderer=<busy|idle>
+(the document load window in flight — the honest proxy; Java cannot
+read the renderer's own queue) — and watches ~800 ms for a
+click/navigation: NO nav logs 'touch drop host=<base> kb= load=
+renderer= downToNav=-1' (the dropped-touch class); a nav arriving in
+the ~3.2 s late window logs downToNav=<ms> (late) — the
+input-dispatch (never clicks) vs renderer-busy (delayed click) vs
+keyboard-re-focus (kb=) discriminator; the tap-shape gate (UP within
+~250 ms + little travel) keeps scrolls/flings/long-presses silent; the
+pending state dies at the next DOWN and never outlives ~4 s (a later
+unrelated nav can never misattribute); paired with the existing
+touch-latency probe (the main-thread leg) + THE VIEWPORT-META RECORD
+per nav (strict = device-width / loose / none — the double-tap-zoom
+correlation: the ~300 ms single-tap hold on non-strict pages is a named
+suspect).
+
+THE CHAIN: instant_load_probe_beta72 (RED exit-1-by-design on the
+pristine beta71 tree: 13 failures — the E1 default, the stand-down
+learning, the device-test switch, no touch-drop diagnostic, no
+viewport record; the transcript scripts/v1437b31/red_instant_load_probe
+.txt / GREEN here: the four sims over the owner's own device-read
+numbers — the first-visit heal, the light host keeps the native paint,
+the Classic opt-out, the settle-tail root kill) + test_v1493 rung #164
+(the E2-default + the verdict-gate + the learning leg + the engine
+choice + the touch-drop diagnostic + the frozen set incl. the consult
+fix, the ad-probe, the beta71 watchdog bar, the unclamped measurement
+layer) + repin_gates_1493 (the 218->219 sweep, 173 files, idempotent —
+the second run repins 0; the About slide; THE ONE dated re-point
+family: test_v1491 + test_v1492's beta71-era E2 pins re-pointed to the
+E2-default shape — the default-OFF pins, the device-test row pins, the
+gate-set message, the probe swap) + the FULL 164-rung ladder ALL GREEN
+(scripts/v1437b31/ladder_164.txt) + the Robolectric suite + release.sh
+exit 0. versionCode 219 / versionName 1.4.37-beta72; the About entry at
+[0] (beta71 slid to [1], beta70 to [2]).
+
+THE FIELD ASKS (the brain's brief): (1) the E2-default visual read on
+a FRESH native-dark host (images intact, no double-dark after the
+first-visit heal, no flash, fps>=55) + the per-site stopwatch
+(force-stop both, dark ON both, Google-search loads — dark is native
+in both now). (2) The touch-drop diagnostic log (reproduce the 'click
+multiple times' on Google results; the log names the cause:
+downToNav=-1 vs downToNav=<ms> late vs kb=1 + the viewport meta
+correlation). ROADMAP beta73+: the touch FIX from the diagnostic's
+evidence; the batch-selection UX (the owner's ask); the element
+picker; the diagnostics round.
 ## [1.4.37-beta71] — 2026-12-24 (THE LOAD-INDICATOR ROBUSTNESS ROUND —
 the loading indicator can never strand again; the first-usable clamp;
 the dark-engine hot-path software draw retired)
