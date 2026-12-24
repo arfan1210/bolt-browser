@@ -22,6 +22,7 @@ import android.view.View
 import android.view.ViewTreeObserver
 import android.view.ViewGroup
 import android.view.animation.AccelerateDecelerateInterpolator
+import android.view.animation.AccelerateInterpolator
 import android.view.animation.DecelerateInterpolator
 import android.view.animation.LinearInterpolator
 import java.io.File
@@ -118,7 +119,14 @@ object LightningFx {
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
             try { parent.bringChildToFront(overlay) } catch (_: Throwable) {}
             Sfx.play(activity, mode)
-            val dur = durations[iconId]
+            // beta52 — THREE CATEGORIES: open runs the full dramatic beat;
+            // close is a quicker farewell fade; the rest (new tab / typed
+            // search) stays snappy so navigation never waits on the strike.
+            val dur = when (mode) {
+                Mode.STARTUP -> durations[iconId]
+                Mode.SHUTDOWN -> (durations[iconId] * 0.55f).toLong().coerceAtLeast(420L)
+                Mode.NEW_TAB, Mode.TYPED_SEARCH -> minOf(durations[iconId], 620L)
+            }
             try {
                 Diag.log(activity, "fx start ok icon=$iconId ms=$dur native=1")
             } catch (_: Throwable) {}
@@ -270,7 +278,8 @@ object LightningFx {
                 // their clock must be linear; the other three keep theirs.
                 interpolator = when {
                     iconId >= 3 -> LinearInterpolator()
-                    mode == Mode.SHUTDOWN -> AccelerateDecelerateInterpolator()
+                    mode == Mode.SHUTDOWN -> AccelerateInterpolator()
+                    mode == Mode.STARTUP -> DecelerateInterpolator()
                     else -> DecelerateInterpolator()
                 }
                 addUpdateListener {
@@ -297,13 +306,115 @@ object LightningFx {
             val w = width.toFloat()
             val h = height.toFloat()
             if (w <= 0f || h <= 0f) return
-            when (iconId) {
-                0 -> drawCenter(canvas, w, h)
-                1 -> drawPika(canvas, w, h)
-                2 -> drawWizard(canvas, w, h)
-                3 -> studio.frost(canvas, w, h, progress * durations[3])
-                else -> studio.prism(canvas, w, h, progress * durations[4])
+            // beta52 — THREE CATEGORIES (field: open = joyful embrace,
+            // close = sad farewell that may cover the page, rest = quick
+            // overlay that must NOT hide the background).
+            when (mode) {
+                Mode.STARTUP -> drawOpenEmbrace(canvas, w, h)
+                Mode.SHUTDOWN -> drawCloseFarewell(canvas, w, h)
+                else -> drawTheme(canvas, w, h)
             }
+        }
+
+        /** the five themed scenes (unchanged art — mode only wraps them). */
+        private fun drawTheme(c: Canvas, w: Float, h: Float) {
+            when (iconId) {
+                0 -> drawCenter(c, w, h)
+                1 -> drawPika(c, w, h)
+                2 -> drawWizard(c, w, h)
+                3 -> studio.frost(c, w, h, progress * durations[3])
+                else -> studio.prism(c, w, h, progress * durations[4])
+            }
+        }
+
+        // ---- per-icon envelope flavor (slightly unique open/close) ----
+        private val openFromScale = when (iconId) {
+            0 -> 0.42f; 1 -> 0.48f; 2 -> 0.38f; 3 -> 0.46f; else -> 0.40f
+        }
+        private val openOvershoot = when (iconId) {
+            0 -> 0.14f; 1 -> 0.20f; 2 -> 0.11f; 3 -> 0.16f; else -> 0.18f
+        }
+        private val openWash = when (iconId) {
+            0 -> 0xFF38BDF8.toInt()
+            1 -> 0xFFFDE047.toInt()
+            2 -> 0xFFFBBF24.toInt()
+            3 -> 0xFFBAE6FD.toInt()
+            else -> 0xFF22D3EE.toInt()
+        }
+        private val closeToScale = when (iconId) {
+            0 -> 0.62f; 1 -> 0.58f; 2 -> 0.66f; 3 -> 0.60f; else -> 0.56f
+        }
+        private val closeWash = when (iconId) {
+            0 -> 0xFF0C4A6E.toInt()
+            1 -> 0xFF713F12.toInt()
+            2 -> 0xFF78350F.toInt()
+            3 -> 0xFF0C4A6E.toInt()
+            else -> 0xFF164E63.toInt()
+        }
+
+        /** easeOutBack — the joyful overshoot of an embrace. */
+        private fun easeOutBack(t: Float, overshoot: Float): Float {
+            val p = t.coerceIn(0f, 1f) - 1f
+            val c1 = 1.1f + overshoot * 3f
+            val c3 = c1 + 1f
+            return 1f + c3 * p * p * p + c1 * p * p
+        }
+
+        /**
+         * APP OPEN — dramatic grow-in from a small mark, soft theme wash
+         * briefly covering the page (welcome focus), then the themed beat
+         * lands full-size with a per-icon overshoot.
+         */
+        private fun drawOpenEmbrace(c: Canvas, w: Float, h: Float) {
+            val p = progress.coerceIn(0f, 1f)
+            val scale = openFromScale + (1f - openFromScale) * easeOutBack(p, openOvershoot)
+            // wash: rise 0→14%, hold, clear by 88% — covers, then yields
+            val washA = when {
+                p < 0.14f -> p / 0.14f
+                p < 0.72f -> 1f
+                p < 0.88f -> 1f - (p - 0.72f) / 0.16f
+                else -> 0f
+            } * 0.42f
+            if (washA > 0.01f) {
+                fill.shader = null
+                fill.color = argb(openWash, washA)
+                c.drawRect(0f, 0f, w, h, fill)
+                // soft radial lift under the mark (theme glow, not a veil)
+                radial(c, w * 0.5f, h * 0.5f, min(w, h) * 0.55f, openWash, washA * 0.55f)
+            }
+            val save = c.save()
+            c.scale(scale, scale, w * 0.5f, h * 0.5f)
+            drawTheme(c, w, h)
+            c.restoreToCount(save)
+        }
+
+        /**
+         * APP CLOSE — farewell: reverse the themed beat, zoom out, fade,
+         * and wash the page with a deep theme tint (may cover — focus).
+         */
+        private fun drawCloseFarewell(c: Canvas, w: Float, h: Float) {
+            val p = progress.coerceIn(0f, 1f)
+            // reverse the scene clock so close reads as open played backward
+            val saved = progress
+            progress = 1f - p
+            val scale = 1f - (1f - closeToScale) * (p * p) // ease-in shrink
+            val artAlpha = (1f - p * 0.92f).coerceIn(0f, 1f)
+            // farewell wash grows in — deep theme cover matching the icon
+            val washA = p * 0.58f
+            if (washA > 0.01f) {
+                fill.shader = null
+                fill.color = argb(closeWash, washA)
+                c.drawRect(0f, 0f, w, h, fill)
+            }
+            val save = c.save()
+            c.scale(scale, scale, w * 0.5f, h * 0.5f)
+            // dim the art as it leaves (sad fade)
+            val layer = c.saveLayerAlpha(0f, 0f, w, h,
+                    (artAlpha * 255f).toInt().coerceIn(0, 255))
+            drawTheme(c, w, h)
+            c.restoreToCount(layer)
+            c.restoreToCount(save)
+            progress = saved
         }
 
         // ---------------------------------------------------------- helpers

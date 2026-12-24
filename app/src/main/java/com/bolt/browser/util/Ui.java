@@ -441,7 +441,9 @@ public class Ui {
         v.setText(text);
         v.setTextSize(14);
         v.setTypeface(medium());
-        v.setTextColor(Fx.dim(c));
+        // beta52 — section headers ride the theme accent (the field: menus
+        // like site settings and the 3-dot were "colour deaf").
+        v.setTextColor(Fx.accentText(c));
         // v1.4.37-beta17 (P2) — THE ONE-RHYTHM LIST LAW (the maintainer's
         // field ask: "make the line spaces between the lists a bit more
         // consistent in the deep settings"). THE CORPSE: the label carried
@@ -776,7 +778,8 @@ public class Ui {
         View v = new View(c);
         GradientDrawable g = new GradientDrawable();
         g.setCornerRadius(Fx.dp(c, 2));
-        g.setColor((Fx.dim(c) & 0x00FFFFFF) | 0x55000000);
+        // beta52 — the grab handle picks up the runtime accent
+        g.setColor((Fx.accent(c) & 0x00FFFFFF) | 0x66000000);
         v.setBackground(g);
         return v;
     }

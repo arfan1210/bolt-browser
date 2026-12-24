@@ -18542,7 +18542,7 @@ final java.util.function.BiConsumer<WebView, Long> probe =
                 row.setPadding(pad, Fx.dp(this, 14), pad, Fx.dp(this, 14));
                 ImageView riv = new ImageView(this);
                 riv.setImageResource(icons[i][0]);
-                int tint = Fx.txt(this);
+                int tint = Fx.accentText(this);
                 riv.setColorFilter(tint);
                 riv.setScaleType(ImageView.ScaleType.FIT_CENTER);
                 row.addView(riv, new android.widget.LinearLayout.LayoutParams(
@@ -23583,7 +23583,9 @@ final java.util.function.BiConsumer<WebView, Long> probe =
         sc.addView(list);
         sc.setBackground(com.bolt.browser.util.Ui.sheetBg(this));
         sc.setOverScrollMode(View.OVER_SCROLL_NEVER);
-        int tint = Fx.tint(this);
+        // beta52 — sheet chrome leans on the runtime accent (3-dot + site
+        // settings shared this renderer and read flat grey before)
+        int tint = Fx.accentText(this);
         TextView tv = new TextView(this);
         tv.setText(title);
         tv.setTextSize(18);
@@ -23644,7 +23646,9 @@ final java.util.function.BiConsumer<WebView, Long> probe =
                     new android.widget.FrameLayout.LayoutParams(-1, -1);
             ic.setLayoutParams(clp);
             ic.setImageResource(r.icon);
-            com.bolt.browser.util.Ui.iconify(ic, false);
+            // beta52 — accent-soft container + accent glyph (was neutral
+            // surface2 + grey tint — the "colour deaf" menu field)
+            com.bolt.browser.util.Ui.iconify(ic, true);
             TextView t = row.findViewById(R.id.tv_menu_title);
             t.setText(r.title);
             if (r.sub != null) {
