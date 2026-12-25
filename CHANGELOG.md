@@ -1,5 +1,98 @@
 # Changelog
 
+## [1.4.37-beta76] — 2026-12-25 (THE HANGING-RESOURCE LOAD-EVENT FIX + THE AD-NETWORK COVERAGE + THE WEBVIEW INPUT PROBE — the 20 s load-event wait named + the ad-network class Via blocks + the center-tap drop's arrival witness)
+
+versionCode 223 / "1.4.37-beta76". ONE beta (the brain's beta76 brief at
+MAINTAINER 7c537c5; the owner's beta75 field log: scores 18.30 / 15.79 /
+14.32, the preconnect WORKS — 'spec preconnect serp' + the youtube HIT;
+the headline: THE 20 s DHAKATRIBUNE FINISH — commitToPaint=15 (FIRST
+PAINT Via-fast) but paintToFinish=20432, tailReq=2 fast, the post-finish
+tail slowest only 114 ms: the LOAD EVENT waited ~20 s on a HANGING
+ALLOWED resource; cricinfo usestoryteller.com x42 ALLOWED (slowest 3356
+ms) = the ad-network class Via blocks and Bolt's Fast preset misses; the
+missing touches: a CENTER tap pon=0 drop, the edge fix addressed the
+band — the center class needs the WebView-level input witness.)
+
+T1 — THE LOAD-TIME SLOWEST MEASURE + THE HANGING-RESOURCE LEG (the 20 s
+hang named at the source): 'ux loadslow host=<base> slowest=<host> <ms>
+top=<host:type:verdict xN> hanging=<host> <ms>|none' rides every finish.
+top= reads the tab's own verdict ring over the LOAD window
+(start->finish — the 'ux tail' vocabulary, the window the 20 s hang
+lived in; the current 'ux tail' line covers only the post-finish
+tail). slowest=/hanging= read the page's OWN PerformanceResourceTiming
+(getEntriesByType('resource') at finish: REAL durations for every
+resource, cross-origin included — duration is exposed without
+Timing-Allow-Origin; the top-3 slowest resources' base + initiatorType
++ ms, NEVER the raw URL). THE HONEST-PROXY NOTE (the hands'
+disagreement with the brief's letter, named with evidence): the
+renderer-side completion of an ALLOWED request is NOT visible to the
+Java interceptor (no per-request completion callback exists for
+null-returning shouldInterceptRequest consults — the beta74 handback's
+own finding), so a Java-side reqId->start map can never compute an
+allowed request's duration; the page's own resource timings ARE the
+honest measure, taken at the source. hanging= names the slowest entry
+when its duration exceeds 3 s — the load-event-waiter class; the
+Dhakatribune 20 s hang gets its NAME. THE GRACE LEG (the bounded
+hanging-resource candidate, data-gated): after usable (first paint) +
+6 s, still loading, a KNOWN-AD consult (the ADNET set below) gets the
+block — the ad tail can no longer EXTEND the load window. THE HONEST
+LIMIT named in the code: an IN-FLIGHT request cannot be failed from
+Java (no per-request cancellation for null-returning intercepts), so a
+hang already in flight rides its own timeout — the loadslow line NAMES
+it and the NEXT round's data decides (the brief's own law: the fix
+rides from the loadslow data). NO whole-page stopLoading() (the b65
+lesson — it cuts the page's own lazy content).
+
+T2 — THE AD-NETWORK COVERAGE (the perf lever; THE hanging-resource fix
+for the known networks): a CURATED, EVIDENCE-CHECKED host-root set
+(FilterEngine.ADNET_HOSTS + isAdNetworkHost) blocks the ad/content-
+recommendation networks the Fast preset's own live lists miss at
+host-root — every member verified against the LIVE lists on 2026-12-25:
+usestoryteller.com (the field-proven x42: easylist 0 storyteller rules,
+easyprivacy only the recordActivity beacon PATH — and easyprivacy does
+not ride Fast anyway; agmobile/agurltrack 0), zergnet.com (easylist
+only the /zerg.js loader), plista.com (easylist only two paths),
+nativo.com + nativo.net (0 everywhere), engageya.com (easylist only the
+loader path). NON-MAIN-FRAME only — the DOCUMENT law holds (a
+navigation TO an ad host is the user's own; the ad IFRAME documents
+and every subresource on these hosts get the poison — the beta23
+failed-request law: the resource FAILS instantly, ERR_CONTENT_DECODING_
+FAILED, and the load event STOPS WAITING on it — the hanging-resource
+fix). THE CONTENT-CDN LAW (the b64 fast-truth lesson): the page's OWN
+CDNs NEVER enter the set (alicdn/githubassets/hscicdn/gstatic are
+content, not ads); the set stays data-gated — the loadslow line names
+any hanger it still misses and the next round's field log decides the
+additions, never blind. The escapes stay whole: adblock off / per-site
+noAds / site disabled all pass before the gate; the engine's own
+allow rules beat the set (the last-resort engine leg rides AFTER every
+allow). The site-break probe gates the coverage.
+
+T3 — THE WEBVIEW INPUT PROBE (the center-tap drop's witness; NO blind
+touch fix — the fix rides beta77 from this data): BoltWeb.onTouchEvent
+now stamps DOWN/UP arrival counters (observation-only, the delivery
+never altered) and the touch-drop diagnostic reads them around a tap:
+the drop line gains arrived=<0|1> (the WebView's DOWN counter advanced
+past the DOWN-note's baseline = the input ARRIVED; unchanged = it
+never did), paired with pon= — arrived=0 + pon=0 = the TRUE
+dispatch-drop (the activity/parent consumed it); arrived=1 + pon=0 =
+the input reached the WebView and the page never synthesized
+(page-synth-drop); arrived=1 + pon=1 + no click = the tap-hold class.
+The companion line 'touch input arrived=<0|1> pon=<0|1> host=<base>'
+rides the drop moment (the owner's own grep shape). THE PINCH-OFFSET
+MAPPING REFINED: the hit-test CSS point now derives IN-PAGE against
+the visual viewport (clientX = visualViewport.offsetLeft + viewX /
+scale) — the zoom-panned tap lands on the TRUE target (the old
+view-px/scale approximation drifted on pinched pages and could
+hit-test the wrong element — a false hit=0 or a wrong __boltTD anchor);
+unpinched the two mappings are IDENTICAL (zero regression).
+
+The frozen set holds: the E2-default verdict-gate, the beta69 consult
+fix, the ad-probe, the beta71 watchdog bar, the edgeNav observe-on-DOWN
+(beta75), the preconnect (beta75), the click-registration diagnostic,
+the unclamped measurement layer, the beta74 keyboard-open click fix.
+rung #168 (test_v1497); the ladder ALL GREEN; Robolectric 98/0/3; the
+RED->GREEN probe transcript scripts/v1437b35/.
+
 # Changelog
 
 ## [1.4.37-beta75] — 2026-12-25 (THE EDGE-NAV TAP FIX + THE REDIRECT-BAR CONSOLIDATION + THE PRECONNECT PROBE — the anchored dispatch-drop fix + the double-load UX + the Via-parity network leg)
