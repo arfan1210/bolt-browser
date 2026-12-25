@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Static balance + shape checker for the beta55 FX round.
+"""Static balance + shape checker for the beta55 / beta56 / beta57 FX rounds.
 
 The sandbox has no JDK and no Android SDK, so a real compile is not
 available here (the standing law already says CI is the acceptance gate).
@@ -150,52 +150,148 @@ def main():
                         + line.strip()[:64])
             break
 
-    # 2. every close* helper referenced by drawCloseFarewell is declared
-    body = re.search(r"private fun drawCloseFarewell.*?\n        \}\n", code, re.S)
-    if not body:
-        errs.append("drawCloseFarewell not found / not closed at 8 spaces")
-    else:
-        called = set(re.findall(r"\b(close(?:Bolt|Pika|Wizard|NeonRevert))\(", body.group(0)))
-        need = {"closeBolt", "closePika", "closeWizard", "closeNeonRevert"}
-        missing = need - called
-        if missing:
-            errs.append("drawCloseFarewell never dispatches to " + ", ".join(sorted(missing)))
-        for name in called:
-            if not re.search(r"private fun " + name + r"\(", code):
-                errs.append(name + " is called but not declared")
-
-    # 3. beta56 RE-SCOPES the beta55 cost law. One gesture still owns bolt /
-    #    pika / wizard; NEON was reverted to beta54 on the owner's explicit
-    #    order ("complete mess up now, revert it to the older one for now"), so
-    #    its close MUST carry the full-screen layer and the scene reverse again
-    #    — a quiet "tidy up" of the revert is a regression, not an improvement.
+    # 2. every close* helper    # 2. THE BETA57 DISPATCH. The owner dictated three different farewells, so
+    #    drawCloseFarewell must route to three different stories plus bolt. Pika
+    #    and neon OWN their whole frame (an iris curtain, a wine base) and must
+    #    therefore RETURN before the shared cover is painted; bolt and wizard
+    #    ride closeOpaqueBg. The beta55/beta56 helper names must be gone, not
+    #    merely unreached: a superseded close left in the file is a close a later
+    #    round can "tidy" back into use.
     def fnbody(nm):
         m = re.search(r"private fun " + nm + r"\(.*?\n        \}\n", code, re.S)
         return m.group(0) if m else None
-    for nm in ("closeBolt", "closePika", "closeWizard"):
+
+    body = fnbody("drawCloseFarewell")
+    if not body:
+        errs.append("drawCloseFarewell not found / not closed at 8 spaces")
+    else:
+        need = {"closeBolt": None, "closePikaIris": "return",
+                "closeWizardErase": None, "closeNeonLight": "return"}
+        for nm, must_ret in need.items():
+            if nm + "(" not in body:
+                errs.append("drawCloseFarewell never dispatches to " + nm)
+                continue
+            if not re.search(r"private fun " + nm + r"\(", code):
+                errs.append(nm + " is called but not declared")
+            if must_ret == "return":
+                call = body.index(nm + "(")
+                if "return" not in body[call:call + 220]:
+                    errs.append(nm + " owns its frame, so it must be an early "
+                                "return (the shared cover must not run under it)")
+        for gone in ("closePika", "closeWizard", "closeNeonRevert", "closeMarkStroke"):
+            if re.search(r"\b" + gone + r"\(", code):
+                errs.append(gone + " (a superseded close) is still reachable — "
+                            "beta57 replaced it")
+
+    # 3. THE COST LAW, re-scoped for beta57. One gesture, no reversed scene and
+    #    no full-screen layer still owns bolt / pika / wizard. NEON is the
+    #    exception the owner chose this time: its close must end on "the prism
+    #    fades", and StudioFx.prism has no alpha parameter, so fading it costs
+    #    exactly ONE full-screen layer. It must be one, and it must be a fade —
+    #    NOT the beta54/beta56 scene reverse. (The reverse was never the owner's
+    #    complaint about neon; the DUPLICATE, NON-UNIFORM bolt inside it was.)
+    for nm in ("closeBolt", "closePikaIris", "closeWizardErase"):
         b = fnbody(nm)
         if b is None:
             errs.append(nm + " is missing")
             continue
         if "saveLayerAlpha" in b:
-            errs.append(nm + " regained a full-screen saveLayerAlpha")
-        if re.search(r"progress = 1f - p", b):
-            errs.append(nm + " regained the reversed themed scene")
-    nb = fnbody("closeNeonRevert")
+            errs.append(nm + " has a full-screen saveLayerAlpha")
+        if "progress = 1f - p" in b:
+            errs.append(nm + " runs the themed scene backwards")
+    nb = fnbody("closeNeonLight")
     if nb is None:
-        errs.append("closeNeonRevert (the reverted beta54 neon close) is missing")
+        errs.append("closeNeonLight is missing")
     else:
-        for pat, why in (("progress = 1f - p", "neon's reverted scene reverse"),
-                         ("saveLayerAlpha", "neon's reverted full-screen layer"),
-                         ("skew(shear", "neon's reverted 0.30 shear"),
-                         ("easeOutCubic(p)", "neon's reverted ease"),
-                         ("1f - 0.42f * e", "neon's reverted 0.42 collapse")):
-            if pat not in nb:
-                errs.append(why + " is NOT restored — neon must equal beta54")
+        if nb.count("saveLayerAlpha") != 1:
+            errs.append("neon's prism fade needs exactly one saveLayerAlpha "
+                        "(got %d)" % nb.count("saveLayerAlpha"))
+        if "progress = 1f - p" in nb:
+            errs.append("neon is back on the reversed scene, which the owner "
+                        "replaced with logo -> erase -> light -> prism fade")
+        # the scene's OWN hero bolt is ~33% bigger and off-centre; any window
+        # that shows the rainbow fan also shows it, so the pin must stay under
+        # heroKeys' 0.18 opacity threshold.
+        pin = re.search(r"progress = (0\.\d+)f \+ (0\.\d+)f \* p", nb)
+        if not pin:
+            errs.append("neon does not PIN its scene progress — an unpinned "
+                        "close shows the scene's own second, oversized bolt")
+        elif float(pin.group(1)) + float(pin.group(2)) > 0.176:
+            errs.append("neon's scene pin reaches %.3f: StudioFx heroKeys turns "
+                        "the scene's own bolt on at 0.18" %
+                        (float(pin.group(1)) + float(pin.group(2))))
 
-    # 4. the episode gate must exist and be wired. Structural shapes are read
-    #    off the stripped `code`; log strings and comments off `src`, because
-    #    strip_code() blanks exactly those.
+    # 3b. THE THREE DICTATED BEATS. Each is a shape the owner asked for in
+    #     words; if it silently regresses, the release note is a lie.
+    pi = fnbody("closePikaIris") or ""
+    for pat, why in (
+        (r"irisPath\.addCircle", "the closing circle (the iris) is gone"),
+        (r"Path\.FillType\.EVEN_ODD", "the iris is not a ring — the curtain "
+                                        "would flood the frame"),
+        (r"mix\(boltAppBg, iconThemeBg", "the iris curtain lost beta54's "
+                                         "theme->brand handoff"),
+        (r"drawPikaFace\(c, cx, cy, size, 0f, faceA\)",
+         "PIKA IS MOVING AGAIN: the owner asked for a wink 'instead of moving' "
+         "— deg must stay 0 and the face must stay at the fixed cx/cy/size"),
+        (r"drawPikaWink\(c, cx, cy, size, faceA", "the wink is not wired"),
+    ):
+        if not re.search(pat, pi):
+            errs.append("pika: " + why)
+    if pi and re.search(r"h \* \(0\.\d+f \+", pi):
+        errs.append("pika: the face drifts in y again (beta56's sink is back)")
+    wk = fnbody("drawPikaWink") or ""
+    # The lid must cover drawPikaFace's eye(71f, 52f) — a r=5.6 disc spanning
+    # x 65.4..76.6, y 46.4..57.6 — and it must ARRIVE PROGRESSIVELY. A patch
+    # that is full-size from wink=0.02 is a blinking eye, not a wink.
+    for pat, why in (
+        (r"c\.drawCircle\(71f, 52f, 6\.4f, fill\)",
+         "the lid no longer covers eye(71,52) with margin"),
+        (r"val mid = 46\.4f \+ 12\.4f \* wink",
+         "the lid does not travel the disc's own height (46.4 -> 58.8)"),
+        (r"c\.clipRect\(63\.6f, 44\.6f, 78\.4f, mid \+ 0\.6f\)",
+         "the lid patch is not clipped to how far the lid has come down — "
+         "the eye would POP shut instead of winking"),
+        (r"winkPath\.quadTo\(71f, 2f \* mid - 52f, 76\.6f, 52f\)",
+         "the lash line no longer follows the lid (midpoint must equal mid)"),
+    ):
+        if not re.search(pat, wk):
+            errs.append("wink: " + why)
+
+    wz = fnbody("closeWizardErase") or ""
+    for pat, why in (
+        (r"markMeasure\.getSegment\(len \* erase, len, erasePath, true\)",
+         "the logo is no longer ERASED — getSegment must keep the tail and drop "
+         "the head, i.e. the stroke retreats the way it was drawn"),
+        (r"val pieces = 7", "the wand is not broken into pieces"),
+        # the spark must ride the ERASE HEAD: the same len*erase distance that
+        # getSegment starts the hole at. The beta56 version guessed x from the
+        # box, which drifted off the real stroke as soon as the glyph turned.
+        (r"markMeasure\.getPosTan\(len \* erase, markPos, null\)",
+         "the spark no longer tracks the erase head (guessed position is back)"),
+        (r"val startAt = \(1f - t1\) \*",
+         "the wand no longer breaks from the TIP first"),
+        (r"fall = short \* 0\.\d+f \* local \* local",
+         "the pieces do not fall — a disintegration without gravity reads as a "
+         "fade"),
+    ):
+        if not re.search(pat, wz):
+            errs.append("wizard: " + why)
+    if "postScale" in wz:
+        errs.append("wizard: reintroduced a postScale matrix in the close")
+
+    for pat, why in (
+        (r"val edge = cx \+ hw \* \(1f - 2f \* erase\)",
+         "the wipe is not travelling RIGHT-TO-LEFT"),
+        (r"c\.clipRect\(0f, 0f, edge",
+         "the survivor is not clipped to the LEFT of the seam — the wipe would "
+         "erase from the wrong end"),
+        (r"seg\(p, 0\.52f, 0\.86f\)", "the light does not go away"),
+        (r"seg\(p, 0\.62f, 1\.00f\)", "the prism does not fade last"),
+    ):
+        if not re.search(pat, nb or ""):
+            errs.append("neon: " + why)
+
+    # 4. the episode gate must exist and be wired.
     for pat, why, text in (
         (r"private fun rearmStartupGate\(\): String\?", "the episode gate is missing", code),
         (r"@JvmStatic\n    fun onAppLeave\(\)", "onAppLeave() is missing", code),
@@ -224,11 +320,10 @@ def main():
     if not re.search(r"if \(iconId == 3\) \{\n\s*// frost MODE_CLOSE", src):
         errs.append("frost's MODE_CLOSE early path was disturbed")
 
-    # 6b. THE MATRIX ORDER LAW. M = S*T (postScale then postTranslate) scales the
-    #     translation a second time and throws the glyph off-screen — the defect
-    #     that hid icon 0's thunder logo. The two close helpers must use plain
-    #     canvas transforms; drawCenterBoltAt must not carry the old shape.
-    for fname in ("drawCenterBoltAt", "closeMarkStroke"):
+    # 6b. THE MATRIX ORDER LAW (unchanged). M = S*T scales the translation a
+    #     second time and throws the glyph off-screen. Every helper that places
+    #     the thunder mark must use plain translate/rotate/scale.
+    for fname in ("drawCenterBoltAt", "closeMark", "drawPikaWink"):
         m = re.search(r"private fun " + fname + r"\(.*?\n        \}\n", code, re.S)
         if not m:
             errs.append(fname + " not found")
@@ -236,11 +331,12 @@ def main():
         bodytxt = m.group(0)
         if "postScale" in bodytxt and "postTranslate" in bodytxt:
             errs.append(fname + " uses the M=S*T order (translation gets scaled twice)")
-        if "c.translate(cx, cy)" not in bodytxt:
+        if fname == "drawCenterBoltAt" and "c.translate(cx, cy)" not in bodytxt:
             errs.append(fname + " must place the glyph with translate(cx, cy) first")
 
     # 6c. beta56 PACING LAW: only BOLT keeps beta55's snap trim. A sad farewell
-    #     needs its tail, and neon is back on beta54's runtime with its close.
+    #     needs its tail. Unchanged by beta57 — the three new stories each need
+    #     at least as much room as the ones they replace.
     close_dur = re.search(r"Mode\.SHUTDOWN -> if \(iconId == 0\) \{(.*?)\} else \{(.*?)\}", code, re.S)
     if not close_dur:
         errs.append("the SHUTDOWN pacing split (bolt-only trim) is missing")
@@ -248,50 +344,73 @@ def main():
         if "0.60f" not in close_dur.group(1) or "1200L" not in close_dur.group(1):
             errs.append("bolt's close lost its 0.60 / 1200ms snap pace")
         if "0.70f" not in close_dur.group(2):
-            errs.append("beta56: pika/wizard/neon must be back on beta54's 0.70 pacing")
+            errs.append("pika/wizard/neon must stay on beta54's 0.70 pacing")
         if "coerceIn" in close_dur.group(2):
-            errs.append("beta56: the 1200ms cap must not still clamp pika/wizard/neon")
+            errs.append("the 1200ms cap must not clamp pika/wizard/neon")
 
-    # 6d. beta56 SADNESS: pika and wizard must leave on the reluctant easing and
-    #     travel DOWNWARD, and must not still be using the accelerating easeIn.
-    def _fn(nm):
-        m = re.search(r"private fun " + nm + r"\(.*?\n        \}\n", code, re.S)
-        return m.group(0) if m else ""
-    for nm in ("closePika", "closeWizard"):
-        b = _fn(nm)
-        if "easeReluctant" not in b:
-            errs.append(nm + " does not use easeReluctant (it is not a sad ease)")
-        if re.search(r"\be = easeIn\(p\)", b):
-            errs.append(nm + " still drives an accelerating easeIn exit")
-    # the sink: both must travel DOWNWARD across the beat — grief falls
-    if not re.search(r"val y = h \* \(0\.46f \+ 0\.\d+f \* d\)", _fn("closePika")):
-        errs.append("pika no longer SINKS (the droop is the sad gesture)")
-    if not re.search(r"val cy = h \* \(0\.44f \+ 0\.\d+f \* d\)", _fn("closeWizard")):
-        errs.append("wizard no longer bows DOWNWARD (the bow is the sad gesture)")
-    if "val lean = 24f * d" not in code:
-        errs.append("wizard still spins instead of bowing (the 160-degree spin is back)")
-    if re.search(r"val rot = e \* 160f", code):
-        errs.append("wizard's 160-degree spin survived beta56")
+    # 6d. THE UNIFORM MARK. "The sizes of the lightning is not uniform
+    #     currently, fix that too." Four different fractions used to size the
+    #     same launcher glyph (0.42 open-bolt / 0.44 beta55-neon / 0.46 bolt
+    #     close / 0.48 wizard). One number must own it, and no logo draw may
+    #     reintroduce a literal.
+    mu = re.search(r"private val markUnitFrac = (0\.\d+)f", code)
+    if not mu:
+        errs.append("markUnitFrac is gone — the logo size is a literal again")
+    elif float(mu.group(1)) <= 0.3 or float(mu.group(1)) >= 0.6:
+        errs.append("markUnitFrac = %s is not a plausible logo fraction" % mu.group(1))
+    for pat in (r"val (unit|logoH|mh) = short \* 0\.\d+f",
+                r"val (unit|logoH|mh) = short \* 0\.\d+f \*"):
+        hit = re.search(pat, code)
+        if hit:
+            errs.append("a logo is sized from a raw fraction again: " + hit.group(0)
+                        + " — route it through markH()/faceH()")
+    if code.count("short * 0.44f") != 1:
+        errs.append("the 0.44 face fraction must live ONLY in faceH() (found %d)"
+                    % code.count("short * 0.44f"))
+    if len(re.findall(r"markH\(short\)", code)) < 4:
+        errs.append("markH() is used fewer than 4 times — the size is not "
+                    "actually uniform yet")
+    # the open bolt logo and the close bolt logo are the SAME mark at the SAME
+    # size; that pairing was the visible half of the complaint.
+    if "markH(short) * zoom" not in code:
+        errs.append("the OPEN bolt logo does not derive from markH — open and "
+                    "close sizes disagree again")
 
-    # 6e. beta56 LINGER: the sad themes must hold their art far later than bolt
+    # 6e. THE STILLNESS LAW (beta57). Beta56's sad drift is retired for pika and
+    #     wizard by the owner's own instruction, so the beta56 anchors must not
+    #     creep back, and easeReluctant must not come back as a function.
+    if re.search(r"private fun easeReluctant\(", code):
+        errs.append("easeReluctant is back — beta57 retired beta56's easing")
+    for bad, why in ((r"val lean = 24f \* d", "beta56's wizard bow is back"),
+                     (r"val rot = e \* 160f", "beta55's wizard spin is back"),
+                     (r"val y = h \* \(0\.46f \+ 0\.\d+f \* d\)",
+                      "beta56's pika sink is back (the face must not move)")):
+        if re.search(bad, code):
+            errs.append(why)
+
+    # 6f. THE LINGER SCHEDULE. Wizard must be SOLID when its wand starts
+    #     breaking at 0.42, or the disintegration happens to a ghost.
     fa = re.search(r"private fun farewellAlpha\(p: Float\): Float = when \(iconId\) \{(.*?)\n        \}", code, re.S)
     if not fa:
         errs.append("farewellAlpha is missing (per-theme fade schedule)")
     else:
         t = fa.group(1)
-        if "0.94f" not in t or "0.92f" not in t:
-            errs.append("pika/wizard do not LINGER to 0.92+ — a sad fade must hold")
-        if "p * 0.85f" not in t:
-            errs.append("neon's fade is not beta54's artAlpha formula")
         if "0.72f" not in t:
             errs.append("bolt lost its beta55 quick-release schedule")
+        wiz = re.search(r"2 -> (.*?)\n", t)
+        if not wiz or not re.search(r"seg\(p, 0\.4[4-9]f, 0\.9[4-9]f\)", wiz.group(1)):
+            errs.append("wizard does not hold solid past its 0.42 break — "
+                        "farewellAlpha must not fade it before it disintegrates")
+        if "4 ->" in t:
+            errs.append("farewellAlpha still fades neon, which now owns its own "
+                        "frame (double fade)")
 
     if errs:
-        print("beta55+56 FX gate: FAIL")
+        print("beta55+57 FX gate: FAIL")
         for e in errs:
             print("  - " + e)
         return 1
-    print("beta55+56 FX gate: PASS")
+    print("beta55+57 FX gate: PASS")
     return 0
 
 

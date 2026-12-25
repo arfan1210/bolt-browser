@@ -1,3 +1,95 @@
+## Arena Beta 57 — 2026-12-25 — three dictated farewells (pika iris + wink, wizard stroke-erase + wand disintegration, neon erase-to-light) and ONE logo size
+
+The owner specified all three remaining closes in words, which retired beta55's
+shared one-motion template for pika / wizard / neon: *"the bolt logo stroke
+erase in order to vanish the logo and then the wand disintegrates"* (wizard),
+*"go from the bolt logo to erase from right to go back to it's light and then
+the light goes away and the prism fades"* + *"the sizes of the lightning is not
+uniform currently, fix that too"* (neon), *"like those classic cartoon closing
+like a closing circle with the pikachu winking instead of moving"* (pika).
+**"Bolt logo" = each mode's own app-icon thunder mark**, i.e. the launcher
+glyph, not a separate image.
+
+- **THE SIZE BUG WAS REAL AND MEASURED, and it was four numbers deep.** The
+  same `centerBolt` path was being drawn at `short * 0.42f` in the open bolt
+  logo, `0.44f` in beta55's neon close, `0.46f` in the bolt close and `0.48f`
+  in the wizard close *and* in `drawWizard`'s open logo. So the logo changed
+  size between themes AND between one theme's own open and close — a 14% jump
+  for wizard. One `markUnitFrac = 0.46f` now owns it (it splits the old spread,
+  so nothing has to grow); every thunder-logo draw goes through `markH(short)`
+  and only animation multiplies it. Pika's FACE keeps a separate `faceH`
+  because it is a 110-viewBox character, not the mark. The gate fails the build
+  if a logo is ever sized from a raw fraction again.
+- **PIKA — a classic cartoon IRIS OUT, with the face HELD STILL.** A curtain of
+  the theme's own colour closes from the screen corners into a dot: rect minus
+  circle, `EVEN_ODD`, painted on beta54's Bolt-theme → icon-brand schedule, so
+  the approved handoff law survives in a circle instead of a rectangle. The
+  face does not move at all — `cx`, `cy`, `size` and rotation are constants for
+  the entire beat, because the owner asked for a wink *"instead of moving"* and
+  the stillness is what makes the wink read. (Beta55 dashed it right, beta56
+  made it droop; both were motion where the gag needs a held pose.) One eyelid
+  closes 0.38–0.58 and **stays closed**; the ring pauses on the framing
+  0.62–0.74 — that held beat is the joke's timing — then swallows the dot. The
+  wink is an overlay rather than a parameter on `drawPikaFace`, so the open and
+  the in-app beats keep their wide eyes.
+- **WIZARD — the logo is UNWRITTEN, then the wand shatters.** Beat 1 runs the
+  open's own mechanism backwards: `PathMeasure.getSegment(len * erase, len)`
+  keeps the *tail* of the stroke, so the gold line retreats from where it
+  started instead of being faded. A spark rides the erase head, positioned by
+  `getPosTan` on the real path (the glyph starts at (22,7) and runs right, so
+  the head walks the top edge then the long left diagonal — the logo is
+  destroyed in the order it was made). Beat 2 cuts the stick into seven pieces;
+  the **tip** breaks off first, and each piece drifts out along the wand's own
+  normal while gravity pulls it down. The crossguard belongs to the hilt piece
+  and scatters with it. The orb is deliberately last — the light leaves after
+  the wood. The wand geometry is identical to the open scene's, so it is the
+  same wand. No spin, no bow, no drift: `easeReluctant` retires with them.
+- **NEON — logo → erased right-to-left into LIGHT → the light goes away → the
+  prism fades**, four beats in the owner's order. A clip edge crosses the mark
+  and what it removes does not vanish, it becomes light: a bright seam rides the
+  edge and a bloom swells behind it. Then the mark is gone and only the light is
+  left, and it blooms wider and dims. `closeOpaqueBg` is dropped for this theme
+  only — it is fully opaque from 0.55 to 0.88, so the owner's last beat would
+  have faded underneath a wall nobody could see through; neon paints its own
+  wine base instead, so the page is still never visible.
+- **NEON ALSO HID A SECOND BOLT, and that is why it read as "not uniform".** In
+  `StudioFx.prism` the hero bolt and the rainbow fan share a window: hero
+  opacity is 0 until 0.18 and 1 by 0.36, the fan 0 until 0.16. Any progress that
+  shows the fan also shows the scene's own bolt — which at 720×1544 lands ~42px
+  right and ~22px below centre and measures ~441px tall against the icon mark's
+  331px. So the scene is now PINNED to 0.12–0.175 of its own timeline (the
+  mapping accounts for `durations[4]=2100ms` against `prism`'s 2020ms divisor):
+  wash, beam and gem stay at 0.7–1.0 and the fan just begins to grow, while the
+  scene's hero stays strictly at zero. One bolt on screen, the uniform one. The
+  gate refuses any pin that reaches 0.18.
+- **NOT TOUCHED:** bolt's close (the owner named no fault with it; only its
+  size derivation changed), frost's `StudioFx.MODE_CLOSE`, the per-open-episode
+  ignition gate, `drawCenterBoltAt`'s T·R·S order, and the close pacing split
+  (bolt keeps its ~860ms snap, everyone else stays on beta54's 0.70 — three
+  longer stories cannot be told faster).
+- **ONE CHANGE TO HOW NEON ENDS, worth knowing before you install it:** the
+  neon close no longer reverses its own scene, so the last 38% of the neon
+  farewell fades the *whole frame* (base, prism, light) instead of unwinding the
+  animation. It is one full-screen `saveLayerAlpha` rather than beta56's two,
+  and the scene is no longer played backwards.
+
+**Verification** (no JDK or Android SDK here — CI is the first real compile). The
+FX gate was re-scoped rather than extended, because beta56's assertions actively
+demand the shapes beta57 removes: it used to REQUIRE `progress = 1f - p` and a
+full-screen layer for neon, and pin pika's sink and wizard's `lean = 24f * d`.
+Both are now FORBIDDEN, and new checks pin the iris ring's `EVEN_ODD`, the
+`drawPikaFace(..., 0f, ...)` stillness, the eyelid patch's measured oval,
+`getSegment(len * erase, len)` (un-writing, not drawing), the tip-first stagger,
+the falling pieces, the right-to-left `edge`, the left-clipped survivor, the
+light-out and prism-fade windows, the hero-safe scene pin, exactly one neon
+layer, and the ban on raw logo fractions. **Proven RED against 30 injected beta57
+regression classes and GREEN on the shipped tree**; `LightningFx.kt` parses with
+0 errors under a real tree-sitter Kotlin grammar; the iris radius, curtain
+alpha, piece scatter, edge travel and scene pin were simulated over 401 steps at
+720×1544 (no negative radii, no out-of-range alpha, no monotonically-increasing
+iris, no rightward wipe, no frame escaping the glyph box, no hero-bolt leak).
+Arena visual fidelity gate unchanged and passing.
+
 ## Arena Beta 56 — 2026-12-25 — sadder farewells for Pika + Wizard; Neon reverted
 
 The owner's field read on beta 55's closes: *"The app-closing animations of
