@@ -8268,3 +8268,148 @@ The owner's beta73 stopwatch (Dhakatribune / YT / cricinfo): 16.29 / 10.01 / 19.
 **T3 THE PRECONNECT PROBE (measurement + a safe speculative leg):** log the tapped-result connection setup (DNS+TLS ms) vs a preconnected control; add speculative preconnect to the top Google-search-result domains at the search commit (the Via parity lever). Measure the delta — claim the win only if the log proves it. NO blocking change (the tail is the page's own CDN resources, not ads).
 **THE GATE/PROBE/SWEEP/VERSION:** test_v1496 rung #167 pins the edgeNav observe-on-DOWN fix (edge tap clicks, edge swipe commits) + the redirect-bar consolidation + the preconnect probe + the frozen set (E2-default verdict-gate, consult fix, ad-probe, watchdog bar, click-registration diagnostic, keyboard-open click fix, measurement layer). instant_load_probe_beta75 RED on pristine beta74 (edge tap consumed) / GREEN here. repin_gates_1496 sweep 221->222 + About slide + the ONE dated re-point (the beta74 edgeNav pins -> the observe-on-DOWN shape). versionCode 222 / versionName 1.4.37-beta75. Full ladder (count from run_gates extraction) + Robolectric + release.sh exit 0. secret_scan HARD. APK <3,000,000 B / 256-name. keytool-FIRST cert BCD57EB4...8AE4, sign OFFLINE LEGACY storePassword (Bolt Signing Backup from ZAi; the uploaded bolt.keystore.txt is lossy mojibake; the rotated Bolt-Keystore-Password.txt is STALE). Tag wip P2 head BEFORE release; dual-publish SOURCE then RELEASES prerelease=true BOTH; /latest stays v1.4.36; main UNMOVED. ONE HANDBACK.md (seven sections, anchor-sliced, disagreements + loop catches named).
 **THE FIELD ASKS:** (1) the edge-tap test (tap a left-edge element — the qwen menu/input — does it click first try? the pon=0 drop line should stop). (2) The head-to-head stopwatch + the redirect-bar (does the bar show once now?) + the preconnect delta log. **ROADMAP beta76+:** the network-tail lever from the preconnect data; the BATCH-SELECTION UX (the owner's standing ask); the element picker; the diagnostics round. THE LOOP LAW binds the beta75 prompt.
+
+## THE beta75 HANDS' ROUND RECORD (2026-12-25, zai — THE EDGE-NAV TAP FIX + THE REDIRECT-BAR CONSOLIDATION + THE PRECONNECT PROBE delivered; v1.4.37-beta75 vc222 LIVE)
+
+**PUBLISHED**: SOURCE 496983739 + RELEASES 496983934 (prerelease=true
+BOTH, the pipeline's own PATCH leg, re-verified authenticated; /latest
+stays v1.4.36 verified LIVE on BOTH endpoints; main UNMOVED — the
+owner's 3db4439; THE TAG v1.4.37-beta75 at b0de4af1 = THE WIP P2 HEAD
+EXACTLY (code-tree-identical — no doc riders after P2), pushed BEFORE
+the release creation; APK 2,695,428 B under the 3 MB law, md5
+40ab38bab5421826ac3dff9e2d0cc69b matched on the download-backs AND the
+anonymous live download on BOTH; vc222/1.4.37-beta75 read back from
+inside the anonymously-downloaded published APK (aapt2 badging); cert
+bcd57eb4...8ae4 keytool-verified FIRST — the LEGACY store password opened
+the store the TWENTY-FIRST straight round (the rotated offline file
+value stays STALE; the CERT fingerprint is the invariant); secret_scan
+CLEAN at every push + step 0a + the release-body gate; the FULL
+167-rung ladder ALL GREEN (rung #167 = test_v1496, counted from the
+run_gates extraction — 166 live before; scripts/v1437b34/
+ladder_167.txt, the sliced three-chunk run) + the Robolectric suite
+98/0/3 (scripts/v1437b34/robolectric.txt WITH the XML counts line — the
+beta74 baseline held, the round added NO Robolectric test: the fixes
+are probe-instrumented) + release.sh exit 0 through ONE propagation-lag
+resume (the /latest verification assert fired minutes after the
+prerelease PATCH — the live state was ALREADY correct; the stage-stamp
+resume re-verified -> exit 0; the /latest-retry candidate named for the
+diagnostics round). THE CHAIN: f0a8fe0d (CHANGELOG FIRST) + 63448cdf
+(P1 the code, the compile leg GREEN before the push: BUILD SUCCESSFUL,
+APK 2,695,428 B, cert-verified on the built APK; the exact-anchor
+edits ride scripts/beta75_edits.py, the anti-recycle evidence) +
+b0de4af1 (P2 the infra) + this handback commit.
+
+**T1 (THE HEADLINE, DELIVERED) — THE EDGE-NAV OBSERVE-ON-DOWN /
+INTERCEPT-ON-MOVE LAW**: the owner's beta74 log anchored the TRUE
+dispatch drop ('touch drop ... pon=0' x3 + 'edgeNav down=1 side=left
+x=33 band=37') — the edgeNav overlay's anonymous OnTouchListener
+returned TRACKING (true) on EVERY in-band DOWN, CONSUMING the whole 22dp
+band (the WebView never saw the DOWN, no click, the owner retried). THE
+FIX (the brief's own law, the toolbar-swipe's ACTIVITY-LEVEL pattern):
+the overlay is the EXCLUSION-RECTS HOST ONLY (a plain View never
+consumes — the tap falls through and CLICKS FIRST TRY); THE OBSERVER
+(edgeNavObserveDown) arms ONLY where the old overlay was hit-tested
+(THE Z-FAITHFUL GATE — edgeNavOwnsPoint: no view above the overlay in
+flRoot contains the point, translation-aware; chrome/FAB/every
+in-window sheet keep their touches exactly as before — the round's own
+extension beyond the brief's letter, the named disagreement: an
+unguarded activity-level arm would steal horizontal drags from the
+chrome + the sheets), keeps the selection-actionMode veto + the
+down=/arm= diag lines byte-shaped, and FALLS THROUGH; only a horizontal
+MOVE past slop (dx>14dp AND dx>dy*1.5 — the old overlay's own) pushes a
+synthetic ACTION_CANCEL through super.dispatchTouchEvent (aborting the
+WebView's pending click/scroll) and owns the swipe to the UP
+(EdgeNav.decide commits back/forward; haptic/spring/counters/commit
+diag kept). The named trades: a horizontal page-scroll started inside
+the band now scrolls ~14-20px before the CANCEL lands (the old world
+stole the whole gesture from DOWN); a non-consuming full-screen layer
+above the overlay skips arming in that corner (the tap falls through
+either way).
+
+**T2 (DELIVERED) — THE REDIRECT-BAR CONSOLIDATION (one bar per user
+tap)**: the redirect-hop detector at the nav reset (src none|link +
+within ~6 s of the previous hop's start-or-commit + NO user DOWN
+between the hops + the same base domain OR an auth-shaped URL — the
+AUTH-HOLD classifiers) flags Tab.uxBarHop; the two show sites
+(onPageStarted + onProgressChanged) skip ONLY the GONE->VISIBLE
+re-show when the hop is flagged and the indicator is currently hidden
+(barVisualHidden — the Volt sparkline on Volt, the classic strip
+otherwise); a hop whose bar is still showing keeps updating it (one
+continuous indicator); the per-hop MEASUREMENT lines (ux nav / load
+bar) stay honest — only the visual consolidates. THE DETECTOR'S TWO
+EXTRA GATES (the owner's own log demanded them, the named
+disagreement): the qwen chain's BOTH hops read src=link — the src
+alone cannot tell a redirect from a rapid second tap, so the
+NO-USER-DOWN gate is the discriminator (a fresh tap keeps its bar);
+the window anchors on max(start, commit) — commit alone misses the
+pure www->m redirect whose first hop never commits.
+
+**T3 (DELIVERED — NO blocking change) — THE PRECONNECT PROBE**: at the
+SEARCH-RESULTS commit (the engine template's own base domain), the
+page's OWN top-5 external https hosts (the /url?q= redirect form
+decoded by regex, the engine's own host skipped) warm through the same
+Profile.preconnect machinery the beta65 engine leg rides (zero page
+bytes, the same feature gate + session dedupe + api=1/0 lines); the
+bases set + the 'spec preconnect hit host=<base>' line at the
+tap/link nav — the ux-nav tap->commit deltas for hit vs non-hit taps
+carry the proof (the connection setup rides inside tap->commit, the
+honest measurable proxy — the "DNS+TLS ms" ask named honestly); the
+win is claimed ONLY if the log proves the delta.
+
+**THE PROBE + GATES + SWEEP**: instant_load_probe_beta75 (RED
+exit-1-by-design on the pristine beta74 worktree (the tag
+v1.4.37-beta74): 28 failures — the transcript
+scripts/v1437b34/red_instant_load_probe.txt / ALL GREEN here: the
+dispatch-policy sims (the beta74 world consumes the edge-band tap
+pon=0 clickN=0 — the drop line; the beta75 world delivers pon=1
+clickN=1 — clean SILENT; the center tap byte-identical; the swipe
+commits both eras + exactly one CANCEL) + the redirect-hop truth table
+(the owner's own numbers: the qwen chain HOP / the www->m HOP / the idp
+auth HOP / the freebuff restore->tap no-hop / the rapid second tap
+no-hop / the typed no-hop / the cross-base no-hop / the 30 s auto-nav
+no-hop) + the SERP extraction sim (/url?q= decoded, engine host
+skipped, http skipped, dupes deduped) + node --check on the REAL
+assembled extraction JS — the standing beta48 syntax law) + test_v1496
+rung #167 + repin_gates_1496 (the 221->222 sweep, 144 files, idempotent
+— the second run repins 0; the About slide; THE ONE dated re-point
+family: test_v1495's section-E probe re-pointed to
+instant_load_probe_beta75 — the beta74 probe RETIRES, the standing
+convention) + THE DATED RE-POINTS the ladder named in-round
+(test_v1398's three UA-heal seg windows widened 12600->17000 + 4600->
+5400 x2; test_v1450's DOWN-line pin re-pointed to the observer's shape
+— the in-band-only law unchanged).
+
+**THE LOOP'S CATCHES** (HANDBACK section 6, the paper trail): the
+assert-first edit script's own post-verify count catch; THE HEREDOC
+MANGELING CORPSE (new, named for the tool discipline: a bash heredoc
+corrupted the bracketed selector text in transit — the compile probe +
+the extraction sim caught it; the fix rode the Edit/Write tools) + the
+python raw-string double-escape regex error + THE MULTIEDIT
+SEQUENTIAL-OVERLAP CORPSE (the beta41 class again); the probe's own
+false-GREEN (the harness never printed the IIFE's return) + the
+truth-table oStart-semantics harness bug + the extraction-regex
+truncation + the /url?q= split('url=') parse bug (the '/url?q=' shape
+never contains 'url=' — re-cut to the regex match form); the re-entrance
+scare INVESTIGATED AND REFUTED (super.dispatchTouchEvent does not
+re-enter the activity override — the toolbar-swipe's 30-beta
+precedent); the android-all jar restored from the /tmp/my-project
+PolarFS mirror (the aliyun mirror 404'd the artifact — the beta67 find
+paid again); the /latest propagation-lag resume; the recycle set (the
+stale transforms, the local main fetch, the LEGACY password, the
+.ghtoken BASE staging, local.properties with the REAL password before
+the first push).
+
+**NEXT FIELD READ** (the acceptance list): the edge-tap test (tap the
+qwen chat menu/input at the LEFT EDGE — it clicks FIRST TRY now; the
+'pon=0 downToClick=-1' drop line STOPS; 'edgeNav down=/arm=' still
+ride; an edge swipe still commits back); the redirect-bar read (the
+qwen auth round trip + the youtube www->m load read as ONE bar; the
+per-hop lines stay honest); the preconnect read ('spec preconnect serp
+top= hosts=' on a Google search commit + 'spec preconnect hit host='
+on the tapped result — the tap->commit deltas decide the win); the
+head-to-head stopwatch; the frozen set unchanged (the E2 lines, the
+load-bar lines, fps>=55). **ROADMAP**: beta76 = the network-tail lever
+from the preconnect data + THE BATCH-SELECTION UX (the owner's standing
+ask) + the element picker; the diagnostics round unchanged
+(version-stamp + the sweep-docstring chain + the chain-debt doubles +
+the dual-python deps + the /latest-retry candidate).
