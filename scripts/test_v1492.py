@@ -230,9 +230,9 @@ need('"Native dark engine (device test)"' in AP
      "the E2 Appearance row stays whole")
 
 print("E. THE VERSION PINS + THE ABOUT ORDER + THE WIRING")
-need('versionCode 219' in GRADLE
-     and 'versionName "1.4.37-beta72"' in GRADLE,
-     "versionCode 219 / versionName 1.4.37-beta72")
+need('versionCode 220' in GRADLE
+     and 'versionName "1.4.37-beta73"' in GRADLE,
+     "versionCode 220 / versionName 1.4.37-beta73")
 need("1.4.37-beta71|" in STRS
      and STRS.find("1.4.37-beta71|") < STRS.find("1.4.37-beta70|"),
      "the About changelog order (beta71 at [0], beta70 slid to [1], "

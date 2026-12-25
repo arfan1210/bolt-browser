@@ -150,7 +150,7 @@ need("darkPinnedForce" in BA,
      "the beta60 force-pin family untouched (the dark engine is not this round)")
 
 print("F. THE VERSION PINS + THE PROBE")
-need("versionCode 219" in GRADLE and 'versionName "1.4.37-beta72"' in GRADLE,
+need("versionCode 220" in GRADLE and 'versionName "1.4.37-beta73"' in GRADLE,
      "the version pins (218 / 1.4.37-beta71-beta71-beta70-beta69-beta68-beta65-beta64-beta63)")
 need('python3 scripts/test_v1483.py || { echo "ERROR: beta62 gate failed"; exit 1; }' in REL
      and REL.find("python3 scripts/test_v1483.py") > REL.find("python3 scripts/test_v1482.py"),

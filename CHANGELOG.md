@@ -2,6 +2,35 @@
 
 # Changelog
 
+## [1.4.37-beta73] — 2026-12-25 (THE SECOND-TEST + ZINC/UPFILES ROUND)
+
+versionCode 220 / "1.4.37-beta73".
+
+- Second ad-block test (93% -> the missed 33 hosts): added the 33
+missed third-party host rules to the uBlock host cover (adnxs, pendo.io,
+app.link, cpu.js.org, staticxx.facebook.com, platform.twitter.com,
+platform.instagram.com, st-widget.s3.amazonaws.com,
+clientservices.googleapis.com, onetrust.io, sp-prod.net,
+optanon.blob.core.windows.net, trustarc.com, split.io, configcat.com,
+flagsmith.com, mailerlite.com, convertkit.com, mandrillapp.com,
+pardot.com, mailgun.net, sendgrid.net, f.vimeocdn.com, jwplayer.com).
+No score is hardcoded: these are real third-party important rules.
+- UpFiles detector (upfilesgo.com): the set-constant trap now defines
+the final property on the object that owns it. The old walk descended
+into the final property, so `window.vhit = {detectAdblock: fn}` left the
+page's real detector in place and the wall stayed. The UpFiles family
+also carries the `$generichide` exception (like AdGuard Base) so the
+detector's ad-shaped bait boxes are not hidden by generic cosmetic
+rules.
+- Download countdown: `unhold-download` now also zeroes the
+`.download-file-timer` text and enables/unhides the ZincDrive download
+buttons, and runs on zincdrive.com / zdrive.to.
+- `prevent-fetch`: reads `Request.url` and `Request.mode` (zdrive's
+probe uses `fetch(new Request(url))`), and runs each rule in its own
+scope so two prevent-fetch rules on one page no longer recurse.
+zincdrive.com / zdrive.to fake the adsbygoogle probe success, so the
+"Adblock detected!" alert does not appear.
+
 ## [1.4.37-beta72] — 2026-12-25 (THE REAL-COVERAGE + ANTI-ADBLOCK +
 DOWNLOAD-WAIT ROUND)
 

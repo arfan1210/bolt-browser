@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """test_v1437q.py — the v1.4.37-beta16 gate (THE DECONGESTION + DIET
-ROUND; versionCode 219 / versionName "1.4.37-beta72"; the beta16
+ROUND; versionCode 220 / versionName "1.4.37-beta73"; the beta16
 PRE-RELEASE on BOTH repos, /latest keeps serving 150/1.4.36). The
 maintainer's field round, the six asks + the diag:
 
@@ -248,9 +248,9 @@ need("webauthn" in CHANGELOG.lower() or "passkey" in CHANGELOG.lower(),
 print()
 print("G. VERSION PINS + THE DOCS")
 print("-" * 64)
-need("versionCode 219" in GRADLE, "build.gradle versionCode 219")
-need('versionName "1.4.37-beta72"' in GRADLE,
-     'build.gradle versionName "1.4.37-beta72"')
+need("versionCode 220" in GRADLE, "build.gradle versionCode 220")
+need('versionName "1.4.37-beta73"' in GRADLE,
+     'build.gradle versionName "1.4.37-beta73"')
 m = re.search(r"^## \[1\.4\.37-beta71\]", CHANGELOG, re.M)
 need(m is not None, "the CHANGELOG carries the [1.4.37-beta16] section")
 need("test_v1437q.py" in REL, "the 108th rung wired into release.sh")

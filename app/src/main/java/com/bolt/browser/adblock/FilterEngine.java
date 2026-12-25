@@ -700,7 +700,35 @@ public class FilterEngine {
             + "||books-analytics-events.apple.com^$third-party\n"
             + "||weather-analytics-events.apple.com^$third-party\n"
             + "||notes-analytics-events.apple.com^$third-party\n"
-            + "||open.oneplus.net^$third-party\n";
+            + "||open.oneplus.net^$third-party\n"
+            // v1.4.37-beta73 — the second ad-block test's missed hosts
+            // (adnxs, pendo, app.link, crypto, social, OEM, consent, A/B
+            // test, email and video trackers). Third-party only, important
+            // so an old @@ exception cannot re-open the tracker.
+            + "||adnxs.com^$third-party,important\n"
+            + "||pendo.io^$third-party,important\n"
+            + "||app.link^$third-party,important\n"
+            + "||cpu.js.org^$third-party,important\n"
+            + "||staticxx.facebook.com^$third-party,important\n"
+            + "||platform.twitter.com^$third-party,important\n"
+            + "||platform.instagram.com^$third-party,important\n"
+            + "||st-widget.s3.amazonaws.com^$third-party,important\n"
+            + "||clientservices.googleapis.com^$third-party,important\n"
+            + "||onetrust.io^$third-party,important\n"
+            + "||sp-prod.net^$third-party,important\n"
+            + "||optanon.blob.core.windows.net^$third-party,important\n"
+            + "||trustarc.com^$third-party,important\n"
+            + "||split.io^$third-party,important\n"
+            + "||configcat.com^$third-party,important\n"
+            + "||flagsmith.com^$third-party,important\n"
+            + "||mailerlite.com^$third-party,important\n"
+            + "||convertkit.com^$third-party,important\n"
+            + "||mandrillapp.com^$third-party,important\n"
+            + "||pardot.com^$third-party,important\n"
+            + "||mailgun.net^$third-party,important\n"
+            + "||sendgrid.net^$third-party,important\n"
+            + "||f.vimeocdn.com^$third-party,important\n"
+            + "||jwplayer.com^$third-party,important\n";
 
     /** v1.4.37-beta72 (uBlock round 2) — THE uBLOCK GENERIC AD-SHAPE
      *  COVER: real generic cosmetic selectors + ad-script path rules the
@@ -725,7 +753,21 @@ public class FilterEngine {
             + "upfilesgo.com##+js(prevent-fetch, mode:no-cors)\n"
             + "upfilesgo.com##+js(prevent-element-src-loading, script, /cleverwebserver\\.com|vaudona\\.com|adsboosters\\.xyz/)\n"
             + "upfilesgo.com##+js(prevent-window-open)\n"
-            + "upfilesgo.com##+js(abort-current-inline-script, document.addEventListener, history.pushState)\n";
+            + "upfilesgo.com##+js(abort-current-inline-script, document.addEventListener, history.pushState)\n"
+            // v1.4.37-beta73 — ZincDrive/zdrive: the /file gateway runs a
+            // 40 s countdown and a fetch probe to adsbygoogle.js (a blocked
+            // fetch shows the "Adblock detected!" alert). Fake the probe
+            // success and release the countdown/button.
+            + "zdrive.to,zincdrive.com##+js(unhold-download)\n"
+            + "zdrive.to,zincdrive.com##+js(prevent-fetch, pagead2.googlesyndication.com)\n"
+            // The UpFiles detector plants ad-shaped baits and checks whether
+            // generic cosmetic rules hid them; keep generic hiding off there
+            // (AdGuard Base carries the same generichide exception).
+            + "@@||upfilesgo.com^$generichide\n"
+            + "@@||upfiles.com^$generichide\n"
+            + "@@||upfiles.app^$generichide\n"
+            + "@@||falpus.com^$generichide\n"
+            + "@@||fooak.com^$generichide\n";
 ;
 
     /** the eight preset-derived built-in keys (the snapshot + the
@@ -4167,8 +4209,16 @@ function setConst(p,v){
   if(a.length&&(a[0]==='window'||a[0]==='globalThis'))a.shift();
   if(!a.length)return;
   var last=a.pop();
-  function def(o){try{Object.defineProperty(o,last,{get:function(){return v;},set:function(){},configurable:true});}catch(e){try{o[last]=v;}catch(e2){}}}
-  function patch(o,rest){for(var k=0;k<rest.length;k++){var q=rest[k];if(o[q]==null||(typeof o[q]!=='object'&&typeof o[q]!=='function')){try{o[q]={};}catch(e){return o;}}o=o[q];}def(o);return o;}
+  function def(o,key){try{Object.defineProperty(o,key,{get:function(){return v;},set:function(){},configurable:true,enumerable:true});}catch(e){try{o[key]=v;}catch(e2){}}}
+  // v1.4.37-beta73 — patch the FINAL key on the object that owns it. The
+  // old walk descended into the final property too, so a later
+  // window.vhit={detectAdblock:fn} left fn in place (upfilesgo wall).
+  function patch(o,rest){
+   if(!rest||!rest.length){def(o,last);return o;}
+   var fin=rest[rest.length-1];
+   for(var k=0;k<rest.length-1;k++){var q=rest[k];if(o[q]==null||(typeof o[q]!=='object'&&typeof o[q]!=='function')){try{o[q]={};}catch(e){return o;}}o=o[q];}
+   def(o,fin);return o;
+  }
   var o=window;
   for(var i=0;i<a.length;i++){
    var cur=o[a[i]];
@@ -4187,7 +4237,7 @@ function setConst(p,v){
    }
    o=cur;
   }
-  def(o);
+  def(o,last);
  }catch(e){}
 }
 // v1.4.37-beta72 (uBlock round 2) — timer pattern + delay (both must match
@@ -4272,11 +4322,14 @@ for(var i=0;i<R.length;i++){
     };
     break;}
    case 'unhold-download':{
-    // v1.4.37-beta72 (uBlock round 2) — THE DOWNLOAD-WAIT RELEASE: the
+    // v1.4.37-beta72/73 (uBlock round 2) — THE DOWNLOAD-WAIT RELEASE: the
     // UpFiles wait/countdown library holds the download button with
     // data-held-by / data-hold-guard / aria-disabled; a blocked ad script
-    // never releases it and the countdown holds it for seconds. Strip the
-    // holds and enable submit buttons at ready + after late inserts.
+    // never releases it and the countdown holds it for seconds. The
+    // ZincDrive/zdrive gateway hides/disables its button behind a 40 s
+    // .download-file-timer countdown. Strip the holds, zero the timer
+    // text (the site's own 1 s tick then unlocks its button) and enable
+    // the download buttons at ready + after late inserts.
     var unhold=function(){try{
       var ht=document.documentElement;if(ht)try{ht.removeAttribute('data-hold-guard');}catch(e){}
       var es=document.querySelectorAll('[data-wait-for],[data-countdown-seconds],[data-held-by],[data-busy-by],[data-label-by],[aria-disabled="true"]');
@@ -4288,29 +4341,40 @@ for(var i=0;i<R.length;i++){
       }catch(e){}}
       var bs=document.querySelectorAll('button[type="submit"][disabled],input[type="submit"][disabled]');
       for(var k=0;k<bs.length;k++){try{bs[k].disabled=false;bs[k].removeAttribute('aria-disabled');}catch(e){}}
+      var ts=document.querySelectorAll('.download-file-timer span,.download-timer span,.countdown-timer span,[data-countdown-seconds] span');
+      for(var k=0;k<ts.length;k++){try{ts[k].textContent='0';}catch(e){}}
+      var zs=document.querySelectorAll('#down_1Form button,#down_2Form button,.download-section-box button,.download-option button,.download-option input[type="submit"]');
+      for(var k=0;k<zs.length;k++){try{var zb=zs[k];zb.disabled=false;zb.removeAttribute('disabled');zb.removeAttribute('aria-disabled');zb.removeAttribute('style');}catch(e){}}
+      var zt=document.querySelectorAll('.download-file-timer');
+      for(var k=0;k<zt.length;k++){try{zt[k].style.display='none';}catch(e){}}
     }catch(e){}};
     unhold();DOM.push(unhold);
-    try{setTimeout(unhold,200);setTimeout(unhold,800);setTimeout(unhold,2000);}catch(e){}
+    try{setTimeout(unhold,200);setTimeout(unhold,800);setTimeout(unhold,2000);setTimeout(unhold,5000);}catch(e){}
     break;}
    case 'nofetch-if':case 'no-fetch-if':case 'prevent-fetch':case 'trusted-prevent-fetch':{
-    // v1.4.37-beta72 (uBlock round) — the AdGuard prevent-fetch form:
+    // v1.4.37-beta72/73 (uBlock round) — the AdGuard prevent-fetch form:
     // a "mode:no-cors" pattern matches the fetch init's mode; a URL
     // pattern/regex matches the URL. A hit answers a synthetic empty
     // Response (never a rejection — a rejection is itself an adblock
-    // signal: the upfilesgo.com detector).
-    var p1=(a1||'').toLowerCase();
-    var of=window.fetch;
-    if(of)window.fetch=function(u,o){
-     try{
-      var mode=p1.indexOf('mode:')===0?p1.slice(5):null;
-      var mm=mode?!!(o&&String(o.mode||'').toLowerCase()===mode):(!p1||hit(a1,String(u||'')));
-      if(mm){
-       try{return Promise.resolve(new Response('',{status:200,headers:{'Content-Type':'text/plain'}}));}catch(e){}
-       return Promise.resolve({ok:true,status:200,type:'opaque',text:function(){return Promise.resolve('');},json:function(){return Promise.reject(new Error('x'));},arrayBuffer:function(){return Promise.resolve(new ArrayBuffer(0));}});
-      }
-     }catch(e){}
-     return of.call(window,u,o);
-    };
+    // signal: the upfilesgo.com detector and zdrive's adsbygoogle probe,
+    // which calls fetch(new Request(url)) so the URL is u.url, not u).
+    (function(p1,raw){
+     var of=window.fetch;
+     if(!of)return;
+     window.fetch=function(u,o){
+      try{
+       var uu=(u&&typeof u==='object'&&u.url)?u.url:String(u||'');
+       var mode=p1.indexOf('mode:')===0?p1.slice(5):null;
+       var mo=(o&&o.mode)||(u&&typeof u==='object'&&u.mode)||'';
+       var mm=mode?String(mo).toLowerCase()===mode:(!p1||hit(raw,uu));
+       if(mm){
+        try{return Promise.resolve(new Response('',{status:200,headers:{'Content-Type':'text/plain'}}));}catch(e){}
+        return Promise.resolve({ok:true,status:200,type:'opaque',text:function(){return Promise.resolve('');},json:function(){return Promise.reject(new Error('x'));},arrayBuffer:function(){return Promise.resolve(new ArrayBuffer(0));}});
+       }
+      }catch(e){}
+      return of.call(window,u,o);
+     };
+    })((a1||'').toLowerCase(),a1);
     break;}
    case 'prevent-element-src-loading':case 'trusted-prevent-element-src-loading':{
     // v1.4.37-beta72 (uBlock round) — AdGuard's element-src block: a

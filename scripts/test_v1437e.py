@@ -279,7 +279,7 @@ need("setTextColor(Fx.dim(this));" in sethome_live
 need("TileLayoutProbe" in tileprobe and "320, 360, 411" in tileprobe,
      "the Robolectric layout probe: the tile inflates at 320/360/411 dp "
      "with zero clipped/overlapping text")
-need('versionCode 219' in gradle and 'versionName "1.4.37-beta72"' in gradle,
+need('versionCode 220' in gradle and 'versionName "1.4.37-beta73"' in gradle,
      "the tiles keep the pref census (the build pins 218/1.4.37-beta71-beta70-beta69-beta68-beta67-beta60-beta58-beta57-beta55-beta54-beta51-beta50-beta46-beta45-beta44-beta43-beta42-beta41-beta40-beta39-beta38-beta37-beta35-beta34-beta33-beta32-beta31-beta30-beta29-beta28-beta27-beta26-beta25)")
 
 # ----------------------------------------------------------------------
@@ -300,7 +300,7 @@ need('site = "blank"' in s21,
 
 # ----------------------------------------------------------------------
 section("H — THE VERSION PINS + THE EVIDENCE + THE COMPILED ROWS")
-need('versionName "1.4.37-beta72"' in gradle and 'versionCode 219' in gradle,
+need('versionName "1.4.37-beta73"' in gradle and 'versionCode 220' in gradle,
      'build.gradle pins 218 / 1.4.37-beta71-beta71-beta70-beta69-beta68-beta65-beta64-beta63-beta62-beta61-beta60-beta59-beta58-beta57-beta56-beta55-beta54-beta53-beta52-beta51-beta50-beta49-beta48-beta47-beta46-beta45-beta44-beta43-beta42-beta41-beta40-beta39-beta38-beta37-beta36-beta35-beta34-beta33-beta32-beta31-beta30-beta29-beta28-beta27-beta26-beta25 (the beta5 pre-release '
      'shape; /latest keeps 150/1.4.36 — the FIELD-FIRST GATE)')
 for ev in ("scripts/v1437e/red_v1437e_evidence.txt",
