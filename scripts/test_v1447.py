@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """test_v1447.py — the v1.4.37-beta27 gate (THE POPUP-AD ROUND;
-versionCode 223 / versionName "1.4.37-beta76"). The field's round asks:
+versionCode 224 / versionName "1.4.37-beta77"). The field's round asks:
 
   A  P1 — THE POPUP-AD GATE (the field: "still it could not block pop up
      ads in the daily star website"). THE CORPSE: the parser skipRule'd
@@ -52,7 +52,7 @@ versionCode 223 / versionName "1.4.37-beta76"). The field's round asks:
      one-byte total probe (Range: bytes=0-0), the moving bar, the
      honest (non-gzip) total.
 
-  G  THE VERSION + ABOUT PINS — versionCode 223 / versionName
+  G  THE VERSION + ABOUT PINS — versionCode 224 / versionName
      "1.4.37-beta27", the About slide's beta27 entry at [0].
 """
 
@@ -224,10 +224,10 @@ need('"gzip".equals(encPre, true)) 0L' in VW,
 print()
 print("G. THE VERSION + ABOUT PINS")
 print("-" * 72)
-need("versionCode 223" in GRADLE,
-     'versionCode 223 (app/build.gradle)')
-need('versionName "1.4.37-beta76"' in GRADLE,
-     'versionName "1.4.37-beta76" (app/build.gradle)')
+need("versionCode 224" in GRADLE,
+     'versionCode 224 (app/build.gradle)')
+need('versionName "1.4.37-beta77"' in GRADLE,
+     'versionName "1.4.37-beta77" (app/build.gradle)')
 need("1.4.37-beta27|" in STR,
      "the About changelog carries the beta27 entry at [0]")
 need("popups round" in STR.lower(),
@@ -243,4 +243,4 @@ if FAILS:
     for f in FAILS:
         print("  - " + f)
     sys.exit(1)
-print("ALL PASS — v1.4.37-beta76")
+print("ALL PASS — v1.4.37-beta77")

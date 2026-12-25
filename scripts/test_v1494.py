@@ -81,7 +81,8 @@ need("public static String clickCounterJs()" in MH,
 need("+ clickCounterJs() + " in MH,
      "the counter is COMPOSED into core() (behind the __boltCoreArmed "
      "guard — main frame only, once per document, every page carries it)")
-need("window.__boltClickN=0;window.__boltClickAt=0;window.__boltPon=0;" in MH,
+need("window.__boltClickN=0;window.__boltClickAt=0;" in MH
+     and "window.__boltPon=0;window.__boltPonAt=0;" in MH,   # beta77 re-point 2026-12-25: the stamp split the literal
      "the counter arms all three bounded numbers")
 need("addEventListener('click'" in MH
      and "addEventListener('pointerup'" in MH
@@ -212,9 +213,9 @@ need('"dark e2 host=" + host + " engine=algdark"' in BA,
      "the E2 per-host diag line stays")
 
 print("E. THE VERSION PINS + THE ABOUT ORDER + THE WIRING")
-need("versionCode 223" in GRADLE
-     and 'versionName "1.4.37-beta76"' in GRADLE,
-     "build.gradle: versionCode 223 / versionName 1.4.37-beta76")
+need("versionCode 224" in GRADLE
+     and 'versionName "1.4.37-beta77"' in GRADLE,
+     "build.gradle: versionCode 224 / versionName 1.4.37-beta77")
 need(STRS.find("1.4.37-beta73|") < STRS.find("1.4.37-beta72|")
      and STRS.find("1.4.37-beta72|") < STRS.find("1.4.37-beta71|"),
      "the About changelog order (beta73 at [0], beta72 slid to [1], "
@@ -229,7 +230,7 @@ need("27 FAILURE(S)" in REDTXT,
 
 print("F. THE PROBE")
 r = subprocess.run([sys.executable,
-                    os.path.join(ROOT, "scripts/instant_load_probe_beta76.py")],
+                    os.path.join(ROOT, "scripts/instant_load_probe_beta77.py")],
                    capture_output=True, text=True)
 tail = "\n".join((r.stdout + r.stderr).strip().split("\n")[-2:])
 print(tail)

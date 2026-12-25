@@ -1,0 +1,3 @@
+== the beta77 Robolectric suite (the launch-smoke rung) ==
+the XML counts line: tests=98 failures=0 errors=0 skipped=3
+(the beta74/75/76 baseline held — the round added NO Robolectric test: the fixes are probe-instrumented; the android-all instrumented jar re-fetched fresh this session into /home/z/my-project/robolectric-deps (the standing persistent-cache law; the aliyun central mirror, 150,646,262 B)
