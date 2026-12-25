@@ -1,3 +1,11 @@
+## Arena Beta 55 — Neon light choreography, Wizard and Pika fixes
+
+- Neon close rebuilt: the launcher icon's own thunder fades out from its far end back into the prism, the beam returns to its source, then the prism crumbles. The exit now lasts 1.9 s.
+- Neon open is the same timeline played forwards (`util/NeonLightFx.kt`), so open and close mirror each other. It replaces the Studio prism scene, skew and slash on app start; the in-app (new tab / typed search) overlay is unchanged.
+- Neon open/close now use the icon's dark night background instead of the wine colour, so the light is visible.
+- Wizard open: removed the gold spark that showed up as a bright spot near the top left.
+- Pika close: new hop, wave, crouch and zip-away farewell. versionCode 231.
+
 ## Arena Beta 27 — 2026-12-22 — AI Studio motion + launcher sizing
 
 - Kept the five original AI Studio full-screen theme animations and added the missing icon-selection trigger so choosing Pika, Wizard, Frost, or Neon plays its matching animation after the picker closes.

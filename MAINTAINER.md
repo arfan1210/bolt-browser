@@ -7301,3 +7301,18 @@ LEARNINGS:
 NEXT:
 - Device check of both effects (start-up hitch while the glows are built, frame rate).
 - Audit the themed loading bars, wallpapers and app transitions against AI Studio (`ThemedProgressBar.tsx`, `wallpapers/`).
+
+---
+
+## Arena Beta 55 — Neon light choreography, Wizard and Pika fixes
+
+LEARNINGS:
+- An exit meant to be "the open, reversed" should be one function of a formation value t, played forwards and backwards. Two hand-written sequences drift apart.
+- The old non-frost close reversed `progress` while also transforming the canvas. For Pika the reversed run and the rightward shift cancelled each other out.
+- The Wizard bright spot was the orbiting spark: it was drawn inside the rotated canvas, and at the start the -140 degree rotation put it top left.
+- Fade light with alpha stops inside the gradient (wide feather). It needs no xfermode or layer and does not read as a wipe.
+- Desktop shim renders check geometry and timing only. They are not device tests.
+
+NEXT:
+- Device check of Neon open/close, Wizard open and Pika close (frame rate, pacing, light Bolt themes).
+- Mirror the new Neon timeline in the AI Studio web app if it should stay the source of truth.

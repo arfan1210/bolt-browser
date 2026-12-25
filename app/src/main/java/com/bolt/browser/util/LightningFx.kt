@@ -124,7 +124,10 @@ object LightningFx {
             // again (the 620ms cap felt rushed).
             val dur = when (mode) {
                 Mode.STARTUP -> durations[iconId]
-                Mode.SHUTDOWN -> (durations[iconId] * 0.70f).toLong().coerceAtLeast(650L)
+                // the Neon exit has four legible stages (thunder, rays, beam,
+                // prism) and needs more than the usual 70%
+                Mode.SHUTDOWN -> if (iconId == 4) 1900L
+                    else (durations[iconId] * 0.70f).toLong().coerceAtLeast(650L)
                 Mode.NEW_TAB, Mode.TYPED_SEARCH -> minOf(durations[iconId], 980L)
             }
             try {
@@ -166,6 +169,8 @@ object LightningFx {
         private var progress = 0f
         /** 1:1 AI Studio scenes (Frost, Neon Prism). */
         private val studio = StudioFx(resources.displayMetrics.density)
+        /** Neon open/close: the launcher icon formed out of refracted light. */
+        private val neonLight = NeonLightFx()
         private var animator: ValueAnimator? = null
         private val main = Handler(Looper.getMainLooper())
 
@@ -278,6 +283,8 @@ object LightningFx {
                 // their clock must be linear; the other three keep theirs.
                 interpolator = when {
                     iconId >= 3 -> LinearInterpolator()
+                    // Pika's farewell carries its own easing per stage
+                    iconId == 1 && mode == Mode.SHUTDOWN -> LinearInterpolator()
                     mode == Mode.SHUTDOWN -> AccelerateInterpolator()
                     mode == Mode.STARTUP -> DecelerateInterpolator()
                     else -> DecelerateInterpolator()
@@ -461,6 +468,113 @@ object LightningFx {
             }
         }
 
+        /** The launcher icon's own night sky: light only reads on the dark. */
+        private fun drawNeonCover(c: Canvas, w: Float, h: Float, a: Float) {
+            if (a <= 0.004f) return
+            fill.shader = LinearGradient(0f, 0f, w, h,
+                    0xFF050711.toInt(), 0xFF120926.toInt(), Shader.TileMode.CLAMP)
+            fill.alpha = (a * 255f).toInt().coerceIn(0, 255)
+            c.drawRect(0f, 0f, w, h, fill)
+            fill.shader = null
+            fill.alpha = 255
+        }
+
+        /**
+         * PIKA close: hops in, waves goodbye, crouches, then zips off to the
+         * right leaving afterimages and a few sparks.
+         */
+        private fun drawPikaFarewell(c: Canvas, w: Float, h: Float, p: Float) {
+            val bg = closeOpaqueBg(p)
+            if ((bg ushr 24) != 0) {
+                fill.shader = null
+                fill.color = bg
+                c.drawRect(0f, 0f, w, h, fill)
+            }
+            val short = min(w, h)
+            val size = short * 0.56f
+            val cx = w * 0.5f
+            val cy = h * 0.47f
+            val floor = cy + size * 0.40f
+
+            val enter = seg(p, 0.02f, 0.20f)
+            val wave = seg(p, 0.20f, 0.56f)
+            val crouch = easeOutCubic(seg(p, 0.56f, 0.68f))
+            val dash = seg(p, 0.68f, 0.88f)
+
+            // soft white halo so the yellow face reads on the yellow cover
+            val halo = enter * (1f - dash)
+            radial(c, cx, cy, size * 0.95f, 0xFFFFFFFF.toInt(), halo * 0.75f)
+
+            // contact shadow
+            if (halo > 0.02f) {
+                fill.shader = null
+                fill.color = argb(0xFF78350F.toInt(), halo * 0.20f)
+                val half = size * (0.30f + 0.05f * crouch)
+                c.drawOval(RectF(cx - half, floor - size * 0.035f, cx + half, floor + size * 0.035f), fill)
+            }
+
+            val hop = if (wave > 0f && wave < 1f)
+                kotlin.math.abs(sin(wave * Math.PI * 2.0)).toFloat() * size * 0.09f else 0f
+            val tilt = sin(wave * Math.PI * 4.0).toFloat() * 11f - 9f * crouch * (1f - dash)
+            val fly = dash * dash
+            val x = cx + fly * (w * 0.5f + size)
+            val popScale = easeOutBack(enter, 0.25f).coerceAtLeast(0f)
+            // squash into the crouch, stretch out of it
+            val sx = popScale * (1f + 0.16f * crouch * (1f - dash) + 0.45f * fly)
+            val sy = popScale * (1f - 0.20f * crouch * (1f - dash) - 0.22f * fly)
+
+            fun face(px: Float, alphaF: Float) {
+                val sv = c.save()
+                c.translate(px, floor - hop)
+                c.scale(sx, sy)
+                c.translate(-px, -floor)
+                drawPikaFace(c, px, cy, size, tilt, alphaF)
+                c.restoreToCount(sv)
+            }
+
+            if (dash > 0.05f) {
+                // afterimages trail the runner
+                for (i in 3 downTo 1) {
+                    face(x - fly * w * 0.16f * i, (0.34f - 0.09f * i) * (1f - seg(p, 0.86f, 0.94f)))
+                }
+                // zig-zag lightning trail left behind
+                val ta = (1f - seg(p, 0.80f, 0.98f)) * seg(p, 0.70f, 0.76f)
+                if (ta > 0.02f) {
+                    val trail = Path()
+                    trail.moveTo(cx - size * 0.25f, cy)
+                    val steps = 7
+                    for (i in 1..steps) {
+                        val tx = cx - size * 0.25f + (x - cx) * i / steps
+                        val ty = cy + (if (i % 2 == 0) 1f else -1f) * size * 0.10f
+                        trail.lineTo(tx, ty)
+                    }
+                    stroke.shader = null
+                    stroke.color = argb(0xFF78350F.toInt(), ta * 0.85f)
+                    stroke.strokeWidth = short * 0.030f
+                    c.drawPath(trail, stroke)
+                    stroke.color = argb(0xFFFFFFFF.toInt(), ta)
+                    stroke.strokeWidth = short * 0.013f
+                    c.drawPath(trail, stroke)
+                }
+            }
+            face(x, seg(p, 0.02f, 0.10f))
+
+            // goodbye sparks where he stood
+            val burst = seg(p, 0.77f, 0.99f)
+            if (burst > 0f && burst < 1f) {
+                stroke.shader = null
+                stroke.color = argb(0xFF78350F.toInt(), 1f - burst)
+                stroke.strokeWidth = short * 0.012f
+                val r0 = size * (0.12f + 0.45f * easeOutCubic(burst))
+                val r1 = r0 + size * 0.12f * (1f - burst)
+                for (i in 0 until 8) {
+                    val ang = i * (Math.PI.toFloat() / 4f) + 0.3f
+                    c.drawLine(cx + cos(ang) * r0, cy + sin(ang) * r0,
+                            cx + cos(ang) * r1, cy + sin(ang) * r1, stroke)
+                }
+            }
+        }
+
         /** easeOutBack — the joyful overshoot of an embrace. */
         private fun easeOutBack(t: Float, overshoot: Float): Float {
             val p = t.coerceIn(0f, 1f) - 1f
@@ -480,6 +594,11 @@ object LightningFx {
          */
         private fun drawOpenEmbrace(c: Canvas, w: Float, h: Float) {
             val p = progress.coerceIn(0f, 1f)
+            if (iconId == 4) {
+                drawNeonCover(c, w, h, 1f - seg(p, 0.86f, 1f))
+                neonLight.draw(c, w, h, seg(p, 0.02f, 0.78f), 1f - seg(p, 0.86f, 1f))
+                return
+            }
             // 1) opaque themed cover (icon colour → Bolt app theme → clear)
             val bg = openOpaqueBg(p)
             val bgA = ((bg ushr 24) and 0xFF) / 255f
@@ -544,34 +663,6 @@ object LightningFx {
                     c.scale(sc, sc)
                     c.translate(-w * 0.5f, -h * 0.5f)
                     drawTheme(c, w, h)
-                    // orbiting gold spark while spinning in
-                    if (sp < 0.75f) {
-                        val oa = (1f - sp / 0.75f).coerceIn(0f, 1f)
-                        val ang = sp * Math.PI.toFloat() * 4f
-                        val r = min(w, h) * (0.18f + 0.22f * sp)
-                        val ox = w * 0.5f + cos(ang) * r
-                        val oy = h * 0.5f + sin(ang) * r
-                        radial(c, ox, oy, min(w, h) * 0.06f, iconAccent, oa * 0.85f)
-                    }
-                }
-                else -> { // NEON — diagonal slash reveal
-                    val sp = ((p - 0.07f) / 0.68f).coerceIn(0f, 1f)
-                    val sc = 0.55f + 0.55f * easeOutBack(sp, 0.20f)
-                    val shear = (1f - easeOutCubic(sp)) * 0.28f
-                    c.translate(w * 0.5f, h * 0.5f)
-                    c.scale(sc, sc)
-                    c.skew(shear, 0f)
-                    c.translate(-w * 0.5f, -h * 0.5f)
-                    drawTheme(c, w, h)
-                    // cyan slash sweeping across
-                    if (sp in 0.10f..0.80f) {
-                        val t = (sp - 0.10f) / 0.70f
-                        val sa = (1f - kotlin.math.abs(t * 2f - 1f)).coerceIn(0f, 1f) * 0.7f
-                        stroke.color = argb(iconAccent, sa)
-                        stroke.strokeWidth = 5f
-                        val x = t * w * 1.3f - w * 0.15f
-                        c.drawLine(x, 0f, x - h * 0.35f, h, stroke)
-                    }
                 }
             }
             c.restoreToCount(save)
@@ -587,6 +678,19 @@ object LightningFx {
          */
         private fun drawCloseFarewell(c: Canvas, w: Float, h: Float) {
             val p = progress.coerceIn(0f, 1f)
+            if (iconId == 4) {
+                // the open timeline played backwards: thunder fades out from
+                // its far end, the light returns to the source, the prism
+                // crumbles. The night cover stays until the app is gone.
+                val cover = seg(p, 0f, 0.12f)
+                drawNeonCover(c, w, h, cover)
+                neonLight.draw(c, w, h, 1f - seg(p, 0.13f, 0.97f), cover)
+                return
+            }
+            if (iconId == 1) {
+                drawPikaFarewell(c, w, h, p)
+                return
+            }
             if (iconId == 3) {
                 // frost MODE_CLOSE: reverse stages; opaque cover still rides
                 val bg = closeOpaqueBg(p)
@@ -630,16 +734,6 @@ object LightningFx {
                         c.drawCircle(w * 0.5f, h * 0.5f, min(w, h) * (0.12f + p * 0.5f), stroke)
                     }
                 }
-                1 -> { // PIKA — dash out to the right
-                    val e = p * p
-                    val dx = e * w * 0.60f
-                    val sc = 1f - 0.25f * e
-                    c.translate(dx, 0f)
-                    c.translate(w * 0.5f, h * 0.5f)
-                    c.scale(sc, sc)
-                    c.translate(-w * 0.5f, -h * 0.5f)
-                    drawTheme(c, w, h)
-                }
                 2 -> { // WIZARD — spin away
                     val e = easeOutCubic(p)
                     val rot = e * 160f
@@ -647,16 +741,6 @@ object LightningFx {
                     c.rotate(rot, w * 0.5f, h * 0.5f)
                     c.translate(w * 0.5f, h * 0.5f)
                     c.scale(sc, sc)
-                    c.translate(-w * 0.5f, -h * 0.5f)
-                    drawTheme(c, w, h)
-                }
-                else -> { // NEON — un-skew and collapse on the diagonal
-                    val e = easeOutCubic(p)
-                    val sc = 1f - 0.42f * e
-                    val shear = e * 0.30f
-                    c.translate(w * 0.5f, h * 0.5f)
-                    c.scale(sc, sc)
-                    c.skew(shear, 0f)
                     c.translate(-w * 0.5f, -h * 0.5f)
                     drawTheme(c, w, h)
                 }
