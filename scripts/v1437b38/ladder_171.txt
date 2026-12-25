@@ -1,0 +1,6 @@
+BOLT v1.4.37-beta79 — THE FULL 171-RUNG LADDER (the sliced run_gates run; 171 rungs counted from the release.sh extraction — 170 live before this round)
+
+ladder_171: 171 PASS, 0 FAIL
+PASS	169	python3 scripts/test_v1498.py || { echo "ERROR: beta77 gate failed"; e
+PASS	170	python3 scripts/test_v1499.py || { echo "ERROR: beta78 gate failed"; e
+PASS	171	python3 scripts/test_v1500.py || { echo "ERROR: beta79 gate failed"; e
