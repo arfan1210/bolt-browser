@@ -1,344 +1,548 @@
-# HANDBACK.md — v1.4.37-beta78 (the brain's review channel)
+# HANDBACK.md — v1.4.37-beta79 (the brain's review channel)
 
-THE CONTENT-CUT REVERT + THE CONTENT-INTEGRITY PROBE round (the brain's
-beta78 brief at MAINTAINER 5b9ecbb — the SEVENTH BRAIN SELF-CORRECTION:
-the beta76 ADNET_HOSTS curated set over-blocked CONTENT). The owner's
-beta77 field log: scores 16.47 / 14.67 / 22.16 + "THE ADBLOCK THIS TIME
-CUT WEBSITE CONTENT. The stories in cricinfo did not load at all with
-adblock on" (the log's own anchor: 'ux tail host=cricinfo.com
-top=hscicdn.com:sub:allowed x15;usestoryteller.com:sub:blocked x2') +
-the double progress bar (the cricinfo DOUBLE BAR IS THE CONTENT-CUT
-RETRY: load #1 src=link then load #2 src=tap — the stories were
-missing). THE LOOP LAW governed the whole round: plan -> produce from
-the live tree + MAINTAINER + HANDBACK + the field log + the prompt ->
-review -> re-review -> 3 consecutive clean reviews before the push and
-the publish; the round's catches ride section 6.
+THE FINAL PERF ROUND: THE DOUBLE-BAR uxBarAt GUARD + THE DIAGNOSTIC DIET +
+THE CONSULT FAST-PATH (the brain's beta79 brief at MAINTAINER aaf81bf —
+the owner's own words: "this will be the last performance round for now
+so give your all"). The owner's beta78 field log: scores 15.14 / 15.62 /
+16.35; THE CONTENT-CUT FIXED ('ux tail host=cricinfo.com
+top=usestoryteller.com:sub:allowed x29 ... x11' — the stories load, the
+beta78 revert worked) + TWO reports: "the double loading of the progress
+bar still happens several times" + "Speedometer 3.1 score was a measly
+3.18". THE LOOP LAW governed the whole round: plan -> produce from the
+live tree + MAINTAINER + HANDBACK + the field log + the prompt -> review
+-> re-review -> 3 consecutive clean reviews before the final push; the
+round's catches ride section 6.
 
 ## (1) VERSION / IDs
 
-- versionCode 225 / "1.4.37-beta78", read back from inside the
+- versionCode 226 / "1.4.37-beta79", read back from inside the
   ANONYMOUSLY-downloaded published APK (aapt2 badging:
-  versionCode='225' versionName='1.4.37-beta78').
-- APK 2,697,720 B (the 3,000,000 B law), md5
-  bced71a7de7911810e1aaef897ef01fc — matched across the built APK, the
+  versionCode='226' versionName='1.4.37-beta79').
+- APK 2,698,624 B (the 3,000,000 B law), md5
+  53c0174cbce7c5c3fa134b0ea9f58bee — matched across the built APK, the
   staged download/ copy, BOTH repos' published assets AND the anonymous
   download-back (the pipeline's own verify + this hands' independent
   re-download).
-- SOURCE release id 497387049, RELEASES release id 497387296 —
+- SOURCE release id 497526920, RELEASES release id 497527058 —
   prerelease=true on BOTH (the pipeline's own PATCH legs), asset name
-  Bolt-v1.4.37-beta78.apk (23 chars — the 256-char law).
-- /latest stays v1.4.36 on BOTH (verified authenticated post-publish);
-  main UNMOVED (the owner's 3db4439 at the tip).
-- THE TAG v1.4.37-beta78 at 586aef7bf2 = THE WIP P2B HEAD EXACTLY
-  (code-tree-identical; the beta71 doc-rider law held — the tagged tree
-  IS the P2b tree), pushed BEFORE the release creation (the stage
+  Bolt-v1.4.37-beta79.apk (23 chars — the 256-char law).
+- /latest stays v1.4.36 on BOTH (verified authenticated post-publish;
+  the anonymous /latest read was rate-limited — the authenticated read
+  is the truth); main UNMOVED (the owner's 3db4439 at the tip).
+- THE TAG v1.4.37-beta79 at 1444dfa6 = THE WIP HEAD EXACTLY (the P2c
+  transcript rider, code-tree-identical with the P2b tree — the beta71
+  doc-rider law held), pushed BEFORE the release creation (the stage
   stamps: gates smoke build tag stage pubsrc pubrel — the tag leg
   precedes pubsrc/pubrel).
 - cert bcd57eb42ca770a340f78ad64b56999d6238f88ab194cc8c787ee46082938ae4
   (keytool-verified FIRST from the staged copy — the LEGACY store
-  password opened the store the TWENTY-FOURTH straight round; the
-  rotated offline file value stays STALE; the CERT fingerprint is the
+  password opened the store the TWENTY-FIFTH straight round; the rotated
+  offline file value stays STALE — the hands' own keytool check: BOTH
+  32-char rotated tokens in Bolt-Keystore-Password.txt FAIL on the
+  uploaded store, the legacy value opens it; the CERT fingerprint is the
   invariant; apksigner-verified on the built APK AND the anonymous
   download-back).
-- The chain: fa2fb20e (CHANGELOG FIRST) + 00f2d8c1 (P1 the code, the
-  compile leg GREEN before the push: BUILD SUCCESSFUL, APK 2,697,720 B,
-  cert-verified, vc225/1.4.37-beta78 read from inside the built APK) +
-  efc53dae (P2 the infra) + 586aef7b (P2b the ladder's own catch: the
-  test_v1495 call-site re-point + the transcripts) + this handback
-  commit — all pushed via the git-data API
-  (blob->tree->commit->update ref, force=false; the recipe rode back
-  into the tree as scripts/gitdata_push.py).
-- The FULL 170-rung ladder ALL GREEN (rung #170 = test_v1499, counted
-  from the run_gates extraction — 169 live before; the sliced run + the
-  single tally: 170 PASS, 0 FAIL; the transcript
-  scripts/v1437b37/ladder_170.txt) + the Robolectric suite 98/0/3
-  (scripts/v1437b37/robolectric.txt WITH the XML counts line — the
-  baseline held exactly, the round added NO Robolectric test: the
-  revert is probe-instrumented) + release.sh exit 0 through ALL SEVEN
-  stages (the pre-stamped gates+smoke fast path — both already green
-  this session on this tree).
+- The chain: 9f86f5d4 (CHANGELOG FIRST) + 8a916e11 (P1 the code, the
+  compile leg GREEN before the push: BUILD SUCCESSFUL, APK 2,698,624 B,
+  cert-verified, vc226/1.4.37-beta79 read from inside the built APK) +
+  420ad897 (P2 the infra, 156 files) + b98c089d (P2b the transcripts) +
+  1444dfa6 (P2c the RED transcript the P2 file-list missed — section 6
+  names the class) + this handback commit — all pushed via the git-data
+  API (blob->tree->commit->update ref, force=false; the standing recipe
+  scripts/gitdata_push.py).
+- The FULL 171-rung ladder ALL GREEN (rung #171 = test_v1500, counted
+  from the run_gates extraction — 170 live before; the sliced run + the
+  single tally: 171 PASS, 0 FAIL; the transcript
+  scripts/v1437b38/ladder_171.txt) + the Robolectric suite 98/0/3
+  (scripts/v1437b38/robolectric.txt WITH the XML counts line — the
+  baseline held exactly, the round added NO Robolectric test) +
+  release.sh exit 0 through ALL SEVEN stages (the pre-stamped
+  gates+smoke fast path — both already green this session on this tree:
+  the full 171-rung ladder + the Robolectric suite ran separately with
+  their own transcripts).
 
 ## (2) THE DIAGNOSIS VERIFIED AGAINST THE LIVE TREE
 
-The brief's ground truth (traced in the live code BEFORE any edit): the
-beta76 T2 machine was exactly as the brief read it — FilterEngine's
-curated ADNET_HOSTS set (usestoryteller/zergnet/plista/nativo/engageya)
-+ the isAdNetworkHost classifier, the engine's last-resort leg after
-every allow, the interceptor's consult gate BEFORE the DOCUMENT
-early-return, and the load-event grace flip (uxGraceOpen/uxGraceNote +
-Tab.uxGraceNoted + UX_LOAD_GRACE_MS). NO correction to the brief's
-diagnosis — the seventh self-correction stands. The owner's own words
-decide: usestoryteller.com IS the cricinfo stories widget ("the stories
-in cricinfo did not load at all with adblock on"); the beta76 'cricinfo
-beats Via' win was ARTIFICIAL (the stories did not load, so the page
-finished faster); the b64 site-break probe FAILED (it checked 'the main
-content loads' but the stories ARE the main content for the owner).
+The brief's ground truth (traced in the live code BEFORE any edit, all
+three legs confirmed): (a) the onProgressChanged sub-100 show site
+(L17819 in the beta78 tree) gated ONLY !(uxBarHop && barVisualHidden())
+— NO uxBarAt check — exactly as the brain read it (the beta75/77 hop
+laws never covered the COMPLETED bar); (b) the instrumentation is
+ALWAYS-ON exactly as the brain read it (no debug gate anywhere: the
+touch-drop ~800/~2400 ms evaluateJavascript re-checks, the DOWN
+elementFromPoint read, the touch-latency Choreographer post per DOWN,
+the per-gesture frame sampler, the ~700 ms x5 tail watcher, the
+per-finish loadslow read — all unconditional); (c) the renderer
+priority already correct (visible tab IMPORTANT, waive=false) — NOT
+touched, per the brief's own law. NO correction to the brief's
+diagnosis; the disagreements below are about the FIX's SHAPE, not the
+diagnosis.
 
-THE HANDS' EXTENSION (a named judgment beyond the brief's letter, in
-its spirit): the brief said "REMOVE the ADNET_HOSTS set and its
-isAdNetworkHost consult leg" — the classifier's THIRD consult leg (the
-grace flip) plus its machinery (uxGraceOpen/uxGraceNote/Tab.uxGraceNoted/
-UX_LOAD_GRACE_MS) would have been DEAD CODE with the set gone (the
-method's removal is also the only compilable shape). The beta76
-handback's own dormant-analysis had already named the grace "no
-residual yield" (the always-on gate answered every consult the grace
-could ever see). The whole machine RETIRED WHOLE; every removal site
-carries its dated tombstone naming the CONTENT-INTEGRITY LAW.
+THE HANDS' SPLIT (the named judgment beyond the brief's letter, in its
+spirit): the brief's diet list named "the touch-drop
+__boltClickN/Pon/elementFromPoint evaluateJavascript checks + the
+800/2400 ms re-checks" AND "the click-counter injection" as gated. The
+beta74 KEYBOARD-OPEN CLICK GUARD (touchDropRepair — the el.click()
+delivery) is a SHIPPED FIX, and its own safety reads the counters (a
+counter-less repair cannot prove 'no click yet' — it would
+double-deliver). THE SPLIT: the pure-diagnostic legs (the ~800 ms
+check, the ~2400 ms late window, the latency probe, the sampler, the
+tail watcher, the loadslow read) are gated behind diagInstrument()
+(default FALSE); the repair stays; its __boltTD anchor read rides ONLY
+the anchored class (the keyboard open at the DOWN — the repair's own
+gate) or a field round, so a kb=0 tap pays ZERO page-side readtrips in
+the lean release; the click-counter arm stays in the functional core
+payload (three listeners + an increment — never the heavy leg).
 
-THE HONEST FIXTURE FIND (the round's own, on the record): the in-repo
-peterlowe.txt (a Fast-preset light list) carries HOST-ROOT rules for
-engageya.com^ / plista.com^ / taboola / outbrain / mgid / revcontent
-but NOT usestoryteller / zergnet / nativo — after the revert the
-STANDARD LISTS' OWN VERDICTS STAND: plista/engageya stay blocked BY THE
-LISTS' choice (the revert removed BOLT's over-block, never the lists'
-own coverage), and the cricinfo stories widget host (usestoryteller)
-carries no rule anywhere in the Fast set -> ALLOWED -> the stories
-load. The deciding case is the widget the owner reads.
+THE SOUNDNESS FINDING (T3, correcting the brief's letter with
+evidence): a HOST-ONLY pre-filter ("a request whose host is NOT in any
+block list returns null") would be UNSOUND in the generic-rule world —
+a /path/ pattern rule (the EasyList class the Fast preset has carried
+since beta66's root-2) matches ANY host. FilterEngine.fastAllow re-runs
+the engine's OWN probe legs (the AhoCorasick scan + the catch-all
+regexes + the block bucket's host chain) and answers "provably clean"
+only when ALL miss; a possible-match falls through to the full verdict
+— the block decision NEVER changes (the probe's soundness leg models
+the exact case: a clean host with /ad/banner.js — the naive host-only
+shortcut answers allow (WRONG); fastAllow's scan leg sees the keyword
+-> the full verdict blocks).
 
 ## (3) THE VERBATIM FINAL CODE (anchor-sliced from the live files)
 
-### FilterEngine — THE ADNET SECTION RETIRED (the tombstone carries the law)
+### T1 — THE COMPLETED-BAR GUARD, the progress door
 
 ```java
-    // ------------------------------------------------------------------ adnet
-
-    // v1.4.37-beta78 (T1) — THE AD-NETWORK HOST SET IS RETIRED (the beta76
-    // ADNET_HOSTS + isAdNetworkHost + every consult leg reverted): the set
-    // over-blocked CONTENT — usestoryteller.com IS the cricinfo stories
-    // widget the owner reads ("the stories in cricinfo did not load at all
-    // with adblock on"); zergnet/plista/engageya are the same
-    // content-recommendation class and nativo is native-ad/content-shaped —
-    // blocking them cut the page's own content widgets (the b64
-    // site-break lesson repeated). THE CONTENT-INTEGRITY LAW: the standard
-    // EasyList/EasyPrivacy block the unambiguous ad/tracker hosts; a
-    // CONTENT widget is NEVER blocked — instant_load_probe_beta78 gates
-    // every future ad-network addition (an addition that cuts a content
-    // widget fails the probe and dies).
+                // v1.4.37-beta79 (T1) — THE COMPLETED-BAR GUARD (the
+                // double-bar root fix): the bar completes at USABLE
+                // (completeLoadBar sets uxBarAt + hides it), but the
+                // page's CONTINUED subresource loading keeps firing
+                // sub-100 progress ticks — the beta75/77 hop gates only
+                // covered the HOP class, so these same-document ticks
+                // re-showed the strip at its low subresource width (the
+                // owner's "the double loading of the progress bar still
+                // happens several times"; the field log's second
+                // progression). A bar that completed for THIS document
+                // NEVER re-shows or resizes — it stays hidden until the
+                // next onPageStarted resets uxBarAt=0 (the hop monotonic
+                // law above stays for the in-flight hop; this guard
+                // covers the COMPLETED bar).
+                if (!(bt != null && bt.uxBarHop && barVisualHidden())
+                        && !(bt != null && bt.uxBarAt != 0L)) {
 ```
 
-### FilterEngine — THE ENGINE LEG RETIRED (the engine's whole answer is the lists' verdict again)
+### T1 — THE COMPLETED-BAR GUARD, the start door (belt-and-braces)
 
 ```java
-        // v1.4.37-beta78 (T1) — THE ADNET REVERT: the beta76 engine leg is
-        // RETIRED with the curated set (the over-block cut CONTENT —
-        // usestoryteller.com IS cricinfo's stories widget, and the beta76
-        // 'cricinfo beats Via' win was ARTIFICIAL because the stories did
-        // not load — the b64 lesson repeated, the SEVENTH brain
-        // self-correction). The standard lists' own verdict is the
-        // engine's whole answer again.
-        return matchBucket(block, u, reqHost, pageHost, type, third);
+            // v1.4.37-beta79 (T1) — THE COMPLETED-BAR GUARD rides the
+            // start show site too (belt-and-braces: the per-doc reset above
+            // already zeroes uxBarAt before this gate — the guard pins the
+            // LAW at every show site; a completed bar never re-shows).
+            if (!(t != null && t.uxBarHop && barVisualHidden())
+                    && !(t != null && t.uxBarAt != 0L)) {
 ```
 
-### BrowserActivity — THE CONSULT GATE RETIRED (the escapes above stay whole)
+### T2 — the ~800 ms CHECK leg gated (the repair below stays ungated)
 
 ```java
-                // v1.4.37-beta78 (T1) — THE ADNET CONSULT GATE IS RETIRED
-                // (the beta76 over-block): the curated host-root set cut
-                // CONTENT — usestoryteller.com IS the cricinfo stories
-                // widget ("the stories in cricinfo did not load at all
-                // with adblock on"), and the beta76 'cricinfo beats Via'
-                // win was ARTIFICIAL (the stories did not load, so the
-                // page finished faster — the b64 site-break lesson
-                // repeated). The standard lists' own verdict rides below
-                // alone; the escapes above stay whole (adblock off /
-                // per-site noAds / site disabled). THE CONTENT-INTEGRITY
-                // LAW: a content widget is NEVER blocked —
-                // instant_load_probe_beta78 gates every future ad-network
-                // addition.
+            // v1.4.37-beta79 (T2) — THE DIAGNOSTIC DIET: the ~800 ms
+            // CHECK leg (and the ~2400 ms late window it arms) is the
+            // pure-diagnostic read — the drop/input/synth LINES. Gated
+            // behind the field-diagnostics toggle (default OFF). The
+            // ~450 ms REPAIR leg below stays ungated: the beta74
+            // keyboard-open click guard is FUNCTIONAL (a real el.click()
+            // delivery the owner's taps depend on — the diet never cuts
+            // a shipped fix).
+            if (prefs != null && prefs.diagInstrument()) {
+                ui.postDelayed(() -> touchDropCheck(myDown), 800L);
+            }
 ```
 
-### BrowserActivity — THE ESCAPES (byte-identical, immediately above the tombstone)
+### T2 — THE DOWN-LEG SPLIT (the anchor read rides the anchored class)
 
 ```java
-                if (prefs.siteAdblock(pageHost) == 1) { /* site forces blocking */ }
-                else if (!prefs.adblockEnabled()) { devAllow(request); noteNetTally(view, false, Fx.baseDomain(u.getHost()), request.isForMainFrame()); return null; }
-                else if (prefs.siteBool(pageHost, "noAds", false)) { devAllow(request); noteNetTally(view, false, Fx.baseDomain(u.getHost()), request.isForMainFrame()); return null; } // allowlisted
-                else if (prefs.siteAdblock(pageHost) == 0) { devAllow(request); noteNetTally(view, false, Fx.baseDomain(u.getHost()), request.isForMainFrame()); return null; }         // site disabled
+                // v1.4.37-beta79 (T2) — THE DIAGNOSTIC DIET, the DOWN
+                // leg's own split: the page-side read rides ONLY the
+                // anchored class (the keyboard open at the DOWN — the
+                // repair's own gate) or a field-diagnostics round; a kb=0
+                // tap never pays the evaluateJavascript roundtrip in the
+                // lean release (its only consumers were the now-gated
+                // check legs; the __boltTD anchor the beta74 repair
+                // delivers on is kb=1 by its own law).
+                if (prefs != null
+                        && (prefs.diagInstrument() || keyboardLikelyOpen()))
+                    touchDropNoteDown(e);
 ```
 
-### BrowserActivity — THE GRACE FLIP RETIRED (the loadslow MEASURE stays)
+### T2 — the ad-tail settle watcher gated (the ~700 ms x5 polls)
 
 ```java
-                // v1.4.37-beta78 (T1) — the beta76 load-event GRACE flip is
-                // RETIRED with the ADNET revert: its classifier WAS the
-                // over-blocked set, and the beta76 handback's own
-                // dormant-analysis had already named it "no residual
-                // yield" (the always-on gate answered every consult the
-                // grace could ever see). The 'ux loadslow' MEASURE below
-                // the surface stays — the honest instrument that names any
-                // REAL hanger; only its block half died with the
-                // over-block.
+                            // v1.4.37-beta79 (T2) — THE DIAGNOSTIC DIET:
+                            // the loadslow resource-timing read (the
+                            // per-finish evaluateJavascript + the ring
+                            // walk) is instrumentation — gated behind the
+                            // field-diagnostics toggle (default OFF in
+                            // release; the measure itself stays for the
+                            // field-log rounds that name a REAL hanger).
+                            if (prefs != null && prefs.diagInstrument())
+                                uxLoadSlowNote(rt, view, nowGen);
+                            // v1.4.37-beta73 (T2) — THE AD-TAIL WATCHER
+                            // (the finish-phase breakdown's last leg):
+                            // after finish the ad/tracker subresources
+                            // keep consulting the interceptor — poll the
+                            // tab's own netIntercepts every ~700 ms; QUIET
+                            // (no new consults between consecutive polls)
+                            // = settled -> the 'ux phases' line. Bounded:
+                            // 5 polls (~3.5 s cap; adTailSettle=-1 names
+                            // the never-quiet tail), one watcher per tab.
+                            // v1.4.37-beta79 (T2) — THE DIAGNOSTIC DIET:
+                            // the ad-tail settle watcher (the ~700 ms x5
+                            // polls + the 'ux phases'/'ux tail' lines) is
+                            // pure instrumentation — gated behind the
+                            // field-diagnostics toggle (default OFF; the
+                            // release builds never pay the post-finish
+                            // polls).
+                            boolean tArmed = false;
+                            if (prefs != null && prefs.diagInstrument())
+                            synchronized (rt.netTallyMon) {
+                                if (!rt.uxTailPending && rt.uxTailAt <= 0L) {
+                                    rt.uxTailPending = true;
+                                    rt.uxTailBase = rt.netIntercepts;
+                                    rt.uxTailSeen = rt.netIntercepts;
+                                    tArmed = true;
+                                }
+                            }
+                            if (tArmed) {
 ```
 
-### BrowserActivity — THE GRACE WINDOW CONSTANT (only the hang threshold remains)
+### T2 — the loadslow resource-timing read gated (the measure stays)
 
 ```java
-    // the hang threshold (a single load-time resource slower than this is
-    // a load-event WAITER — the hanging= field names it; the Dhakatribune
-    // 20 s class, a 3 s+ single resource on a still-loading page is a
-    // hanger for this field's purpose). v1.4.37-beta78 (T1): the grace
-    // window (UX_LOAD_GRACE_MS + uxGraceOpen/uxGraceNote + Tab.uxGraceNoted)
-    // is RETIRED with the ADNET revert — the grace leg's classifier WAS
-    // the over-blocked set itself.
-    private static final long UX_HANG_MS = 3000L;
+                            // v1.4.37-beta79 (T2) — THE DIAGNOSTIC DIET:
+                            // the loadslow resource-timing read (the
+                            // per-finish evaluateJavascript + the ring
+                            // walk) is instrumentation — gated behind the
+                            // field-diagnostics toggle (default OFF in
+                            // release; the measure itself stays for the
+                            // field-log rounds that name a REAL hanger).
+                            if (prefs != null && prefs.diagInstrument())
+                                uxLoadSlowNote(rt, view, nowGen);
 ```
 
-### Tab — THE NOTED-SET FIELD GONE (the ring above stays, the field below is the media flag)
+### T2 — the scroll latch block gated (a Handler post per scroll event dies)
 
 ```java
-    public final java.util.ArrayDeque<String> netTailRing =
-            new java.util.ArrayDeque<>();
+            // v1.4.37-beta79 (T2) — THE DIAGNOSTIC DIET: the scroll latch +
+            // the sampler arm + the idle re-post (a Handler post per scroll
+            // event) feed ONLY the diagnostics (the sampler's samples +
+            // the fling= field) — gated behind the field-diagnostics
+            // toggle (default OFF; the release scrolls lean).
+            if (prefs != null && prefs.diagInstrument()) {
+                scrollLive = true;
+                frameSamplerArm();
+                try {
+                    ui.removeCallbacks(scrollLiveIdle);
+                    ui.postDelayed(scrollLiveIdle, 150L);
+                }
+```
 
-    /** runtime-only: this tab's page last reported media PLAYING. Per-tab truth —
-     *  the activity aggregates across tabs; the old single global flag took the
-     *  LAST report from ANY tab, so with 2+ tabs it flickered false every second
+### T3 — FilterEngine.fastAllow (the engine's own probe legs re-run)
+
+```java
+    /** v1.4.37-beta79 (T3) — THE CONSULT FAST-PATH's engine-side
+     *  pre-check: can this request host PROVABLY never match a block?
+     *  The check re-runs the engine's OWN probe legs (the same legs
+     *  blocked() consults), answering TRUE only when ALL of them miss:
+     *  the AhoCorasick scan finds no generic keyword in the URL (a
+     *  generic /path/ rule can match ANY host — the reason a host-only
+     *  shortcut would be unsound), no catch-all regex matches, and no
+     *  rule list sits at the host chain in the block bucket (the same
+     *  byHost walk matchBucket probes). A possible-match answers FALSE
+     *  and the caller falls through to the full verdict — the block
+     *  decision NEVER changes, only the provably-clean request skips
+     *  the app-side work (the allow bucket needs no consult: allow is
+     *  the default verdict when nothing blocks; the $redirect family and
+     *  $important both ride the same net surfaces this probe walks; the
+     *  adult set + the owner's per-site rules are consulted by the
+     *  caller BEFORE this check).
+     *  Thread-safety: the same volatile-published containers the match
+     *  path reads (no locks, no snapshot, no allocation beyond the
+     *  scan's own sink). */
+    public boolean fastAllow(String url, String reqHost, String pageHost,
+                             Type type) {
+        try {
+            if (!ready || url == null || reqHost == null
+                    || reqHost.isEmpty()) return false;
+            String u = url.toLowerCase();
+            if (!u.startsWith("http:") && !u.startsWith("https:")) return false;
+            boolean third = pageHost != null && !pageHost.isEmpty()
+                    && !Fx.baseDomain(reqHost).equals(Fx.baseDomain(pageHost));
+            // 1. the generic keyword surface: the automaton scan
+            AhoCorasick a = ac;
+            if (a.size() > 0) {
+                AcScan s = new AcScan(u, reqHost, pageHost, type, third);
+                a.scan(u, s);
+                if (s.blockHit) return false;   // a possible block -> the full verdict
+                // an allow hit alone never blocks: allow is the default
+            }
+```
+
+### T3 — the interceptor's early null (before the verdict + the rings)
+
+```java
+                // v1.4.37-beta79 (T3) — THE CONSULT FAST-PATH (the
+                // per-request overhead diet): a request whose host is
+                // PROVABLY rule-free — the engine's own probe legs found
+                // NO rule that could match ANY URL on this host (the
+                // automaton scan + the catch-all regexes + the host
+                // chain) — returns null BEFORE the full verdict lookup +
+                // the loadslow ring tracking + the DevLog ring write (the
+                // app-side per-request work the diet cuts). A
+                // possible-match falls through to the full verdict —
+                // THE BLOCK DECISION NEVER CHANGES (a host-only shortcut
+                // would be unsound: a generic /path/ rule can match ANY
+                // host, so the fast check runs the engine's own cheap
+                // probes instead of trusting the host set alone). The
+                // owner's own per-site custom rules always fall through
+                // — they ride their own priority surface.
+                if ((siteRules == null || siteRules.isEmpty())
+                        && FilterEngine.get().fastAllow(url, reqHost,
+                                pageHost, type)) {
+                    consultNs.addAndGet(
+                            android.os.SystemClock.elapsedRealtimeNanos() - fp0);
+                    consultN.incrementAndGet();
+                    consultFast.incrementAndGet();
+                    return null;   // provably clean — the lean pass
+                }
+```
+
+### T3 — THE CONSULT DIET COUNTERS (the proving instrument)
+
+```java
+    // v1.4.37-beta79 (T3) — THE CONSULT DIET COUNTERS (the proving
+    // instrument the fast-path must move): consultNs = the cumulative
+    // app-side consult decision cost (the site-rules consult + the type
+    // inference + the fast pre-filter OR the full verdict + the DevLog
+    // ring write + the tally), consultN = the requests timed,
+    // consultFast = the fast-path hits. The 'net consult' line at the
+    // tab's finish reads them (avgNs= + fast=). IO-thread writes only —
+    // plain atomics, NEVER the tally monitor: the diet never adds
+    // monitor traffic to the path it is cutting.
+    private final java.util.concurrent.atomic.AtomicLong consultNs =
+            new java.util.concurrent.atomic.AtomicLong(0L);
+    private final java.util.concurrent.atomic.AtomicInteger consultN =
+            new java.util.concurrent.atomic.AtomicInteger(0);
+    private final java.util.concurrent.atomic.AtomicInteger consultFast =
+            new java.util.concurrent.atomic.AtomicInteger(0);
+
+    // v1.4.37-beta60 — THE BUILT-IN FORCE-DARK PIN (the brain's beta60
+    // brief, MAINTAINER 5cff0f8; the owner's 12-21 16:43 beta59 log:
+    // "the playstore dark mode does not stick many times" — the store's
+    // own theme is UNSTABLE: it alternates light/dark during the SPA
+    // load and settles LIGHT, so every binary force/strip verdict
+    // juggles or strands the sheet off a light page — the beta59
+```
+
+### T3 — the net-consult line's diet read (avgNs= + fast=)
+
+```java
+                                    // v1.4.37-beta79 (T3) — THE CONSULT
+                                    // DIET READ (session-cumulative: the
+                                    // avg app-side ns per TIMED request +
+                                    // the fast-path hits; the fast path
+                                    // must CUT the avg — the proving line
+                                    // the beta79 field log reads).
+                                    + " avgNs=" + (consultNs.get()
+                                            / Math.max(1, consultN.get()))
+                                    + " fast=" + consultFast.get());
+```
+
+### T2 — THE GATE + THE TOGGLE
+
+```java
+    /** v1.4.37-beta79 (T2) — THE FIELD-DIAGNOSTIC INSTRUMENT GATE (the
+     *  diagnostic diet): the beta70-78 measurement subsystems found
+     *  their bugs, but their always-on cost — per-tap evaluateJavascript
+     *  re-checks, per-finish resource-timing reads, per-nav tail polls,
+     *  per-gesture Choreographer posts — taxes every navigation on a
+     *  3 GB device (the owner's Speedometer 3.1 read: 3.18). Default
+     *  FALSE (the release runs lean); the Appearance toggle ("Field
+     *  diagnostics") turns the instrumentation back on for a
+     *  field-log round. The FUNCTIONAL legs never ride this gate (the
+     *  E2 dark verdict probe, the cosmetic injection, the media hook,
+     *  the userscripts, the load-bar usable poll, the beta74
+     *  keyboard-open click guard); the cheap diag LINES (ux nav / load
+     *  bar / net consult) stay ungated — only the heavy per-tap /
+     *  per-request measurement is dieted. */
+    public boolean diagInstrument() { return b("diagInstrument", false); }
+    /** v1.4.37-beta4 (P5) — THE GLOBAL DEFAULT IS OFF (the maintainer's
+     *  decision: background playback is OFF for ALL sites; the per-site
+     *  whitelist is the only ON — siteBgAllowed). The old global true
+     *  retires through the dated bgPlayMigration (one neutral toast). */
+    public boolean bgPlay() { return b("bgPlay", false); }
+
+    /** v1.4.37-beta4 (P5) — the per-site background-playback whitelist
+```
+
+```java
+        // v1.4.37-beta79 (T2) — THE DIAGNOSTIC DIET's own switch: the
+        // field-log round's instrument toggle (default OFF — the release
+        // runs lean; ON re-arms the per-tap / per-nav measurement the
+        // DevLog field reads ride: the touch-drop checks, the latency
+        // probe, the frame sampler, the tail watcher, the loadslow
+        // read). The functional legs (the dark probe, the media hook,
+        // the keyboard-open repair) never rode the gate.
+        list.addView(rowWithSwitch("Field diagnostics",
+                "Measurement instrumentation for field-log rounds (tap checks, timing polls, frame sampling) — off for a leaner, faster release",
 ```
 
 ### strings.xml — THE ABOUT ENTRY AT [0]
 
 ```xml
-        <item>1.4.37-beta78|Ad blocking was too aggressive last time: it cut real content. The related-stories sections on cricinfo (and the same class of story and recommendation widgets elsewhere) did not load at all with blocking on, which also made those pages look like they loaded twice while you waited on content that was never coming. Those content widgets are no longer force-blocked: the standard filter lists still block plain ads and trackers, but story and recommendation widgets now load with blocking on. A new content-integrity check now guards every future block-list addition so a page\'s actual content is never cut again. The honest trade: pages that carry those widgets may take a little longer to finish, because their content actually loads now. Please report how it looks.</item>
-        <item>1.4.37-beta77|Tapping a Google search result used to load through Google\'s redirect and then the site\'s own www-to-m hop (YouTube was the visible case), so the progress bar ran twice and the page felt like it loaded twice — the real page only loaded at the end. Result links now skip the redirect and go straight to the final mobile address in one load, one progress bar. The bar itself also never jumps backwards anymore mid-chain: any remaining server redirect keeps the bar progressing forward instead of restarting it. Missed taps now also report whether the finger\'s release ever reached the page and how long the page took to react to it, so the remaining tap issue can be pinpointed. Please report how it looks.</item>
+        <item>1.4.37-beta79|The progress bar ran twice on pages that keep loading content in the background after the page was already usable: the bar completed, then the background content\'s progress re-lit it at a low width and it filled again. A completed bar now stays hidden for that page — one bar per page; the next navigation shows it normally. The heavy debugging instruments that pinpointed earlier issues (per-tap checks, per-page timing polls, per-request measurements) now default off for a leaner release build — a Field diagnostics toggle in Appearance turns them back on when a field log is needed. Requests whose host provably matches no filter rule now skip the full filter-verdict work entirely, cutting per-request overhead on clean content. Please re-run the Speedometer 3.1 test — the score should rise toward the browser\'s real capability — and report how it looks.</item>
 ```
 
 ## (4) THE RED->GREEN PROBE OUTPUT
 
-scripts/instant_load_probe_beta78.py — RED exit-1-by-design on the
-pristine beta77 worktree (the tag v1.4.37-beta77 via `git worktree
-add`): **8 failures** (the extraction NAMES the six over-blocked
-members: ['engageya.com', 'nativo.com', 'nativo.net', 'plista.com',
-'usestoryteller.com', 'zergnet.com'] — the honest RED driver reads the
-REAL tree bytes; the set present, the classifier present, the consult
-gate present, the grace machinery present, the version pins 224/beta77,
-no wiring; the count from the transcript, never prose). The transcript
-rides scripts/v1437b37/red_instant_load_probe.txt (the tail: the
-failure list + `exit=1`; exit-1 landed: True).
+scripts/instant_load_probe_beta79.py — RED exit-1-by-design on the
+pristine beta78 worktree (the tag v1.4.37-beta78 via `git worktree
+add`): **15 failures** (no completed-bar guard, no
+diagnostic gate, no fast path, the version pins 225/beta78, no rung
+wiring; the count from the transcript, never prose). The transcript
+rides scripts/v1437b38/red_instant_load_probe.txt (the tail: the
+failure list + `exit=1`).
 
-GREEN on this tree (ALL GREEN): the revert static pins (no set, no
-classifier, no contains call; the tombstones; the call-site absence —
-the tombstone comments name the retirement, the code shapes are gone) +
-THE EXTRACTION (the tree carries NO host-root set) + THE
-CONTENT-INTEGRITY TRUTH TABLE (the deciding class: usestoryteller.com +
-its subdomain + zergnet + nativo — beta77 world BLOCKED / beta78 world
-ALLOWED; THE HONEST SPLIT: plista + engageya stay blocked BY THE LISTS'
-own host-root rules in the REAL peterlowe bytes) + THE CONTENT-CDN LAW
-(alicdn/githubassets/hscicdn/gstatic never blocked in EITHER era) +
-THE REAL FIXTURE LEG (doubleclick.net + googlesyndication.com untouched
-in the standard bytes) + THE CRICINFO PAGE SIM (the beta77 world = the
-widget legs blocked -> the stories DO NOT RENDER -> the owner retries
--> the double bar; the beta78 world = the stories RENDER -> one bar, no
-retry) + THE GATE-KEEPER LAW (a content widget is NEVER blocked — any
-future ad-network addition that puts a content-rec host back fails this
-probe and dies).
+GREEN on this tree (ALL GREEN): the static pins (the guard at BOTH
+show sites, the eight diet gates, fastAllow's soundness shape, the
+counters, the Appearance toggle, the version pins, the wiring) + THE
+BAR SIM (the completed bar STAYS HIDDEN through the sub-100 tick burst
+— the beta78 world re-shows; the next nav shows normally in both; the
+in-flight hop keeps updating; the suppressed hop stays hidden) + THE
+DIET SIM (a kb=0 tap pays 3 roundtrips + the latency post in beta78 /
+ZERO in the lean release; a kb=1 tap keeps its ONE anchor read; a
+finish pays 5 polls + 1 read in beta78 / ZERO here; the load-bar
+usable poll + the E2 dark probe stay) + THE FAST-PATH SIM (the clean
+content host fires with the identical decision; usestoryteller fires —
+the content-integrity law holds THROUGH the fast path; doubleclick
+falls through and blocks; THE SOUNDNESS LEG names the naive
+host-only shortcut's wrong answer) + THE CONSULT COUNTER pins (both
+legs' accounting + the timed region's opening).
 
 ## (5) THE ACCEPTANCE + THE PROVING DIAG LINES (the owner's device read)
 
-- THE CONTENT READ (field ask #1): cricinfo with adblock ON — the
-  STORIES LOAD. The 'ux tail host=cricinfo.com' line reads
-  usestoryteller.com:sub:ALLOWED (x2+, NEVER :blocked) beside the
-  hscicdn content rows; the eye confirms the related-stories section
-  renders. THE HONEST TRADE: the cricinfo stopwatch will sit between
-  the beta76 artificial 13.45 (stories cut) and the beta77 22.16 (the
-  content-cut retry) — the stories load, no retry.
-- THE DOUBLE-BAR READ (field ask #2): cricinfo shows ONE load bar (the
-  content-cut retry is gone — the stories open on the first tap); the
-  YT class stays beta77-fixed ('mobile rewrite
-  host=www.youtube.com->m.youtube.com' + ONE youtube load).
-- THE STANDARD-BLOCKING READ: plain ads/trackers still blocked
-  (doubleclick/googlesyndication ride the standard lists' own
-  host-root rules); 'adprobe blocked=2/2 preset=<tier>' unchanged.
-- THE FROZEN SET READS UNCHANGED: 'dark e2 host= engine=algdark' per
-  nav, the ux loadslow line (hanging= names any REAL hanger — the
-  measure stayed, only its grace classifier died), the watchdog bar
-  lines, 'touch synth' on a missed tap, fpsAvg>=55.
-- THE NEXT FIELD ASK (the still-open item): "tap registering still
-  feels like an issue" — the beta77 synth probe's data ('touch synth
-  arrived= up= downToPointer=') names the class first; NO blind fix
-  rode this round.
+- THE DOUBLE-BAR READ (field ask #1): the double progression STOPS —
+  after the bar completes at usable, the background content's sub-100
+  ticks no longer re-light the strip ('the double loading of the
+  progress bar' gone; the next fresh navigation shows the bar
+  normally). The 'load bar host= bar=usable|timeout|watchdog usable=
+  finish=' lines stay the completion read (one bar per page).
+- THE SPEEDOMETER READ (field ask #2): re-run Speedometer 3.1 — the
+  diagnostic diet's claim rides ONLY a rising score (the owner's
+  3.18 -> toward the device's Chrome baseline; the honest trade: the
+  leaner the instrumentation, the closer to the real capability).
+- THE PROVING CONSULT LINE (the fast-path's own proof): the 'net
+  consult host= intercepts= mainframe= sub= blocked= allowed= avgNs=
+  fast=' line — avgNs is the session-cumulative average app-side ns per
+  timed request and fast= the fast-path hits; the fast path must CUT
+  the avg as fast grows (the proving line the next field log reads).
+- THE FIELD-DIAGNOSTIC NOTE: the drop/synth/input lines + the ux
+  phases/ux tail lines + the loadslow line + fpsAvg/ftP95 ride the
+  "Field diagnostics" toggle (Appearance, default OFF) — a field-log
+  round turns it ON first; the touch repair lines ('touch repair
+  kb-click') ride the anchored class and stay always-live.
+- THE FROZEN SET READS UNCHANGED: the cricinfo stories load
+  (usestoryteller allowed through the fast path too), 'dark e2
+  host= engine=algdark' per nav, 'adprobe blocked=2/2', the standard
+  hosts still blocked (doubleclick/googlesyndication fall through to
+  the full verdict).
+- THE HEAD-TO-HEAD (field ask #3): the content intact + the lean
+  release — the stopwatch comparison rides the same pages.
 
 ## (6) THE DISAGREEMENTS + THE LOOP'S CATCHES (on the record)
 
-1. **THE GRACE-MACHINERY EXTENSION (the hands' judgment beyond the
-   brief's letter, argued from the code)**: the brief named "the set
-   and its consult leg"; the classifier's THIRD leg (the grace flip)
-   + its machinery would have been dead code AND uncompilable-with —
-   the whole machine retired, each site with its dated tombstone. The
-   loadslow MEASURE stays (the frozen set's "load-time slowest").
-2. **THE HONEST FIXTURE FIND (the round's own, correcting the
-   narrative)**: the brief said "The standard EasyList/EasyPrivacy
-   block the unambiguous ad/tracker hosts" — TRUE — but the in-repo
-   fixture shows the standard set ALSO carries host-root rules for
-   plista/engageya/taboola/outbrain/mgid/revcontent (the beta76
-   evidence-check missed peterlowe's coverage). The probe names the
-   split per host; the cricinfo widget host (usestoryteller) is the
-   deciding case and it is CLEAN.
-3. **THE PROBE'S OWN VACUOUS-EXTRACTION CATCH (the loop's pass-1
-   find, fixed before trust)**: the first extraction regex used
-   `.*?` without re.S — it could not cross the member list's
-   newlines, so the "no set rides the engine" pin was VACUOUS on the
-   RED tree (the exact probe-own-bug class the beta76/77 rounds paid
-   for). Fixed to `([\s\S]*?)` — the RED then NAMED the six
-   members. Second catch: the BA absence pins tripped on the
-   tombstone comments' own mentions — re-pinned to the code-shaped
-   forms (the call sites, the assignment, the def) that only live
-   code can match.
-4. **THE HEREDOC PYTHON-ESCAPE COLLAPSE (the standing class, the
-   FOURTH occurrence)**: the repin pairs authored through a bash
-   heredoc lost one escape layer — the `rd=\"` and `\n` sequences in
-   the old-text pairs collapsed to plain quotes/newlines, so the two
-   big re-point pairs never matched the gate files' bytes (the
-   F-run pair + test_v1498's frozen pin DID land; the evidence: the
-   pair-presence test). The byte-exact repair rode
-   scripts/fix_repin_pairs.py (the file-based script — the standing
-   law, named each time, still binding).
-5. **THE LADDER'S OWN CATCH (the drift the ladder named)**:
-   test_v1495's noteNetTally call-site count pin read 8 — the revert
-   retired two of the beta76-added call sites (the consult gate's
-   tally + the grace's noted-host line); re-pointed 8 -> 6 with the
-   dated note (the beta76 note chain preserved in the comment). The
-   P2b commit carries it.
-6. **THE SECOND LADDER-NAMED CATCH (the honest-limit phrase)**:
-   test_v1497's "cancellation for null-returning interceptor
-   consults" pin rode the grace-flip comment (retired); the live copy
-   rides the loadslow measure's own javadoc — the pin re-anchored on
-   "completion callback exists for null-returning" with the dated
-   note (the sweep's pair).
-7. **THE E2BIG CORPSE (new, the tool class)**: the first API push
-   died with `Argument list too long: 'curl'` — a large blob's JSON
-   body as one argv element exceeds this sandbox's exec limit; the
-   fix rides the body through a temp file (`curl -d @file`) in
-   scripts/gitdata_push.py.
-8. **THE BUNDLE-REF CORPSE (the standing anti-recycle law paid
-   again)**: the first p1 bundle was cut from the LOCAL wip ref
-   (5b9ecbb — three commits behind the API-pushed remote); re-cut
-   from origin/wip/v1437 after the fetch. The local tree also needed
-   the standing `git reset --hard origin/wip/v1437` sync before
-   release.sh (the dirty-tree ERROR the pipeline itself caught).
-9. **THE STAGE-STAMP FAST PATH (the standing law used as designed)**:
-   release.sh ran over the pre-stamped gates+smoke (both already
-   green THIS session on THIS tree — the full 170-rung ladder + the
-   Robolectric suite ran separately with their own transcripts).
-10. **THE SWEEP'S IDEMPOTENCE PROVEN THREE WAYS**: 149 files on the
-    first run, 0 on the second, 1 (test_v1497) after the pair fix,
-    0 on the final re-run — the idempotence guard held through the
-    escape repair.
+1. **THE DOWN-READ SPLIT (the hands' judgment beyond the brief's
+   letter, argued from the code)**: the brief's diet list named the
+   elementFromPoint checks; the DOWN read is the beta74 repair's own
+   anchor (__boltTD at the tap's own CSS point — the element the user
+   SAW, captured at DOWN time; re-hitting at 450 ms could target a
+   re-rendered element). The split: the read rides the anchored class
+   (kb open at the DOWN) or a field round — a kb=0 tap pays ZERO
+   page-side readtrips in the release, and the repair keeps everything
+   it needs (its own gate is kb=1 by design).
+2. **THE CLICK-COUNTER INJECTION KEPT (the named disagreement)**: the
+   brief named it gated; the counters are the repair's own safety (a
+   counter-less repair cannot prove "no click yet" — it would
+   double-deliver a real click that landed). Three document listeners
+   + an increment per event, riding the already-injected functional
+   core payload — never the heavy leg. The heavy legs (the per-tap
+   READS) are what the diet gated.
+3. **THE FAST-PATH SOUNDNESS CORRECTION (the hands' correction of the
+   brief's letter, with evidence)**: "a host-root bloom/set
+   pre-filter" alone would be UNSOUND — a generic /path/ rule matches
+   ANY host (the EasyList class the owner's Fast preset carries).
+   fastAllow re-runs the engine's OWN probe legs (the automaton scan +
+   the catch-all loop + the host-chain probe — the same legs blocked()
+   consults); a possible-match falls through. The probe's soundness
+   leg models the exact failing case; the block decision never
+   changes.
+4. **THE APPEARANCE ANCHOR'S OWN CATCH (the assert-first convention
+   catching the hands)**: beta79_edits.py's first run died at the
+   Appearance anchor — the class is LightningFx.Sfx, not Lightning.Sfx
+   (the hands' own misread); beta79_edits2.py carries the corrected
+   block. The convention worked exactly as designed: 15 blocks landed
+   cleanly, the 16th refused to land on a mismatched anchor.
+5. **THE P2 FILE-LIST CATCH (the untracked-dir collapse)**: the P2
+   push's file list was built from `git status --porcelain`, which
+   collapses untracked DIRECTORIES to one entry ('?? scripts/v1437b38/')
+   — the dir-name filter then threw the RED transcript FILE out with
+   the dir name. Caught by the release preconditions' dirty-tree law
+   (the post-reset tree showed the file as untracked); P2c (1444dfa6)
+   carries the transcript. The class is on the record: build the file
+   list with `git status --porcelain -uall` (which lists untracked
+   FILES) or list the new files explicitly.
+6. **THE TOOLCHAIN REBUILD (the sandbox recycle paid once more)**: the
+   recycle wiped gradle-8.9 + the Android SDK + the full JDK + the
+   Robolectric m2 cache. All four rebuilt: gradle-8.9 re-downloaded,
+   the SDK (platform-34 + build-tools 34.0.0) re-installed, the FULL
+   JDK (Temurin 21.0.13.1) installed INSIDE the persisted tree
+   (/home/z/my-project/jdk21 — the /home/z/jdk21 symlink now points
+   there so the next recycle keeps it), and the android-all jar
+   re-fetched from the aliyun mirror into
+   /home/z/my-project/robolectric-deps (the build.gradle's own
+   persistent-cache law — the ~/.m2 attempt was the wrong home + the
+   repo1.maven.org fetch returned a 310-byte stub). First ladder
+   slices failed 8 rungs on the missing javac (the JRE-only system
+   JDK); the Robolectric first run failed 26 suites on the missing
+   artifact — both environment-only, both fixed, the final runs green.
+7. **THE LADDER'S TWO DRIFTS (the standing method)**: test_v1496's two
+   show-site pins + test_v1498's frozen gate-count pin — the beta79
+   guard rides the SECOND clause of each gate; the dated re-points ride
+   the sweep (the pins now read the first clause byte-identical + the
+   guard's clause, with the dated notes).
+8. **THE SWEEP'S IDEMPOTENCE PROVEN THREE WAYS**: 150 files on the
+   first run, 0 on the second, 2 after the drift pairs (the dated
+   re-points), 0 on the final re-run.
 
 ## (7) THE ROADMAP (queued — DO NOT TAKE in the next round)
 
-- beta79 (the brain's call, the field read decides): the content-safe
-  speed levers (the preconnect widening — the gstatic-class CDN tails
-  are preconnect candidates, never blocked; the redirect
-  consolidation is beta77-done) + the tap fix from the synth-probe
-  data (the 'touch synth arrived= up= downToPointer=' classes) + THE
-  BATCH-SELECTION UX (the owner's standing ask) + the element picker
-  + the diagnostics round (the version-stamp chain + the
-  sweep-docstring cleanup + the chain-debt doubles + the dual-python
-  deps + the /latest-retry candidate).
+- beta80+ (the brain's call, the field read decides): the element
+  picker; THE BATCH-SELECTION UX (the owner's standing ask); the
+  diagnostics round (the version-stamp chain, THE MAINTAINER
+  COMPRESSION — the file is 663 KB now, the queued compression round
+  the beta79 brief itself names; the sweep-docstring cleanup; the
+  chain-debt doubles; the dual-python deps; the /latest-retry
+  candidate).
+- THE STANDING GATES ARE LIVE: any future ad-network addition MUST
+  pass instant_load_probe_beta78 (a content widget is NEVER blocked);
+  any future bar-show-site change must keep the completed-bar guard
+  (instant_load_probe_beta79's static pins + test_v1500); any future
+  consult fast-path change must keep the engine's own probe legs (the
+  soundness shape) — a host-only shortcut fails the probe.
+- The Speedometer claim law: the diagnostic-diet win is claimed ONLY
+  from the owner's re-run score (a rising number, never prose).
 - THE FUTURE-ADDITION GATE IS LIVE: any future ad-network addition
-  MUST pass instant_load_probe_beta78 first (a content widget is
-  NEVER blocked) — the probe is the b64 guard, fixed, standing.
-- The rewrite set's widening (facebook/twitter classes) — ONLY from
-  field evidence (the widen-never-blind law; the
-  parameterize-on-the-first-widening note stands).
-- THE E2-era watch items (carried): the wrong-verdict heal on a fresh
-  host; the beta74 repair's double-click residue class.
+  MUST pass instant_load_probe_beta78 first.
+- THE FUTURE-TOOLCHAIN NOTE: the sandbox recycle can wipe the
+  toolchain again — the JDK now lives INSIDE /home/z/my-project (the
+  persisted tree); the SDK + gradle live there too; the Robolectric
+  jar rides /home/z/my-project/robolectric-deps. A future recycle
+  needs only gradle-8.9 + the SDK re-download (or the bundle restore).
