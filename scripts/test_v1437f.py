@@ -140,7 +140,12 @@ need("capsuleDelta < -Fx.dp(this, 12)" in BA, "the expand fires past 12dp up")
 need("DAMP_SMOOTH" in BA and "STIFF_SMOOTH" in BA, "the collapse rides the smooth spring")
 need("capsuleCollapsed = false" in BA or "collapseCapsule(false)" in BA,
      "bars return EXPANDED (the fresh-state law)")
-need("setCapsuleProgress(newProgress)" in BA, "onProgressChanged routes the sparkline")
+need("setCapsuleProgress(pct)" in BA
+     and "int pct = newProgress;" in BA,
+     "onProgressChanged routes the sparkline (beta77 re-point"
+     " 2026-12-25: the monotonic hop clamp — pct = newProgress clamped"
+     " up to capsuleFloorPct() while uxBarHop; a fresh load is"
+     " byte-identical)")
 need("setCapsuleProgress(8)" in BA, "the load-start stub lights the sparkline floor")
 need("setCapsuleProgress(100)" in BA, "the sparkline retires at finish")
 need("dx * 0.28f" in BA and "120" in BA, "the swipe scrub follows at 0.28 clamped 120dp")
@@ -215,14 +220,14 @@ need("6x7" not in BA.replace("v1.3.92", "").replace("THE PAGED MATRIX (the field
 
 # ---------------------------------------------------------------- G
 section("G. THE VERSION PINS + THE STATS WIRING")
-need("versionCode 223" in GRADLE, "versionCode 223")
-need('versionName "1.4.37-beta76"' in GRADLE, 'versionName "1.4.37-beta76"')
+need("versionCode 224" in GRADLE, "versionCode 224")
+need('versionName "1.4.37-beta77"' in GRADLE, 'versionName "1.4.37-beta77"')
 need("VoltStats.noteBlocked(BrowserActivity.this);" in BA.replace("\r", ""),
      "both network veto arms count real blocks")
 need(BA.count("VoltStats.noteBlocked(BrowserActivity.this);") >= 2,
      "the counter rides BOTH veto sites (main + child)")
 need("VoltStats.flush(this)" in BA, "the periodic flush rides onStop")
-need(re.search(r"## \[1\.4\.37-beta76\]", read("CHANGELOG.md")) is not None,
+need(re.search(r"## \[1\.4\.37-beta77\]", read("CHANGELOG.md")) is not None,
      "the CHANGELOG carries the beta6 section")
 
 print()

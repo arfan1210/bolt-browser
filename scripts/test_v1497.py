@@ -243,10 +243,14 @@ need("private void touchDropRepair(long myDown)" in BA
      and "window.__boltTD" in BA
      and '"touch repair kb-click host=" + tdropHost' in BA,
      "the beta74 keyboard-open click fix stays byte-identical")
-need("window.__boltClickN=0;window.__boltClickAt=0;window.__boltPon=0;"
+need("window.__boltClickN=0;window.__boltClickAt=0;"
      in MH
+     and "window.__boltPon=0;window.__boltPonAt=0;" in MH
      and MH.count("window.__boltPon++") == 2,
-     "the beta73 click-registration counter stays")
+     "the beta73 click-registration counter stays"
+     " (beta77 re-point 2026-12-25: the __boltPonAt stamp split the"
+     " init literal across two concat lines — the counters + the"
+     " split law unchanged)")
 need("private boolean edgeNavObserveDown(android.view.MotionEvent e)" in BA
      and "private boolean edgeNavOwnsPoint(android.view.MotionEvent e)" in BA
      and "edgeNavTracking = edgeNavObserveDown(e);" in BA,
@@ -257,9 +261,9 @@ need("rst.uxBarHop = srcOk && windowOk && noUserDown" in BA
      "the beta75 redirect-hop detector + the SERP preconnect stay")
 
 print("E. THE VERSION PINS + THE ABOUT ORDER + THE WIRING")
-need("versionCode 223" in GRADLE
-     and 'versionName "1.4.37-beta76"' in GRADLE,
-     "build.gradle: versionCode 223 / versionName 1.4.37-beta76")
+need("versionCode 224" in GRADLE
+     and 'versionName "1.4.37-beta77"' in GRADLE,
+     "build.gradle: versionCode 224 / versionName 1.4.37-beta77")
 need(STRS.find("1.4.37-beta76|") < STRS.find("1.4.37-beta75|")
      and STRS.find("1.4.37-beta75|") < STRS.find("1.4.37-beta74|"),
      "the About changelog order (beta76 at [0], beta75 slid to [1], "
@@ -275,16 +279,16 @@ need("FAILURE(S)" in REDTXT and "exit=1" in REDTXT,
 
 print("F. THE PROBE")
 r = subprocess.run([sys.executable,
-                    os.path.join(ROOT, "scripts/instant_load_probe_beta76.py")],
+                    os.path.join(ROOT, "scripts/instant_load_probe_beta77.py")],
                    capture_output=True, text=True)
 tail = "\n".join((r.stdout + r.stderr).strip().split("\n")[-2:])
 print(tail)
 need(r.returncode == 0,
-     "the beta76 hanging-resource probe is GREEN (the loadslow sim + the "
-     "adnet classifier + the coverage policy + the grace table + the "
-     "input-arrival 2x2 + the pinch mapping; RED was the pristine beta75 "
-     "tree — the transcript rides "
-     "scripts/v1437b35/red_instant_load_probe.txt)")
+     "beta77 re-point: the monotonic-bar + chain-collapse probe is GREEN "
+     "(the unwrap truth table + the rewrite policy + the chain-collapse "
+     "sim + the monotonic-bar sim + the synth 2x2 + the stamp run; RED "
+     "was 12 failures on the pristine beta76 tree — the transcript "
+     "rides scripts/v1437b36/red_instant_load_probe.txt)")
 
 print()
 if FAILS:

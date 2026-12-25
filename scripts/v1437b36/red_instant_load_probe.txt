@@ -1,0 +1,67 @@
+== A. THE STATIC PINS (the tree must carry the round's code) ==
+  FAIL: THE MONOTONIC START GATE: the width=20dp reset + the spark floor both gated by !uxBarHop (a redirect hop keeps the current width)
+  FAIL: THE MONOTONIC HOP WIDTH: onProgressChanged clamps want to the current width while uxBarHop (the bar never jumps back to 20dp mid-chain)
+  FAIL: the Volt sparkline's own monotonic floor (the same law on both skins)
+  ok:   the frozen beta75 GONE->VISIBLE gates stay (both show sites)
+  FAIL: THE SYNTH LINE + THE UP BASELINE: 'touch synth arrived= up= downToPointer= downToClick=' + the inputUpSeq baseline at the DOWN-note
+  FAIL: THE POINTER STAMP: __boltPonAt rides both pointerup + touchend listeners (the renderer's synthesized-pointer witness)
+  FAIL: the UP-arrival baseline field
+  FAIL: THE REDIRECTS CLASS: the unwrap + the rewrite (the chain-collapse mechanism)
+  FAIL: THE TRANSFORM in shouldOverrideUrlLoading: navUrl carries the unwrap + the rewrite; the transformed nav loads ONCE (return true aborts the indirection hop)
+  FAIL: the collapse's own diag lines (base domains only — the no-secret-diag law)
+  FAIL: the version pins 224 / 1.4.37-beta77
+  ok:   the About changelog order (beta77 at [0], beta76 slid to [1])
+  FAIL: the gate is wired into release.sh
+== B. THE UNWRAP TRUTH TABLE (the google /url?q= mirror) ==
+  ok:   the classic SERP /url?q= shape unwraps (the q percent-decoded)
+  ok:   the sa=t&url= variant unwraps the url param
+  ok:   a regional google host (com.bd base) unwraps
+  ok:   the co.uk family unwraps
+  ok:   googleusercontent is NOT the google family (the base does not start google.) — never unwrapped
+  ok:   googleapis is not the family either
+  ok:   a non-google host never unwraps
+  ok:   the /search path never unwraps (a search page, not a redirect)
+  ok:   a non-URL q target stays wrapped (the open-redirect guard: a search string never loads directly)
+  ok:   a non-http scheme q target stays wrapped (the open-redirect guard)
+  ok:   no q and no url param -> no unwrap (the honest fall-through)
+== C. THE REWRITE POLICY SIM (the curated host set) ==
+  ok:   the field-proven www->m hop rewrites (path+query bytes intact)
+  ok:   the scheme is preserved (no https forcing)
+  ok:   THE DESKTOP-PREF GUARD: a site the user set to desktop is NEVER rewritten (the per-site toggle owns the layout)
+  ok:   the mobile host is already direct — no rewrite
+  ok:   the bare youtube.com host is not in the curated set (the widen-never-blind law — the server's own redirect covers it)
+  ok:   facebook is NOT in the set this round (untested — never blind)
+  ok:   a port-carrying authority never matches (the belt covers it)
+  ok:   a bare-host URL still rewrites (the authority swap alone)
+== D. THE CHAIN-COLLAPSE SIM (the owner's google-result tap) ==
+  ok:   the transform: the SERP link -> the www target (unwrap) -> the m host (rewrite)
+  ok:   THE COLLAPSE: three docstarts (the beta76 world the field log names) -> ONE direct load (the beta77 world — one bar run, no 'late nav' chain delay for the tap diagnostic to misread)
+  ok:   the ONE load is the FINAL address (m.youtube.com directly — the Via parity: the same document the chain ended on, minus the hops)
+  ok:   the doors read the TRANSFORMED target's host (the adult door judges the real destination, never the google indirection)
+== E. THE MONOTONIC BAR SIM (the www->m hop the owner saw) ==
+  ok:   THE RED: the beta76 model's width sequence [108, 432, 756, 1080, 20, 108, 432, 756, 1080] DROPS on the hop (1080->20 — the owner's second progression, named at the source)
+  ok:   THE GREEN: the beta77 model's width sequence [108, 432, 756, 1080, 1080, 1080, 1080, 1080, 1080] NEVER decreases (the hop keeps the current width; the m doc's ticks clamp to max)
+  ok:   THE ZERO-REGRESSION GUARD: a FRESH load's tick sequence is IDENTICAL in both eras (the hop class is the only change; the 20dp start floor rides the start gate, byte-identical)
+  ok:   the beta75 GONE->VISIBLE suppression stays byte-identical at BOTH show sites (a completed bar never re-flashes on a late hop)
+  ok:   the Volt sparkline floor: max(current, new) — the spark never rolls back mid-chain either
+== F. THE SYNTH-LINE 2x2 SIM (the three classes the line names) ==
+  ok:   class 1 — UP-never-arrived: arrived=1 up=0 downToPointer=-1 (the activity/parent consumed the RELEASE; the fix's own site, beta78's call)
+  ok:   class 2 — renderer-synth: up=1 downToPointer=-1 (the input reached the WebView, the page never saw a pointerup — the renderer synthesis suspect)
+  ok:   class 3 — SPA-preventDefault: downToPointer=50 downToClick=-1 (the page pointerup landed 50 ms in; the click died in the page's own handler)
+  ok:   node --check on the REAL assembled counter JS (the standing beta48 syntax law)
+  FAIL: THE STAMP RUN: the assembled JS stamps __boltClickAt (the click's page-clock ms) AND __boltPonAt=1050 (the pointerup's own ms — the downToPointer= source; both counters advance) — [got clickN=1 clickAt=1000 pon=1 ponAt=undefined]
+
+instant_load_probe_beta77: 12 FAILURE(S)
+  - THE MONOTONIC START GATE: the width=20dp reset + the spark floor both gated by !uxBarHop (a redirect hop keeps the current width)
+  - THE MONOTONIC HOP WIDTH: onProgressChanged clamps want to the current width while uxBarHop (the bar never jumps back to 20dp mid-chain)
+  - the Volt sparkline's own monotonic floor (the same law on both skins)
+  - THE SYNTH LINE + THE UP BASELINE: 'touch synth arrived= up= downToPointer= downToClick=' + the inputUpSeq baseline at the DOWN-note
+  - THE POINTER STAMP: __boltPonAt rides both pointerup + touchend listeners (the renderer's synthesized-pointer witness)
+  - the UP-arrival baseline field
+  - THE REDIRECTS CLASS: the unwrap + the rewrite (the chain-collapse mechanism)
+  - THE TRANSFORM in shouldOverrideUrlLoading: navUrl carries the unwrap + the rewrite; the transformed nav loads ONCE (return true aborts the indirection hop)
+  - the collapse's own diag lines (base domains only — the no-secret-diag law)
+  - the version pins 224 / 1.4.37-beta77
+  - the gate is wired into release.sh
+  - THE STAMP RUN: the assembled JS stamps __boltClickAt (the click's page-clock ms) AND __boltPonAt=1050 (the pointerup's own ms — the downToPointer= source; both counters advance) — [got clickN=1 clickAt=1000 pon=1 ponAt=undefined]
+exit=1

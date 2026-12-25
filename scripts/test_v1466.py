@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """test_v1466.py — the v1.4.37-beta46 gate (THE PRESENCE-vs-PAINT ROUND;
-versionCode 223 / versionName "1.4.37-beta76").
+versionCode 224 / versionName "1.4.37-beta77").
 ONE BUG: cricinfo per-site-dark stays light — beta45's doors probed with
 darkProbeJs, whose capability family (the computed color-scheme first
 token, the meta theme-color, the html theme attributes) reports that a
@@ -226,9 +226,9 @@ need(TJ.count("siteDark ? Fx.webBgDark(c) : Fx.webBgLight(c)") == 2,
     "the beta42 canvas pair keeps both paint sites")
 need("window.__boltMM" not in seg(MH, "public static String darkStripJs()", 4200),
     "the strip still never touches the stub (beta43's strip-not-clear)")
-need("versionCode 223" in GRADLE
-        and 'versionName "1.4.37-beta76"' in GRADLE,
-    "the version pins (219 / 1.4.37-beta76-beta72-beta71-beta70-beta69-beta68-beta65-beta64-beta63-beta62-beta61-beta60-beta59-beta58-beta57-beta56-beta55-beta54-beta53-beta52-beta51-beta50-beta49-beta48-beta47)")
+need("versionCode 224" in GRADLE
+        and 'versionName "1.4.37-beta77"' in GRADLE,
+    "the version pins (219 / 1.4.37-beta77-beta72-beta71-beta70-beta69-beta68-beta65-beta64-beta63-beta62-beta61-beta60-beta59-beta58-beta57-beta56-beta55-beta54-beta53-beta52-beta51-beta50-beta49-beta48-beta47)")
 need("1.4.37-beta46|" in STRINGS
         and STRINGS.find("1.4.37-beta46|") < STRINGS.find("1.4.37-beta45|"),
     "the About changelog carries the beta46 entry at [0]")

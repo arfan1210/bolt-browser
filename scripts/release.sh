@@ -2149,6 +2149,45 @@ python3 scripts/test_v1496.py || { echo "ERROR: beta75 gate failed"; exit 1; }
 # companion 'touch input arrived=' line + the visualViewport pinch
 # mapping (the zoomed tap's TRUE target; unpinched identical).
 python3 scripts/test_v1497.py || { echo "ERROR: beta76 gate failed"; exit 1; }
+
+# ---- 1y-77. v1.4.37-beta77 — THE MONOTONIC REDIRECT-BAR FIX + THE TAP
+# UP-ARRIVAL PROBE + THE REDIRECT-CHAIN COLLAPSE (rung #169, counted
+# from the run_gates extraction — 168 live before; the brain's TWO
+# beta77 briefs — the user prompt's monotonic-bar brief at MAINTAINER
+# 4cebc1a + the repo-head redirect-chain-collapse brief at 6a6436bd,
+# the union the hands shipped; the owner's beta76 field log: scores
+# 12.33 / 13.91 / 13.45 IMPROVED, hanging=none everywhere, cricinfo
+# BEATS Via; the two remaining complaints: the "second reloads ...
+# SECOND progression of the top progress bar" (the double-load = the
+# google /url?q= -> www.youtube.com -> m.youtube.com chain — the
+# beta75 consolidation gated the bar VISIBILITY on a hop but NOT the
+# WIDTH: L16439 resets vProgress to 20dp on the www->m hop and the bar
+# re-progresses) + "tap registering still feels like an issue" (the
+# input probe names arrived=1 pon=0 + the 1052 ms late nav — the tap
+# REGISTERED; the delay was the CHAIN resolving). T1 the monotonic
+# redirect-bar: the width reset gated by !uxBarHop (a fresh load
+# resets, a hop keeps the current width) + the onProgressChanged
+# max(current, newProgress-width) clamp + the Volt sparkline's own
+# capsuleFloorPct clamp; the frozen beta75 GONE->VISIBLE gates stay
+# (a suppressed hop never re-flashes); the per-hop measurement stays
+# honest. T2 the tap UP-arrival probe (NO blind fix — the fix rides
+# beta78 from the data): the BoltWeb inputUpSeq baseline/re-read (the
+# up= bit — the release witness) + __boltPonAt in MediaHook's counter
+# arm (the renderer's synthesized-pointer stamp) + the 'touch synth
+# arrived= up= downToPointer= downToClick=' line naming
+# UP-never-arrived vs renderer-synth vs SPA-preventDefault. T3 the
+# redirect-chain collapse: Redirects.unwrapGoogle (the google /url?q=
+# indirection — the open-redirect guard: only an absolute http(s)
+# target; the adult/3rd-party/tracker doors re-run on the REAL target)
+# + Redirects.mobileRewrite (the curated www.youtube.com->m.youtube.com
+# hop — THE DESKTOP-PREF GUARD: a site set to desktop is never
+# rewritten; the field-proven hop only, the widen-never-blind law) +
+# the 'redirect unwrap'/'mobile rewrite' diag lines + ONE load (the
+# return-true leg aborts the indirection hop). THE UA-PARITY EVIDENCE
+# on the record: the default UA is ALREADY the mobile chromeUa (a UA
+# change cannot remove the www->m hop — the rewrite is the parity Via
+# actually ships).
+python3 scripts/test_v1498.py || { echo "ERROR: beta77 gate failed"; exit 1; }
 mark gates
 fi
 
