@@ -2,6 +2,125 @@
 
 # Changelog
 
+## [1.4.37-beta75] — 2026-12-25 (THE EDGE-NAV TAP FIX + THE REDIRECT-BAR CONSOLIDATION + THE PRECONNECT PROBE — the anchored dispatch-drop fix + the double-load UX + the Via-parity network leg)
+
+versionCode 222 / "1.4.37-beta75". ONE beta (the brain's beta75 brief at
+MAINTAINER b6abf28; the owner's beta73/74 field log: scores 16.29 /
+10.01 / 19.71 + the DOUBLE-LOAD observation + the touch dispatch drop
+ANCHORED — 'touch drop host=qwen.ai kb=0 load=done renderer=idle
+clickable=1 fling=0 pon=0 downToClick=-1' x3 paired with 'edgeNav
+down=1 side=left x=33 band=37': pon=0 = the input NEVER dispatched to
+the page, and the SOURCE CAUSE is the edgeNav OnTouchListener
+(BrowserActivity L3248-3278) that RETURNED TRACKING (TRUE) on every
+ACTION_DOWN within the 22dp/~37px edge band — CONSUMING edge-band taps
+so the WebView never saw the DOWN. The double-load is the
+redirect/restore chain (qwen auth, youtube www->m, freebuff
+restore->tap), NOT a Bolt reload. The perf tail is the page's OWN CDN
+resources (hscicdn/alicdn/gstatic) + the main HTML server response —
+network-bound, NOT ads; commitToPaint stays FAST 5-29 ms.)
+
+T1 — THE EDGE-NAV OBSERVE-ON-DOWN / INTERCEPT-ON-MOVE LAW (the
+headline; the anchored dispatch-drop fix): the edgeNav overlay's
+anonymous OnTouchListener — the one that returned TRACKING on every
+in-band DOWN, eating the whole edge band — is RETIRED. The overlay
+becomes the EXCLUSION-RECTS HOST ONLY (a plain View never consumes:
+the WebView beneath receives every touch the overlay used to eat, and
+an edge-band TAP on a clickable element CLICKS FIRST TRY — the pon=0
+class dies by construction). The gesture moves to the ACTIVITY level,
+the toolbar-swipe's own pattern (L3568+): dispatchTouchEvent observes
+the DOWN (edgeNavObserveDown — arms ONLY where the old overlay was
+hit-tested: the z-faithful edgeNavOwnsPoint reads no view ABOVE the
+overlay in flRoot containing the point, translation-aware, so chrome
+bars / the FAB / every in-window sheet keep their touches exactly as
+before; the selection-actionMode arm veto stays, the beta2 P5 law;
+the down=/arm= diag lines keep their exact shapes) and FALLS
+THROUGH. Only when the MOVE is unmistakably horizontal (dx>14dp AND
+dx>dy*1.5 — the old overlay's own slop) does the observer push a
+synthetic ACTION_CANCEL through super.dispatchTouchEvent (aborting the
+WebView's pending click/scroll, the same interception the
+toolbar-swipe performs) and own the swipe to the UP — EdgeNav.decide
+commits back/forward with the haptic/spring/counters/commit-diag
+byte-shaped. The named trade: a horizontal page-scroll started inside
+the edge band now scrolls ~14-20px before the CANCEL lands (the old
+world stole the whole gesture from DOWN — the tap-fix's own cost,
+Via's own behavior). The conservative corner: a non-consuming
+full-screen layer above the overlay would not have taken the touch in
+the old world either, but the z-scan skips arming there — the swipe
+does not arm in that corner (the tap falls through either way).
+
+T2 — THE REDIRECT-BAR CONSOLIDATION (one bar per user tap): a
+same-logical-navigation redirect hop no longer RE-shows the loading
+bar. THE DETECTOR (at the nav reset, from the PREVIOUS doc's own
+stamps): the new nav's src is none (a JS/meta/30x redirect) or link
+(the auth chain's return hop) + it began within ~6 s of the previous
+hop's start-or-commit + NO user DOWN landed between the hops (a fresh
+tap is a NEW logical load, never consolidated — the rapid-tap case
+keeps its bar) + the host family matches (the same base domain —
+www->m, the auth return — OR an auth-shaped URL on either side, the
+AUTH-HOLD law's own classifiers). The flagged hop (Tab.uxBarHop)
+skips ONLY the GONE->VISIBLE re-show at both show sites (onPageStarted
++ onProgressChanged; barVisualHidden reads the Volt sparkline on Volt,
+the classic strip otherwise) — a hop whose bar is still showing keeps
+updating it (one continuous indicator); the per-hop MEASUREMENT lines
+(ux nav / load bar) stay honest — only the visual consolidates. The
+qwen auth chain (4.65 s between the hops, both src=link) and the
+youtube www->m swap consolidate; the freebuff restore->tap (a user
+DOWN + minutes apart) never does.
+
+T3 — THE PRECONNECT PROBE (Via parity; measurement + the SAFE
+speculative leg — NO blocking change, the tail is the page's own CDN
+resources): at the SEARCH-RESULTS commit (the engine template's own
+base domain), the page's OWN top anchors — the first five distinct
+external https hosts, the /url?q= redirect form decoded, the engine's
+own host skipped — warm through the same Profile.preconnect machinery
+the beta65 engine leg rides (DNS + TCP/TLS handshake, ZERO page bytes,
+the same WebViewFeature.PRECONNECT gate + session dedupe + api=1/0
+lines). The diag: 'spec preconnect serp top=<n> hosts=<bases>' (base
+domains only, the no-secret-diag law) + the per-origin lines; a
+tap/link nav to a warmed base logs 'spec preconnect hit host=<base>' —
+the ux-nav line's tap->commit delta for hit vs non-hit taps is the
+field proof (the connection setup rides inside tap->commit, the honest
+measurable proxy); the win is claimed ONLY if the log proves it.
+
+THE FIELD-RECONCILIATION TABLE (the owner's beta74 log vs this round):
+
+| the owner's report | verdict | the deciding diag |
+| --- | --- | --- |
+| "many times bolt fails to detect touches" (the retry taps) — the pon=0 dispatch drop ANCHORED to the edgeNav band | FIXED-IN-CODE (the observe-on-DOWN law: the overlay never consumes; the tap falls through and clicks first try) | the 'touch drop ... pon=0 downToClick=-1' line STOPS for edge-band taps; 'edgeNav arm=1 door=bolt' still rides (the gesture still arms — a swipe still commits); the edge-swipe regression probe pins the commit both eras |
+| "a lot of sites' loading bar occurs twice; I count after the 2nd load finishes" | FIXED-IN-CODE (the redirect-hop consolidation) | ONE visual bar per user tap on the redirect chains (qwen auth, youtube www->m); the per-hop 'load bar' lines still emit (the measurement stays honest) |
+| the perf gap (the tail = the page's own CDN resources + the main HTML server response, network-bound) | INSTRUMENTED + the speculative preconnect (Via parity) | 'spec preconnect serp top= hosts=' + 'spec preconnect hit host=' + the ux-nav tap->commit deltas (hit vs non-hit) — the win claimed only if the log proves it |
+| the double-load's actual loads (qwen auth, youtube www->m, freebuff restore->tap) | NOT A BOLT RELOAD (the pages' own redirect chains — Via follows the same redirects) | the ux-nav src= attribution per hop (link/none/restore) — the consolidation is visual only |
+
+THE GATES/PROBE/SWEEP: test_v1496 = rung #167 (counted from the
+run_gates extraction — 166 live before; pins the observe-on-DOWN law —
+the plain-View overlay + the observer + the z-faithful hit test + the
+selection veto + the ACTION_CANCEL intercept + the slop + the
+commit — the redirect-bar consolidation — the detector's four gates +
+the Tab field + the two show-site gates + barVisualHidden — the
+preconnect — the SERP method + the hit line + the frozen engine leg —
++ the frozen set: the E2-default verdict-gate, the beta69 consult
+fix, the ad-probe, the beta71 watchdog bar, the click-registration
+diagnostic, the beta74 keyboard-open click fix, the unclamped
+measurement layer) + instant_load_probe_beta75 (RED exit-1-by-design
+on the pristine beta74 worktree (the tag v1.4.37-beta74): the
+edge-band tap consumed + no consolidation + no preconnect + the
+version pins 221/beta74; the transcript
+scripts/v1437b34/red_instant_load_probe.txt / GREEN here: the
+dispatch-policy sims + the redirect-hop truth table + the SERP
+extraction sim + node --check on the assembled extraction JS) +
+repin_gates_1496 (the 221->222 sweep + the About index slide + THE
+ONE dated re-point family: test_v1495's section-E probe re-pointed to
+instant_load_probe_beta75 — the beta74 probe RETIRES behind the
+beta75 probe, the standing convention) + the release.sh rung wiring.
+THE VERSION PINS: build.gradle 222 / "1.4.37-beta75"; the About
+changelog beta75 at [0] (beta74 slid to [1]). APK < 3,000,000 B (the
+size law); the LEGACY store password / cert BCD57EB4…8AE4
+keytool-FIRST; the tag at the wip P2 head (code-tree-identical)
+pushed BEFORE the release creation; dual-publish SOURCE then
+RELEASES, prerelease=true BOTH; /latest keeps v1.4.36 (vc150); main
+UNMOVED. THE LOOP LAW governed every step (3 consecutive clean
+reviews before any push/publish).
+
 ## [1.4.37-beta74] — 2026-12-25 (THE KEYBOARD-OPEN CLICK FIX + THE TAIL-REQUEST BREAKDOWN — the anchored responsiveness fix + the perf-lever pinpoint)
 
 versionCode 221 / "1.4.37-beta74". ONE beta (the brain's beta74 brief —
