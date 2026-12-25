@@ -1,5 +1,112 @@
 # Changelog
 
+## [1.4.37-beta77] — 2026-12-25 (THE MONOTONIC REDIRECT-BAR FIX + THE TAP UP-ARRIVAL PROBE + THE REDIRECT-CHAIN COLLAPSE — the double-progression fixed at both ends: the bar never restarts mid-chain + the chain itself collapses to ONE direct load)
+
+versionCode 224 / "1.4.37-beta77". ONE beta (the brain's TWO beta77
+briefs — the user prompt's monotonic-bar brief at MAINTAINER 4cebc1a +
+the repo-head redirect-chain-collapse brief at 6a6436bd; the union the
+hands shipped after reconciling them with the live code — the
+reconciliation rides the handback's section 6. The owner's beta76 field
+log: scores 12.33 / 13.91 / 13.45 IMPROVED — the beta76 ad-network
+coverage WORKED (hanging=none everywhere, cricinfo 13.45 BEATS Via
+14.17); the two remaining complaints: (1) "the second reloads give the
+illusion that bolt is not loading as fast — it is really just loading
+fully during the SECOND progression of the top progress bar" — the
+google-result tap rode google /url?q= -> www.youtube.com ->
+m.youtube.com: THREE documents, a bar run per hop (the beta75
+consolidation gated the bar VISIBILITY on a hop but NOT the WIDTH —
+onPageStarted reset vProgress to 20dp on the www->m hop and the bar
+re-progressed); (2) "tap registering still feels like an issue" — the
+beta76 input probe names arrived=1 pon=0 + a 1052 ms late nav: the tap
+REGISTERED, the delay was the CHAIN resolving, not a dropped touch.)
+
+T1 — THE MONOTONIC REDIRECT-BAR (the prompt's headline, the anchored
+double-progression fix): the bar width never resets/shrinks within a
+logical navigation. (a) onPageStarted: the width=20dp reset (and the
+Volt setCapsuleProgress(8) spark floor) is now gated by !uxBarHop — a
+FRESH load resets exactly as always; a redirect HOP keeps the current
+width (the www->m chain progresses ONCE, never jumps back to 20dp and
+re-progresses). (b) onProgressChanged: while uxBarHop the strip width
+is max(current, newProgress-width) — the m doc's progress ticks
+continue from the width the www doc left; a fresh load keeps the exact
+old math (zero regression outside the hop class). (c) the Volt
+sparkline gets its own monotonic clamp (capsuleFloorPct — the same
+one-progression law on both skins). The frozen beta75 GONE->VISIBLE
+gates stay byte-identical (a suppressed hop never re-flashes); the
+per-hop measurement lines stay honest (completeLoadBar still emits per
+doc; the bar completes at the FINAL hop's usable).
+
+T2 — THE TAP UP-ARRIVAL PROBE (NO blind touch fix — the fix rides
+beta78 from this data): the BoltWeb inputUpSeq read (the beta76 stamp
+planted the UP counter — this round reads it): the baseline at the
+DOWN-note + the re-read at the check; the new 'touch synth
+arrived=<0|1> up=<0|1> downToPointer=<ms|-1> downToClick=-1' line names
+the three classes the arrived/pon pair alone cannot: up=0 (the UP never
+reached the WebView — the release-consumed class) vs up=1 +
+downToPointer=-1 (the renderer never synthesized the pointer — the
+renderer-synth class) vs downToPointer>=0 + downToClick=-1 (the pointer
+fired, the page's own handler ate the click — the SPA preventDefault
+class). The page-side pointer stamp __boltPonAt (the page-clock ms of
+the last pointerup/touchend) rides MediaHook's counter arm — the
+renderer's first-synthesized-pointer witness downToPointer= reads.
+
+T3 — THE REDIRECT-CHAIN COLLAPSE (the YT www hop eliminated; the repo-
+head brief's mechanism — the hands' reconciliation with the prompt's
+T3 UA-parity goal): Redirects.unwrapGoogle (the google /url?q=
+indirection: the google-family base domain + the /url path + the q (or
+url) param; THE OPEN-REDIRECT GUARD — only an absolute http(s) target
+ever unwraps, a search string or a non-web scheme stays wrapped) +
+Redirects.mobileRewrite (the curated www.youtube.com -> m.youtube.com
+hop — the field-proven one only, the widen-never-blind law; THE
+DESKTOP-PREF GUARD: a site the user set to desktop is NEVER rewritten,
+the same siteBool key Tab.applyUaFor reads; the raw-authority law: a
+port/userinfo-carrying authority never swaps). Every door re-runs on
+the TRANSFORMED url — the adult filter, the 3rd-party block, the
+tracker cleaner and the per-site settings judge the REAL target, never
+the indirection; the userscript door + the ux-nav LINK stamp + the
+cosmetic/userscript doc-start arms ride the transformed nav; the final
+leg loads it ONCE (return true aborts the indirection hop — one
+document, one bar). The diag lines: 'redirect unwrap from=google
+q=<base>' + 'mobile rewrite host=www.youtube.com->m.youtube.com'.
+THE UA-PARITY EVIDENCE (the prompt's T3 investigation, refuted with
+live code, on the record): the default UA is ALREADY the mobile
+chromeUa (uaIndex 0 -> PasskeyCompat.chromeUa "Linux; Android 10; K
+... Mobile Safari"); the www->m hop is youtube's OWN server redirect
+FOR that mobile UA — a UA change cannot remove it. The parity Via
+ships is the client-side rewrite (mobile-URL handling), and that is
+what this round delivers: the same m document the chain ended on,
+minus the two hops.
+
+THE FROZEN SET (untouched, pinned by the rung): the E2-default
+verdict-gate, the ad-network coverage (beta76), the beta69 consult
+fix, the ad-probe, the watchdog bar, the beta74 keyboard-open click
+fix, the beta75 edgeNav observe-on-DOWN, the beta75 SERP preconnect,
+the beta76 load-time slowest, the beta76 input probe + the visualViewport
+pinch mapping, the unclamped measurement layer.
+
+GATES/PROBE/SWEEP: test_v1498 rung #169 (168 live before, counted from
+the run_gates extraction) pins the monotonic redirect-bar + the tap
+UP-arrival probe + the redirect-chain collapse (the unwrap guards +
+the desktop-pref guard + the doors-on-the-target) + the frozen set +
+the version pins. instant_load_probe_beta77: RED exit-1-by-design on
+the pristine beta76 worktree (the tag v1.4.37-beta76 = 8fc0e9f2; 12
+failures — no monotonic gate, no synth line, no pointer stamp, no
+Redirects class, the version pins 223/beta76; the transcript
+scripts/v1437b36/red_instant_load_probe.txt) / GREEN here (the unwrap
+truth table incl. the open-redirect guard + the rewrite policy incl.
+the desktop-pref + authority guards + the chain-collapse sim (3
+docstarts -> ONE direct load) + the monotonic-bar sim (the beta76
+model's width sequence DROPS 1080->20 on the hop vs the beta77 model's
+never-decreasing; the fresh-load zero-regression guard) + the synth
+2x2 + the stamp run over the REAL assembled counter JS + node --check
+— the standing beta48 syntax law). repin_gates_1498: the 223->224
+sweep (147 files, idempotent) + the About index slide + THE ONE dated
+re-point family (test_v1497's section-F probe -> instant_load_probe_
+beta77, the beta76 probe retires behind the beta77 probe) + the
+__boltPonAt seg-window drift re-points (test_v1494/95/96/97's
+click-counter pins re-anchored on the split-literal form with the
+dated note — the standing method).
+
 ## [1.4.37-beta76] — 2026-12-25 (THE HANGING-RESOURCE LOAD-EVENT FIX + THE AD-NETWORK COVERAGE + THE WEBVIEW INPUT PROBE — the 20 s load-event wait named + the ad-network class Via blocks + the center-tap drop's arrival witness)
 
 versionCode 223 / "1.4.37-beta76". ONE beta (the brain's beta76 brief at
