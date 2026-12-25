@@ -2,7 +2,7 @@ name: Arena beta APK
 
 on:
   # One-shot releases are gated by the exact final commit message (now
-  # [arena-beta-57-release]).
+  # [arena-beta-58-release]).
   # Ordinary pushes stay inert; future betas use manual dispatch again.
   push:
     branches:
@@ -27,12 +27,12 @@ jobs:
     # Keep these APKs isolated to the Arena feature branches; never build or
     # publish them from main or from another branch. Two doors, both explicit:
     #  - PUSH on the release branch, and only when the head commit carries the
-    #    exact [arena-beta-57-release] prefix (ordinary pushes stay inert);
-    #  - MANUAL DISPATCH on the Arena session branch that carries the beta 57
+    #    exact [arena-beta-58-release] prefix (ordinary pushes stay inert);
+    #  - MANUAL DISPATCH on the Arena session branch that carries the beta 58
     #    work, which is NOT the release branch and must never be pushed to.
     # A dispatch on any other ref still fails this condition, and the release is
     # always pinned to the exact commit with --target "$GITHUB_SHA".
-    if: (github.ref == 'refs/heads/arena/92905aa3-bolt-browser' && (github.event_name != 'push' || startsWith(github.event.head_commit.message, '[arena-beta-57-release]'))) || (github.ref == 'refs/heads/arena/ee7a9fec-bolt-browser' && github.event_name == 'workflow_dispatch')
+    if: (github.ref == 'refs/heads/arena/92905aa3-bolt-browser' && (github.event_name != 'push' || startsWith(github.event.head_commit.message, '[arena-beta-58-release]'))) || (github.ref == 'refs/heads/arena/ee7a9fec-bolt-browser' && github.event_name == 'workflow_dispatch')
     runs-on: ubuntu-latest
     steps:
       - name: Check out this branch
@@ -60,6 +60,13 @@ jobs:
       - name: Run Arena AI Studio visual regression gate
         shell: bash
         run: python3 scripts/test_arena_visuals.py
+
+      # beta58: the close-animation laws move from a local habit to a build
+      # gate. Every rejected beta (55, 56, 57) was a regression the file had
+      # already been pinned against, and nothing enforced it on a push.
+      - name: Run the pinned close-animation FX regression gate
+        shell: bash
+        run: python3 scripts/test_beta55_fx.py
 
       - name: Run the pinned beta57 regression gate
         shell: bash
@@ -125,7 +132,7 @@ jobs:
           set -euo pipefail
           version="$(awk -F'\"' '/versionName / { print $2; exit }' app/build.gradle)-arena"
           # Arena release numbering is independent of upstream beta tags.
-          beta_number=57
+          beta_number=58
           name="Bolt-${version}-${beta_number}.apk"
           cp app/build/outputs/apk/arena/release/app-arena-release.apk "$RUNNER_TEMP/$name"
           echo "name=$name" >> "$GITHUB_OUTPUT"

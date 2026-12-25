@@ -7,7 +7,6 @@ import android.app.Activity
 import android.content.Context
 import android.graphics.Canvas
 import android.graphics.LinearGradient
-import android.graphics.Matrix
 import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.RadialGradient
@@ -309,7 +308,6 @@ object LightningFx {
             strokeCap = Paint.Cap.ROUND
             strokeJoin = Paint.Join.ROUND
         }
-        private val matrix = Matrix()
         /** beta55 — the closing mark's fill (reused, never allocated per frame). */
         private val closeBody = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             style = Paint.Style.FILL
@@ -356,14 +354,71 @@ object LightningFx {
          * never go stale against it. */
         /** drives the wizard's stroke erase (beta57): length + getSegment. */
         private val markMeasure = android.graphics.PathMeasure(centerBolt, false)
-        /** the surviving tail of the logo stroke, rebuilt every frame. */
+        /** The logo stroke currently being shown, rebuilt every frame. Shared by
+         *  the wizard OPEN (the part drawn so far) and its FAREWELL (the tail
+         *  left after the erase) — the two never occupy the same frame, and one
+         *  scratch path is what keeps their shine identical by construction. */
         private val erasePath = Path()
         /** where the erase head is, in the glyph's own 64-unit space. */
         private val markPos = FloatArray(2)
         /** the cartoon iris ring (beta57) — rect minus circle, EVEN_ODD. */
         private val irisPath = Path()
-        /** the closed eyelid arc (beta57). */
+        /** the closed eyelid arc (beta57, still the happy-eye arc in beta58). */
         private val winkPath = Path()
+
+        /* ---- beta58: neon's farewell draws its OWN optics, so the refracted
+         * rays and the bolt they made can be un-made in the right order. Built
+         * once per viewport by ensureNeonOptics(); nothing here is allocated per
+         * frame. The fractions were measured off StudioFx.prism's viewBox, but
+         * they are NOT derived from its private pad/box maths on purpose — a
+         * coupling to a layout nobody promised to keep stable would rot in
+         * silence. */
+        /** the flashlight's source point, and the prism's exit point. */
+        private val neonSrc = FloatArray(2)
+        private val neonExit = FloatArray(2)
+        private val neonCentroid = FloatArray(2)
+        /** each refracted ray is a wedge: apex = neonExit, plus two far points. */
+        private val neonRayTipA = Array(3) { FloatArray(2) }
+        private val neonRayTipB = Array(3) { FloatArray(2) }
+        private val neonPrism = Path()
+        /** the prism's glass split into nine shards (exact barycentric cover). */
+        private val neonShards = Array(9) { Path() }
+        /** per shard: centroid x, centroid y, outward dir x, dir y, stagger. */
+        private val neonShardMeta = Array(9) { FloatArray(5) }
+        private var neonGeoW = -1f
+        private var neonGeoH = -1f
+        /** one ray wedge, rebuilt per frame from the scratch below. */
+        private val rayPath = Path()
+        /** the wizard's hot erase head (beta58), rebuilt per frame. */
+        private val glintPath = Path()
+        /** drawPikaFace's own eye centres (viewBox 110) — hoisted so the blink
+         *  loop allocates nothing per frame, same for CHEEK_X. */
+        private val EYE_X = floatArrayOf(44f, 71f)
+        private val CHEEK_X = floatArrayOf(20.5f, 72.5f)
+        /** the pika's floating heart (beta58) — one fixed 10x10 shape. */
+        private val heartPath = Path().apply {
+            moveTo(5f, 9f)
+            quadTo(0.2f, 5.2f, 2.4f, 2.6f)
+            quadTo(4.2f, 0.85f, 5f, 2.8f)
+            quadTo(5.8f, 0.85f, 7.6f, 2.6f)
+            quadTo(9.8f, 5.2f, 5f, 9f)
+            close()
+        }
+        /** the spectrum the prism used to split, reused for shards + motes. */
+        private val SPECTRE = intArrayOf(
+            0xFF22D3EE.toInt(), 0xFFE879F9.toInt(), 0xFFFDE047.toInt(),
+            0xFFF43F5E.toInt(), 0xFFA5F3FC.toInt())
+        /** the open scene's own ray colours and weights (fanRays). */
+        private val RAY_TINT = intArrayOf(
+            0xFF22D3EE.toInt(), 0xFFE879F9.toInt(), 0xFFFDE047.toInt())
+        private val RAY_ALPHA = floatArrayOf(0.22f, 0.19f, 0.13f)
+        /** the three wedges' far corners as viewport fractions (x,y pairs):
+         *  measured off prism's fanRays at 720x1544 so the close lands where the
+         *  scene's own rainbow sits, but independent of its private meet-fit. */
+        private val NEON_RAY_A = floatArrayOf(
+            0.506f, 0.471f, 0.700f, 0.456f, 0.782f, 0.392f)
+        private val NEON_RAY_B = floatArrayOf(
+            0.432f, 0.536f, 0.517f, 0.529f, 0.601f, 0.486f)
 
         private val accent = try {
             if (incognito) ZenTokens.incognitoAccent(context) else ZenTokens.accent(context)
@@ -859,6 +914,89 @@ object LightningFx {
             closeBody.shader = null
         }
 
+        /**
+         * THE WIZARD'S LINE-LOGO, drawn by ONE function that the open scene and
+         * the beta57/58 farewell both call — because the owner's complaint was
+         * "the wizard app closing animation does not have the same shine to the
+         * wiping thunder logo", and the only fix that cannot drift again is the
+         * one where there is no second recipe to drift from.
+         *
+         * Four passes, thin over fat, in the glyph's own unit space (the caller
+         * must already have the canvas positioned by wizardLogoMatrix):
+         *   1. a soft gold HALO  (4.6u)      — the shine you see first
+         *   2. the BODY          (2.6u)      — a gold->cream->amber GRADIENT,
+         *      which is what makes a line look lit instead of merely coloured
+         *   3. a CREAM CORE     (1.1u)      — the hot centre
+         *   4. a GLINT          (3.6u + 1.5u) at whatever end of the stroke is
+         *      moving: the leading edge as the logo draws ON, the erase head as
+         *      it is unwritten. Same light, opposite direction.
+         *
+         * Widths are UNIT widths, so they render at x the glyph scale (~6.6x at
+         * 720px). That is deliberate: the beta56/beta57 close shipped at these
+         * weights and the owner has been living with them, so parity is achieved
+         * by moving the open to this recipe, not the other way round. (The old
+         * open used short*0.012f inside the scaled canvas, which is ~57px —
+         * unreadable, and see wizardLogoMatrix for why nobody ever saw it.)
+         */
+        private fun wizardLogoStroke(c: Canvas, part: Path, glint: Path?, a: Float) {
+            if (a <= 0.02f) return
+            stroke.strokeCap = Paint.Cap.ROUND
+            stroke.strokeJoin = Paint.Join.ROUND
+            stroke.shader = LinearGradient(14f, 7f, 50f, 57f,
+                intArrayOf(0xFFFBBF24.toInt(), 0xFFFFFBEB.toInt(), 0xFFF59E0B.toInt()),
+                null, Shader.TileMode.CLAMP)
+            stroke.color = argb(0xFFFBBF24.toInt(), a * 0.34f)
+            stroke.strokeWidth = 4.6f
+            stroke.shader = null
+            c.drawPath(part, stroke)
+            stroke.shader = LinearGradient(14f, 7f, 50f, 57f,
+                intArrayOf(0xFFFBBF24.toInt(), 0xFFFFFBEB.toInt(), 0xFFF59E0B.toInt()),
+                null, Shader.TileMode.CLAMP)
+            stroke.strokeWidth = 2.6f
+            c.drawPath(part, stroke)
+            stroke.shader = null
+            stroke.color = argb(0xFFFFFBEB.toInt(), a)
+            stroke.strokeWidth = 1.1f
+            c.drawPath(part, stroke)
+            if (glint != null) {
+                stroke.color = argb(0xFFFFFBEB.toInt(), a * 0.55f)
+                stroke.strokeWidth = 3.6f
+                c.drawPath(glint, stroke)
+                stroke.color = argb(0xFFFFFFFF.toInt(), a)
+                stroke.strokeWidth = 1.5f
+                c.drawPath(glint, stroke)
+            }
+        }
+
+        /**
+         * THE MATRIX ORDER LAW, third and final site — and this one had been
+         * hiding a bug for the whole life of the wizard theme.
+         *
+         * Successive canvas post-calls compose so the LAST call is applied FIRST
+         * to the point. drawWizard had postScale(scale) followed by
+         * postTranslate(cx - 32*scale, cy - 32*scale), which maps the glyph's own
+         * centre (32,32) to (scale*(32 + cx - 32*scale)) = (1288, 3308) on a
+         * 720x1544 viewport: the wizard's thunder logo, its gradient, its glow
+         * and its three sparkles have NEVER been on screen. The compensation in
+         * that translate was written for the correct order and then put in the
+         * wrong one, which is why it reads as if it should work.
+         *
+         * drawCenterBoltAt and (beta55) closeMarkStroke were fixed by using plain
+         * translate/rotate/scale calls. This is the same fix expressed as a
+         * helper so a fourth site cannot reintroduce it: translate to the centre,
+         * scale, then pull the glyph's own centre back to the origin. Verified:
+         * (32,32) -> (374,679) = (w*0.52, h*0.44) exactly, and the glyph's four
+         * corners land at x 258..494, y 514..845 — inside the viewport, on the
+         * mark's uniform markH size.
+         */
+        private fun wizardLogoMatrix(c: Canvas, cx: Float, cy: Float, s: Float): Int {
+            val saved = c.save()
+            c.translate(cx, cy)
+            c.scale(s, s)
+            c.translate(-32f, -32f)
+            return saved
+        }
+
         /** BOLT close — UNCHANGED from beta55/beta56 except that its mark now
          *  derives from markH (the uniform-size fix). The mark SNAPS INWARD to
          *  a point with a small tilt, a ring collapsing in behind it, and one
@@ -897,8 +1035,10 @@ object LightningFx {
          * moving", and the stillness is exactly what makes the wink read —
          * beta55 dashed it out and beta56 made it droop, and both were motion
          * where the gag needs a held pose. cx, cy, size and rotation are fixed
-         * for the whole beat; the only thing animated on the character is one
-         * eyelid.
+         * for the whole beat. What DOES animate is the face's own features —
+         * beta58 replaced the single wink with symmetric cute antics (a double
+         * happy blink, a blush pop, a floating heart, two star sparkles) after
+         * the owner reported the wink read as unsettling. See drawPikaAntics.
          *
          * Beat: ring starts closing at 0.06 and reaches a circle that just
          * frames the face at 0.62; the wink runs 0.38–0.58 and HOLDS closed;
@@ -911,13 +1051,13 @@ object LightningFx {
             val cy = h * 0.46f
             val size = faceH(short)
 
-            // ---- the face, dead still, only the eye animating
+            // ---- the face, dead still; only its FEATURES animate (beta58)
             val faceA = 1f - seg(p, 0.88f, 0.97f)
             if (faceA > 0.03f) {
                 radial(c, cx, cy + size * 0.30f, size * 0.72f,
                     0xFFFACC15.toInt(), faceA * 0.24f)
                 drawPikaFace(c, cx, cy, size, 0f, faceA)
-                drawPikaWink(c, cx, cy, size, faceA, seg(p, 0.38f, 0.58f))
+                drawPikaAntics(c, cx, cy, size, faceA, p)
             }
 
             // ---- the iris ring
@@ -951,66 +1091,126 @@ object LightningFx {
         }
 
         /**
-         * The right eye closing, drawn OVER drawPikaFace in the face\'s own unit
-         * space. An overlay rather than a parameter, on purpose: drawPikaFace is
-         * shared by the open and the in-app beats, and those must keep their
-         * eyes wide.
+         * PIKA ANTICS — beta58. Beta57 gave the owner exactly what they asked
+         * for, a wink, and they came back with "the pikachu wink looks very
+         * unsettling and weird. Change it to some cute antics."
          *
-         * WHAT IT HAS TO COVER, measured off drawPikaFace: eye(71f, 52f) is a
-         * r=5.6 dark disc (x 65.4..76.6, y 46.4..57.6) plus two white sparkles
-         * reaching x 68.3..75.0, y 47.6..54.9. So the lid must hide that box —
-         * a r=6.4 patch at (71,52) does it with margin.
+         * I know why it read as weird, and it is worth writing down so nobody
+         * rebuilds it. A winking face is asymmetric: one eye wide open, one eye
+         * disappearing. On a big front-facing chubby face drawn at 44% of the
+         * screen width, an asymmetrical eye is not a gag, it is an injury.
+         * Cartoons get away with winks on thin line-art faces where the eye is
+         * two strokes; here the eye is a huge dark disc with two white catch
+         * lights, so covering one of them leaves the face visibly broken.
          *
-         * THE LID DESCENDS, IT DOES NOT APPEAR. A full-size patch gated on
-         * wink>0.01 would make the eye POP shut instead of winking, so the
-         * patch is clipped to the band the lid has covered so far and the lash
-         * line is a quadratic whose belly walks from the disc\'s top edge to
-         * just past its bottom. Control point 2*mid-52 puts the curve\'s
-         * midpoint exactly at `mid`.
+         * So the antics are SYMMETRIC and additive:
+         *   1. a DOUBLE HAPPY BLINK — both eyes squash into ^ ^ arcs together
+         *      (0.18–0.28 closed, 0.30–0.40 open again, 0.44 onward closed and
+         *      HELD). Two closed smiling eyes is the universal cute glyph; one
+         *      is not.
+         *   2. a BLUSH POP — two extra pink blooms over the cheeks, growing and
+         *      brightening through the beat.
+         *   3. a HEART floating up off the right cheek, scaling in then away.
+         *   4. two STAR SPARKLES twinkling by the ears.
+         * Then the iris closes, exactly as beta57 had it.
          *
-         * A KNOWN, CHOSEN COMPROMISE: the face\'s own cream highlight
-         * (RectF(26,35,64,57), rotated -14 deg about (45,46)) reaches x 66.1 at
-         * y 52.1, so about 1.5 units of the descending lid sits on shaded skin
-         * rather than flat yellow. Repainting the highlight over the lid would
-         * double it across the whole band — a worse artifact than a ~4px tone
-         * edge running along a dark lash line, one frame before the iris
-         * swallows the face.
+         * THE FACE STILL DOES NOT MOVE. "Instead of moving" survived the
+         * redesign, and it is what makes the antics legible: cx, cy, size and
+         * rotation are constants, and only the features inside the face animate.
+         * Every overlay is drawn in drawPikaFace's own 110-unit space with the
+         * identical transform, so nothing can drift off the glyph.
          */
-        private fun drawPikaWink(c: Canvas, cx: Float, cy: Float, size: Float,
-                                 alphaF: Float, wink: Float) {
-            if (wink <= 0.01f || alphaF <= 0.03f) return
+        private fun drawPikaAntics(c: Canvas, cx: Float, cy: Float, size: Float,
+                                   alphaF: Float, p: Float) {
+            if (alphaF <= 0.03f) return
             val s = size / 110f
             val sv = c.save()
             c.translate(cx - 55f * s, cy - 55f * s)
             c.scale(s, s)
-            // mid = how far the lid has come down: 46.4 (the disc\'s top edge,
-            // eye open) -> 58.8 (past its bottom, eye shut).
-            val mid = 46.4f + 12.4f * wink
-            fill.shader = null
-            fill.color = argb(0xFFFDE047.toInt(), alphaF)
-            val pv = c.save()
-            c.clipRect(63.6f, 44.6f, 78.4f, mid + 0.6f)
-            c.drawCircle(71f, 52f, 6.4f, fill)
-            c.restoreToCount(pv)
-            // the lash line
-            stroke.strokeCap = Paint.Cap.ROUND
-            stroke.color = argb(0xFF292524.toInt(), alphaF)
-            stroke.strokeWidth = 2.3f
-            winkPath.reset()
-            winkPath.moveTo(65.4f, 52f)
-            winkPath.quadTo(71f, 2f * mid - 52f, 76.6f, 52f)
-            c.drawPath(winkPath, stroke)
-            // two lashes, only once it is properly shut, and only on skin above
-            // the cheek (the right red cheek starts at y 58)
-            if (wink > 0.62f) {
-                val la = alphaF * (wink - 0.62f) / 0.38f
+            // ---- the double happy blink. Two overlapping seg() windows: close,
+            // open, close-and-hold. max() of the two so the second takes over.
+            val first = seg(p, 0.18f, 0.28f) * (1f - seg(p, 0.30f, 0.40f))
+            val squash = kotlin.math.max(first, seg(p, 0.44f, 0.54f))
+            if (squash > 0.004f) {
+                fill.shader = null
+                fill.color = argb(0xFFFDE047.toInt(), alphaF)
+                for (ex in EYE_X) {
+                    // The lid DESCENDS rather than appearing: the patch is
+                    // clipped to how far it has come, so the eye cannot pop.
+                    // eye(ex, 52) is a r=5.6 disc (y 46.4..57.6) with catch
+                    // lights inside x 41.4..47.1 / 68.3..75.0, so a r=6.6 disc
+                    // at (ex, 52) covers the whole assembly with margin, and
+                    // clipping y to 44.6 + 14.2*squash walks it from the top
+                    // edge of the disc to just past its bottom.
+                    val lid = 44.6f + 14.2f * squash
+                    val pv = c.save()
+                    c.clipRect(ex - 7.6f, 44.6f, ex + 7.6f, lid)
+                    c.drawCircle(ex, 52f, 6.6f, fill)
+                    c.restoreToCount(pv)
+                }
+                // the ^ ^ arcs, fading in as the lids finish coming down
+                val la = alphaF * squash
+                stroke.strokeCap = Paint.Cap.ROUND
                 stroke.color = argb(0xFF292524.toInt(), la)
+                stroke.strokeWidth = 2.6f
+                for (ex in EYE_X) {
+                    winkPath.reset()
+                    winkPath.moveTo(ex - 6.0f, 54.6f)
+                    // control point 2*peak - ends, so the curve's apex is at
+                    // 54.6 - 9.0*squash: flat across the eye at 0, a proper
+                    // caret by 1
+                    winkPath.quadTo(ex, 54.6f - 18.0f * squash, ex + 6.0f, 54.6f)
+                    c.drawPath(winkPath, stroke)
+                }
+            }
+            // ---- the blush pop, over drawPikaFace's own cheeks
+            val blush = seg(p, 0.26f, 0.46f) * (1f - seg(p, 0.86f, 0.95f))
+            if (blush > 0.01f) {
+                fill.shader = null
+                fill.color = argb(0xFFFCA5A5.toInt(), alphaF * blush * 0.72f)
+                val g = 1f + 0.22f * blush
+                for (ox in CHEEK_X) {
+                    // the 4-float overload, so the blush pass allocates nothing
+                    c.drawOval(ox, 59.5f, ox + 21f * g, 74.5f, fill)
+                }
+            }
+            // ---- the heart, off the right cheek, rising and leaving
+            val hp = seg(p, 0.40f, 0.52f)
+            val hpOut = 1f - seg(p, 0.66f, 0.78f)
+            if (hp > 0.01f && hpOut > 0.01f) {
+                val hs = (0.35f + 0.95f * hp) * hpOut.coerceAtLeast(0.25f)
+                val hx = 88f + 6f * hp
+                val hy = 46f - 20f * hp
+                val hsv = c.save()
+                c.translate(hx, hy)
+                c.scale(hs, hs)
+                c.rotate(-12f + 14f * hp)
+                c.translate(-5f, -5f)
+                fill.shader = null
+                fill.color = argb(0xFFF43F5E.toInt(), alphaF * hpOut * 0.92f)
+                c.drawPath(heartPath, fill)
+                c.restoreToCount(hsv)
+            }
+            // ---- two star sparkles by the ears
+            val tw = seg(p, 0.46f, 0.56f)
+            val twOut = 1f - seg(p, 0.72f, 0.84f)
+            if (tw > 0.01f && twOut > 0.01f) {
+                stroke.strokeCap = Paint.Cap.ROUND
+                stroke.color = argb(0xFFFFFBEB.toInt(), alphaF * tw * twOut)
                 stroke.strokeWidth = 1.6f
-                c.drawLine(76.4f, 53.0f, 79.4f, 55.0f, stroke)
-                c.drawLine(74.8f, 54.2f, 76.2f, 56.8f, stroke)
+                for (q in 0..1) {
+                    val px = if (q == 0) 14f else 99f
+                    val py = if (q == 0) 40f else 34f
+                    val r = 4.4f * (0.5f + 0.5f * tw)
+                    val ang = 0.6f * tw + q * 0.8f
+                    val ca = cos(ang); val sa = sin(ang)
+                    c.drawLine(px - r * ca, py - r * sa, px + r * ca, py + r * sa, stroke)
+                    c.drawLine(px + r * sa, py - r * ca, px - r * sa, py + r * ca, stroke)
+                }
             }
             c.restoreToCount(sv)
         }
+
 
         /**
          * WIZARD close — beta57, "the bolt logo stroke erase in order to vanish
@@ -1040,40 +1240,70 @@ object LightningFx {
             val cx = w * 0.52f
             val cy = h * 0.44f
             val mh = markH(short)
-            // ---------- beat 1: the logo is unwritten
+            // ---------- beat 1: the logo is unwritten.
+            //
+            // BETA58 — THE SHINE. The owner: "The wizard app closing animation
+            // does not have the same shine to the wiping thunder logo." They
+            // were right, and the reason is arithmetic rather than taste:
+            // drawWizard strokes this logo with the open's own widths (short*0.012
+            // gold over short*0.004 cream) inside a canvas concatenated with the
+            // glyph's scale, while beta57 hardcoded 2.6f and 1.1f UNIT-space
+            // widths under a 6.6x canvas scale — a stroke roughly a third of the
+            // open's weight, with no glow pass, no washes behind it and no
+            // sparkles on it. Of course it looked flat: it was a thinner, duller
+            // copy of the logo the open draws.
+            //
+            // So the close now reproduces the open's shine recipe exactly — the
+            // same two washes, the same gold glow pass and cream core, the same
+            // three sparkles, the same matrix — and then adds the one thing only
+            // an erasing logo needs: a bright glint riding the erase head. That
+            // is what "shine" means when the thing is leaving instead of arriving.
             val erase = seg(p, 0.06f, 0.44f)
             if (erase < 1f && a > 0.02f) {
                 val len = markMeasure.length
                 if (len > 1f) {
+                    val s = mh / 50f
+                    // the open's warm washes, so the logo sits in light here too
+                    val wa = a * (1f - erase * 0.55f)
+                    radial(c, w * 0.40f, h * 0.48f, short * 0.48f,
+                        0xFFFBBF24.toInt(), wa * 0.22f)
+                    radial(c, w * 0.36f, h * 0.55f, short * 0.55f,
+                        0xFF4C1D95.toInt(), wa * 0.14f)
+                    val glow = a * (1f - seg(p, 0.30f, 0.50f)) * 0.40f
+                    if (glow > 0.02f) {
+                        radial(c, cx, cy, mh * 0.85f, 0xFFFDE047.toInt(), glow)
+                    }
                     erasePath.reset()
                     // keep the TAIL of the stroke: the head has been erased
                     markMeasure.getSegment(len * erase, len, erasePath, true)
-                    val s = mh / 50f
-                    val sv = c.save()
-                    c.translate(cx, cy)
-                    c.scale(s, s)
-                    c.translate(-32f, -32f)
-                    stroke.strokeCap = Paint.Cap.ROUND
-                    stroke.strokeJoin = Paint.Join.ROUND
-                    stroke.color = argb(0xFFFBBF24.toInt(), a * 0.55f)
-                    stroke.strokeWidth = 2.6f
-                    c.drawPath(erasePath, stroke)
-                    stroke.color = argb(0xFFFFFBEB.toInt(), a)
-                    stroke.strokeWidth = 1.1f
-                    c.drawPath(erasePath, stroke)
-                    c.restoreToCount(sv)
-                    // One spark rides the erase HEAD. Its position comes from
-                    // the PathMeasure itself (getPosTan at len*erase), mapped
-                    // through the same transform as the stroke — NOT from a
-                    // guessed x. centerBolt starts at (22,7) and runs right, so
-                    // the head walks the top edge, then the long left diagonal
-                    // down to the tail: the logo is unwritten the way it was
-                    // written.
+                    // and the glint is the first sliver of that surviving tail
+                    glintPath.reset()
+                    markMeasure.getSegment(len * erase,
+                        (len * erase + len * 0.09f).coerceAtMost(len), glintPath, true)
+                    val saved = wizardLogoMatrix(c, cx, cy, s)
+                    wizardLogoStroke(c, erasePath, glintPath, a)
+                    // the open's three sparkles, twinkling out with the logo
+                    if (erase < 0.92f) {
+                        fill.shader = null
+                        val sp = a * (1f - erase)
+                        fill.color = argb(0xFFFDE047.toInt(), sp * 0.85f)
+                        c.drawCircle(40f, 16f, 2.2f * (0.6f + 0.4f * sp), fill)
+                        fill.color = argb(0xFFFFFBEB.toInt(), sp * 0.80f)
+                        c.drawCircle(22f, 44f, 1.8f * (0.6f + 0.4f * sp), fill)
+                        fill.color = argb(0xFFFDE047.toInt(), sp * 0.75f)
+                        c.drawCircle(46f, 36f, 1.6f * (0.6f + 0.4f * sp), fill)
+                    }
+                    c.restoreToCount(saved)
+                    // a spark riding the erase HEAD, positioned by the real path:
+                    // centerBolt starts at (22,7) and runs right, so the head
+                    // walks the top edge then the long left diagonal, and the
+                    // logo is unwritten in the order it was written
                     if (erase > 0.02f && erase < 0.98f &&
                         markMeasure.getPosTan(len * erase, markPos, null)) {
                         val hx = cx + (markPos[0] - 32f) * s
                         val hy = cy + (markPos[1] - 32f) * s
-                        radial(c, hx, hy, short * 0.050f, 0xFFFFFBEB.toInt(), a * 0.80f)
+                        radial(c, hx, hy, short * 0.070f, 0xFFFFFBEB.toInt(), a * 0.70f)
+                        radial(c, hx, hy, short * 0.032f, 0xFFFFFFFF.toInt(), a * 0.95f)
                     }
                 }
             }
@@ -1164,106 +1394,328 @@ object LightningFx {
         }
 
         /**
-         * NEON close — beta57, "go from the bolt logo to erase from right to go
-         * back to it's light and then the light goes away and the prism fades".
+         * NEON close — beta58, "I want the neon thunder to behave as a result of
+         * refracted rays from the prism… just make it behave the reverse way the
+         * light had formed it… the neon lightning of the app icon logo
+         * disappears from the right side (not a simple wiping motion, like how
+         * light just fades or goes away) to the prism, and light from the prism
+         * returns to the source, and the prism disintegrates. Basically like
+         * what happens when you reverse the video of turning in a flashlight on
+         * a prism."
          *
-         * Four beats, in the owner's order, on the uniform mark size:
-         *   0.00–0.08  the frame settles onto the prism's own wine base, so the
-         *              page never bleeds through during the farewell.
-         *   0.06–0.52  the thunder logo is ERASED RIGHT-TO-LEFT. A travelling
-         *              clip edge crosses the mark, and what it removes does not
-         *              vanish — it becomes LIGHT: a bright seam rides the edge
-         *              and a bloom swells behind the mark. That is "erase from
-         *              right to go back to its light".
-         *   0.52–0.86  the mark is gone and only the light is left; it blooms
-         *              wider and dims out — "then the light goes away".
-         *   0.62–1.00  base, prism and any last glow fade together — "and the
-         *              prism fades". One tail-fade, so nothing strands a layer.
+         * So this is no longer a wipe at all. It is the OPEN scene's optics run
+         * backwards, causally, in five beats:
          *
-         * WHY NEON DROPS closeOpaqueBg. On bolt and wizard the cover is what
-         * hides the page; neon hides it with its own wine base instead. And the
-         * cover cannot be kept anyway: it is fully OPAQUE from 0.55 to 0.88, so
-         * a prism fading out underneath it is a prism nobody sees. The owner's
-         * last beat needs the backdrop visible at the end.
+         *   0.00–0.07  the lit frame settles: source, beam, prism, three
+         *              refracted rays and the bolt they produced — all ON.
+         *   0.08–0.46  THE BOLT UN-LIGHTS FROM THE RIGHT. Not a clip edge: a
+         *              gradient dissolve whose front travels right-to-left, so
+         *              the mark's right side fades out through a luminous band
+         *              the way light dies, and the part still lit stays at full
+         *              brightness. Whatever is released does not vanish — it
+         *              becomes a stream of light that runs DOWN THE RAY BACK
+         *              INTO THE PRISM. That is "disappears… to the prism".
+         *   0.38–0.68  THE RAYS RETRACT into the prism, staggered. Each wedge
+         *              shrinks about the prism's exit point while its alpha
+         *              RISES as it compresses (the same energy in a shorter
+         *              path) and then dies at the glass.
+         *   0.58–0.86  THE BEAM RETURNS TO ITS SOURCE. The lit segment shrinks
+         *              from the prism end back along the beam to the source,
+         *              a bright head runs it home, and the source flashes and
+         *              goes out. This is the literal reverse of a flashlight
+         *              being switched ON into a prism.
+         *   0.74–1.00  THE PRISM DISINTEGRATES: its glass breaks into nine
+         *              shards that fly outward from its own centre, spin, and
+         *              fade, each carrying a different colour of the spectrum
+         *              it used to split.
          *
-         * WHY THE SCENE IS PINNED TO 0.12–0.175 OF ITS OWN TIMELINE. In
-         * StudioFx.prism the hero bolt and the rainbow fan share a window —
-         * hero opacity is 0 until 0.18 and 1 by 0.36, the fan 0 until 0.16. Any
-         * progress that shows the fan also shows the scene's OWN bolt, which at
-         * 720x1544 lands ~42px right and ~22px below centre and measures ~441px
-         * tall against the icon mark's 331px: a second, bigger, off-centre bolt.
-         * That is precisely the non-uniform lightning the owner asked to be
-         * fixed, so it must not appear. 0.12–0.175 keeps wash, beam and the gem
-         * at 0.7–1.0 and lets the fan just begin to grow (the light coming
-         * back), while the scene's hero stays strictly at zero: one bolt on
-         * screen, the uniform one, and it is mine. The mapping accounts for
-         * durations[4]=2100ms against prism's 2020ms divisor — 0.175*2100/2020 =
-         * 0.182, and heroKeys is still 0 there.
+         * WHY THE CLOSE NOW DRAWS ITS OWN OPTICS instead of replaying
+         * StudioFx.prism (beta54/56) or pinning it to a hero-free window
+         * (beta57). Both of those were fights with the scene's layout, and the
+         * owner's complaint is exactly what they produced: prism's hero bolt and
+         * its rainbow fan share an opacity window (hero 0 until 0.18, 1 by
+         * 0.36; fan 0 until 0.16), so any progress that shows the refracted
+         * rays also shows a SECOND bolt ~441px tall, off-centre, next to the
+         * uniform 331px mark — "the sizes of the lightning is not uniform".
+         * Drawing the optics here means one bolt, at markH, and rays that
+         * genuinely point at it.
          *
-         * COST, stated plainly: fading a theme this way needs one full-screen
-         * saveLayerAlpha, because StudioFx.prism has no alpha parameter and its
-         * washes cover the whole viewport (clipping the layer to a band would
-         * simply cut the washes off). Beta54 paid that too, so this is not a
-         * new cost — but the pin makes it CHEAPER than beta56 was: prism's own
-         * internal bloom layer (saveLayerAlpha over bloomArea, drawn only when
-         * hero opacity > 0.004) is never allocated here at all, and the scene is
-         * no longer played backwards.
+         * COST: zero. No saveLayerAlpha at all (beta57's fade needed one,
+         * beta56's reversed scene needed one plus prism's internal bloom layer),
+         * no path or array allocated per frame, and the scene is no longer
+         * driven twice. StudioFx.kt is untouched.
+         *
+         * The geometry below is expressed as fractions of the viewport, NOT by
+         * replicating StudioFx's private meet-fit maths. Those fractions were
+         * measured off prism's own viewBox at 720x1544 so the close lands where
+         * the scene's art sits — but they deliberately do not depend on its
+         * pad/box constants, because a coupling to a private layout would rot
+         * silently the day someone retunes that file.
          */
         private fun closeNeonLight(c: Canvas, w: Float, h: Float, p: Float) {
             val short = min(w, h)
             val cx = w * 0.5f
             val cy = h * 0.46f
             val mh = markH(short)
-            val hw = mh * 0.36f          // the glyph spans x 14..50 of a 64 box
-            val erase = seg(p, 0.06f, 0.52f)
-            val edge = cx + hw * (1f - 2f * erase)
-            val out = 1f - seg(p, 0.62f, 1.00f)
-            val frameA = min(seg(p, 0f, 0.08f), out)
+            ensureNeonOptics(w, h)
+            val srcX = neonSrc[0]; val srcY = neonSrc[1]
+            val exX = neonExit[0]; val exY = neonExit[1]
+
+            val out = 1f - seg(p, 0.90f, 1.00f)
+            val frameA = min(seg(p, 0f, 0.07f), out)
             if (frameA <= 0.01f) return
 
-            // ---- the wine base (this is neon's cover)
+            // ---- the wine base (neon's cover; the page is never visible)
             fill.shader = null
             fill.color = argb(iconThemeBg, frameA)
             c.drawRect(0f, 0f, w, h, fill)
 
-            // ---- the prism, pinned hero-down, fading LAST
-            val saved = progress
-            progress = 0.12f + 0.055f * p
-            val layer = c.saveLayerAlpha(0f, 0f, w, h,
-                (frameA * 255f).toInt().coerceIn(0, 255))
-            drawTheme(c, w, h)
-            c.restoreToCount(layer)
-            progress = saved
+            // ---- BEAT 5 (0.74–1.00) the prism disintegrates
+            val shatter = seg(p, 0.74f, 1.00f)
+            val glassA = frameA * (1f - shatter)
+            if (shatter < 1f) {
+                // the intact glass, until the shards have all left it
+                stroke.strokeCap = Paint.Cap.ROUND
+                stroke.strokeJoin = Paint.Join.ROUND
+                stroke.color = argb(0xFFF8FAFC.toInt(), glassA * 0.95f)
+                stroke.strokeWidth = (short * 0.008f).coerceAtLeast(2f)
+                c.drawPath(neonPrism, stroke)
+                fill.shader = null
+                fill.color = argb(0xFFFFFFFF.toInt(), glassA * 0.75f)
+                c.drawCircle(neonCentroid[0], neonCentroid[1],
+                    short * 0.019f * (1f - shatter), fill)
+                // the flare of the moment it breaks
+                val fl = 1f - seg(p, 0.74f, 0.84f)
+                if (fl > 0.02f) {
+                    radial(c, neonCentroid[0], neonCentroid[1], short * 0.13f * fl,
+                        0xFFE0F2FE.toInt(), fl * fl * 0.55f * frameA)
+                }
+            }
+            if (shatter > 0f) {
+                for (k in 0 until 9) {
+                    val m = neonShardMeta[k]
+                    val local = seg(shatter, m[4], m[4] + 0.58f)
+                    if (local >= 1f) continue
+                    val e = local * local
+                    val sa = frameA * (1f - local)
+                    if (sa <= 0.02f) continue
+                    val ox = m[2] * short * 0.22f * e
+                    val oy = m[3] * short * 0.22f * e + short * 0.05f * e * e
+                    val sv = c.save()
+                    c.translate(m[0] + ox, m[1] + oy)
+                    c.rotate(if (k % 2 == 0) 150f * local
+                    else (-150f * local + 20f))
+                    c.translate(-m[0], -m[1])
+                    fill.shader = null
+                    fill.color = argb(SPECTRE[k % 5], sa * 0.62f)
+                    c.drawPath(neonShards[k], fill)
+                    stroke.color = argb(0xFFF8FAFC.toInt(), sa * 0.85f)
+                    stroke.strokeWidth = (short * 0.004f).coerceAtLeast(1.2f)
+                    c.drawPath(neonShards[k], stroke)
+                    c.restoreToCount(sv)
+                }
+            }
 
-            // ---- the light the erased part turned into
-            val bloom = if (erase < 1f) 0.35f + 0.65f * erase
-            else 1f - seg(p, 0.52f, 0.86f)
-            if (bloom > 0.02f) {
-                val br = mh * (0.42f + 0.85f * min(1f, bloom))
-                // a dark vignette first, so the mark reads against the washes
-                radial(c, cx, cy, mh * 1.15f, 0xFF0B0716.toInt(),
-                    frameA * 0.34f * (1f - seg(p, 0.52f, 0.80f)))
-                radial(c, cx + (edge - cx) * 0.22f, cy, br,
-                    0xFF22D3EE.toInt(), bloom * frameA * 0.45f)
-                radial(c, cx, cy, br * 0.60f, 0xFFA5F3FC.toInt(),
-                    bloom * frameA * 0.32f)
+            // ---- BEAT 4 (0.58–0.86) the beam returns to its source
+            val back = seg(p, 0.58f, 0.80f)
+            val srcLit = frameA * (1f - seg(p, 0.80f, 0.88f))
+            if (back < 1f) {
+                val k = 1f - back
+                val bx = srcX + (exX - srcX) * k
+                val by = srcY + (exY - srcY) * k
+                stroke.strokeCap = Paint.Cap.ROUND
+                stroke.color = argb(0xFFFFFFFF.toInt(), frameA * 0.95f * k.coerceAtLeast(0.15f))
+                stroke.strokeWidth = (short * 0.011f).coerceAtLeast(2.5f)
+                c.drawLine(srcX, srcY, bx, by, stroke)
+                stroke.color = argb(0xFF67E8F9.toInt(), frameA * 0.40f * k)
+                stroke.strokeWidth = (short * 0.026f).coerceAtLeast(6f)
+                c.drawLine(srcX, srcY, bx, by, stroke)
+                // the head of the returning light
+                radial(c, bx, by, short * 0.045f, 0xFFE0F2FE.toInt(), frameA * 0.65f)
             }
-            // ---- the travelling erase seam
-            if (erase > 0.001f && erase < 0.999f) {
-                stroke.strokeCap = Paint.Cap.BUTT
-                stroke.color = argb(0xFFE0F2FE.toInt(), frameA * 0.92f)
-                stroke.strokeWidth = (short * 0.010f).coerceAtLeast(2.5f)
-                c.drawLine(edge, cy - mh * 0.62f, edge, cy + mh * 0.62f, stroke)
-                radial(c, edge, cy, mh * 0.30f, 0xFF67E8F9.toInt(), frameA * 0.55f)
+            if (srcLit > 0.02f) {
+                // the source itself: on, then a dying ring as the light gets home
+                val sr = short * 0.030f * (1f + 0.5f * seg(p, 0.78f, 0.86f))
+                radial(c, srcX, srcY, sr * 3.4f, 0xFF22D3EE.toInt(), srcLit * 0.45f)
+                fill.shader = null
+                fill.color = argb(0xFFFFFFFF.toInt(), srcLit)
+                c.drawCircle(srcX, srcY, sr, fill)
+                if (back >= 1f) {
+                    val ring = 1f - seg(p, 0.84f, 0.92f)
+                    stroke.strokeCap = Paint.Cap.BUTT
+                    stroke.color = argb(0xFFA5F3FC.toInt(), ring * ring * frameA)
+                    stroke.strokeWidth = (short * 0.006f).coerceAtLeast(1.5f)
+                    c.drawCircle(srcX, srcY, sr * (1.6f + 2.4f * (1f - ring)), stroke)
+                }
             }
-            // ---- what is left of the mark, to the LEFT of the seam
-            if (erase < 1f) {
-                val sv = c.save()
-                c.clipRect(0f, 0f, edge.coerceAtLeast(0f), h)
-                closeMark(c, cx, cy, mh, 0f, frameA,
+
+            // ---- BEAT 3 (0.38–0.68) the rays retract into the prism
+            val retract = seg(p, 0.38f, 0.68f)
+            if (retract < 1f) {
+                for (i in 0 until 3) {
+                    val st = i * 0.14f
+                    val local = seg(retract, st, st + 0.62f)
+                    if (local >= 1f) continue
+                    val k = 1f - local
+                    // same energy, shorter path -> brighter
+                    val ra = frameA * (0.70f + 0.55f * local) * k
+                    if (ra <= 0.02f) continue
+                    fill.shader = null
+                    fill.color = argb(RAY_TINT[i], ra * RAY_ALPHA[i])
+                    val t0x = exX + (neonRayTipA[i][0] - exX) * k
+                    val t0y = exY + (neonRayTipA[i][1] - exY) * k
+                    val t1x = exX + (neonRayTipB[i][0] - exX) * k
+                    val t1y = exY + (neonRayTipB[i][1] - exY) * k
+                    // a scratch path, never a per-frame allocation
+                    rayPath.reset()
+                    rayPath.moveTo(exX, exY)
+                    rayPath.lineTo(t0x, t0y); rayPath.lineTo(t1x, t1y)
+                    rayPath.close()
+                    c.drawPath(rayPath, fill)
+                }
+            }
+
+            // ---- BEAT 2 (0.08–0.46) the bolt un-lights from the right
+            val remains = 1f - seg(p, 0.08f, 0.46f)
+            val scale = mh / 50f
+            val x1 = cx + (50f - 32f) * scale
+            val x0 = cx + (14.5f - 32f) * scale
+            val front = x0 + (x1 - x0) * remains
+            if (remains > 0.002f) {
+                // the light it is turning into, gathering at the prism's mouth
+                val gather = seg(p, 0.08f, 0.52f)
+                radial(c, cx + (exX - cx) * 0.18f, cy + (exY - cy) * 0.10f,
+                    mh * (0.55f + 0.50f * gather), 0xFF22D3EE.toInt(),
+                    frameA * 0.30f * (1f - gather * 0.35f))
+                closeMarkDissolve(c, cx, cy, mh, frameA, remains,
                     0xFFE879F9.toInt(), 0xFF22D3EE.toInt())
-                c.restoreToCount(sv)
+                // the luminous front itself — a soft bar, never a hard line
+                radial(c, front, cy, mh * 0.30f, 0xFFE0F2FE.toInt(), frameA * 0.50f)
+                radial(c, front, cy, mh * 0.14f, 0xFFFFFFFF.toInt(), frameA * 0.60f)
             }
+            // and the released light runs the ray home to the glass
+            val flow = seg(p, 0.06f, 0.62f)
+            if (flow > 0.001f && flow < 1f && frameA > 0.03f) {
+                val fromX = if (remains > 0.002f) front else exX
+                val fromY = cy
+                for (i in 0 until 10) {
+                    val t = (flow * 2.6f + i / 10f) % 1f
+                    if (t <= 0.0001f) continue
+                    val bow = sin(t * Math.PI.toFloat()) * short * 0.055f
+                    val px = fromX + (exX - fromX) * t
+                    val py = fromY + (exY - fromY) * t - bow
+                    val pa = frameA * (0.30f + 0.70f * t) *
+                        (1f - seg(p, 0.52f, 0.66f))
+                    if (pa <= 0.02f) continue
+                    fill.shader = null
+                    fill.color = argb(SPECTRE[i % 5], pa)
+                    c.drawCircle(px, py, (short * 0.006f).coerceAtLeast(1.5f) *
+                        (0.6f + 0.9f * t), fill)
+                }
+                // what has arrived glows inside the glass
+                fill.shader = null
+                fill.color = argb(0xFFE0F2FE.toInt(), frameA * flow * 0.55f)
+                c.drawCircle(neonCentroid[0], neonCentroid[1],
+                    short * 0.014f * (0.5f + flow), fill)
+            }
+        }
+
+        /**
+         * The thunder mark dissolving into light rather than being cut. The
+         * gradient's stops are computed so that everything RIGHT of `remains`
+         * is fully transparent (CLAMP holds the last stop), the band before it
+         * runs up through a near-white sheen, and the part still lit keeps the
+         * theme's own magenta→cyan at full strength. A clip would give a hard
+         * edge — the owner asked for how light fades.
+         */
+        private fun closeMarkDissolve(c: Canvas, cx: Float, cy: Float,
+                                      heightPx: Float, alphaF: Float,
+                                      remains: Float, from: Int, to: Int) {
+            if (alphaF <= 0.02f || heightPx <= 1f || remains <= 0.002f) return
+            val scale = heightPx / 50f
+            val gx0 = cx + (14.5f - 32f) * scale
+            val gx1 = cx + (50f - 32f) * scale
+            val span = (gx1 - gx0).coerceAtLeast(1f)
+            val lf = remains.coerceIn(0.004f, 1f)
+            val s1 = (lf - 0.34f).coerceAtLeast(0.001f)
+            val sMid = (s1 + (lf - s1) * 0.62f).coerceIn(s1 + 0.0004f, 0.9998f)
+            val s2 = lf.coerceIn(sMid + 0.0004f, 1f)
+            closeBody.shader = LinearGradient(
+                gx0, cy - heightPx * 0.22f, gx0 + span, cy + heightPx * 0.16f,
+                intArrayOf(from, to, 0xFFE0F2FE.toInt(), 0x00E0F2FE),
+                floatArrayOf(0f, s1, sMid, s2), Shader.TileMode.CLAMP)
+            drawCenterBoltAt(c, cx, cy, heightPx, 0f, alphaF, closeBody)
+            closeBody.shader = null
+        }
+
+        /**
+         * Build neon's optics ONCE per viewport. Nine shards from a barycentric
+         * 3x3 split of the prism triangle (6 up-triangles + 3 inverted = 9, an
+         * exact cover), each with its centroid, an outward direction from the
+         * glass centre, and a stagger so the break runs across the triangle
+         * instead of all at once.
+         */
+        private fun ensureNeonOptics(w: Float, h: Float) {
+            if (neonGeoW == w && neonGeoH == h) return
+            neonGeoW = w; neonGeoH = h
+            val ax = w * 0.251f; val ay = h * 0.582f
+            val bx = w * 0.314f; val by = h * 0.633f
+            val cxp = w * 0.189f; val cyp = h * 0.633f
+            neonSrc[0] = w * 0.083f; neonSrc[1] = h * 0.641f
+            // sits just INSIDE the glass's right face, so the light visibly
+            // comes out of the prism rather than out of the empty air beside it
+            neonExit[0] = w * 0.283f; neonExit[1] = h * 0.612f
+            neonCentroid[0] = (ax + bx + cxp) / 3f
+            neonCentroid[1] = (ay + by + cyp) / 3f
+            // ray wedges, apex at the prism's exit point
+            // written into the existing arrays from the constants below: a
+            // viewport change must not throw away and re-make six FloatArrays
+            for (i in 0 until 3) {
+                neonRayTipA[i][0] = w * NEON_RAY_A[i * 2]
+                neonRayTipA[i][1] = h * NEON_RAY_A[i * 2 + 1]
+                neonRayTipB[i][0] = w * NEON_RAY_B[i * 2]
+                neonRayTipB[i][1] = h * NEON_RAY_B[i * 2 + 1]
+            }
+            neonPrism.reset()
+            neonPrism.moveTo(ax, ay); neonPrism.lineTo(bx, by)
+            neonPrism.lineTo(cxp, cyp); neonPrism.close()
+            fun pt(i: Int, j: Int, dst: FloatArray) {
+                val u = i / 3f; val v = j / 3f
+                dst[0] = ax + (bx - ax) * u + (cxp - ax) * v
+                dst[1] = ay + (by - ay) * u + (cyp - ay) * v
+            }
+            val pa = FloatArray(2); val pb = FloatArray(2); val pc = FloatArray(2)
+            var k = 0
+            for (i in 0..2) for (j in 0..(2 - i)) {
+                pt(i, j, pa); pt(i + 1, j, pb); pt(i, j + 1, pc)
+                addShard(k, pa, pb, pc, i, j)
+                k++
+                if (i + j <= 1) {
+                    pt(i + 1, j, pa); pt(i + 1, j + 1, pb); pt(i, j + 1, pc)
+                    addShard(k, pa, pb, pc, i, j)
+                    k++
+                }
+            }
+        }
+
+        /** one shard of the broken glass */
+        private fun addShard(k: Int, a: FloatArray, b: FloatArray, cc: FloatArray,
+                             i: Int, j: Int) {
+            val path = neonShards[k]
+            path.reset()
+            path.moveTo(a[0], a[1]); path.lineTo(b[0], b[1]); path.lineTo(cc[0], cc[1])
+            path.close()
+            val mx = (a[0] + b[0] + cc[0]) / 3f
+            val my = (a[1] + b[1] + cc[1]) / 3f
+            var dx = mx - neonCentroid[0]
+            var dy = my - neonCentroid[1]
+            val l = kotlin.math.sqrt(dx * dx + dy * dy).coerceAtLeast(0.001f)
+            dx /= l; dy /= l
+            val m = neonShardMeta[k]
+            m[0] = mx; m[1] = my; m[2] = dx; m[3] = dy
+            // the shards nearest the mouth of the glass let go last, so the
+            // break travels away from where the light came back in
+            m[4] = (0.06f + 0.30f * ((i * 0.5f + j * 0.28f) % 1f))
         }
 
         private fun easeOutCubic(t: Float): Float {
@@ -1318,11 +1770,16 @@ object LightningFx {
          * transforms so the composition reads at a glance, and pinned by
          * scripts/test_beta55_fx.py.
          *
-         * NOT touched: drawWizard's own inline matrix. It carries the same
-         * defect — but the wizard scene the owner named as the bar is
-         * wand + orb + glows, and "fixing" it would drop a brand-new full-size
-         * bolt into an animation that was approved as-is. That is the owner's
-         * call for a round of its own, not a side effect of this one.
+         * FIXED IN BETA58: drawWizard's own inline matrix carried this exact
+         * defect, and had done so since the theme existed — the wizard OPEN has
+         * never drawn its thunder logo, its gradient or its sparkles, because
+         * they were placed at (1288, 3308) on a 720x1544 screen. I had offered
+         * that fix twice and left it alone on the reasoning quoted above, but
+         * the owner has now asked for the farewell to match "the same shine",
+         * which cannot be evaluated against an invisible logo. So both sites now
+         * call ONE recipe (wizardLogoMatrix + wizardLogoStroke), which is the
+         * only answer that cannot silently diverge again. Expect the wizard open
+         * to show a bolt it has never shown before.
          */
         private fun drawCenterBoltAt(
             c: Canvas, cx: Float, cy: Float, heightPx: Float,
@@ -1652,34 +2109,42 @@ object LightningFx {
                 val scale = logoH / 50f
                 val cx = w * 0.52f
                 val cy = h * 0.44f
-                // clip reveal: draw partial via alpha on layered thin strokes
-                // (thin like default bolt — no fat electric polyline)
-                matrix.reset()
-                matrix.postScale(scale, scale)
-                matrix.postTranslate(cx - 32f * scale, cy - 32f * scale)
-
-                // soft gold glow pass (thin)
-                stroke.color = argb(0xFFFBBF24.toInt(), drawFade * 0.45f)
-                stroke.strokeWidth = (short * 0.012f).coerceAtLeast(3f)
-                val sv = c.save(); c.concat(matrix)
-                // progressive reveal using path measure on centerBolt
-                val pm = android.graphics.PathMeasure(centerBolt, false)
-                val part = Path()
-                pm.getSegment(0f, pm.length * drawP, part, true)
-                // transform path by drawing in unit space
-                c.drawPath(part, stroke)
-                // cream core thinner
-                stroke.color = argb(0xFFFFFBEB.toInt(), drawFade)
-                stroke.strokeWidth = (short * 0.004f).coerceAtLeast(1.5f)
-                c.drawPath(part, stroke)
-                // faint sparkles along the logo
-                if (drawP > 0.5f) {
-                    fill.color = argb(0xFFFDE047.toInt(), drawFade * 0.85f)
-                    c.drawCircle(40f, 16f, 2.2f, fill)
-                    c.drawCircle(22f, 44f, 1.8f, fill)
-                    c.drawCircle(46f, 36f, 1.6f, fill)
+                // Progressive reveal along centerBolt, drawn with THE SAME
+                // recipe the farewell uses (wizardLogoStroke) so the logo that
+                // arrives and the logo that leaves shine identically — the
+                // owner's whole complaint, answered structurally.
+                //
+                // beta58 fixes three things here at once:
+                //  * the matrix order that had this glyph ~1.9 viewport-widths
+                //    off-screen since the theme was introduced — see
+                //    wizardLogoMatrix;
+                //  * a PathMeasure and a Path ALLOCATED EVERY FRAME, replaced by
+                //    the close path's existing scratch (markMeasure / erasePath /
+                //    glintPath — open and close never share a frame);
+                //  * unit-space stroke widths of ~57px, replaced by the 4.6/2.6/
+                //    1.1 stack the farewell has been shipping.
+                val len = markMeasure.length
+                if (len > 1f) {
+                    val sv = wizardLogoMatrix(c, cx, cy, scale)
+                    erasePath.reset()
+                    markMeasure.getSegment(0f, len * drawP, erasePath, true)
+                    // the light sits at the LEADING edge as the logo draws on —
+                    // the mirror image of the farewell's erase head
+                    glintPath.reset()
+                    markMeasure.getSegment(
+                        (len * drawP - len * 0.09f).coerceAtLeast(0f),
+                        len * drawP, glintPath, true)
+                    wizardLogoStroke(c, erasePath, glintPath, drawFade)
+                    // faint sparkles along the logo
+                    if (drawP > 0.5f) {
+                        fill.shader = null
+                        fill.color = argb(0xFFFDE047.toInt(), drawFade * 0.85f)
+                        c.drawCircle(40f, 16f, 2.2f, fill)
+                        c.drawCircle(22f, 44f, 1.8f, fill)
+                        c.drawCircle(46f, 36f, 1.6f, fill)
+                    }
+                    c.restoreToCount(sv)
                 }
-                c.restoreToCount(sv)
             }
 
             // wand sweep (bolt-wand-sweep)

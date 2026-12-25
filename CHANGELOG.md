@@ -1,3 +1,82 @@
+## Arena Beta 58 — 2026-12-25 — the wink becomes antics, the erase keeps its shine, and neon's close runs its optics backwards
+
+Three rejections from the owner, all of them about the *feel* of the beta57
+farewells: *"the pikachu wink looks very unsettling and weird. Change it to some
+cute antics"*, *"the wizard app closing animation does not have the same shine to
+the wiping thunder logo"*, and for neon *"this close is very bad"* — *"the neon
+thunder will appear from the light beam that comes from the prism … so make it
+behave the reverse way the light had formed it. The bolt disappears from the
+right side (not a simple wiping motion, like how light just fades or goes away)
+to the prism, and light from the prism returns to the source, and the prism
+disintegrates"*. Beta54's approved laws (transparent close background, brand
+handoff schedule, one mark, no second bolt) all survive untouched.
+
+- **THE WINK WAS UNSETTLING BECAUSE IT WAS ASYMMETRIC, and that is fixable;
+  "cuter" is not.** One closed eye on a chubby front-facing face at 44% width,
+  with r=5.6 discs as eyes, reads as an injury rather than a gag. So the face is
+  now held exactly as still as before (`cx`, `cy`, `size`, rotation all constants
+  — the owner's *"instead of moving"*) and the antics happen inside it: a
+  **double happy blink** (close, open, close-and-hold) where BOTH eyelids
+  descend together as `EVEN_ODD`-free clipped caps over the eyes and then two
+  `^ ^` arcs hold the second beat, a **blush pop** over the cheeks, a small
+  **heart** floating off the right cheek, and two 4-point **sparkles**. All of it
+  is drawn in `drawPikaFace`'s own 110-unit space via the same
+  `translate(cx - 55*s, cy - 55*s); scale(s)` pair, so the overlays cannot drift
+  from the features they are decorating; `EYE_X`/`CHEEK_X` are file-level arrays
+  that the gate cross-checks against `drawPikaFace`'s own `eye(44f, 52f)` /
+  `cheek(…)` coordinates — the one silent-divergence risk this design has.
+- **ONE SHINE, TWO SITES — and it found a bug that had been shipping since the
+  wizard theme was born.** "Same shine" cannot be answered by copying numbers,
+  so beta58 deleted the copy: `wizardLogoStroke(c, part, glint, a)` is now the
+  *only* place the logo is painted, and both `drawWizard` (open) and
+  `closeWizardErase` (farewell) call it — halo 4.6u `#FBBF24` → gradient body 2.6u
+  (`#FBBF24→#FFFBEB→#F59E0B`, CLAMP) → cream core 1.1u → glint 3.6u + 1.5u white
+  at whichever stroke end is currently moving. The open draws `getSegment(0, len*P)`
+  with the glint at its LEADING edge; the close draws `getSegment(len*E, len)` — the
+  tail, i.e. a real erase — with the glint riding the erase HEAD, positioned by
+  `markMeasure.getPosTan(len*erase, …)` instead of a guess, plus the open's two
+  colour washes, its glow radial and its three sparkles (fading as `1-erase`).
+  **While wiring this up I hand-simulated the matrix composition and found
+  `drawWizard`'s logo was drawn at (1288, 3308) on a 720x1544 screen: the wizard
+  open scene has NEVER shown its thunder logo, its gradient or its sparkles**,
+  because its inline `postScale → postTranslate` multiplied its own translation by
+  the scale. The same defect I fixed in `closeMark` at beta55. Both sites now go
+  through `wizardLogoMatrix`, which uses plain `translate → scale → translate` in
+  the correct order, and the gate bans `postScale`/`postTranslate`/`postRotate`/
+  `concat(matrix)` in the whole file plus asserts the order of the plain triple at
+  both helpers. Expect the wizard open to show a bolt it has never shown before.
+- **NEON'S CLOSE IS NOW THE OPEN SCENE PLAYED BACKWARDS IN PHYSICS, NOT IN
+  TIME.** Beta57's version clipped the bolt from the right and the owner called it
+  "a simple wiping motion". The new `closeNeonLight` builds its own optics once
+  per viewport (`ensureNeonOptics`) — it never calls `drawTheme`, so the second
+  oversized bolt is structurally impossible — and then: the bolt **un-lights from
+  the right** through `closeMarkDissolve`, a glyph-box `LinearGradient` whose stops
+  stay strictly ascending and end at `0x00E0F2FE`, so the mark dissolves *into* a
+  luminous front rather than being cut by one (with 10 spectrum motes streaming off
+  that front along a bowed path into the prism's mouth); the refracted **rays
+  retract** back into the glass (3 wedges, staggered, tips walking home); the
+  **beam returns to its source** (`bx = srcX + (exX - srcX) * k` — the far end
+  walks back toward the origin, then the source fades out with a dying ring when
+  it lands); and only then does the **prism disintegrate** into 9 shards from a
+  barycentric 3×3 split of its own triangle (6 up + 3 inverted, an exact cover,
+  verified to the float), each spinning ±150° and dropping under gravity.
+  Zero `saveLayerAlpha`, no per-frame `Path`/`Matrix`/`PathMeasure`/array
+  allocation, one bolt on screen. (One honest caveat: `drawPikaFace`, which the
+  iris close reuses, still builds ~11 `RectF`s per frame. That is pre-existing
+  open-scene code the owner never rejected, and beta58's own overlay pass was
+  switched to `Canvas.drawOval(l, t, r, b, paint)` precisely so this round added
+  none. `test_beta55_fx.py` now bans `RectF(` in the close bodies too.)
+- **THE GATE HAD A BUG THAT MADE IT UNDER-REPORT.** Its allocation scan matched
+  plain substrings, so `wizardLogoMatrix(` counted as `Matrix(` and
+  `FloatArray(` as `Array(` — i.e. the check was about to fire on correct code and
+  a future author would have "fixed" the code to satisfy it. It now uses
+  word-boundary regexes. The beta58 gate scope was rewritten around the new shapes
+  (antics, the shared shine, the reversed optics) and re-proved red: **37 injected
+  regressions, 37 caught**, including the two new laws the round added on its own
+  authority (a reversed `progress` handed to any close at the dispatch site; more
+  than one mark painted inside a close body).
+
+
 ## Arena Beta 57 — 2026-12-25 — three dictated farewells (pika iris + wink, wizard stroke-erase + wand disintegration, neon erase-to-light) and ONE logo size
 
 The owner specified all three remaining closes in words, which retired beta55's
