@@ -7,9 +7,9 @@ build. Ordinary manual dispatch remains available: use
 `publish_release=false` for verification and `true` only for a reviewed
 release.
 
-Beta 27 has a one-shot push trigger guarded by the exact final commit-message
-prefix `[arena-beta-27-release]`. That single commit runs the same checks
-and publishes `arena-beta-27`; ordinary pushes do not publish. Future beta
+Beta 60 has a one-shot push trigger guarded by the exact final commit-message
+prefix `[arena-beta-60-release]`. That single commit runs the same checks
+and publishes `arena-beta-60`; ordinary pushes do not publish. Future beta
 releases should use manual workflow dispatch again.
 
 The Arena flavor uses application ID `com.bolt.browser.arena` and the
