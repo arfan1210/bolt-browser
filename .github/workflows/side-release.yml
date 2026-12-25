@@ -123,9 +123,9 @@ jobs:
           set -euo pipefail
           ASSET="${{ steps.stage.outputs.asset }}"
           TAG="side-$(date -u +%Y%m%d)-run${{ github.run_number }}"
-          NOTES='Side build from branch feat/features-fixes. Installs alongside the main Bolt app (package com.bolt.browser.side). Signed with a fresh random key for this run (no update-on-top). Fixes: when the bottom toolbar hides while typing, the black bottom-bar strip above the keyboard is gone too. The page now uses the full space above the keyboard, and the bottom-edge glass backdrop hides with the bar.'
+          NOTES='Side build from branch feat/features-fixes. Installs alongside the main Bolt app (package com.bolt.browser.side). Signed with a fresh random key for this run (no update-on-top). Adblock levels: Low, Balanced and uBlock (full uBlock: every list, uncapped sheet, scriptlets and text-matchers). New Element blocker toggle in Shield: turn it on, tap Block elements, then pick elements to block. Blocked popups now ask Open / Not open instead of dying silently.'
           gh release create "$TAG" "$ASSET" \
             --target "${{ github.sha }}" \
-            --title "Bolt Side - keyboard bar fix ($ASSET)" \
+            --title "Bolt Side - uBlock adblock levels ($ASSET)" \
             --prerelease \
             --notes "$NOTES"

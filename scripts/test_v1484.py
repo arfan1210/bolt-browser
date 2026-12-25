@@ -80,8 +80,8 @@ need('if (p.filterListOn("hzpro"))' in FE,
      "the hzpro job keys to the derivation alone (no side gate)")
 
 print("B. THE SURFACE PICKER + THE MIGRATION + THE CUSTOM SNAPSHOT")
-need('presetRow(preset, "fast", "Fast"' in FLA and '"balanced", "Balanced"' in FLA
-     and '"strong", "Strong"' in FLA and '"ultra", "Ultra"' in FLA,
+need('presetRow(preset, "fast", "Low"' in FLA and '"balanced", "Balanced"' in FLA
+     and '"ublock", "uBlock"' in FLA and '"ublock", "uBlock"' in FLA,
      "the 4-tier picker rides the TOP of FilterListsActivity.build()")
 need("profileRow()" not in FLA and "Performance profile" not in FLA,
      "beta62's profileRow is REPLACED (the switch retired into the preset)")

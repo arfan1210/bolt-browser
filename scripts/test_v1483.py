@@ -111,7 +111,7 @@ need("presetSheetBudget(sPreset)" in FE,
      "the profile's budget leg (96KB default; 32KB only when the owner's switch is ON)")
 need('if (p.filterListOn("hzpro"))' in FE,
      "the profile's hzpro skip is keyed to the pref (never a silent cut)")
-need('presetRow(preset, "fast", "Fast"' in FLA and '"balanced", "Balanced"' in FLA,
+need('presetRow(preset, "fast", "Low"' in FLA and '"balanced", "Balanced"' in FLA,
      "the preset picker replaces the profile switch (the owner's 4 tiers — the switch retired into the preset)")
 need("preset=" in FE and FE.count("preset=") >= 3,
      "the profile state word rides the weight + state lines")

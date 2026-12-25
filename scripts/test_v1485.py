@@ -123,7 +123,7 @@ need('public static boolean presetListOn(String preset, String key)' in FE
      and 'case "fast": return 0;' in FE
      and 'case "balanced": return 32_000;' in FE,
      "the preset derivation table + budget (beta63 — untouched)")
-need('presetRow(preset, "fast", "Fast"' in FLA and '"balanced", "Balanced"' in FLA,
+need('presetRow(preset, "fast", "Low"' in FLA and '"balanced", "Balanced"' in FLA,
      "the picker surface (beta63 — untouched)")
 need('boolean waive = !media && !visible;' in BA,
      "the beta62 waive belt untouched")

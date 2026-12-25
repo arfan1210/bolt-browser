@@ -66,18 +66,20 @@ public class FilterListsActivity extends BaseListActivity {
         // protection. Balanced re-derives off Fast (the easylist term
         // moves into the Fast row; balanced = fast + EasyPrivacy +
         // cookie list).
-        rows.add(presetRow(preset, "fast", "Fast",
+        // v1.4.37-beta72 (uBlock port round) — THREE LEVELS: Low,
+        // Balanced, uBlock. The first two use the basic (light) set; the
+        // third is full-on uBlock (every list, uncapped sheet, scriptlets,
+        // procedural matchers, the element blocker and the hard popup).
+        rows.add(presetRow(preset, "fast", "Low",
                 "Via-class speed WITH ad-blocking: the 4 light lists + EasyList "
                         + "(~3MB — the display-ads blocked from page 1), site-only "
                         + "cosmetic, no scriptlets, no heavy wave"));
         rows.add(presetRow(preset, "balanced", "Balanced",
                 "The default: Fast + EasyPrivacy + cookie list (~5.5MB), "
                         + "32KB sheet, scriptlets on"));
-        rows.add(presetRow(preset, "strong", "Strong",
-                "Balanced + HaGeZi PRO (~10.5MB) — today's full set: full sheet, "
-                        + "scriptlets + text-matchers"));
-        rows.add(presetRow(preset, "ultra", "Ultra",
-                "Strong + everything uncapped — no budgets (the everything tier)"));
+        rows.add(presetRow(preset, "ublock", "uBlock",
+                "Full uBlock: every built-in list, uncapped sheet, scriptlets "
+                        + "+ text-matchers, the element blocker and the hard popup"));
         if ("custom".equals(preset)) {
             Row c = new Row();
             c.icon = R.drawable.ic_edit;

@@ -152,8 +152,8 @@ if is63:
          '3 GREEN: the fingerprint carries the preset (a tier switch always re-parses)')
     need('radioRow' in BLA and 'ic_check' in BLA,
          '3 GREEN: the radio row type (the single-choice picker render)')
-    need('presetRow(' in FLA and '"fast", "Fast"' in FLA and '"balanced", "Balanced"' in FLA
-         and '"strong", "Strong"' in FLA and '"ultra", "Ultra"' in FLA,
+    need('presetRow(' in FLA and '"fast", "Low"' in FLA and '"balanced", "Balanced"' in FLA
+         and '"ublock", "uBlock"' in FLA and '"ublock", "uBlock"' in FLA,
          '3 GREEN: the 4-tier picker rides the TOP of Filter Lists (the owner\'s names)')
     need('profileRow()' not in FLA and 'Performance profile' not in FLA,
          '3 GREEN: the beta62 profileRow is REPLACED (the switch retired into the preset)')

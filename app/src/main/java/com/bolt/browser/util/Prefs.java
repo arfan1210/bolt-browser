@@ -359,6 +359,12 @@ public class Prefs {
      *  switch; per-site overrides live in sites.json under "clean". */
     public boolean cleanTrackers() { return b("cleanTrackers", true); }
     public void setAdblock(boolean v) { set("adblock", v); }
+    // v1.4.37-beta72 (uBlock port round) — THE ELEMENT BLOCKER master
+    // switch: the in-page element picker (Block elements) stays OFF
+    // until the user turns it on (the "selecting after turning on"
+    // law).
+    public boolean elementBlockerEnabled() { return b("adblockElementBlocker", false); }
+    public void setElementBlockerEnabled(boolean v) { set("adblockElementBlocker", v); }
     public boolean popupBlock() { return b("popupBlock", true); }
     public boolean blockAdult() { return b("blockAdult", false); }
     /** v1.4.37-beta4 (P5) — THE GLOBAL DEFAULT IS OFF (the maintainer's

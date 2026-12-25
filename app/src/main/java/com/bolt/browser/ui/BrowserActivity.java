@@ -17119,6 +17119,33 @@ final java.util.function.BiConsumer<WebView, Long> probe =
      *  the window outright is strictly better.
      *  Both layers honor the opener site's adblock prefs (noAds / site
      *  adblock off) — the same gates every other block consults. */
+    /** v1.4.37-beta72 (uBlock port round) — THE HARD POPUP ASK: the last
+     *  URL the popup-ad gate stopped to ask about. */
+    private String popupAdAskUrl = null;
+
+    /** v1.4.37-beta72 (uBlock port round) — THE HARD POPUP: when the
+     *  popup-ad gate would kill a popup, ask the user instead. "Not open"
+     *  closes the child (the kill); "Open" keeps the popup alive. */
+    private void askPopupAdOpen(String url) {
+        try {
+            popupAdAskUrl = url;
+            new android.app.AlertDialog.Builder(this)
+                    .setTitle("Open this popup?")
+                    .setMessage("Bolt's adblock rules block this popup.\n"
+                            + "Do you want to open it?")
+                    .setPositiveButton("Open", (d, w) -> {
+                        d.dismiss();
+                        popupAdAskUrl = null;
+                    })
+                    .setNegativeButton("Not open", (d, w) -> {
+                        d.dismiss();
+                        popupAdAskUrl = null;
+                        try { closePopupChild(); } catch (Throwable ignored) {}
+                    })
+                    .show();
+        } catch (Throwable ignored) {}
+    }
+
     private boolean popupAdBlocked(String url) {
         try {
             if (url == null || !(url.startsWith("http://")
@@ -17440,8 +17467,11 @@ final java.util.function.BiConsumer<WebView, Long> probe =
                     com.bolt.browser.util.VoltStats.noteBlocked(
                             BrowserActivity.this);
                 } catch (Throwable ignored) {}
-                closePopupChild();
-                return true;
+                // v1.4.37-beta72 (uBlock port round) — THE HARD POPUP ASK:
+                // no silent kill; ask, and let the popup ride until the
+                // answer ("Not open" closes the child).
+                askPopupAdOpen(url);
+                return false;
             }
             // the classification point (the popup's first real navigation)
             if (isPopupOAuthUrl(popupOpenerUrl, url)) {
@@ -17520,7 +17550,8 @@ final java.util.function.BiConsumer<WebView, Long> probe =
                             com.bolt.browser.util.VoltStats.noteBlocked(
                                     BrowserActivity.this);
                         } catch (Throwable ignored) {}
-                        closePopupChild();
+                        // v1.4.37-beta72 (uBlock port round) — the hard popup ask
+                        askPopupAdOpen(url);
                         return;
                     }
                     popupNavigated = true;
@@ -28273,6 +28304,13 @@ final java.util.function.BiConsumer<WebView, Long> probe =
             Fx.toast(this, "Open a website first");
             return;
         }
+        // v1.4.37-beta72 (uBlock port round) — THE ELEMENT BLOCKER GATE:
+        // selecting elements stays OFF until the user turns the element
+        // blocker on (the "selecting after turning element blocker on" law).
+        if (!prefs.elementBlockerEnabled()) {
+            Fx.toast(this, "Turn on the element blocker first");
+            return;
+        }
         Fx.toast(this, "Drag to highlight, then tap to pick");
         try {
             t.web.evaluateJavascript("window.__boltZap&&window.__boltZap(true)", null);
@@ -28353,6 +28391,15 @@ final java.util.function.BiConsumer<WebView, Long> probe =
                         + "enable, update, or add your own list by URL.",
                 v -> menuAction(() -> startActivity(new Intent(this,
                         com.bolt.browser.ui.FilterListsActivity.class)))));
+        rows.add(switchRow(R.drawable.ic_edit,
+                "Element blocker",
+                "Turn on to select and block elements on a page (banner ads, "
+                        + "links, blank/ad blocks) — stays on until you turn it off.",
+                prefs.elementBlockerEnabled(), (b, on) -> {
+                    prefs.setElementBlockerEnabled(on);
+                    Fx.toast(this, on ? "Element blocker on — tap Block elements to pick"
+                            : "Element blocker off");
+                }));
         rows.add(row(R.drawable.ic_edit, "Block elements",
                 "Pick anything on this page and hide it forever on this site — "
                         + "drag to highlight, tap to pick.",

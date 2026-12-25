@@ -278,6 +278,8 @@ public class FilterEngine {
                         || "easyprivacy".equals(key) || "agcookie".equals(key);
             case "strong": case "ultra":
                 return true;   // every built-in (today's full beta62 set)
+            case "ublock":
+                return true;   // the uBlock level: every built-in (the full set)
             default:
                 return true;   // custom: the caller reads the user's own prefs
         }
@@ -293,6 +295,7 @@ public class FilterEngine {
             case "fast": return 0;
             case "balanced": return 32_000;
             case "ultra": return Integer.MAX_VALUE;
+            case "ublock": return Integer.MAX_VALUE;   // the uBlock level: uncapped (the everything tier)
             default: return 96_000;   // strong + custom (beta62 parity)
         }
     }
@@ -307,6 +310,7 @@ public class FilterEngine {
      *  strong/ultra/custom, OFF under fast/balanced. */
     public static boolean presetProc(String preset) {
         return "strong".equals(preset) || "ultra".equals(preset)
+                || "ublock".equals(preset)
                 || "custom".equals(preset);
     }
 
