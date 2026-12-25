@@ -123,7 +123,7 @@ jobs:
           set -euo pipefail
           ASSET="${{ steps.stage.outputs.asset }}"
           TAG="side-$(date -u +%Y%m%d)-run${{ github.run_number }}"
-          NOTES='Side build from branch feat/features-fixes. Installs alongside the main Bolt app (package com.bolt.browser.side). Signed with a fresh random key for this run (no update-on-top). Adblock levels: Low, Balanced and uBlock (full uBlock: every list, uncapped sheet, scriptlets and text-matchers). New Element blocker toggle in Shield: turn it on, tap Block elements, then pick elements to block. Blocked popups now ask Open / Not open instead of dying silently.'
+          NOTES='Side build from branch feat/features-fixes. Installs alongside the main Bolt app (package com.bolt.browser.side). Signed with a fresh random key for this run (no update-on-top). This round: the captcha download wall is fixed at the root (the file host fix no longer aborts the page own inline script, so the captcha works and no longer says it was wrong), the countdown wait runs the page own timer chain 60x faster (new fast-forward scriptlet), the fetch spoof never answers the site own verification call, Send Anywhere receive records the real HTTP status so the page own download button is re-clicked for a fresh one-time link, and native SponsorBlock skips sponsor segments on YouTube (never in incognito).'
           gh release create "$TAG" "$ASSET" \
             --target "${{ github.sha }}" \
             --title "Bolt Side - uBlock adblock levels ($ASSET)" \
