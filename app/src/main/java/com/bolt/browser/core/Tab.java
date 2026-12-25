@@ -85,6 +85,18 @@ public class Tab {
      *  while it is pending (the Via-instant lever: the bar is done at
      *  usable, the background-resource tail rides on unloaded). */
     public long uxBarAt = 0L;
+
+    /** v1.4.37-beta75 (T2) — THE REDIRECT-BAR CONSOLIDATION's own flag:
+     *  this document is a REDIRECT HOP of the previous one on this tab
+     *  (the www->m / auth chain — the same logical navigation: no user
+     *  DOWN between the hops, the same base domain or an auth-shaped URL,
+     *  within the chain window of the previous hop's start-or-commit).
+     *  The visual loading bar does not RE-show for the hop (ONE bar per
+     *  user tap — the owner's "a lot of sites' loading bar occurs twice;
+     *  I count after the 2nd"); the per-hop measurement lines (ux nav /
+     *  load bar) stay honest — only the visual consolidates. */
+    public boolean uxBarHop = false;
+
     public int netIntercepts = 0, netMain = 0, netSub = 0;
     // v1.4.37-beta73 (T2) — THE FINISH-PHASE BREAKDOWN FIELDS (the
     // Dhakatribune variance band): uxPaintAt is the first frame after

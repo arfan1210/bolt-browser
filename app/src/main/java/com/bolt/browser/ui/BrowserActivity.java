@@ -3206,142 +3206,23 @@ public class BrowserActivity extends AppCompatActivity {
         try {
             if (!prefs.edgeNav() || flRoot == null) return;
             if (edgeNavView != null && edgeNavView.getParent() == flRoot) return;
-            edgeNavView = new View(this) {
-                private float downX, downY;
-                private boolean tracking, horizontal, leftEdge;
-                @Override
-                public boolean onTouchEvent(android.view.MotionEvent e) {
-                    int edge = Fx.dp(getContext(), 22);
-                    switch (e.getActionMasked()) {
-                        case android.view.MotionEvent.ACTION_DOWN:
-                            downX = e.getX();
-                            downY = e.getY();
-                            // v1.4.37 wip5 (P2) — THE DOWN-LEVEL DIAG: EVERY
-                            // DOWN the overlay receives names itself (side/
-                            // x/band/w/h) — the field tells a system-owned
-                            // edge (no down= line at all) from a band-math
-                            // miss (down=1 side=none x=<px>) instantly
-                            try {
-                                // v1.4.37-beta30 (P10b) — THE DOWN-LINE
-                                // DIET: the line fired on EVERY tap (the
-                                // field log carried dozens of center-tap
-                                // side=none lines — pure churn that fed
-                                // the 64-line diag flush on the gesture
-                                // path). It now logs ONLY the in-band
-                                // downs (side=left/right) — the line's
-                                // real job was telling a system-owned
-                                // edge from a band-miss, and a center tap
-                                // never answers that question.
-                                int edgeD = Fx.dp(getContext(), 22);
-                                String side = downX <= edgeD ? "left"
-                                        : downX >= getWidth() - edgeD ? "right" : null;
-                                if (side != null) {
-                                    com.bolt.browser.util.Diag.log(getContext(),
-                                            "edgeNav down=1 side=" + side
-                                                    + " x=" + (int) downX
-                                                    + " band=" + edgeD
-                                                    + " w=" + getWidth()
-                                                    + " h=" + getHeight());
-                                }
-                            } catch (Throwable ignored) {}
-                            // only the two screen edges belong to us
-                            tracking = downX <= edge || downX >= getWidth() - edge;
-                            if (tracking) {
-                                leftEdge = downX <= edge;
-                                // v1.4.37-beta2 (P5) — THE HIT-TEST-BEFORE-
-                                // ARMING LAW: a text selection's ActionMode
-                                // owns the long-press — the band never steals it.
-                                Tab ct = activeTab();
-                                // the P6 flag (BoltWeb.actionModeActive) is
-                                // the same selection-owned signal
-                                if (ct != null && ct.web instanceof BoltWeb
-                                        && ((BoltWeb) ct.web).actionModeActive) {
-                                    tracking = false;
-                                }
-                            }
-                            horizontal = false;
-                            // v1.4.37-beta3 (P3) — THE DOOR DIAG: a received
-                            // DOWN names the door — the exclusions worked and
-                            // BOLT owns this edge (a system-owned edge never
-                            // delivers a DOWN at all — the field reads the
-                            // absence + the excl= row to tell the doors apart)
-                            if (tracking) {
-                                edgeNavTracking = true;
-                                frameSamplerArm();   // v1.4.37-beta4 (P10) — per-gesture sampler
-                                statAdd("edgeArms", 1);   // v1.4.37-beta4 (P10)
-                                try {
-                                    com.bolt.browser.util.Diag.log(getContext(),
-                                            "edgeNav arm=1 door=bolt side="
-                                                    + (leftEdge ? "left" : "right"));
-                                } catch (Throwable ignored) {}
-                            }
-                            return tracking;
-                        case android.view.MotionEvent.ACTION_MOVE:
-                            if (!tracking) return false;
-                            float dx = e.getX() - downX, dy = e.getY() - downY;
-                            if (!horizontal && Math.abs(dx) > Fx.dp(getContext(), 14)
-                                    && Math.abs(dx) > Math.abs(dy) * 1.5f) {
-                                horizontal = true;
-                            }
-                            if (horizontal) {
-                                // v1.4.37-beta2 (P5) — THE PAGE PEEK: the
-                                // current page translates (parallax 0.6x,
-                                // rubber-band at a dead edge) over the dimmed
-                                // reveal + the growing arrow (EdgeNav's law:
-                                // a history step's destination has no cheap
-                                // snapshot — the peek is translate-and-reveal,
-                                // never a faked render).
-                                edgeSlide(dx);
-                                showEdgeIndicator(leftEdge, dx);
-                            }
-                            return true;
-                        case android.view.MotionEvent.ACTION_UP:
-                        case android.view.MotionEvent.ACTION_CANCEL:
-                            if (tracking && horizontal) {
-                                float dx2 = e.getX() - downX;
-                                int d = com.bolt.browser.util.EdgeNav.decide(
-                                        leftEdge, dx2, e.getY() - downY, 0f,
-                                        Fx.dp(getContext(), 48),
-                                        Fx.dp(getContext(), 40));
-                                boolean go = d == com.bolt.browser.util.EdgeNav.BACK
-                                        || d == com.bolt.browser.util.EdgeNav.FORWARD;
-                                if (go) {
-                                    try { flRoot.performHapticFeedback(
-                                            android.view.HapticFeedbackConstants.KEYBOARD_TAP); }
-                                    catch (Throwable ignored) {}
-                                }
-                                edgeSpringBack(go);
-                                // v1.4.37-beta4 (P3) — the commit diag
-                                // v1.4.37-beta4 (P10) — the session counters
-                                statAdd(go ? (d == com.bolt.browser.util.EdgeNav.BACK
-                                        ? "edgeCommitBack" : "edgeCommitForward")
-                                        : "edgeCancel", 1);
-                                try {
-                                    com.bolt.browser.util.Diag.log(getContext(),
-                                            "edgeNav commit=" + (go ? (d ==
-                                                    com.bolt.browser.util.EdgeNav.BACK
-                                                    ? "back" : "forward") : "cancel"));
-                                } catch (Throwable ignored) {}
-                                if (go) {
-                                    Tab t = activeTab();
-                                    if (leftEdge && dx2 > 0) {
-                                        goBack();   // the P9 spawned-child law rides inside
-                                    } else if (!leftEdge && dx2 < 0) {
-                                        if (t != null && t.web != null && t.web.canGoForward())
-                                            com.bolt.browser.util.HistoryNav.step(
-                                                    BrowserActivity.this, t.web, 1);
-                                    }
-                                }
-                            }
-                            tracking = false;
-                            edgeNavTracking = false;
-                            horizontal = false;
-                            hideEdgeIndicator();
-                            return tracking;
-                    }
-                    return false;
-                }
-            };
+            edgeNavView = new View(this);
+            // v1.4.37-beta75 (T1) — THE OBSERVE-ON-DOWN LAW: the overlay is
+            // now the EXCLUSION-RECTS HOST ONLY (the system-gesture
+            // exclusion machinery rides it, byte-untouched); its touch
+            // consumption is RETIRED — the anonymous OnTouchListener that
+            // returned TRACKING (true) on every in-band ACTION_DOWN consumed
+            // the whole 22dp edge band, so the WebView never saw the DOWN and
+            // an edge-band TAP on a clickable element never clicked (the
+            // owner's beta74 log: 'touch drop ... clickable=1 pon=0
+            // downToClick=-1' x3 + 'edgeNav down=1 side=left x=33 band=37'
+            // — the input never dispatched to the page). The gesture now
+            // lives at the ACTIVITY level (dispatchTouchEvent observes the
+            // DOWN, lets the touch FALL THROUGH — the tap clicks first try —
+            // and only a horizontal MOVE past slop pushes a synthetic
+            // ACTION_CANCEL and owns the swipe to the UP, the toolbar-swipe
+            // law). A plain View never consumes; the WebView beneath
+            // receives every touch the overlay used to eat.
             // sits directly above the CONTENT and below everything else
             // (chrome, FAB, and the blur layers the glass pass adds later) —
             // toolbar buttons and the media FAB keep their touches, and the
@@ -3373,6 +3254,102 @@ public class BrowserActivity extends AppCompatActivity {
     }
 
     protected boolean edgeNavTracking;
+
+    // v1.4.37-beta75 (T1) — THE EDGE-NAV OBSERVER's own gesture state (the
+    // activity-level observe-on-DOWN / intercept-on-MOVE law; edgeNavTracking
+    // stays the armed flag the frame sampler's live guard reads).
+    private float enDownX = 0f, enDownY = 0f;
+    private boolean enHorizontal = false, enLeftEdge = false;
+
+    /** v1.4.37-beta75 (T1) — THE EDGE-NAV OBSERVE-ON-DOWN leg: the
+     *  activity-level DOWN observer. Arms ONLY where the old overlay was
+     *  the hit target (edgeNavOwnsPoint — the z-faithful test: no view
+     *  above it in flRoot contains the point; chrome bars, the FAB and
+     *  every in-window sheet sit above it and keep their touches exactly
+     *  as before), keeps the selection-actionMode arm veto (the beta2 P5
+     *  law), stamps the gesture state, and FALLS THROUGH — the return
+     *  feeds edgeNavTracking (the armed flag), the DOWN itself is never
+     *  consumed: the WebView receives it and a TAP CLICKS (the pon=0
+     *  dispatch-drop class dies here). The down=/arm= diag lines keep
+     *  their exact shapes (the only-in-band DOWN-line-diet law, beta30
+     *  P10b). */
+    private boolean edgeNavObserveDown(android.view.MotionEvent e) {
+        try {
+            if (flRoot == null || prefs == null || !prefs.edgeNav()) return false;
+            int edgeD = Fx.dp(this, 22);
+            int w = flRoot.getWidth();
+            if (w <= 0) return false;
+            float downX = e.getX(), downY = e.getY();
+            String side = downX <= edgeD ? "left"
+                    : downX >= w - edgeD ? "right" : null;
+            if (side == null) return false;
+            if (!edgeNavOwnsPoint(e)) return false;
+            try {
+                com.bolt.browser.util.Diag.log(this,
+                        "edgeNav down=1 side=" + side
+                                + " x=" + (int) downX
+                                + " band=" + edgeD
+                                + " w=" + w
+                                + " h=" + flRoot.getHeight());
+            } catch (Throwable ignored) {}
+            // v1.4.37-beta2 (P5) — THE HIT-TEST-BEFORE-ARMING LAW: a text
+            // selection's ActionMode owns the long-press — the band never
+            // steals it.
+            Tab ct = activeTab();
+            if (ct != null && ct.web instanceof BoltWeb
+                    && ((BoltWeb) ct.web).actionModeActive) {
+                return false;
+            }
+            enDownX = downX;
+            enDownY = downY;
+            enLeftEdge = "left".equals(side);
+            frameSamplerArm();   // v1.4.37-beta4 (P10) — per-gesture sampler
+            statAdd("edgeArms", 1);   // v1.4.37-beta4 (P10)
+            try {
+                com.bolt.browser.util.Diag.log(this,
+                        "edgeNav arm=1 door=bolt side="
+                                + (enLeftEdge ? "left" : "right"));
+            } catch (Throwable ignored) {}
+            return true;
+        } catch (Throwable t) {
+            return false;
+        }
+    }
+
+    /** v1.4.37-beta75 (T1) — the z-faithful hit test: no view ABOVE the
+     *  edgeNav overlay in flRoot contains the point (translation-aware,
+     *  the inChromeBarRect convention) — the exact set of points the old
+     *  consuming overlay was hit-tested on. A conservative approximation:
+     *  a non-consuming full-screen layer above would not have taken the
+     *  touch in the old world either, but this test skips arming there —
+     *  the only cost is the swipe not arming in that corner (the tap
+     *  always falls through either way, the fix's own guarantee). */
+    private boolean edgeNavOwnsPoint(android.view.MotionEvent e) {
+        try {
+            if (flRoot == null || edgeNavView == null) return false;
+            int ovIdx = flRoot.indexOfChild(edgeNavView);
+            if (ovIdx < 0) return false;
+            int[] rl = new int[2];
+            flRoot.getLocationInWindow(rl);
+            float px = e.getX() - rl[0], py = e.getY() - rl[1];
+            for (int i = flRoot.getChildCount() - 1; i > ovIdx; i--) {
+                View c = flRoot.getChildAt(i);
+                if (c == null || c.getVisibility() != View.VISIBLE) continue;
+                int[] cl = new int[2];
+                c.getLocationInWindow(cl);
+                float l = cl[0] + c.getTranslationX();
+                float t = cl[1] + c.getTranslationY();
+                if (px >= l && px <= l + c.getWidth()
+                        && py >= t && py <= t + c.getHeight()) {
+                    return false;   // an overlay above owns this point
+                }
+            }
+            return true;
+        } catch (Throwable t) {
+            return false;
+        }
+    }
+
 
     /** the exclusion request for both edge bands (EdgeExclusion's law:
      *  the shipped 22 dp band, clamped to the OS cap; two rects on a
@@ -3790,6 +3767,99 @@ public class BrowserActivity extends AppCompatActivity {
                     || act == android.view.MotionEvent.ACTION_CANCEL) {
                 tswipeArmed = false;              // never armed across gestures
                 releaseTswipeVT();
+            }
+            // v1.4.37-beta75 (T1) — THE EDGE-NAV OBSERVE-ON-DOWN /
+            // INTERCEPT-ON-MOVE LAW (the anchored pon=0 dispatch-drop fix;
+            // the toolbar-swipe's own pattern above): the DOWN arms the
+            // gesture state but FALLS THROUGH (the WebView receives it — an
+            // edge-band TAP on a clickable element CLICKS FIRST TRY, the
+            // 'touch drop ... pon=0 downToClick=-1' class dies); only when
+            // the MOVE is unmistakably horizontal (dx>14dp and dx>dy*1.5 —
+            // the old overlay's own slop) does the observer push a synthetic
+            // ACTION_CANCEL through super.dispatchTouchEvent (aborting the
+            // WebView's pending click/scroll — the same interception the
+            // toolbar-swipe performs) and own the swipe to the UP
+            // (EdgeNav.decide commits back/forward). The arm veto + the
+            // down/arm/commit diag lines + the sampler/stat counters keep
+            // their exact shapes.
+            if (act == android.view.MotionEvent.ACTION_DOWN) {
+                enHorizontal = false;
+                edgeNavTracking = edgeNavObserveDown(e);
+            } else if (enHorizontal) {
+                // the gesture is ours until the finger lifts
+                if (act == android.view.MotionEvent.ACTION_MOVE) {
+                    float dx = e.getX() - enDownX;
+                    edgeSlide(dx);
+                    showEdgeIndicator(enLeftEdge, dx);
+                    return true;
+                } else {
+                    // the release decision (the old UP body, byte-identical
+                    // in every law: decide + haptic + spring + the counters
+                    // + the commit navigation)
+                    float dx2 = e.getX() - enDownX;
+                    int d = com.bolt.browser.util.EdgeNav.decide(
+                            enLeftEdge, dx2, e.getY() - enDownY, 0f,
+                            Fx.dp(this, 48), Fx.dp(this, 40));
+                    boolean go = d == com.bolt.browser.util.EdgeNav.BACK
+                            || d == com.bolt.browser.util.EdgeNav.FORWARD;
+                    if (go) {
+                        try { flRoot.performHapticFeedback(
+                                android.view.HapticFeedbackConstants.KEYBOARD_TAP); }
+                        catch (Throwable ignored) {}
+                    }
+                    edgeSpringBack(go);
+                    statAdd(go ? (d == com.bolt.browser.util.EdgeNav.BACK
+                            ? "edgeCommitBack" : "edgeCommitForward")
+                            : "edgeCancel", 1);
+                    try {
+                        com.bolt.browser.util.Diag.log(this,
+                                "edgeNav commit=" + (go ? (d ==
+                                        com.bolt.browser.util.EdgeNav.BACK
+                                        ? "back" : "forward") : "cancel"));
+                    } catch (Throwable ignored) {}
+                    if (go) {
+                        Tab et = activeTab();
+                        if (enLeftEdge && dx2 > 0) {
+                            goBack();   // the P9 spawned-child law rides inside
+                        } else if (!enLeftEdge && dx2 < 0) {
+                            if (et != null && et.web != null
+                                    && et.web.canGoForward()) {
+                                com.bolt.browser.util.HistoryNav.step(
+                                        BrowserActivity.this, et.web, 1);
+                            }
+                        }
+                    }
+                    edgeNavTracking = false;
+                    enHorizontal = false;
+                    hideEdgeIndicator();
+                    return true;
+                }
+            } else if (edgeNavTracking && act == android.view.MotionEvent.ACTION_MOVE) {
+                // the confirming MOVE: declare ownership + cancel the child's
+                // pending click/scroll — then this activity owns the gesture
+                float dx = e.getX() - enDownX, dy = e.getY() - enDownY;
+                if (Math.abs(dx) > Fx.dp(this, 14)
+                        && Math.abs(dx) > Math.abs(dy) * 1.5f) {
+                    enHorizontal = true;
+                    try {
+                        android.view.MotionEvent c = android.view.MotionEvent.obtain(
+                                e.getDownTime(), e.getEventTime(),
+                                android.view.MotionEvent.ACTION_CANCEL,
+                                e.getX(), e.getY(), e.getMetaState());
+                        super.dispatchTouchEvent(c);
+                        c.recycle();
+                    } catch (Throwable ignored) {}
+                    edgeSlide(dx);
+                    showEdgeIndicator(enLeftEdge, dx);
+                    return true;
+                }
+            } else if ((act == android.view.MotionEvent.ACTION_UP
+                    || act == android.view.MotionEvent.ACTION_CANCEL)
+                    && edgeNavTracking) {
+                // the plain in-band tap: disarm and fall through — the UP
+                // dispatches to the child that took the DOWN, the click fires
+                edgeNavTracking = false;
+                hideEdgeIndicator();
             }
         } catch (Throwable ignored) {}
         return super.dispatchTouchEvent(e);
@@ -14189,6 +14259,23 @@ public class BrowserActivity extends AppCompatActivity {
         }
     }
 
+    /** v1.4.37-beta75 (T2) — is the loading indicator CURRENTLY hidden?
+     *  (the redirect-bar consolidation's own gate: a suppressed hop only
+     *  skips the RE-show — the GONE->VISIBLE transition; Volt reads the
+     *  sparkline, the classic strip otherwise). */
+    private boolean barVisualHidden() {
+        try {
+            if (vProgress == null) return true;
+            if (com.bolt.browser.util.Volt.isVolt(this)) {
+                return vSpark == null || vSpark.getVisibility() != View.VISIBLE;
+            }
+            return vProgress.getVisibility() != View.VISIBLE;
+        } catch (Throwable th) {
+            return false;
+        }
+    }
+
+
     /** the ready poll: the visually-usable point is max(finish,
      *  last-dark) + ~400 ms with NO further dark mutation (every
      *  mutation re-arms from its own instant). The 2 s fallback is
@@ -15857,6 +15944,50 @@ final java.util.function.BiConsumer<WebView, Long> probe =
                             }
                         }
                         if (rst.uxSrc == 0) rst.uxTapAt = 0L;   // none: start is the reference
+
+                        // v1.4.37-beta75 (T2) — THE REDIRECT-HOP DETECTOR
+                        // (one bar per user tap): this new nav is a REDIRECT
+                        // CONTINUATION of the previous doc on this tab when
+                        // (a) its own src is none (a JS/meta/30x redirect) or
+                        // link (the auth chain's return hop), (b) it began
+                        // within ~6 s of the previous hop's start-or-commit,
+                        // (c) NO user DOWN landed between the hops (a fresh
+                        // tap is a NEW logical load, never consolidated), and
+                        // (d) the host family matches — the same base domain
+                        // (www->m, the auth return) or an auth-shaped URL on
+                        // either side (the AUTH-HOLD law's own classifiers).
+                        // The flagged hop does not RE-show the bar (the show
+                        // sites read the flag); the ux-nav/load-bar
+                        // MEASUREMENT lines stay per hop (honest) — only the
+                        // visual consolidates.
+                        rst.uxBarHop = false;
+                        try {
+                            long nowH = android.os.SystemClock.uptimeMillis();
+                            String prevU = rst.url == null ? "" : rst.url;
+                            String newU = url == null ? "" : url;
+                            boolean srcOk = rst.uxSrc == 0 || rst.uxSrc == 2;
+                            boolean windowOk = oStart > 0L
+                                    && (nowH - Math.max(oStart,
+                                    oCommit > 0L ? oCommit : oStart)) <= 6000L;
+                            boolean noUserDown = uxLastDownAt <= 0L
+                                    || uxLastDownAt <= oStart;
+                            boolean family = false;
+                            try {
+                                String pb = com.bolt.browser.util.Fx.baseDomain(
+                                        com.bolt.browser.util.Fx.hostOf(prevU));
+                                String nb = com.bolt.browser.util.Fx.baseDomain(
+                                        com.bolt.browser.util.Fx.hostOf(newU));
+                                family = pb != null && nb != null
+                                        && !pb.isEmpty() && pb.equals(nb);
+                            } catch (Throwable ignored2) {}
+                            boolean auth = Tab.isAuthRequestUrl(newU)
+                                    || Tab.isAuthResponseUrl(newU)
+                                    || Tab.isAuthRequestUrl(prevU)
+                                    || Tab.isAuthResponseUrl(prevU);
+                            rst.uxBarHop = srcOk && windowOk && noUserDown
+                                    && (family || auth);
+                        } catch (Throwable ignored) {}
+
                     }
                     // v1.4.37-beta73 (T1c) — the touch-drop diagnostic's
                     // NAV leg rides HERE, AFTER the attribution ladder
@@ -15865,6 +15996,27 @@ final java.util.function.BiConsumer<WebView, Long> probe =
                     // omnibox's typed nav never answers a home tap again
                     // (the beta72 misattribution class).
                     touchDropNoteNav(view, rst.uxSrc);
+
+                    // v1.4.37-beta75 (T3) — THE PRECONNECT HIT LINE: a
+                    // tap/link nav to a base warmed this session names the
+                    // class (the ux-nav line's tap->commit delta for hit vs
+                    // non-hit taps is the field proof of the preconnect's
+                    // saved handshake — the connection setup rides inside
+                    // tap->commit, the honest measurable proxy).
+                    try {
+                        if (rst.uxSrc == 1 || rst.uxSrc == 2) {
+                            String hb = com.bolt.browser.util.Fx.baseDomain(
+                                    com.bolt.browser.util.Fx.hostOf(
+                                            url == null ? "" : url));
+                            if (hb != null && !hb.isEmpty()
+                                    && specPreconnectedBases.contains(hb)) {
+                                com.bolt.browser.util.Diag.log(
+                                        BrowserActivity.this,
+                                        "spec preconnect hit host=" + hb);
+                            }
+                        }
+                    } catch (Throwable ignored) {}
+
                     // beta71 T1: the watchdog arms at START — the deadline
                     // is reachable even if onPageCommitVisible never fires
                     // (the poll's base anchors at uxStartAt until the commit).
@@ -15974,6 +16126,18 @@ final java.util.function.BiConsumer<WebView, Long> probe =
                 tm.scheduleSave();
                 if (t == activeTab()) updateBars();
             }
+            // v1.4.37-beta75 (T2) — THE REDIRECT-BAR CONSOLIDATION: a
+            // redirect hop of the current logical nav does not RE-show
+            // the bar (the qwen auth chain / the youtube www->m class —
+            // the owner's "the loading bar occurs twice; I count after
+            // the 2nd"). The gate is the GONE->VISIBLE transition only:
+            // a hop whose bar is STILL SHOWING (the chain outlived the
+            // first hop's usable) keeps updating it — ONE continuous
+            // bar; a hop after the first bar completed stays hidden —
+            // ONE flash per user tap. The per-hop measurement lines
+            // stay honest (completeLoadBar still emits per doc; only
+            // the visual consolidates).
+            if (!(t != null && t.uxBarHop && barVisualHidden())) {
             vProgress.getLayoutParams().width = Fx.dp(BrowserActivity.this, 20);
             vProgress.requestLayout();
             vProgress.setVisibility(View.VISIBLE);
@@ -15982,6 +16146,7 @@ final java.util.function.BiConsumer<WebView, Long> probe =
             if (com.bolt.browser.util.Volt.isVolt(BrowserActivity.this)) {
                 vProgress.setVisibility(View.GONE);
                 setCapsuleProgress(8);
+            }
             }
             // v1.4.35 — THE WATCHDOG ARMS (the flag itself was set with
             // the tab bookkeeping above, before updateBars could paint
@@ -16064,6 +16229,13 @@ final java.util.function.BiConsumer<WebView, Long> probe =
                 com.bolt.browser.adblock.FilterEngine.onFirstPaint(
                         BrowserActivity.this);
             } catch (Throwable ignored) {}
+            // v1.4.37-beta75 (T3) — THE SEARCH-RESULT PRECONNECT: the SERP
+            // commits -> the page's own top anchors warm (the Via-parity
+            // speculative leg; zero page bytes; the hit line + the ux-nav
+            // tap->commit deltas carry the proof — claim the win only if
+            // the log proves the delta).
+            try { specPreconnectSerp(view, url); } catch (Throwable ignored) {}
+
             // v1.4.37-beta4 (P10) — the doc=new marker for the perf nav line
             try { docCommitSeen.put(view, Boolean.TRUE); } catch (Throwable ignored) {}
             // v1.4.31 — the perf nav commit latency (onPageStarted→commit)
@@ -17240,6 +17412,13 @@ final java.util.function.BiConsumer<WebView, Long> probe =
                 cancelStallWatchdog("progress");
                 if (pt != null && pt == activeTab()) updateBars();
             } else {
+                // v1.4.37-beta75 (T2) — the redirect-hop consolidation
+                // at the progress door: the same GONE->VISIBLE gate (a
+                // suppressed hop keeps a hidden bar hidden — no second
+                // flash; a showing bar keeps updating — one continuous
+                // indicator).
+                Tab bt = tabOf(view);
+                if (!(bt != null && bt.uxBarHop && barVisualHidden())) {
                 vProgress.setVisibility(View.VISIBLE);
                 // WIP 6 P2 — the Volt skin hides the classic strip; the
                 // sparkline carries the load (spec §7.2: 0..100 -> 0f..1f)
@@ -17259,6 +17438,7 @@ final java.util.function.BiConsumer<WebView, Long> probe =
                 if (vProgress.getLayoutParams().width != want) {
                     vProgress.getLayoutParams().width = want;
                     vProgress.requestLayout();
+                }
                 }
             }
         }
@@ -27379,6 +27559,16 @@ final java.util.function.BiConsumer<WebView, Long> probe =
     private final java.util.HashSet<String> specPreconnected =
             new java.util.HashSet<String>();
 
+    /** v1.4.37-beta75 (T3) — the bases of every origin preconnected this
+     *  session (the SERP leg's own hit test: a tapped result whose base was
+     *  warmed logs 'spec preconnect hit host=<base>' — the ux-nav line's
+     *  tap->commit delta for hit vs non-hit taps is the field proof; the
+     *  DNS+TLS setup rides inside tap->commit, unreachable from Java
+     *  otherwise — the honest measurable proxy). */
+    private final java.util.HashSet<String> specPreconnectedBases =
+            new java.util.HashSet<String>();
+
+
     /** v1.4.37-beta65 (leg E) — THE ENGINE PRECONNECT: the active search
      *  engine's origin (scheme://host from the engine URL template) warms
      *  through androidx.webkit's official speculative-loading PRECONNECT
@@ -27434,6 +27624,114 @@ final java.util.function.BiConsumer<WebView, Long> probe =
             }
         } catch (Throwable ignored) {}
     }
+
+    /** v1.4.37-beta75 (T3) — THE SEARCH-RESULT PRECONNECT (Via parity): at
+     *  the SEARCH-RESULTS commit, the page's OWN top anchors (the first
+     *  five distinct external https hosts — the /url?q= redirect form
+     *  decoded, the engine's own host skipped) warm through the same
+     *  Profile.preconnect machinery the engine leg rides (DNS + TCP/TLS
+     *  handshake, ZERO page bytes — the same feature gate, the same
+     *  session dedupe, the same api=1/0 lines per origin). The diag:
+     *  'spec preconnect serp top=<n> hosts=<bases>' (base domains only —
+     *  the no-secret-diag law). The preconnect is the SAFE speculative leg
+     *  — NO blocking change rides it (the tail is the page's own CDN
+     *  resources, not ads). The hit line + the ux-nav tap->commit deltas
+     *  carry the proof; claim the win only if the log proves the delta. */
+    private void specPreconnectSerp(WebView view, String url) {
+        try {
+            if (view == null || url == null || !url.startsWith("http")) return;
+            Tab at = activeTab();
+            if (at == null || at.web != view) return;   // the active tab's own SERP
+            if (!androidx.webkit.WebViewFeature.isFeatureSupported(
+                    androidx.webkit.WebViewFeature.PRECONNECT)) return;
+            // the engine's own base domain (the SERP identity — the engine
+            // template's host equals the committed page's host)
+            String[] engines = getResources().getStringArray(
+                    R.array.search_engine_urls);
+            int ei = prefs.searchEngine();
+            String fmt = engines[Math.max(0,
+                    Math.min(engines.length - 1, ei))];
+            String engBase = "";
+            try {
+                engBase = com.bolt.browser.util.Fx.baseDomain(
+                        com.bolt.browser.util.Fx.hostOf(
+                                new java.net.URL(fmt.replace("%s", "x")).toString()));
+            } catch (Throwable ignored2) {}
+            String pageBase = com.bolt.browser.util.Fx.baseDomain(
+                    com.bolt.browser.util.Fx.hostOf(url));
+            if (engBase == null || engBase.isEmpty()
+                    || pageBase == null || !engBase.equals(pageBase)) return;
+            // the page-side extraction: the first five DISTINCT external
+            // https hosts among the SERP's own anchors (privacy: hosts only,
+            // no URLs; the /url?q= form decoded; the engine host skipped)
+            final String serpJs =
+                    "(function(){try{var out=[],seen={};"
+                    + "var as=document.querySelectorAll('a[href]');"
+                    + "for(var i=0;i<as.length&&out.length<5;i++){"
+                    + "var h=as[i].getAttribute('href')||'';"
+                    + "if(h.indexOf('/url?')===0){var m2=h.match(/[?&]q=([^&]+)/);"
+                    + "if(m2){var q=decodeURIComponent(m2[1]);"
+                    + "if(q.indexOf('http')===0)h=q;}}"
+                    + "if(h.indexOf('https://')!==0)continue;"
+                    + "try{var u=new URL(h,location.href);"
+                    + "var b=u.hostname;"
+                    + "var bb=b.replace(/^www\\./,'');"
+                    + "if(!bb||seen[bb])continue;"
+                    + "if(bb===location.hostname.replace(/^www\\./,''))continue;"
+                    + "seen[bb]=1;out.push(b);}catch(e){}}"
+                    + "return out.join(',');}catch(e2){return ''}})()";
+            view.evaluateJavascript(serpJs, v -> {
+                try {
+                    String s = v == null ? "" : v.replace("\"", "");
+                    if (s.isEmpty()) return;
+                    java.util.ArrayList<String> bases =
+                            new java.util.ArrayList<>();
+                    for (String h : s.split(",")) {
+                        if (h == null || h.isEmpty()) continue;
+                        try {
+                            String origin = "https://" + h;
+                            if (!specPreconnected.add(origin)) continue;
+                            String base = com.bolt.browser.util.Fx.baseDomain(
+                                    com.bolt.browser.util.Fx.hostOf(origin));
+                            if (base != null && !base.isEmpty()) {
+                                specPreconnectedBases.add(base);
+                                if (!bases.contains(base)) bases.add(base);
+                            }
+                            // the same machinery the engine leg rides
+                            androidx.webkit.ProfileStore ps =
+                                    androidx.webkit.ProfileStore.getInstance();
+                            androidx.webkit.Profile prof = ps == null
+                                    ? null : ps.getOrCreateProfile("default");
+                            if (prof == null) {
+                                com.bolt.browser.util.Diag.log(
+                                        BrowserActivity.this,
+                                        "spec preconnect skip reason=no-profile");
+                                return;
+                            }
+                            prof.preconnect(origin);
+                            com.bolt.browser.util.Diag.log(
+                                    BrowserActivity.this,
+                                    "spec preconnect host=" + origin
+                                            + " api=1");
+                        } catch (Throwable th) {
+                            com.bolt.browser.util.Diag.log(
+                                    BrowserActivity.this,
+                                    "spec preconnect host=https://" + h
+                                    + " api=0 cls="
+                                    + (th == null ? "?"
+                                    : th.getClass().getSimpleName()));
+                        }
+                    }
+                    if (!bases.isEmpty()) {
+                        com.bolt.browser.util.Diag.log(BrowserActivity.this,
+                                "spec preconnect serp top=" + bases.size()
+                                + " hosts=" + String.join(",", bases));
+                    }
+                } catch (Throwable ignored) {}
+            });
+        } catch (Throwable ignored) {}
+    }
+
 
     protected void showOmnibox() {
         ensureBarsShown();   // v1.3.33: bars visible while typing a URL
