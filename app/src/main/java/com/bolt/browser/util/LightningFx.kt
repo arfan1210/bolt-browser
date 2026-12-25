@@ -596,89 +596,109 @@ object LightningFx {
             }
 
             val short = min(w, h)
-            val boltOut = easeOutCubic(seg(p, 0.04f, 0.58f))
+            // Match drawWizard() exactly: same logo placement, scale, gold
+            // halo stroke and cream core. Only the revealed path length runs
+            // backwards, so the closing thunder is literally its reverse.
+            val boltOut = easeOut(seg(p, 0.04f, 0.58f))
             val boltRemain = 1f - boltOut
-            val wandBreak = easeOutCubic(seg(p, 0.56f, 0.98f))
-            val cx = w * 0.52f
-            val cy = h * 0.44f
-            val scale = short * 0.48f / 50f
-
-            // The thunder is a single fine magical stroke. Its tail retracts
-            // along the exact path, rather than fading as a whole object.
+            val wandBreak = easeOutCubic(seg(p, 0.58f, 0.98f))
+            val logoH = short * 0.48f
+            val logoScale = logoH / 50f
+            val logoCx = w * 0.52f
+            val logoCy = h * 0.44f
             if (boltRemain > 0.002f) {
                 matrix.reset()
-                matrix.postScale(scale, scale)
-                matrix.postTranslate(cx - 32f * scale, cy - 32f * scale)
+                matrix.postScale(logoScale, logoScale)
+                matrix.postTranslate(logoCx - 32f * logoScale, logoCy - 32f * logoScale)
                 val sv = c.save()
                 c.concat(matrix)
-                val measure = android.graphics.PathMeasure(centerBolt, false)
-                val segment = Path()
-                measure.getSegment(0f, measure.length * boltRemain, segment, true)
-                stroke.strokeCap = Paint.Cap.ROUND
-                stroke.strokeJoin = Paint.Join.ROUND
-                stroke.color = argb(0xFFFBBF24.toInt(), 0.92f * (1f - 0.20f * boltOut))
-                stroke.strokeWidth = (short * 0.013f).coerceAtLeast(3f)
-                c.drawPath(segment, stroke)
-                stroke.color = argb(0xFFFFFBEB.toInt(), 0.95f * (1f - 0.15f * boltOut))
-                stroke.strokeWidth = (short * 0.0045f).coerceAtLeast(1.4f)
-                c.drawPath(segment, stroke)
+                val pm = android.graphics.PathMeasure(centerBolt, false)
+                val part = Path()
+                pm.getSegment(0f, pm.length * boltRemain, part, true)
+                stroke.color = argb(0xFFFBBF24.toInt(), 0.45f * (1f - 0.12f * boltOut))
+                stroke.strokeWidth = (short * 0.012f).coerceAtLeast(3f)
+                c.drawPath(part, stroke)
+                stroke.color = argb(0xFFFFFBEB.toInt(), 1f - 0.10f * boltOut)
+                stroke.strokeWidth = (short * 0.004f).coerceAtLeast(1.5f)
+                c.drawPath(part, stroke)
+                if (boltRemain > 0.55f) {
+                    fill.shader = null
+                    fill.color = argb(0xFFFDE047.toInt(), 0.85f * boltRemain)
+                    c.drawCircle(40f, 16f, 2.2f, fill)
+                    c.drawCircle(22f, 44f, 1.8f, fill)
+                    c.drawCircle(46f, 36f, 1.6f, fill)
+                }
                 c.restoreToCount(sv)
-                radial(c, cx, cy, short * 0.22f, 0xFFFBBF24.toInt(), 0.16f * (1f - boltOut))
             }
 
-            // Original wand axis: lower-left handle to upper-right tip.
+            // Same wand geometry and finish as drawWizard(): dark shadow,
+            // brown-to-copper shaft, gold ferrules and glowing orb at its tip.
             val x0 = w * 0.12f
             val y0 = h * 0.88f
             val x1 = w * 0.40f
             val y1 = h * 0.50f
+            val dx = x1 - x0
+            val dy = y1 - y0
             val wandAlpha = 1f - wandBreak
             if (wandAlpha > 0.015f) {
                 stroke.strokeCap = Paint.Cap.ROUND
-                stroke.color = argb(0xFF180A06.toInt(), 0.50f * wandAlpha)
+                stroke.color = argb(0xFF180A06.toInt(), 0.40f * wandAlpha)
                 stroke.strokeWidth = short * 0.046f
-                c.drawLine(x0 + 3f, y0 + 4f, x1 + 3f, y1 + 4f, stroke)
+                c.drawLine(x0 + 4f, y0 + 6f, x1 + 4f, y1 + 6f, stroke)
+
                 stroke.shader = LinearGradient(x0, y0, x1, y1,
                     0xFF2B140C.toInt(), 0xFFC47A3C.toInt(), Shader.TileMode.CLAMP)
                 stroke.alpha = (wandAlpha * 255f).toInt().coerceIn(0, 255)
                 stroke.strokeWidth = short * 0.038f
                 c.drawLine(x0, y0, x1, y1, stroke)
                 stroke.shader = null
-                stroke.color = argb(0xFFFFE7B0.toInt(), wandAlpha * 0.8f)
-                stroke.strokeWidth = short * 0.008f
-                c.drawLine(x0, y0, x1, y1, stroke)
-            }
+                stroke.alpha = 255
 
-            // Gold splinters peel away from the wand after the thunder is gone.
-            if (wandBreak > 0.002f) {
-                for (i in 0 until 12) {
-                    val u = (i + 0.5f) / 12f
-                    val seed = i * 2.39996f
-                    val px = x0 + (x1 - x0) * u
-                    val py = y0 + (y1 - y0) * u
-                    val drift = wandBreak * (short * (0.08f + (i % 4) * 0.035f))
-                    val dx = kotlin.math.cos(seed) * drift
-                    val dy = kotlin.math.sin(seed) * drift - wandBreak * short * 0.045f
-                    val a = (1f - wandBreak) * (0.55f + (i % 3) * 0.12f)
-                    stroke.color = argb(if (i % 3 == 0) 0xFFFFF1C2.toInt() else 0xFFFBBF24.toInt(), a)
-                    stroke.strokeWidth = (short * (0.008f + (i % 3) * 0.002f)).coerceAtLeast(1.5f)
-                    c.drawLine(px + dx, py + dy,
-                        px + dx + kotlin.math.cos(seed + 0.8f) * short * 0.035f,
-                        py + dy + kotlin.math.sin(seed + 0.8f) * short * 0.035f, stroke)
-                    fill.shader = null
-                    fill.color = argb(0xFFFFE7A3.toInt(), a * 0.85f)
-                    c.drawCircle(px + dx, py + dy, short * 0.006f, fill)
+                stroke.color = argb(0xFFD4A017.toInt(), wandAlpha)
+                stroke.strokeWidth = short * 0.042f
+                for (f in floatArrayOf(0.38f, 0.58f)) {
+                    val bx = x0 + dx * f
+                    val by = y0 + dy * f
+                    val nx = -dy
+                    val ny = dx
+                    val nl = kotlin.math.sqrt(nx * nx + ny * ny).coerceAtLeast(1f)
+                    val hx = nx / nl * short * 0.018f
+                    val hy = ny / nl * short * 0.018f
+                    c.drawLine(bx - hx, by - hy, bx + hx, by + hy, stroke)
                 }
+
+                val orbA = wandAlpha * (1f - 0.18f * boltOut)
+                val orbR = short * 0.065f
+                radial(c, x1, y1, orbR * 2f, 0xFFF59E0B.toInt(), orbA * 0.65f)
+                fill.shader = RadialGradient(x1, y1, orbR,
+                    0xFFFFFFFF.toInt(), 0xFFFDE047.toInt(), Shader.TileMode.CLAMP)
+                fill.alpha = (orbA * 255f).toInt().coerceIn(0, 255)
+                c.drawCircle(x1, y1, orbR, fill)
+                fill.shader = null
+                fill.alpha = 255
             }
 
-            // A few tiny motes mark the wand's final disintegration.
-            if (p > 0.72f) {
-                val a = (1f - seg(p, 0.72f, 1f)) * 0.65f
-                for (i in 0 until 7) {
-                    val x = x0 + (x1 - x0) * ((i * 0.173f + 0.12f) % 1f)
-                    val y = y0 + (y1 - y0) * ((i * 0.173f + 0.12f) % 1f)
-                    radial(c, x + (i - 3) * short * 0.018f * wandBreak,
-                        y - short * 0.06f * wandBreak, short * 0.035f,
-                        0xFFFDE68A.toInt(), a)
+            // The wand only starts fragmenting after its matching thunder has
+            // completely retracted. Splinters inherit the original gold/copper.
+            if (wandBreak > 0.002f) {
+                for (i in 0 until 14) {
+                    val u = (i + 0.5f) / 14f
+                    val seed = i * 2.39996f
+                    val px = x0 + dx * u
+                    val py = y0 + dy * u
+                    val drift = wandBreak * short * (0.075f + (i % 4) * 0.026f)
+                    val ox = kotlin.math.cos(seed) * drift
+                    val oy = kotlin.math.sin(seed) * drift - wandBreak * short * 0.04f
+                    val a = (1f - wandBreak) * (0.55f + (i % 3) * 0.12f)
+                    stroke.shader = null
+                    stroke.color = argb(if (i % 3 == 0) 0xFFFFF1C2.toInt() else 0xFFC47A3C.toInt(), a)
+                    stroke.strokeWidth = (short * (0.008f + (i % 3) * 0.002f)).coerceAtLeast(1.5f)
+                    c.drawLine(px + ox, py + oy,
+                        px + ox + kotlin.math.cos(seed + 0.8f) * short * 0.035f,
+                        py + oy + kotlin.math.sin(seed + 0.8f) * short * 0.035f, stroke)
+                    fill.shader = null
+                    fill.color = argb(0xFFFDE68A.toInt(), a * 0.85f)
+                    c.drawCircle(px + ox, py + oy, short * 0.006f, fill)
                 }
             }
         }
