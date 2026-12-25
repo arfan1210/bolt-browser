@@ -76,8 +76,12 @@ public class FilterEngine {
         // v1.4.37-beta18 (P5) — the $redirect= resource name (normalized:
         // "js"/"txt"/"css"/"html"/"gif"/"png"/"mp3"/"mp4"; null = a
         // plain block). A redirect rule IMPLIES blocking (uBO semantics).
-        String redirect;
-    }
+        // v1.4.37-beta72 (uBlock round) — THE uBO OPTION ENRICHMENTS:
+        // $denyallow= (request-host exemptions on a block rule), $to= (the
+        // request-host scoping), and the $badfilter canonical key.
+        String[] denyAllow;
+        String[] toAllow, toDeny;
+        String canon;
 
     private static final byte PLAIN_NONE = 0, PLAIN_CONTAINS = 1, PLAIN_STARTS = 2,
             PLAIN_ENDS = 3, PLAIN_EQUALS = 4, PLAIN_HOST = 5, PLAIN_HOST_SEP = 6;
@@ -112,6 +116,9 @@ public class FilterEngine {
     // OPENER host through domain=) dies before it ever opens — silently,
     // no prompt, the ad never renders. uBO's own popup-blocker law.
     private Buckets popups = new Buckets();
+    // v1.4.37-beta72 (uBlock round) — the @@ $popup exceptions bucket
+    // (an allow popup rule beats a $popup block before the popup opens).
+    private Buckets popupsAllow = new Buckets();
     // v1.4.37-beta27 (P4) — THE IMPORTANT LIST: $important blocks beat
     // @@ exceptions (uBO precedence); kept as its own small flat list so
     // blocked() can consult it BEFORE the allow bucket without touching
@@ -135,6 +142,10 @@ public class FilterEngine {
     // already rides (one script, one law).
     private List<String[]> scriptGlobal = new ArrayList<>();
     private Map<String, List<String[]>> scriptHost = new HashMap<>();
+    // v1.4.37-beta72 (uBlock round) — the #@#+js(…) scriptlet exceptions
+    // (cancel a matching +js rule per host or globally).
+    private List<String[]> scriptExcGlobal = new ArrayList<>();
+    private Map<String, List<String[]>> scriptExcHost = new HashMap<>();
     // v1.4.37-beta18 (P5) — the redirect resources ($redirect=noop.js…):
     // block rules that answer with a NEUTERED resource instead of an
     // empty stub — the uBO trick that keeps pages from breaking when the
@@ -179,6 +190,12 @@ public class FilterEngine {
         final Buckets block = new Buckets();
         final Buckets allow = new Buckets();
         final Buckets popups = new Buckets();
+        final Buckets popupsAllow = new Buckets();
+        // v1.4.37-beta72 (uBlock round) — the $badfilter keys (pre-scanned
+        // from every list before parsing) + the scriptlet exceptions.
+        final Set<String> badfilters = new HashSet<>();
+        final List<String[]> scriptExcGlobal = new ArrayList<>();
+        final Map<String, List<String[]>> scriptExcHost = new HashMap<>();
         final List<NetRule> importantBlocks = new ArrayList<>();
         final Set<String> globalSelectors = new java.util.LinkedHashSet<>();
         final Map<String, List<String>> hostSelectors = new HashMap<>();
@@ -322,6 +339,59 @@ public class FilterEngine {
     public static boolean presetHeavyWave(String preset) {
         return !"fast".equals(preset);
     }
+
+    /** v1.4.37-beta72 (uBlock round) — THE CATALOG DERIVATION: the ublock
+     *  tier is full uBlock Origin, so the download-only catalog (the four
+     *  uBlock Origin filter lists + AdGuard Base + HaGeZi Multi Ultimate)
+     *  joins the parse set automatically (downloaded on demand through the
+     *  first-run fetch). Every other tier keeps the user's own opt-ins
+     *  (catalog rows stay manual). */
+    public static boolean presetCatalogOn(String preset, String key) {
+        if (!"ublock".equals(preset)) return false;
+        return catalogEntry(key) != null;
+    }
+
+    /** v1.4.37-beta72 (uBlock round) — THE uBLOCK HOST COVER: dedicated
+     *  third-party ad/tracking/telemetry hosts whose lists only carry
+     *  PATH-shaped or typed rules, so a host-level blocker (the tunnel
+     *  CONNECT refusal + the DNS-grade probes) never saw them. The ublock
+     *  tier adds these THIRD-PARTY host rules (first-party use stays
+     *  intact: visiting the service itself is never blocked). Resolved as
+     *  real network rules by the same parser — the list is served by the
+     *  engine, never by special-case code. Only the ublock tier parses it
+     *  (Low and Balanced stay lean and non-breaking). */
+    private static final String UBLOCK_HOST_COVER =
+            "||ironsource.mobi^$third-party\n"
+            + "||redirector.googlevideo.com^$third-party\n"
+            + "||s.youtube.com^$third-party\n"
+            + "||bnc.lt^$third-party\n"
+            + "||mineralt.io^$third-party\n"
+            + "||i.instagram.com^$third-party\n"
+            + "||vk.com/rtrg$third-party\n"
+            + "||widgets.pinterest.com^$third-party\n"
+            + "||amoeba.web.roku.com^$third-party\n"
+            + "||ngfts.lge.com^$third-party\n"
+            + "||us.ibs.lgappstv.com^$third-party\n"
+            + "||cdn.dynamicyield.com^$third-party\n"
+            + "||st.dynamicyield.com^$third-party\n"
+            + "||clientstream.launchdarkly.com^$third-party\n"
+            + "||api.onesignal.com^$third-party\n"
+            + "||cdn.onesignal.com^$third-party\n"
+            + "||click.mailchimp.com^$third-party\n"
+            + "||list-manage.com^$third-party\n"
+            + "||static.klaviyo.com^$third-party\n"
+            + "||a.klaviyo.com^$third-party\n"
+            + "||widget.intercom.io^$third-party\n"
+            + "||dai.google.com^$third-party\n"
+            + "||ssl.p.jwpcdn.com^$third-party\n"
+            + "||prd.jwpltx.com^$third-party\n"
+            + "||tvinteractive.tv^$third-party\n"
+            + "||settings-win.data.microsoft.com^$third-party\n"
+            + "||xp.apple.com^$third-party\n"
+            + "||snap.licdn.com^$third-party\n"
+            + "||graph.instagram.com^$third-party\n"
+            + "||udc.yahoo.com^$third-party\n"
+            + "||tagmanager.google.com^$third-party\n";
 
     /** the eight preset-derived built-in keys (the snapshot + the
      *  effective reads' key set — catalog + custom lists ride beside,
@@ -891,6 +961,14 @@ public class FilterEngine {
                 return;   // wave 2 is already scheduled — the full parse is coming
             }
         }
+        // v1.4.37-beta72 (uBlock round) — THE FULL-TIER FIRST WAVE: the
+        // ublock tier parses its WHOLE set in the first load (no light
+        // stage, no firstPaint-gated wave 2 — the field log's test-page
+        // race: probes ran while only the light lists were live). Low and
+        // Balanced keep the staged warm byte-identical.
+        try {
+            if (stage && "ublock".equals(Prefs.get(app).filterPreset())) stage = false;
+        } catch (Throwable ignored) {}
         if (stage) {
             new Thread(() -> get().loadLight(app), "filters").start();
         } else {
@@ -1129,6 +1207,12 @@ public class FilterEngine {
                 if (p.filterListOn(key)
                         && !builtinUpdateFile(p, key).exists()) { missing = true; break; }
             }
+            // v1.4.37-beta72 (uBlock round) — the ublock tier's catalog legs
+            // (uBlock Origin + AdGuard Base + HaGeZi Ultimate) ride the
+            // same first-run missing check.
+            if (!missing && "ublock".equals(p.filterPreset()))
+                for (String[] cat : DOWNLOAD_CATALOG)
+                    if (!builtinUpdateFile(p, cat[0]).exists()) { missing = true; break; }
         } catch (Throwable ignored) {}
         if (!missing) return;
         long now = android.os.SystemClock.elapsedRealtime();
@@ -1169,6 +1253,33 @@ public class FilterEngine {
                         }
                     } catch (Throwable ignored) {}
                 }
+                // v1.4.37-beta72 (uBlock round) — the catalog legs (ublock
+                // tier only): same guard, same atomic write, same landing
+                // re-warm law as the built-ins above.
+                try {
+                    if ("ublock".equals(p.filterPreset())) {
+                        for (String[] cat : DOWNLOAD_CATALOG) {
+                            try {
+                                File f = builtinUpdateFile(p, cat[0]);
+                                if (f.exists()) continue;
+                                String txt = downloadListText(cat[2]);
+                                if (txt != null && txt.length() > Long.parseLong(cat[3])) {
+                                    Fx.writeText(f, txt);
+                                    p.set("listTs_" + cat[0], System.currentTimeMillis());
+                                    anyLanded = true;
+                                    if (firstLanding) {
+                                        firstLanding = false;
+                                        new Thread(() -> get().load(app), "filters").start();
+                                    } else {
+                                        requestReload(app, "first-run");
+                                    }
+                                } else {
+                                    anyFailed = true;
+                                }
+                            } catch (Throwable ignored) {}
+                        }
+                    }
+                } catch (Throwable ignored) {}
             } finally {
                 fetchInFlight = false;
                 if (anyFailed) lastFetchFailAt = android.os.SystemClock.elapsedRealtime();
@@ -1463,6 +1574,8 @@ public class FilterEngine {
      * same fields. */
     private void publish(Build b) {
         block = b.block; allow = b.allow; popups = b.popups;
+        popupsAllow = b.popupsAllow;
+        scriptExcGlobal = b.scriptExcGlobal; scriptExcHost = b.scriptExcHost;
         importantBlocks = b.importantBlocks; redirects = b.redirects;
         globalSelectors = b.globalSelectors; hostSelectors = b.hostSelectors;
         negSelectors = b.negSelectors;
@@ -1504,6 +1617,15 @@ public class FilterEngine {
         acBuild = new AhoCorasick();
         Prefs p = Prefs.get(c);
 
+        // v1.4.37-beta72 (uBlock round) — THE $badfilter PRE-SCAN: the
+        // badfilter keys must exist before ANY rule parses (a badfilter
+        // line can sit after its twin in the file), so the user rules +
+        // site fixes are scanned here and the list jobs right below.
+        try {
+            collectBadfilters(p.s("customRules", ""));
+            collectBadfilters(BOLT_SITE_FIXES);
+        } catch (Throwable ignored) {}
+
         // v1.3.80 — the user's own global custom rules (the "Custom rules"
         // editor in Filter Lists) were WRITTEN but never READ: the pref fed
         // nothing. They now ride the same parser (network + cosmetic).
@@ -1525,6 +1647,11 @@ public class FilterEngine {
         // offline floor; duplicate parses dedupe in the hostSelectors
         // set). Future field-verified site fixes ride here, dated.
         parse(BOLT_SITE_FIXES, "Bolt site fixes");
+
+        // v1.4.37-beta72 (uBlock round) — THE uBLOCK HOST COVER: the
+        // dedicated third-party tracker hosts whose listed rules are only
+        // path-shaped; parsed by the same parser, only under ublock.
+        if ("ublock".equals(sPreset)) parse(UBLOCK_HOST_COVER, "uBlock host cover");
 
         {
             // v1.4.37-beta31 (P5) — THE PARSE-ORDER LAW: antiafk parses
@@ -1597,7 +1724,7 @@ public class FilterEngine {
             // them again.
             if (!lightStage && presetHeavyWave(sPreset)) {
             for (String[] cat : DOWNLOAD_CATALOG) {
-                if (p.listEnabled(cat[0], false))
+                if (p.listEnabled(cat[0], false) || presetCatalogOn(sPreset, cat[0]))
                     jobs.add(new Object[]{
                             builtinDownload(c, p, cat[0], Long.parseLong(cat[3])), cat[1]});
             }
@@ -1616,6 +1743,12 @@ public class FilterEngine {
                 // list can be any size, and the catalog legs are DEFAULT-OFF);
                 // v1.4.37-beta64: + the fast gate (no catalog/custom leg
                 // parses under fast — the fast-truth round's own law)
+            // v1.4.37-beta72 (uBlock round) — the badfilter pre-scan over the
+            // job texts (before any worker starts; the keys are copied into
+            // every scratch engine's build).
+            for (Object[] job : jobs) {
+                try { collectBadfilters((String) job[0]); } catch (Throwable ignored) {}
+            }
             int lanes = Math.max(1, Math.min(3,
                     Runtime.getRuntime().availableProcessors() / 2));
             // v1.4.37-beta33 (P7) — THE LOW-RAM LANE GUARD: the ladder's
@@ -1654,6 +1787,7 @@ public class FilterEngine {
                             try {
                                 FilterEngine sc = new FilterEngine();
                                 sc.bb = new Build();
+                                sc.bb.badfilters.addAll(bb.badfilters);
                                 sc.acBuild = new AhoCorasick();
                                 sc.parse((String) theJobs.get(jx)[0],
                                         (String) theJobs.get(jx)[1]);
@@ -1678,7 +1812,97 @@ public class FilterEngine {
                     parse((String) job[0], (String) job[1]);
                 }
             }
+            // v1.4.37-beta72 (uBlock round) — the $badfilter prune (a no-op
+            // when the pre-scan found no badfilter lines).
+            pruneBadfilters(bb);
         }
+    }
+
+    /** v1.4.37-beta72 (uBlock round) — the canonical $badfilter key of a
+     *  rule line: the @@ flag + the pattern + the option tokens sorted
+     *  (option order is not significant; the badfilter token itself is
+     *  dropped). Lowercased. */
+    private static String canonRule(String raw) {
+        try {
+            String s = raw == null ? "" : raw.trim().toLowerCase(java.util.Locale.ROOT);
+            boolean allow = s.startsWith("@@");
+            if (allow) s = s.substring(2);
+            String pat = s, opts = "";
+            int d = s.indexOf('$');
+            if (d > 0) { pat = s.substring(0, d); opts = s.substring(d + 1); }
+            java.util.TreeSet<String> toks = new java.util.TreeSet<>();
+            if (!opts.isEmpty()) {
+                for (String o : opts.split(",")) {
+                    String t = o.trim();
+                    if (!t.isEmpty() && !t.equals("badfilter")) toks.add(t);
+                }
+            }
+            return (allow ? "@@" : "") + pat + "$" + String.join(",", toks);
+        } catch (Throwable t) {
+            return "";
+        }
+    }
+
+    /** collect the badfilter keys from one list text (the pre-scan). */
+    private void collectBadfilters(String text) {
+        try {
+            if (text == null || bb == null || text.indexOf("$badfilter") < 0) return;
+            int n = text.length(), s = 0;
+            while (s < n) {
+                int e = text.indexOf('\n', s);
+                if (e < 0) e = n;
+                String line = text.substring(s, e).trim();
+                s = e + 1;
+                if (line.isEmpty() || line.charAt(0) == '!') continue;
+                if (line.indexOf("$badfilter") < 0) continue;
+                String key = canonRule(line);
+                if (!key.isEmpty()) bb.badfilters.add(key);
+            }
+        } catch (Throwable ignored) {}
+    }
+
+    /** remove every parsed rule whose canon key matches a badfilter key. */
+    private void pruneBadfilters(Build b) {
+        try {
+            if (b == null || b.badfilters.isEmpty()) return;
+            pruneBucket(b.block, b.badfilters);
+            pruneBucket(b.allow, b.badfilters);
+            pruneBucket(b.popups, b.badfilters);
+            pruneBucket(b.popupsAllow, b.badfilters);
+            try {
+                b.importantBlocks.removeIf(r -> r != null && r.canon != null
+                        && b.badfilters.contains(r.canon));
+                b.redirects.removeIf(r -> r != null && r.canon != null
+                        && b.badfilters.contains(r.canon));
+            } catch (Throwable ignored) {}
+            try {
+                acKeywords.removeIf(pr -> pr != null && pr.length > 1
+                        && pr[1] instanceof NetRule
+                        && ((NetRule) pr[1]).canon != null
+                        && b.badfilters.contains(((NetRule) pr[1]).canon));
+            } catch (Throwable ignored) {}
+        } catch (Throwable ignored) {}
+    }
+
+    private static void pruneBucket(Buckets b, Set<String> bad) {
+        try {
+            if (b == null) return;
+            int removed = 0;
+            java.util.Iterator<Map.Entry<String, List<NetRule>>> it =
+                    b.byHost.entrySet().iterator();
+            while (it.hasNext()) {
+                Map.Entry<String, List<NetRule>> e = it.next();
+                List<NetRule> l = e.getValue();
+                int before = l.size();
+                l.removeIf(r -> r != null && r.canon != null && bad.contains(r.canon));
+                removed += before - l.size();
+                if (l.isEmpty()) it.remove();
+            }
+            int before = b.catchAll.size();
+            b.catchAll.removeIf(r -> r != null && r.canon != null && bad.contains(r.canon));
+            removed += before - b.catchAll.size();
+            b.count = Math.max(0, b.count - removed);
+        } catch (Throwable ignored) {}
     }
 
     /** v1.4.37-beta62 — THE LIGHT-WAVE JOB FILTER: a built-in joins the
@@ -1701,7 +1925,8 @@ public class FilterEngine {
                 // LIGHT_WAVE_MAX split byte-identical (frozen).
                 if ("fast".equals(sPreset)) {
                     if ("easylist".equals(key)) return;
-                } else if (text.length() > LIGHT_WAVE_MAX) {
+                } else if (!"ublock".equals(sPreset)
+                        && text.length() > LIGHT_WAVE_MAX) {
                     return;
                 }
             }
@@ -1728,6 +1953,10 @@ public class FilterEngine {
             mergeBuckets(bb.block, o.block);
             mergeBuckets(bb.allow, o.allow);
             mergeBuckets(bb.popups, o.popups);
+            mergeBuckets(bb.popupsAllow, o.popupsAllow);
+            bb.badfilters.addAll(o.badfilters);
+            bb.scriptExcGlobal.addAll(o.scriptExcGlobal);
+            mergeArrLists(bb.scriptExcHost, o.scriptExcHost);
             bb.importantBlocks.addAll(o.importantBlocks);
             bb.redirects.addAll(o.redirects);
             bb.globalSelectors.addAll(o.globalSelectors);
@@ -2088,6 +2317,31 @@ public class FilterEngine {
     private void parseCosmeticException(String line, int idx) {
         String domPart = line.substring(0, idx);
         String selector = line.substring(idx + 3).trim();
+        // v1.4.37-beta72 (uBlock round) — THE SCRIPTLET EXCEPTION: the
+        // #@#+js(…) form cancels matching +js rules (uBO semantics; the
+        // exception rule's args are a prefix of the cancelled rule's).
+        if (selector.startsWith("+js(")) {
+            try {
+                String body = selector.substring(4).trim();
+                if (!body.endsWith(")")) return;
+                body = body.substring(0, body.length() - 1);
+                List<String> parts = new ArrayList<>();
+                for (String sx : body.split(",")) parts.add(sx.trim());
+                if (parts.isEmpty() || parts.get(0).isEmpty() || parts.size() > 8) return;
+                String[] rule = parts.toArray(new String[0]);
+                String[] doms = domPart.split(",");
+                if (doms.length == 1 && doms[0].isEmpty()) {
+                    bb.scriptExcGlobal.add(rule);
+                    return;
+                }
+                for (String d : doms) {
+                    d = d.trim().toLowerCase();
+                    if (d.isEmpty() || d.startsWith("~")) continue;
+                    bb.scriptExcHost.computeIfAbsent(d, k -> new ArrayList<>()).add(rule);
+                }
+            } catch (Throwable ignored) {}
+            return;
+        }
         // quote-safe since v1.3.80: cssInject() embeds CSS in a SINGLE-quoted
         // JS string and escapes \, ' and \n itself — double quotes are valid
         // CSS (the old contains(\"\") check silently dropped ~10% of EasyList
@@ -2260,6 +2514,7 @@ public class FilterEngine {
     }
 
     private void parseNetwork(String line) {
+        final String origLine = line.trim();
         boolean isAllow = line.startsWith("@@");
         if (isAllow) line = line.substring(2);
 
@@ -2268,6 +2523,9 @@ public class FilterEngine {
         EnumSet<Type> negTypes = null;   // v1.4.37-beta27 (P4): $~type
         Boolean thirdParty = null;
         List<String> domAllow = null, domDeny = null;
+        // v1.4.37-beta72 (uBlock round) — $denyallow= / $to= locals
+        String[] denyAllow = null;
+        List<String> toAllow = null, toDeny = null;
         boolean skipRule = false;
         String redirectName = null;   // v1.4.37-beta18 (P5): the $redirect= resource
         boolean popupRule = false;     // v1.4.37-beta27 (P4): $popup — the popup-gate bucket
@@ -2284,6 +2542,13 @@ public class FilterEngine {
                 switch (o) {
                     case "script": case "worker": case "service-worker": case "websocket":
                         types.add(Type.SCRIPT); break;
+                    // v1.4.37-beta72 (uBlock round) — the uBO/AdGuard aliases
+                    // the strict-option law used to skip wholesale: $xhr,
+                    // $doc, $frame, $empty (a plain block — our block shape).
+                    case "xhr": types.add(Type.XHR); break;
+                    case "doc": types.add(Type.DOCUMENT); break;
+                    case "frame": types.add(Type.SUBDOC); break;
+                    case "empty": break;
                     case "image": types.add(Type.IMAGE); break;
                     case "stylesheet": types.add(Type.STYLESHEET); break;
                     case "xmlhttprequest": case "fetch": types.add(Type.XHR); break;
@@ -2352,8 +2617,9 @@ public class FilterEngine {
                     // is not supported — under-blocking stays the safe
                     // failure mode, so @@ popup rules skip.
                     case "popup":
-                        if (isAllow) { skipRule = true; }
-                        else popupRule = true;
+                        // v1.4.37-beta72 (uBlock round) — @@ $popup is a REAL
+                        // exception (popupsAllow bucket), never a skip.
+                        popupRule = true;
                         break;
                     // v1.4.37-beta27 (P4) — $all = every type + popup
                     // (uBO law; the document half stays out of the net
@@ -2412,6 +2678,26 @@ public class FilterEngine {
                         //   $badfilter — NEGATES its twin rule upstream;
                         //     keeping it would ADD the block it exists to
                         //     remove (over-blocking); skipped entirely.
+                        // v1.4.37-beta72 (uBlock round) — $denyallow= and
+                        // $to= are implemented (fields below); $badfilter is
+                        // collected by the pre-scan and pruned post-parse.
+                        if (o.startsWith("denyallow=")) {
+                            List<String> dl = new ArrayList<>();
+                            for (String d : o.substring(10).split("\\|")) {
+                                if (!d.isEmpty()) dl.add(d);
+                            }
+                            denyAllow = dl.toArray(new String[0]);
+                            break;
+                        }
+                        if (o.startsWith("to=")) {
+                            toAllow = new ArrayList<>(); toDeny = new ArrayList<>();
+                            for (String d : o.substring(3).split("\\|")) {
+                                if (d.startsWith("~")) toDeny.add(d.substring(1));
+                                else if (!d.isEmpty()) toAllow.add(d);
+                            }
+                            break;
+                        }
+                        if (o.equals("badfilter")) { skipRule = true; break; }
                         if (o.startsWith("app=") || o.startsWith("extension=")
                                 || o.equals("network") || o.startsWith("dnstype")
                                 || o.startsWith("dnsrewrite") || o.startsWith("stealth")
@@ -2532,6 +2818,15 @@ public class FilterEngine {
         r.important = importantRule && !isAllow;   // v1.4.37-beta27 (P4)
         if (domAllow != null) r.domAllow = domAllow.toArray(new String[0]);
         if (domDeny != null) r.domDeny = domDeny.toArray(new String[0]);
+        r.denyAllow = denyAllow;
+        if (toAllow != null) r.toAllow = toAllow.toArray(new String[0]);
+        if (toDeny != null) r.toDeny = toDeny.toArray(new String[0]);
+        // v1.4.37-beta72 (uBlock round) — the $badfilter canonical key: only
+        // computed when the pre-scan found badfilter lines (zero cost in
+        // the common no-badfilter case).
+        try {
+            if (bb != null && !bb.badfilters.isEmpty()) r.canon = canonRule(origLine);
+        } catch (Throwable ignored) {}
 
         String hostKey = null;
         int hostLen = 0;               // v1.4.9: raw chars the host token spans in p
@@ -2628,15 +2923,18 @@ public class FilterEngine {
         // a request; the popup gate (popupBlocked) is its only consumer.
         // $all joins BOTH (every type + the popup shape, uBO law).
         if (popupRule && !allTypes) {
-            bb.popups.count++;
+            // v1.4.37-beta72 (uBlock round) — @@ $popup rules ride their own
+            // allow bucket (popupBlocked consults it first).
+            Buckets pbd = isAllow ? bb.popupsAllow : bb.popups;
+            pbd.count++;
             if (hostKey != null) {
-                bb.popups.byHost.computeIfAbsent(hostKey, k -> new ArrayList<>()).add(r);
+                pbd.byHost.computeIfAbsent(hostKey, k -> new ArrayList<>()).add(r);
             } else if (r.plainKind != PLAIN_NONE) {
                 acKeywords.add(new Object[]{r.plain, r});
             } else {
                 String token = firstLiteralToken(p);
                 if (token != null) acKeywords.add(new Object[]{token, r});
-                else bb.popups.catchAll.add(r);
+                else pbd.catchAll.add(r);
             }
             return;
         }
@@ -2676,6 +2974,12 @@ public class FilterEngine {
 
     private static boolean isHostChar(char c) {
         return Character.isLetterOrDigit(c) || c == '.' || c == '-';
+    }
+
+    /** v1.4.37-beta72 (uBlock round) — host equals [d] or a subdomain of it. */
+    private static boolean hostInDomain(String host, String d) {
+        if (host == null || d == null || host.isEmpty() || d.isEmpty()) return false;
+        return host.equals(d) || host.endsWith("." + d);
     }
 
     /** v1.3.80 — the host of a "||host^" pattern (for $elemhide-family
@@ -2856,6 +3160,8 @@ public class FilterEngine {
             String reqHost = Fx.hostOf(u);
             boolean third = openerHost != null && !openerHost.isEmpty()
                     && !Fx.baseDomain(reqHost).equals(Fx.baseDomain(openerHost));
+            // v1.4.37-beta72 (uBlock round) — an @@ $popup exception wins.
+            if (matchBucket(popupsAllow, u, reqHost, openerHost, Type.OTHER, third)) return false;
             return matchBucket(popups, u, reqHost, openerHost, Type.OTHER, third);
         } catch (Throwable t) {
             return false;
@@ -2972,6 +3278,24 @@ public class FilterEngine {
         // type never matches ("$~script" = everything but scripts)
         if (r.negTypes != null && r.negTypes.contains(type)) return false;
         if (r.thirdParty != null && r.thirdParty != third) return false;
+        // v1.4.37-beta72 (uBlock round) — $denyallow=: a request host listed
+        // here is exempt from this block rule (uBO semantics).
+        if (r.denyAllow != null) {
+            for (String d : r.denyAllow) {
+                if (hostInDomain(reqHost, d)) return false;
+            }
+        }
+        // v1.4.37-beta72 (uBlock round) — $to=: request-host scoping.
+        if (r.toAllow != null || r.toDeny != null) {
+            boolean tok = r.toAllow == null || r.toAllow.length == 0;
+            if (r.toAllow != null) {
+                for (String d : r.toAllow) if (hostInDomain(reqHost, d)) { tok = true; break; }
+            }
+            if (tok && r.toDeny != null) {
+                for (String d : r.toDeny) if (hostInDomain(reqHost, d)) return false;
+            }
+            if (!tok) return false;
+        }
         if (r.domAllow != null || r.domDeny != null) {
             if (pageHost == null || pageHost.isEmpty()) return false;
             boolean ok = r.domAllow == null || r.domAllow.length == 0;
@@ -3289,7 +3613,41 @@ public class FilterEngine {
                     "nowebrtc",
                     "window.open-defuser", "nopop",
                     // the noop family
-                    "noopfn", "noopfuncif" ));
+                    "noopfn", "noopfuncif",
+                    // v1.4.37-beta72 (uBlock round) — THE FULL SCRIPTLET
+                    // FAMILY: the uBO canonical names + aliases the live
+                    // lists actually carry (the parse used to drop every
+                    // rule whose name was not in the old short list).
+                    "no-window-open-if", "nowoif", "prevent-window-open",
+                    "no-settimeout-if", "nostif",
+                    "no-setinterval-if", "nosiif",
+                    "no-requestanimationframe-if", "norafif",
+                    "no-xhr-if", "prevent-xhr", "no-fetch-if",
+                    "remove-cookie", "cookie-remover",
+                    "set-cookie", "set-cookie-reload", "trusted-set-cookie",
+                    "set-local-storage-item", "set-session-storage-item",
+                    "trusted-set-local-storage-item",
+                    "href-sanitizer",
+                    "json-prune", "json-prune-fetch-response",
+                    "json-prune-xhr-response", "json-edit",
+                    "json-edit-fetch-response", "json-edit-fetch-request",
+                    "json-edit-xhr-response", "jsonl-edit-xhr-response",
+                    "trusted-json-edit-fetch-response",
+                    "trusted-json-edit-fetch-request",
+                    "remove-node-text", "rmnt", "replace-node-text", "rpnt",
+                    "trusted-replace-node-text",
+                    "abort-on-stack-trace", "aost",
+                    "nano-sib", "nano-stb", "nobab", "nofab",
+                    "popads", "popads-dummy",
+                    "disable-newtab-links", "prevent-innerhtml",
+                    "refresh-defuser", "xml-prune", "xml-prune-fetch-response",
+                    "trusted-set-constant", "trusted-set",
+                    "trusted-set-attr", "trusted-prevent-dom-bypass",
+                    "trusted-replace-argument", "trusted-replace-xhr-response",
+                    "trusted-replace-outbound-text", "trusted-edit-inbound-object",
+                    "trusted-rpfr", "trusted-create-html", "trusted-prevent-fetch",
+                    "trusted-suppress-native-method",
+                    "trusted-override-element-method", "proxy-apply-config" ));
 
     /**
      * v1.4.37-beta18 (P5) — the SCRIPTLET PAYLOAD for a host: uBO's
@@ -3335,6 +3693,31 @@ public class FilterEngine {
             }
         }
         if (listsOn && sjOn) rules.addAll(scriptGlobal);
+        // v1.4.37-beta72 (uBlock round) — the #@#+js exceptions cancel
+        // matching list (and user) scriptlets for this host family.
+        if (!rules.isEmpty()) {
+            List<String[]> exc = new ArrayList<>();
+            try {
+                if (host != null && !host.isEmpty()) collectPairs(scriptExcHost, host, exc);
+                exc.addAll(scriptExcGlobal);
+            } catch (Throwable ignored) {}
+            if (!exc.isEmpty()) {
+                List<String[]> kept = new ArrayList<>();
+                for (String[] r : rules) {
+                    boolean dead = false;
+                    for (String[] e : exc) {
+                        if (e.length == 0 || r.length < e.length) continue;
+                        boolean mm = true;
+                        for (int k = 0; k < e.length; k++) {
+                            if (!e[k].equalsIgnoreCase(r[k])) { mm = false; break; }
+                        }
+                        if (mm) { dead = true; break; }
+                    }
+                    if (!dead) kept.add(r);
+                }
+                rules = kept;
+            }
+        }
         if (rules.isEmpty()) return "";
         if (rules.size() > 40) rules = new ArrayList<>(rules.subList(0, 40));
         StringBuilder arr = new StringBuilder("[");
@@ -3381,16 +3764,18 @@ function val(v){
  return v;
 }
 function walk(o,p){var a=p.split('.');for(var i=0;i<a.length-1;i++){if(o==null)return null;o=o[a[i]];}return[a,o,a[a.length-1]];}
+function rx(p){try{if(p&&p.length>1&&p.charAt(0)==='/'&&p.charAt(p.length-1)==='/')return new RegExp(p.slice(1,-1),'i');}catch(e){}return null;}
+function hit(p,s){try{if(!p)return true;p=String(p);if(p.charAt(0)==='!'){return !hit(p.slice(1),s);}var r=rx(p);if(r)return r.test(String(s));return String(s).toLowerCase().indexOf(p.toLowerCase())>=0;}catch(e){return false;}}
 var DOM=[];
 for(var i=0;i<R.length;i++){
  var n=R[i][0],a1=R[i][1]||'',a2=R[i][2]||'',a3=R[i][3]||'';
  try{
   switch(n){
-   case 'set-constant':case 'set':{
+   case 'set-constant':case 'set':case 'trusted-set-constant':case 'trusted-set':{
     var w=walk(window,a1);if(!w)break;
     try{Object.defineProperty(w[1],w[2],{get:(function(){var v=val(a2);return function(){return v;};})(),set:function(){},configurable:true});}catch(e){}
     break;}
-   case 'aopr':case 'abort-on-property-read':{
+   case 'aopr':case 'abort-on-property-read':case 'aost':case 'abort-on-stack-trace':case 'trusted-prevent-dom-bypass':{
     var w=walk(window,a1);if(!w)break;
     try{Object.defineProperty(w[1],w[2],{get:function(){throw new Error('[Bolt]');},set:function(){},configurable:true});}catch(e){}
     break;}
@@ -3440,7 +3825,7 @@ for(var i=0;i<R.length;i++){
      return oi(f,ms);
     };
     break;}
-   case 'nofetch-if':case 'prevent-fetch':{
+   case 'nofetch-if':case 'no-fetch-if':case 'prevent-fetch':{
     var nd2=(a1||'').toLowerCase();
     var of=window.fetch;
     if(of)window.fetch=function(u,o){
@@ -3468,7 +3853,7 @@ for(var i=0;i<R.length;i++){
     var w=a1?walk(window,a1):null;
     if(w)try{w[1][w[2]]=function(){};}catch(e){}
     break;}
-   case 'set-attr':{
+   case 'set-attr':case 'trusted-set-attr':{
     DOM.push(function(){try{var es=document.querySelectorAll(a1);for(var k=0;k<es.length;k++)try{es[k].setAttribute(a2,a3);}catch(e){}}catch(e){}});
     break;}
    case 'remove-attr':{
@@ -3479,6 +3864,91 @@ for(var i=0;i<R.length;i++){
     var cls=a1.indexOf(' ')>0?a1.split(' '):[a1];
     var add=n==='add-class';
     DOM.push(function(){try{var es=document.querySelectorAll(a2);for(var k=0;k<es.length;k++)for(var q=0;q<cls.length;q++)try{if(add)es[k].classList.add(cls[q]);else if(n==='toggle-class')es[k].classList.toggle(cls[q]);else es[k].classList.remove(cls[q]);}catch(e){}}catch(e){}});
+    break;}
+   case 'no-window-open-if':case 'nowoif':case 'prevent-window-open':{
+    var ow=window.open;
+    if(!a1||a1==='*'){window.open=function(){return null;};break;}
+    window.open=function(u){try{if(hit(a1,String(u||'')))return null;}catch(e){}return ow?ow.apply(window,arguments):null;};
+    break;}
+   case 'no-settimeout-if':case 'nostif':{
+    var ost=window.setTimeout;
+    window.setTimeout=function(f,ms){try{var s=String(f);if((a1&&hit(a1,s))||(a2&&Number(a2)===Number(ms)))return 0;}catch(e){}return ost.apply(window,arguments);};
+    break;}
+   case 'no-setinterval-if':case 'nosiif':{
+    var osi=window.setInterval;
+    window.setInterval=function(f,ms){try{var s=String(f);if((a1&&hit(a1,s))||(a2&&Number(a2)===Number(ms)))return 0;}catch(e){}return osi.apply(window,arguments);};
+    break;}
+   case 'no-requestanimationframe-if':case 'norafif':{
+    var orf=window.requestAnimationFrame;
+    if(orf)window.requestAnimationFrame=function(f){try{if(a1&&hit(a1,String(f)))return 0;}catch(e){}return orf.call(window,f);};
+    break;}
+   case 'no-xhr-if':case 'prevent-xhr':{
+    try{
+     var xo=XMLHttpRequest.prototype.open;
+     XMLHttpRequest.prototype.open=function(m,u){try{this.__boltX=(a1&&hit(a1,String(u||'')));}catch(e){}return xo.apply(this,arguments);};
+     var xs=XMLHttpRequest.prototype.send;
+     XMLHttpRequest.prototype.send=function(){try{if(this.__boltX){var self=this;setTimeout(function(){try{self.readyState=4;self.status=0;self.responseText='';self.response='';if(typeof self.onerror==='function')self.onerror();if(typeof self.onreadystatechange==='function')self.onreadystatechange();}catch(e){}},0);return;}}catch(e){}return xs.apply(this,arguments);};
+    }catch(e){}
+    break;}
+   case 'remove-cookie':case 'cookie-remover':{
+    var clrc=function(){try{
+      var cs=document.cookie?document.cookie.split(';'):[];
+      for(var k=0;k<cs.length;k++){
+        var nm=cs[k].split('=')[0].trim();
+        if(!a1||hit(a1,nm)){
+          var ps=location.pathname.split('/');
+          for(var q=0;q<ps.length;q++){
+            var pth=ps.slice(0,q+1).join('/')||'/';
+            document.cookie=nm+'=; expires=Thu, 01 Jan 1970 00:00:00 GMT; path='+pth;
+          }
+        }
+      }
+    }catch(e){}};
+    clrc();DOM.push(clrc);setTimeout(clrc,1500);setTimeout(clrc,5000);
+    break;}
+   case 'set-cookie':case 'trusted-set-cookie':{
+    try{document.cookie=a1;}catch(e){}
+    break;}
+   case 'set-cookie-reload':{
+    try{document.cookie=a1;}catch(e){}
+    DOM.push(function(){try{if(!window.__boltCr){window.__boltCr=1;location.reload();}}catch(e){}});
+    break;}
+   case 'set-local-storage-item':case 'trusted-set-local-storage-item':case 'set-session-storage-item':{
+    try{var st=n.indexOf('session')>=0?window.sessionStorage:window.localStorage;if(st){if(a2==='remove')st.removeItem(a1);else st.setItem(a1,a2);}}catch(e){}
+    break;}
+   case 'href-sanitizer':{
+    DOM.push(function(){try{var es=document.querySelectorAll(a1||'a[href]');for(var k=0;k<es.length;k++){try{var h=es[k].getAttribute('href')||'';var m=h.match(/[?&](?:url|u|to|target|redirect|r)=([^&]+)/i);if(m){var d=decodeURIComponent(m[1]);if(/^https?:/i.test(d))es[k].setAttribute('href',d);}}catch(e){}}}catch(e){}});
+    break;}
+   case 'json-prune':case 'json-edit':case 'json-prune-fetch-response':case 'json-prune-xhr-response':case 'json-edit-fetch-response':case 'json-edit-fetch-request':case 'json-edit-xhr-response':case 'jsonl-edit-xhr-response':case 'trusted-json-edit-fetch-response':case 'trusted-json-edit-fetch-request':{
+    try{
+     var oj=JSON.parse;var props=(a1||'').split(' ');
+     var prune=function(o){try{if(o&&typeof o==='object'){for(var kk in o){try{if(o.hasOwnProperty(kk)&&hit(props.join(' '),kk)){try{delete o[kk];}catch(e){}continue;}}catch(e){}if(o[kk]&&typeof o[kk]==='object')prune(o[kk]);}}}catch(e){}};
+     JSON.parse=function(){var r=oj.apply(JSON,arguments);try{prune(r);}catch(e){}return r;};
+    }catch(e){}
+    break;}
+   case 'remove-node-text':case 'rmnt':{
+    DOM.push(function(){try{if(!document.body||!document.createTreeWalker)return;var w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);var nn;while((nn=w.nextNode())){try{if(a1&&hit(a1,nn.nodeValue)&&(!a2||(nn.parentElement&&nn.parentElement.matches&&nn.parentElement.matches(a2))))nn.nodeValue='';}catch(e){}}}catch(e){}});
+    break;}
+   case 'replace-node-text':case 'rpnt':case 'trusted-replace-node-text':{
+    DOM.push(function(){try{if(!document.body||!document.createTreeWalker)return;var w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);var nn;while((nn=w.nextNode())){try{if(a1&&hit(a1,nn.nodeValue))nn.nodeValue=(a2||'');}catch(e){}}}catch(e){}});
+    break;}
+   case 'nano-sib':case 'nano-stb':{
+    try{if(!window.nano){window.nano={};}try{window.nano.emit=function(){};window.nano.on=function(){};}catch(e){}}catch(e){}
+    break;}
+   case 'nobab':case 'nofab':{
+    try{var objs=['blockAdBlock','fuckAdBlock'];for(var oi=0;oi<objs.length;oi++){var ob=window[objs[oi]];if(ob){try{ob.onDetected=function(){};ob.onNotDetected=function(){};ob.on=function(){};ob.setOption=function(){};ob.check=function(){};ob.emitEvent=function(){};}catch(e){}}}}catch(e){}
+    break;}
+   case 'popads':case 'popads-dummy':{
+    try{if(!window.PopAds){window.PopAds=function(){};}try{window.PopAds.prototype={};}catch(e){}}catch(e){}
+    break;}
+   case 'disable-newtab-links':{
+    try{document.addEventListener('click',function(ev){try{var el=ev.target;while(el&&el.tagName!=='A')el=el.parentElement;if(el)el.removeAttribute('target');}catch(e){}},true);}catch(e){}
+    break;}
+   case 'refresh-defuser':{
+    DOM.push(function(){try{var ms=document.querySelectorAll('meta[http-equiv="refresh" i]');for(var k=0;k<ms.length;k++)ms[k].remove();}catch(e){}});
+    break;}
+   case 'prevent-innerhtml':{
+    try{var dsc=Object.getOwnPropertyDescriptor(Element.prototype,'innerHTML');if(dsc&&dsc.set){Object.defineProperty(Element.prototype,'innerHTML',{get:dsc.get,set:function(v){try{if(a1&&hit(a1,String(v)))return;}catch(e){}return dsc.set.call(this,v);},configurable:true});}}catch(e){}
     break;}
   }
  }catch(e){}

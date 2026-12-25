@@ -78,8 +78,10 @@ public class FilterListsActivity extends BaseListActivity {
                 "The default: Fast + EasyPrivacy + cookie list (~5.5MB), "
                         + "32KB sheet, scriptlets on"));
         rows.add(presetRow(preset, "ublock", "uBlock",
-                "Full uBlock: every built-in list, uncapped sheet, scriptlets "
-                        + "+ text-matchers, the element blocker and the hard popup"));
+                "Full uBlock: every list (built-ins + uBlock Origin lists, "
+                        + "AdGuard Base, HaGeZi Ultimate), full parse on first "
+                        + "load, uncapped sheet, all scriptlets + procedural "
+                        + "filters, the element blocker and the hard popup"));
         if ("custom".equals(preset)) {
             Row c = new Row();
             c.icon = R.drawable.ic_edit;
@@ -300,7 +302,11 @@ public class FilterListsActivity extends BaseListActivity {
     private Row catalogBuiltIn(final String key, String name) {
         Row r = new Row();
         r.icon = R.drawable.ic_filter;
-        boolean on = prefs.listEnabled(key, false);
+        // v1.4.37-beta72 (uBlock round) — the ublock tier includes the whole
+        // catalog (uBlock Origin lists + AdGuard Base + HaGeZi Ultimate):
+        // the row reads ON under ublock and names the tier's own ride.
+        boolean tierOn = FilterEngine.presetCatalogOn(prefs.filterPreset(), key);
+        boolean on = prefs.listEnabled(key, false) || tierOn;
         File f = FilterEngine.builtinUpdateFile(prefs, key);
         // v1.4.37-beta64 — THE FAST-TRUTH RIDE WORD (the fast-truth round's
         // honest surface): under the fast preset the catalog legs do NOT
@@ -313,12 +319,23 @@ public class FilterListsActivity extends BaseListActivity {
         String state = on
                 ? (f.exists() ? "enabled" : "downloading…")
                 : (f.exists() ? "ready — off" : "off — downloads on enable");
+        if (tierOn) state = (f.exists() ? "enabled" : "downloading…")
+                + " — part of the uBlock tier";
         if (on && fastTier) state = state + " — rides in Balanced+ tiers";
         r.title = name;
         r.sub = "Extra list (downloads on enable) — " + state;
         r.switchRow = true;
         r.checked = on;
         r.switchChange = (b, enable) -> {
+            if (FilterEngine.presetCatalogOn(prefs.filterPreset(), key)) {
+                // the ublock tier owns the whole catalog: a manual off is
+                // refused with the honest word (switch to Low/Balanced for
+                // the manual opt-in mode).
+                if (!enable) Fx.toast(this,
+                        "Part of the uBlock tier — pick Low or Balanced to turn it off");
+                refresh();
+                return;
+            }
             prefs.setListEnabled(key, enable);
             if (enable && !f.exists()) {
                 Fx.toast(this, "Downloading " + name + "…");
@@ -480,7 +497,10 @@ public class FilterListsActivity extends BaseListActivity {
                                 "peterlowe", "agmobile", "agurltrack",
                                 "agcookie", "hzpro", "antiafk"));
                 for (String[] cat : FilterEngine.DOWNLOAD_CATALOG) {
-                    if (prefs.listEnabled(cat[0], false) || FilterEngine
+                    if (prefs.listEnabled(cat[0], false)
+                            || FilterEngine.presetCatalogOn(
+                                    prefs.filterPreset(), cat[0])
+                            || FilterEngine
                             .builtinUpdateFile(prefs, cat[0]).exists()) {
                         keys.add(cat[0]);
                     }
