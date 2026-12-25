@@ -99,10 +99,17 @@ need("new LinearLayout.LayoutParams(0, -2, 1f)" in settings,
      "settings shortcut matrix columns must share width evenly (weight 1)")
 
 studio = read("app/src/main/java/com/bolt/browser/util/StudioFx.kt")
-need("studio.frost(" in lightning and "studio.prism(" in lightning,
-     "Frost and Neon Prism must play the 1:1 AI Studio port")
+need("studio.frost(" in lightning and "neonLight.draw(c, w, h, progress, 1f)" in lightning,
+     "Frost must use the AI Studio port and Neon in-app FX must share the refracted-light design")
 need("iconId >= 3 -> LinearInterpolator()" in lightning,
      "the port carries its own keyframe easing; its clock must stay linear")
+
+need("neonLight.draw(c, w, h, seg(p, 0.13f, 0.97f)" in lightning,
+     "Neon opening must use the same light-formation timing as the reverse close timeline")
+need("drawWizardFarewell(c, w, h, p)" in lightning and
+     "measure.getSegment(0f, measure.length * boltRemain" in lightning and
+     "Gold splinters peel away from the wand" in lightning,
+     "Wizard closing must retract the thunder stroke before the wand disintegrates")
 need("2320f" in studio and "2020f" in studio and "2280f" in studio,
      "Frost, Prism and snowflake timings must match the AI Studio CSS")
 
