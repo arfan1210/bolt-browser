@@ -131,17 +131,25 @@ public class MediaHook {
      *  = registered. Bounded: three listeners, three numbers, no
      *  teardown (they die with the document); composed into core()
      *  behind the __boltCoreArmed guard (once per document, main
-     *  frame only). */
+     *  frame only).
+     *  v1.4.37-beta77 (T2) — __boltPonAt rides the pointer counter: the
+     *  page-clock ms of the LAST pointerup/touchend (the renderer's
+     *  first-synthesized-pointer witness the 'touch synth' line's
+     *  downToPointer= reads — the timing that names the renderer-synth
+     *  class against the SPA-preventDefault one). */
     public static String clickCounterJs() {
         return "try{"
-                + "window.__boltClickN=0;window.__boltClickAt=0;window.__boltPon=0;"
+                + "window.__boltClickN=0;window.__boltClickAt=0;"
+                + "window.__boltPon=0;window.__boltPonAt=0;"
                 + "document.addEventListener('click',function(){"
                 + "try{window.__boltClickN++;window.__boltClickAt=Date.now();}"
                 + "catch(x){}},true);"
                 + "document.addEventListener('pointerup',function(){"
-                + "try{window.__boltPon++;}catch(x){}},true);"
+                + "try{window.__boltPon++;window.__boltPonAt=Date.now();}"
+                + "catch(x){}},true);"
                 + "document.addEventListener('touchend',function(){"
-                + "try{window.__boltPon++;}catch(x){}},true);"
+                + "try{window.__boltPon++;window.__boltPonAt=Date.now();}"
+                + "catch(x){}},true);"
                 + "}catch(e){}";
     }
 
