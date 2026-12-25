@@ -15714,7 +15714,7 @@ final java.util.function.BiConsumer<WebView, Long> probe =
             // re-arm on the route change (a new video id injects once).
             try {
                 com.bolt.browser.util.SponsorBlock.arm(
-                        view, url, this, incognito);
+                        view, url, BrowserActivity.this, incognito);
             } catch (Throwable ignored) {}
             // v1.3.88 — THE DOWNLOAD-COMMIT HOOK: an armed dlUrl arriving
             // here is the blank download page LANDING (the field case the
