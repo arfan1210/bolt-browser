@@ -1,0 +1,353 @@
+#!/usr/bin/env python3
+"""build_handback_beta78.py — the beta78 HANDBACK builder (the beta50
+law: every verbatim section EXTRACTED from the live files by anchor
+slicing; hand-typed code sections retired). Writes HANDBACK.md at the
+repo root."""
+import os
+
+ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+
+
+def slice_between(path, start, end, include_end=True):
+    src = open(os.path.join(ROOT, path), encoding="utf8").read()
+    i = src.find(start)
+    assert i >= 0, "start anchor missing in %s: %r" % (path, start[:60])
+    j = src.find(end, i)
+    assert j >= 0, "end anchor missing in %s: %r" % (path, end[:60])
+    return src[i:j + (len(end) if include_end else 0)].rstrip()
+
+
+def slice_from(path, start, lines=12):
+    src = open(os.path.join(ROOT, path), encoding="utf8").read().split("\n")
+    for i, ln in enumerate(src):
+        if start in ln:
+            return "\n".join(src[i:i + lines]).rstrip()
+    raise AssertionError("anchor missing in %s: %r" % (path, start[:60]))
+
+
+FE_TOMBSTONE = slice_between(
+    "app/src/main/java/com/bolt/browser/adblock/FilterEngine.java",
+    "    // ------------------------------------------------------------------ adnet",
+    "// widget fails the probe and dies).")
+FE_ENGINE = slice_between(
+    "app/src/main/java/com/bolt/browser/adblock/FilterEngine.java",
+    "        // v1.4.37-beta78 (T1) — THE ADNET REVERT",
+    "return matchBucket(block, u, reqHost, pageHost, type, third);")
+BA_GATE = slice_between(
+    "app/src/main/java/com/bolt/browser/ui/BrowserActivity.java",
+    "                // v1.4.37-beta78 (T1) — THE ADNET CONSULT GATE IS RETIRED",
+    "// addition.\n")
+BA_GRACE = slice_between(
+    "app/src/main/java/com/bolt/browser/ui/BrowserActivity.java",
+    "                // v1.4.37-beta78 (T1) — the beta76 load-event GRACE flip is",
+    "over-block.\n")
+BA_ESCAPES = slice_from(
+    "app/src/main/java/com/bolt/browser/ui/BrowserActivity.java",
+    "if (prefs.siteAdblock(pageHost) == 1)", 5)
+BA_CONST = slice_between(
+    "app/src/main/java/com/bolt/browser/ui/BrowserActivity.java",
+    "    // the hang threshold (a single load-time resource slower than this is",
+    "private static final long UX_HANG_MS = 3000L;")
+TAB_AFTER = slice_from(
+    "app/src/main/java/com/bolt/browser/core/Tab.java",
+    "public final java.util.ArrayDeque<String> netTailRing =", 6)
+ABOUT = slice_from("app/src/main/res/values/strings.xml",
+                   "<item>1.4.37-beta78|", 2)
+PROBE_TAIL = "ALL GREEN"  # from the probe's own run
+
+RED = open(os.path.join(ROOT, "scripts/v1437b37/red_instant_load_probe.txt"),
+           encoding="utf8").read()
+red_count = RED.count("FAIL:")
+red_exit = "exit=1" in RED
+
+handback = f"""# HANDBACK.md — v1.4.37-beta78 (the brain's review channel)
+
+THE CONTENT-CUT REVERT + THE CONTENT-INTEGRITY PROBE round (the brain's
+beta78 brief at MAINTAINER 5b9ecbb — the SEVENTH BRAIN SELF-CORRECTION:
+the beta76 ADNET_HOSTS curated set over-blocked CONTENT). The owner's
+beta77 field log: scores 16.47 / 14.67 / 22.16 + "THE ADBLOCK THIS TIME
+CUT WEBSITE CONTENT. The stories in cricinfo did not load at all with
+adblock on" (the log's own anchor: 'ux tail host=cricinfo.com
+top=hscicdn.com:sub:allowed x15;usestoryteller.com:sub:blocked x2') +
+the double progress bar (the cricinfo DOUBLE BAR IS THE CONTENT-CUT
+RETRY: load #1 src=link then load #2 src=tap — the stories were
+missing). THE LOOP LAW governed the whole round: plan -> produce from
+the live tree + MAINTAINER + HANDBACK + the field log + the prompt ->
+review -> re-review -> 3 consecutive clean reviews before the push and
+the publish; the round's catches ride section 6.
+
+## (1) VERSION / IDs
+
+- versionCode 225 / "1.4.37-beta78", read back from inside the
+  ANONYMOUSLY-downloaded published APK (aapt2 badging:
+  versionCode='225' versionName='1.4.37-beta78').
+- APK 2,697,720 B (the 3,000,000 B law), md5
+  bced71a7de7911810e1aaef897ef01fc — matched across the built APK, the
+  staged download/ copy, BOTH repos' published assets AND the anonymous
+  download-back (the pipeline's own verify + this hands' independent
+  re-download).
+- SOURCE release id 497387049, RELEASES release id 497387296 —
+  prerelease=true on BOTH (the pipeline's own PATCH legs), asset name
+  Bolt-v1.4.37-beta78.apk (23 chars — the 256-char law).
+- /latest stays v1.4.36 on BOTH (verified authenticated post-publish);
+  main UNMOVED (the owner's 3db4439 at the tip).
+- THE TAG v1.4.37-beta78 at 586aef7bf2 = THE WIP P2B HEAD EXACTLY
+  (code-tree-identical; the beta71 doc-rider law held — the tagged tree
+  IS the P2b tree), pushed BEFORE the release creation (the stage
+  stamps: gates smoke build tag stage pubsrc pubrel — the tag leg
+  precedes pubsrc/pubrel).
+- cert bcd57eb42ca770a340f78ad64b56999d6238f88ab194cc8c787ee46082938ae4
+  (keytool-verified FIRST from the staged copy — the LEGACY store
+  password opened the store the TWENTY-FOURTH straight round; the
+  rotated offline file value stays STALE; the CERT fingerprint is the
+  invariant; apksigner-verified on the built APK AND the anonymous
+  download-back).
+- The chain: fa2fb20e (CHANGELOG FIRST) + 00f2d8c1 (P1 the code, the
+  compile leg GREEN before the push: BUILD SUCCESSFUL, APK 2,697,720 B,
+  cert-verified, vc225/1.4.37-beta78 read from inside the built APK) +
+  efc53dae (P2 the infra) + 586aef7b (P2b the ladder's own catch: the
+  test_v1495 call-site re-point + the transcripts) + this handback
+  commit — all pushed via the git-data API
+  (blob->tree->commit->update ref, force=false; the recipe rode back
+  into the tree as scripts/gitdata_push.py).
+- The FULL 170-rung ladder ALL GREEN (rung #170 = test_v1499, counted
+  from the run_gates extraction — 169 live before; the sliced run + the
+  single tally: 170 PASS, 0 FAIL; the transcript
+  scripts/v1437b37/ladder_170.txt) + the Robolectric suite 98/0/3
+  (scripts/v1437b37/robolectric.txt WITH the XML counts line — the
+  baseline held exactly, the round added NO Robolectric test: the
+  revert is probe-instrumented) + release.sh exit 0 through ALL SEVEN
+  stages (the pre-stamped gates+smoke fast path — both already green
+  this session on this tree).
+
+## (2) THE DIAGNOSIS VERIFIED AGAINST THE LIVE TREE
+
+The brief's ground truth (traced in the live code BEFORE any edit): the
+beta76 T2 machine was exactly as the brief read it — FilterEngine's
+curated ADNET_HOSTS set (usestoryteller/zergnet/plista/nativo/engageya)
++ the isAdNetworkHost classifier, the engine's last-resort leg after
+every allow, the interceptor's consult gate BEFORE the DOCUMENT
+early-return, and the load-event grace flip (uxGraceOpen/uxGraceNote +
+Tab.uxGraceNoted + UX_LOAD_GRACE_MS). NO correction to the brief's
+diagnosis — the seventh self-correction stands. The owner's own words
+decide: usestoryteller.com IS the cricinfo stories widget ("the stories
+in cricinfo did not load at all with adblock on"); the beta76 'cricinfo
+beats Via' win was ARTIFICIAL (the stories did not load, so the page
+finished faster); the b64 site-break probe FAILED (it checked 'the main
+content loads' but the stories ARE the main content for the owner).
+
+THE HANDS' EXTENSION (a named judgment beyond the brief's letter, in
+its spirit): the brief said "REMOVE the ADNET_HOSTS set and its
+isAdNetworkHost consult leg" — the classifier's THIRD consult leg (the
+grace flip) plus its machinery (uxGraceOpen/uxGraceNote/Tab.uxGraceNoted/
+UX_LOAD_GRACE_MS) would have been DEAD CODE with the set gone (the
+method's removal is also the only compilable shape). The beta76
+handback's own dormant-analysis had already named the grace "no
+residual yield" (the always-on gate answered every consult the grace
+could ever see). The whole machine RETIRED WHOLE; every removal site
+carries its dated tombstone naming the CONTENT-INTEGRITY LAW.
+
+THE HONEST FIXTURE FIND (the round's own, on the record): the in-repo
+peterlowe.txt (a Fast-preset light list) carries HOST-ROOT rules for
+engageya.com^ / plista.com^ / taboola / outbrain / mgid / revcontent
+but NOT usestoryteller / zergnet / nativo — after the revert the
+STANDARD LISTS' OWN VERDICTS STAND: plista/engageya stay blocked BY THE
+LISTS' choice (the revert removed BOLT's over-block, never the lists'
+own coverage), and the cricinfo stories widget host (usestoryteller)
+carries no rule anywhere in the Fast set -> ALLOWED -> the stories
+load. The deciding case is the widget the owner reads.
+
+## (3) THE VERBATIM FINAL CODE (anchor-sliced from the live files)
+
+### FilterEngine — THE ADNET SECTION RETIRED (the tombstone carries the law)
+
+```java
+{FE_TOMBSTONE}
+```
+
+### FilterEngine — THE ENGINE LEG RETIRED (the engine's whole answer is the lists' verdict again)
+
+```java
+{FE_ENGINE}
+```
+
+### BrowserActivity — THE CONSULT GATE RETIRED (the escapes above stay whole)
+
+```java
+{BA_GATE}
+```
+
+### BrowserActivity — THE ESCAPES (byte-identical, immediately above the tombstone)
+
+```java
+{BA_ESCAPES}
+```
+
+### BrowserActivity — THE GRACE FLIP RETIRED (the loadslow MEASURE stays)
+
+```java
+{BA_GRACE}
+```
+
+### BrowserActivity — THE GRACE WINDOW CONSTANT (only the hang threshold remains)
+
+```java
+{BA_CONST}
+```
+
+### Tab — THE NOTED-SET FIELD GONE (the ring above stays, the field below is the media flag)
+
+```java
+{TAB_AFTER}
+```
+
+### strings.xml — THE ABOUT ENTRY AT [0]
+
+```xml
+{ABOUT}
+```
+
+## (4) THE RED->GREEN PROBE OUTPUT
+
+scripts/instant_load_probe_beta78.py — RED exit-1-by-design on the
+pristine beta77 worktree (the tag v1.4.37-beta77 via `git worktree
+add`): **{red_count} failures** (the extraction NAMES the six over-blocked
+members: ['engageya.com', 'nativo.com', 'nativo.net', 'plista.com',
+'usestoryteller.com', 'zergnet.com'] — the honest RED driver reads the
+REAL tree bytes; the set present, the classifier present, the consult
+gate present, the grace machinery present, the version pins 224/beta77,
+no wiring; the count from the transcript, never prose). The transcript
+rides scripts/v1437b37/red_instant_load_probe.txt (the tail: the
+failure list + `exit=1`; exit-1 landed: {red_exit}).
+
+GREEN on this tree (ALL GREEN): the revert static pins (no set, no
+classifier, no contains call; the tombstones; the call-site absence —
+the tombstone comments name the retirement, the code shapes are gone) +
+THE EXTRACTION (the tree carries NO host-root set) + THE
+CONTENT-INTEGRITY TRUTH TABLE (the deciding class: usestoryteller.com +
+its subdomain + zergnet + nativo — beta77 world BLOCKED / beta78 world
+ALLOWED; THE HONEST SPLIT: plista + engageya stay blocked BY THE LISTS'
+own host-root rules in the REAL peterlowe bytes) + THE CONTENT-CDN LAW
+(alicdn/githubassets/hscicdn/gstatic never blocked in EITHER era) +
+THE REAL FIXTURE LEG (doubleclick.net + googlesyndication.com untouched
+in the standard bytes) + THE CRICINFO PAGE SIM (the beta77 world = the
+widget legs blocked -> the stories DO NOT RENDER -> the owner retries
+-> the double bar; the beta78 world = the stories RENDER -> one bar, no
+retry) + THE GATE-KEEPER LAW (a content widget is NEVER blocked — any
+future ad-network addition that puts a content-rec host back fails this
+probe and dies).
+
+## (5) THE ACCEPTANCE + THE PROVING DIAG LINES (the owner's device read)
+
+- THE CONTENT READ (field ask #1): cricinfo with adblock ON — the
+  STORIES LOAD. The 'ux tail host=cricinfo.com' line reads
+  usestoryteller.com:sub:ALLOWED (x2+, NEVER :blocked) beside the
+  hscicdn content rows; the eye confirms the related-stories section
+  renders. THE HONEST TRADE: the cricinfo stopwatch will sit between
+  the beta76 artificial 13.45 (stories cut) and the beta77 22.16 (the
+  content-cut retry) — the stories load, no retry.
+- THE DOUBLE-BAR READ (field ask #2): cricinfo shows ONE load bar (the
+  content-cut retry is gone — the stories open on the first tap); the
+  YT class stays beta77-fixed ('mobile rewrite
+  host=www.youtube.com->m.youtube.com' + ONE youtube load).
+- THE STANDARD-BLOCKING READ: plain ads/trackers still blocked
+  (doubleclick/googlesyndication ride the standard lists' own
+  host-root rules); 'adprobe blocked=2/2 preset=<tier>' unchanged.
+- THE FROZEN SET READS UNCHANGED: 'dark e2 host= engine=algdark' per
+  nav, the ux loadslow line (hanging= names any REAL hanger — the
+  measure stayed, only its grace classifier died), the watchdog bar
+  lines, 'touch synth' on a missed tap, fpsAvg>=55.
+- THE NEXT FIELD ASK (the still-open item): "tap registering still
+  feels like an issue" — the beta77 synth probe's data ('touch synth
+  arrived= up= downToPointer=') names the class first; NO blind fix
+  rode this round.
+
+## (6) THE DISAGREEMENTS + THE LOOP'S CATCHES (on the record)
+
+1. **THE GRACE-MACHINERY EXTENSION (the hands' judgment beyond the
+   brief's letter, argued from the code)**: the brief named "the set
+   and its consult leg"; the classifier's THIRD leg (the grace flip)
+   + its machinery would have been dead code AND uncompilable-with —
+   the whole machine retired, each site with its dated tombstone. The
+   loadslow MEASURE stays (the frozen set's "load-time slowest").
+2. **THE HONEST FIXTURE FIND (the round's own, correcting the
+   narrative)**: the brief said "The standard EasyList/EasyPrivacy
+   block the unambiguous ad/tracker hosts" — TRUE — but the in-repo
+   fixture shows the standard set ALSO carries host-root rules for
+   plista/engageya/taboola/outbrain/mgid/revcontent (the beta76
+   evidence-check missed peterlowe's coverage). The probe names the
+   split per host; the cricinfo widget host (usestoryteller) is the
+   deciding case and it is CLEAN.
+3. **THE PROBE'S OWN VACUOUS-EXTRACTION CATCH (the loop's pass-1
+   find, fixed before trust)**: the first extraction regex used
+   `.*?` without re.S — it could not cross the member list's
+   newlines, so the "no set rides the engine" pin was VACUOUS on the
+   RED tree (the exact probe-own-bug class the beta76/77 rounds paid
+   for). Fixed to `([\\s\\S]*?)` — the RED then NAMED the six
+   members. Second catch: the BA absence pins tripped on the
+   tombstone comments' own mentions — re-pinned to the code-shaped
+   forms (the call sites, the assignment, the def) that only live
+   code can match.
+4. **THE HEREDOC PYTHON-ESCAPE COLLAPSE (the standing class, the
+   FOURTH occurrence)**: the repin pairs authored through a bash
+   heredoc lost one escape layer — the `rd=\\"` and `\\n` sequences in
+   the old-text pairs collapsed to plain quotes/newlines, so the two
+   big re-point pairs never matched the gate files' bytes (the
+   F-run pair + test_v1498's frozen pin DID land; the evidence: the
+   pair-presence test). The byte-exact repair rode
+   scripts/fix_repin_pairs.py (the file-based script — the standing
+   law, named each time, still binding).
+5. **THE LADDER'S OWN CATCH (the drift the ladder named)**:
+   test_v1495's noteNetTally call-site count pin read 8 — the revert
+   retired two of the beta76-added call sites (the consult gate's
+   tally + the grace's noted-host line); re-pointed 8 -> 6 with the
+   dated note (the beta76 note chain preserved in the comment). The
+   P2b commit carries it.
+6. **THE SECOND LADDER-NAMED CATCH (the honest-limit phrase)**:
+   test_v1497's "cancellation for null-returning interceptor
+   consults" pin rode the grace-flip comment (retired); the live copy
+   rides the loadslow measure's own javadoc — the pin re-anchored on
+   "completion callback exists for null-returning" with the dated
+   note (the sweep's pair).
+7. **THE E2BIG CORPSE (new, the tool class)**: the first API push
+   died with `Argument list too long: 'curl'` — a large blob's JSON
+   body as one argv element exceeds this sandbox's exec limit; the
+   fix rides the body through a temp file (`curl -d @file`) in
+   scripts/gitdata_push.py.
+8. **THE BUNDLE-REF CORPSE (the standing anti-recycle law paid
+   again)**: the first p1 bundle was cut from the LOCAL wip ref
+   (5b9ecbb — three commits behind the API-pushed remote); re-cut
+   from origin/wip/v1437 after the fetch. The local tree also needed
+   the standing `git reset --hard origin/wip/v1437` sync before
+   release.sh (the dirty-tree ERROR the pipeline itself caught).
+9. **THE STAGE-STAMP FAST PATH (the standing law used as designed)**:
+   release.sh ran over the pre-stamped gates+smoke (both already
+   green THIS session on THIS tree — the full 170-rung ladder + the
+   Robolectric suite ran separately with their own transcripts).
+10. **THE SWEEP'S IDEMPOTENCE PROVEN THREE WAYS**: 149 files on the
+    first run, 0 on the second, 1 (test_v1497) after the pair fix,
+    0 on the final re-run — the idempotence guard held through the
+    escape repair.
+
+## (7) THE ROADMAP (queued — DO NOT TAKE in the next round)
+
+- beta79 (the brain's call, the field read decides): the content-safe
+  speed levers (the preconnect widening — the gstatic-class CDN tails
+  are preconnect candidates, never blocked; the redirect
+  consolidation is beta77-done) + the tap fix from the synth-probe
+  data (the 'touch synth arrived= up= downToPointer=' classes) + THE
+  BATCH-SELECTION UX (the owner's standing ask) + the element picker
+  + the diagnostics round (the version-stamp chain + the
+  sweep-docstring cleanup + the chain-debt doubles + the dual-python
+  deps + the /latest-retry candidate).
+- THE FUTURE-ADDITION GATE IS LIVE: any future ad-network addition
+  MUST pass instant_load_probe_beta78 first (a content widget is
+  NEVER blocked) — the probe is the b64 guard, fixed, standing.
+- The rewrite set's widening (facebook/twitter classes) — ONLY from
+  field evidence (the widen-never-blind law; the
+  parameterize-on-the-first-widening note stands).
+- THE E2-era watch items (carried): the wrong-verdict heal on a fresh
+  host; the beta74 repair's double-click residue class.
+"""
+open(os.path.join(ROOT, "HANDBACK.md"), "w", encoding="utf8").write(handback)
+print("HANDBACK.md written (%d bytes)" % len(handback))
