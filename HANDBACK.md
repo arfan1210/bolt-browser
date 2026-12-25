@@ -1,3 +1,48 @@
+# HANDBACK.md — v1.4.37-beta80 (continue-anywhere notes)
+
+State for the next session or another AI: read this section first.
+
+## Round beta80 (2026-12-25) — the file-host ladder
+
+FIELD INPUT (owner, beta79 log): the adblock still breaks the upfilesgo.com
+downloads and the captcha, and the click on "click here to continue" does
+nothing; Send Anywhere receive now shows the download prompt but the file
+still fails. Evidence read from the beta79 log:
+- upfilesgo.com: `cosmetic docstart ... sj=25472`, then
+  `tunnel refuse host=sads.adsboosters.xyz base=adsboosters.xyz p2f`,
+  `tunnel refuse host=orbsdiacle.com base=orbsdiacle.com p2f`,
+  `tunnel refuse host=scripts.cleverwebserver.com`, `kk.vaudona.com`.
+  No popup line, no captcha, dead Continue.
+- send-anywhere.com: `dl offer ... mime=application/
+  vnd.android.package-archive`, `dl prewarm`, `dl prewarm-adopt`, then no
+  `dl result` in the slice (the log ended at `sess mark=pause`).
+
+ROOT CAUSE (online, not guessed): AdGuard's live report on upfilesgo.com
+(issue 250211, 2026-12-19) says the wall is `/_v/s.js` ->
+`window.vhit.detectAdblock` -> `data-ladder-state="walled"`, and that the
+generic `set-constant window.vhit.detectAdblock` rule no longer holds because
+the page replaces the object. AdGuard's BaseFilter also carries site-scoped
+`@@` exceptions for orbsdiacle.com and adsboosters.xyz on upfilesgo.com —
+those two scripts are the ladder's own ad step, and refusing them makes the
+Continue control inert.
+
+FIXES THIS ROUND:
+1. FilterEngine: `@@||orbsdiacle.com^$domain=upfilesgo.com` and
+   `@@||adsboosters.xyz^$domain=upfilesgo.com` in UBLOCK_SCRIPTLET_COVER.
+   No type option — the tunnel asks with Type.OTHER.
+2. CosmeticDocStart: `upfilesFamily()` + `upfilesWallJs()` — native vhit
+   accessor, detectAdblock -> Promise.resolve(false), bounded re-patch
+   (20 s), and the `failed_hosts`/`blocked` JSON report cleared. Armed from
+   armCosmeticDocStart and the late sweep when lists are ON for the base.
+3. DownloadEngine: null destination is now a failure (was DONE + empty uri),
+   and the one-shot law (localBody) stops a spent prewarm link from being
+   re-fetched, which used to hide a save error behind "HTTP 403".
+
+NEXT FIELD CHECK: `sj upfiles wall host=upfilesgo.com`, `sj spoof leg=vhit`,
+then the site's own captcha and a working Continue. For Send Anywhere, the
+missing line is `dl result ... status= ... ct= ... err=` — without it the
+corpse class is still unknown.
+
 # HANDBACK.md — v1.4.37-beta78 (continue-anywhere notes)
 
 State for the next session or another AI: read this section first.

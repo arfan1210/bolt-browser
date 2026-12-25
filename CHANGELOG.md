@@ -2,6 +2,31 @@
 
 # Changelog
 
+## [1.4.37-beta80] — 2026-12-25 (THE FILE-HOST LADDER ROUND)
+
+versionCode 225 / "1.4.37-beta80".
+
+- upfilesgo.com downloads are no longer broken by the adblock. The site's
+  download ladder is driven by two third-party scripts (orbsdiacle.com and
+  adsboosters.xyz); the tunnel refused them, so the ad step never reported,
+  the captcha step never appeared and "click here to continue" did nothing.
+  Both hosts are now allowed on upfilesgo.com only, the same site-scoped
+  exceptions AdGuard ships for this host. Nothing else was unblocked.
+- The UpFiles ad-detection verdict is now patched by Bolt itself, before any
+  page script runs. The page replaces `window.vhit` after document-start, so
+  the generic constant rule lost the race and the page stayed "walled". The
+  new patch follows every assignment, answers `detectAdblock` with false, and
+  clears the family's own `failed_hosts` / `blocked` report. It never touches
+  the captcha, the form or the countdown.
+- The patch rides the document-start door and the late sweep, logs
+  `sj upfiles wall host=<base>` when it arms, and logs `sj spoof leg=vhit`
+  when the page's detector object is seen.
+- Send Anywhere receive: the download engine no longer marks a file DONE when
+  the destination save returned nothing. A save failure now fails the item
+  with its own error, and a confirmed prewarm body is never re-fetched (its
+  one-time link is spent) — so a local save problem no longer turns into a
+  dead-link "HTTP 403".
+
 ## [1.4.37-beta79] — 2026-12-25 (THE WIRING ROUND)
 
 versionCode 224 / "1.4.37-beta79".

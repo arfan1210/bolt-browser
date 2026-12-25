@@ -175,6 +175,70 @@ public final class CosmeticDocStart {
     private static final String[] TRANSFER_AD_FAMILY = {
             "send-anywhere.com", "realtimesender.com", "sendanywhere.com" };
 
+    // ------------------------------------------------------------ v1.4.37-beta80
+    // THE UPFILES WALL DOOR (the field: "the adblock still messes up the
+    // upfilesgo.com downloads and does not let me do the captcha and does
+    // nothing when I click the click here to continue").
+    //
+    // THE MECHANISM (read from AdGuard's live report on upfilesgo.com,
+    // 2026-12-19, issue 250211): the site's /_v/s.js detector writes
+    // window.vhit and its detectAdblock() verdict drives
+    // data-ladder-state="walled". While walled the ladder never shows the
+    // captcha step and the continue control does nothing. The generic
+    // set-constant rule lost the race (the page replaces window.vhit after
+    // document-start), so the verdict is patched NATIVELY here, with the
+    // shape AdGuard verified: a window.vhit accessor that patches the
+    // detectAdblock answer on every assignment, plus a bounded re-patch.
+    // The same payload clears the family's own report shape
+    // (failed_hosts / blocked) so the server never hears an ad-block
+    // verdict. It NEVER touches the captcha, the form or the countdown —
+    // the page's own state machine still runs, which is the whole point.
+    /** the UpFiles file-host family (the page hosts this fix rides). */
+    private static final String[] UPFILES_FAMILY = {
+            "upfilesgo.com", "upfiles.com", "upfiles.app", "falpus.com", "fooak.com" };
+
+    /** true when the base domain rides the UpFiles family. */
+    public static boolean upfilesFamily(String base) {
+        if (base == null || base.isEmpty()) return false;
+        for (String f : UPFILES_FAMILY) if (f.equals(base)) return true;
+        return false;
+    }
+
+    /** the wall patch (its own IIFE + its own __boltUp guard so a
+     *  re-registration never skips the first run on a cold document). */
+    public static String upfilesWallJs() {
+        return "(function(){try{\n"
+                + "if(window.__boltUp)return;window.__boltUp=1;\n"
+                + "var lg=function(l){try{window.Bolt&&Bolt.sjSpoof&&Bolt.sjSpoof(l);}catch(e){}};\n"
+                + "function patch(o){\n"
+                + "  try{if(o&&typeof o.detectAdblock==='function'){\n"
+                + "    o.detectAdblock=function(){try{return Promise.resolve(false);}catch(e){return false;}};\n"
+                + "  }}catch(e){}\n"
+                + "  return o;}\n"
+                + "try{\n"
+                + "  var v=patch(window.vhit);\n"
+                + "  Object.defineProperty(window,'vhit',{\n"
+                + "    configurable:true,enumerable:true,\n"
+                + "    get:function(){return v;},\n"
+                + "    set:function(o){v=patch(o);lg('vhit');}});\n"
+                + "}catch(e){}\n"
+                + "try{\n"
+                + "  var oj=JSON.stringify;\n"
+                + "  if(oj&&!oj.__boltUp){var ns=function(v2){try{\n"
+                + "    if(v2&&typeof v2==='object'\n"
+                + "       &&Object.prototype.hasOwnProperty.call(v2,'failed_hosts')\n"
+                + "       &&Object.prototype.hasOwnProperty.call(v2,'blocked')){\n"
+                + "      v2.failed_hosts='';v2.blocked=false;}\n"
+                + "  }catch(e){}return oj.apply(JSON,arguments);};\n"
+                + "  ns.__boltUp=1;JSON.stringify=ns;}\n"
+                + "}catch(e){}\n"
+                + "var n=0;var iv=setInterval(function(){try{\n"
+                + "  if(window.vhit)patch(window.vhit);\n"
+                + "  if(++n>=20)clearInterval(iv);\n"
+                + "}catch(e){}},1000);\n"
+                + "}catch(e){}})();";
+    }
+
     /** true when the base domain rides the TransferAd family. */
     public static boolean transferAdFamily(String base) {
         if (base == null || base.isEmpty()) return false;

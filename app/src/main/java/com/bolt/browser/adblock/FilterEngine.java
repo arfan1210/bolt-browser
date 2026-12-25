@@ -1052,7 +1052,21 @@ public class FilterEngine {
             + "@@||upfiles.com^$generichide\n"
             + "@@||upfiles.app^$generichide\n"
             + "@@||falpus.com^$generichide\n"
-            + "@@||fooak.com^$generichide\n";
+            + "@@||fooak.com^$generichide\n"
+            // v1.4.37-beta80 — THE LADDER'S OWN HOSTS (the field: "does not
+            // let me do the captcha and does nothing when I click the click
+            // here to continue", with tunnel refusals for sads.adsboosters.xyz
+            // and orbsdiacle.com in the same log). The UpFiles download
+            // ladder is driven by those two third-party scripts: they report
+            // the ad step, the page then advances to its captcha and its
+            // download button. Refusing them made the click inert and the
+            // captcha never appear. AdGuard ships the same site-scoped
+            // exceptions for upfilesgo.com (BaseFilter antiadblock.txt) —
+            // the exception is scoped to this ONE site and touched nothing
+            // else. No type option: the tunnel asks with Type.OTHER, so a
+            // $script rule would not reach it.
+            + "@@||orbsdiacle.com^$domain=upfilesgo.com\n"
+            + "@@||adsboosters.xyz^$domain=upfilesgo.com\n";
 ;
 
     /** the eight preset-derived built-in keys (the snapshot + the

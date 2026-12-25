@@ -731,6 +731,10 @@ public class DownloadEngine {
         if (!it.prewarming) ui.post(this::startDlService);
         File part = partFile(it); // partFile() guarantees the parent dir exists
         boolean paused = false, cancelled = false, parked = false;
+        // v1.4.37-beta80 — THE ONE-SHOT LAW: true while the bytes came from a
+        // confirmed prewarm (already on disk). The link that produced them is
+        // spent, so a retry must never fetch it again.
+        boolean localBody = false;
         try {
             if (it.url.startsWith("data:")) {
                 byte[] bytes = decodeDataUrl(it.url);
@@ -783,6 +787,7 @@ public class DownloadEngine {
                             // Confirmed prewarm: the body is already in the
                             // .part; skip the network and run the save leg.
                             it.prewarmReady = false;
+                            localBody = true;
                         } else {
                             downloadHttp(it, part);
                             if (it.pauseReq) { paused = true; break; }
@@ -843,7 +848,14 @@ public class DownloadEngine {
                         refineFile(it, part);
                         // finished: move part to final destination
                         Uri u = savePart(it, part);
-                        it.finalUri = u == null ? "" : u.toString();
+                        // v1.4.37-beta80 — THE SAVE TRUTH: a null destination
+                        // was marked DONE with an empty uri (a green row for a
+                        // file that never landed). Fail it honestly instead.
+                        if (u == null) {
+                            throw new IOException(
+                                    "save returned no destination (SAF/MediaStore write failed)");
+                        }
+                        it.finalUri = u.toString();
                         it.status = ST_DONE;
                         try { part.delete(); } catch (Throwable ignored) {}
                         break;
@@ -860,6 +872,16 @@ public class DownloadEngine {
                         break;
                     } catch (IOException e) {
                         if (it.cancelReq) { cancelled = true; break; }
+                        // v1.4.37-beta80 — THE ONE-SHOT LAW (see localBody):
+                        // the prewarm body is on disk and its link is spent.
+                        // Re-requesting it turns a local save problem into a
+                        // dead-link "HTTP 403" and hides the real cause.
+                        if (localBody) {
+                            it.error = "save failed after prewarm: "
+                                    + (e.getMessage() == null ? String.valueOf(e) : e.getMessage());
+                            it.status = ST_FAILED;
+                            break;
+                        }
                         if (attempt >= 3) {
                             it.error = String.valueOf(e.getMessage() == null ? e : e.getMessage());
                             it.status = ST_FAILED;

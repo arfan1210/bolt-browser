@@ -14461,6 +14461,13 @@ final java.util.function.BiConsumer<WebView, Long> probe =
                         payload = com.bolt.browser.util.CosmeticDocStart
                                 .transferAdDefuserJs() + payload;
                     }
+                    // v1.4.37-beta80 — the UpFiles wall rides the late leg
+                    // too (a document that committed before the arm landed).
+                    if (com.bolt.browser.util.CosmeticDocStart.upfilesFamily(base)
+                            && adblockListsOn(base)) {
+                        payload = com.bolt.browser.util.CosmeticDocStart
+                                .upfilesWallJs() + payload;
+                    }
                     if (payload.isEmpty()) continue;
                     t.web.evaluateJavascript(payload, null);
                     try {
@@ -14530,7 +14537,23 @@ final java.util.function.BiConsumer<WebView, Long> probe =
                             "sj defuser skip shield=0 host=" + base);
                 } catch (Throwable ignored) {}
             }
+            // v1.4.37-beta80 — THE UPFILES WALL (the field: the adblock
+            // still breaks upfilesgo.com — no captcha, dead continue
+            // button). Engine-independent and armed only when the lists are
+            // ON for this base, exactly like the transfer defuser. It
+            // patches the site's OWN ad-detection verdict, nothing else, so
+            // the page's captcha and ladder keep working.
+            String upwall = (com.bolt.browser.util.CosmeticDocStart.upfilesFamily(base)
+                    && shield)
+                    ? com.bolt.browser.util.CosmeticDocStart.upfilesWallJs() : "";
             String payload = buildCosmeticPayload(view, url, host, base);
+            if (!upwall.isEmpty()) {
+                payload = upwall + payload;
+                try {
+                    com.bolt.browser.util.Diag.log(BrowserActivity.this,
+                            "sj upfiles wall host=" + base);
+                } catch (Throwable ignored) {}
+            }
             if (defuser != null && !defuser.isEmpty()) {
                 payload = defuser + payload;
                 try {
