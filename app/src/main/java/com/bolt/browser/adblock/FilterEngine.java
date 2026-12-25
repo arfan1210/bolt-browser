@@ -609,7 +609,123 @@ public class FilterEngine {
             + "||mail.ru^$third-party\n"
             + "||vk.com^$third-party\n"
             + "||ok.ru^$third-party\n"
-            + "||gismeteo.ru^$third-party\n";
+            + "||gismeteo.ru^$third-party\n"
+            // v1.4.37-beta72 (uBlock round 2) — THE AD-TEST HOST GAP: real
+            // ad, analytics, tracking and OEM-telemetry hosts the browser
+            // lists only carried as path/typed rules. These are the
+            // Turtlecute/d3ward probe families (adsets, analytics, error
+            // trackers, social pixels, OEM telemetry) — same $third-party
+            // law: first-party use stays intact.
+            + "||adtago.s3.amazonaws.com^$third-party\n"
+            + "||analyticsengine.s3.amazonaws.com^$third-party\n"
+            + "||analytics.s3.amazonaws.com^$third-party\n"
+            + "||advice-ads.s3.amazonaws.com^$third-party\n"
+            + "||pagead2.googleadservices.com^$third-party\n"
+            + "||afs.googlesyndication.com^$third-party\n"
+            + "||stats.g.doubleclick.net^$third-party\n"
+            + "||ad.doubleclick.net^$third-party\n"
+            + "||static.doubleclick.net^$third-party\n"
+            + "||m.doubleclick.net^$third-party\n"
+            + "||mediavisor.doubleclick.net^$third-party\n"
+            + "||ads30.adcolony.com^$third-party\n"
+            + "||adc3-launch.adcolony.com^$third-party\n"
+            + "||events3alt.adcolony.com^$third-party\n"
+            + "||wd.adcolony.com^$third-party\n"
+            + "||static.media.net^$third-party\n"
+            + "||media.net^$third-party\n"
+            + "||analytics.google.com^$third-party\n"
+            + "||click.googleanalytics.com^$third-party\n"
+            + "||ssl.google-analytics.com^$third-party\n"
+            + "||adm.hotjar.com^$third-party\n"
+            + "||identify.hotjar.com^$third-party\n"
+            + "||insights.hotjar.com^$third-party\n"
+            + "||surveys.hotjar.com^$third-party\n"
+            + "||careers.hotjar.com^$third-party\n"
+            + "||mouseflow.com^$third-party\n"
+            + "||cdn.mouseflow.com^$third-party\n"
+            + "||o2.mouseflow.com^$third-party\n"
+            + "||gtm.mouseflow.com^$third-party\n"
+            + "||api.mouseflow.com^$third-party\n"
+            + "||tools.mouseflow.com^$third-party\n"
+            + "||cdn-test.mouseflow.com^$third-party\n"
+            + "||freshmarketer.com^$third-party\n"
+            + "||claritybt.freshmarketer.com^$third-party\n"
+            + "||fwtracks.freshmarketer.com^$third-party\n"
+            + "||luckyorange.com^$third-party\n"
+            + "||api.luckyorange.com^$third-party\n"
+            + "||realtime.luckyorange.com^$third-party\n"
+            + "||cdn.luckyorange.com^$third-party\n"
+            + "||w1.luckyorange.com^$third-party\n"
+            + "||upload.luckyorange.net^$third-party\n"
+            + "||cs.luckyorange.net^$third-party\n"
+            + "||settings.luckyorange.net^$third-party\n"
+            + "||stats.wp.com^$third-party\n"
+            + "||sessions.bugsnag.com^$third-party\n"
+            + "||app.bugsnag.com^$third-party\n"
+            + "||app.getsentry.com^$third-party\n"
+            + "||ads.youtube.com^$third-party\n"
+            + "||analytics.tiktok.com^$third-party\n"
+            + "||analytics-sg.tiktok.com^$third-party\n"
+            + "||ads.tiktok.com^$third-party\n"
+            + "||ads.yahoo.com^$third-party\n"
+            + "||analytics.yahoo.com^$third-party\n"
+            + "||geo.yahoo.com^$third-party\n"
+            + "||udcm.yahoo.com^$third-party\n"
+            + "||analytics.query.yahoo.com^$third-party\n"
+            + "||partnerads.ysm.yahoo.com^$third-party\n"
+            + "||log.fc.yahoo.com^$third-party\n"
+            + "||gemini.yahoo.com^$third-party\n"
+            + "||adtech.yahooinc.com^$third-party\n"
+            + "||extmaps-api.yandex.net^$third-party\n"
+            + "||appmetrica.yandex.ru^$third-party\n"
+            + "||adfstat.yandex.ru^$third-party\n"
+            + "||metrika.yandex.ru^$third-party\n"
+            + "||offerwall.yandex.net^$third-party\n"
+            + "||adfox.yandex.ru^$third-party\n"
+            + "||auction.unityads.unity3d.com^$third-party\n"
+            + "||webview.unityads.unity3d.com^$third-party\n"
+            + "||config.unityads.unity3d.com^$third-party\n"
+            + "||adserver.unityads.unity3d.com^$third-party\n"
+            + "||iot-logser.realme.com^$third-party\n"
+            + "||bdapi-in-ads.realmemobile.com^$third-party\n"
+            + "||data.mistat.india.xiaomi.com^$third-party\n"
+            + "||data.mistat.rus.xiaomi.com^$third-party\n"
+            + "||ck.ads.oppomobile.com^$third-party\n"
+            + "||metrics2.data.hicloud.com^$third-party\n"
+            + "||grs.hicloud.com^$third-party\n"
+            + "||logservice1.hicloud.com^$third-party\n"
+            + "||samsung-com.112.2o7.net^$third-party\n"
+            + "||analytics-api.samsunghealthcn.com^$third-party\n"
+            + "||metrics.mzstatic.com^$third-party\n"
+            + "||books-analytics-events.apple.com^$third-party\n"
+            + "||weather-analytics-events.apple.com^$third-party\n"
+            + "||notes-analytics-events.apple.com^$third-party\n"
+            + "||open.oneplus.net^$third-party\n";
+
+    /** v1.4.37-beta72 (uBlock round 2) — THE uBLOCK GENERIC AD-SHAPE
+     *  COVER: real generic cosmetic selectors + ad-script path rules the
+     *  full tier runs so the ad-shaped boxes and the first-party ad
+     *  scripts are blocked on any site (not just one test host).
+     *  Only the ublock tier parses it. */
+    private static final String UBLOCK_GENERIC_COVER =
+            "##.textads\n"
+            + "##.adsbox\n"
+            + "/pagead.js$script\n"
+            + "/widget/ads.js$script\n";
+
+    /** v1.4.37-beta72 (uBlock round 2) — THE uBLOCK SCRIPTLET COVER: the
+     *  anti-adblock and download-wait fixes for the UpFiles file-host
+     *  family + the file hosts whose countdown waits held the download
+     *  button. Parsed only under ublock through the normal scriptlet
+     *  parser (same bounds, same runtime, no special-case code). */
+    private static final String UBLOCK_SCRIPTLET_COVER =
+            "upfilesgo.com,upfiles.com,upfiles.app,falpus.com,fooak.com##+js(unhold-download)\n"
+            + "mega4down.com,mega4upload.net,mega4upload.com,up-4ever.net,up-4ever.com,up-4ever.org##+js(unhold-download)\n"
+            + "upfilesgo.com##+js(set-constant, window.vhit.detectAdblock, noopFunc)\n"
+            + "upfilesgo.com##+js(prevent-fetch, mode:no-cors)\n"
+            + "upfilesgo.com##+js(prevent-element-src-loading, script, /cleverwebserver\\.com|vaudona\\.com|adsboosters\\.xyz/)\n"
+            + "upfilesgo.com##+js(prevent-window-open)\n"
+            + "upfilesgo.com##+js(abort-current-inline-script, document.addEventListener, history.pushState)\n";
 ;
 
     /** the eight preset-derived built-in keys (the snapshot + the
@@ -1870,7 +1986,11 @@ public class FilterEngine {
         // v1.4.37-beta72 (uBlock round) — THE uBLOCK HOST COVER: the
         // dedicated third-party tracker hosts whose listed rules are only
         // path-shaped; parsed by the same parser, only under ublock.
-        if ("ublock".equals(sPreset)) parse(UBLOCK_HOST_COVER, "uBlock host cover");
+        if ("ublock".equals(sPreset)) {
+            parse(UBLOCK_HOST_COVER, "uBlock host cover");
+            parse(UBLOCK_GENERIC_COVER, "uBlock generic cover");
+            parse(UBLOCK_SCRIPTLET_COVER, "uBlock scriptlet cover");
+        }
 
         {
             // v1.4.37-beta31 (P5) — THE PARSE-ORDER LAW: antiafk parses
@@ -3881,6 +4001,9 @@ public class FilterEngine {
                     // lists actually carry (the parse used to drop every
                     // rule whose name was not in the old short list).
                     "no-window-open-if", "nowoif", "prevent-window-open",
+                    // v1.4.37-beta72 (uBlock round 2) — releases the UpFiles
+                    // wait/countdown holds that gate the Free Download button.
+                    "unhold-download",
                     "no-settimeout-if", "nostif",
                     "no-setinterval-if", "nosiif",
                     "no-requestanimationframe-if", "norafif",
@@ -4033,6 +4156,43 @@ function val(v){
 }
 function walk(o,p){var a=p.split('.');for(var i=0;i<a.length-1;i++){if(o==null)return null;o=o[a[i]];}return[a,o,a[a.length-1]];}
 function walkC(p){try{var a=String(p||'').split('.');if(a.length&&(a[0]==='window'||a[0]==='globalThis'))a.shift();var o=window;for(var i=0;i<a.length-1;i++){if(o[a[i]]==null||(typeof o[a[i]]!=='object'&&typeof o[a[i]]!=='function')){try{o[a[i]]={};}catch(e){return null;}}o=o[a[i]];}return[a,o,a[a.length-1]];}catch(e){return null;}}
+// v1.4.37-beta72 (uBlock round 2) — THE LATE-ASSIGNMENT SET-CONSTANT: a
+// page that replaces an object after document-start (upfilesgo.com's
+// /_v/s.js sets window.vhit = {...}) used to wipe the constant. The first
+// missing chain link now gets an accessor that patches the final property
+// on every assignment (uBO's own set-constant trap shape).
+function setConst(p,v){
+ try{
+  var a=String(p||'').split('.');
+  if(a.length&&(a[0]==='window'||a[0]==='globalThis'))a.shift();
+  if(!a.length)return;
+  var last=a.pop();
+  function def(o){try{Object.defineProperty(o,last,{get:function(){return v;},set:function(){},configurable:true});}catch(e){try{o[last]=v;}catch(e2){}}}
+  function patch(o,rest){for(var k=0;k<rest.length;k++){var q=rest[k];if(o[q]==null||(typeof o[q]!=='object'&&typeof o[q]!=='function')){try{o[q]={};}catch(e){return o;}}o=o[q];}def(o);return o;}
+  var o=window;
+  for(var i=0;i<a.length;i++){
+   var cur=o[a[i]];
+   if(cur==null||(typeof cur!=='object'&&typeof cur!=='function')){
+    (function(parent,key,rest){
+     var stored;
+     function fix(x){if(!x||(typeof x!=='object'&&typeof x!=='function'))return x;return patch(x,rest);}
+     try{
+      Object.defineProperty(parent,key,{configurable:true,enumerable:true,
+       get:function(){if(stored===undefined){stored=fix({});}return stored;},
+       set:function(x){stored=fix(x);}
+      });
+     }catch(e){try{parent[key]=fix({});}catch(e2){}}
+    })(o,a[i],a.slice(i+1));
+    return;
+   }
+   o=cur;
+  }
+  def(o);
+ }catch(e){}
+}
+// v1.4.37-beta72 (uBlock round 2) — timer pattern + delay (both must match
+// when given; no args defuses every call, uBO/AdGuard semantics).
+function tmL(p,d,f,ms){try{if(!p&&!d)return true;if(p&&!hit(p,String(f)))return false;if(d&&String(d)!==''&&Number(d)!==Number(ms))return false;return true;}catch(e){return false;}}
 function rx(p){try{if(p&&p.length>1&&p.charAt(0)==='/'&&p.charAt(p.length-1)==='/')return new RegExp(p.slice(1,-1),'i');}catch(e){}return null;}
 function hit(p,s){try{if(!p)return true;p=String(p);if(p.charAt(0)==='!'){return !hit(p.slice(1),s);}var r=rx(p);if(r)return r.test(String(s));return String(s).toLowerCase().indexOf(p.toLowerCase())>=0;}catch(e){return false;}}
 var DOM=[];
@@ -4041,8 +4201,9 @@ for(var i=0;i<R.length;i++){
  try{
   switch(n){
    case 'set-constant':case 'set':case 'trusted-set-constant':case 'trusted-set':{
-    var w=walkC(a1);if(!w)break;
-    try{Object.defineProperty(w[1],w[2],{get:(function(){var v=val(a2);return function(){return v;};})(),set:function(){},configurable:true});}catch(e){try{w[1][w[2]]=val(a2);}catch(e2){}}
+    var scv=val(a2);
+    if(a2==='noopFunc'&&/detectadblock$/i.test(String(a1||'')))scv=function(){return Promise.resolve(false);};
+    setConst(a1,scv);
     break;}
    case 'aopr':case 'abort-on-property-read':case 'aost':case 'abort-on-stack-trace':case 'trusted-prevent-dom-bypass':{
     var w=walk(window,a1);if(!w)break;
@@ -4097,20 +4258,39 @@ for(var i=0;i<R.length;i++){
     };
     break;}
    case 'prevent-settimeout':case 'settimeout-defuser':{
-    var nd2=(a1||'').toLowerCase();
-    var ot=window.setTimeout;
+    var stp=a1,std=a2,ot=window.setTimeout;
     window.setTimeout=function(f,ms){
-     try{if(nd2&&((String(f)+'').toLowerCase().indexOf(nd2)>=0||(a2&&Number(a2)===ms)))return 0;}catch(e){}
-     return ot(f,ms);
+     try{if(tmL(stp,std,f,ms))return 0;}catch(e){}
+     return ot.apply(window,arguments);
     };
     break;}
    case 'prevent-setinterval':case 'setinterval-defuser':{
-    var nd2=(a1||'').toLowerCase();
-    var oi=window.setInterval;
+    var sip=a1,sid=a2,oi=window.setInterval;
     window.setInterval=function(f,ms){
-     try{if(nd2&&((String(f)+'').toLowerCase().indexOf(nd2)>=0||(a2&&Number(a2)===ms)))return 0;}catch(e){}
-     return oi(f,ms);
+     try{if(tmL(sip,sid,f,ms))return 0;}catch(e){}
+     return oi.apply(window,arguments);
     };
+    break;}
+   case 'unhold-download':{
+    // v1.4.37-beta72 (uBlock round 2) — THE DOWNLOAD-WAIT RELEASE: the
+    // UpFiles wait/countdown library holds the download button with
+    // data-held-by / data-hold-guard / aria-disabled; a blocked ad script
+    // never releases it and the countdown holds it for seconds. Strip the
+    // holds and enable submit buttons at ready + after late inserts.
+    var unhold=function(){try{
+      var ht=document.documentElement;if(ht)try{ht.removeAttribute('data-hold-guard');}catch(e){}
+      var es=document.querySelectorAll('[data-wait-for],[data-countdown-seconds],[data-held-by],[data-busy-by],[data-label-by],[aria-disabled="true"]');
+      for(var k=0;k<es.length;k++){try{var el=es[k];
+        el.removeAttribute('data-held-by');el.removeAttribute('data-busy-by');el.removeAttribute('data-label-by');
+        el.removeAttribute('data-wait-for');el.removeAttribute('data-countdown-seconds');
+        el.removeAttribute('aria-disabled');
+        if(el.tagName==='BUTTON'||el.tagName==='INPUT')el.disabled=false;
+      }catch(e){}}
+      var bs=document.querySelectorAll('button[type="submit"][disabled],input[type="submit"][disabled]');
+      for(var k=0;k<bs.length;k++){try{bs[k].disabled=false;bs[k].removeAttribute('aria-disabled');}catch(e){}}
+    }catch(e){}};
+    unhold();DOM.push(unhold);
+    try{setTimeout(unhold,200);setTimeout(unhold,800);setTimeout(unhold,2000);}catch(e){}
     break;}
    case 'nofetch-if':case 'no-fetch-if':case 'prevent-fetch':case 'trusted-prevent-fetch':{
     // v1.4.37-beta72 (uBlock round) — the AdGuard prevent-fetch form:
@@ -4190,12 +4370,12 @@ for(var i=0;i<R.length;i++){
     window.open=function(u){try{if(hit(a1,String(u||'')))return null;}catch(e){}return ow?ow.apply(window,arguments):null;};
     break;}
    case 'no-settimeout-if':case 'nostif':{
-    var ost=window.setTimeout;
-    window.setTimeout=function(f,ms){try{var s=String(f);if((a1&&hit(a1,s))||(a2&&Number(a2)===Number(ms)))return 0;}catch(e){}return ost.apply(window,arguments);};
+    var nstp=a1,nstd=a2,ost=window.setTimeout;
+    window.setTimeout=function(f,ms){try{if(tmL(nstp,nstd,f,ms))return 0;}catch(e){}return ost.apply(window,arguments);};
     break;}
    case 'no-setinterval-if':case 'nosiif':{
-    var osi=window.setInterval;
-    window.setInterval=function(f,ms){try{var s=String(f);if((a1&&hit(a1,s))||(a2&&Number(a2)===Number(ms)))return 0;}catch(e){}return osi.apply(window,arguments);};
+    var nsip=a1,nsid=a2,osi=window.setInterval;
+    window.setInterval=function(f,ms){try{if(tmL(nsip,nsid,f,ms))return 0;}catch(e){}return osi.apply(window,arguments);};
     break;}
    case 'no-requestanimationframe-if':case 'norafif':{
     var orf=window.requestAnimationFrame;

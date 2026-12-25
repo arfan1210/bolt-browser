@@ -278,9 +278,9 @@ def main():
          "intent first (the docs' own requirement)")
 
     print("I — THE VERSION PINS + THE DATED RE-POINTS")
-    need('versionCode 218' in gradle, "versionCode stays 151 (the "
+    need('versionCode 219' in gradle, "versionCode stays 151 (the "
          "maintainer's instruction: a pre-release asset)")
-    need('versionName "1.4.37-beta71"' in gradle, 'versionName '
+    need('versionName "1.4.37-beta72"' in gradle, 'versionName '
          '"1.4.37-beta6" (the beta2 pre-release shape; repin_gates_'
          '1437b.py --restore puts 1.4.37 back at the real release)')
     need("test_v1437b" in rd("scripts/release.sh"), "the rung is wired "

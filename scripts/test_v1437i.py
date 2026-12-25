@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """test_v1437i.py — the v1.4.37-beta8 gate (GEMINI'S DECLUTTER + MOTION
 round). Pins Gemini's second audit of the beta7 tree on top of the ELECTRIC
-ZEN round (versionCode 218 / versionName "1.4.37-beta71"; the beta8
+ZEN round (versionCode 219 / versionName "1.4.37-beta72"; the beta8
 PRE-RELEASE on BOTH repos, /latest keeps serving 150/1.4.36):
 
   A  THE BOTTOM BAR RE-SHAPE: the inline tab strip RETIRED (no tab_strip in
@@ -287,8 +287,8 @@ need("interface FormSave { boolean save(); }" in UI
 
 # ---------------------------------------------------------------- G
 section("G. VERSION PINS")
-need("versionCode 218" in GRADLE, "versionCode 218")
-need('versionName "1.4.37-beta71"' in GRADLE, 'versionName "1.4.37-beta71"')
+need("versionCode 219" in GRADLE, "versionCode 219")
+need('versionName "1.4.37-beta72"' in GRADLE, 'versionName "1.4.37-beta72"')
 need(re.search(r"## \[1\.4\.37-beta71\]", CHANGELOG) is not None,
      "the CHANGELOG carries the beta8 section")
 need(re.search(r"## \[1\.4\.37-beta[7]\]", CHANGELOG) is not None,

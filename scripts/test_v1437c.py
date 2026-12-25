@@ -315,9 +315,9 @@ def main():
          "the userscripts manager is one tap from the hub (fixture 3)")
 
     section("K — THE VERSION PINS + THE DATED RE-POINTS")
-    need('versionCode 218' in gradle, "versionCode stays 151 (the "
+    need('versionCode 219' in gradle, "versionCode stays 151 (the "
          "maintainer's instruction: a pre-release asset)")
-    need('versionName "1.4.37-beta71"' in gradle, 'versionName '
+    need('versionName "1.4.37-beta72"' in gradle, 'versionName '
          '"1.4.37-beta6" (the beta3 pre-release shape; repin_gates_'
          '1437c.py --restore puts the pins back)')
     need("test_v1437c" in rel, "the rung is wired into release.sh's gate ladder")

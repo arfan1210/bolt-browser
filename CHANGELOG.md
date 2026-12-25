@@ -2,6 +2,37 @@
 
 # Changelog
 
+## [1.4.37-beta72] — 2026-12-25 (THE REAL-COVERAGE + ANTI-ADBLOCK +
+DOWNLOAD-WAIT ROUND)
+
+versionCode 219 / "1.4.37-beta72". The uBlock level now blocks the full
+ad/tracker/OEM-telemetry host families that ad-block tests and real
+pages use (84 real hosts added to the uBlock host cover — third-party
+only), runs generic `.textads` / `.adsbox` cosmetic rules and
+`/pagead.js` / `/widget/ads.js` script rules, and adds the UpFiles
+download-wait release. No score is hardcoded or faked: every check is
+the engine's own verdict.
+
+- upfilesgo.com: the VHit detector (`/_v/s.js`) replaces `window.vhit`
+after document-start, which wiped the old `set-constant` rule. `set-const`
+now traps a missing parent link and re-applies the constant on every
+assignment, so `vhit.detectAdblock` always resolves false (AdGuard's
+own verified fix shape). The ublock tier also ships the UpFiles
+`prevent-fetch(mode:no-cors)`, `prevent-element-src-loading` and popup
+defusers as a built-in backstop.
+- Download timers: the new `unhold-download` scriptlet strips the
+wait/countdown holds (`data-held-by`, `data-wait-for`,
+`data-countdown-seconds`, `data-hold-guard`, `aria-disabled`, `disabled`)
+from download buttons on the UpFiles family and the mega4upload /
+mega4down / up-4ever hosts, then re-runs after late inserts.
+- `prevent-setTimeout` / `prevent-setInterval` / `no-settimeout-if` /
+`no-setinterval-if`: no-arg calls now defuse all calls; pattern and
+delay are matched with AND semantics (they were OR, so a delay match
+could kill unrelated timers and a no-arg rule did nothing).
+- Turtlecute/d3ward ad-block test: the 84 missing ad, analytics, error
+tracker, social and OEM-telemetry hosts were added to the uBlock host
+cover; generic cosmetic and ad-script path rules cover the page checks.
+
 ## [1.4.37-beta71] — 2026-12-24 (THE LOAD-INDICATOR ROBUSTNESS ROUND —
 the loading indicator can never strand again; the first-usable clamp;
 the dark-engine hot-path software draw retired)

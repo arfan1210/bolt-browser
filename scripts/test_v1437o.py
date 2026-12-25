@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """test_v1437o.py — the v1.4.37-beta14 gate (THE VISUAL-AUDIT ROUND;
-versionCode 218 / versionName "1.4.37-beta71"; the beta14 PRE-RELEASE on
+versionCode 219 / versionName "1.4.37-beta72"; the beta14 PRE-RELEASE on
 BOTH repos, /latest keeps serving 150/1.4.36). The maintainer's field
 round, seven asks:
 
@@ -305,9 +305,9 @@ need("MenuCards.press(cell);" in UI and "BoltHintPopup.attach(cell, label, hint)
 print()
 print("H. VERSION PINS + THE DOCS")
 print("-" * 64)
-need("versionCode 218" in GRADLE, "build.gradle versionCode 218")
-need('versionName "1.4.37-beta71"' in GRADLE,
-     'build.gradle versionName "1.4.37-beta71"')
+need("versionCode 219" in GRADLE, "build.gradle versionCode 219")
+need('versionName "1.4.37-beta72"' in GRADLE,
+     'build.gradle versionName "1.4.37-beta72"')
 m = re.search(r"^## \[1\.4\.37-beta71\]", CHANGELOG, re.M)
 need(m is not None, "the CHANGELOG carries the [1.4.37-beta14] section")
 need("test_v1437o.py" in REL, "the 106th rung wired into release.sh")

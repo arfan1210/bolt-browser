@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """test_v1477.py — the v1.4.37-beta57 gate (THE PRE-THEME-RACE ROUND:
 settle before deciding — the commit door never force-or-strips on the
-instant paint; versionCode 218 / versionName "1.4.37-beta71"). ONE
+instant paint; versionCode 219 / versionName "1.4.37-beta72"). ONE
 COHERENT BUG (the brain's beta57 brief, MAINTAINER 9015b0f; the owner's
 12-20 09:49 beta56 log): chess.com/Play Store apply their dark theme
 via JS AFTER the commit probe — at the commit instant the grounds AND
@@ -120,7 +120,7 @@ need(BA.count('"dark cache-override "') == 0,
      "the immediate beta56 cache-override Diag literal is GONE (retired by the settle)")
 
 print("C. THE VERSION PINS + THE LADDER")
-need("versionCode 218" in GRADLE and 'versionName "1.4.37-beta71"' in GRADLE,
+need("versionCode 219" in GRADLE and 'versionName "1.4.37-beta72"' in GRADLE,
      "the version pins (218 / 1.4.37-beta71-beta71-beta70-beta69-beta68-beta65-beta64-beta63-beta62-beta61-beta60-beta59-beta58)")
 need("1.4.37-beta57|" in STRINGS
      and STRINGS.find("1.4.37-beta57|") < STRINGS.find("1.4.37-beta56|"),

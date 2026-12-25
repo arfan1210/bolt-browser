@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """test_v1437p.py — the v1.4.37-beta15 gate (THE SMALLER-TILE + DOCK-BAR
-RESPONSIVENESS ROUND; versionCode 218 / versionName "1.4.37-beta71"; the
+RESPONSIVENESS ROUND; versionCode 219 / versionName "1.4.37-beta72"; the
 beta15 PRE-RELEASE on BOTH repos, /latest keeps serving 150/1.4.36). The
 maintainer's field round, five asks + the bug hunt:
 
@@ -258,9 +258,9 @@ need("THE LOAD-PATH DIET" in BA
 print()
 print("H. VERSION PINS + THE DOCS")
 print("-" * 64)
-need("versionCode 218" in GRADLE, "build.gradle versionCode 218")
-need('versionName "1.4.37-beta71"' in GRADLE,
-     'build.gradle versionName "1.4.37-beta71"')
+need("versionCode 219" in GRADLE, "build.gradle versionCode 219")
+need('versionName "1.4.37-beta72"' in GRADLE,
+     'build.gradle versionName "1.4.37-beta72"')
 m = re.search(r"^## \[1\.4\.37-beta71\]", CHANGELOG, re.M)
 need(m is not None, "the CHANGELOG carries the [1.4.37-beta15] section")
 need("test_v1437p.py" in REL, "the 107th rung wired into release.sh")
