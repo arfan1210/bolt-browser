@@ -107,9 +107,12 @@ need("iconId >= 3 -> LinearInterpolator()" in lightning,
 need("neonLight.draw(c, w, h, seg(p, 0.13f, 0.97f)" in lightning,
      "Neon opening must use the same light-formation timing as the reverse close timeline")
 need("drawWizardFarewell(c, w, h, p)" in lightning and
-     "measure.getSegment(0f, measure.length * boltRemain" in lightning and
-     "Gold splinters peel away from the wand" in lightning,
-     "Wizard closing must retract the thunder stroke before the wand disintegrates")
+     "pm.getSegment(0f, pm.length * boltRemain" in lightning and
+     "val logoH = short * 0.48f" in lightning and
+     "0xFFFFFBEB.toInt(), 1f - 0.10f * boltOut" in lightning and
+     "0xFFC47A3C.toInt()" in lightning and
+     "0xFFD4A017.toInt()" in lightning,
+     "Wizard closing must reverse the same logo stroke and preserve the opening wand's copper/gold artwork")
 need("2320f" in studio and "2020f" in studio and "2280f" in studio,
      "Frost, Prism and snowflake timings must match the AI Studio CSS")
 
