@@ -3922,7 +3922,7 @@ for(var i=0;i<R.length;i++){
    case 'json-prune':case 'json-edit':case 'json-prune-fetch-response':case 'json-prune-xhr-response':case 'json-edit-fetch-response':case 'json-edit-fetch-request':case 'json-edit-xhr-response':case 'jsonl-edit-xhr-response':case 'trusted-json-edit-fetch-response':case 'trusted-json-edit-fetch-request':{
     try{
      var oj=JSON.parse;var props=(a1||'').split(' ');
-     var prune=function(o){try{if(o&&typeof o==='object'){for(var kk in o){try{if(o.hasOwnProperty(kk)&&hit(props.join(' '),kk)){try{delete o[kk];}catch(e){}continue;}}catch(e){}if(o[kk]&&typeof o[kk]==='object')prune(o[kk]);}}}catch(e){}};
+     var prune=function(o){try{if(o&&typeof o==='object'&&props.length){for(var kk in o){try{if(o.hasOwnProperty(kk)&&hit(props.join(' '),kk)){try{delete o[kk];}catch(e){}continue;}}catch(e){}if(o[kk]&&typeof o[kk]==='object')prune(o[kk]);}}}catch(e){}};
      JSON.parse=function(){var r=oj.apply(JSON,arguments);try{prune(r);}catch(e){}return r;};
     }catch(e){}
     break;}
