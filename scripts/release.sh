@@ -2188,6 +2188,25 @@ python3 scripts/test_v1497.py || { echo "ERROR: beta76 gate failed"; exit 1; }
 # change cannot remove the www->m hop — the rewrite is the parity Via
 # actually ships).
 python3 scripts/test_v1498.py || { echo "ERROR: beta77 gate failed"; exit 1; }
+
+# v1.4.37-beta78 rung #170 — THE CONTENT-CUT REVERT + THE CONTENT-INTEGRITY
+# PROBE: the beta76 T2 ad-network over-block REVERTED WHOLE (the curated
+# ADNET_HOSTS host-root set + the isAdNetworkHost classifier + the
+# interceptor consult gate + the engine leg + the grace flip + its
+# machinery — usestoryteller.com IS the cricinfo stories widget, "the
+# stories in cricinfo did not load at all with adblock on"; the beta76
+# 'cricinfo beats Via' win was ARTIFICIAL, the stories did not load; the
+# SEVENTH brain self-correction; the b64 site-break lesson repeated) +
+# the content-integrity probe (instant_load_probe_beta78: the widget's
+# requests ALLOWED + the stories render; the extraction names any set
+# that dares return; the gate-keeper law — a content widget is NEVER
+# blocked, every future ad-network addition is gated by it) + the
+# escapes whole + the loadslow measure stays + the frozen set (the E2
+# default + the verdict-gate + the consult fix + the ad-probe + the
+# watchdog bar + the edgeNav observe-on-DOWN + the preconnect + the
+# load-time slowest + the monotonic redirect-bar + the mobile rewrite +
+# the click-registration diagnostic + the unclamped layer).
+python3 scripts/test_v1499.py || { echo "ERROR: beta78 gate failed"; exit 1; }
 mark gates
 fi
 

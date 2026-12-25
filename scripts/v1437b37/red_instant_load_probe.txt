@@ -1,0 +1,49 @@
+== A. THE STATIC PINS (the tree must carry the REVERT) ==
+  FAIL: THE REVERT: no curated host-root set, no classifier, no contains call rides FilterEngine (the beta76 over-block is GONE)
+  FAIL: THE TOMBSTONE: the adnet section names the CONTENT-INTEGRITY LAW (a content widget is NEVER blocked)
+  FAIL: THE ENGINE LEG RETIRED: the engine's whole answer is the lists' own verdict again (the beta76 last-resort block is gone)
+  FAIL: THE REVERT: no consult gate, no grace flip, no grace machinery rides the interceptor (the classifier's every CALL site died with the set; the tombstone comments name the retirement, the code shapes are gone)
+  FAIL: THE REVERT: Tab's noted-set field + its nav-reset clear are gone (the grace's once-per-host guard died with the classifier)
+  ok:   THE ESCAPES stay whole: adblock off / per-site noAds / site-disabled pass BEFORE the consult, byte-identical (the revert touched no escape hatch)
+  ok:   THE LOADSLOW MEASURE STAYS (the frozen load-time slowest leg — the honest instrument that names any REAL hanger; only its grace classifier died with the over-block)
+  FAIL: the version pins 225 / 1.4.37-beta78
+  ok:   the About changelog order (beta78 at [0], beta77 slid to [1])
+  FAIL: the gate is wired into release.sh (rung #170 — 169 live before)
+== B. THE EXTRACTION (the honest RED driver — the live set read) ==
+  FAIL: THE REVERT: the tree carries NO ad-network host set — the cricinfo stories widget is ALLOWED [got ['engageya.com', 'nativo.com', 'nativo.net', 'plista.com', 'usestoryteller.com', 'zergnet.com']]
+== C. THE CONTENT-INTEGRITY TRUTH TABLE (both eras, per host) ==
+  ok:   THE REVERT'S OWN PROOF: the cricinfo stories widget (THE OWNER'S READ) — beta77 world BLOCKED (the stories cut) / beta78 world ALLOWED (no rule anywhere in the standard set — the content loads)
+  ok:   THE REVERT'S OWN PROOF: the widget's subdomain leg — beta77 world BLOCKED (the stories cut) / beta78 world ALLOWED (no rule anywhere in the standard set — the content loads)
+  ok:   THE REVERT'S OWN PROOF: content-rec network (no standard-list rule) — beta77 world BLOCKED (the stories cut) / beta78 world ALLOWED (no rule anywhere in the standard set — the content loads)
+  ok:   THE REVERT'S OWN PROOF: content-rec subdomain — beta77 world BLOCKED (the stories cut) / beta78 world ALLOWED (no rule anywhere in the standard set — the content loads)
+  ok:   THE REVERT'S OWN PROOF: native-ad/content-shaped (no standard-list rule) — beta77 world BLOCKED (the stories cut) / beta78 world ALLOWED (no rule anywhere in the standard set — the content loads)
+  ok:   THE REVERT'S OWN PROOF: the nativo sibling host — beta77 world BLOCKED (the stories cut) / beta78 world ALLOWED (no rule anywhere in the standard set — the content loads)
+  ok:   THE STANDARD LISTS' OWN VERDICT STANDS: plista.com is blocked BY THE LISTS' own host-root rule (||plista.com^ in the real peterlowe bytes) — the revert removed BOLT's over-block, never the lists' own coverage
+  ok:   the beta76 world blocked plista.com via the curated set (the over-block class)
+  ok:   THE STANDARD LISTS' OWN VERDICT STANDS: engageya.com is blocked BY THE LISTS' own host-root rule (||engageya.com^ in the real peterlowe bytes) — the revert removed BOLT's over-block, never the lists' own coverage
+  ok:   the beta76 world blocked engageya.com via the curated set (the over-block class)
+  ok:   the CONTENT-CDN LAW: alicdn.com never blocked in EITHER era (the page's own CDN — content, never an ad)
+  ok:   the CONTENT-CDN LAW: githubassets.com never blocked in EITHER era (the page's own CDN — content, never an ad)
+  ok:   the CONTENT-CDN LAW: hscicdn.com never blocked in EITHER era (the page's own CDN — content, never an ad)
+  ok:   the CONTENT-CDN LAW: gstatic.com never blocked in EITHER era (the page's own CDN — content, never an ad)
+== D. THE REAL FIXTURE LEG (the standard blocking rides untouched) ==
+  ok:   the unambiguous ad hosts stay blocked by the REAL standard-list bytes (doubleclick + googlesyndication — the revert never touched the lists)
+  ok:   the cricinfo stories widget host carries NO rule in the real peterlowe bytes (the stories load)
+== E. THE CRICINFO PAGE SIM (the owner's own field-log shape) ==
+  ok:   THE RED WORLD (beta77): the widget legs BLOCKED -> the stories DO NOT RENDER ('the stories in cricinfo did not load at all with adblock on' — the owner's own words; the retry -> the double bar)
+  ok:   THE GREEN WORLD (beta78): the widget legs ALLOWED -> the stories RENDER (the content intact — one bar, no retry)
+  ok:   THE REVERT'S DECIDING CASE: beta77 cut the content / beta78 loads it (the honest trade — the page's finish may sit a little later because the stories ACTUALLY load now)
+  ok:   the beta77 double bar explained at the source: the content-cut RETRY (load #1 src=link -> the stories missing -> the owner taps -> load #2 src=tap); with the stories loading there is NO retry and ONE bar
+== F. THE GATE-KEEPER LAW (the standing future-addition gate) ==
+  ok:   THE STANDING LAW: a content widget is NEVER blocked — any future ad-network addition that puts a content-rec host back fails this probe and dies (the b64 guard, fixed: the site-break check verifies the ACTUAL content, not a generic 'main content' pass)
+
+instant_load_probe_beta78: 8 FAILURE(S)
+  - THE REVERT: no curated host-root set, no classifier, no contains call rides FilterEngine (the beta76 over-block is GONE)
+  - THE TOMBSTONE: the adnet section names the CONTENT-INTEGRITY LAW (a content widget is NEVER blocked)
+  - THE ENGINE LEG RETIRED: the engine's whole answer is the lists' own verdict again (the beta76 last-resort block is gone)
+  - THE REVERT: no consult gate, no grace flip, no grace machinery rides the interceptor (the classifier's every CALL site died with the set; the tombstone comments name the retirement, the code shapes are gone)
+  - THE REVERT: Tab's noted-set field + its nav-reset clear are gone (the grace's once-per-host guard died with the classifier)
+  - the version pins 225 / 1.4.37-beta78
+  - the gate is wired into release.sh (rung #170 — 169 live before)
+  - THE REVERT: the tree carries NO ad-network host set — the cricinfo stories widget is ALLOWED [got ['engageya.com', 'nativo.com', 'nativo.net', 'plista.com', 'usestoryteller.com', 'zergnet.com']]
+exit=1

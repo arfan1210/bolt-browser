@@ -105,25 +105,29 @@ need("private static final long UX_HANG_MS = 3000L;" in BA
      and "slowMs >= UX_HANG_MS" in BA,
      "THE HANG THRESHOLD: a single load-time resource past 3 s is a "
      "load-event WAITER — the hanging= field names it")
-need("cancellation for null-returning interceptor consults" in BA,
-     "THE HONEST LIMIT on the record: an in-flight request cannot be "
-     "failed from Java — the loadslow line names the hanger, the next "
-     "round's data decides (the brief's own data-gated law)")
-need("private static final long UX_LOAD_GRACE_MS = 6000L;" in BA
-     and "private boolean uxGraceOpen(Tab t)" in BA
-     and "t.uxPaintAt > 0L && t.uxFinishAt <= 0L" in BA,
-     "THE GRACE WINDOW: usable (first paint) + 6 s, still loading — the "
-     "window in which a known-ad consult gets the block")
-need("uxGraceOpen(consultTab)" in BA
-     and 'rd = "";' in BA
-     and '"ux grace block host="' in BA
-     and "private void uxGraceNote(Tab t, String base)" in BA,
-     "THE GRACE LEG: the consult-time flip (rd=\"\" — the block rides the "
-     "existing verdict flow) + the bounded once-per-host diag line")
-need("public final java.util.HashSet<String> uxGraceNoted" in TAB
-     and "rst.uxGraceNoted.clear();" in BA,
-     "the grace's noted-host set on Tab, cleared with the ring at the "
-     "nav reset (the once-per-host-per-document guard)")
+need("completion callback exists for null-returning" in BA,
+     "beta78 re-point (2026-12-25): THE HONEST LIMIT on the record rides "
+     "the loadslow measure's own javadoc (the grace flip's copy died with "
+     "the over-block): an in-flight request cannot be failed from Java — "
+     "the loadslow line names the hanger, the next round's data decides")
+need("private static final long UX_LOAD_GRACE_MS = 6000L;" not in BA
+     and "private boolean uxGraceOpen(Tab t)" not in BA
+     and "t.uxPaintAt > 0L && t.uxFinishAt <= 0L" not in BA,
+     "beta78 re-point (2026-12-25): THE GRACE WINDOW RETIRED with the "
+     "ADNET revert — the grace's classifier WAS the over-blocked set "
+     "(the beta76 handback's own dormant-analysis had named it no "
+     "residual yield; dead code dies with the revert)")
+need("uxGraceOpen(consultTab)" not in BA
+     and '"ux grace block host="' not in BA
+     and "private void uxGraceNote(Tab t, String base)" not in BA,
+     "beta78 re-point (2026-12-25): THE GRACE LEG RETIRED (the "
+     "consult-time flip + its diag line died with the classifier; the "
+     "loadslow MEASURE above stays — the frozen load-time slowest leg)")
+need("public final java.util.HashSet<String> uxGraceNoted" not in TAB
+     and "rst.uxGraceNoted.clear();" not in BA,
+     "beta78 re-point (2026-12-25): Tab's noted-host set + its nav-reset "
+     "clear RETIRED with the grace (the once-per-host guard died with "
+     "the classifier)")
 need("public final java.util.ArrayDeque<String> netTailRing =" in TAB
      and '"ux tail host=" + host' in BA
      and '"ux phases host=" + host' in BA,
@@ -131,57 +135,38 @@ need("public final java.util.ArrayDeque<String> netTailRing =" in TAB
      "(the loadslow line ADDS the load window, never replaces them)")
 
 print("B. T2 — THE AD-NETWORK COVERAGE (the perf lever)")
-need("private static final java.util.HashSet<String> ADNET_HOSTS" in FE
-     and "public static boolean isAdNetworkHost(String host)" in FE
-     and '"usestoryteller.com"' in FE,
-     "THE CURATED SET + the host-root classifier (the field-proven x42 "
-     "host first)")
-_adnet_block = FE[FE.find("ADNET_HOSTS ="):FE.find("ADNET_HOSTS =") + 900]
-need(all(h not in _adnet_block for h in
-         ("alicdn.com", "githubassets.com", "hscicdn.com", "gstatic")),
-     "THE CONTENT-CDN LAW: the page's OWN CDNs are NOT in the set (the "
-     "b64 fast-truth lesson — alicdn/githubassets/hscicdn are content, "
-     "never ads)")
-need('"zergnet.com"' in FE and '"plista.com"' in FE
-     and '"nativo.com", "nativo.net"' in FE
-     and '"engageya.com"' in FE,
-     "the set's members: the genuine ad/content-rec networks verified "
-     "MISSED at host-root by the Fast preset's live lists (the evidence "
-     "comment rides the set)")
-need("String base = Fx.baseDomain(host);" in FE
-     and "ADNET_HOSTS.contains(base)" in FE,
-     "host-root semantics: ANY subdomain matches via the base-domain "
-     "derivation")
-need("FilterEngine.Type adnetType = inferType(request);" in BA
-     and "isAdNetworkHost(reqHost)) {" in BA
-     and BA.count("isAdNetworkHost(reqHost)") == 2,
-     "THE CONSULT GATE: the interceptor's own block for these hosts (the "
-     "gate + the grace flip — two sites, the same classifier)")
-need("if (!request.isForMainFrame()\n"
-     "                        && com.bolt.browser.adblock.FilterEngine\n"
-     "                                .isAdNetworkHost(reqHost)) {\n"
-     "                    noteNetTally(view, true, Fx.baseDomain(u.getHost()), false);"
-     in BA,
-     "the gate rides BEFORE the DOCUMENT early-return: the ad IFRAME "
-     "documents and every subresource get the poison — the "
-     "hanging-resource fix (the load event stops WAITING on a failed "
-     "resource)")
-need("a navigation TO an ad host is the" in BA,
-     "the DOCUMENT law on the record: a main-frame navigation to an ad "
-     "host is the user's own — never blocked")
-need("noteNetTally(view, true, Fx.baseDomain(u.getHost()), false);" in BA
-     and "return FilterEngine.blockedResponse();" in BA,
-     "the gate's block rides the existing machinery: the tally + the "
-     "ring (the x42->0 measure), the DevLog block row, the shield "
-     "telemetry, the per-page block log, the poison")
-need("if (isAdNetworkHost(reqHost)) return true;" in FE
-     and "last-resort block, placed AFTER every allow" in FE,
-     "THE ENGINE LEG: the engine's own answer stays coherent (after "
-     "EVERY allow — the conservative order the b64 lesson demands)")
+need("private static final java.util.HashSet<String> ADNET_HOSTS" not in FE
+     and "public static boolean isAdNetworkHost(String host)" not in FE
+     and "ADNET_HOSTS.contains(base)" not in FE,
+     "beta78 re-point (2026-12-25): THE CURATED SET + the host-root "
+     "classifier RETIRED (usestoryteller.com IS the cricinfo stories "
+     "widget — blocking it cut the content the owner reads; the beta76 "
+     "'cricinfo beats Via' win was ARTIFICIAL, the b64 lesson repeated)")
+need("THE AD-NETWORK HOST SET IS RETIRED" in FE
+     and "CONTENT widget is NEVER blocked" in FE,
+     "beta78 re-point (2026-12-25): THE CONTENT-CDN LAW stands — the set "
+     "itself is RETIRED and the tombstone carries the CONTENT-INTEGRITY "
+     "LAW (a content widget is NEVER blocked)")
+need('"zergnet.com"' not in FE and '"plista.com"' not in FE
+     and '"engageya.com"' not in FE,
+     "beta78 re-point (2026-12-25): the set's members are GONE from the "
+     "engine (the content-rec networks allowed; the standard lists' own "
+     "verdicts — the real peterlowe bytes — stand where they carry "
+     "host-root rules)")
+need("FilterEngine.Type adnetType = inferType(request);" not in BA
+     and "isAdNetworkHost(reqHost)" not in BA,
+     "beta78 re-point (2026-12-25): THE CONSULT GATE RETIRED (the "
+     "interceptor's own block + the grace flip died with the classifier "
+     "— the standard lists' verdict rides alone)")
+need("if (isAdNetworkHost(reqHost)) return true;" not in FE,
+     "beta78 re-point (2026-12-25): THE ENGINE LEG RETIRED (the engine's "
+     "whole answer is the lists' own verdict again — the beta76 "
+     "last-resort block is gone)")
 need("else if (!prefs.adblockEnabled()) { devAllow(request);" in BA
      and 'else if (prefs.siteBool(pageHost, "noAds", false))' in BA,
      "THE ESCAPES stay whole: adblock off / per-site noAds / site "
-     "disabled all pass BEFORE the gate")
+     "disabled all pass BEFORE the gate (the revert touched no escape "
+     "hatch)")
 
 print("C. T3 — THE WEBVIEW INPUT PROBE (NO blind touch fix)")
 need("var inputDownSeq = 0L" in BW
@@ -261,9 +246,9 @@ need("rst.uxBarHop = srcOk && windowOk && noUserDown" in BA
      "the beta75 redirect-hop detector + the SERP preconnect stay")
 
 print("E. THE VERSION PINS + THE ABOUT ORDER + THE WIRING")
-need("versionCode 224" in GRADLE
-     and 'versionName "1.4.37-beta77"' in GRADLE,
-     "build.gradle: versionCode 224 / versionName 1.4.37-beta77")
+need("versionCode 225" in GRADLE
+     and 'versionName "1.4.37-beta78"' in GRADLE,
+     "build.gradle: versionCode 225 / versionName 1.4.37-beta78")
 need(STRS.find("1.4.37-beta76|") < STRS.find("1.4.37-beta75|")
      and STRS.find("1.4.37-beta75|") < STRS.find("1.4.37-beta74|"),
      "the About changelog order (beta76 at [0], beta75 slid to [1], "
@@ -279,7 +264,7 @@ need("FAILURE(S)" in REDTXT and "exit=1" in REDTXT,
 
 print("F. THE PROBE")
 r = subprocess.run([sys.executable,
-                    os.path.join(ROOT, "scripts/instant_load_probe_beta77.py")],
+                    os.path.join(ROOT, "scripts/instant_load_probe_beta78.py")],
                    capture_output=True, text=True)
 tail = "\n".join((r.stdout + r.stderr).strip().split("\n")[-2:])
 print(tail)

@@ -225,11 +225,13 @@ need('String pageHost = Fx.hostOf(' in BA
      "the beta69 consult fix stays (the tab-derived pageHost)")
 need("adprobe blocked=" in FE,
      "the ad-probe stays")
-need("private static final java.util.HashSet<String> ADNET_HOSTS" in FE
-     and "isAdNetworkHost(reqHost)" in BA
-     and BA.count("isAdNetworkHost(reqHost)") == 2,
-     "the beta76 ad-network coverage stays (the consult gate + the "
-     "grace flip — two sites, the same classifier)")
+need("private static final java.util.HashSet<String> ADNET_HOSTS" not in FE
+     and "isAdNetworkHost(reqHost)" not in BA,
+     "beta78 re-point (2026-12-25): the beta76 ad-network coverage is "
+     "REVERTED (the over-block cut the cricinfo stories — the set + both "
+     "consult sites retired; the standard lists' own verdicts ride; the "
+     "content-integrity probe instant_load_probe_beta78 gates every "
+     "future addition)")
 need("if (t.uxStartAt <= 0L) return;         // beta71: anchor at START"
      in BA,
      "the beta71 watchdog bar stays")
@@ -258,9 +260,9 @@ need("var vv=window.visualViewport;" in BA
      "the beta76 visualViewport pinch mapping stays")
 
 print("E. THE VERSION PINS + THE ABOUT ORDER + THE WIRING")
-need("versionCode 224" in GRADLE
-     and 'versionName "1.4.37-beta77"' in GRADLE,
-     "build.gradle: versionCode 224 / versionName 1.4.37-beta77")
+need("versionCode 225" in GRADLE
+     and 'versionName "1.4.37-beta78"' in GRADLE,
+     "build.gradle: versionCode 225 / versionName 1.4.37-beta78")
 need(STRS.find("1.4.37-beta77|") < STRS.find("1.4.37-beta76|")
      and STRS.find("1.4.37-beta76|") < STRS.find("1.4.37-beta75|"),
      "the About changelog order (beta77 at [0], beta76 slid to [1], "
@@ -276,16 +278,17 @@ need("FAILURE(S)" in REDTXT and "exit=1" in REDTXT,
 
 print("F. THE PROBE")
 r = subprocess.run([sys.executable,
-                    os.path.join(ROOT, "scripts/instant_load_probe_beta77.py")],
+                    os.path.join(ROOT, "scripts/instant_load_probe_beta78.py")],
                    capture_output=True, text=True)
 tail = "\n".join((r.stdout + r.stderr).strip().split("\n")[-2:])
 print(tail)
 need(r.returncode == 0,
-     "the beta77 monotonic-bar + chain-collapse probe is GREEN (the unwrap "
-     "truth table + the rewrite policy + the chain-collapse sim + the "
-     "monotonic-bar sim + the synth 2x2 + the stamp run; RED was 12 "
-     "failures on the pristine beta76 tree — the transcript rides "
-     "scripts/v1437b36/red_instant_load_probe.txt)")
+     "beta78 re-point: the content-integrity probe is GREEN (the revert "
+     "static pins + the extraction + the truth table with the honest "
+     "peterlowe split + the real fixture leg + the cricinfo page sim + "
+     "the gate-keeper law; RED was 8 failures on the pristine beta77 "
+     "tree — the transcript rides "
+     "scripts/v1437b37/red_instant_load_probe.txt)")
 
 print()
 if FAILS:

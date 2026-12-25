@@ -162,9 +162,9 @@ need('e2Allowed = pe.darkEngineE2()' in TAB
      "blind, the beta67 record stands honored)")
 
 print("F. THE VERSION PINS + THE WIRING")
-need('versionCode 224' in GRADLE
-     and 'versionName "1.4.37-beta77"' in GRADLE,
-     "versionCode 224 / versionName 1.4.37-beta77")
+need('versionCode 225' in GRADLE
+     and 'versionName "1.4.37-beta78"' in GRADLE,
+     "versionCode 225 / versionName 1.4.37-beta78")
 need('1.4.37-beta69|' in STRS
      and STRS.find("1.4.37-beta69|") < STRS.find("1.4.37-beta68|"),
      "the About changelog order (beta69 at [0], beta68 slid to [1])")

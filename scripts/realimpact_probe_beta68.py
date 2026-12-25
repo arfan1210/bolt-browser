@@ -348,9 +348,9 @@ need(consult_read(9, 1, 8, 3, 6) == "HEALTHY",
 # ============================================================
 print("== 4. THE VERSION PINS ==")
 if is68:
-    need('versionCode 224' in GRADLE
-         and 'versionName "1.4.37-beta77"' in GRADLE,
-         "V GREEN: versionCode 224 / versionName 1.4.37-beta77")
+    need('versionCode 225' in GRADLE
+         and 'versionName "1.4.37-beta78"' in GRADLE,
+         "V GREEN: versionCode 225 / versionName 1.4.37-beta78")
     need('1.4.37-beta68|' in STRS
          and STRS.find("1.4.37-beta68|") < STRS.find("1.4.37-beta67|"),
          "V GREEN: the About changelog's beta68 entry at [0]")
