@@ -231,12 +231,19 @@ object LightningFx {
             // to say goodbye. Frost is exempt — its MODE_CLOSE is a staged
             // story (mountains, clouds, the bolt), not a flourish, and it
             // needs the room beta54 gave it.
+            // beta56 — that trim is RETRACTED for pika, wizard and neon. A
+            // sad farewell cannot be told quickly: the emotion lives in the
+            // tail. Only the BOLT keeps beta55's snap pace (the owner named no
+            // fault with it), and neon returns to the 1470 ms it had in beta54
+            // alongside the rest of its reverted close. Pika and wizard go
+            // back to beta54's own pacing too, so this round changes their
+            // MOTION only and leaves the runtime the owner was living with.
             val dur = when (mode) {
                 Mode.STARTUP -> durations[iconId]
-                Mode.SHUTDOWN -> if (iconId == 3) {
-                    (durations[iconId] * 0.70f).toLong().coerceAtLeast(700L)
-                } else {
+                Mode.SHUTDOWN -> if (iconId == 0) {
                     (durations[iconId] * 0.60f).toLong().coerceIn(620L, 1200L)
+                } else {
+                    (durations[iconId] * 0.70f).toLong().coerceAtLeast(700L)
                 }
                 Mode.NEW_TAB, Mode.TYPED_SEARCH -> minOf(durations[iconId], 980L)
             }
@@ -710,12 +717,26 @@ object LightningFx {
          * without one read fpsMin=59.
          *
          * The wizard close was the one that WORKED, and it works for exactly
-         * one reason: a single big readable gesture. That is now the shape for
-         * every theme — a DISTILLED brand mark, ONE dominant motion that
-         * mirrors that mark's own open personality, and the opaque cover taking
-         * the screen behind it. No scene reverse, no full-screen layer (the
-         * mark carries its own alpha), and the art is gone by 0.72 so the tail
-         * of a close is CALM instead of a second act.
+         * one reason: a single big readable gesture. Beta55 made that the
+         * shape for every theme — a DISTILLED brand mark, ONE dominant motion
+         * that mirrors that mark's own open personality, and the opaque cover
+         * taking the screen behind it. No scene reverse, no full-screen layer,
+         * and the art gone by 0.72 so the tail of a close is CALM.
+         *
+         * v1.4.37-beta56 — THE FIELD RESULT ON THAT LAW. Two of the four new
+         * farewells landed, one did not, and the owner named both halves:
+         *  - "the app-closing animations of wizard and pika needs better
+         *     sadder farewell feels" — beta55 gave them energetic exits (a
+         *     dash with speed lines, a 160° spin). Correct as motion design,
+         *     wrong as feeling. They now droop and bow, on easeReluctant, and
+         *     hold their art much later into the beat.
+         *  - "Neon's app-closing animation is complete mess up now, revert it
+         *     to the older one for now" — so NEON IS OUT of the one-gesture
+         *     law and back to beta54's close verbatim, full-screen layer and
+         *     all. One theme's art was too dense to distil without deleting
+         *     the thing that made it Neon.
+         * The law therefore stands for BOLT and PIKA-and-WIZARD's single
+         * dominant motion, and explicitly NOT for neon or frost.
          *
          * Frost stays on its own StudioFx MODE_CLOSE: mountains, clouds and the
          * bolt are a staged story the owner asked for in beta54, not a
@@ -742,22 +763,50 @@ object LightningFx {
                 fill.color = bg
                 c.drawRect(0f, 0f, w, h, fill)
             }
-            // 2) ONE farewell gesture on the mark, gone well before the end
-            val a = 1f - seg(p, 0.06f, 0.72f)
+            // 2) ONE farewell gesture on the mark, on the theme's own schedule
+            val a = farewellAlpha(p)
             if (a <= 0.02f) return
             val short = min(w, h)
             when (iconId) {
                 0 -> closeBolt(c, w * 0.5f, h * 0.46f, short, p, a)
                 1 -> closePika(c, w, h, short, p, a)
                 2 -> closeWizard(c, w, h, short, p, a)
-                else -> closeNeon(c, w, h, short, p, a)
+                else -> closeNeonRevert(c, w, h, p, a)
             }
         }
 
-        /** accelerate-away: a close LEAVES, it does not settle into place. */
+        /**
+         * beta56 — the fade is per-theme, because "sadder" is mostly a
+         * statement about WHEN the art lets go. Bolt keeps beta55's quick
+         * release. Pika and Wizard now HOLD — the mark stays readable well
+         * past the midpoint and dissolves at the very end, which is what
+         * reads as reluctance rather than departure. Neon's schedule returns
+         * to beta54's verbatim along with the rest of its close.
+         */
+        private fun farewellAlpha(p: Float): Float = when (iconId) {
+            1 -> 1f - seg(p, 0.34f, 0.94f)          // pika: lingers, dissolves late
+            2 -> 1f - seg(p, 0.28f, 0.92f)          // wizard: the ember dies slowly
+            4 -> (1f - p * 0.85f).coerceIn(0f, 1f)  // neon: beta54's artAlpha, exact
+            else -> 1f - seg(p, 0.06f, 0.72f)       // bolt: the beta55 snap
+        }
+
+        /** accelerate-away: a close LEAVES, it does not settle into place.
+         *  Still owns the BOLT farewell (a snap wants force behind it). */
         private fun easeIn(t: Float): Float {
             val u = t.coerceIn(0f, 1f)
             return u * u
+        }
+
+        /**
+         * beta56 — the easing of a sad farewell. smoothstep: it starts slowly
+         * (reluctance), and it ARRIVES at its ending slowly too — the motion
+         * decelerates into the fade instead of accelerating out of frame.
+         * That tail-off is the whole difference between "left" and "left
+         * regretfully", and it is why easeIn was wrong for pika and wizard.
+         */
+        private fun easeReluctant(t: Float): Float {
+            val u = t.coerceIn(0f, 1f)
+            return u * u * (3f - 2f * u)
         }
 
         /** the app thunder mark as a FILLED glyph with a gradient body. */
@@ -779,7 +828,7 @@ object LightningFx {
                                     outer: Int, core: Int) {
             if (alphaF <= 0.02f || heightPx <= 1f) return
             val scale = heightPx / 50f
-            // M = T·S — the SAME order law as drawCenterBoltAt above: postScale
+            // M = T·S — the SAME order law as drawCenterBoltAt below: postScale
             // followed by postTranslate scales the translation a second time
             // and throws the glyph off the screen.
             val sv = c.save()
@@ -797,11 +846,9 @@ object LightningFx {
             c.restoreToCount(sv)
         }
 
-        /** BOLT close — the mark SNAPS INWARD to a point with a small tilt,
-         *  a ring collapsing in behind it, and one flash as it leaves. The
-         *  ring rides the SAME inward beat and never expands: an outward ring
-         *  beside an inward mark is two directions, which is precisely the
-         *  "too much motion" read the owner reported. */
+        /** BOLT close — UNCHANGED from beta55 (the owner named only pika,
+         *  wizard and neon). The mark SNAPS INWARD to a point with a small
+         *  tilt, a ring collapsing in behind it, and one flash as it leaves. */
         private fun closeBolt(c: Canvas, cx: Float, cy: Float, short: Float,
                               p: Float, a: Float) {
             val e = easeIn(p)
@@ -822,88 +869,141 @@ object LightningFx {
             }
         }
 
-        /** PIKA close — dash OUT to the right, the exact mirror of its dash-in
-         *  open, with a light tumble and streaks trailing behind. One motion:
-         *  right. (beta54 dashed out AND reversed the full face track.) */
+        /**
+         * PIKA close — beta56, THE DROOP. beta55 dashed out to the right with
+         * three speed streaks and a 95° tumble: that is a *cheerful exit*,
+         * and it is why the owner asked for a sadder farewell. Everything that
+         * read as energy is gone:
+         *   - the DASH becomes a SINK. Speed lines and a long horizontal fling
+         *     are the vocabulary of fast; grief falls. cy now travels DOWN by a
+         *     quarter of the screen while x only drifts.
+         *   - the TUMBLE becomes a tipped head: -20° to +38°, one slow lean,
+         *     so the face hangs rather than cartwheeling.
+         *   - the streaks become three small motes that detach from where the
+         *     face was and fall after it — a wake of dust, not a wake of speed.
+         *   - easeReluctant instead of easeIn: it decelerates into the fade,
+         *     and farewellAlpha keeps the face readable until 0.94 of the beat.
+         * Still one dominant motion (down), which is the law beta55 established.
+         */
         private fun closePika(c: Canvas, w: Float, h: Float, short: Float,
                               p: Float, a: Float) {
-            val e = easeIn(p)
-            val x = w * (0.5f + 0.80f * e)
-            val y = h * 0.46f
-            val size = short * 0.44f * (1f - 0.20f * e)
-            val deg = -20f + 95f * e
-            // the streaks FADE as the face goes: they are the wake of one
-            // motion, not a second beat riding alongside it
-            val sa = a * (1f - seg(p, 0.05f, 0.55f)) * 0.85f
-            if (sa > 0.02f) {
-                stroke.strokeCap = Paint.Cap.ROUND
-                stroke.color = argb(iconAccent, sa)
-                stroke.strokeWidth = (short * 0.012f).coerceAtLeast(2.5f)
+            val d = easeReluctant(p)
+            val x = w * (0.5f + 0.14f * d)
+            val y = h * (0.46f + 0.26f * d)
+            val size = short * 0.44f * (1f - 0.26f * d)
+            val deg = -20f + 58f * d
+            // the motes fall from where the face WAS, a beat behind it
+            val ma = a * (1f - seg(p, 0.16f, 0.86f)) * 0.75f
+            if (ma > 0.02f) {
                 for (i in 0 until 3) {
-                    val yy = y + short * (-0.10f + 0.10f * i)
-                    c.drawLine(x - short * (0.34f + 0.12f * i), yy,
-                        x - short * 0.16f, yy, stroke)
+                    val lag = easeReluctant((p - 0.10f * i).coerceIn(0f, 1f))
+                    val mx = w * 0.5f + short * (-0.16f + 0.16f * i)
+                    val my = h * 0.46f + short * (0.10f + 0.34f * lag)
+                    val mr = short * (0.016f - 0.004f * i) * (1f - lag * 0.5f)
+                    if (mr > 0.5f) {
+                        fill.shader = null
+                        fill.color = argb(0xFFFDE047.toInt(), ma)
+                        c.drawCircle(mx, my, mr, fill)
+                    }
                 }
             }
-            radial(c, x, y + size * 0.30f, size * 0.72f, 0xFFFACC15.toInt(), a * 0.26f)
+            // the warm glow dims AHEAD of the face — the light goes out first
+            radial(c, x, y + size * 0.30f, size * 0.72f, 0xFFFACC15.toInt(),
+                a * a * 0.26f)
             drawPikaFace(c, x, y, size, deg, a)
         }
 
-        /** WIZARD close — THE BAR, named by the owner. The MOTION is kept
-         *  verbatim: one big 160-degree spin-away, shrinking to 0.55, eased
-         *  out — that is the shape that read well. Only what it spins changed:
-         *  the reversed wand scene (logo draw-on + wand stick + hilt ticks +
-         *  orb + two glows) is now the gold line-logo and one warm orb for the
-         *  eye to follow. Same feel, a third of the moving parts. */
+        /**
+         * WIZARD close — beta56, THE BOW. beta55 spun 160°; the owner kept
+         * beta54's spin as the quality bar but now wants it to feel like a
+         * farewell, and a fast spin is the opposite of one. So the spin
+         * becomes a lean: 24°, slow, forward and DOWN — the gesture of
+         * bowing to someone you are leaving. The mark drifts back and sinks,
+         * and the orb stops orbiting (motion for its own sake) and instead
+         * stays lit at the tip of the wand while its radius, glow and alpha
+         * all contract together — an ember going out. Two gold motes fall from
+         * it, very quietly. Same single-gesture law as beta55, but the gesture
+         * is now grief rather than glee.
+         */
         private fun closeWizard(c: Canvas, w: Float, h: Float, short: Float,
                                 p: Float, a: Float) {
-            val e = easeOutCubic(p)
-            val cx = w * 0.52f
-            val cy = h * 0.44f
-            val rot = e * 160f
-            val mh = short * 0.48f * (1f - 0.45f * e)
-            // one point of light riding the same spin
-            val ang = (rot + 112f) * Math.PI.toFloat() / 180f
-            val rr = short * (0.24f + 0.10f * e)
+            val d = easeReluctant(p)
+            val cx = w * (0.52f - 0.04f * d)
+            val cy = h * (0.44f + 0.19f * d)
+            val lean = 24f * d
+            val mh = short * 0.48f * (1f - 0.28f * d)
+            // the wand tip sits up-right of the mark and bows with it
+            val ang = (-58f + lean * 0.6f) * Math.PI.toFloat() / 180f
+            val rr = short * 0.30f
             val ox = cx + cos(ang) * rr
             val oy = cy + sin(ang) * rr
-            val orb = short * 0.062f * (1f - 0.45f * e)
-            if (orb > 1f) {
-                radial(c, ox, oy, orb * 2.6f, 0xFFF59E0B.toInt(), a * 0.50f)
+            // the ember: radius, halo and brightness all collapse together
+            val ember = a * (1f - seg(p, 0.18f, 0.82f))
+            val orb = short * 0.062f * (1f - 0.62f * d)
+            if (orb > 1f && ember > 0.02f) {
+                radial(c, ox, oy, orb * 2.6f, 0xFFF59E0B.toInt(), ember * 0.55f)
                 fill.shader = RadialGradient(ox, oy, orb, 0xFFFFFFFF.toInt(),
                     0xFFFDE047.toInt(), Shader.TileMode.CLAMP)
-                fill.alpha = (a * 255f).toInt().coerceIn(0, 255)
+                fill.alpha = (ember * 255f).toInt().coerceIn(0, 255)
                 c.drawCircle(ox, oy, orb, fill)
                 fill.shader = null
                 fill.alpha = 255
             }
+            // two motes fall from the dying light — quiet, not a second beat
+            val fa = a * (1f - seg(p, 0.30f, 0.90f)) * 0.6f
+            if (fa > 0.02f) {
+                for (i in 0 until 2) {
+                    val lag = easeReluctant((p - 0.14f * i).coerceIn(0f, 1f))
+                    val fx = ox + short * (0.03f - 0.09f * i) * lag
+                    val fy = oy + short * (0.06f + 0.30f * lag)
+                    val fr = short * 0.011f * (1f - lag * 0.6f)
+                    if (fr > 0.5f) {
+                        fill.shader = null
+                        fill.color = argb(0xFFFBBF24.toInt(), fa)
+                        c.drawCircle(fx, fy, fr, fill)
+                    }
+                }
+            }
             val sv = c.save()
-            c.rotate(rot, cx, cy)
+            c.rotate(lean, cx, cy)
             closeMarkStroke(c, cx, cy, mh, a, 0xFFFBBF24.toInt(), 0xFFFFFBEB.toInt())
             c.restoreToCount(sv)
         }
 
-        /** NEON close — the mark collapses OFF along its own diagonal, with one
-         *  slash trailing the SAME direction. The beta54 close un-skewed,
-         *  scaled and replayed the whole prism fan backwards at once — three
-         *  motions on the most art-heavy theme in the set. The skew is gone and
-         *  the fan with it. */
-        private fun closeNeon(c: Canvas, w: Float, h: Float, short: Float,
-                              p: Float, a: Float) {
-            val e = easeIn(p)
-            val cx = w * (0.5f + 0.30f * e)
-            val cy = h * (0.46f + 0.34f * e)
-            val mh = short * 0.44f * (1f - 0.55f * e)
-            radial(c, cx, cy, mh * 0.90f, iconAccent, a * 0.30f)
-            closeMark(c, cx, cy, mh, 0f, a, 0xFFE879F9.toInt(), 0xFF22D3EE.toInt())
-            val sl = 1f - seg(p, 0.08f, 0.60f)
-            if (sl > 0.02f) {
-                stroke.strokeCap = Paint.Cap.ROUND
-                stroke.color = argb(iconAccent, sl * a * 0.55f)
-                stroke.strokeWidth = (short * 0.010f).coerceAtLeast(2.5f)
-                val off = (0.25f + 1.05f * e) * w
-                c.drawLine(off, 0f, off - h * 0.28f, h, stroke)
-            }
+        /**
+         * NEON close — beta56, REVERTED to beta54 in full. The owner's verdict
+         * on the beta55 one-gesture collapse was "complete mess up now, revert
+         * it to the older one for now". So this is beta54's `else ->` branch
+         * restored verbatim: the whole AI Studio prism scene replayed
+         * BACKWARDS (progress = 1 - p) inside a full-screen saveLayerAlpha,
+         * un-skewing and collapsing on the diagonal with a 0.30 shear.
+         *
+         * That reintroduces the two costs beta55 removed — a per-frame
+         * full-screen layer, and three motions at once — for this theme only.
+         * That is the right trade: the owner's eye is the specification, and
+         * the prism fan is dense enough art that the distilled single mark
+         * lost the identity that made Neon worth animating. If Neon gets
+         * revisited it should be a redesign of the scene itself, not another
+         * substitution of it.
+         */
+        private fun closeNeonRevert(c: Canvas, w: Float, h: Float,
+                                    p: Float, artAlpha: Float) {
+            val saved = progress
+            progress = 1f - p
+            val layer = c.saveLayerAlpha(0f, 0f, w, h,
+                (artAlpha * 255f).toInt().coerceIn(0, 255))
+            val save = c.save()
+            val e = easeOutCubic(p)
+            val sc = 1f - 0.42f * e
+            val shear = e * 0.30f
+            c.translate(w * 0.5f, h * 0.5f)
+            c.scale(sc, sc)
+            c.skew(shear, 0f)
+            c.translate(-w * 0.5f, -h * 0.5f)
+            drawTheme(c, w, h)
+            c.restoreToCount(save)
+            c.restoreToCount(layer)
+            progress = saved
         }
 
         private fun easeOutCubic(t: Float): Float {

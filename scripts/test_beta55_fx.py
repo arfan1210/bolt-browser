@@ -155,8 +155,8 @@ def main():
     if not body:
         errs.append("drawCloseFarewell not found / not closed at 8 spaces")
     else:
-        called = set(re.findall(r"\b(close(?:Bolt|Pika|Wizard|Neon))\(", body.group(0)))
-        need = {"closeBolt", "closePika", "closeWizard", "closeNeon"}
+        called = set(re.findall(r"\b(close(?:Bolt|Pika|Wizard|NeonRevert))\(", body.group(0)))
+        need = {"closeBolt", "closePika", "closeWizard", "closeNeonRevert"}
         missing = need - called
         if missing:
             errs.append("drawCloseFarewell never dispatches to " + ", ".join(sorted(missing)))
@@ -164,11 +164,34 @@ def main():
             if not re.search(r"private fun " + name + r"\(", code):
                 errs.append(name + " is called but not declared")
 
-    # 3. the beta54 cost centres must be GONE from the close path
-    if body and "saveLayerAlpha" in body.group(0):
-        errs.append("close path still uses a full-screen saveLayerAlpha")
-    if body and re.search(r"progress = 1f - p", body.group(0)):
-        errs.append("close path still reverses the whole themed scene")
+    # 3. beta56 RE-SCOPES the beta55 cost law. One gesture still owns bolt /
+    #    pika / wizard; NEON was reverted to beta54 on the owner's explicit
+    #    order ("complete mess up now, revert it to the older one for now"), so
+    #    its close MUST carry the full-screen layer and the scene reverse again
+    #    — a quiet "tidy up" of the revert is a regression, not an improvement.
+    def fnbody(nm):
+        m = re.search(r"private fun " + nm + r"\(.*?\n        \}\n", code, re.S)
+        return m.group(0) if m else None
+    for nm in ("closeBolt", "closePika", "closeWizard"):
+        b = fnbody(nm)
+        if b is None:
+            errs.append(nm + " is missing")
+            continue
+        if "saveLayerAlpha" in b:
+            errs.append(nm + " regained a full-screen saveLayerAlpha")
+        if re.search(r"progress = 1f - p", b):
+            errs.append(nm + " regained the reversed themed scene")
+    nb = fnbody("closeNeonRevert")
+    if nb is None:
+        errs.append("closeNeonRevert (the reverted beta54 neon close) is missing")
+    else:
+        for pat, why in (("progress = 1f - p", "neon's reverted scene reverse"),
+                         ("saveLayerAlpha", "neon's reverted full-screen layer"),
+                         ("skew(shear", "neon's reverted 0.30 shear"),
+                         ("easeOutCubic(p)", "neon's reverted ease"),
+                         ("1f - 0.42f * e", "neon's reverted 0.42 collapse")):
+            if pat not in nb:
+                errs.append(why + " is NOT restored — neon must equal beta54")
 
     # 4. the episode gate must exist and be wired. Structural shapes are read
     #    off the stripped `code`; log strings and comments off `src`, because
@@ -216,23 +239,59 @@ def main():
         if "c.translate(cx, cy)" not in bodytxt:
             errs.append(fname + " must place the glyph with translate(cx, cy) first")
 
-    # 6c. the close pacing law: frost keeps its long staged farewell, the rest
-    #     are capped so a farewell cannot run 1.6 s.
-    close_dur = re.search(r"Mode\.SHUTDOWN -> if \(iconId == 3\) \{(.*?)\} else \{(.*?)\}", code, re.S)
+    # 6c. beta56 PACING LAW: only BOLT keeps beta55's snap trim. A sad farewell
+    #     needs its tail, and neon is back on beta54's runtime with its close.
+    close_dur = re.search(r"Mode\.SHUTDOWN -> if \(iconId == 0\) \{(.*?)\} else \{(.*?)\}", code, re.S)
     if not close_dur:
-        errs.append("the SHUTDOWN duration split (frost exempt) is missing")
+        errs.append("the SHUTDOWN pacing split (bolt-only trim) is missing")
     else:
-        if "0.70f" not in close_dur.group(1):
-            errs.append("frost's close lost its 0.70 pacing")
-        if "1200L" not in close_dur.group(2):
-            errs.append("the non-frost close lost its 1200ms cap")
+        if "0.60f" not in close_dur.group(1) or "1200L" not in close_dur.group(1):
+            errs.append("bolt's close lost its 0.60 / 1200ms snap pace")
+        if "0.70f" not in close_dur.group(2):
+            errs.append("beta56: pika/wizard/neon must be back on beta54's 0.70 pacing")
+        if "coerceIn" in close_dur.group(2):
+            errs.append("beta56: the 1200ms cap must not still clamp pika/wizard/neon")
+
+    # 6d. beta56 SADNESS: pika and wizard must leave on the reluctant easing and
+    #     travel DOWNWARD, and must not still be using the accelerating easeIn.
+    def _fn(nm):
+        m = re.search(r"private fun " + nm + r"\(.*?\n        \}\n", code, re.S)
+        return m.group(0) if m else ""
+    for nm in ("closePika", "closeWizard"):
+        b = _fn(nm)
+        if "easeReluctant" not in b:
+            errs.append(nm + " does not use easeReluctant (it is not a sad ease)")
+        if re.search(r"\be = easeIn\(p\)", b):
+            errs.append(nm + " still drives an accelerating easeIn exit")
+    # the sink: both must travel DOWNWARD across the beat — grief falls
+    if not re.search(r"val y = h \* \(0\.46f \+ 0\.\d+f \* d\)", _fn("closePika")):
+        errs.append("pika no longer SINKS (the droop is the sad gesture)")
+    if not re.search(r"val cy = h \* \(0\.44f \+ 0\.\d+f \* d\)", _fn("closeWizard")):
+        errs.append("wizard no longer bows DOWNWARD (the bow is the sad gesture)")
+    if "val lean = 24f * d" not in code:
+        errs.append("wizard still spins instead of bowing (the 160-degree spin is back)")
+    if re.search(r"val rot = e \* 160f", code):
+        errs.append("wizard's 160-degree spin survived beta56")
+
+    # 6e. beta56 LINGER: the sad themes must hold their art far later than bolt
+    fa = re.search(r"private fun farewellAlpha\(p: Float\): Float = when \(iconId\) \{(.*?)\n        \}", code, re.S)
+    if not fa:
+        errs.append("farewellAlpha is missing (per-theme fade schedule)")
+    else:
+        t = fa.group(1)
+        if "0.94f" not in t or "0.92f" not in t:
+            errs.append("pika/wizard do not LINGER to 0.92+ — a sad fade must hold")
+        if "p * 0.85f" not in t:
+            errs.append("neon's fade is not beta54's artAlpha formula")
+        if "0.72f" not in t:
+            errs.append("bolt lost its beta55 quick-release schedule")
 
     if errs:
-        print("beta55 FX gate: FAIL")
+        print("beta55+56 FX gate: FAIL")
         for e in errs:
             print("  - " + e)
         return 1
-    print("beta55 FX gate: PASS")
+    print("beta55+56 FX gate: PASS")
     return 0
 
 

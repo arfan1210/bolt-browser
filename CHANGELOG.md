@@ -1,3 +1,60 @@
+## Arena Beta 56 — 2026-12-25 — sadder farewells for Pika + Wizard; Neon reverted
+
+The owner's field read on beta 55's closes: *"The app-closing animations of
+wizard and pika needs better sadder farewell feels. Neon's app-closing animation
+is complete mess up now, revert it to the older one for now."* Three fixes, and
+one law narrowed by the evidence.
+
+- **PIKA close — the dash became a DROOP.** Beta55 dashed right at `easeIn`
+  with three speed streaks and a 95° tumble: correct single-gesture design,
+  but that vocabulary is *energetic*, which is the opposite of a farewell. The
+  face now sinks a quarter of the screen while x only drifts, tips over to 38°
+  like a hanging head, and the speed lines are replaced by three small motes
+  that detach where the face was and fall a beat behind it. The warm glow dims
+  ahead of the face (`a * a`), so the light goes out before the shape does.
+- **WIZARD close — the spin became a BOW.** The 160° spin is gone: a fast spin
+  is motion for its own sake. It is now a 24° forward lean with a downward
+  drift, and the orb stopped orbiting — it stays at the wand tip while radius,
+  halo and alpha all contract together, an ember going out, with two quiet gold
+  motes falling from it. Same one-gesture law as beta55, different feeling.
+- **Both sad themes now LINGER.** A new per-theme `farewellAlpha(p)` replaces
+  beta55's single "art gone by 0.72": pika holds to 0.94 and wizard to 0.92 of
+  the beat before dissolving, because a sad fade is a statement about WHEN the
+  art lets go. Verified numerically: pika's alpha at the midpoint is 0.73 where
+  beta55's shared schedule gave 0.24.
+- **A new ease for grief.** `easeReluctant` (smoothstep) replaces `easeIn` on
+  pika and wizard — it decelerates into the fade instead of accelerating out of
+  frame. `easeIn` still owns the bolt snap, where force is the point.
+- **NEON close — REVERTED to beta54 in full, on the owner's order.** The
+  one-gesture collapse was a regression on this theme, so `closeNeonRevert`
+  restores beta54's branch verbatim: the whole AI Studio prism scene replayed
+  backwards inside a full-screen `saveLayerAlpha`, un-skewing and collapsing on
+  the diagonal with the 0.30 shear. That knowingly re-imports both costs beta55
+  removed, for this one theme — the prism fan is too dense to distil down to a
+  single mark without deleting the thing that makes Neon look like Neon. If it
+  is revisited it needs a redesign of the scene, not another substitution.
+- **Pacing retracted to beta54 for pika, wizard and neon** (all back to 0.70 of
+  their icon duration: 1610 / 1400 / 1470 ms). A sad farewell cannot be told
+  quickly — the emotion lives in the tail. Only BOLT keeps beta55's trimmed
+  snap (0.60, capped at 1200 ms), and the owner named no fault with it, so it
+  ships unchanged.
+- **The one-gesture law is now explicitly scoped** to bolt, pika and wizard —
+  not neon, not frost. `drawCloseFarewell`'s own comment records that, so the
+  next round does not "tidy" neon back into a shape the owner rejected.
+- **Gate**: `scripts/test_beta55_fx.py` re-scoped and extended (now labelled
+  beta55+56). It inverted direction where the law changed: the full-screen
+  `saveLayerAlpha` and the scene reverse are forbidden for bolt/pika/wizard and
+  **required** for neon, so a quiet re-simplification of neon fails the build.
+  New checks pin `easeReluctant`, the downward sink, the 24° lean, the absence
+  of the 160° spin, the per-theme linger thresholds, and beta54's exact neon
+  constants (`0.42`, `0.30`, `easeOutCubic`, `p * 0.85f`). Verified RED against
+  12 injected beta56 fault classes and GREEN on the shipped tree;
+  `LightningFx.kt` parses with 0 errors with every call site arity-matched.
+- Release: `arena-beta-56`, built by the Arena workflow. Device read of the two
+  sad farewells and the reverted neon is the owner's step.
+
+---
+
 ## Arena Beta 55 — 2026-12-25 — the ignition re-arms; one-gesture farewells
 
 - **FIXED: the opening animation never played after the close-bolt button.** The
