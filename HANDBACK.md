@@ -1,669 +1,566 @@
-# HANDBACK.md — v1.4.37-beta76 (the brain's review channel)
+# HANDBACK.md — v1.4.37-beta77 (the brain's review channel)
 
-THE HANGING-RESOURCE LOAD-EVENT FIX + THE AD-NETWORK COVERAGE + THE
-WEBVIEW INPUT PROBE ROUND (the brain's beta76 brief, MAINTAINER 7c537c5;
-the owner's beta75 field log: scores 18.30 / 15.79 / 14.32 — the
-preconnect WORKS ('spec preconnect serp' + the youtube HIT); THE
-HEADLINE: the 20 s DHAKATRIBUNE finish — commitToPaint=15 (FIRST PAINT
-Via-fast) but paintToFinish=20432 with tailReq=2 fast and the
-post-finish tail slowest only 114 ms: the LOAD EVENT waited ~20 s on a
-HANGING ALLOWED resource the 'ux tail' line could never see; cricinfo
-usestoryteller.com x42 ALLOWED (slowest 3356) = the ad-network class
-Via blocks; the missing touches: a CENTER tap pon=0 drop — the edge fix
-addressed the band, the center class needs the WebView-level witness).
-THE LOOP LAW governed the whole round: plan -> produce from the live
-tree + MAINTAINER + HANDBACK + the field log + the prompt -> review ->
-re-review -> 3 consecutive clean reviews before every push and the
+THE MONOTONIC REDIRECT-BAR FIX + THE TAP UP-ARRIVAL PROBE + THE
+REDIRECT-CHAIN COLLAPSE ROUND (the brain's TWO beta77 briefs — the
+user prompt's monotonic-bar brief at MAINTAINER 4cebc1a + the repo-head
+redirect-chain-collapse brief at 6a6436bd; the union the hands shipped
+after reconciling both against the live code — the reconciliation is
+section 6's central entry. The owner's beta76 field log: scores 12.33 /
+13.91 / 13.45 IMPROVED — the beta76 ad-network coverage WORKED
+(hanging=none everywhere, cricinfo 13.45 BEATS Via 14.17); the two
+remaining complaints: (1) "the second reloads give the illusion that
+bolt is not loading as fast — it is really just loading fully during
+the SECOND progression of the top progress bar" — the google-result
+tap rode google /url?q= -> www.youtube.com -> m.youtube.com: THREE
+documents, a bar run per hop, and the beta75 consolidation gated the
+bar VISIBILITY on a hop but NOT the WIDTH — onPageStarted reset
+vProgress to 20dp on the www->m hop and the bar re-progressed; (2)
+"tap registering still feels like an issue" — the beta76 input probe
+names arrived=1 pon=0 + a 1052 ms late nav: the tap REGISTERED, the
+delay was the CHAIN resolving, not a dropped touch.) THE LOOP LAW
+governed the whole round: plan -> produce from the live tree +
+MAINTAINER + HANDBACK + the field log + the prompt -> review ->
+re-review -> 3 consecutive clean reviews (passes #2, #3, #4 — pass #1
+found and fixed the preconnect-origin catch) before the push and the
 publish; the round's catches ride section 6.
 
 ## (1) VERSION / IDs
 
-- versionCode 223 / "1.4.37-beta76", read back from inside the
+- versionCode 224 / "1.4.37-beta77", read back from inside the
   ANONYMOUSLY-downloaded published APK (aapt2 badging:
-  versionCode='223' versionName='1.4.37-beta76').
-- APK 2,696,180 B (the 3,000,000 B law), md5
-  224f88a9aa8bfdfd3af0f288a22ceaa6 — matched across the built APK,
-  the staged download/ copy, BOTH repos' published assets AND the
-  anonymous live download (the pipeline's own download-back verify +
-  the anonymous re-download).
-- SOURCE release id 497151822, RELEASES release id 497151925 —
-  prerelease=true on BOTH (the pipeline's own PATCH leg; re-verified
-  authenticated after the publish), the asset name
-  Bolt-v1.4.37-beta76.apk (23 chars — the 256-char law).
+  versionCode='224' versionName='1.4.37-beta77').
+- APK 2,696,916 B (the 3,000,000 B law), md5 8afdefb3bf195c29cfeaf0821b205c2a
+  — matched across the built APK, the staged download/ copy, BOTH
+  repos' published assets AND the anonymous download-back (the
+  pipeline's own download-back verify + this hands' independent
+  re-download).
+- SOURCE release id 497242171, RELEASES release id 497242294 —
+  prerelease=true on BOTH, asset name Bolt-v1.4.37-beta77.apk (23
+  chars — the 256-char law).
 - /latest stays v1.4.36 on BOTH (verified authenticated post-publish);
   main UNMOVED (the owner's 3db4439 at the tip).
-- The tag v1.4.37-beta76 at the wip P2 head 8fc0e9f2 exactly
-  (code-tree-identical — the doc riders ride after the tag), pushed
-  BEFORE the release creation (the stage stamps: gates smoke build tag
-  stage pubsrc pubrel — the tag leg precedes pubsrc/pubrel).
+- The tag v1.4.37-beta77 pushed BEFORE the release creation (the stage
+  stamps: gates smoke build tag stage pubsrc pubrel — the tag leg
+  precedes pubsrc/pubrel), riding the commit whose tree
+  d33da71ad5b0b6767cbf9a61bd87fd79eade4aec is IDENTICAL to the
+  remote wip P2 head 5f9f416b's tree (code-tree-identical — the beta76
+  law).
 - cert bcd57eb42ca770a340f78ad64b56999d6238f88ab194cc8c787ee46082938ae4
-  (keytool-verified FIRST from the offline upload copy — the LEGACY
-  store password opened the store the TWENTY-SECOND straight round; the
+  (keytool-verified FIRST from the upload copy — the LEGACY store
+  password opened the store the TWENTY-THIRD straight round; the
   rotated offline file value stays STALE; the CERT fingerprint is the
   invariant; apksigner-verified on the built APK AND the anonymous
   download-back).
-- The chain: 4b96b767 (CHANGELOG FIRST) + 2bc36a52 (P1 the code, the
-  compile leg GREEN before the push) + 8fc0e9f2 (P2 the infra: rung
-  #168 + the probe + the sweep + the dated re-points + the wiring + the
-  transcripts) + this handback commit.
-- The FULL 168-rung ladder ALL GREEN (rung #168 = test_v1497, counted
-  from the run_gates extraction — 167 live before; the sliced
-  three-chunk run + the latest-per-gate tally; the transcript
-  scripts/v1437b35/ladder_168.txt) + the Robolectric suite 98/0/3
-  (scripts/v1437b35/robolectric.txt WITH the test-results XML counts
-  line — the beta74/75 baseline held, the round added NO Robolectric
-  test: the fixes are probe-instrumented) + release.sh exit 0 through
-  one local-main-ref resume (the tag stage's `git push main` died in a
-  single-branch clone with no local main — the standing recycle-set
-  corpse; fetched main at 3db4439 + the stage-stamp resume -> exit 0;
-  named in section 6f).
+- The chain: 7a5d3808 (CHANGELOG FIRST) + 0b2cc2ea (P1 the code, the
+  compile leg GREEN before the push) + 5f9f416b (P2 the infra: rung
+  #169 + the probe + the sweep + the dated re-points + the wiring + the
+  transcripts) + this handback commit — all pushed via the git-data API
+  (blob->tree->commit->update ref, force=false) onto the live head
+  6a6436bd; the remote P2 tree verified byte-identical to the local
+  build tree.
+- The FULL 169-rung ladder ALL GREEN (rung #169 = test_v1498, counted
+  from the run_gates extraction — 168 live before; the sliced run + the
+  latest-per-gate tally; the transcript scripts/v1437b36/ladder_169.txt)
+  + the Robolectric suite 98/0/3 (scripts/v1437b36/robolectric.txt WITH
+  the test-results XML counts line — the baseline held, the round added
+  NO Robolectric test: the fixes are probe-instrumented) + release.sh
+  exit 0 through ALL SEVEN stages (the first invocation died in-gates on
+  the env-class PATH mangling — section 6f; the clean-env re-run ran
+  end-to-end: gates smoke build tag stage pubsrc pubrel).
 
 ## (2) THE DIAGNOSIS VERIFIED AGAINST THE LIVE TREE
 
-T1's ground truth (verified BEFORE any edit, from the owner's own
-13:27-13:30 log): 'ux phases commitToPaint=15 paintToFinish=20432
-adTailSettle=1401 tailReq=2' + 'ux tail slowest=dhakatribune.com 114' —
-the page PAINTED in 15 ms, the post-finish tail was FAST, and
-onPageFinished still took 20.4 s: the load event waited on a LOAD-TIME
-resource. THE MEASUREMENT GAP verified in the live code: the settle
-watcher's 'ux tail' breakdown reads the ring with `at >= finishAt`
-(the TAIL window only) — no instrument covers [start, finish). The
-Android WebView API surface (verified against the beta74 handback's
-own finding): there is NO per-request completion callback for
-null-returning shouldInterceptRequest consults, so a Java-side
-reqId->start map can never compute an ALLOWED request's duration —
-the honest measure is the page's OWN PerformanceResourceTiming
-(duration IS exposed cross-origin without Timing-Allow-Origin; the
-fine-grained timings are not — we need only duration + host +
-initiatorType).
+T1's ground truth (traced in the live code BEFORE any edit): the beta75
+consolidation block reads `if (!(t != null && t.uxBarHop &&
+barVisualHidden())) { vProgress...width = Fx.dp(...,20); ... }` — on
+the www->m hop (uxBarHop=true, family=youtube.com, no user DOWN) with
+the bar STILL SHOWING (the redirect outran the www usable),
+barVisualHidden()=false -> the gate is TRUE -> the block RAN and reset
+the width to 20dp; onProgressChanged then followed the m document's
+newProgress from ~10 — the bar JUMPED BACK and re-progressed (the
+owner's second progression, named at the source). The fix gates the
+width reset (and the Volt spark floor) by !uxBarHop and clamps the
+progress ticks to max(current, new) while uxBarHop; the GONE->VISIBLE
+gate stays byte-identical (a hop whose bar completed stays hidden).
 
-T2's ground truth (fetched + verified 2026-12-25 against the Fast
-preset's OWN live list sources): EasyList (85,422 rules) has ZERO
-storyteller rules; EasyPrivacy's ONLY usestoryteller rule is the
-recordActivity beacon PATH (||api.usestoryteller.com/api/app/
-activity/recordActivity?) — the widget's other legs pass; agmobile +
-agurltrack (the other Fast lists) have 0 for every candidate; zergnet
-rides EasyList only as the /zerg.js loader path; plista only two
-paths; nativo nothing anywhere; engageya only the loader path. mgid/
-revcontent/taboola/outbrain carry FULL host-root rules in EasyList
-(and Peter Lowe) — they are COVERED under Fast and were excluded from
-the set. hscicdn/alicdn/githubassets/gstatic are the page's OWN CDN
-class — never enter the set (the b64 law).
+T3's ground truth (the UA investigation, verified against the live
+code): uaIndex() defaults to 0 ("Default (mobile)" — the ua_names
+array's first entry) -> applyUaFor falls to PasskeyCompat.chromeUa() =
+"Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 ...
+Mobile Safari/537.36" — the MOBILE Chrome UA. The per-site desktop
+override (`siteBool(host, "desktop", false)`) only applies when the
+OWNER set it. So Bolt ALREADY requests youtube with the mobile UA, and
+the www->m hop is youtube's OWN server redirect FOR that UA — a UA
+change cannot remove it. THE REFUTATION of the prompt's T3 hypothesis
+("if a desktop UA triggers the redirect" — NO, the mobile UA does) is
+on the record in the code comment + the rung + the CHANGELOG; the
+parity Via ships is the CLIENT-SIDE mobile-URL handling (the rewrite),
+which is what this round delivers: the same m document the chain ended
+on, minus the two hops.
 
-T3's ground truth: the beta75 edge fix retired the edge-band consumer;
-the owner's center-tap drop ('touch drop ... pon=0') has NO
-WebView-level witness — the page-side counter alone cannot tell a
-dispatch drop from a synth miss; the hit-test's CSS mapping divided
-view px by the Java scale (a pinch-panned tap drifted — the wrong
-element, a false hit=0 or a wrong __boltTD anchor).
+The chain-collapse mechanism (brief #2's anchor, verified): the google
+SERP result link is a /url?q=<target> indirection; shouldOverrideUrlLoading
+saw the /url link and fell through (return false — the WebView rode
+the server's 302 chain: /url -> www.youtube.com -> m.youtube.com,
+three docstarts, three bar runs, the 'late nav 1052 ms'). The collapse:
+unwrap the /url indirection + rewrite the known desktop->mobile host at
+the tap, then load the target ONCE (return true + view.loadUrl — the
+same pattern the intent-fallback and the tracker-cleaner legs already
+ride; a programmatic load never re-enters the callback, no loop).
+
+T2's ground truth: the beta76 stamp already planted inputUpSeq (the
+"release witness — a future round's read" — THIS round reads it); the
+page-side counters carried __boltClickAt (the click's page-clock ms)
+but NO pointer stamp — __boltPonAt now rides both pointerup and
+touchend listeners (downToPointer's source).
 
 ## (3) THE VERBATIM FINAL CODE (anchor-sliced from the live file)
 
-### T1a — THE LOADSLOW EMIT (the finish's own once-per-doc block)
+### T1a — THE MONOTONIC START GATE (onPageStarted, inside the frozen beta75 block)
 
 ```java
-                            // v1.4.37-beta76 (T1a) — THE LOAD-TIME SLOWEST
-                            // MEASURE rides the same once-per-doc block
-                            // (the finish's own instrument — the ring's
-                            // load-window top= + the page's own resource
-                            // timings; the JS read is async + gen-guarded
-                            // inside, so a fast nav away kills the line
-                            // honestly).
-                            uxLoadSlowNote(rt, view, nowGen);
+            if (!(t != null && t.uxBarHop && barVisualHidden())) {
+            // v1.4.37-beta77 (T1a) — THE MONOTONIC REDIRECT-BAR: the
+            // width reset is now gated by !uxBarHop — a FRESH load floors
+            // the strip at 20dp exactly as always; a redirect HOP of the
+            // same logical nav (uxBarHop=true, the bar still showing —
+            // the beta75 gate let this block run) KEEPS ITS CURRENT
+            // WIDTH: the www->m chain progresses ONCE, never jumps back
+            // to 20dp and re-progresses (the owner's "the second
+            // reloads ... during the SECOND progression of the top
+            // progress bar"). The beta75 GONE->VISIBLE gate above stays
+            // byte-identical (a hop whose bar already completed stays
+            // hidden); the Volt sparkline floors at 8 the same way only
+            // on a fresh load (a hop keeps its level — the monotonic law
+            // holds on both skins).
+            if (t == null || !t.uxBarHop) {
+                vProgress.getLayoutParams().width = Fx.dp(BrowserActivity.this, 20);
+                vProgress.requestLayout();
+            }
+            vProgress.setVisibility(View.VISIBLE);
+            // WIP 6 P2: the load-start stub — Volt hides the classic strip
+            // and lights the sparkline at its 6dp floor instead
+            if (com.bolt.browser.util.Volt.isVolt(BrowserActivity.this)) {
+                vProgress.setVisibility(View.GONE);
+                if (t == null || !t.uxBarHop) setCapsuleProgress(8);
+            }
+            }
 ```
 
-### T1a — THE LOADSLOW METHOD (the ring's load window + the page's own resource timings)
+### T1b — THE MONOTONIC HOP WIDTH + THE VOLT FLOOR (onProgressChanged)
 
 ```java
-    private void uxLoadSlowNote(Tab t, WebView w, long myGen) {
+                if (com.bolt.browser.util.Volt.isVolt(BrowserActivity.this)) {
+                    vProgress.setVisibility(View.GONE);
+                    // v1.4.37-beta77 (T1b) — the sparkline's own monotonic
+                    // hop floor: while uxBarHop the level never rolls back
+                    // below its current value (the m doc's progress ticks
+                    // continue from where the www doc left the spark — the
+                    // one-progression law on the Volt skin too).
+                    int pct = newProgress;
+                    if (bt != null && bt.uxBarHop) {
+                        int fl = capsuleFloorPct();
+                        if (pct < fl) pct = fl;
+                    }
+                    setCapsuleProgress(pct);
+                }
+                int w = (int) (flRoot.getWidth() * newProgress / 100f);
+                int want = Math.max(Fx.dp(BrowserActivity.this, 6), w);
+                // v1.4.37-beta77 (T1b) — THE MONOTONIC HOP WIDTH: while
+                // uxBarHop the strip NEVER shrinks below its current width
+                // (the m doc's progress ticks continue from the width the
+                // www doc left — width=max(current, newProgress-width);
+                // a fresh load keeps the exact old math — zero regression
+                // outside the hop class).
+                if (bt != null && bt.uxBarHop) {
+                    int cur = vProgress.getLayoutParams().width;
+                    if (want < cur) want = cur;
+                }
+                if (vProgress.getLayoutParams().width != want) {
+                    vProgress.getLayoutParams().width = want;
+                    vProgress.requestLayout();
+                }
+```
+
+### T1b — THE VOLT SPARK'S OWN FLOOR
+
+```java
+    /** v1.4.37-beta77 (T1b) — the Volt sparkline's MONOTONIC HOP FLOOR:
+     *  the spark's current width read back as its level percent (the same
+     *  base derivation setCapsuleProgress itself uses), so a redirect
+     *  hop's progress ticks clamp to max(current, new) — the spark never
+     *  rolls back mid-chain. 0 when unreadable (a hidden/unmeasured spark
+     *  clamps to nothing — the fresh-load math stays exact). */
+    private int capsuleFloorPct() {
         try {
-            if (t == null || w == null) return;
-            final Tab ft = t;
-            final WebView fw = w;
-            final long gen = myGen;
-            // the load window's top groups (the ring read — the 'ux tail'
-            // vocabulary, the window start->finish instead of the tail)
-            String ringTop = "";
-            try {
-                java.util.ArrayList<String> snap;
-                long sAt = 0L, fAt = 0L;
-                synchronized (ft.netTallyMon) {
-                    snap = new java.util.ArrayList<>(ft.netTailRing);
-                    sAt = ft.uxStartAt;
-                    fAt = ft.uxFinishAt;
-                }
-                if (sAt > 0L && fAt > 0L && !snap.isEmpty()) {
-                    java.util.HashMap<String, int[]> groups =
-                            new java.util.HashMap<>();
-                    for (String rec : snap) {
-                        String[] f = rec.split("\\|");
-                        if (f.length != 4) continue;
-                        long at = 0L;
-                        try { at = Long.parseLong(f[3]); }
-                        catch (Throwable e) { continue; }
-                        if (at < sAt || at >= fAt) continue;   // the LOAD window only
-                        String key = f[0] + ":" + f[1] + ":" + f[2];
-                        int[] c = groups.get(key);
-                        if (c == null) { c = new int[1]; groups.put(key, c); }
-                        c[0]++;
-                    }
-                    if (!groups.isEmpty()) {
-                        java.util.ArrayList<String> keys =
-                                new java.util.ArrayList<>(groups.keySet());
-                        java.util.Collections.sort(keys,
-                                (x, y) -> groups.get(y)[0] - groups.get(x)[0]);
-                        StringBuilder top = new StringBuilder();
-                        for (int k = 0; k < Math.min(2, keys.size()); k++) {
-                            if (k > 0) top.append(";");
-                            top.append(keys.get(k))
-                                    .append(" x").append(groups.get(keys.get(k))[0]);
-                        }
-                        ringTop = top.toString();
-                    }
-                }
-            } catch (Throwable ignored) {}
-            final String fTop = ringTop;
-            // THE RESOURCE-TIMING READ: the top-3 slowest resources'
-            // host|initiatorType|ms (host names only; the base-domain
-            // derivation lands in Java; the main doc rides the NAVIGATION
-            // entries, not this list — the slowest here is a subresource,
-            // exactly the hang class)
-            final String js =
-                    "(function(){try{var es=performance.getEntriesByType('resource');"
-                    + "var arr=[];"
-                    + "for(var i=0;i<es.length;i++){var e=es[i];try{"
-                    + "var u=new URL(e.name);var h=u.hostname.replace(/^www\\./,'');"
-                    + "if(!h)continue;"
-                    + "arr.push([Math.round(e.duration),h,(e.initiatorType||'other')]);"
-                    + "}catch(x){}}"
-                    + "arr.sort(function(a,b){return b[0]-a[0];});"
-                    + "var out=[];"
-                    + "for(var i=0;i<Math.min(3,arr.length);i++){"
-                    + "out.push(arr[i][1]+'|'+arr[i][2]+'|'+arr[i][0]);}"
-                    + "return out.join(',');}catch(e){return ''}})()";
-            fw.evaluateJavascript(js, v -> {
-                try {
-                    // the stale guard: a newer document on the view kills the line
-                    Long g = docGen.get(fw);
-                    if (g == null || g != gen) return;
-                    String s = v == null ? "" : v.replace("\"", "");
-                    String slowBase = "none"; long slowMs = 0L;
-                    String hangBase = "none"; long hangMs = 0L;
-                    if (!s.isEmpty()) {
-                        String[] parts = s.split(",");
-                        if (parts.length > 0) {
-                            String[] f0 = parts[0].split("\\|");
-                            if (f0.length == 3) {
-                                slowBase = com.bolt.browser.util.Fx.baseDomain(f0[0]);
-                                try { slowMs = Long.parseLong(f0[2]); }
-                                catch (Throwable e2) { slowMs = 0L; }
-                                if (slowMs >= UX_HANG_MS) {   // the load-event waiter
-                                    hangBase = slowBase; hangMs = slowMs;
-                                }
-                            }
-                        }
-                    }
-                    com.bolt.browser.util.Diag.log(BrowserActivity.this,
-                            "ux loadslow host=" + com.bolt.browser.util.Fx.baseDomain(
-                                    com.bolt.browser.util.Fx.hostOf(
-                                            ft.url == null ? "" : ft.url))
-                            + " slowest=" + slowBase + " " + slowMs
-                            + (fTop.isEmpty() ? "" : " top=" + fTop)
-                            + " hanging=" + (hangMs > 0L
-                                    ? hangBase + " " + hangMs : "none"));
-                } catch (Throwable ignored) {}
-            });
-        } catch (Throwable ignored) {}
+            if (vSpark == null) return 0;
+            int cur = vSpark.getLayoutParams().width;
+            if (cur <= Fx.dp(this, 6)) return 0;
+            int base = urlCapsule != null && urlCapsule.getWidth() > 0
+                    ? urlCapsule.getWidth() : flRoot.getWidth() - Fx.dp(this, 96);
+            if (base <= 0) return 0;
+            return (int) (cur * 100f / base);
+        } catch (Throwable th) {
+            return 0;
+        }
     }
 ```
 
-### T1b — THE GRACE WINDOW + THE NOTED-HOST LINE
+### T2 — THE UP BASELINE + THE SYNTH LINE (touchDropNoteDown / touchDropCheck)
 
 ```java
-    private static final long UX_LOAD_GRACE_MS = 6000L;
-    private static final long UX_HANG_MS = 3000L;
+            // v1.4.37-beta77 (T2) — the UP baseline rides beside the DOWN
+            // one (the release witness: the check's up= bit reads it —
+            // the UP that never reaches the WebView names the release-
+            // consumed class against the renderer-synth one).
+            if (at.web instanceof BoltWeb) {
+                try { tdropUpArr0 = ((BoltWeb) at.web).inputUpSeq; }
+                catch (Throwable ignored) {}
+            } else tdropUpArr0 = -1L;
 ```
 
 ```java
-    private boolean uxGraceOpen(Tab t) {
+                    long up1 = -1L;
+                    try { if (w instanceof BoltWeb) up1 = ((BoltWeb) w).inputUpSeq; }
+                    catch (Throwable ignored) {}
+                    int upBit = (tdropUpArr0 >= 0L && up1 > tdropUpArr0) ? 1 : 0;
+                    long downToPointer = -1L;
+                    if (ponN > tdropPon0 && ponAt > 0L && tdropPage0 > 0L
+                            && ponAt >= tdropPage0) {
+                        downToPointer = Math.max(0L, ponAt - tdropPage0);
+                    }
+                    // ... the drop line + the beta76 companion line stay
+                    // byte-identical, then:
+                    com.bolt.browser.util.Diag.log(BrowserActivity.this,
+                            "touch synth arrived=" + arrivedBit
+                            + " up=" + upBit
+                            + " downToPointer=" + downToPointer
+                            + " downToClick=-1"
+                            + " host=" + tdropHost);
+```
+
+### T2 — THE POINTER STAMP (MediaHook.clickCounterJs)
+
+```java
+        return "try{"
+                + "window.__boltClickN=0;window.__boltClickAt=0;"
+                + "window.__boltPon=0;window.__boltPonAt=0;"
+                + "document.addEventListener('click',function(){"
+                + "try{window.__boltClickN++;window.__boltClickAt=Date.now();}"
+                + "catch(x){}},true);"
+                + "document.addEventListener('pointerup',function(){"
+                + "try{window.__boltPon++;window.__boltPonAt=Date.now();}"
+                + "catch(x){}},true);"
+                + "document.addEventListener('touchend',function(){"
+                + "try{window.__boltPon++;window.__boltPonAt=Date.now();}"
+                + "catch(x){}},true);"
+                + "}catch(e){}";
+```
+
+### T3 — THE REDIRECTS CLASS (util/Redirects.java — the two public methods' cores)
+
+```java
+    public static String unwrapGoogle(String url) {
         try {
-            if (t == null) return false;
-            synchronized (t.netTallyMon) {
-                return t.uxPaintAt > 0L && t.uxFinishAt <= 0L
-                        && android.os.SystemClock.uptimeMillis()
-                                - t.uxPaintAt >= UX_LOAD_GRACE_MS;
+            if (url == null) return null;
+            if (!(url.startsWith("http://") || url.startsWith("https://"))) return null;
+            Uri u = Uri.parse(url);
+            String host = u.getHost();
+            if (host == null || host.isEmpty()) return null;
+            // the google family by BASE domain (google.com, google.co.uk,
+            // google.com.bd — every SERP regional host); googleusercontent
+            // and googleapis never match ("google." prefix + the dot).
+            String base = Fx.baseDomain(host);
+            if (base == null || base.isEmpty() || !base.startsWith("google.")) return null;
+            String path = u.getPath();
+            if (path == null || !path.equals("/url")) return null;
+            String target = u.getQueryParameter("q");
+            if (target == null || target.isEmpty()) {
+                target = u.getQueryParameter("url");
             }
+            if (target == null || target.isEmpty()) return null;
+            // THE OPEN-REDIRECT GUARD: only an absolute http(s) target ever
+            // loads directly (a search string, a relative path, or any
+            // other scheme stays wrapped — the WebView's own doors then
+            // handle the server's honest redirect).
+            if (!(target.startsWith("http://") || target.startsWith("https://"))) return null;
+            Uri t = Uri.parse(target);
+            String th = t.getHost();
+            if (th == null || th.isEmpty()) return null;
+            return target;
         } catch (Throwable th) {
-            return false;
+            return null;
         }
     }
 
-    private void uxGraceNote(Tab t, String base) {
+    public static String mobileRewrite(Context c, String url) {
         try {
-            if (t == null || base == null || base.isEmpty()) return;
-            boolean fire = false;
-            synchronized (t.netTallyMon) {
-                if (!t.uxGraceNoted.contains(base)) {
-                    if (t.uxGraceNoted.size() >= 32) return;   // the bounded law
-                    t.uxGraceNoted.add(base);
-                    fire = true;
+            if (url == null) return null;
+            if (!(url.startsWith("http://") || url.startsWith("https://"))) return null;
+            Uri u = Uri.parse(url);
+            String host = u.getHost();
+            if (host == null || host.isEmpty()) return null;
+            String to = null;
+            if ("www.youtube.com".equals(host)) to = "m.youtube.com";
+            if (to == null) return null;
+            // THE DESKTOP-PREF GUARD: the per-site desktop toggle owns the
+            // layout — a site set to desktop is never rewritten.
+            try {
+                if (c != null && Prefs.get(c).siteBool(host, "desktop", false)) {
+                    return null;
                 }
+            } catch (Throwable ignored) {}
+            return swapHost(url, host, to);
+        } catch (Throwable th) {
+            return null;
+        }
+    }
+```
+
+(the swapHost raw-authority law: the authority must equal the host
+case-insensitively — a userinfo/port-carrying authority never swaps;
+the path/query/fragment bytes stay untouched, no Uri re-encode.)
+
+### T3 — THE TRANSFORM (shouldOverrideUrlLoading, after the otpauth doors)
+
+```java
+            String navUrl = url;
+            try {
+                String uw = com.bolt.browser.util.Redirects.unwrapGoogle(navUrl);
+                if (uw != null) {
+                    try {
+                        com.bolt.browser.util.Diag.log(BrowserActivity.this,
+                                "redirect unwrap from=google q="
+                                + com.bolt.browser.util.Fx.baseDomain(
+                                        com.bolt.browser.util.Fx.hostOf(uw)));
+                    } catch (Throwable ignored) {}
+                    navUrl = uw;
+                }
+            } catch (Throwable ignored) {}
+            try {
+                String rw = com.bolt.browser.util.Redirects.mobileRewrite(
+                        BrowserActivity.this, navUrl);
+                if (rw != null) {
+                    try {
+                        com.bolt.browser.util.Diag.log(BrowserActivity.this,
+                                "mobile rewrite host=www.youtube.com->m.youtube.com");
+                    } catch (Throwable ignored) {}
+                    navUrl = rw;
+                }
+            } catch (Throwable ignored) {}
+            // ... every door below reads navUrl (the REAL target): the
+            // userscript door, the media-stop door, the adult door, the
+            // non-web door, block3rd, the tracker cleaner, navTab.url,
+            // the noJs/zoom application, the ux-nav LINK stamp, the
+            // cosmetic/userscript doc-start arms — then:
+
+            if (!navUrl.equals(url)) {
+                view.loadUrl(navUrl);
+                return true;
             }
-            if (fire) {
-                com.bolt.browser.util.Diag.log(BrowserActivity.this,
-                        "ux grace block host=" + base);
-            }
-        } catch (Throwable ignored) {}
-    }
+            return false;
 ```
 
-### T1b — THE CONSULT-TIME GRACE FLIP (after the engine verdict)
+### T3 — THE PRECONNECT FOLLOWS THE REWRITE (specPreconnectSerp's loop)
 
 ```java
-                // v1.4.37-beta76 (T1b) — THE LOAD-EVENT GRACE (the bounded
-                // hanging-resource candidate, data-gated): after the page
-                // is USABLE (the first-paint stamp) + the grace window and
-                // the document is STILL LOADING, a KNOWN-AD request (the
-                // ADNET set — the ad-network hosts the Fast preset's own
-                // lists miss; never the page's own CDN) that consults NOW
-                // gets the block — the ad tail can no longer EXTEND the
-                // load window (each blocked leg fails instantly and the
-                // load event stops waiting on it). THE HONEST LIMIT (named
-                // for the record): an IN-FLIGHT request cannot be failed
-                // from Java — the Android WebView API has no per-request
-                // cancellation for null-returning interceptor consults (the
-                // beta74 handback's own visibility finding) — so a hang
-                // already in flight rides its own timeout; the 'ux
-                // loadslow' line NAMES it and the NEXT round's data
-                // decides (the brief's own law: the fix rides from the
-                // loadslow data). NO stopLoading() — the b65 lesson (it
-                // cuts the page's own lazy content). The grace carries the
-                // ADNET gate's own backstop shape: the always-on gate above
-                // already blocks these hosts at consult time, so this leg
-                // holds the classifier the next round's data widens —
-                // never blind.
-                if (rd == null && !request.isForMainFrame()
-                        && uxGraceOpen(consultTab)) {
-                    if (com.bolt.browser.adblock.FilterEngine
-                            .isAdNetworkHost(reqHost)) {
-                        rd = "";
-                        try { uxGraceNote(consultTab,
-                                Fx.baseDomain(u.getHost())); } catch (Throwable ignored) {}
-                    }
-                }
-```
-
-### T1b — THE TAB FIELD + THE NAV RESET
-
-```java
-    /** v1.4.37-beta76 (T1b) — THE LOAD-EVENT GRACE's own noted-host set
-     *  (the diag line's once-per-host-per-document guard, bounded at 32;
-     *  cleared with the ring at the nav reset). Base domains only — the
-     *  no-secret-diag law. */
-    public final java.util.HashSet<String> uxGraceNoted = new java.util.HashSet<>();
-```
-
-```java
-                        // v1.4.37-beta76 (T1b) — the grace's noted-host
-                        // set resets with the ring (the diag line's
-                        // once-per-host guard is per-document).
-                        rst.uxGraceNoted.clear();
-```
-
-### T2 — THE AD-NETWORK HOST SET + THE CLASSIFIER (FilterEngine)
-
-```java
-    private static final java.util.HashSet<String> ADNET_HOSTS =
-            new java.util.HashSet<>(java.util.Arrays.asList(
-                    "usestoryteller.com",   // the field-proven x42 (cricinfo's related-stories widget)
-                    "zergnet.com",          // native-ad/content-rec network (EasyList covers only the loader path)
-                    "plista.com",           // content-rec network (EasyList covers only two paths)
-                    "nativo.com", "nativo.net",  // native-ad network (0 coverage in every Fast list)
-                    "engageya.com"));       // content-rec widget network (EasyList covers only the loader)
-
-    public static boolean isAdNetworkHost(String host) {
-        if (host == null || host.isEmpty()) return false;
-        String base = Fx.baseDomain(host);
-        return !base.isEmpty() && ADNET_HOSTS.contains(base);
-    }
-```
-
-(the full evidence-checked comment — every member's coverage gap named
-against the live lists fetched 2026-12-25 — rides the source at
-FilterEngine's adnet section.)
-
-### T2 — THE ENGINE LEG (blocked's last resort, after every allow)
-
-```java
-        // v1.4.37-beta76 (T2) — THE AD-NETWORK SET's engine leg (the
-        // last-resort block, placed AFTER every allow — the conservative
-        // order the b64 site-break lesson demands: the per-site custom
-        // rules, the engine's own allow bucket and the AhoCorasick allow
-        // hits ALL still beat this set). The interceptor's own consult
-        // gate (the BrowserActivity site, non-main-frame only — it can see
-        // isForMainFrame, this engine view cannot) carries the primary
-        // block incl. the ad IFRAME documents; this leg keeps the
-        // engine's own answer coherent for every other caller.
-        if (isAdNetworkHost(reqHost)) return true;
-        return matchBucket(block, u, reqHost, pageHost, type, third);
-```
-
-### T2 — THE CONSULT GATE (the interceptor's own block, before the DOCUMENT law)
-
-```java
-                // v1.4.37-beta76 (T2) — THE AD-NETWORK COVERAGE (the perf
-                // lever the beta75 field log named: cricinfo's
-                // usestoryteller.com x42 ALLOWED requests held the tail —
-                // the ad-network class Via's fuller filter set blocks and
-                // the Fast preset's lists miss at host-root; the curated
-                // set is FilterEngine.ADNET_HOSTS, evidence-checked against
-                // the live lists 2026-12-25). NON-MAIN-FRAME only — the
-                // DOCUMENT law holds (a navigation TO an ad host is the
-                // user's own, never blocked here; the ad IFRAME documents
-                // and every subresource on these hosts DO get the poison —
-                // the beta23 failed-request law: the resource FAILS
-                // instantly, ERR_CONTENT_DECODING_FAILED, and the load
-                // event does not WAIT on it — THE HANGING-RESOURCE FIX for
-                // the known networks). The escapes above stay whole:
-                // adblock off / per-site noAds / site disabled all pass
-                // before this gate. THE CONTENT-CDN LAW: the set never
-                // contains the page's own CDNs (alicdn/githubassets/
-                // hscicdn) — the site-break probe gates the coverage.
-                FilterEngine.Type adnetType = inferType(request);
-                if (!request.isForMainFrame()
-                        && com.bolt.browser.adblock.FilterEngine
-                                .isAdNetworkHost(reqHost)) {
-                    noteNetTally(view, true, Fx.baseDomain(u.getHost()), false);
-                    com.bolt.browser.util.DevLog.net(url, adnetType.name(), "block");
-                    com.bolt.browser.util.VoltStats.noteBlocked(BrowserActivity.this);
-                    notePageBlock(reqHost, adnetType, "");
-                    return FilterEngine.blockedResponse();
-                }
-```
-
-### T3 — THE BOLTWEB ARRIVAL STAMPS (BoltWeb.kt)
-
-```kotlin
-    // ------------------------------------------------------------ v1.4.37-beta76 (T3)
-    // THE WEBVIEW INPUT PROBE (the brain's beta76 brief: the center-tap
-    // drop needed the WebView-level arrival witness — the page-side
-    // pointerup counter alone cannot tell a dispatch drop from a synth
-    // miss). The DOWN/UP arrival stamps: monotonic counters stamped in
-    // onTouchEvent BEFORE the super call (observation only — the delivery
-    // is never altered, the super's own answer returns untouched; a view
-    // whose onTouchEvent runs AT ALL has received the input, whatever it
-    // does next). The touch-drop diagnostic reads the DOWN counter around
-    // a tap (the baseline before the child delivery at the DOWN-note, the
-    // re-read at the ~800 ms check): advanced = the input ARRIVED at the
-    // WebView (arrived=1); unchanged = it never did (the dispatch-drop
-    // class). The UP counter rides beside it (the release witness — a
-    // future round's read).
-
-    @JvmField var inputDownSeq = 0L
-    @JvmField var inputUpSeq = 0L
-
-    override fun onTouchEvent(event: android.view.MotionEvent): Boolean {
-        try {
-            val a = event.actionMasked
-            if (a == android.view.MotionEvent.ACTION_DOWN) inputDownSeq++
-            else if (a == android.view.MotionEvent.ACTION_UP) inputUpSeq++
-        } catch (_: Throwable) {}
-        return super.onTouchEvent(event)
-    }
-```
-
-### T3 — THE BASELINE STAMP (touchDropNoteDown, after the tdropX line)
-
-```java
-            // v1.4.37-beta76 (T3) — THE INPUT PROBE's own baseline: the
-            // BoltWeb DOWN counter read BEFORE the child's delivery (the
-            // activity dispatch precedes the view's onTouchEvent — the
-            // ~800 ms check re-reads and compares: advanced = the input
-            // ARRIVED at the WebView; unchanged = the dispatch drop).
-            if (at.web instanceof BoltWeb) {
-                try { tdropArr0 = ((BoltWeb) at.web).inputDownSeq; }
-                catch (Throwable ignored) {}
-            } else tdropArr0 = -1L;
-```
-
-### T3 — THE PINCH-OFFSET MAPPING REFINED (the DOWN read's head)
-
-```java
-            // v1.4.37-beta76 (T3) — THE PINCH-OFFSET MAPPING REFINED: the
-            // CSS point now derives IN-PAGE against the visual viewport
-            // (clientX = visualViewport.offsetLeft + viewX / scale — the
-            // zoom-panned tap lands on the TRUE target; the old view-px/
-            // scale approximation drifted on any pinched page and could
-            // hit-test the wrong element — a false hit=0 or a wrong
-            // __boltTD anchor for the repair). Unpinched the two mappings
-            // are IDENTICAL (offsetLeft=0, scale=1 — zero regression); the
-            // Java scale stays the fallback for pages without
-            // visualViewport.
-            float vx = rx - loc[0], vy = ry - loc[1];
-            float sc = 1f;
-            try { sc = dw.getScale(); } catch (Throwable ignored) {}
-            if (sc <= 0.01f) sc = 1f;
-            dw.evaluateJavascript(
-                    "(function(){try{var vx=" + vx + ",vy=" + vy + ",sc=" + sc + ";"
-                    + "var vv=window.visualViewport;"
-                    + "var cx=vv?vv.offsetLeft+vx/vv.scale:vx/sc;"
-                    + "var cy=vv?vv.offsetTop+vy/vv.scale:vy/sc;"
-                    + "var el=document.elementFromPoint(cx,cy);"
-```
-
-(the JS body from elementFromPoint onward — the closest() family +
-window.__boltTD + the counters return — is byte-identical to beta75's.)
-
-### T3 — THE ARRIVED BIT + THE COMPANION LINE (touchDropCheck)
-
-```java
-                    // THE DROPPED TAP
-                    tdropFiredAt = android.os.SystemClock.uptimeMillis();
-                    int ponBit = (ponN > tdropPon0) ? 1 : 0;
-                    // v1.4.37-beta76 (T3) — THE INPUT ARRIVAL BIT: the
-                    // BoltWeb DOWN counter advanced past the DOWN-note's
-                    // baseline = the input REACHED the WebView (arrived=1);
-                    // unchanged = it never did (arrived=0 — the dispatch
-                    // drop: the activity/parent consumed it, distinct from
-                    // the page-synth drop: arrived=1 + pon=1 + no click —
-                    // the 2x2 names the class the next field log reads).
-                    long arr1 = -1L;
-                    try { if (w instanceof BoltWeb) arr1 = ((BoltWeb) w).inputDownSeq; }
-                    catch (Throwable ignored) {}
-                    int arrivedBit = (tdropArr0 >= 0L && arr1 > tdropArr0) ? 1 : 0;
-                    com.bolt.browser.util.Diag.log(BrowserActivity.this,
-                            "touch drop host=" + tdropHost
-                            + " kb=" + tdropKb
-                            + " load=" + tdropPhase
-                            + " renderer=" + tdropRenderer
-                            + " clickable=1"
-                            + " fling=" + tdropFling
-                            + " pon=" + ponBit
-                            + " arrived=" + arrivedBit
-                            + " downToClick=-1");
-                    // v1.4.37-beta76 (T3) — the named companion line (the
-                    // brief's own shape, firing only on the drop class —
-                    // the line-diet law holds): 'touch input arrived=<0|1>
-                    // pon=<0|1> host=<base>' — dispatch-drop (arrived=0)
-                    // vs page-synth-drop (arrived=1, no click) is the read
-                    // the owner's own log names.
-                    com.bolt.browser.util.Diag.log(BrowserActivity.this,
-                            "touch input arrived=" + arrivedBit
-                            + " pon=" + ponBit
-                            + " host=" + tdropHost);
+                            String origin = "https://" + h;
+                            // v1.4.37-beta77 (T3) — THE PRECONNECT FOLLOWS
+                            // THE REWRITE: the collapsed load opens the
+                            // rewritten host (m.youtube.com for the
+                            // rewritten set) — the warm must hit the SAME
+                            // origin the tap will actually open (the TLS
+                            // SNI differs between www and m; a www-warmed
+                            // connection cannot serve the m load). The
+                            // desktop-pref guard rides the same
+                            // mobileRewrite, so a desktop-forced site warms
+                            // its own www origin exactly as its load does.
+                            try {
+                                String rw = com.bolt.browser.util.Redirects
+                                        .mobileRewrite(BrowserActivity.this, origin);
+                                if (rw != null) origin = rw;
+                            } catch (Throwable ignored) {}
+                            if (!specPreconnected.add(origin)) continue;
 ```
 
 ## (4) THE RED->GREEN PROBE OUTPUT
 
-scripts/instant_load_probe_beta76.py — RED exit-1-by-design on the
-pristine beta75 worktree (the tag v1.4.37-beta75 = b0de4af1 via
-`git worktree add`): **13 failures** — no 'ux loadslow' line, no
-ad-network set (usestoryteller passes), no WebView input probe (no
-arrival stamps, the old view-px/scale pinch approximation), the
-version pins 222/beta75, the wiring absent. The transcript rides
-scripts/v1437b35/red_instant_load_probe.txt (the tail: the extraction
-failures + `exit=1`).
+scripts/instant_load_probe_beta77.py — RED exit-1-by-design on the
+pristine beta76 worktree (the tag v1.4.37-beta76 = 8fc0e9f2 via `git
+worktree add`): **12 failures** — no monotonic start gate, no max-clamp,
+no Volt floor, no synth line/UP baseline, no __boltPonAt stamp, no
+Redirects class, no navUrl transform, no diag lines, the version pins
+223/beta76, no release.sh wiring (the GONE->VISIBLE gate legitimately
+PASSES there — the beta75 gates live on the pristine tree; the count
+from the transcript, never prose). The transcript rides
+scripts/v1437b36/red_instant_load_probe.txt (the tail: the failure
+list + `exit=1`).
 
-GREEN on this tree (ALL GREEN): the static pins + THE ADNET CLASSIFIER
-TRUTH TABLE (the genuine ad/content-rec networks match at host-root;
-the content CDNs — alicdn/githubassets/hscicdn — NEVER match; the
-unrelated storyteller.com — not usestoryteller — does NOT match) + THE
-CONSULT-POLICY SIM over the owner's own cricinfo numbers (the beta75
-world: the x42 pass; the beta76 world: usestoryteller x42->0 ALLOWED /
-42 blocked; hscicdn x12 untouched BOTH eras — the site-break guard; the
-main-frame navigation passes — the DOCUMENT law) + THE LOADSLOW SIM
-(node, the REAL assembled resource-timing JS over a mock performance:
-the 20432 ms hanger FIRST in the duration-sorted top-3; the Java compose
-mirrored with the base-domain derivation; the fast page reads
-hanging=none) + THE GRACE TRUTH TABLE (inside/at/past the 6 s window;
-finished/not-usable never open it) + THE INPUT-ARRIVAL 2x2 (the four
-classes: dispatch-drop / mid-view death / page-synth-drop /
-tap-hold-synth-delay) + THE PINCH-MAPPING SIM (node, the REAL
-assembled DOWN-read JS over a mock pinched viewport: the client point
-lands at (125,70) under the pan where the old approximation read
-(25,20) — the wrong-element class; unpinched the two mappings are
-IDENTICAL — the zero-regression guard) + node --check on BOTH
-assembled JS payloads (the standing beta48 syntax law).
+GREEN on this tree (ALL GREEN): the static pins + THE UNWRAP TRUTH
+TABLE (the classic /url?q= and the sa=t&url= shapes unwrap; the
+regional google hosts; googleusercontent/googleapis/duckduckgo NEVER;
+the /search path never; the search-string and the ftp:// q targets
+NEVER — the open-redirect guard; no q/url param -> the honest
+fall-through) + THE REWRITE POLICY SIM (the curated hop; the
+desktop-pref guard; the already-m host; the bare youtube.com and
+facebook NOT in the set — the widen-never-blind law; the
+port-carrying authority NEVER — the raw-authority law; the bare-host
+authority still rewrites) + THE CHAIN-COLLAPSE SIM (the owner's own
+serp link: the beta76 world = 3 docstarts; the beta77 world = ONE
+direct load of the FINAL address — the Via parity) + THE MONOTONIC BAR
+SIM (the beta76 model's width sequence [108,432,756,1080,20,108,...]
+DROPS on the hop — the owner's second progression named at the
+source; the beta77 model NEVER decreases; the fresh-load
+zero-regression guard — the tick sequence identical in both eras; the
+GONE->VISIBLE suppression stays) + THE SYNTH 2x2 (the three classes:
+up=0 UP-never-arrived / up=1 downToPointer=-1 renderer-synth /
+downToPointer=50 downToClick=-1 SPA-preventDefault) + THE STAMP RUN
+(node, the REAL assembled counter JS over a mock document:
+__boltClickAt + __boltPonAt stamp — clickN=1 clickAt=1000 pon=1
+ponAt=1050) + node --check on the assembled JS (the standing beta48
+syntax law).
 
 ## (5) THE ACCEPTANCE + THE PROVING DIAG LINES (the owner's device read)
 
-- THE HEAD-TO-HEAD + THE LOADSLOW READ (field ask #1): on Dhakatribune
-  — 'ux loadslow host=dhakatribune.com slowest=<base> <ms> top=<...>
-  hanging=<base> <ms>|none' rides every finish now. If the 20 s hanger
-  is in the adnet set's class, T2 already killed it at consult (the
-  finish delta rides 'ux phases paintToFinish' — the win); if it is NOT
-  in the set, the loadslow line NAMES it (slowest=/hanging= carries the
-  host + its true ms) — the next round's field log decides the set's
-  additions (the data-gated law). The finish itself is the read.
-- THE CRICINFO COUNT (field ask #2): usestoryteller x42 -> 0 — the
-  'net tally blocked=' count absorbs all 42 (was allowed=), the 'ux
-  tail'/'ux loadslow' top= lines read
-  usestoryteller.com:sub:blocked x42 (was x42 ALLOWED), and the
-  related-stories widget dies (the main content works — the site-break
-  guard's own claim, tested by the probe's policy sim: hscicdn x12
-  untouched).
-- THE CENTER-TAP READ (field ask #3): on a missed center tap — 'touch
-  drop ... pon=0 arrived=<0|1> downToClick=-1' + the companion
-  'touch input arrived=<0|1> pon=<0|1> host=<base>'. arrived=0+pon=0 =
-  the dispatch drop (the input never reached the WebView — the
-  activity/parent class); arrived=1+pon=0 = the mid-view death;
-  arrived=1+pon=1+no click = the page-synth class (the beta74 repair's
-  territory). NO blind touch fix rode this round — the witness lines
-  name the class; the fix rides beta77 from this data.
+- THE YT READ (field ask #1): a google-result tap now logs 'redirect
+  unwrap from=google q=youtube.com' + 'mobile rewrite
+  host=www.youtube.com->m.youtube.com' at the tap, ONE docstart for
+  m.youtube.com (the cosmetic docstart swap GONE), ONE bar run for the
+  tap, and the YT stopwatch should drop toward Via's (the www hop +
+  the indirection round-trip eliminated; the gstatic tail = the page's
+  own CDN, a preconnect candidate, never blocked). The bar on any
+  residual server redirect: the width NEVER jumps back mid-chain.
+- THE TAP READ (field ask #2): a missed tap now logs the synth line
+  'touch synth arrived= up= downToPointer= downToClick=-1 host='
+  beside the drop/companion lines: up=0 = the UP never reached the
+  WebView (the release-consumed class — the fix's own site); up=1 +
+  downToPointer=-1 = the renderer never synthesized the pointer (the
+  renderer-synth class); downToPointer>=0 + downToClick=-1 = the page
+  pointer landed but the click died in the page's own handler (the
+  SPA preventDefault class). NO blind touch fix rode this round — the
+  witness lines name the class; the fix rides beta78 from this data.
+- THE HEAD-TO-HEAD (field ask #3): Dhakatribune + cricinfo should hold
+  the beta76 wins (hanging=none, the adnet coverage; cricinfo stays
+  ahead of Via); the preconnect hit line now reads the m host's warm
+  (the preconnect follows the rewrite — the hit read stays honest).
 - The frozen set reads unchanged: 'dark e2 host= engine=algdark' per
-  nav, the load-bar lines (ONE bar per tap — the beta75 consolidation),
-  the 'ux tail' breakdown, 'adprobe blocked=2/2', fpsAvg>=55, the
-  preconnect lines ('spec preconnect serp/hit').
+  nav, the ux tail/loadslow lines, 'adprobe blocked=2/2', fpsAvg>=55,
+  the preconnect lines.
 
 ## (6) THE DISAGREEMENTS + THE LOOP'S CATCHES (on the record)
 
-1. **THE HONEST PROXY (the round's central disagreement with the
-   brief's letter, named with evidence)**: the brief asked for "a
-   bounded map reqId->startMs; the response completion stamps the end"
-   on the IO-thread consult. The evidence says the completion of an
-   ALLOWED request is NOT visible to Java (no per-request callback
-   exists for null-returning shouldInterceptRequest consults — the
-   beta74 handback's own finding; the WebView API surface has no
-   in-flight cancellation either) — a start-only map can never compute
-   the ALLOWED request's duration, and the ALLOWED class is exactly the
-   Dhakatribune hang. The honest measure shipped instead: the page's
-   OWN PerformanceResourceTiming at finish (REAL durations, cross-origin
-   included — duration is exposed without Timing-Allow-Origin) + the
-   ring's consult times for the top= groups. The brief's LINE SHAPE
-   ('ux loadslow ... slowest= top= hanging=') ships verbatim; only the
-   data source is the honest one.
-2. **THE GRACE'S HONEST LIMIT (the brief's "re-check pending known-ad
-   requests and block so the load event fires" cannot mean in-flight
-   kills)**: an in-flight renderer fetch cannot be failed from Java
-   (verified — stopLoading is the only whole-page lever and the brief
-   itself forbids it, the b65 lesson). The shipped grace: after
-   usable+6 s, still loading, KNOWN-AD consults get the block (the ad
-   tail cannot EXTEND the load window). The dormant-analysis finding,
-   on the record: after T2's ALWAYS-ON consult gate, the grace's
-   adnet-set classifier has no residual yield (the gate answers these
-   hosts at ANY time) — the grace ships as the bounded candidate shape
-   the next round's loadslow data widens; the loadslow line + T2 are
-   the working legs. The line 'ux grace block host=' is dormant by
-   design and named so in the code.
-3. **THE AD-NETWORK SET is EVIDENCE-CHECKED, not imported**: the
-   "full EasyPrivacy" option was rejected — Fast deliberately does not
-   carry it (the lean-engine law; adding ~58 K rules to Fast would
-   betray the beta66 rebalance). The curated 6-host set was verified
-   member-by-member against the Fast preset's OWN live list sources
-   (fetched 2026-12-25): each member is host-root-MISSED by EasyList +
-   agmobile + agurltrack (the exact gap class); mgid/revcontent/taboola/
-   outbrain were EXCLUDED (full host-root coverage already exists under
-   Fast — verified). The content-CDN law holds by construction
-   (alicdn/githubassets/hscicdn never enter; the probe's classifier
-   truth table pins it).
-4. **The loadslow's emit is ASYNC (the JS callback, ~ms after the
-   finish)**: the gen guard kills the line on a fast nav-away; a page
-   whose JS is gone skips it honestly. The once-per-doc law rides the
-   same perfNavGen block the 'perf nav' line rides.
-5. **The loop's catches (the paper trail)**:
-   (a) THE PYTHON-ESCAPE COLLAPSE CORPSE (the beta75 heredoc-mangling
-       class, THIRD occurrence): the exact-anchor edit script's
-       triple-quoted Python strings collapsed the doubled backslashes
-       in transit (\\| -> \| and \\. -> \. in the landed Java — illegal
-       escapes that broke the Java parse and cascaded into the Kotlin
-       cross-resolution errors) + one replace-quote mangling. Caught by
-       the compile + the probe; repaired with the Edit tool (the
-       reliable path for escaped text — the standing lesson). The
-       script's own docstring carries the dated note.
-   (b) THE f0[1]-vs-f0[0] HOST-INDEX BUG (the probe's compose sim
-       caught it — the resource-timing output is host|type|ms and the
-       Java parse read the type as the host): fixed in BOTH the Java
-       and the probe's mirrored compose; the sim-vs-code mirroring is
-       exactly what the probe is for.
-   (c) The probe's own first-GREEN was FALSE twice: the www-strip
-       expectation (the JS DOES strip www from hostnames — the expected
-       string didn't) + the extraction's JAVA-UNESCAPE law (the
-       assembled-JS joiner must unescape the doubled backslashes — the
-       pieces are Java string-literal SOURCE bytes; the beta75 probe's
-       expectations had silently adapted to the UN-unescaped form; this
-       round's string_literals() now unescapes, so the assembled JS is
-       the RUNTIME payload).
-   (d) THE v1495 CALL-SITE COUNT re-point (the ladder's own catch,
-       fixed in-round with the dated note): the adnet consult gate +
-       the grace's noted-host line added two Fx.baseDomain(u.getHost())
-       sites — the pin 6 -> 8 with the note at the rung.
-   (e) The gate's own pin-byte mismatches (four pins crossed
-       comment line-wrap boundaries — the pins re-anchored on the
-       contiguous phrases; the code was already correct).
-   (f) The local-main corpse at the tag stage (the recycle set paid
-       again): the single-branch clone has NO local main, so the tag
-       stage's `git push main` died mid-release (the beta75 round's own
-       named corpse) — fetched main at the owner's 3db4439, the
-       stage-stamp resume re-ran the tag leg -> the release completed +
-       exit 0. The standing candidate for the diagnostics round: the
-       release pre-flight could verify the local main ref exists (or
-       push main conditionally) so a recycled sandbox resumes without
-       a manual fetch.
-   (g) The android-all jar re-fetch: the fresh sandbox's aliyun central
-       mirror served the instrumented jar (151,142,227 B) directly into
-       the machine-local layout — no PolarFS restore needed this round.
-   (h) THE MULTIEDIT PARTIAL-APPLY CORPSE (the tool-behavior class):
-       two MultiEdit batches reported "no replacement performed" while
-       the FIRST edit of the batch HAD landed (the atomicity claim
-       notwithstanding) — the state was verified after each failure and
-       the remaining edits applied singly. The lesson: verify the file
-       state after EVERY reported edit failure; never trust the
-       reported atomicity.
+1. **THE TWO-BRIEF RECONCILIATION (the round's central judgment, named
+   with evidence)**: the user prompt pinned the FIRST brain brief
+   (4cebc1a — the monotonic bar + the UP probe + the YT UA parity) but
+   the live repo head (6a6436bd) carried a SECOND, later brief built on
+   a second field-log read (the redirect-chain collapse). The two are
+   COMPLEMENTARY, not conflicting: brief #2's own T1c keeps "the
+   beta75 redirect-bar consolidation as the belt for any residual
+   server-side redirect" — the monotonic width work EXTENDS exactly
+   that belt; brief #2's T2 (tap verification after the collapse) IS
+   the UP-arrival probe's purpose. The union shipped: the monotonic
+   bar (the prompt's headline) + the UP-arrival/synth probe (the
+   prompt's T2) + the chain collapse (the prompt's T3 GOAL "one
+   document, the www hop eliminated" via the evidence-correct
+   mechanism). Reported to the brain: BOTH briefs are satisfied by one
+   beta, as both numbered them.
+2. **THE UA-PARITY HYPOTHESIS REFUTED (with live code, not prose)**:
+   the prompt's T3 said "If a desktop UA triggers the www->m redirect,
+   the mobile UA for youtube (Via parity) gets m directly". The live
+   tree says the default UA is ALREADY the mobile chromeUa (uaIndex()
+   -> 0 -> PasskeyCompat.chromeUa, "Linux; Android 10; K ... Mobile
+   Safari") — the www->m hop is the server's redirect FOR that UA.
+   The parity Via ships is client-side mobile-URL handling — the
+   rewrite delivers it; NO UA change rode (a UA change could not have
+   removed the hop). The refutation is pinned by the rung (the
+   chromeUa line + uaIndex reads) and the code comment.
+3. **THE /goto LEG NOT IMPLEMENTED (the honest scope cut)**: brief #2
+   named a "/goto" google shape; NO evidence of that shape exists in
+   the field log or the verifiable surface (the field-proven shapes
+   are /url?q= and /url?sa=t&url=). Only the verifiable shapes ride;
+   the belt (monotonic bar) covers any residual server redirect.
+4. **THE PRECONNECT-ORIGIN CATCH (the loop's pass-1 find, fixed
+   in-round)**: the SERP preconnect warms the link's target origin
+   (www.youtube.com) while the collapsed load opens m.youtube.com — a
+   DIFFERENT TLS origin; a www-warmed connection cannot serve the m
+   load. The warm now follows the same mobileRewrite (the desktop-pref
+   guard rides it too — a desktop-forced site warms its own www
+   origin, exactly as its load does). Without this the collapse would
+   have silently retired the beta75 preconnect win.
+5. **THE LAYOUT CORPSE (the inherited-failure misdirection, diagnosed
+   with the pristine tree)**: test_sitewipe + test_reloadgate FAILED on
+   both the working AND the pristine beta76 tree — the gates read
+   absolute paths under /home/z/my-project/bolt-browser, which held a
+   STALE MAIN checkout (3db4439 — pre-re-point content). The standing
+   layout (the wip tree AT /home/z/my-project/bolt-browser) restored;
+   both gates green; the ladder's 2 "failures" were layout artifacts,
+   never code regressions. The earlier rounds' handbacks' "absolute
+   path" convention is a standing trap for any round that restores
+   the tree elsewhere — the diagnostics-round candidate.
+6. **THE FIRST release.sh INVOCATION'S ENV MANGLE (the environment
+   class)**: one export statement set JAVA_HOME and PATH=$JAVA_HOME/...
+   together — bash expanded $JAVA_HOME BEFORE the assignment landed,
+   the JDK fell out of PATH, and the v1428 gate's javac probe died
+   in-gates (nothing published; no stage stamps existed). The re-run
+   with properly sequenced exports ran ALL SEVEN stages to exit 0.
+   Lesson: sequence env exports; the recycle-set candidate for the
+   diagnostics round (the release pre-flight could sanity-check javac
+   before the gates).
+7. **The probe's own false-GREEN/RED bugs (fixed BEFORE its results
+   were trusted — the beta76 law again)**: (a) the console.log compose
+   missing the `+` joiners; (b) the port-authority case — the mirror
+   rewrote where the live swapHost law refuses (the raw-authority
+   check added to the mirror); (c) the clickCounterJs extraction regex
+   truncating at the first `;` INSIDE a string literal (the
+   brace-delimited capture); (d) the stamp-run expectation pon=2 where
+   the mock fires one pointerup (pon=1 — the honest expectation); (e)
+   the zero-regression assertion checking the 20dp floor on the first
+   TICK (the floor rides the START gate; the ticks compare
+   era-to-era); (f) the GONE->VISIBLE count per-site (1+1, not 2-of-
+   the-same). Each fix moved the RED count 13 -> 12; the transcript's
+   count is the truth, never the prose.
+8. **THE MULTIEDIT PARTIAL-APPLY CORPSE (the standing tool-behavior
+   class, caught AGAIN)**: a three-edit MultiEdit reported no-replacement
+   while the FIRST two edits HAD landed; the file state was verified
+   after the failure and the third edit applied singly (the beta76
+   handback's own standing lesson — verify after every reported edit
+   failure).
+9. **THE HEREDOC PYTHON-ESCAPE COLLAPSE (the standing class, the
+   FOURTH occurrence)**: the repin-generation transform died in a
+   heredoc (multiline strings + inner triple-quotes collapsed); the
+   file-based script via the Write tool is the reliable path — named
+   each time, still binding.
+10. **THE seg-window DATED RE-POINTS (the standing method)**: the
+    __boltPonAt stamp split MediaHook's init literal across two concat
+    lines — test_v1494/95/96/97's click-counter pins re-anchored on
+    the split form with the dated note; the v1437f sparkline pin
+    re-anchored on setCapsuleProgress(pct) (the monotonic clamp). The
+    ladder named both in-round; both fixed with the dated note at the
+    rung.
+11. **THE RED-COUNT drift named honestly**: the first RED transcript
+    said 13 failures; after the probe's own bug fixes the final RED is
+    12 (the GONE->VISIBLE assertion legitimately passes on the
+    pristine tree — the beta75 gates live there). Every prose mention
+    carries the 12 (the transcript's own count).
 
 ## (7) THE ROADMAP (queued — DO NOT TAKE in the next round)
 
-- beta77 (the brain's call, the field read decides): the center-tap FIX
-  from the input-probe data (the arrived=/pon= 2x2 names the class —
-  the dispatch-drop class dies at its own site, the synth class rides
-  the beta74 repair's extension); the hanging-resource fix FROM THE
-  LOADSLOW DATA (the named hangers that the adnet set missed — the
-  set's additions, never blind); THE BATCH-SELECTION UX (the owner's
+- beta78 (the brain's call, the field read decides): the tap FIX from
+  the synth-probe data (up=0 = the release-consumed class dies at its
+  own site; up=1+downToPointer=-1 = the renderer synth; the
+  SPA-preventDefault class); THE BATCH-SELECTION UX (the owner's
   standing ask); the element picker; the diagnostics round (the
-  local-main pre-flight candidate (6f) + the version-stamp +
-  the sweep-docstring chain + the chain-debt doubles + the dual-python
-  deps + the /latest-retry candidate).
+  absolute-path gate trap (6e/section-6 #5) + the local-main
+  pre-flight + the release-env pre-flight (the javac sanity check) +
+  the version-stamp chain + the chain-debt doubles + the
+  /latest-retry candidate).
+- The rewrite set's widening (facebook/twitter classes) — ONLY from
+  field evidence of www->m hops actually ridden (the
+  widen-never-blind law; the set's maintain point: the rewrite diag
+  line hardcodes the youtube pair — parameterize on the first
+  widening).
+- The preconnect hit-read now rides the m origin: the field log's hit
+  vs non-hit tap->commit deltas carry the proof (the beta75 win's
+  claim still needs the log's own numbers).
 - THE E2-era watch items (carried): the wrong-verdict heal on a fresh
   host; the beta74 repair's double-click residue class.
-- The preconnect deltas: the beta75 hit-line data (hit vs non-hit
-  tap->commit) rides the next field log — the win claim still needs
-  the log's own proof.
