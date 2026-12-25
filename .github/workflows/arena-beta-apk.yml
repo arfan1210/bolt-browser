@@ -24,9 +24,15 @@ concurrency:
 
 jobs:
   build-and-release:
-    # Keep these APKs isolated to the Arena feature branch; never build or
-    # publish them from main or from another branch.
-    if: github.ref == 'refs/heads/arena/92905aa3-bolt-browser' && (github.event_name != 'push' || startsWith(github.event.head_commit.message, '[arena-beta-55-release]'))
+    # Keep these APKs isolated to the Arena feature branches; never build or
+    # publish them from main or from another branch. Two doors, both explicit:
+    #  - PUSH on the release branch, and only when the head commit carries the
+    #    exact [arena-beta-55-release] prefix (ordinary pushes stay inert);
+    #  - MANUAL DISPATCH on the Arena session branch that carries the beta 55
+    #    work, which is NOT the release branch and must never be pushed to.
+    # A dispatch on any other ref still fails this condition, and the release is
+    # always pinned to the exact commit with --target "$GITHUB_SHA".
+    if: (github.ref == 'refs/heads/arena/92905aa3-bolt-browser' && (github.event_name != 'push' || startsWith(github.event.head_commit.message, '[arena-beta-55-release]'))) || (github.ref == 'refs/heads/arena/ee7a9fec-bolt-browser' && github.event_name == 'workflow_dispatch')
     runs-on: ubuntu-latest
     steps:
       - name: Check out this branch
@@ -147,7 +153,7 @@ jobs:
           title="Bolt Browser ${BETA_NUMBER} — Arena beta"
           notes="$RUNNER_TEMP/release-notes.md"
           cat > "$notes" <<EOF
-          Automated beta APK from branch \`arena/92905aa3-bolt-browser\`.
+          Automated beta APK from branch \`$GITHUB_REF_NAME\` ($GITHUB_EVENT_NAME).
 
           - Commit: \`${GITHUB_SHA}\`
           - APK: \`${{ steps.apk.outputs.name }}\`
