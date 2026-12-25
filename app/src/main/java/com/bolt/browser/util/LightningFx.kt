@@ -18,6 +18,7 @@ import android.media.AudioManager
 import android.media.SoundPool
 import android.os.Handler
 import android.os.Looper
+import android.os.SystemClock
 import android.view.View
 import android.view.ViewTreeObserver
 import android.view.ViewGroup
@@ -46,19 +47,103 @@ import kotlin.math.sin
  * LightningFx.play drives STARTUP, NEW_TAB, TYPED_SEARCH and SHUTDOWN; lifecycle
  * hooks and sound policy. The selected appIcon is read at playback so the
  * matching themed strike follows every launcher/logo selection.
+ *
+ * v1.4.37-beta55 — THE EPISODE GATE + THE ONE-GESTURE FAREWELL. STARTUP is now
+ * armed per OPEN EPISODE rather than per process, so the close-bolt button (an
+ * exit that keeps the cached process) can no longer mute every later opening
+ * strike — see "the OPEN gate" below. SHUTDOWN was rebuilt: one brand mark, one
+ * dominant motion per theme, no reversed full scene and no full-screen layer.
+ * And the thunder glyph's transform order was wrong in a way that had been
+ * drawing it off-screen — see drawCenterBoltAt.
  */
 object LightningFx {
 
     enum class Mode { STARTUP, NEW_TAB, TYPED_SEARCH, SHUTDOWN }
 
-    /** once per process per icon — warm resumes skip the same theme; an icon
-     *  change clears this so the next open strikes with the NEW theme. */
+    // ---------------------------------------------------- the OPEN gate
+    //
+    // v1.4.37-beta55 — THE EPISODE GATE (the owner's field report: "app-
+    // opening animations don't trigger when I close bolt with the close bolt
+    // button and re-open"). THE ROOT, read off the owner's own log: the gate
+    // below used to be ONCE PER PROCESS, and the close-bolt button does not
+    // end the process. DataWipe.performExitClear only calls killProcess when
+    // a clear-on-exit box is ticked — and Prefs.clearExit defaults EVERY box
+    // to false ("a plain exit keeps the cached process for a fast relaunch")
+    // — so the exit is finishAffinity() over a LIVE process, the next launcher
+    // tap is an onNewIntent + onResume warm resume, and playedStartupIcon
+    // still held the old value: the opening strike was silently skipped, on
+    // EVERY re-open, forever. Four re-opens in the owner's log; three struck
+    // no opening bolt at all. THE FIX: the gate is now once per OPEN EPISODE.
+    // It re-arms on the two doors that genuinely mean "the app is gone and I
+    // am coming back to it": the EXIT DOOR (the close-bolt button — immediate,
+    // however fast the relaunch) and an AWAY SPELL (home button / gesture
+    // dismiss / swipe from recents) longer than REARM_AWAY_MS, which keeps the
+    // original law intact for the shape that law existed for — a peek-back (the
+    // notification shade, a permission dialog, an alt-tab glance) must NEVER
+    // re-strike over a page the user is reading.
+
+    /** the icon whose STARTUP strike is spent for THIS episode (-1 = none). */
     private var playedStartupIcon = -1
+
+    /** elapsedRealtime() of the moment the WHOLE app left the foreground;
+     *  0 = never left, or this leave has already re-armed the gate. */
+    private var leftForegroundAt = 0L
+
+    /** the exit door was taken: the next open is a fresh OPEN, no matter how
+     *  short the away spell was. Consumed by the next STARTUP decision. */
+    private var exitDoorSeen = false
+
+    /** away at least this long between leaving and returning = a RE-OPEN.
+     *  Comfortably longer than a shade pull or a permission dialog, and well
+     *  inside the window in which the OEM has usually NOT yet recycled us. */
+    private const val REARM_AWAY_MS = 2200L
 
     /** called when appIcon pref changes (Prefs.setAppIcon) — allow STARTUP again. */
     @JvmStatic
     fun onAppIconChanged() {
         playedStartupIcon = -1
+    }
+
+    /** BoltApp's app-wide onActivityStopped edge (startedActivities == 0). It
+     *  is the WHOLE-APP edge on purpose: in-app screens never reach it, so
+     *  opening Settings or Translate must not re-arm the strike. */
+    @JvmStatic
+    fun onAppLeave() {
+        try { leftForegroundAt = SystemClock.elapsedRealtime() } catch (_: Throwable) {}
+    }
+
+    /** the close-bolt button (and Settings' exit): re-arm unconditionally. */
+    @JvmStatic
+    fun onAppExit() {
+        exitDoorSeen = true
+    }
+
+    /** Decide whether this resume counts as a fresh OPEN; returns the door
+     *  that re-armed it ("exit" / "away") or null when it did not. A consumed
+     *  leave re-arms exactly ONE strike, so a plain resume still holds — and
+     *  because the door is named in the log, the next field read can tell a
+     *  cold open from a re-armed warm one. */
+    private fun rearmStartupGate(): String? {
+        if (exitDoorSeen) {
+            exitDoorSeen = false
+            leftForegroundAt = 0L
+            playedStartupIcon = -1
+            return "exit"
+        }
+        val at = leftForegroundAt
+        if (at > 0L && SystemClock.elapsedRealtime() - at >= REARM_AWAY_MS) {
+            leftForegroundAt = 0L
+            playedStartupIcon = -1
+            return "away"
+        }
+        return null
+    }
+
+    /** how long the app has been away, for the diag line (0 = never left). */
+    private fun awayMs(): Long {
+        val at = leftForegroundAt
+        if (at <= 0L) return 0L
+        return try { SystemClock.elapsedRealtime() - at } catch (_: Throwable) { 0L }
     }
 
     /** AI Studio DURATION_MS per icon (0..4). */
@@ -81,8 +166,10 @@ object LightningFx {
                 try {
                     Diag.log(activity, "fx skip mode=$mode (disabled)")
                 } catch (_: Throwable) {}
-                // do NOT mark STARTUP played — a disabled first attempt must not
-                // burn the once-per-open strike for the rest of the process
+                // do NOT mark STARTUP played, and do NOT consume the re-arm
+                // door either — a disabled or motion-off first attempt must not
+                // burn this episode's strike (beta55: the door stays armed so
+                // the next resume still opens with its bolt)
                 onEnd?.run()
                 return
             }
@@ -98,7 +185,23 @@ object LightningFx {
             } catch (_: Throwable) { decor }
             val iconId = try { Prefs.get(activity).appIcon().coerceIn(0, 4) } catch (_: Throwable) { 0 }
             if (mode == Mode.STARTUP) {
-                if (playedStartupIcon == iconId) { onEnd?.run(); return }
+                // beta55 — the gate is per EPISODE, not per process (see THE
+                // OPEN GATE above): re-arm first, then honour it.
+                val door = rearmStartupGate()
+                if (playedStartupIcon == iconId) {
+                    // the old silence was the bug's disguise — say WHY it did
+                    // not strike so the next field log reads as a decision
+                    try {
+                        Diag.log(activity,
+                            "fx gate held icon=$iconId away=${awayMs()}ms")
+                    } catch (_: Throwable) {}
+                    onEnd?.run(); return
+                }
+                if (door != null) {
+                    try {
+                        Diag.log(activity, "fx gate open door=$door icon=$iconId")
+                    } catch (_: Throwable) {}
+                }
             }
             try {
                 Diag.log(activity,
@@ -122,9 +225,19 @@ object LightningFx {
             // beta53 — pacing: open keeps the full beat; close is a
             // measured farewell (not a snap); in-app strikes are readable
             // again (the 620ms cap felt rushed).
+            // beta55 — the close trims further: the owner's read was "some
+            // don't look simple and have too much motion for a closing
+            // animation", and a single-gesture farewell does not need 1.6 s
+            // to say goodbye. Frost is exempt — its MODE_CLOSE is a staged
+            // story (mountains, clouds, the bolt), not a flourish, and it
+            // needs the room beta54 gave it.
             val dur = when (mode) {
                 Mode.STARTUP -> durations[iconId]
-                Mode.SHUTDOWN -> (durations[iconId] * 0.70f).toLong().coerceAtLeast(650L)
+                Mode.SHUTDOWN -> if (iconId == 3) {
+                    (durations[iconId] * 0.70f).toLong().coerceAtLeast(700L)
+                } else {
+                    (durations[iconId] * 0.60f).toLong().coerceIn(620L, 1200L)
+                }
                 Mode.NEW_TAB, Mode.TYPED_SEARCH -> minOf(durations[iconId], 980L)
             }
             try {
@@ -176,6 +289,10 @@ object LightningFx {
             strokeJoin = Paint.Join.ROUND
         }
         private val matrix = Matrix()
+        /** beta55 — the closing mark's fill (reused, never allocated per frame). */
+        private val closeBody = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            style = Paint.Style.FILL
+        }
 
         // THE APP THUNDER LOGO (AI Studio center glyph / launcher mark).
         // Used by center FX AND as the frost ice strike (user: use the app icon logo).
@@ -578,27 +695,46 @@ object LightningFx {
         }
 
         /**
-         * APP CLOSE — farewell: reverse the themed beat, zoom out, fade,
-         * and wash the page with a deep theme tint (may cover — focus).
-         */
-        /**
-         * APP CLOSE — reverse opaque cover (Bolt theme → icon brand) and a
-         * per-icon farewell personality (mirror of each open, not shared).
+         * APP CLOSE — beta55, THE ONE-GESTURE FAREWELL.
+         *
+         * The owner's read on beta54: "some of the app-close animation is not
+         * good enough like the wizard one. Also some don't look simple and
+         * have too much motion for a closing animation." Both halves name the
+         * same flaw. The beta54 close (a) replayed the ENTIRE themed scene
+         * backwards — `progress = 1f - p` straight through drawTheme — (b)
+         * wrapped that in a FULL-SCREEN saveLayerAlpha every frame, and
+         * (c) scaled, rotated or skewed the result on top. A closing beat was
+         * carrying three competing motions plus a whole storm of art, and it
+         * paid off the fast path: the owner's session lines that contain a
+         * close read fpsMin=15 / ftJank=3 and fpsMin=29, while the legs
+         * without one read fpsMin=59.
+         *
+         * The wizard close was the one that WORKED, and it works for exactly
+         * one reason: a single big readable gesture. That is now the shape for
+         * every theme — a DISTILLED brand mark, ONE dominant motion that
+         * mirrors that mark's own open personality, and the opaque cover taking
+         * the screen behind it. No scene reverse, no full-screen layer (the
+         * mark carries its own alpha), and the art is gone by 0.72 so the tail
+         * of a close is CALM instead of a second act.
+         *
+         * Frost stays on its own StudioFx MODE_CLOSE: mountains, clouds and the
+         * bolt are a staged story the owner asked for in beta54, not a
+         * flourish — shortening or stripping it would be a regression.
          */
         private fun drawCloseFarewell(c: Canvas, w: Float, h: Float) {
             val p = progress.coerceIn(0f, 1f)
             if (iconId == 3) {
                 // frost MODE_CLOSE: reverse stages; opaque cover still rides
-                val bg = closeOpaqueBg(p)
-                val bgA = ((bg ushr 24) and 0xFF) / 255f
-                if (bgA > 0.004f) {
+                val fbg = closeOpaqueBg(p)
+                if (((fbg ushr 24) and 0xFF) / 255f > 0.004f) {
                     fill.shader = null
-                    fill.color = bg
+                    fill.color = fbg
                     c.drawRect(0f, 0f, w, h, fill)
                 }
                 drawTheme(c, w, h)
                 return
             }
+            // 1) the opaque cover: Bolt theme -> icon brand -> clear
             val bg = closeOpaqueBg(p)
             val bgA = ((bg ushr 24) and 0xFF) / 255f
             if (bgA > 0.004f) {
@@ -606,64 +742,168 @@ object LightningFx {
                 fill.color = bg
                 c.drawRect(0f, 0f, w, h, fill)
             }
-            // art fades under the cover
-            val artAlpha = (1f - p * 0.85f).coerceIn(0f, 1f)
-            if (artAlpha <= 0.02f) return
-
-            val saved = progress
-            // reverse the themed beat for center/pika/wizard/prism
-            progress = 1f - p
-            val layer = c.saveLayerAlpha(0f, 0f, w, h,
-                    (artAlpha * 255f).toInt().coerceIn(0, 255))
-            val save = c.save()
+            // 2) ONE farewell gesture on the mark, gone well before the end
+            val a = 1f - seg(p, 0.06f, 0.72f)
+            if (a <= 0.02f) return
+            val short = min(w, h)
             when (iconId) {
-                0 -> { // BOLT — snap back with a final spark
-                    val sc = 1f - 0.40f * (p * p)
-                    c.translate(w * 0.5f, h * 0.5f)
-                    c.scale(sc, sc)
-                    c.translate(-w * 0.5f, -h * 0.5f)
-                    drawTheme(c, w, h)
-                    if (p in 0.05f..0.35f) {
-                        val ra = (1f - (p - 0.05f) / 0.30f).coerceIn(0f, 1f)
-                        stroke.color = argb(iconAccent, ra * 0.8f)
-                        stroke.strokeWidth = 4f
-                        c.drawCircle(w * 0.5f, h * 0.5f, min(w, h) * (0.12f + p * 0.5f), stroke)
-                    }
-                }
-                1 -> { // PIKA — dash out to the right
-                    val e = p * p
-                    val dx = e * w * 0.60f
-                    val sc = 1f - 0.25f * e
-                    c.translate(dx, 0f)
-                    c.translate(w * 0.5f, h * 0.5f)
-                    c.scale(sc, sc)
-                    c.translate(-w * 0.5f, -h * 0.5f)
-                    drawTheme(c, w, h)
-                }
-                2 -> { // WIZARD — spin away
-                    val e = easeOutCubic(p)
-                    val rot = e * 160f
-                    val sc = 1f - 0.45f * e
-                    c.rotate(rot, w * 0.5f, h * 0.5f)
-                    c.translate(w * 0.5f, h * 0.5f)
-                    c.scale(sc, sc)
-                    c.translate(-w * 0.5f, -h * 0.5f)
-                    drawTheme(c, w, h)
-                }
-                else -> { // NEON — un-skew and collapse on the diagonal
-                    val e = easeOutCubic(p)
-                    val sc = 1f - 0.42f * e
-                    val shear = e * 0.30f
-                    c.translate(w * 0.5f, h * 0.5f)
-                    c.scale(sc, sc)
-                    c.skew(shear, 0f)
-                    c.translate(-w * 0.5f, -h * 0.5f)
-                    drawTheme(c, w, h)
+                0 -> closeBolt(c, w * 0.5f, h * 0.46f, short, p, a)
+                1 -> closePika(c, w, h, short, p, a)
+                2 -> closeWizard(c, w, h, short, p, a)
+                else -> closeNeon(c, w, h, short, p, a)
+            }
+        }
+
+        /** accelerate-away: a close LEAVES, it does not settle into place. */
+        private fun easeIn(t: Float): Float {
+            val u = t.coerceIn(0f, 1f)
+            return u * u
+        }
+
+        /** the app thunder mark as a FILLED glyph with a gradient body. */
+        private fun closeMark(c: Canvas, cx: Float, cy: Float, heightPx: Float,
+                              deg: Float, alphaF: Float, from: Int, to: Int) {
+            if (alphaF <= 0.02f || heightPx <= 1f) return
+            closeBody.shader = LinearGradient(
+                cx - heightPx * 0.30f, cy - heightPx * 0.30f,
+                cx + heightPx * 0.30f, cy + heightPx * 0.30f,
+                from, to, Shader.TileMode.CLAMP)
+            drawCenterBoltAt(c, cx, cy, heightPx, deg, alphaF, closeBody)
+            closeBody.shader = null
+        }
+
+        /** the same mark as a THIN stroked line-logo (the wizard's gold +
+         *  cream draw) so Wizard keeps its own character on the way out. */
+        private fun closeMarkStroke(c: Canvas, cx: Float, cy: Float,
+                                    heightPx: Float, alphaF: Float,
+                                    outer: Int, core: Int) {
+            if (alphaF <= 0.02f || heightPx <= 1f) return
+            val scale = heightPx / 50f
+            // M = T·S — the SAME order law as drawCenterBoltAt above: postScale
+            // followed by postTranslate scales the translation a second time
+            // and throws the glyph off the screen.
+            val sv = c.save()
+            c.translate(cx, cy)
+            c.scale(scale, scale)
+            c.translate(-32f, -32f)
+            stroke.strokeCap = Paint.Cap.ROUND
+            stroke.strokeJoin = Paint.Join.ROUND
+            stroke.color = argb(outer, alphaF * 0.55f)
+            stroke.strokeWidth = 2.6f
+            c.drawPath(centerBolt, stroke)
+            stroke.color = argb(core, alphaF)
+            stroke.strokeWidth = 1.1f
+            c.drawPath(centerBolt, stroke)
+            c.restoreToCount(sv)
+        }
+
+        /** BOLT close — the mark SNAPS INWARD to a point with a small tilt,
+         *  a ring collapsing in behind it, and one flash as it leaves. The
+         *  ring rides the SAME inward beat and never expands: an outward ring
+         *  beside an inward mark is two directions, which is precisely the
+         *  "too much motion" read the owner reported. */
+        private fun closeBolt(c: Canvas, cx: Float, cy: Float, short: Float,
+                              p: Float, a: Float) {
+            val e = easeIn(p)
+            val rA = a * (1f - seg(p, 0.04f, 0.58f))
+            if (rA > 0.02f) {
+                stroke.strokeCap = Paint.Cap.ROUND
+                stroke.color = argb(iconAccent, rA * 0.60f)
+                stroke.strokeWidth = (short * 0.009f).coerceAtLeast(2.5f)
+                c.drawCircle(cx, cy, short * (0.30f - 0.20f * e), stroke)
+            }
+            val mh = short * 0.46f * (1f - 0.70f * e)
+            radial(c, cx, cy, mh * 0.95f, iconAccent, a * 0.28f)
+            closeMark(c, cx, cy, mh, 14f * e, a, 0xFFFFFFFF.toInt(), 0xFF2563EB.toInt())
+            // one flash at the moment of leaving — a snap, not a dissolve
+            val fl = 1f - seg(p, 0.02f, 0.24f)
+            if (fl > 0.02f) {
+                radial(c, cx, cy, short * 0.20f, 0xFFFFFFFF.toInt(), fl * 0.30f)
+            }
+        }
+
+        /** PIKA close — dash OUT to the right, the exact mirror of its dash-in
+         *  open, with a light tumble and streaks trailing behind. One motion:
+         *  right. (beta54 dashed out AND reversed the full face track.) */
+        private fun closePika(c: Canvas, w: Float, h: Float, short: Float,
+                              p: Float, a: Float) {
+            val e = easeIn(p)
+            val x = w * (0.5f + 0.80f * e)
+            val y = h * 0.46f
+            val size = short * 0.44f * (1f - 0.20f * e)
+            val deg = -20f + 95f * e
+            // the streaks FADE as the face goes: they are the wake of one
+            // motion, not a second beat riding alongside it
+            val sa = a * (1f - seg(p, 0.05f, 0.55f)) * 0.85f
+            if (sa > 0.02f) {
+                stroke.strokeCap = Paint.Cap.ROUND
+                stroke.color = argb(iconAccent, sa)
+                stroke.strokeWidth = (short * 0.012f).coerceAtLeast(2.5f)
+                for (i in 0 until 3) {
+                    val yy = y + short * (-0.10f + 0.10f * i)
+                    c.drawLine(x - short * (0.34f + 0.12f * i), yy,
+                        x - short * 0.16f, yy, stroke)
                 }
             }
-            c.restoreToCount(save)
-            c.restoreToCount(layer)
-            progress = saved
+            radial(c, x, y + size * 0.30f, size * 0.72f, 0xFFFACC15.toInt(), a * 0.26f)
+            drawPikaFace(c, x, y, size, deg, a)
+        }
+
+        /** WIZARD close — THE BAR, named by the owner. The MOTION is kept
+         *  verbatim: one big 160-degree spin-away, shrinking to 0.55, eased
+         *  out — that is the shape that read well. Only what it spins changed:
+         *  the reversed wand scene (logo draw-on + wand stick + hilt ticks +
+         *  orb + two glows) is now the gold line-logo and one warm orb for the
+         *  eye to follow. Same feel, a third of the moving parts. */
+        private fun closeWizard(c: Canvas, w: Float, h: Float, short: Float,
+                                p: Float, a: Float) {
+            val e = easeOutCubic(p)
+            val cx = w * 0.52f
+            val cy = h * 0.44f
+            val rot = e * 160f
+            val mh = short * 0.48f * (1f - 0.45f * e)
+            // one point of light riding the same spin
+            val ang = (rot + 112f) * Math.PI.toFloat() / 180f
+            val rr = short * (0.24f + 0.10f * e)
+            val ox = cx + cos(ang) * rr
+            val oy = cy + sin(ang) * rr
+            val orb = short * 0.062f * (1f - 0.45f * e)
+            if (orb > 1f) {
+                radial(c, ox, oy, orb * 2.6f, 0xFFF59E0B.toInt(), a * 0.50f)
+                fill.shader = RadialGradient(ox, oy, orb, 0xFFFFFFFF.toInt(),
+                    0xFFFDE047.toInt(), Shader.TileMode.CLAMP)
+                fill.alpha = (a * 255f).toInt().coerceIn(0, 255)
+                c.drawCircle(ox, oy, orb, fill)
+                fill.shader = null
+                fill.alpha = 255
+            }
+            val sv = c.save()
+            c.rotate(rot, cx, cy)
+            closeMarkStroke(c, cx, cy, mh, a, 0xFFFBBF24.toInt(), 0xFFFFFBEB.toInt())
+            c.restoreToCount(sv)
+        }
+
+        /** NEON close — the mark collapses OFF along its own diagonal, with one
+         *  slash trailing the SAME direction. The beta54 close un-skewed,
+         *  scaled and replayed the whole prism fan backwards at once — three
+         *  motions on the most art-heavy theme in the set. The skew is gone and
+         *  the fan with it. */
+        private fun closeNeon(c: Canvas, w: Float, h: Float, short: Float,
+                              p: Float, a: Float) {
+            val e = easeIn(p)
+            val cx = w * (0.5f + 0.30f * e)
+            val cy = h * (0.46f + 0.34f * e)
+            val mh = short * 0.44f * (1f - 0.55f * e)
+            radial(c, cx, cy, mh * 0.90f, iconAccent, a * 0.30f)
+            closeMark(c, cx, cy, mh, 0f, a, 0xFFE879F9.toInt(), 0xFF22D3EE.toInt())
+            val sl = 1f - seg(p, 0.08f, 0.60f)
+            if (sl > 0.02f) {
+                stroke.strokeCap = Paint.Cap.ROUND
+                stroke.color = argb(iconAccent, sl * a * 0.55f)
+                stroke.strokeWidth = (short * 0.010f).coerceAtLeast(2.5f)
+                val off = (0.25f + 1.05f * e) * w
+                c.drawLine(off, 0f, off - h * 0.28f, h, stroke)
+            }
         }
 
         private fun easeOutCubic(t: Float): Float {
@@ -700,6 +940,30 @@ object LightningFx {
             fill.shader = null
         }
 
+        /**
+         * The app thunder mark, centred on (cx, cy) and rotated about its OWN
+         * centre by [deg].
+         *
+         * v1.4.37-beta55 — THE MATRIX ORDER. This helper used postScale →
+         * postRotate → postTranslate, i.e. M = S·R·T, which maps a point to
+         * s·(p + t): the translation gets scaled a second time. Measured on the
+         * owner's own viewport (720×1544, the RMX2020 in the log) with the
+         * real unit = short·0.42·zoom range, the glyph landed at x 649…1313,
+         * y 1508…3970 — OUTSIDE the screen for all but the first few frames of
+         * the beat. The art was there in code and invisible on device: icon 0's
+         * open showed its glow, its ring and its sparks (all drawn directly, no
+         * matrix) but never the thunder logo the comment above it promises. The
+         * correct order is scale-then-translate, M = T·S, which lands the glyph
+         * dead centre at (cx, cy) for every scale. Rewritten with plain canvas
+         * transforms so the composition reads at a glance, and pinned by
+         * scripts/test_beta55_fx.py.
+         *
+         * NOT touched: drawWizard's own inline matrix. It carries the same
+         * defect — but the wizard scene the owner named as the bar is
+         * wand + orb + glows, and "fixing" it would drop a brand-new full-size
+         * bolt into an animation that was approved as-is. That is the owner's
+         * call for a round of its own, not a side effect of this one.
+         */
         private fun drawCenterBoltAt(
             c: Canvas, cx: Float, cy: Float, heightPx: Float,
             deg: Float, alphaF: Float, body: Paint
@@ -707,12 +971,14 @@ object LightningFx {
             if (alphaF <= 0f || heightPx <= 0.5f) return
             val scale = heightPx / 50f // glyph spans y 7..57 ≈ 50 units
             body.alpha = (alphaF * 255f).toInt().coerceIn(0, 255)
-            matrix.reset()
-            matrix.postScale(scale, scale)
-            if (deg != 0f) matrix.postRotate(deg, cx, cy)
+            // M = T·R·S: scale the unit glyph, spin it about its own centre,
+            // then place that centre at (cx, cy).
+            val sv = c.save()
+            c.translate(cx, cy)
+            if (deg != 0f) c.rotate(deg)
+            c.scale(scale, scale)
             // glyph center in unit space ≈ (32, 32)
-            matrix.postTranslate(cx - 32f * scale, cy - 32f * scale)
-            val sv = c.save(); c.concat(matrix)
+            c.translate(-32f, -32f)
             c.drawPath(centerBolt, body)
             c.restoreToCount(sv)
         }

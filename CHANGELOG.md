@@ -1,3 +1,61 @@
+## Arena Beta 55 — 2026-12-25 — the ignition re-arms; one-gesture farewells
+
+- **FIXED: the opening animation never played after the close-bolt button.** The
+  ignition gate in `LightningFx` was once per PROCESS, but the close-bolt button
+  does not end the process — `DataWipe.performExitClear` only calls `killProcess`
+  when a clear-on-exit box is ticked, and `Prefs.clearExit` defaults all five to
+  OFF ("a plain exit keeps the cached process for a fast relaunch"). So the exit
+  was `finishAffinity()` over a live process, the next launcher tap was a warm
+  `onResume`, and the spent gate silently skipped the strike forever. The gate is
+  now once per OPEN EPISODE with two re-arm doors: the EXIT DOOR (immediate,
+  however fast the relaunch — wired in `BrowserActivity.exitNow` and
+  `SettingsHomeActivity.exitNow`) and an AWAY SPELL over 2.2 s, timestamped on
+  `BoltApp`'s whole-app `startedActivities == 0` edge, which deliberately does
+  not fire for in-app screens. The original law survives where it mattered: a
+  peek-back — the notification shade, a permission dialog, an alt-tab glance —
+  still never re-strikes over a page the user is reading.
+- **A held gate is now a log line, not an absence.** `fx gate held icon=N away=…ms`
+  and `fx gate open door=exit|away icon=N` join `fx play`, so the next field log
+  reads as a decision instead of a silence.
+- **CLOSE animations rebuilt to one gesture per theme.** The owner's read was
+  that some closes were not as good as the wizard one and some had too much
+  motion. `drawCloseFarewell` used to replay the entire themed scene backwards
+  (`progress = 1f - p`) inside a full-screen `saveLayerAlpha`, while also
+  scaling, rotating or skewing it — three competing motions, and the per-frame
+  layer showed up in the owner's own numbers (fpsMin=15 / ftJank=3 on legs
+  containing a close, vs fpsMin=59 on legs that do not). Each theme now carries
+  a distilled brand mark out in ONE motion mirroring its own open personality:
+  Bolt snaps inward with a collapsing ring, Pika dashes out right with a fading
+  wake, Neon collapses off along its diagonal (the skew is gone), and Wizard
+  keeps its approved 160° spin-away verbatim with the reversed wand scene
+  replaced by the gold line-logo and one orb. Frost is exempt — its
+  `StudioFx` MODE_CLOSE is a staged story, not a flourish.
+- **Farewells are shorter**: non-frost closes are capped at 1200 ms and run the
+  art out by 0.72 of the beat, so the tail is calm cover instead of a second act.
+- **FIXED: the app thunder glyph was drawing off-screen.** `drawCenterBoltAt`
+  composed `postScale` then `postTranslate` (M = S·T), which scales the
+  translation a second time. Measured on the owner's 720×1544 viewport the glyph
+  landed at x 649…1313, y 1508…3970 — outside the screen for nearly the whole
+  beat. The Volt/default open showed its glow, ring and sparks but never the
+  logo its own comment promises. The order is now T·R·S, centring the mark at
+  (cx, cy) for every scale; the new close helpers use the same law.
+  `drawWizard`'s inline matrix carries the same defect and was deliberately
+  LEFT ALONE — it would drop a new full-size bolt into the one animation the
+  owner approved as-is; that is a round of its own.
+- **Gate**: new `scripts/test_beta55_fx.py` — punctuation balance on
+  comment/string-stripped source, a prose-escaped-its-comment detector, the
+  close path's forbidden shapes (full-screen `saveLayerAlpha`, scene reverse),
+  the episode gate and all three call-site doors, the frost pacing exemption,
+  and the matrix-order law. Verified RED against 13 injected fault classes and
+  GREEN on the shipped tree. `scripts/test_arena_visuals.py` still passes; the
+  edited Kotlin and all three Java files parse with 0 errors.
+- Release: `arena-beta-55`, built by the guarded final-commit workflow on
+  `arena/92905aa3-bolt-browser`. CI verification is the acceptance gate. Device
+  verification of the re-armed ignition and the four new farewells is the
+  owner's read.
+
+---
+
 ## Arena Beta 27 — 2026-12-22 — AI Studio motion + launcher sizing
 
 - Kept the five original AI Studio full-screen theme animations and added the missing icon-selection trigger so choosing Pika, Wizard, Frost, or Neon plays its matching animation after the picker closes.

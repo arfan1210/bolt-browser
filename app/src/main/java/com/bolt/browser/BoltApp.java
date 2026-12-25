@@ -445,6 +445,15 @@ public class BoltApp extends Application {
                         // class), and sleeping per the user's own policy costs
                         // nothing they did not already choose. Media tabs stay
                         // awake (TabSleep.canSleep's own law).
+                        // v1.4.37-beta55 — THE AWAY SPELL (the ignition gate's
+                        // second door): this is the WHOLE-APP edge, which is
+                        // exactly what LightningFx needs — in-app screens never
+                        // land here, so opening Settings or Translate must not
+                        // re-arm the strike, while home-button / gesture
+                        // dismiss / swipe-from-recents must. The timestamp is
+                        // read and consumed on the next STARTUP decision.
+                        try { com.bolt.browser.util.LightningFx.onAppLeave(); }
+                        catch (Throwable ignored) {}
                         try { com.bolt.browser.util.Diag.flush(BoltApp.this); }
                         catch (Throwable ignored) {}
                         try {
