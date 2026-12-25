@@ -200,9 +200,9 @@ need('"ux phases host="' in BA
      "the beta73 finish-phase breakdown line stays")
 
 print("D. THE VERSION PINS + THE ABOUT ORDER + THE WIRING")
-need("versionCode 222" in GRADLE
-     and 'versionName "1.4.37-beta75"' in GRADLE,
-     "build.gradle: versionCode 222 / versionName 1.4.37-beta75")
+need("versionCode 223" in GRADLE
+     and 'versionName "1.4.37-beta76"' in GRADLE,
+     "build.gradle: versionCode 223 / versionName 1.4.37-beta76")
 need(STRS.find("1.4.37-beta74|") < STRS.find("1.4.37-beta73|")
      and STRS.find("1.4.37-beta73|") < STRS.find("1.4.37-beta72|"),
      "the About changelog order (beta74 at [0], beta73 slid to [1], "
@@ -217,7 +217,7 @@ need("FAILURE(S)" in REDTXT and "exit=1" in REDTXT,
 
 print("E. THE PROBE")
 r = subprocess.run([sys.executable,
-                    os.path.join(ROOT, "scripts/instant_load_probe_beta75.py")],
+                    os.path.join(ROOT, "scripts/instant_load_probe_beta76.py")],
                    capture_output=True, text=True)
 tail = "\n".join((r.stdout + r.stderr).strip().split("\n")[-2:])
 print(tail)

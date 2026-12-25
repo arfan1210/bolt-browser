@@ -99,7 +99,7 @@ def main():
         # the paired message shapes (longest FIRST, the 1437i law).
         # THE DIGIT-LOOKAHEAD GUARD (the beta233 lesson, 2026-12-12): the
         # bare replace matched the PREFIX of an already-replaced newer
-        # name ("169 / 1.4.37-beta2" prefixes "169 / 1.4.37-beta75",
+        # name ("169 / 1.4.37-beta2" prefixes "169 / 1.4.37-beta76",
         # appending a stray digit) — a match only counts when the next
         # character is NOT a digit.
         for suffix in ["-beta22", "-beta21", "-beta20", "-beta19",

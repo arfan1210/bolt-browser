@@ -2124,6 +2124,31 @@ python3 scripts/test_v1495.py || { echo "ERROR: beta74 gate failed"; exit 1; }
 # serp/hit' lines — the ux-nav tap->commit deltas carry the proof, NO
 # blocking change (the tail is the page's own CDN resources).
 python3 scripts/test_v1496.py || { echo "ERROR: beta75 gate failed"; exit 1; }
+
+# ---- 1y-76. v1.4.37-beta76 — THE HANGING-RESOURCE LOAD-EVENT FIX +
+# THE AD-NETWORK COVERAGE + THE WEBVIEW INPUT PROBE (rung #168, counted
+# from the run_gates extraction — 167 live before; the brain's beta76
+# brief at MAINTAINER 7c537c5; the owner's beta75 field log: the 20 s
+# Dhakatribune finish — commitToPaint=15 FAST, paintToFinish=20432,
+# the LOAD EVENT waited ~20 s on a HANGING ALLOWED resource the
+# post-finish tail line could not see; cricinfo usestoryteller.com x42
+# ALLOWED = the ad-network class Via blocks). T1 the load-time slowest
+# measure: 'ux loadslow' at finish — the ring's load-window top= + the
+# page's OWN resource timings for slowest/hanging (the honest proxy:
+# the Java interceptor cannot see an allowed request's completion)
+# + the bounded load-event grace (after usable+6s, still loading, a
+# known-ad consult gets the block; the in-flight kill named
+# impossible; NO stopLoading — the b65 lesson); T2 the ad-network
+# coverage: the curated evidence-checked host-root set (verified
+# missed at host-root by the Fast preset's live lists 2026-12-25)
+# blocks at the consult BEFORE the DOCUMENT early-return, NON-MAIN-
+# FRAME only — the ad iframes + subresources get the poison and the
+# load event stops WAITING on them; the content-CDN law (alicdn/
+# githubassets/hscicdn NEVER); T3 the WebView input probe: BoltWeb's
+# DOWN/UP arrival stamps + the drop line's arrived= bit + the
+# companion 'touch input arrived=' line + the visualViewport pinch
+# mapping (the zoomed tap's TRUE target; unpinched identical).
+python3 scripts/test_v1497.py || { echo "ERROR: beta76 gate failed"; exit 1; }
 mark gates
 fi
 

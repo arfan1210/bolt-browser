@@ -103,4 +103,31 @@ open class BoltWeb(context: Context) : WebView(context) {
         post { try { mode.invalidateContentRect() } catch (_: Throwable) {} }
         postDelayed({ try { mode.invalidateContentRect() } catch (_: Throwable) {} }, 350)
     }
+
+    // ------------------------------------------------------------ v1.4.37-beta76 (T3)
+    // THE WEBVIEW INPUT PROBE (the brain's beta76 brief: the center-tap
+    // drop needed the WebView-level arrival witness — the page-side
+    // pointerup counter alone cannot tell a dispatch drop from a synth
+    // miss). The DOWN/UP arrival stamps: monotonic counters stamped in
+    // onTouchEvent BEFORE the super call (observation only — the delivery
+    // is never altered, the super's own answer returns untouched; a view
+    // whose onTouchEvent runs AT ALL has received the input, whatever it
+    // does next). The touch-drop diagnostic reads the DOWN counter around
+    // a tap (the baseline before the child delivery at the DOWN-note, the
+    // re-read at the ~800 ms check): advanced = the input ARRIVED at the
+    // WebView (arrived=1); unchanged = it never did (the dispatch-drop
+    // class). The UP counter rides beside it (the release witness — a
+    // future round's read).
+
+    @JvmField var inputDownSeq = 0L
+    @JvmField var inputUpSeq = 0L
+
+    override fun onTouchEvent(event: android.view.MotionEvent): Boolean {
+        try {
+            val a = event.actionMasked
+            if (a == android.view.MotionEvent.ACTION_DOWN) inputDownSeq++
+            else if (a == android.view.MotionEvent.ACTION_UP) inputUpSeq++
+        } catch (_: Throwable) {}
+        return super.onTouchEvent(event)
+    }
 }

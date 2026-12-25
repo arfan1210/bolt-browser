@@ -2795,6 +2795,16 @@ public class FilterEngine {
             if (s.allowHit) return false;
             if (s.blockHit) return true;
         }
+        // v1.4.37-beta76 (T2) — THE AD-NETWORK SET's engine leg (the
+        // last-resort block, placed AFTER every allow — the conservative
+        // order the b64 site-break lesson demands: the per-site custom
+        // rules, the engine's own allow bucket and the AhoCorasick allow
+        // hits ALL still beat this set). The interceptor's own consult
+        // gate (the BrowserActivity site, non-main-frame only — it can see
+        // isForMainFrame, this engine view cannot) carries the primary
+        // block incl. the ad IFRAME documents; this leg keeps the
+        // engine's own answer coherent for every other caller.
+        if (isAdNetworkHost(reqHost)) return true;
         return matchBucket(block, u, reqHost, pageHost, type, third);
     }
 
@@ -3642,6 +3652,52 @@ try{
         if (host == null || host.isEmpty()) return false;
         String base = Fx.baseDomain(host);
         return adultDomains.contains(base);
+    }
+
+    // ------------------------------------------------------------------ adnet
+
+    /** v1.4.37-beta76 (T2) — THE AD-NETWORK HOST SET (the brain's beta76
+     *  brief: the cricinfo field log — usestoryteller.com x42 ALLOWED
+     *  requests holding the tail, the ad-network class Via's fuller
+     *  filter set blocks and Bolt's Fast preset misses). A CURATED,
+     *  EVIDENCE-CHECKED host-root set: every member is a genuine ad /
+     *  content-recommendation network VERIFIED MISSED at host-root by the
+     *  Fast preset's own live lists (fetched + checked 2026-12-25:
+     *  easylist — 0 storyteller rules, zergnet only the /zerg.js loader
+     *  path, plista only two paths, engageya only the loader path, nativo
+     *  nothing anywhere; agmobile + agurltrack — 0 for every member;
+     *  EasyPrivacy's single usestoryteller rule is the recordActivity
+     *  beacon PATH — the widget's other legs pass — and EasyPrivacy does
+     *  not ride Fast anyway). Host-root semantics: ANY subdomain matches
+     *  via the base-domain derivation. THE CONTENT-CDN LAW (the b64
+     *  fast-truth lesson): the page's OWN content CDNs NEVER enter this
+     *  set — alicdn.com, githubassets.com, hscicdn.com, gstatic are
+     *  content, not ads; only unambiguous ad networks ride. The set is
+     *  the DATA-GATED lever: the 'ux loadslow' line names any hanger it
+     *  still misses, and the next round's field log decides the
+     *  additions (never blind). The escape hatches stay whole: the master
+     *  adblock switch, the per-site noAds allowlist and the site
+     *  disabled state all pass BEFORE the consult gate; the engine's own
+     *  allow rules beat this set (the engine leg rides after every
+     *  allow). The site-break probe (instant_load_probe_beta76) gates the
+     *  coverage. */
+    private static final java.util.HashSet<String> ADNET_HOSTS =
+            new java.util.HashSet<>(java.util.Arrays.asList(
+                    "usestoryteller.com",   // the field-proven x42 (cricinfo's related-stories widget)
+                    "zergnet.com",          // native-ad/content-rec network (EasyList covers only the loader path)
+                    "plista.com",           // content-rec network (EasyList covers only two paths)
+                    "nativo.com", "nativo.net",  // native-ad network (0 coverage in every Fast list)
+                    "engageya.com"));       // content-rec widget network (EasyList covers only the loader)
+
+    /** v1.4.37-beta76 (T2) — is this host an AD-NETWORK host (host-root:
+     *  the base domain or any subdomain of a set member)? Static + pure:
+     *  callable from any thread, no engine state needed (the set is a
+     *  constant — unlike the engine's parsed rules it cannot be shadowed
+     *  by a list load, so the coverage is live from the first request). */
+    public static boolean isAdNetworkHost(String host) {
+        if (host == null || host.isEmpty()) return false;
+        String base = Fx.baseDomain(host);
+        return !base.isEmpty() && ADNET_HOSTS.contains(base);
     }
 
     private void seedAdult() {

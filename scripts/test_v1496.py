@@ -209,9 +209,9 @@ need("public final java.util.ArrayDeque<String> netTailRing =" in TAB
      "the beta74 tail-request breakdown stays")
 
 print("E. THE VERSION PINS + THE ABOUT ORDER + THE WIRING")
-need("versionCode 222" in GRADLE
-     and 'versionName "1.4.37-beta75"' in GRADLE,
-     "build.gradle: versionCode 222 / versionName 1.4.37-beta75")
+need("versionCode 223" in GRADLE
+     and 'versionName "1.4.37-beta76"' in GRADLE,
+     "build.gradle: versionCode 223 / versionName 1.4.37-beta76")
 need(STRS.find("1.4.37-beta75|") < STRS.find("1.4.37-beta74|")
      and STRS.find("1.4.37-beta74|") < STRS.find("1.4.37-beta73|"),
      "the About changelog order (beta75 at [0], beta74 slid to [1], "
@@ -227,16 +227,18 @@ need("FAILURE(S)" in REDTXT and "exit=1" in REDTXT,
 
 print("F. THE PROBE")
 r = subprocess.run([sys.executable,
-                    os.path.join(ROOT, "scripts/instant_load_probe_beta75.py")],
+                    os.path.join(ROOT, "scripts/instant_load_probe_beta76.py")],
                    capture_output=True, text=True)
 tail = "\n".join((r.stdout + r.stderr).strip().split("\n")[-2:])
 print(tail)
 need(r.returncode == 0,
-     "the beta75 edge-nav probe is GREEN (the plain overlay + the observer "
-     "+ the z-faithful hit test + the intercept + the redirect-hop "
-     "detector + the two-site gate + the SERP extraction + the hit line; "
-     "RED was 28 failures on the pristine beta74 tree — the transcript "
-     "rides scripts/v1437b34/red_instant_load_probe.txt)")
+     "beta76 re-point (2026-12-25): the hanging-resource probe is GREEN "
+     "here (the loadslow sim + the adnet classifier + the coverage "
+     "policy + the grace table + the input-arrival 2x2 + the pinch "
+     "mapping — the beta76 instrument carries the round's truth; the "
+     "beta75 probe RETIRES behind it, the standing convention; RED was "
+     "13 failures on the pristine beta75 tree — the transcript rides "
+     "scripts/v1437b35/red_instant_load_probe.txt)")
 
 print()
 if FAILS:

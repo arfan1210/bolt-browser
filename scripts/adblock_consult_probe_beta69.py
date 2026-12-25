@@ -431,9 +431,9 @@ need(d3["usable"] == -1,
 # ============================================================
 print("== 4. THE VERSION PINS ==")
 if is69:
-    need('versionCode 222' in GRADLE
-         and 'versionName "1.4.37-beta75"' in GRADLE,
-         "V GREEN: versionCode 222 / versionName 1.4.37-beta75")
+    need('versionCode 223' in GRADLE
+         and 'versionName "1.4.37-beta76"' in GRADLE,
+         "V GREEN: versionCode 223 / versionName 1.4.37-beta76")
     need('1.4.37-beta69|' in STRS
          and STRS.find("1.4.37-beta69|") < STRS.find("1.4.37-beta68|"),
          "V GREEN: the About changelog's beta69 entry at [0]")

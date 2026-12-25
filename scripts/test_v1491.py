@@ -232,9 +232,9 @@ need("prefs.siteBool(pageHost, \"noAds\", false)" in BA
      "the noAds + body-carrier laws stay (the frozen arms)")
 
 print("F. THE VERSION PINS + THE WIRING")
-need('versionCode 222' in GRADLE
-     and 'versionName "1.4.37-beta75"' in GRADLE,
-     "versionCode 222 / versionName 1.4.37-beta75")
+need('versionCode 223' in GRADLE
+     and 'versionName "1.4.37-beta76"' in GRADLE,
+     "versionCode 223 / versionName 1.4.37-beta76")
 need("1.4.37-beta70|" in STRS
      and STRS.find("1.4.37-beta70|") < STRS.find("1.4.37-beta69|"),
      "the About changelog order (beta70 at [0], beta69 slid to [1])")
@@ -243,7 +243,7 @@ need("test_v1491.py" in REL,
 
 print("G. THE PROBE")
 r = subprocess.run([sys.executable,
-                    os.path.join(ROOT, "scripts/instant_load_probe_beta75.py")],
+                    os.path.join(ROOT, "scripts/instant_load_probe_beta76.py")],
                    capture_output=True, text=True)
 tail = "\n".join((r.stdout + r.stderr).strip().split("\n")[-2:])
 print(tail)
