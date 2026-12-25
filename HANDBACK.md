@@ -1,8 +1,8 @@
-# HANDBACK.md — v1.4.37-beta75 (continue-anywhere notes)
+# HANDBACK.md — v1.4.37-beta78 (continue-anywhere notes)
 
 State for the next session or another AI: read this section first.
 
-## Round beta75 (2026-12-25) — wall truth + receive truth
+## Round beta78 (2026-12-25; code comments dated beta75) — wall truth + receive truth
 
 FIELD INPUT (owner, beta74 log): "the waiting bypass on captcha download
 sites bypasses the captcha and the timer, then says the captcha was wrong

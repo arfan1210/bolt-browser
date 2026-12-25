@@ -2,9 +2,14 @@
 
 # Changelog
 
-## [1.4.37-beta75] — 2026-12-25 (THE WALL-TRUTH + RECEIVE-TRUTH ROUND)
+## [1.4.37-beta78] — 2026-12-25 (THE WALL-TRUTH + RECEIVE-TRUTH ROUND)
 
-versionCode 222 / "1.4.37-beta75".
+versionCode 223 / "1.4.37-beta78".
+
+Numbering note: the main line published beta75, beta76 and beta77 earlier
+today from other sessions, so this round ships as beta78 (side build). The
+round name stays WALL-TRUTH + RECEIVE-TRUTH; the code comments dated
+beta75 name the round, not the version.
 
 - Captcha download wall (upfilesgo.com and family): the root cause is gone.
   The old family fix ran `abort-current-inline-script(document.addEventListener,
