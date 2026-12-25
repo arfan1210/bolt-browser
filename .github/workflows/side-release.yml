@@ -89,19 +89,8 @@ jobs:
 
       - name: Build debug APK
         run: |
-          set -uo pipefail
-          if ! gradle :app:assembleDebug --no-daemon --stacktrace > "$RUNNER_TEMP/build.log" 2>&1; then
-            tail -800 "$RUNNER_TEMP/build.log" > build-failure.log
-            git config user.email ci@bolt.local
-            git config user.name ci
-            git checkout -B ci-diag
-            git add -f build-failure.log
-            git commit -m "ci diag" || true
-            git push -f origin ci-diag || true
-            tail -120 "$RUNNER_TEMP/build.log"
-            exit 1
-          fi
-          tail -20 "$RUNNER_TEMP/build.log"
+          set -euo pipefail
+          gradle :app:assembleDebug --no-daemon --stacktrace
           ls -l app/build/outputs/apk/debug/
 
       - name: Verify and stage APK
