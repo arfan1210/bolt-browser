@@ -401,7 +401,7 @@ object LightningFx {
                     }
                     studio.frost(c, w, h, progress * durations[3], fm)
                 }
-                else -> studio.prism(c, w, h, progress * durations[4])
+                else -> neonLight.draw(c, w, h, progress, 1f)
             }
         }
 
@@ -584,6 +584,106 @@ object LightningFx {
         }
 
         /**
+         * Wizard farewell: erase the magic thunder along its own stroke,
+         * then let the wand break into drifting gold fragments.
+         */
+        private fun drawWizardFarewell(c: Canvas, w: Float, h: Float, p: Float) {
+            val bg = closeOpaqueBg(p)
+            if ((bg ushr 24) != 0) {
+                fill.shader = null
+                fill.color = bg
+                c.drawRect(0f, 0f, w, h, fill)
+            }
+
+            val short = min(w, h)
+            val boltOut = easeOutCubic(seg(p, 0.04f, 0.58f))
+            val boltRemain = 1f - boltOut
+            val wandBreak = easeOutCubic(seg(p, 0.56f, 0.98f))
+            val cx = w * 0.52f
+            val cy = h * 0.44f
+            val scale = short * 0.48f / 50f
+
+            // The thunder is a single fine magical stroke. Its tail retracts
+            // along the exact path, rather than fading as a whole object.
+            if (boltRemain > 0.002f) {
+                matrix.reset()
+                matrix.postScale(scale, scale)
+                matrix.postTranslate(cx - 32f * scale, cy - 32f * scale)
+                val sv = c.save()
+                c.concat(matrix)
+                val measure = android.graphics.PathMeasure(centerBolt, false)
+                val segment = Path()
+                measure.getSegment(0f, measure.length * boltRemain, segment, true)
+                stroke.strokeCap = Paint.Cap.ROUND
+                stroke.strokeJoin = Paint.Join.ROUND
+                stroke.color = argb(0xFFFBBF24.toInt(), 0.92f * (1f - 0.20f * boltOut))
+                stroke.strokeWidth = (short * 0.013f).coerceAtLeast(3f)
+                c.drawPath(segment, stroke)
+                stroke.color = argb(0xFFFFFBEB.toInt(), 0.95f * (1f - 0.15f * boltOut))
+                stroke.strokeWidth = (short * 0.0045f).coerceAtLeast(1.4f)
+                c.drawPath(segment, stroke)
+                c.restoreToCount(sv)
+                radial(c, cx, cy, short * 0.22f, 0xFFFBBF24.toInt(), 0.16f * (1f - boltOut))
+            }
+
+            // Original wand axis: lower-left handle to upper-right tip.
+            val x0 = w * 0.12f
+            val y0 = h * 0.88f
+            val x1 = w * 0.40f
+            val y1 = h * 0.50f
+            val wandAlpha = 1f - wandBreak
+            if (wandAlpha > 0.015f) {
+                stroke.strokeCap = Paint.Cap.ROUND
+                stroke.color = argb(0xFF180A06.toInt(), 0.50f * wandAlpha)
+                stroke.strokeWidth = short * 0.046f
+                c.drawLine(x0 + 3f, y0 + 4f, x1 + 3f, y1 + 4f, stroke)
+                stroke.shader = LinearGradient(x0, y0, x1, y1,
+                    0xFF2B140C.toInt(), 0xFFC47A3C.toInt(), Shader.TileMode.CLAMP)
+                stroke.alpha = (wandAlpha * 255f).toInt().coerceIn(0, 255)
+                stroke.strokeWidth = short * 0.038f
+                c.drawLine(x0, y0, x1, y1, stroke)
+                stroke.shader = null
+                stroke.color = argb(0xFFFFE7B0.toInt(), wandAlpha * 0.8f)
+                stroke.strokeWidth = short * 0.008f
+                c.drawLine(x0, y0, x1, y1, stroke)
+            }
+
+            // Gold splinters peel away from the wand after the thunder is gone.
+            if (wandBreak > 0.002f) {
+                for (i in 0 until 12) {
+                    val u = (i + 0.5f) / 12f
+                    val seed = i * 2.39996f
+                    val px = x0 + (x1 - x0) * u
+                    val py = y0 + (y1 - y0) * u
+                    val drift = wandBreak * (short * (0.08f + (i % 4) * 0.035f))
+                    val dx = kotlin.math.cos(seed) * drift
+                    val dy = kotlin.math.sin(seed) * drift - wandBreak * short * 0.045f
+                    val a = (1f - wandBreak) * (0.55f + (i % 3) * 0.12f)
+                    stroke.color = argb(if (i % 3 == 0) 0xFFFFF1C2.toInt() else 0xFFFBBF24.toInt(), a)
+                    stroke.strokeWidth = (short * (0.008f + (i % 3) * 0.002f)).coerceAtLeast(1.5f)
+                    c.drawLine(px + dx, py + dy,
+                        px + dx + kotlin.math.cos(seed + 0.8f) * short * 0.035f,
+                        py + dy + kotlin.math.sin(seed + 0.8f) * short * 0.035f, stroke)
+                    fill.shader = null
+                    fill.color = argb(0xFFFFE7A3.toInt(), a * 0.85f)
+                    c.drawCircle(px + dx, py + dy, short * 0.006f, fill)
+                }
+            }
+
+            // A few tiny motes mark the wand's final disintegration.
+            if (p > 0.72f) {
+                val a = (1f - seg(p, 0.72f, 1f)) * 0.65f
+                for (i in 0 until 7) {
+                    val x = x0 + (x1 - x0) * ((i * 0.173f + 0.12f) % 1f)
+                    val y = y0 + (y1 - y0) * ((i * 0.173f + 0.12f) % 1f)
+                    radial(c, x + (i - 3) * short * 0.018f * wandBreak,
+                        y - short * 0.06f * wandBreak, short * 0.035f,
+                        0xFFFDE68A.toInt(), a)
+                }
+            }
+        }
+
+        /**
          * APP OPEN — dramatic grow-in from a small mark, soft theme wash
          * briefly covering the page (welcome focus), then the themed beat
          * lands full-size with a per-icon overshoot.
@@ -596,7 +696,7 @@ object LightningFx {
             val p = progress.coerceIn(0f, 1f)
             if (iconId == 4) {
                 drawNeonCover(c, w, h, 1f - seg(p, 0.86f, 1f))
-                neonLight.draw(c, w, h, seg(p, 0.02f, 0.78f), 1f - seg(p, 0.86f, 1f))
+                neonLight.draw(c, w, h, seg(p, 0.13f, 0.97f), 1f - seg(p, 0.86f, 1f))
                 return
             }
             // 1) opaque themed cover (icon colour → Bolt app theme → clear)
@@ -689,6 +789,10 @@ object LightningFx {
             }
             if (iconId == 1) {
                 drawPikaFarewell(c, w, h, p)
+                return
+            }
+            if (iconId == 2) {
+                drawWizardFarewell(c, w, h, p)
                 return
             }
             if (iconId == 3) {
