@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """test_v1437n.py — the v1.4.37-beta13 gate (THE DOCK-TILE ROUND; versionCode
-160 / versionName "1.4.37-beta73"; the beta13 PRE-RELEASE on BOTH repos,
+160 / versionName "1.4.37-beta74"; the beta13 PRE-RELEASE on BOTH repos,
 /latest keeps serving 150/1.4.36). The maintainer's field round, seven asks:
 
   A  P1 — THE THREE-TILE LAST LINE + THE CUSTOM SLOT: "make the settings,
@@ -305,9 +305,9 @@ need("0xF6F5F2" not in GLASS and "0x131315" not in GLASS,
 print()
 print("H. VERSION PINS + THE DOCS")
 print("-" * 64)
-need("versionCode 220" in GRADLE, "build.gradle versionCode 220")
-need('versionName "1.4.37-beta73"' in GRADLE,
-     'build.gradle versionName "1.4.37-beta73"')
+need("versionCode 221" in GRADLE, "build.gradle versionCode 221")
+need('versionName "1.4.37-beta74"' in GRADLE,
+     'build.gradle versionName "1.4.37-beta74"')
 m = re.search(r"^## \[1\.4\.37-beta71\]", CHANGELOG, re.M)
 need(m is not None, "the CHANGELOG carries the [1.4.37-beta13] section")
 need("test_v1437n.py" in REL, "the 105th rung wired into release.sh")

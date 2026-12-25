@@ -2,6 +2,37 @@
 
 # Changelog
 
+## [1.4.37-beta74] — 2026-12-25 (THE DELIVERY + FILE-HOST ROUND)
+
+versionCode 221 / "1.4.37-beta74".
+
+- Document-start delivery: a host family first reached by a redirect, a
+form POST or a script navigation registered its scriptlet payload at
+onPageStarted — after that document had already started loading — and
+WebView only runs a document-start script for frames that begin loading
+after the registration returns. The main-frame request now arms the
+target family in shouldInterceptRequest (before the response/document
+starts) and onPageStarted also evaluates the same payload as a belt (the
+in-page guard makes it a no-op when the doc-start script ran). This is
+the fix for upfilesgo.com staying walled when it is reached from a link,
+redirect or form.
+- First ad-block test (87%): added all 230 probe hosts missing from the
+uBlock host cover as real third-party important rules (ad exchanges,
+analytics, consent, telemetry, Amazon/Microsoft/Google/Reddit ad hosts,
+etc.). No score is hardcoded.
+- ZincDrive/zdrive: adb-check.obf.js first measures an off-screen
+`.adsbox` bait (generic hiding made it 0x0 -> "blocked") and then probes
+pub.clickadu.com no-cors. Generic hiding is off on zdrive.to and
+zincdrive.com and the clickadu probe is answered success, so the gateway
+arrives clean and downloadConfig.adb is 0.
+- UpFiles family (upfilesgo/upfiles/app/falpus/fooak): the set-constant
+detectAdblock trap and no-cors fetch fake now cover the whole family;
+unhold-download also zeroes `data-countdown` on the ladder root.
+- Download waits: Rapidgator's /file slow-download 45 s `secs` countdown
+is pinned to 0 so its own tick calls AjaxGetDownloadLink at once;
+katfile.com/cloud/online/ws set `adblock` false and release held buttons.
+- unhold-download zeroes `data-countdown` attributes too.
+
 ## [1.4.37-beta73] — 2026-12-25 (THE SECOND-TEST + ZINC/UPFILES ROUND)
 
 versionCode 220 / "1.4.37-beta73".

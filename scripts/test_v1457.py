@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """test_v1457.py — the v1.4.37-beta37 gate (THE OUTCOME + COALESCE ROUND;
-versionCode 220 / versionName "1.4.37-beta73"). The round's corpses, every
+versionCode 221 / versionName "1.4.37-beta74"). The round's corpses, every
 one verified against the LIVE bundle/code before coding (the send-anywhere
 FloatingMenu chunk re-read this session: the TransferAd's onComplete is
 props.onComplete -> a redux 'shown' dispatch — the brain's fiber-retires-
@@ -275,8 +275,8 @@ need('FilterEngine.requestReload(this, "master")' in SI,
      "the master switch rides the gate")
 
 print("I. THE VERSION PINS")
-need("versionCode 220" in GRADLE, "versionCode 220")
-need('versionName "1.4.37-beta73"' in GRADLE, 'versionName "1.4.37-beta73"')
+need("versionCode 221" in GRADLE, "versionCode 221")
+need('versionName "1.4.37-beta74"' in GRADLE, 'versionName "1.4.37-beta74"')
 need("THE OUTCOME + COALESCE ROUND" in GRADLE,
      "the round's narrative rides the version block")
 

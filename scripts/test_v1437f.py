@@ -215,8 +215,8 @@ need("6x7" not in BA.replace("v1.3.92", "").replace("THE PAGED MATRIX (the field
 
 # ---------------------------------------------------------------- G
 section("G. THE VERSION PINS + THE STATS WIRING")
-need("versionCode 220" in GRADLE, "versionCode 220")
-need('versionName "1.4.37-beta73"' in GRADLE, 'versionName "1.4.37-beta73"')
+need("versionCode 221" in GRADLE, "versionCode 221")
+need('versionName "1.4.37-beta74"' in GRADLE, 'versionName "1.4.37-beta74"')
 need("VoltStats.noteBlocked(BrowserActivity.this);" in BA.replace("\r", ""),
      "both network veto arms count real blocks")
 need(BA.count("VoltStats.noteBlocked(BrowserActivity.this);") >= 2,

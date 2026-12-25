@@ -160,7 +160,7 @@ need("fpsFromSamples" in rd("app/src/main/java/com/bolt/browser/util/DiagSummary
      "the beta61 speed envelope (the fps derive) untouched")
 
 print("E. THE VERSION PINS + THE PROBE")
-need("versionCode 220" in GRADLE and 'versionName "1.4.37-beta73"' in GRADLE,
+need("versionCode 221" in GRADLE and 'versionName "1.4.37-beta74"' in GRADLE,
      "the version pins (218 / 1.4.37-beta71-beta71-beta70-beta69-beta68-beta65-beta64)")
 need('python3 scripts/test_v1484.py || { echo "ERROR: beta63 gate failed"; exit 1; }' in REL
      and REL.find("python3 scripts/test_v1484.py") > REL.find("python3 scripts/test_v1483.py"),

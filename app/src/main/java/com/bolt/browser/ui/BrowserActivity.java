@@ -14472,11 +14472,11 @@ final java.util.function.BiConsumer<WebView, Long> probe =
         } catch (Throwable ignored) {}
     }
 
-    protected void armCosmeticDocStart(WebView view, String url) {
+    protected String armCosmeticDocStart(WebView view, String url) {
         try {
-            if (view == null || url == null || !url.startsWith("http")) return;
+            if (view == null || url == null || !url.startsWith("http")) return "";
             String host = Fx.hostOf(url);
-            if (host == null || host.isEmpty()) return;
+            if (host == null || host.isEmpty()) return "";
             String base = Fx.baseDomain(host);
             // v1.4.37-beta43 (P1) — THE DOC-START SCHEME DOOR (the pre-paint
             // half of the live tracking): a WebView whose BORN scheme
@@ -14531,7 +14531,7 @@ final java.util.function.BiConsumer<WebView, Long> probe =
                 } catch (Throwable ignored) {}
                 probeScriptletPresence(view, base);
             }
-            if (payload.isEmpty()) return;
+            if (payload.isEmpty()) return "";
             // v1.4.37-beta32 (P8) — THE TESTER-PROBE TRUTH (the vaguer-
             // description law, the score's device-side read-back): when
             // the tester family loads, the ENGINE's verdict for the
@@ -14567,7 +14567,9 @@ final java.util.function.BiConsumer<WebView, Long> probe =
                                     + base);
                 } catch (Throwable ignored) {}
             }
+            return payload;
         } catch (Throwable ignored) {}
+        return "";
     }
 
     /** v1.4.37-beta28 (P1b) - THE USERSCRIPT DOC-START DOOR (the field:
@@ -15003,6 +15005,17 @@ final java.util.function.BiConsumer<WebView, Long> probe =
                 Uri u = request.getUrl();
                 String url = u.toString();
                 if (!url.startsWith("http")) return null;
+                // v1.4.37-beta74 — THE EARLY-ARM DOOR: the main-frame request
+                // reaches this interceptor before its response/document starts
+                // (redirect targets, form POSTs and JS navigations included),
+                // so its host family's document-start payload is registered
+                // here — before the new document begins loading — instead of
+                // only at onPageStarted (too late for that contract).
+                try {
+                    if (request.isForMainFrame()) {
+                        armCosmeticDocStart(view, url);
+                    }
+                } catch (Throwable ignored) {}
                 // v1.4.20 — the v1.4.19 visual-search intercept door is
                 // RETIRED with the Bing SBI upload path it served (see
                 // VisualSearch's header): every engine rides Google's
@@ -15503,7 +15516,21 @@ final java.util.function.BiConsumer<WebView, Long> probe =
             // navigation fires; a same-family re-arm is the signature
             // cache's cheap no-op (an unchanged payload length refuses
             // the re-registration — no back-forward-cache flush risk).
-            try { armCosmeticDocStart(view, url); } catch (Throwable ignored) {}
+            // v1.4.37-beta74 — THE DELIVERY BELT: a family first reached by
+            // a redirect, a form POST or a JS navigation registers here at
+            // onPageStarted, AFTER its document already began loading — the
+            // doc-start contract only covers frames that begin loading after
+            // the registration returns. So the same payload is also evaluated
+            // now (the in-page __boltCosmeticArmed guard makes it a no-op
+            // when the doc-start script did run) so the first document of
+            // that family still gets its scriptlets before the page's own
+            // late scripts run.
+            try {
+                String cp = armCosmeticDocStart(view, url);
+                if (cp != null && !cp.isEmpty() && view != null) {
+                    view.evaluateJavascript(cp, null);
+                }
+            } catch (Throwable ignored) {}
             // v1.4.37-beta23 (P1) — the net-guard's document-start
             // wrapper is RETIRED (the z.ai corpse + the honest-score
             // ask); this site used to carry its fallback eval — nothing

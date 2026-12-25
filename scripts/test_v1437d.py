@@ -593,9 +593,9 @@ def main():
 
     # ------------------------------------------------------------------
     section("K — THE VERSION PINS + THE EVIDENCE + THE COMPILED ROWS")
-    need('versionCode 220' in gradle, "versionCode stays 151 (the "
+    need('versionCode 221' in gradle, "versionCode stays 151 (the "
          "pre-release asset shape)")
-    need('versionName "1.4.37-beta73"' in gradle, 'versionName '
+    need('versionName "1.4.37-beta74"' in gradle, 'versionName '
          '"1.4.37-beta6" (the beta4 pre-release shape; repin_gates_'
          '1437d.py --restore puts the pins back)')
     need("test_v1437d" in rel, "the rung is wired into release.sh's gate ladder")

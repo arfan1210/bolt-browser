@@ -3,7 +3,7 @@
 
 Pins the complete warm-neutral re-tune of the wip6 neon overhaul (the
 spec's six sections, faithfully replicated in the app's zero-dependency
-view system — versionCode 220 / versionName "1.4.37-beta73", the SECOND
+view system — versionCode 221 / versionName "1.4.37-beta74", the SECOND
 beta6 refresh; the pre-release asset is REPLACED, /latest keeps serving
 150/1.4.36):
 
@@ -377,8 +377,8 @@ need("Ui.choiceSheet" in read("app/src/main/java/com/bolt/browser/ui/SiteDarkAct
      "SiteDark's reset-all rides the choice sheet")
 need("Ui.showSheet" in read("app/src/main/java/com/bolt/browser/scripts/UserscriptsActivity.java"),
      "Userscripts' editors ride the zen sheets")
-need("versionCode 220" in GRADLE, "versionCode 220")
-need('versionName "1.4.37-beta73"' in GRADLE, 'versionName "1.4.37-beta73"')
+need("versionCode 221" in GRADLE, "versionCode 221")
+need('versionName "1.4.37-beta74"' in GRADLE, 'versionName "1.4.37-beta74"')
 need(re.search(r"## \[1\.4\.37-beta71\]", read("CHANGELOG.md")) is not None,
      "the CHANGELOG carries the beta6 section")
 

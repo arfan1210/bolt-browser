@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """test_v1456.py — the v1.4.37-beta36 gate (THE COMPLETION-SPOOF +
-DECOUPLE ROUND; versionCode 220 / versionName "1.4.37-beta73"). The
+DECOUPLE ROUND; versionCode 221 / versionName "1.4.37-beta74"). The
 round's corpses, all found in the field's own evidence and the live-page
 forensics this session (the send-anywhere bundle's dawin3 unlock chain
 read from the LIVE index JS; the adblock-tester row shape read from the
@@ -274,8 +274,8 @@ need("container \" + t.profileId" in TAB,
      "the title marker (· container N)")
 
 print("J. THE VERSION PINS + THE STAMP")
-need("versionCode 220" in GRADLE, "versionCode 220")
-need('versionName "1.4.37-beta73"' in GRADLE, 'versionName "1.4.37-beta73"')
+need("versionCode 221" in GRADLE, "versionCode 221")
+need('versionName "1.4.37-beta74"' in GRADLE, 'versionName "1.4.37-beta74"')
 need("vc=\" + com.bolt.browser.BuildConfig.VERSION_CODE" in APP,
      "the app-start line stamps the versionCode (logs attributable)")
 
