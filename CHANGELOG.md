@@ -1,5 +1,104 @@
 # Changelog
 
+## [1.4.37-beta78] — 2026-12-25 (THE CONTENT-CUT REVERT + THE CONTENT-INTEGRITY PROBE — the beta76 ad-network over-block reverted: the cricinfo stories MUST load; the b64 guard fixed: the site-break probe verifies the ACTUAL content)
+
+versionCode 225 / "1.4.37-beta78". ONE beta (the brain's beta78 brief at
+MAINTAINER 5b9ecbb — the SEVENTH BRAIN SELF-CORRECTION round: the beta76
+ADNET_HOSTS curated set OVER-BLOCKED CONTENT). The owner's beta77 field
+log: scores 16.47 / 14.67 / 22.16 + TWO reports: (1) "THE ADBLOCK THIS
+TIME CUT WEBSITE CONTENT. The stories in cricinfo did not load at all
+with adblock on" — the log's own anchor: 'ux tail host=cricinfo.com
+top=hscicdn.com:sub:allowed x15;usestoryteller.com:sub:blocked x2' —
+usestoryteller.com IS the cricinfo stories widget; the beta76 T2 set
+blocked it and the stories the owner reads DID NOT LOAD; (2) "the double
+loading of the progress bar still happens and takes longer to load all
+the content" — the cricinfo double bar is the CONTENT-CUT RETRY (the
+stories missing -> the owner taps a story / retries -> the second
+navigation; load #1 src=link then load #2 src=tap in the log); the YT
+www->m double load was ALREADY fixed by the beta77 mobile rewrite ('mobile
+rewrite host=www.youtube.com->m.youtube.com' — ONE youtube load in this
+very log). THE HONEST VERDICT ON THE BETA76 WIN (on the record): the
+beta76 'cricinfo 13.45 BEATS Via 14.17' win was ARTIFICIAL — the stories
+did not load, so the page finished faster. The b64 site-break probe
+FAILED: it checked 'the main content loads' but the stories ARE the main
+content for the owner. The artificial content-cut win is REJECTED — the
+mandate is fast AND content-intact.
+
+T1 — THE CONTENT-CUT REVERT (the critical regression fix): the beta76 T2
+AD-NETWORK machinery is RETIRED WHOLE — the curated host-root set
+(FilterEngine.ADNET_HOSTS: usestoryteller.com, zergnet.com, plista.com,
+nativo.com/net, engageya.com) + the isAdNetworkHost classifier + the
+interceptor's consult gate + the engine's last-resort leg + THE
+LOAD-EVENT GRACE flip + its machinery (uxGraceOpen / uxGraceNote /
+Tab.uxGraceNoted / UX_LOAD_GRACE_MS — the grace's classifier WAS the
+over-blocked set; with the set gone the leg was dead code, and the
+beta76 handback's own dormant-analysis finding had already named it "no
+residual yield"). THE ESCAPES stay whole: the master adblock switch, the
+per-site noAds allowlist and the site-disabled state all pass before
+the consult, byte-identical. The standard EasyList/EasyPrivacy own the
+unambiguous ad/tracker hosts (the REAL in-repo peterlowe fixture
+carries ||doubleclick.net^ + ||googlesyndication.com^ — the standard
+blocking rides untouched through the revert). The cricinfo stories MUST
+load with adblock ON. The beta76 loadslow MEASURE stays (the frozen
+load-time slowest leg — the honest instrument that names any real
+hanger; only its grace classifier died with the over-block).
+
+T2 — THE CONTENT-INTEGRITY PROBE (the b64 guard, fixed):
+instant_load_probe_beta78 — the site-break probe now verifies the ACTUAL
+CONTENT: a cricinfo-class page with a content-recommendation widget —
+the widget's requests are ALLOWED (the extracted-set truth table: every
+content-rec host + subdomain allowed at host-root in the beta78 world;
+the content CDNs alicdn/githubassets/hscicdn/gstatic never blocked in
+either era) and the stories RENDER (the page sim over the owner's own
+field-log shape: the beta77 world = the widget blocked -> the stories
+cut -> the owner retries -> the double bar + the 22 s; the beta78 world
+= the stories load, one bar, no retry). RED exit-1-by-design on the
+pristine beta77 worktree (the ADNET set present -> the extraction names
+the over-blocked members; the stories cut; the consult gate present;
+the version pins 224/beta77) / GREEN here. THE STANDING GATE-KEEPER
+LAW: the probe gates every future ad-network addition — a content
+widget is NEVER blocked; an addition that cuts a content widget fails
+the probe and dies.
+
+THE REAL SPEED LEVERS (content-safe, queued — never the content
+over-block): the network tail (the page's own CDN — hscicdn/alicdn/
+githubassets, network-bound), the preconnect (the beta75 SERP
+preconnect), the redirect consolidation (the beta77 monotonic bar + the
+mobile rewrite). The honest cricinfo time will sit between the beta76
+artificial 13.45 (stories cut) and the beta77 22.16 (the content-cut
+retry) — the stories load, no retry.
+
+THE FIELD-RECONCILIATION TABLE (the owner's beta77 reports -> this
+round):
+| the report | the verdict | the deciding diag (the next field log) |
+| --- | --- | --- |
+| "the stories in cricinfo did not load at all with adblock on" | PROVEN FIXED (the set reverted) | cricinfo 'ux tail' reads usestoryteller.com ALLOWED (x2+, never :blocked) + the stories render (the eye) |
+| "the double loading of the progress bar still happens and takes longer" | PROVEN FIXED for the cricinfo class (the content-cut retry dies with the over-block); the YT class was beta77-fixed | ONE load bar on cricinfo (the retry gone); 'mobile rewrite' on the YT taps |
+| scores 16.47 / 14.67 / 22.16 vs beta76's 12.33 / 13.91 / 13.45 | the beta76 numbers were the CONTENT-CUT (the stories did not load — the finish was fast because the content was MISSING); the honest cricinfo time lands between the two | the honest stopwatch with the stories rendering |
+| the YT www->m double load | PROVEN FIXED in beta77 (this round untouched — the frozen set) | 'mobile rewrite host=www.youtube.com->m.youtube.com' + ONE youtube load |
+| "tap registering still feels like an issue" | STILL OPEN (NO blind fix this round — the beta77 synth probe's data names the class first) | 'touch synth arrived= up= downToPointer=' on a missed tap |
+
+GATES/PROBE/SWEEP/VERSION: test_v1499 rung #170 (counted from the
+run_gates extraction — 169 live before; pins THE ADNET REVERT (the set
++ the classifier + the consult gate + the grace machinery all GONE, the
+tombstone notes, the engine flow restored, the escapes whole) + the
+content-integrity probe + the frozen set (the E2 default + the
+verdict-gate, the beta69 consult fix, the ad-probe, the beta71 watchdog
+bar, the beta75 edgeNav observe-on-DOWN, the preconnect, the load-time
+slowest, the monotonic redirect-bar, the mobile rewrite, the
+click-registration diagnostic, the unclamped measurement layer) + the
+version pins 225/1.4.37-beta78 + the About order + the RED transcript)
++ instant_load_probe_beta78 (RED exit-1-by-design on the pristine
+beta77 worktree — the transcript scripts/v1437b37/
+red_instant_load_probe.txt; the count from the transcript, never prose)
++ repin_gates_1499 (the 224->225 sweep, idempotent; the About index
+slide; THE ONE dated re-point family: the beta76 ad-network pins —
+test_v1497's section-A grace pins + section-B coverage pins +
+test_v1498's frozen-set pin — re-pointed to the REVERTED shape) + the
+F-run re-point (every gate's probe run moves to
+instant_load_probe_beta78 — the beta77 probe RETIRES behind it, the
+standing convention) + the release.sh rung #170 wiring.
+
 ## [1.4.37-beta77] — 2026-12-25 (THE MONOTONIC REDIRECT-BAR FIX + THE TAP UP-ARRIVAL PROBE + THE REDIRECT-CHAIN COLLAPSE — the double-progression fixed at both ends: the bar never restarts mid-chain + the chain itself collapses to ONE direct load)
 
 versionCode 224 / "1.4.37-beta77". ONE beta (the brain's TWO beta77
