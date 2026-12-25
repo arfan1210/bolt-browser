@@ -132,7 +132,11 @@ object SponsorBlock {
         }
     }
 
-    /** the ONE injected script: the segment list + a timeupdate skipper. */
+    /** the ONE injected script: the segment list + a timeupdate skipper +
+     *  a small on-page notice so the user SEES that a skip happened (the
+     *  beta78 field: "did not auto skip or showed any ui of sponsorblock").
+     *  v1.4.37-beta79: the video element is rebound while it changes (a
+     *  YouTube SPA swap replaces the <video> without a new document). */
     private fun inject(w: WebView, vid: String, segs: List<DoubleArray>) {
         try {
             val sb = StringBuilder()
@@ -145,17 +149,31 @@ object SponsorBlock {
                 sb.append('[').append(s[0]).append(',').append(s[1]).append(']')
             }
             sb.append("];")
-            sb.append("var skips=0;var v=null;var tries=0;")
+            sb.append("var skips=0,v=null,tries=0;")
+            sb.append("function badge(t){try{")
+            sb.append("var d=document.getElementById('bolt-sb-badge');")
+            sb.append("if(!d){d=document.createElement('div');d.id='bolt-sb-badge';")
+            sb.append("d.style.cssText='position:fixed;left:12px;bottom:14px;z-index:2147483647;")
+            sb.append("background:rgba(20,20,20,.86);color:#fff;font:500 12px/1.4 sans-serif;")
+            sb.append("padding:6px 10px;border-radius:8px;pointer-events:none;opacity:0;")
+            sb.append("transition:opacity .15s';")
+            sb.append("(document.body||document.documentElement).appendChild(d);}")
+            sb.append("d.textContent=t;d.style.opacity='1';")
+            sb.append("clearTimeout(d.__t);d.__t=setTimeout(function(){try{d.style.opacity='0';}catch(e){}},1600);")
+            sb.append("}catch(e){}}")
+            sb.append("function hitAt(t){for(var i=0;i<S.length;i++){")
+            sb.append("if(t>=S[i][0]-0.2&&t<S[i][1]-0.5)return S[i][1];}return -1;}")
             sb.append("function bind(){")
-            sb.append("v=document.querySelector('video.html5-main-video')||document.querySelector('video');")
-            sb.append("if(!v){if(++tries<120)setTimeout(bind,500);return;}")
-            sb.append("v.addEventListener('timeupdate',function(){try{")
-            sb.append("var t=v.currentTime;")
-            sb.append("for(var i=0;i<S.length;i++){")
-            sb.append("if(t>=S[i][0]-0.2&&t<S[i][1]-0.5){v.currentTime=S[i][1];skips++;return;}")
-            sb.append("}}catch(e){}});")
+            sb.append("var el=document.querySelector('video.html5-main-video')||document.querySelector('video');")
+            sb.append("if(!el){if(++tries<240)setTimeout(bind,500);return;}")
+            sb.append("if(v===el)return;v=el;")
+            sb.append("el.addEventListener('timeupdate',function(){try{")
+            sb.append("var n=hitAt(v.currentTime);")
+            sb.append("if(n>=0){v.currentTime=n;skips++;badge('SponsorBlock: sponsor segment skipped');}")
+            sb.append("}catch(e){}});")
             sb.append("}")
             sb.append("bind();")
+            sb.append("setInterval(bind,1500);")
             sb.append("}catch(e){}})();")
             w.evaluateJavascript(sb.toString(), null)
             Diag.log(w.context, "sponsor sb host=youtube.com segs=" + segs.size)

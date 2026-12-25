@@ -580,6 +580,10 @@ public class Tab {
         try {
             if (android.os.Build.VERSION.SDK_INT >= 26)
                 w.setImportantForAutofill(android.view.View.IMPORTANT_FOR_AUTOFILL_YES);
+            // v1.4.37-beta79 — the form-data half: a WebView that refuses
+            // to save form data also exposes a thinner autofill structure on
+            // some builds (Bitwarden then offers nothing on the field).
+            w.getSettings().setSaveFormData(true);
         } catch (Throwable ignored) {}
         try {
             if (android.os.Build.VERSION.SDK_INT >= 26) {

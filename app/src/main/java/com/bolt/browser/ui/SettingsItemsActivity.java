@@ -348,6 +348,24 @@ public class SettingsItemsActivity extends BaseListActivity {
                         startActivity(new Intent(this, com.bolt.browser.ui.PasswordVaultActivity.class)));
         vault.sub = "The login vault behind the device credential";
         rows.add(vault);
+        // v1.4.37-beta79 — THE PASSWORD-MANAGER DOOR (the field, from the
+        // extension ask): Chrome-style extensions cannot run in a WebView,
+        // but Google, Bitwarden and Proton all fill web forms through
+        // Android's own autofill service. This row names the current state
+        // and opens the system picker where one of them can be chosen.
+        Row pm = action(R.drawable.ic_lock, "Password manager autofill",
+                autofillState(), () -> {
+                    try {
+                        startActivity(new Intent(
+                                android.provider.Settings.ACTION_REQUEST_SET_AUTOFILL_SERVICE));
+                    } catch (Throwable t) {
+                        try {
+                            startActivity(new Intent(android.provider.Settings.ACTION_SETTINGS));
+                        } catch (Throwable ignored) {}
+                    }
+                });
+        pm.sub = "Use Google, Bitwarden, Proton Pass and other autofill apps";
+        rows.add(pm);
         // v1.3.39 — PROFILES (menu-3 #13). v1.4.37-beta6 (WIP 7 P4): the
         // ONE-ROUTE LAW — profiles live UNDER Workspaces now (this row opens
         // the consolidated home; no duplicate profile route).
@@ -974,6 +992,21 @@ public class SettingsItemsActivity extends BaseListActivity {
                     refresh();
                     return true;
                 });
+    }
+
+    /** v1.4.37-beta79 — the live autofill-service state, in plain words. */
+    private String autofillState() {
+        try {
+            if (android.os.Build.VERSION.SDK_INT < 26) return "Android 8 or newer needed";
+            android.view.autofill.AutofillManager am =
+                    getSystemService(android.view.autofill.AutofillManager.class);
+            if (am == null) return "Not available on this device";
+            return am.hasEnabledAutofillServices()
+                    ? "On \u00b7 tap to change the app"
+                    : "Off \u00b7 tap to choose an app";
+        } catch (Throwable t) {
+            return "Tap to open the system setting";
+        }
     }
 
     // helpers

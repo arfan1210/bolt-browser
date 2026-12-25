@@ -14478,6 +14478,14 @@ final java.util.function.BiConsumer<WebView, Long> probe =
             String host = Fx.hostOf(url);
             if (host == null || host.isEmpty()) return "";
             String base = Fx.baseDomain(host);
+            // v1.4.37-beta79 — THE SPONSORBLOCK WIRE (the beta78 field:
+            // "still no sign of sponsorblock"): the native skipper existed
+            // but NOTHING ever called it, so no diag line and no skip ever
+            // happened. This one door sees every load + SPA commit, so arm
+            // here (idempotent per WebView + video id, never in incognito).
+            try {
+                com.bolt.browser.util.SponsorBlock.arm(view, url, this, incognito);
+            } catch (Throwable ignored) {}
             // v1.4.37-beta43 (P1) — THE DOC-START SCHEME DOOR (the pre-paint
             // half of the live tracking): a WebView whose BORN scheme
             // disagrees with this host's resolved scheme (a day-born pool
@@ -15701,6 +15709,13 @@ final java.util.function.BiConsumer<WebView, Long> probe =
             }
             t.url = url;
             t.isHome = false;
+            // v1.4.37-beta79 — the SPA half of the SponsorBlock wire: a
+            // YouTube home -> watch transition never fires a load door, so
+            // re-arm on the route change (a new video id injects once).
+            try {
+                com.bolt.browser.util.SponsorBlock.arm(
+                        view, url, this, incognito);
+            } catch (Throwable ignored) {}
             // v1.3.88 — THE DOWNLOAD-COMMIT HOOK: an armed dlUrl arriving
             // here is the blank download page LANDING (the field case the
             // v1.3.87 synchronous check missed — the commit happens after
@@ -17323,6 +17338,14 @@ final java.util.function.BiConsumer<WebView, Long> probe =
             s.setJavaScriptCanOpenWindowsAutomatically(false);
             s.setMediaPlaybackRequiresUserGesture(true);
             s.setMixedContentMode(WebSettings.MIXED_CONTENT_COMPATIBILITY_MODE);
+            // v1.4.37-beta79 — THE AUTOFILL OPT-IN FOR POPUPS TOO: a sign-in
+            // popup had no autofill structure, so Bitwarden/Google/Proton
+            // offered nothing on the child that actually holds the form.
+            try {
+                if (android.os.Build.VERSION.SDK_INT >= 26)
+                    w.setImportantForAutofill(android.view.View.IMPORTANT_FOR_AUTOFILL_YES);
+                s.setSaveFormData(true);
+            } catch (Throwable ignored) {}
             // carry the opener's identity: the UA string + the matching
             // client-hints metadata (the identity-agreement law)
             try {

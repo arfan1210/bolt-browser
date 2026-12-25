@@ -982,7 +982,14 @@ public class FilterEngine {
             + "upfilesgo.com,upfiles.com,upfiles.app,falpus.com,fooak.com##+js(set-constant, window.vhit.detectAdblock, noopFunc)\n"
             + "upfilesgo.com,upfiles.com,upfiles.app,falpus.com,fooak.com##+js(prevent-fetch, mode:no-cors)\n"
             + "upfilesgo.com##+js(prevent-element-src-loading, script, /cleverwebserver\\.com|vaudona\\.com|adsboosters\\.xyz/)\n"
-            + "upfilesgo.com##+js(prevent-window-open)\n"
+            // v1.4.37-beta79 — THE POPUP DOOR REOPENS (the beta78 field:
+            // "the captcha still does not show and clicking 'click here to
+            // continue' does nothing"). UpFiles opens its verification
+            // step in a window; killing window.open removed the captcha
+            // and left the button inert. A real popup is now allowed (the
+            // browser already classifies ad popups on its own).
+            // (the prevent-window-open rule is gone on purpose — do NOT
+            // add it back for this family)
             // v1.4.37-beta75 (THE WALL-TRUTH ROUND) — THE ABORT RULE DIED.
             // The field: "it bypasses the captcha and the timer but then says
             // the captcha was wrong and is stuck there". The old rule
@@ -4643,13 +4650,32 @@ for(var i=0;i<R.length;i++){
     // to its unlocked state at once, the captcha stays functional and the
     // wait is simply gone. Short delays (<1 s) are untouched so ordinary
     // UI, polls and animations behave exactly as before.
+    // v1.4.37-beta79 — THE CAPTCHA SAFETY BELT (the beta78 field: the
+    // captcha still did not show). Warping EVERY long timer also warps the
+    // captcha widget's own refresh/poll chain, so the challenge never
+    // paints. The warp now: (a) runs only for the first 30 s and at most
+    // 40 timers, (b) stops for good once a captcha frame/box exists,
+    // (c) never warps a callback whose source names a captcha/verify.
     (function(){
-     var t0=Date.now();
-     function warp(ms){try{ms=Number(ms);if(!isFinite(ms)||ms<1000)return ms;if(Date.now()-t0>120000)return ms;return 40;}catch(e){return ms;}}
+     var t0=Date.now(),n=0,stop=0;
+     var KEY=/captcha|recaptcha|hcaptcha|turnstile|challenge|verify|token/i;
+     function inCaptcha(){
+      try{return !!document.querySelector(
+       'iframe[src*="captcha"],iframe[src*="challenge"],iframe[src*="turnstile"],'
+       +'.g-recaptcha,.h-captcha,.cf-turnstile');}catch(e){return false;}
+     }
+     function warp(f,ms){try{
+      ms=Number(ms);
+      if(!isFinite(ms)||ms<1000)return ms;
+      if(stop||n>=40||Date.now()-t0>30000)return ms;
+      if(inCaptcha()){stop=1;return ms;}
+      if(f&&typeof f==='string'&&KEY.test(f))return ms;
+      n++;return 40;
+     }catch(e){return ms;}}
      var ofs=window.setTimeout;
-     if(ofs)window.setTimeout=function(f,ms){try{var a=Array.prototype.slice.call(arguments);a[1]=warp(ms);return ofs.apply(window,a);}catch(e){return ofs.apply(window,arguments);}};
+     if(ofs)window.setTimeout=function(f,ms){try{var a=Array.prototype.slice.call(arguments);a[1]=warp(f,ms);return ofs.apply(window,a);}catch(e){return ofs.apply(window,arguments);}};
      var ofi=window.setInterval;
-     if(ofi)window.setInterval=function(f,ms){try{var a=Array.prototype.slice.call(arguments);a[1]=warp(ms);return ofi.apply(window,a);}catch(e){return ofi.apply(window,arguments);}};
+     if(ofi)window.setInterval=function(f,ms){try{var a=Array.prototype.slice.call(arguments);a[1]=warp(f,ms);return ofi.apply(window,a);}catch(e){return ofi.apply(window,arguments);}};
     })();
     break;}
    case 'nofetch-if':case 'no-fetch-if':case 'prevent-fetch':case 'trusted-prevent-fetch':{
@@ -4677,6 +4703,10 @@ for(var i=0;i<R.length;i++){
        if(mm&&!raw||mm&&raw.indexOf('mode:')===0){
         try{if(o&&o.method&&String(o.method).toUpperCase()!=='GET')mm=false;}catch(e){}
         try{var au=new URL(uu,location.href);if(au.origin===location.origin)mm=false;}catch(e){}
+        // v1.4.37-beta79 — never fake a verification/captcha call and
+        // never fake anything while a captcha widget is on the page.
+        try{if(/captcha|recaptcha|hcaptcha|turnstile|challenge|verify|token/i.test(uu))mm=false;}catch(e){}
+        try{if(document.querySelector('iframe[src*="captcha"],iframe[src*="challenge"],iframe[src*="turnstile"],.g-recaptcha,.h-captcha,.cf-turnstile'))mm=false;}catch(e){}
        }
        if(mm){
         try{return Promise.resolve(new Response('',{status:200,headers:{'Content-Type':'text/plain'}}));}catch(e){}

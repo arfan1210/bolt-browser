@@ -2,6 +2,32 @@
 
 # Changelog
 
+## [1.4.37-beta79] — 2026-12-25 (THE WIRING ROUND)
+
+versionCode 224 / "1.4.37-beta79".
+
+- SponsorBlock is wired. beta78 shipped `util/SponsorBlock.kt` but no code
+  ever called `arm()`, so no fetch, no skip and no diag line happened. It is
+  now armed at the cosmetic doc-start door (every load and SPA commit) and
+  shows a small "SponsorBlock: sponsor segment skipped" notice in the page.
+  The injected skipper rebinds when the player element is replaced.
+- upfilesgo.com captcha: the `prevent-window-open` scriptlet is removed for
+  the family. It killed the verification window and left "click here to
+  continue" doing nothing. Real popups are allowed; the browser still
+  classifies and retires ad popups by itself.
+- `fast-forward` safety belt: the timer accelerator now stops for good when
+  a captcha frame or box exists, never warps a callback whose source names a
+  captcha/verify/token, runs for 30 s at most and warps at most 40 timers.
+- `prevent-fetch`: never fakes a captcha/verify/token URL and never fakes
+  anything while a captcha widget is on the page.
+- Password managers: WebViews (tabs and sign-in popups) opt into Android's
+  autofill service. Settings → Privacy gains "Password manager autofill",
+  which names the current state and opens the system picker, so Google,
+  Bitwarden, Proton Pass and similar apps can fill web forms.
+- Send Anywhere receive: the transfer-ad spoof stops permanently after its
+  first success and never fires while the page shows its own download
+  control, so the receive flow reaches its download prompt.
+
 ## [1.4.37-beta78] — 2026-12-25 (THE WALL-TRUTH + RECEIVE-TRUTH ROUND)
 
 versionCode 223 / "1.4.37-beta78".

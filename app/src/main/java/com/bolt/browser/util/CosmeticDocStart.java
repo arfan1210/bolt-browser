@@ -196,11 +196,11 @@ public final class CosmeticDocStart {
                 "      try{\n        if(t==='load'&&typeof f==='function'&&this&&this.src\n           &&/dawin\\.tv|vplayer/i.t" +
                 "est(String(this.src))){\n          lg('script');\n          try{f.call(this,{target:this,type:'load'});}catch(" +
                 "x){}\n          return;\n        }\n      }catch(e){}\n      return oa.apply(this,arguments);\n    };\n  }\n}c" +
-                "atch(e){}\nfunction uk(){\n  try{\n    var els=document.querySelectorAll('.TransferAd,[class*=\"TransferAd\"]'" +
+                "atch(e){}\nfunction uk(){\n  try{\n    if(uk.done)return;\n    if(document.querySelector('[class*=\"sa-icon-icon_download\"],.link-download')){\n      if(!uk.sawdl){uk.sawdl=1;lg('dlctl');}\n      return;\n    }\n    var els=document.querySelectorAll('.TransferAd,[class*=\"TransferAd\"]'" +
                 ");\n    var any=els.length>0;\n    for(var i=0;i<els.length;i++){\n      var e=els[i],done=false;\n      for(v" +
                 "ar k in e){\n        if(k.indexOf('__react')!==0)continue;\n        var f=e[k];\n        if(!f||!f.return)cont" +
                 "inue;\n        for(var h=0;h<16&&f;h++){\n          if(f.stateNode&&typeof f.stateNode.onComplete==='function'" +
-                "){\n            try{lg('fiber');f.stateNode.onComplete();}catch(x){}\n            done=true;break;\n          " +
+                "){\n            try{lg('fiber');uk.done=1;f.stateNode.onComplete();}catch(x){}\n            done=true;break;\n          " +
                 "}\n          f=f.return;\n        }\n        if(done)break;\n      }\n    }\n    if(!uk.said&&any){uk.said=1;l" +
                 "g('gate=open');}\n  }catch(e){}\n}\nvar n=0;\ntry{\n  var biv=window.setInterval(function(){\n    try{uk();}ca" +
                 "tch(x){}\n    if(++n>=24){try{window.clearInterval(biv);}catch(x){}}\n  },2500);\n}catch(e){}\n}catch(e){}})()" +
