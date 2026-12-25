@@ -1,3 +1,42 @@
+# HANDBACK.md — v1.4.37-beta75 (continue-anywhere notes)
+
+State for the next session or another AI: read this section first.
+
+## Round beta75 (2026-12-25) — wall truth + receive truth
+
+FIELD INPUT (owner, beta74 log): "the waiting bypass on captcha download
+sites bypasses the captcha and the timer, then says the captcha was wrong
+and is stuck"; "Send Anywhere sends but fails to receive (HTTP 404)"; plus
+"make the adblock native, not junky scripting" and the extension list.
+
+ROOT CAUSES FOUND AND FIXED:
+1. The UpFiles family rule `abort-current-inline-script(document.
+   addEventListener, history.pushState)` threw inside the page's own inline
+   script, so the captcha widget and submit handler never registered. Rule
+   removed. A site fix must never abort the page's own wiring.
+2. `prevent-fetch(mode:no-cors)` faked every no-cors call, including the
+   site's own verify fetch. Now: same-origin and body-carrying requests are
+   never faked; only host-named patterns can answer those.
+3. Countdowns: new `fast-forward` scriptlet time-warps long timers (1 s+ →
+   40 ms for 120 s). Armed on UpFiles, ZincDrive, Rapidgator, Katfile.
+4. Send Anywhere receive: `it.httpStatus` was assigned only on the success
+   path, so a 404 arrived as status=0 and `onDownloadFailedItem` returned
+   early — no `dl re-request` line at all in the beta74 log. Status is now
+   recorded before the throw; ct is captured; the gate reads the error text
+   and falls back to the active tab's base for a missing referer.
+5. Added native SponsorBlock (util/SponsorBlock.kt), armed from
+   armCosmeticDocStart, idempotent per (WebView, video id), incognito off.
+
+NOT YET VERIFIED ON A DEVICE: the captcha wall, the re-request click and the
+SponsorBlock skip. The next field log should show `sponsor sb segs=N`,
+`dl result status=404` followed by `dl re-request leg=page` +
+`dl re-request verdict=click:...`, and no "captcha wrong" wall.
+
+NEXT CANDIDATES: cosmetic payload diet (google injects 259 KB CSS at every
+document start), a SponsorBlock on/off switch in the page menu, ClearURLs
+already covers utm/fbclid/gclid (UrlClean.kt), userscripts + SingleFile
+already ship (UserscriptEngine, PageSave).
+
 # HANDBACK.md — v1.4.37-beta71 (the brain's review channel)
 
 THE LOAD-INDICATOR ROBUSTNESS ROUND (the brain's beta71 brief, MAINTAINER

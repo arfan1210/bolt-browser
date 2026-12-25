@@ -308,6 +308,18 @@ android {
         // bounded live window, the particle diet, the tester fail-row
         // labels, the fresh-or-copy containers with the Profile cookie
         // clone, the session-health summary + the diag coverage map.
+        // v1.4.37-beta75 (THE WALL-TRUTH + RECEIVE-TRUTH ROUND): the captcha
+        // wall's root cause retired (the UpFiles family fix aborted the page's
+        // own inline script, so the captcha wiring never registered and the
+        // server answered "captcha wrong" forever); the time-warp countdown
+        // leg (fast-forward: the page's own timer chain runs 40 ms, no
+        // attribute stripping); the same-origin fetch guard (a mode-only
+        // prevent-fetch no longer answers the site's own verify call); the
+        // download status truth (it.httpStatus is recorded the instant the
+        // response code is known, so a 404 reaches the failure listener with
+        // status=404 and the page re-request leg actually runs); the
+        // missing-referer fallback on the re-request gate; native SponsorBlock
+        // (one API fetch per watch page + one injected timeupdate skipper).
         // v1.4.37-beta37 (THE OUTCOME + COALESCE ROUND): the dl result
         // outcome line (3 betas blind — the run loop never logged done/
         // failed, its HTTP status or its content-type), the anchor-
@@ -397,8 +409,8 @@ android {
         // persistent download parts (filesDir + the resume diag); the
         // popup kind= lines + the download-popup door; the svc=0 vault
         // door on the Google-fill chip.
-        versionCode 221
-        versionName "1.4.37-beta74"
+        versionCode 222
+        versionName "1.4.37-beta75"
         // v1.3.73 — THE SIZE LAW (user-set): the base APK must stay super
         // light (≤ 5-6 MB). v1.3.72 shipped ML Kit's bundled OCR models and
         // hit 23.4 MB — that is out of budget. OCR is now on-demand

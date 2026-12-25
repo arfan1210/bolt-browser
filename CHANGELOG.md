@@ -2,6 +2,42 @@
 
 # Changelog
 
+## [1.4.37-beta75] — 2026-12-25 (THE WALL-TRUTH + RECEIVE-TRUTH ROUND)
+
+versionCode 222 / "1.4.37-beta75".
+
+- Captcha download wall (upfilesgo.com and family): the root cause is gone.
+  The old family fix ran `abort-current-inline-script(document.addEventListener,
+  history.pushState)`, which threw inside the page's own inline script at its
+  first `addEventListener` call. Every registration after that line never
+  ran, and the captcha widget and the form submit handler were in the same
+  block. The site then posted a broken challenge answer and the server said
+  "captcha was wrong" every time. The rule is removed: the wall unlocks
+  through the page's own state machine with a working captcha.
+- New `fast-forward` scriptlet (aliases `speed-up-timers`,
+  `bolt-fast-forward`): the download-wait countdown is the page's own
+  `setTimeout`/`setInterval` chain. Every delay of 1 s or more runs at 40 ms
+  for the first 120 s of the document, so the page reaches its own unlocked
+  state in one frame. No button stripping, no killed timers. Armed on the
+  UpFiles family, ZincDrive, Rapidgator and Katfile beside `unhold-download`.
+- `prevent-fetch` truth guard: a mode-only pattern (`mode:no-cors`) no longer
+  answers the site's OWN origin and no longer answers a request with a body.
+  The file host's captcha verify call reaches the server again.
+- Downloads (Send Anywhere receive): `it.httpStatus` is now recorded the
+  instant the response code is known. The 4xx/5xx branch threw before the old
+  assignment, so a dead one-time link reached the failure listener as
+  `status=0`, the re-request gate classified nothing, and no fresh link was
+  ever minted (the beta74 log: `dl result failed status=0 err=HTTP 404` and
+  no `dl re-request` line). The error response's content type is captured
+  too, and the gate also reads the error text as a belt.
+- Re-request gate: a missing referer no longer refuses silently when the
+  active tab sits on the transfer family.
+- Native SponsorBlock (new, no extension): on a YouTube watch page the video
+  id goes to the SponsorBlock API once, the segments are injected into the
+  page's own video element, and the player seeks past each segment. Never
+  armed in incognito. The diag line is `sponsor sb host=youtube.com segs=N`.
+  The video id leaves the device for this feature: see THIRDPARTY.md.
+
 ## [1.4.37-beta74] — 2026-12-25 (THE DELIVERY + FILE-HOST ROUND)
 
 versionCode 221 / "1.4.37-beta74".

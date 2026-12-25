@@ -983,7 +983,22 @@ public class FilterEngine {
             + "upfilesgo.com,upfiles.com,upfiles.app,falpus.com,fooak.com##+js(prevent-fetch, mode:no-cors)\n"
             + "upfilesgo.com##+js(prevent-element-src-loading, script, /cleverwebserver\\.com|vaudona\\.com|adsboosters\\.xyz/)\n"
             + "upfilesgo.com##+js(prevent-window-open)\n"
-            + "upfilesgo.com##+js(abort-current-inline-script, document.addEventListener, history.pushState)\n"
+            // v1.4.37-beta75 (THE WALL-TRUTH ROUND) — THE ABORT RULE DIED.
+            // The field: "it bypasses the captcha and the timer but then says
+            // the captcha was wrong and is stuck there". The old rule
+            // abort-current-inline-script(document.addEventListener,
+            // history.pushState) THREW inside the page's own inline script
+            // at the first addEventListener call, so every registration
+            // AFTER that line never ran — the captcha widget and the form's
+            // submit handler were part of the same inline block. The page
+            // then posted an empty/garbled challenge answer and the server
+            // answered "captcha wrong" forever. THE LAW: a site fix may
+            // never abort the page's own wiring. The ad-detection half is
+            // already covered by set-constant (the vhit trap) and the
+            // scoped fetch fake; the countdown half by fast-forward below.
+            // The wall now unlocks by the page's own state machine, with a
+            // working captcha — the annoyance goes, the site keeps working.
+            + "upfilesgo.com,upfiles.com,upfiles.app,falpus.com,fooak.com##+js(fast-forward)\n"
             // v1.4.37-beta74 — UpFiles' whole family runs the same vhit
             // detector; keep generic ad-box hiding off their baits and
             // give the ladder countdown a zero (the file-gate reads
@@ -994,6 +1009,12 @@ public class FilterEngine {
             // fetch shows the "Adblock detected!" alert). Fake the probe
             // success and release the countdown/button.
             + "zdrive.to,zincdrive.com##+js(unhold-download)\n"
+            // v1.4.37-beta75 — THE TIME-WARP LEG: the countdown is the
+            // page's OWN setTimeout/setInterval chain; running that chain
+            // 60x faster reaches the site's own unlocked state in one frame
+            // without stripping its attributes or killing its timers. The
+            // honest bypass: the page believes the wait completed.
+            + "zdrive.to,zincdrive.com##+js(fast-forward)\n"
             + "zdrive.to,zincdrive.com##+js(prevent-fetch, pagead2.googlesyndication.com)\n"
             // v1.4.37-beta74 — zdrive's adb-check.obf.js first measures an
             // offscreen `.adsbox` bait (generic hiding made it 0x0 -> the
@@ -1011,10 +1032,12 @@ public class FilterEngine {
             // once; unhold-download zeroes the visible timer text too.
             + "rapidgator.net,rg.to##+js(set-constant, secs, 0)\n"
             + "rapidgator.net,rg.to##+js(unhold-download)\n"
+            + "rapidgator.net,rg.to##+js(fast-forward)\n"
             // v1.4.37-beta74 — Katfile's anti-adblock check (`adblock`) and its
             // held wait button; set the flag false and release any holds.
             + "katfile.com,katfile.cloud,katfile.online,katfile.ws##+js(set-constant, adblock, false)\n"
             + "katfile.com,katfile.cloud,katfile.online,katfile.ws##+js(unhold-download)\n"
+            + "katfile.com,katfile.cloud,katfile.online,katfile.ws##+js(fast-forward)\n"
             // The UpFiles detector plants ad-shaped baits and checks whether
             // generic cosmetic rules hid them; keep generic hiding off there
             // (AdGuard Base carries the same generichide exception).
@@ -4301,6 +4324,9 @@ public class FilterEngine {
                     // v1.4.37-beta72 (uBlock round 2) — releases the UpFiles
                     // wait/countdown holds that gate the Free Download button.
                     "unhold-download",
+                    // v1.4.37-beta75 — the time-warp leg (the page's own
+                    // countdown chain runs fast; no attribute stripping).
+                    "fast-forward", "speed-up-timers", "bolt-fast-forward",
                     "no-settimeout-if", "nostif",
                     "no-setinterval-if", "nosiif",
                     "no-requestanimationframe-if", "norafif",
@@ -4607,6 +4633,25 @@ for(var i=0;i<R.length;i++){
     unhold();DOM.push(unhold);
     try{setTimeout(unhold,200);setTimeout(unhold,800);setTimeout(unhold,2000);setTimeout(unhold,5000);}catch(e){}
     break;}
+   case 'fast-forward':case 'speed-up-timers':case 'bolt-fast-forward':{
+    // v1.4.37-beta75 — THE TIME-WARP LEG (the wait wall, done natively):
+    // the download-wait countdown is the page's OWN setTimeout/setInterval
+    // chain (5 s, 40 s, 45 s...). Instead of stripping attributes or
+    // killing timers — both of which leave the page in a broken state and
+    // were the captcha wall's root cause — every long delay runs 40 ms for
+    // the first 120 s of the document. The page's own state machine ticks
+    // to its unlocked state at once, the captcha stays functional and the
+    // wait is simply gone. Short delays (<1 s) are untouched so ordinary
+    // UI, polls and animations behave exactly as before.
+    (function(){
+     var t0=Date.now();
+     function warp(ms){try{ms=Number(ms);if(!isFinite(ms)||ms<1000)return ms;if(Date.now()-t0>120000)return ms;return 40;}catch(e){return ms;}}
+     var ofs=window.setTimeout;
+     if(ofs)window.setTimeout=function(f,ms){try{var a=Array.prototype.slice.call(arguments);a[1]=warp(ms);return ofs.apply(window,a);}catch(e){return ofs.apply(window,arguments);}};
+     var ofi=window.setInterval;
+     if(ofi)window.setInterval=function(f,ms){try{var a=Array.prototype.slice.call(arguments);a[1]=warp(ms);return ofi.apply(window,a);}catch(e){return ofi.apply(window,arguments);}};
+    })();
+    break;}
    case 'nofetch-if':case 'no-fetch-if':case 'prevent-fetch':case 'trusted-prevent-fetch':{
     // v1.4.37-beta72/73 (uBlock round) — the AdGuard prevent-fetch form:
     // a "mode:no-cors" pattern matches the fetch init's mode; a URL
@@ -4614,7 +4659,7 @@ for(var i=0;i<R.length;i++){
     // Response (never a rejection — a rejection is itself an adblock
     // signal: the upfilesgo.com detector and zdrive's adsbygoogle probe,
     // which calls fetch(new Request(url)) so the URL is u.url, not u).
-    (function(p1,raw){
+         (function(p1,raw){
      var of=window.fetch;
      if(!of)return;
      window.fetch=function(u,o){
@@ -4623,6 +4668,16 @@ for(var i=0;i<R.length;i++){
        var mode=p1.indexOf('mode:')===0?p1.slice(5):null;
        var mo=(o&&o.mode)||(u&&typeof u==='object'&&u.mode)||'';
        var mm=mode?String(mo).toLowerCase()===mode:(!p1||hit(raw,uu));
+       // v1.4.37-beta75 — THE SAME-ORIGIN TRUTH (the captcha corpse): a
+       // mode-only fake answers EVERY no-cors call, and a file host's own
+       // captcha/verify fetch is one of them — the server then never sees
+       // the answer and reports "captcha wrong" forever. A pattern that
+       // does not name a host never answers the site's own origin, and a
+       // request that carries a body (a POST/verify) is never faked.
+       if(mm&&!raw||mm&&raw.indexOf('mode:')===0){
+        try{if(o&&o.method&&String(o.method).toUpperCase()!=='GET')mm=false;}catch(e){}
+        try{var au=new URL(uu,location.href);if(au.origin===location.origin)mm=false;}catch(e){}
+       }
        if(mm){
         try{return Promise.resolve(new Response('',{status:200,headers:{'Content-Type':'text/plain'}}));}catch(e){}
         return Promise.resolve({ok:true,status:200,type:'opaque',text:function(){return Promise.resolve('');},json:function(){return Promise.reject(new Error('x'));},arrayBuffer:function(){return Promise.resolve(new ArrayBuffer(0));}});

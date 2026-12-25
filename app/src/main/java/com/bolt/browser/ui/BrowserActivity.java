@@ -20067,16 +20067,32 @@ final java.util.function.BiConsumer<WebView, Long> probe =
         try {
             if (it == null || it.status != DownloadEngine.ST_FAILED) return;
             boolean garbage = it.ct != null && "text/html".equals(it.ct);
-            boolean linkClass = garbage
+            // v1.4.37-beta75 — THE ERROR-TEXT BELT: the engine now records
+            // the status the moment it is known (the beta74 log's `status=0`
+            // corpse), and this leg also reads the error text, so an item
+            // that reached the listener before that fix can still classify.
+            boolean errClass = it.error != null
+                    && it.error.matches(".*HTTP [45][0-9][0-9].*");
+            boolean linkClass = garbage || errClass
                     || (it.httpStatus >= 400 && it.httpStatus < 600);
             if (!linkClass) return;
             if (dlReRequested.contains(it.id)) return;
             String refBase = it.referer == null ? ""
                     : com.bolt.browser.util.Fx.baseDomain(it.referer);
-            if (refBase.isEmpty()) return;
             Tab at = activeTab();
             String tabBase = at == null || at.url == null ? ""
                     : com.bolt.browser.util.Fx.baseDomain(at.url);
+            // v1.4.37-beta75 — THE MISSING-REFERER FALLBACK: a download
+            // offered from a frame whose referer the listener never saw left
+            // refBase empty and the gate refused silently (no `dl re-request`
+            // line in the field log). When the ACTIVE tab is on the transfer
+            // family, that page IS the flow — the re-click still runs the
+            // page's own fresh mint.
+            if (refBase.isEmpty()
+                    && com.bolt.browser.util.CosmeticDocStart.transferAdFamily(tabBase)) {
+                refBase = tabBase;
+            }
+            if (refBase.isEmpty()) return;
             if (!refBase.equals(tabBase)) return;
             if (!com.bolt.browser.util.CosmeticDocStart.transferAdFamily(refBase)) return;
             dlReRequested.add(it.id);

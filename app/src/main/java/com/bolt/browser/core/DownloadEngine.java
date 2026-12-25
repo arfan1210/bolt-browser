@@ -959,6 +959,28 @@ public class DownloadEngine {
                     conn.setRequestProperty("If-Range", it.etag);
             }
             int code = conn.getResponseCode();
+            // v1.4.37-beta75 — THE STATUS TRUTH (the send-anywhere re-request
+            // corpse): the 4xx/5xx branch below THROWS before the old
+            // `it.httpStatus = code` assignment on the success path, so a
+            // dead one-time link reached the failure listener with
+            // status=0 — the re-request leg's linkClass test read FALSE and
+            // NO fresh mint ever ran (the field log: `dl result failed
+            // status=0 err=HTTP 404` and no `dl re-request` line beside it).
+            // The code is recorded the moment it is known now, and the
+            // error response's content type is captured too, so the
+            // outcome line and the re-request gate both see the truth.
+            try {
+                it.httpStatus = code;
+                if (code >= 400) {
+                    String ect = conn.getContentType();
+                    if (ect != null) {
+                        ect = ect.trim().toLowerCase();
+                        int sc2 = ect.indexOf(';');
+                        if (sc2 > 0) ect = ect.substring(0, sc2).trim();
+                        if (!ect.isEmpty()) it.ct = ect;
+                    }
+                }
+            } catch (Throwable ignored) {}
             // v1.4.37-beta39 (P6) — THE RESUME DIAG (the brief's exact
             // ask): a resumed leg names the part bytes it carried + the
             // status the server answered (206 append / 200 changed-file

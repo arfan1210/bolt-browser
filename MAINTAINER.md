@@ -7831,3 +7831,23 @@ The 15:46-15:51 log anchors (app start v1.4.37-beta71 vc=218): E2 ACTIVE — 'da
 **T2 THE RESPONSIVENESS PINPOINT — the touch-drop diagnostic (measurement-only, safe):** in dispatchTouchEvent, count ACTION_DOWN on the active tab's WebView; track whether a click/navigation follows within ~800 ms; log 'touch drop host= kb=<0|1> load=<phase> renderer=<busy|idle> downToNav=<ms|-1>' when a DOWN yields no click/nav (the dropped-touch class). Pair with the existing touch-latency probe (the main-thread leg). This pinpoints whether the drop is input-dispatch (the tap never clicks) vs renderer-busy (the click delayed) vs keyboard-re-focus (the first tap dismisses). The next field log names the cause; the FIX rides beta73 from that data (no blind touch fix this round). ALSO record the double-tap-zoom state (the viewport meta presence) per nav so the log can correlate.
 **THE GATE/PROBE/SWEEP/VERSION:** test_v1493 rung #164 pins the E2-default + the verdict-gate (allowed-bit logic, the probe-learning kept, the E1 inversion/late/walks stood down, the Appearance engine choice) + the touch-drop diagnostic + the frozen set (the consult fix, the ad-probe, the watchdog bar, the measurement layer). instant_load_probe_beta72 RED on pristine beta71 (E1 default + no touch-drop diag) / GREEN here. repin_gates_1493 sweep 218->219 + the About slide + the ONE dated re-point (the beta71 E2-gate pins -> the E2-default shape). versionCode 219 / versionName 1.4.37-beta72. Full ladder (count from run_gates extraction) + Robolectric + release.sh exit 0. secret_scan HARD. APK <3,000,000 B / 256-name. keytool-FIRST cert BCD57EB4...8AE4, sign OFFLINE LEGACY password. Tag wip P2 head BEFORE release; dual-publish SOURCE then RELEASES prerelease=true BOTH; /latest stays v1.4.36; main UNMOVED. ONE HANDBACK.md (seven sections, anchor-sliced, disagreements + loop catches named).
 **THE FIELD ASKS:** (1) the E2-default visual read on a FRESH native-dark host (images intact, no double-dark after the first-visit heal, no flash, fps>=55) + the per-site stopwatch (force-stop both, dark ON both, Google-search loads). (2) The touch-drop diagnostic log (the owner reproduces the 'click multiple times' on Google results; the log names the cause). **ROADMAP beta73+:** the touch FIX from the diagnostic; the BATCH-SELECTION UX (downloads multi-select, the settings darkening/desktop per-site batch); the element picker; the diagnostics round. THE LOOP LAW binds the beta72 prompt.
+
+**v1.4.37-beta75 (2026-12-25) — THE WALL-TRUTH + RECEIVE-TRUTH ROUND**
+(the owner's request: fix the captcha wait wall and the Send Anywhere
+receive, keep every change in the repo, add the extension ideas).
+P1 THE WALL TRUTH: the UpFiles family's `abort-current-inline-script`
+threw inside the page's own inline script, so the captcha wiring never
+registered and the server answered "captcha wrong" forever — the rule is
+gone (a site fix may never abort the page's own wiring). P2 THE
+TIME-WARP LEG: new scriptlet `fast-forward` runs the page's own long
+timers at 40 ms for 120 s (the countdown unlocks itself, no attribute
+stripping). P3 THE SAME-ORIGIN FETCH GUARD: a mode-only prevent-fetch
+never answers the site's own origin or a body-carrying request. P4 THE
+STATUS TRUTH: `it.httpStatus` is recorded the moment the code is known
+(the 4xx throw skipped the old assignment, so status=0 reached the
+failure listener and the re-request leg never ran — the "send works,
+receive 404s" corpse) + the missing-referer fallback on the gate. P5
+NATIVE SPONSORBLOCK: util/SponsorBlock.kt, one API fetch per watch page,
+one injected timeupdate skipper, never in incognito. The uncapped
+cosmetic payload (google 259 KB CSS) and the filter parse cost are the
+next perf candidates; this round adds no new per-request work.
