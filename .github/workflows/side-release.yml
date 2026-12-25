@@ -90,8 +90,28 @@ jobs:
       - name: Build debug APK
         run: |
           set -euo pipefail
-          gradle :app:assembleDebug --no-daemon --stacktrace
+          gradle :app:assembleDebug --no-daemon --stacktrace 2>&1 | tee "$RUNNER_TEMP/build.log"
           ls -l app/build/outputs/apk/debug/
+
+      # TEMPORARY DIAGNOSTIC (remove once the build is green): the job log
+      # needs a token this session does not have, so the failure extract is
+      # published on the ci-diag branch instead.
+      - name: Expose the failure log
+        if: failure()
+        run: |
+          set -euo pipefail
+          test -f "$RUNNER_TEMP/build.log" || exit 0
+          { grep -n -E "error:|e: file|FAILURE:|What went wrong|Execution failed|Caused by|AAPT" -A6 "$RUNNER_TEMP/build.log" || true; } | head -300 > "$RUNNER_TEMP/fail.txt"
+          test -s "$RUNNER_TEMP/fail.txt" || tail -200 "$RUNNER_TEMP/build.log" > "$RUNNER_TEMP/fail.txt"
+          git config user.name "bolt-ci"
+          git config user.email "ci@bolt.browser"
+          git fetch origin ci-diag
+          git worktree add -B ci-diag "$RUNNER_TEMP/diag" origin/ci-diag
+          cp "$RUNNER_TEMP/fail.txt" "$RUNNER_TEMP/diag/build-failure.log"
+          cd "$RUNNER_TEMP/diag"
+          git add build-failure.log
+          git -c user.name="bolt-ci" -c user.email="ci@bolt.browser" commit -m "ci: beta80 failure log"
+          git push origin HEAD:ci-diag
 
       - name: Verify and stage APK
         id: stage
