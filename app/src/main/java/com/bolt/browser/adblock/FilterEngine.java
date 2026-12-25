@@ -79,6 +79,7 @@ public class FilterEngine {
         // v1.4.37-beta72 (uBlock round) — THE uBO OPTION ENRICHMENTS:
         // $denyallow= (request-host exemptions on a block rule), $to= (the
         // request-host scoping), and the $badfilter canonical key.
+        String redirect;
         String[] denyAllow;
         String[] toAllow, toDeny;
         String canon;
