@@ -172,9 +172,9 @@ need("logDarkTcpix(w, host);" not in BA,
      "the tcpix retirement stays")
 
 print("D. THE VERSION PINS + THE ABOUT ORDER + THE WIRING")
-need("versionCode 225" in GRADLE
-     and 'versionName "1.4.37-beta78"' in GRADLE,
-     "build.gradle: versionCode 225 / versionName 1.4.37-beta78")
+need("versionCode 226" in GRADLE
+     and 'versionName "1.4.37-beta79"' in GRADLE,
+     "build.gradle: versionCode 226 / versionName 1.4.37-beta79")
 need(STRS.find("1.4.37-beta78|") < STRS.find("1.4.37-beta77|")
      and STRS.find("1.4.37-beta77|") < STRS.find("1.4.37-beta76|"),
      "the About changelog order (beta78 at [0], beta77 slid to [1], "
@@ -192,16 +192,16 @@ need("FAILURE(S)" in REDTXT and "exit=1" in REDTXT
 
 print("E. THE PROBE")
 r = subprocess.run([sys.executable,
-                    os.path.join(ROOT, "scripts/instant_load_probe_beta78.py")],
+                    os.path.join(ROOT, "scripts/instant_load_probe_beta79.py")],
                    capture_output=True, text=True)
 tail = "\n".join((r.stdout + r.stderr).strip().split("\n")[-2:])
 print(tail)
 need(r.returncode == 0,
-     "the content-integrity probe is GREEN (the revert static pins + the "
-     "extraction + the truth table with the honest peterlowe split + "
-     "the real fixture leg + the cricinfo page sim + the gate-keeper "
-     "law; RED was 8 failures on the pristine beta77 tree — the "
-     "transcript rides scripts/v1437b37/red_instant_load_probe.txt)")
+     "beta79 re-point (2026-12-25): the final-perf probe is GREEN (the "
+     "completed-bar guard pins + the diagnostic-diet gates + the "
+     "fast-path soundness legs + the bar/diet/fast-path sims; RED was "
+     "15 failures on the pristine beta78 tree — the transcript rides "
+     "scripts/v1437b38/red_instant_load_probe.txt)")
 
 print()
 if FAILS:

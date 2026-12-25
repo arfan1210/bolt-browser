@@ -305,8 +305,8 @@ else:
 
 # ---------------- the version pins ----------------
 if is67:
-    need('versionCode 225' in GRADLE and 'versionName "1.4.37-beta78"' in GRADLE,
-         "V GREEN: versionCode 225 / versionName 1.4.37-beta78")
+    need('versionCode 226' in GRADLE and 'versionName "1.4.37-beta79"' in GRADLE,
+         "V GREEN: versionCode 226 / versionName 1.4.37-beta79")
     need('1.4.37-beta67|' in STRS,
          "V GREEN: the About changelog's beta67 entry present")
 else:

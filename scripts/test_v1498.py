@@ -103,10 +103,12 @@ need("private int capsuleFloorPct()" in BA
      and "capsuleFloorPct();" in BA,
      "THE VOLT SPARKLINE FLOOR: the spark's own monotonic clamp (the same "
      "one-progression law on both skins)")
-need(BA.count("if (!(t != null && t.uxBarHop && barVisualHidden()))") == 1
-     and BA.count("if (!(bt != null && bt.uxBarHop && barVisualHidden()))") == 1,
-     "the frozen beta75 GONE->VISIBLE gates stay byte-identical at BOTH "
-     "show sites (a suppressed hop never re-flashes)")
+need(BA.count("if (!(t != null && t.uxBarHop && barVisualHidden())") == 1
+     and BA.count("if (!(bt != null && bt.uxBarHop && barVisualHidden())") == 1,
+     "beta79 re-point (2026-12-25): the frozen beta75 GONE->VISIBLE gates "
+     "stay at BOTH show sites (a suppressed hop never re-flashes — the "
+     "gate's first clause, byte-identical; the beta79 completed-bar guard "
+     "rides the second clause at each site)")
 need("v1.4.37-beta75 (T2) — THE REDIRECT-BAR CONSOLIDATION" in BA
      and "rst.uxBarHop = srcOk && windowOk && noUserDown" in BA,
      "the beta75 consolidation + the hop detector stay (the frozen "
@@ -260,9 +262,9 @@ need("var vv=window.visualViewport;" in BA
      "the beta76 visualViewport pinch mapping stays")
 
 print("E. THE VERSION PINS + THE ABOUT ORDER + THE WIRING")
-need("versionCode 225" in GRADLE
-     and 'versionName "1.4.37-beta78"' in GRADLE,
-     "build.gradle: versionCode 225 / versionName 1.4.37-beta78")
+need("versionCode 226" in GRADLE
+     and 'versionName "1.4.37-beta79"' in GRADLE,
+     "build.gradle: versionCode 226 / versionName 1.4.37-beta79")
 need(STRS.find("1.4.37-beta77|") < STRS.find("1.4.37-beta76|")
      and STRS.find("1.4.37-beta76|") < STRS.find("1.4.37-beta75|"),
      "the About changelog order (beta77 at [0], beta76 slid to [1], "
@@ -278,7 +280,7 @@ need("FAILURE(S)" in REDTXT and "exit=1" in REDTXT,
 
 print("F. THE PROBE")
 r = subprocess.run([sys.executable,
-                    os.path.join(ROOT, "scripts/instant_load_probe_beta78.py")],
+                    os.path.join(ROOT, "scripts/instant_load_probe_beta79.py")],
                    capture_output=True, text=True)
 tail = "\n".join((r.stdout + r.stderr).strip().split("\n")[-2:])
 print(tail)

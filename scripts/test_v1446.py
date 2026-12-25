@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """test_v1446.py — the v1.4.37-beta26 gate (THE WEB-KILLER ROUND;
-versionCode 225 / versionName "1.4.37-beta78"). The field's round asks:
+versionCode 226 / versionName "1.4.37-beta79"). The field's round asks:
 
   A  P1 — THE STRICT-OPTION TRUTH + THE BARE-STAR BLOCK GUARD (the
      field: "the new adblock now stop any search result from loading").
@@ -73,7 +73,7 @@ versionCode 225 / versionName "1.4.37-beta78"). The field's round asks:
      main history and detailed reference has been moved to
      MAINTAINER.md.
 
-  H  THE VERSION + ABOUT PINS — versionCode 225 / versionName
+  H  THE VERSION + ABOUT PINS — versionCode 226 / versionName
      "1.4.37-beta26", the About slide's beta26 entry at [0].
 """
 
@@ -233,10 +233,10 @@ need("the main history for reference\n  has been moved here" in README,
 print()
 print("H. THE VERSION + ABOUT PINS")
 print("-" * 72)
-need("versionCode 225" in GRADLE,
-     'versionCode 225 (app/build.gradle)')
-need('versionName "1.4.37-beta78"' in GRADLE,
-     'versionName "1.4.37-beta78" (app/build.gradle)')
+need("versionCode 226" in GRADLE,
+     'versionCode 226 (app/build.gradle)')
+need('versionName "1.4.37-beta79"' in GRADLE,
+     'versionName "1.4.37-beta79" (app/build.gradle)')
 need("1.4.37-beta26|" in STR,
      "the About changelog carries the beta26 entry at [0]")
 need("web-killer" in STR,
@@ -254,4 +254,4 @@ if FAILS:
     for f in FAILS:
         print("  - " + f)
     sys.exit(1)
-print("ALL PASS — v1.4.37-beta78")
+print("ALL PASS — v1.4.37-beta79")

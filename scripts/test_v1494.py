@@ -213,9 +213,9 @@ need('"dark e2 host=" + host + " engine=algdark"' in BA,
      "the E2 per-host diag line stays")
 
 print("E. THE VERSION PINS + THE ABOUT ORDER + THE WIRING")
-need("versionCode 225" in GRADLE
-     and 'versionName "1.4.37-beta78"' in GRADLE,
-     "build.gradle: versionCode 225 / versionName 1.4.37-beta78")
+need("versionCode 226" in GRADLE
+     and 'versionName "1.4.37-beta79"' in GRADLE,
+     "build.gradle: versionCode 226 / versionName 1.4.37-beta79")
 need(STRS.find("1.4.37-beta73|") < STRS.find("1.4.37-beta72|")
      and STRS.find("1.4.37-beta72|") < STRS.find("1.4.37-beta71|"),
      "the About changelog order (beta73 at [0], beta72 slid to [1], "
@@ -230,7 +230,7 @@ need("27 FAILURE(S)" in REDTXT,
 
 print("F. THE PROBE")
 r = subprocess.run([sys.executable,
-                    os.path.join(ROOT, "scripts/instant_load_probe_beta78.py")],
+                    os.path.join(ROOT, "scripts/instant_load_probe_beta79.py")],
                    capture_output=True, text=True)
 tail = "\n".join((r.stdout + r.stderr).strip().split("\n")[-2:])
 print(tail)

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """test_v1478.py — the v1.4.37-beta58 gate (THE APPLIED-THEME CONSULT
 ROUND: the verdict function reads the site's own dark theme BEFORE the
-light-veto; versionCode 225 / versionName "1.4.37-beta78"). ONE
+light-veto; versionCode 226 / versionName "1.4.37-beta79"). ONE
 COHERENT BUG (the brain's beta58 brief, MAINTAINER 966a39f; the owner's
 12-21 13:40 beta57 log): chess.com is CACHE-LIGHT so beta57's settle
 (native-dark branch only) never runs for it — the cached-light branch's
@@ -125,8 +125,8 @@ need("public static String darkTcSampleJs()" in MH
      "the TC arm methods live untouched (the true-color family — no TC edit this round)")
 
 print("C. THE VERSION PINS + THE LADDER")
-need("versionCode 225" in GRADLE and 'versionName "1.4.37-beta78"' in GRADLE,
-     "the version pins (219 / 1.4.37-beta78-beta72-beta71-beta70-beta69-beta68-beta65-beta64-beta63-beta62-beta61-beta60-beta59)")
+need("versionCode 226" in GRADLE and 'versionName "1.4.37-beta79"' in GRADLE,
+     "the version pins (219 / 1.4.37-beta79-beta72-beta71-beta70-beta69-beta68-beta65-beta64-beta63-beta62-beta61-beta60-beta59)")
 need("1.4.37-beta58|" in STRINGS
      and STRINGS.find("1.4.37-beta58|") < STRINGS.find("1.4.37-beta57|"),
      "the About changelog carries the beta58 entry at [0]")

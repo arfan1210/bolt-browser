@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """test_v1437r.py — the v1.4.37-beta17 gate (THE SQUARE-ER + ONE-RHYTHM +
-SECURITY + LAG-DIET + VISUAL-AUDIT + QoL ROUND; versionCode 225 /
-versionName "1.4.37-beta78"; the beta17 PRE-RELEASE on BOTH repos,
+SECURITY + LAG-DIET + VISUAL-AUDIT + QoL ROUND; versionCode 226 /
+versionName "1.4.37-beta79"; the beta17 PRE-RELEASE on BOTH repos,
 /latest keeps serving 150/1.4.36). The maintainer's field round:
 
   A  P1 — THE SQUARE-ER TILE LAW: "Make the tiles in quicl settings
@@ -49,7 +49,7 @@ versionName "1.4.37-beta78"; the beta17 PRE-RELEASE on BOTH repos,
   G  P7 — THE QoL ROUND: PASTE & GO (long-press the omnibox Paste),
      CLOSE OTHERS (the More sheet's keep-this-tab sweep), THE
      CLIPBOARD LINK row + the instant-answer race fix.
-  H  VERSION PINS + THE DOCS: 219 / 1.4.37-beta78-beta72-beta71-beta70-beta69-beta68-beta65-beta64-beta63-beta62-beta61-beta60-beta59-beta58-beta57-beta56-beta55-beta54-beta53-beta52-beta51-beta50-beta49-beta48-beta47-beta46-beta45-beta44-beta43-beta42-beta41-beta40-beta39-beta38-beta37-beta36-beta35-beta34-beta33-beta32-beta31-beta30-beta29-beta28-beta27-beta26-beta25 in build.gradle, the
+  H  VERSION PINS + THE DOCS: 219 / 1.4.37-beta79-beta72-beta71-beta70-beta69-beta68-beta65-beta64-beta63-beta62-beta61-beta60-beta59-beta58-beta57-beta56-beta55-beta54-beta53-beta52-beta51-beta50-beta49-beta48-beta47-beta46-beta45-beta44-beta43-beta42-beta41-beta40-beta39-beta38-beta37-beta36-beta35-beta34-beta33-beta32-beta31-beta30-beta29-beta28-beta27-beta26-beta25 in build.gradle, the
      CHANGELOG section, the gate wired into release.sh, the sweep, the
      README session narrative under the 60 KB law.
 
@@ -287,9 +287,9 @@ need("out.add(new Object[]{R.drawable.ic_calc" in BA,
 
 print("H. VERSION PINS + THE DOCS")
 print("-" * 64)
-need(re.search(r'versionCode\s+225\b', GRADLE) is not None,
-     "build.gradle pins versionCode 225")
-need('versionName "1.4.37-beta78"' in GRADLE,
+need(re.search(r'versionCode\s+226\b', GRADLE) is not None,
+     "build.gradle pins versionCode 226")
+need('versionName "1.4.37-beta79"' in GRADLE,
      "build.gradle pins versionName 1.4.37-beta17")
 need("[1.4.37-beta17]" in CHANGELOG
      and "THE SQUARE-ER TILE LAW (P1)" in CHANGELOG,

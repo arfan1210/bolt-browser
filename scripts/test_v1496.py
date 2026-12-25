@@ -140,12 +140,18 @@ need("pb.equals(nb)" in BA
      "auth-shaped URL (the AUTH-HOLD law's own classifiers)")
 need("rst.uxBarHop = srcOk && windowOk && noUserDown" in BA,
      "THE VERDICT: all four gates required together")
-need("if (!(t != null && t.uxBarHop && barVisualHidden())) {" in BA,
-     "the onPageStarted show-site gate: a flagged hop skips ONLY the "
-     "GONE->VISIBLE re-show")
-need("if (!(bt != null && bt.uxBarHop && barVisualHidden())) {" in BA,
-     "the onProgressChanged show-site gate: the same GONE->VISIBLE rule "
-     "(a showing bar keeps updating — one continuous indicator)")
+need("if (!(t != null && t.uxBarHop && barVisualHidden())" in BA
+     and "&& !(t != null && t.uxBarAt != 0L)) {" in BA,
+     "beta79 re-point (2026-12-25): the onPageStarted show-site gate — "
+     "the flagged hop still skips ONLY the GONE->VISIBLE re-show (the "
+     "gate's first clause, byte-identical); the beta79 COMPLETED-BAR "
+     "guard rides the second clause (uxBarAt != 0 — the subresource "
+     "re-show after the usable completion is dead)")
+need("if (!(bt != null && bt.uxBarHop && barVisualHidden())" in BA
+     and "&& !(bt != null && bt.uxBarAt != 0L)) {" in BA,
+     "beta79 re-point (2026-12-25): the onProgressChanged show-site gate — "
+     "the same GONE->VISIBLE rule (a showing bar keeps updating — one "
+     "continuous indicator) + the completed-bar guard's second clause")
 need("private boolean barVisualHidden()" in BA
      and "vSpark == null || vSpark.getVisibility() != View.VISIBLE" in BA,
      "barVisualHidden (Volt reads the sparkline, the classic strip "
@@ -210,9 +216,9 @@ need("public final java.util.ArrayDeque<String> netTailRing =" in TAB
      "the beta74 tail-request breakdown stays")
 
 print("E. THE VERSION PINS + THE ABOUT ORDER + THE WIRING")
-need("versionCode 225" in GRADLE
-     and 'versionName "1.4.37-beta78"' in GRADLE,
-     "build.gradle: versionCode 225 / versionName 1.4.37-beta78")
+need("versionCode 226" in GRADLE
+     and 'versionName "1.4.37-beta79"' in GRADLE,
+     "build.gradle: versionCode 226 / versionName 1.4.37-beta79")
 need(STRS.find("1.4.37-beta75|") < STRS.find("1.4.37-beta74|")
      and STRS.find("1.4.37-beta74|") < STRS.find("1.4.37-beta73|"),
      "the About changelog order (beta75 at [0], beta74 slid to [1], "
@@ -228,7 +234,7 @@ need("FAILURE(S)" in REDTXT and "exit=1" in REDTXT,
 
 print("F. THE PROBE")
 r = subprocess.run([sys.executable,
-                    os.path.join(ROOT, "scripts/instant_load_probe_beta78.py")],
+                    os.path.join(ROOT, "scripts/instant_load_probe_beta79.py")],
                    capture_output=True, text=True)
 tail = "\n".join((r.stdout + r.stderr).strip().split("\n")[-2:])
 print(tail)

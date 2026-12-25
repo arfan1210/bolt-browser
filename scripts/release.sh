@@ -2207,6 +2207,28 @@ python3 scripts/test_v1498.py || { echo "ERROR: beta77 gate failed"; exit 1; }
 # load-time slowest + the monotonic redirect-bar + the mobile rewrite +
 # the click-registration diagnostic + the unclamped layer).
 python3 scripts/test_v1499.py || { echo "ERROR: beta78 gate failed"; exit 1; }
+# v1.4.37-beta79 (rung #171 — 170 live before, counted from the run_gates
+# extraction): THE FINAL PERF ROUND — T1 the COMPLETED-BAR guard (both bar
+# show sites skip the re-show/resize when the tab's uxBarAt != 0 — the
+# subresource re-show after the usable completion is dead; the next
+# onPageStarted resets and shows normally) + T2 the DIAGNOSTIC DIET
+# (Prefs diagInstrument default FALSE + the Appearance "Field diagnostics"
+# toggle; the pure-diagnostic legs gated: the ~800/2400 ms touch-drop
+# re-checks + the latency probe + the frame sampler + the tail watcher +
+# the loadslow read; the functional legs stay: the E2 dark probe, the
+# cosmetic injection, the media hook + click-counter arm, the userscripts,
+# the load-bar usable poll, the beta74 keyboard-open repair — the DOWN
+# read rides the anchored class only) + T3 the CONSULT FAST-PATH
+# (FilterEngine.fastAllow — the engine's own probe legs re-run; a
+# provably-clean host returns null before the verdict + the ring writes;
+# the block decision never changes; the consult diet counters +
+# the net-consult line's avgNs=/fast= read) + the frozen set (the E2
+# default + the beta78 content-integrity revert + the monotonic hop bar +
+# the mobile rewrite + the edgeNav observe-on-DOWN + the preconnect + the
+# watchdog bar + the ad-probe + the unclamped measurement layer) + the
+# version pins 226/1.4.37-beta79 + the About order + the RED transcript
+# (scripts/v1437b38/) + the probe run.
+python3 scripts/test_v1500.py || { echo "ERROR: beta79 gate failed"; exit 1; }
 mark gates
 fi
 

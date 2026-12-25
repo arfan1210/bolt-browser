@@ -231,9 +231,9 @@ need('"Dark engine"' in AP
      "default / Classic E1 — the 2-tap law)")
 
 print("E. THE VERSION PINS + THE ABOUT ORDER + THE WIRING")
-need('versionCode 225' in GRADLE
-     and 'versionName "1.4.37-beta78"' in GRADLE,
-     "versionCode 225 / versionName 1.4.37-beta78")
+need('versionCode 226' in GRADLE
+     and 'versionName "1.4.37-beta79"' in GRADLE,
+     "versionCode 226 / versionName 1.4.37-beta79")
 need("1.4.37-beta71|" in STRS
      and STRS.find("1.4.37-beta71|") < STRS.find("1.4.37-beta70|"),
      "the About changelog order (beta71 at [0], beta70 slid to [1], "
@@ -244,7 +244,7 @@ need("test_v1492.py" in REL,
 
 print("F. THE PROBE")
 r = subprocess.run([sys.executable,
-                    os.path.join(ROOT, "scripts/instant_load_probe_beta78.py")],
+                    os.path.join(ROOT, "scripts/instant_load_probe_beta79.py")],
                    capture_output=True, text=True)
 tail = "\n".join((r.stdout + r.stderr).strip().split("\n")[-2:])
 print(tail)
