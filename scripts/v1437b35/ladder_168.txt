@@ -1,0 +1,12 @@
+== the beta76 FULL LADDER (slices [1..60]+[61..120]+[121..168]+[166..168] after the in-round re-point) ==
+rung count from the run_gates extraction: 168 gates (test_v1497 = rung #168; 167 live before the round)
+
+distinct gates: 168
+latest FAILs: 0
+verdict: 168 rungs, 168 PASS, 0 FAIL — counted from the run_gates extraction (never prose)
+
+== the slices' tails ==
+GATE SLICE [1..60]: ALL GREEN
+GATE SLICE [61..120]: ALL GREEN
+GATE SLICE [121..168]: 1 FAILURE(S)
+(the [121..168] slice's 1 FAILURE was test_v1495's noteNetTally count pin — the beta76 consult gate + the grace's noted-host line added two Fx.baseDomain(u.getHost()) call sites; the DATED RE-POINT (6->8) rides test_v1495 with the note; the [166..168] re-run after the re-point: ALL GREEN — the latest-per-gate tally above is the final truth)
