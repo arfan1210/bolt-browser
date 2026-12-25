@@ -361,6 +361,22 @@ public class Prefs {
     public void setAdblock(boolean v) { set("adblock", v); }
     public boolean popupBlock() { return b("popupBlock", true); }
     public boolean blockAdult() { return b("blockAdult", false); }
+
+    /** v1.4.37-beta79 (T2) — THE FIELD-DIAGNOSTIC INSTRUMENT GATE (the
+     *  diagnostic diet): the beta70-78 measurement subsystems found
+     *  their bugs, but their always-on cost — per-tap evaluateJavascript
+     *  re-checks, per-finish resource-timing reads, per-nav tail polls,
+     *  per-gesture Choreographer posts — taxes every navigation on a
+     *  3 GB device (the owner's Speedometer 3.1 read: 3.18). Default
+     *  FALSE (the release runs lean); the Appearance toggle ("Field
+     *  diagnostics") turns the instrumentation back on for a
+     *  field-log round. The FUNCTIONAL legs never ride this gate (the
+     *  E2 dark verdict probe, the cosmetic injection, the media hook,
+     *  the userscripts, the load-bar usable poll, the beta74
+     *  keyboard-open click guard); the cheap diag LINES (ux nav / load
+     *  bar / net consult) stay ungated — only the heavy per-tap /
+     *  per-request measurement is dieted. */
+    public boolean diagInstrument() { return b("diagInstrument", false); }
     /** v1.4.37-beta4 (P5) — THE GLOBAL DEFAULT IS OFF (the maintainer's
      *  decision: background playback is OFF for ALL sites; the per-site
      *  whitelist is the only ON — siteBgAllowed). The old global true

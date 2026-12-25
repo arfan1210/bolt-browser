@@ -2831,6 +2831,63 @@ public class FilterEngine {
         return "";
     }
 
+    /** v1.4.37-beta79 (T3) — THE CONSULT FAST-PATH's engine-side
+     *  pre-check: can this request host PROVABLY never match a block?
+     *  The check re-runs the engine's OWN probe legs (the same legs
+     *  blocked() consults), answering TRUE only when ALL of them miss:
+     *  the AhoCorasick scan finds no generic keyword in the URL (a
+     *  generic /path/ rule can match ANY host — the reason a host-only
+     *  shortcut would be unsound), no catch-all regex matches, and no
+     *  rule list sits at the host chain in the block bucket (the same
+     *  byHost walk matchBucket probes). A possible-match answers FALSE
+     *  and the caller falls through to the full verdict — the block
+     *  decision NEVER changes, only the provably-clean request skips
+     *  the app-side work (the allow bucket needs no consult: allow is
+     *  the default verdict when nothing blocks; the $redirect family and
+     *  $important both ride the same net surfaces this probe walks; the
+     *  adult set + the owner's per-site rules are consulted by the
+     *  caller BEFORE this check).
+     *  Thread-safety: the same volatile-published containers the match
+     *  path reads (no locks, no snapshot, no allocation beyond the
+     *  scan's own sink). */
+    public boolean fastAllow(String url, String reqHost, String pageHost,
+                             Type type) {
+        try {
+            if (!ready || url == null || reqHost == null
+                    || reqHost.isEmpty()) return false;
+            String u = url.toLowerCase();
+            if (!u.startsWith("http:") && !u.startsWith("https:")) return false;
+            boolean third = pageHost != null && !pageHost.isEmpty()
+                    && !Fx.baseDomain(reqHost).equals(Fx.baseDomain(pageHost));
+            // 1. the generic keyword surface: the automaton scan
+            AhoCorasick a = ac;
+            if (a.size() > 0) {
+                AcScan s = new AcScan(u, reqHost, pageHost, type, third);
+                a.scan(u, s);
+                if (s.blockHit) return false;   // a possible block -> the full verdict
+                // an allow hit alone never blocks: allow is the default
+            }
+            // 2. the catch-all regex surface (the block bucket's own)
+            for (NetRule r : block.catchAll) {
+                if (ruleMatch(r, u, reqHost, pageHost, type, third)) {
+                    return false;               // a possible block -> the full verdict
+                }
+            }
+            // 3. the host chain in the block bucket (the same walk
+            //    matchBucket probes; a rule MAY match given its own
+            //    path/type/third-party gates -> fall through)
+            String h = reqHost.toLowerCase();
+            while (h != null && !h.isEmpty()) {
+                if (block.byHost.containsKey(h)) return false;
+                int dot = h.indexOf('.');
+                h = dot > 0 ? h.substring(dot + 1) : null;
+            }
+            return true;   // provably clean: no surface holds a possible match
+        } catch (Throwable t) {
+            return false;  // any doubt -> the full verdict
+        }
+    }
+
     /**
      * v1.4.37-beta27 (P4) — THE POPUP GATE'S READ SIDE (the Daily-Star
      * popup-ads round). uBO semantics: a $popup rule matches the URL a

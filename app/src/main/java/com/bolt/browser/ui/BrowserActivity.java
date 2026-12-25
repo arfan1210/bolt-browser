@@ -3303,7 +3303,11 @@ public class BrowserActivity extends AppCompatActivity {
             enDownX = downX;
             enDownY = downY;
             enLeftEdge = "left".equals(side);
-            frameSamplerArm();   // v1.4.37-beta4 (P10) — per-gesture sampler
+            // v1.4.37-beta79 (T2) — THE DIAGNOSTIC DIET: the per-gesture
+            // frame sampler is instrumentation — gated behind the
+            // field-diagnostics toggle (default OFF).
+            if (prefs != null && prefs.diagInstrument())
+                frameSamplerArm();   // v1.4.37-beta4 (P10) — per-gesture sampler
             statAdd("edgeArms", 1);   // v1.4.37-beta4 (P10)
             try {
                 com.bolt.browser.util.Diag.log(this,
@@ -3592,14 +3596,30 @@ public class BrowserActivity extends AppCompatActivity {
             // blocker at its own site).
             if (act == android.view.MotionEvent.ACTION_DOWN) {
                 com.bolt.browser.core.WebPool.noteTouchActive(true);
-                armTouchLatencyProbe();
+                // v1.4.37-beta79 (T2) — THE DIAGNOSTIC DIET: the DOWN->
+                // first-frame latency probe (one Choreographer post per
+                // DOWN) is pure instrumentation — gated behind the
+                // field-diagnostics toggle (default OFF; the release runs
+                // lean, the 'touch latency=' line rides field rounds).
+                if (prefs != null && prefs.diagInstrument())
+                    armTouchLatencyProbe();
                 // v1.4.37-beta68 (T1) — the ux-nav attribution's DOWN
                 // stamp (the user's clock; a fresh stamp on the ACTIVE
                 // tab's own view reads src=tap at onPageStarted).
                 uxLastDownAt = android.os.SystemClock.uptimeMillis();
                 // v1.4.37-beta72 (T2) — the touch-drop diagnostic's DOWN
                 // leg (measurement-only; taps fall through untouched).
-                touchDropNoteDown(e);
+                // v1.4.37-beta79 (T2) — THE DIAGNOSTIC DIET, the DOWN
+                // leg's own split: the page-side read rides ONLY the
+                // anchored class (the keyboard open at the DOWN — the
+                // repair's own gate) or a field-diagnostics round; a kb=0
+                // tap never pays the evaluateJavascript roundtrip in the
+                // lean release (its only consumers were the now-gated
+                // check legs; the __boltTD anchor the beta74 repair
+                // delivers on is kb=1 by its own law).
+                if (prefs != null
+                        && (prefs.diagInstrument() || keyboardLikelyOpen()))
+                    touchDropNoteDown(e);
             }
             if (act == android.view.MotionEvent.ACTION_UP
                     || act == android.view.MotionEvent.ACTION_CANCEL) {
@@ -3639,7 +3659,12 @@ public class BrowserActivity extends AppCompatActivity {
                         if (tswipeVT != null) tswipeVT.recycle();
                     } catch (Throwable ignored) {}
                     tswipeVT = android.view.VelocityTracker.obtain();
-                    frameSamplerArm();   // v1.4.37-beta4 (P10) — per-gesture sampler
+                    // v1.4.37-beta79 (T2) — THE DIAGNOSTIC DIET: the
+                    // per-gesture frame sampler is instrumentation —
+                    // gated behind the field-diagnostics toggle (the
+                    // fpsAvg/ftP95 samples ride field rounds only).
+                    if (prefs != null && prefs.diagInstrument())
+                        frameSamplerArm();   // v1.4.37-beta4 (P10) — per-gesture sampler
                     tswipeVT.addMovement(e);
                 }
             } else if (act == android.view.MotionEvent.ACTION_MOVE && scrollShowArmed) {
@@ -4500,7 +4525,17 @@ public class BrowserActivity extends AppCompatActivity {
                 return;
             }
             final long myDown = tdropAt;
-            ui.postDelayed(() -> touchDropCheck(myDown), 800L);
+            // v1.4.37-beta79 (T2) — THE DIAGNOSTIC DIET: the ~800 ms
+            // CHECK leg (and the ~2400 ms late window it arms) is the
+            // pure-diagnostic read — the drop/input/synth LINES. Gated
+            // behind the field-diagnostics toggle (default OFF). The
+            // ~450 ms REPAIR leg below stays ungated: the beta74
+            // keyboard-open click guard is FUNCTIONAL (a real el.click()
+            // delivery the owner's taps depend on — the diet never cuts
+            // a shipped fix).
+            if (prefs != null && prefs.diagInstrument()) {
+                ui.postDelayed(() -> touchDropCheck(myDown), 800L);
+            }
             // v1.4.37-beta74 (T1) — THE KEYBOARD-OPEN CLICK GUARD: the
             // repair leg arms at the same tap-shape gate, ~350 ms ahead
             // of the check (the native synthesis — when it works — lands
@@ -7011,6 +7046,22 @@ public class BrowserActivity extends AppCompatActivity {
     // writer — shouldInterceptRequest's catch is the sole caller).
     private final java.util.HashMap<String, int[]> consultErrCounts =
             new java.util.HashMap<>();
+
+    // v1.4.37-beta79 (T3) — THE CONSULT DIET COUNTERS (the proving
+    // instrument the fast-path must move): consultNs = the cumulative
+    // app-side consult decision cost (the site-rules consult + the type
+    // inference + the fast pre-filter OR the full verdict + the DevLog
+    // ring write + the tally), consultN = the requests timed,
+    // consultFast = the fast-path hits. The 'net consult' line at the
+    // tab's finish reads them (avgNs= + fast=). IO-thread writes only —
+    // plain atomics, NEVER the tally monitor: the diet never adds
+    // monitor traffic to the path it is cutting.
+    private final java.util.concurrent.atomic.AtomicLong consultNs =
+            new java.util.concurrent.atomic.AtomicLong(0L);
+    private final java.util.concurrent.atomic.AtomicInteger consultN =
+            new java.util.concurrent.atomic.AtomicInteger(0);
+    private final java.util.concurrent.atomic.AtomicInteger consultFast =
+            new java.util.concurrent.atomic.AtomicInteger(0);
 
     // v1.4.37-beta60 — THE BUILT-IN FORCE-DARK PIN (the brain's beta60
     // brief, MAINTAINER 5cff0f8; the owner's 12-21 16:43 beta59 log:
@@ -13778,12 +13829,19 @@ public class BrowserActivity extends AppCompatActivity {
             // 2a): latch scrollLive + arm the Choreographer sampler + re-post
             // the 150 ms idle clear (the latch outlives the fling by design —
             // the self-stop keeps the storm-free law)
-            scrollLive = true;
-            frameSamplerArm();
-            try {
-                ui.removeCallbacks(scrollLiveIdle);
-                ui.postDelayed(scrollLiveIdle, 150L);
-            } catch (Throwable ignored) {}
+            // v1.4.37-beta79 (T2) — THE DIAGNOSTIC DIET: the scroll latch +
+            // the sampler arm + the idle re-post (a Handler post per scroll
+            // event) feed ONLY the diagnostics (the sampler's samples +
+            // the fling= field) — gated behind the field-diagnostics
+            // toggle (default OFF; the release scrolls lean).
+            if (prefs != null && prefs.diagInstrument()) {
+                scrollLive = true;
+                frameSamplerArm();
+                try {
+                    ui.removeCallbacks(scrollLiveIdle);
+                    ui.postDelayed(scrollLiveIdle, 150L);
+                } catch (Throwable ignored) {}
+            }
             // v1.4.33 — THE STALE-BACKDROP MARK: every scroll event marks
             // the glass backdrops stale FIRST (the snapshot of the OLD
             // content is the bottom-flash corpse) — the solid bar colour
@@ -16036,7 +16094,36 @@ final java.util.function.BiConsumer<WebView, Long> probe =
                 if (type == FilterEngine.Type.MEDIA) {
                     // be conservative: only block media when rule targets media explicitly
                 }
+                // v1.4.37-beta79 (T3) — THE CONSULT DIET COUNTERS' region
+                // opens at the site-rules consult (the common work both
+                // legs pay; the counters themselves live above with the
+                // interceptor's own state).
+                final long fp0 = android.os.SystemClock.elapsedRealtimeNanos();
                 List<String> siteRules = prefs.siteFilters(pageHost);   // v1.4.36 exact-host
+                // v1.4.37-beta79 (T3) — THE CONSULT FAST-PATH (the
+                // per-request overhead diet): a request whose host is
+                // PROVABLY rule-free — the engine's own probe legs found
+                // NO rule that could match ANY URL on this host (the
+                // automaton scan + the catch-all regexes + the host
+                // chain) — returns null BEFORE the full verdict lookup +
+                // the loadslow ring tracking + the DevLog ring write (the
+                // app-side per-request work the diet cuts). A
+                // possible-match falls through to the full verdict —
+                // THE BLOCK DECISION NEVER CHANGES (a host-only shortcut
+                // would be unsound: a generic /path/ rule can match ANY
+                // host, so the fast check runs the engine's own cheap
+                // probes instead of trusting the host set alone). The
+                // owner's own per-site custom rules always fall through
+                // — they ride their own priority surface.
+                if ((siteRules == null || siteRules.isEmpty())
+                        && FilterEngine.get().fastAllow(url, reqHost,
+                                pageHost, type)) {
+                    consultNs.addAndGet(
+                            android.os.SystemClock.elapsedRealtimeNanos() - fp0);
+                    consultN.incrementAndGet();
+                    consultFast.incrementAndGet();
+                    return null;   // provably clean — the lean pass
+                }
                 // v1.4.37-beta18 (P5) — THE VERDICT RIDE (the uBO $redirect=
                 // round): the one call answers allow / plain block / block
                 // + a NEUTERED resource (a no-op script or a transparent
@@ -16064,6 +16151,16 @@ final java.util.function.BiConsumer<WebView, Long> probe =
                 if (rd == null) noteNetTally(view, false,
                         Fx.baseDomain(u.getHost()),
                         request.isForMainFrame());   // v1.4.37-beta67 — the engine-consulted pass (per-tab)
+                // v1.4.37-beta79 (T3) — the FULL leg's own accounting (the
+                // consult-diet counter's full side: the site-rules consult
+                // + the type inference + the verdict + the DevLog ring
+                // write + the tally — the app-side work the fast path
+                // competes with; the block branches' extra work rides
+                // untimed: the blocked minority is never the compared
+                // class).
+                consultNs.addAndGet(
+                        android.os.SystemClock.elapsedRealtimeNanos() - fp0);
+                consultN.incrementAndGet();
                 if (rd != null) {
                     // v1.4.37-beta66 — the tally counts the verdict class
                     // from here (a refused request, whether the interceptor
@@ -16512,7 +16609,12 @@ final java.util.function.BiConsumer<WebView, Long> probe =
             // ONE flash per user tap. The per-hop measurement lines
             // stay honest (completeLoadBar still emits per doc; only
             // the visual consolidates).
-            if (!(t != null && t.uxBarHop && barVisualHidden())) {
+            // v1.4.37-beta79 (T1) — THE COMPLETED-BAR GUARD rides the
+            // start show site too (belt-and-braces: the per-doc reset above
+            // already zeroes uxBarAt before this gate — the guard pins the
+            // LAW at every show site; a completed bar never re-shows).
+            if (!(t != null && t.uxBarHop && barVisualHidden())
+                    && !(t != null && t.uxBarAt != 0L)) {
             // v1.4.37-beta77 (T1a) — THE MONOTONIC REDIRECT-BAR: the
             // width reset is now gated by !uxBarHop — a FRESH load floors
             // the strip at 20dp exactly as always; a redirect HOP of the
@@ -17326,7 +17428,16 @@ final java.util.function.BiConsumer<WebView, Long> probe =
                                     + " intercepts=" + ni
                                     + " mainframe=" + nm
                                     + " sub=" + nsub
-                                    + " blocked=" + nb2 + " allowed=" + na2);
+                                    + " blocked=" + nb2 + " allowed=" + na2
+                                    // v1.4.37-beta79 (T3) — THE CONSULT
+                                    // DIET READ (session-cumulative: the
+                                    // avg app-side ns per TIMED request +
+                                    // the fast-path hits; the fast path
+                                    // must CUT the avg — the proving line
+                                    // the beta79 field log reads).
+                                    + " avgNs=" + (consultNs.get()
+                                            / Math.max(1, consultN.get()))
+                                    + " fast=" + consultFast.get());
                         } catch (Throwable ignored) {}
                         // v1.4.37-beta68 (T1) — the finish stamp + the
                         // ready poll arm (the timeline emits at
@@ -17350,7 +17461,15 @@ final java.util.function.BiConsumer<WebView, Long> probe =
                             // timings; the JS read is async + gen-guarded
                             // inside, so a fast nav away kills the line
                             // honestly).
-                            uxLoadSlowNote(rt, view, nowGen);
+                            // v1.4.37-beta79 (T2) — THE DIAGNOSTIC DIET:
+                            // the loadslow resource-timing read (the
+                            // per-finish evaluateJavascript + the ring
+                            // walk) is instrumentation — gated behind the
+                            // field-diagnostics toggle (default OFF in
+                            // release; the measure itself stays for the
+                            // field-log rounds that name a REAL hanger).
+                            if (prefs != null && prefs.diagInstrument())
+                                uxLoadSlowNote(rt, view, nowGen);
                             // v1.4.37-beta73 (T2) — THE AD-TAIL WATCHER
                             // (the finish-phase breakdown's last leg):
                             // after finish the ad/tracker subresources
@@ -17360,7 +17479,15 @@ final java.util.function.BiConsumer<WebView, Long> probe =
                             // = settled -> the 'ux phases' line. Bounded:
                             // 5 polls (~3.5 s cap; adTailSettle=-1 names
                             // the never-quiet tail), one watcher per tab.
+                            // v1.4.37-beta79 (T2) — THE DIAGNOSTIC DIET:
+                            // the ad-tail settle watcher (the ~700 ms x5
+                            // polls + the 'ux phases'/'ux tail' lines) is
+                            // pure instrumentation — gated behind the
+                            // field-diagnostics toggle (default OFF; the
+                            // release builds never pay the post-finish
+                            // polls).
                             boolean tArmed = false;
+                            if (prefs != null && prefs.diagInstrument())
                             synchronized (rt.netTallyMon) {
                                 if (!rt.uxTailPending && rt.uxTailAt <= 0L) {
                                     rt.uxTailPending = true;
@@ -17816,7 +17943,22 @@ final java.util.function.BiConsumer<WebView, Long> probe =
                 // flash; a showing bar keeps updating — one continuous
                 // indicator).
                 Tab bt = tabOf(view);
-                if (!(bt != null && bt.uxBarHop && barVisualHidden())) {
+                // v1.4.37-beta79 (T1) — THE COMPLETED-BAR GUARD (the
+                // double-bar root fix): the bar completes at USABLE
+                // (completeLoadBar sets uxBarAt + hides it), but the
+                // page's CONTINUED subresource loading keeps firing
+                // sub-100 progress ticks — the beta75/77 hop gates only
+                // covered the HOP class, so these same-document ticks
+                // re-showed the strip at its low subresource width (the
+                // owner's "the double loading of the progress bar still
+                // happens several times"; the field log's second
+                // progression). A bar that completed for THIS document
+                // NEVER re-shows or resizes — it stays hidden until the
+                // next onPageStarted resets uxBarAt=0 (the hop monotonic
+                // law above stays for the in-flight hop; this guard
+                // covers the COMPLETED bar).
+                if (!(bt != null && bt.uxBarHop && barVisualHidden())
+                        && !(bt != null && bt.uxBarAt != 0L)) {
                 vProgress.setVisibility(View.VISIBLE);
                 // WIP 6 P2 — the Volt skin hides the classic strip; the
                 // sparkline carries the load (spec §7.2: 0..100 -> 0f..1f)

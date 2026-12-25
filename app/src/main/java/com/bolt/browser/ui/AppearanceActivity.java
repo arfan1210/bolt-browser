@@ -372,6 +372,17 @@ public class AppearanceActivity extends AppCompatActivity {
                 "Ultra-low-volume synthesized feedback with the lightning animations (silent in DND)",
                 com.bolt.browser.util.LightningFx.Sfx.enabled(this),
                 on -> prefs.set("uiSounds", on)));
+        // v1.4.37-beta79 (T2) — THE DIAGNOSTIC DIET's own switch: the
+        // field-log round's instrument toggle (default OFF — the release
+        // runs lean; ON re-arms the per-tap / per-nav measurement the
+        // DevLog field reads ride: the touch-drop checks, the latency
+        // probe, the frame sampler, the tail watcher, the loadslow
+        // read). The functional legs (the dark probe, the media hook,
+        // the keyboard-open repair) never rode the gate.
+        list.addView(rowWithSwitch("Field diagnostics",
+                "Measurement instrumentation for field-log rounds (tap checks, timing polls, frame sampling) — off for a leaner, faster release",
+                prefs.diagInstrument(),
+                on -> prefs.set("diagInstrument", on)));
 
         // ---- Start page (v1.3.37): the custom wallpaper ----
         list.addView(section(getString(R.string.start_page)));
