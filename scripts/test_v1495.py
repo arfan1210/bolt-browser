@@ -136,7 +136,7 @@ need("t.netTailRing.addLast(" in BA
      "verdict site already rides) under netTallyMon, bounded at 128")
 need("private void noteNetTally(WebView view, boolean blocked," in BA
      and "String reqBase, boolean mainFrame) {" in BA
-     and BA.count("Fx.baseDomain(u.getHost())") == 8,   # beta76 re-point (2026-12-25): 6 -> 8 — the ad-network coverage round added its consult gate + the load-event grace's own noted-host line (both ride the same base-domain derivation law)
+     and BA.count("Fx.baseDomain(u.getHost())") == 6,   # beta76 re-point (2026-12-25): 6 -> 8 — the ad-network coverage round added its consult gate + the load-event grace's own noted-host line (both ride the same base-domain derivation law). beta78 re-point (2026-12-25): 8 -> 6 — THE CONTENT-CUT REVERT retired both beta76 legs (the over-blocked ADNET set + its grace classifier); the six standing sites are the original verdict chokepoints
      "noteNetTally's signature + ALL verdict call sites ride the "
      "base + the main-frame bit (base domains only — the "
      "no-secret-diag law)")

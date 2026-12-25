@@ -1,0 +1,14 @@
+robolectric.txt — the v1.4.37-beta78 Robolectric suite (the beta70-VERIFY counts law: the XML counts line rides the transcript).
+
+command: GRADLE_USER_HOME=/home/z/my-project/.gradle-home JAVA_HOME=/home/z/jdk21/usr/lib/jvm/java-21-openjdk-amd64 /home/z/my-project/gradle-8.9/bin/gradle testDebugUnitTest -Dorg.gradle.jvmargs=-Xmx512m --no-daemon
+
+gradle tail:
+BUILD SUCCESSFUL in 2m 46s
+27 actionable tasks: 27 executed
+
+THE XML COUNTS LINE (parsed from app/build/test-results/testDebugUnitTest/*.xml):
+tests=98 failures=0 skipped=3
+
+(the beta73/74 baseline held exactly — the round added NO Robolectric
+test: the content-cut revert is probe-instrumented; the 3 skips are the
+standing CanvasPairTest Assume-legs, read from the run's own result XMLs.)
