@@ -82,6 +82,7 @@ public class FilterEngine {
         String[] denyAllow;
         String[] toAllow, toDeny;
         String canon;
+    }
 
     private static final byte PLAIN_NONE = 0, PLAIN_CONTAINS = 1, PLAIN_STARTS = 2,
             PLAIN_ENDS = 3, PLAIN_EQUALS = 4, PLAIN_HOST = 5, PLAIN_HOST_SEP = 6;
@@ -367,7 +368,6 @@ public class FilterEngine {
             + "||bnc.lt^$third-party\n"
             + "||mineralt.io^$third-party\n"
             + "||i.instagram.com^$third-party\n"
-            + "||vk.com/rtrg$third-party\n"
             + "||widgets.pinterest.com^$third-party\n"
             + "||amoeba.web.roku.com^$third-party\n"
             + "||ngfts.lge.com^$third-party\n"
@@ -391,7 +391,225 @@ public class FilterEngine {
             + "||snap.licdn.com^$third-party\n"
             + "||graph.instagram.com^$third-party\n"
             + "||udc.yahoo.com^$third-party\n"
-            + "||tagmanager.google.com^$third-party\n";
+            + "||tagmanager.google.com^$third-party\n"
+            + "||b.scorecardresearch.com^$third-party\n"
+            + "||static.cloudflareinsights.com^$third-party\n"
+            + "||cloudflareinsights.com^$third-party\n"
+            + "||app.posthog.com^$third-party\n"
+            + "||eu.posthog.com^$third-party\n"
+            + "||us.i.posthog.com^$third-party\n"
+            + "||rudderstack.com^$third-party\n"
+            + "||snowplowanalytics.com^$third-party\n"
+            + "||fingerprintjs.com^$third-party\n"
+            + "||fpjs.io^$third-party\n"
+            + "||siftscience.com^$third-party\n"
+            + "||cdn.siftscience.com^$third-party\n"
+            + "||permutive.com^$third-party\n"
+            + "||bluekai.com^$third-party\n"
+            + "||onetag-sys.com^$third-party\n"
+            + "||pippio.com^$third-party\n"
+            + "||id5-sync.com^$third-party\n"
+            + "||sync.mathtag.com^$third-party\n"
+            + "||crwdcntrl.net^$third-party\n"
+            + "||bidswitch.com^$third-party\n"
+            + "||uidapi.com^$third-party\n"
+            + "||rlcdn.com^$third-party\n"
+            + "||appsflyer.com^$third-party\n"
+            + "||adjust.com^$third-party\n"
+            + "||branch.io^$third-party\n"
+            + "||kochava.com^$third-party\n"
+            + "||singular.net^$third-party\n"
+            + "||notify.bugsnag.com^$third-party\n"
+            + "||api.bugsnag.com^$third-party\n"
+            + "||browser.sentry-cdn.com^$third-party\n"
+            + "||ingest.sentry.io^$third-party\n"
+            + "||bam.nr-data.net^$third-party\n"
+            + "||bam-cell.nr-data.net^$third-party\n"
+            + "||js-agent.newrelic.com^$third-party\n"
+            + "||browser-intake.datadoghq.com^$third-party\n"
+            + "||cdn.lr-ingest.com^$third-party\n"
+            + "||l.r.lr-ingest.com^$third-party\n"
+            + "||coinimp.com^$third-party\n"
+            + "||webminepool.com^$third-party\n"
+            + "||minero.cc^$third-party\n"
+            + "||moneroominer.rocks^$third-party\n"
+            + "||popads.net^$third-party\n"
+            + "||popcash.net^$third-party\n"
+            + "||popmyads.com^$third-party\n"
+            + "||clickadu.com^$third-party\n"
+            + "||trafficjunky.com^$third-party\n"
+            + "||exoclick.com^$third-party\n"
+            + "||juicyads.com^$third-party\n"
+            + "||statdynamic.com^$third-party\n"
+            + "||pixel.facebook.com^$third-party\n"
+            + "||an.facebook.com^$third-party\n"
+            + "||connect.facebook.net^$third-party\n"
+            + "||graph.facebook.com^$third-party\n"
+            + "||sc-static.net^$third-party\n"
+            + "||tr.snapchat.com^$third-party\n"
+            + "||ads.snapchat.com^$third-party\n"
+            + "||sc-analytics.appspot.com^$third-party\n"
+            + "||ads.linkedin.com^$third-party\n"
+            + "||analytics.pointdrive.linkedin.com^$third-party\n"
+            + "||px.ads.linkedin.com^$third-party\n"
+            + "||static.ads-twitter.com^$third-party\n"
+            + "||ads-api.twitter.com^$third-party\n"
+            + "||events.redditmedia.com^$third-party\n"
+            + "||pixel.redditmedia.com^$third-party\n"
+            + "||ads-api.x.com^$third-party\n"
+            + "||events.reddit.com^$third-party\n"
+            + "||ads-api.tiktok.com^$third-party\n"
+            + "||ads-sg.tiktok.com^$third-party\n"
+            + "||business-api.tiktok.com^$third-party\n"
+            + "||log.byteoversea.com^$third-party\n"
+            + "||mon.byteoversea.com^$third-party\n"
+            + "||mcs-va.tiktokv.com^$third-party\n"
+            + "||ads.pinterest.com^$third-party\n"
+            + "||log.pinterest.com^$third-party\n"
+            + "||ct.pinterest.com^$third-party\n"
+            + "||trk.pinterest.com^$third-party\n"
+            + "||qevents.quora.com^$third-party\n"
+            + "||px.srvcs.tumblr.com^$third-party\n"
+            + "||ads.vk.com^$third-party\n"
+            + "||ad.mail.ru^$third-party\n"
+            + "||top.fwz1.mail.ru^$third-party\n"
+            + "||advertising.apple.com^$third-party\n"
+            + "||tr.iadsdk.apple.com^$third-party\n"
+            + "||iadsdk.apple.com^$third-party\n"
+            + "||metrics.icloud.com^$third-party\n"
+            + "||api-adservices.apple.com^$third-party\n"
+            + "||iot-eu-logser.realme.com^$third-party\n"
+            + "||bdapi-ads.realmemobile.com^$third-party\n"
+            + "||adsfs.oppomobile.com^$third-party\n"
+            + "||adx.ads.oppomobile.com^$third-party\n"
+            + "||data.ads.oppomobile.com^$third-party\n"
+            + "||click.oneplus.cn^$third-party\n"
+            + "||open.oneplus.net^$third-party\n"
+            + "||metrics.data.hicloud.com^$third-party\n"
+            + "||metrics2.hicloud.com^$third-party\n"
+            + "||logservice.hicloud.com^$third-party\n"
+            + "||logbak.hicloud.com^$third-party\n"
+            + "||grs.huawei.com^$third-party\n"
+            + "||api.ad.xiaomi.com^$third-party\n"
+            + "||data.mistat.xiaomi.com^$third-party\n"
+            + "||sdkconfig.ad.xiaomi.com^$third-party\n"
+            + "||sdkconfig.ad.intl.xiaomi.com^$third-party\n"
+            + "||globalapi.ad.xiaomi.com^$third-party\n"
+            + "||tracking.rus.miui.com^$third-party\n"
+            + "||samsungads.com^$third-party\n"
+            + "||smetrics.samsung.com^$third-party\n"
+            + "||nmetrics.samsung.com^$third-party\n"
+            + "||ads.roku.com^$third-party\n"
+            + "||ads.vizio.com^$third-party\n"
+            + "||vortex.data.microsoft.com^$third-party\n"
+            + "||vortex-win.data.microsoft.com^$third-party\n"
+            + "||telemetry.microsoft.com^$third-party\n"
+            + "||device-metrics-us.amazon.com^$third-party\n"
+            + "||device-metrics-us-2.amazon.com^$third-party\n"
+            + "||mads-eu.amazon.com^$third-party\n"
+            + "||logs.roku.com^$third-party\n"
+            + "||cmp.inmobi.com^$third-party\n"
+            + "||sourcepoint.mgr.consensu.org^$third-party\n"
+            + "||www.anrdoezrs.net^$third-party\n"
+            + "||www.dpbolvw.net^$third-party\n"
+            + "||www.tkqlhce.net^$third-party\n"
+            + "||shareasale.com^$third-party\n"
+            + "||click.linksynergy.com^$third-party\n"
+            + "||d.impactradius-event.com^$third-party\n"
+            + "||zenaps.com^$third-party\n"
+            + "||prf.hn^$third-party\n"
+            + "||partnerstack.com^$third-party\n"
+            + "||t.pepperjamnetwork.com^$third-party\n"
+            + "||s.skimresources.com^$third-party\n"
+            + "||hotjar.com^$third-party\n"
+            + "||static.hotjar.com^$third-party\n"
+            + "||script.hotjar.com^$third-party\n"
+            + "||google-analytics.com^$third-party\n"
+            + "||googletagmanager.com^$third-party\n"
+            + "||googleadservices.com^$third-party\n"
+            + "||adservice.google.com^$third-party\n"
+            + "||pagead2.googlesyndication.com^$third-party\n"
+            + "||an.yandex.ru^$third-party\n"
+            + "||yabs.yandex.ru^$third-party\n"
+            + "||mc.yandex.ru^$third-party\n"
+            + "||js.sentry-cdn.com^$third-party\n"
+            + "||js.bugsnag.com^$third-party\n"
+            + "||bugsnag.com^$third-party\n"
+            + "||sentry-cdn.com^$third-party\n"
+            + "||sentry.io^$third-party\n"
+            + "||newrelic.com^$third-party\n"
+            + "||nr-data.net^$third-party\n"
+            + "||datadoghq.com^$third-party\n"
+            + "||posthog.com^$third-party\n"
+            + "||rudderlabs.com^$third-party\n"
+            + "||mathtag.com^$third-party\n"
+            + "||everesttech.net^$third-party\n"
+            + "||lr-ingest.com^$third-party\n"
+            + "||tiktokv.com^$third-party\n"
+            + "||redditmedia.com^$third-party\n"
+            + "||ads-twitter.com^$third-party\n"
+            + "||licdn.com^$third-party\n"
+            + "||2o7.net^$third-party\n"
+            + "||lgsmartad.com^$third-party\n"
+            + "||lgappstv.com^$third-party\n"
+            + "||fwmrm.net^$third-party\n"
+            + "||innovid.com^$third-party\n"
+            + "||tremorhub.com^$third-party\n"
+            + "||connatix.com^$third-party\n"
+            + "||brightcove.com^$third-party\n"
+            + "||jwpsrv.com^$third-party\n"
+            + "||jwpltx.com^$third-party\n"
+            + "||dynamicyield.com^$third-party\n"
+            + "||launchdarkly.com^$third-party\n"
+            + "||onesignal.com^$third-party\n"
+            + "||klaviyo.com^$third-party\n"
+            + "||customer.io^$third-party\n"
+            + "||marketo.net^$third-party\n"
+            + "||braze.com^$third-party\n"
+            + "||driftt.com^$third-party\n"
+            + "||hubspot.com^$third-party\n"
+            + "||optimizely.com^$third-party\n"
+            + "||skimresources.com^$third-party\n"
+            + "||redirectingat.com^$third-party\n"
+            + "||viglink.com^$third-party\n"
+            + "||linksynergy.com^$third-party\n"
+            + "||impactradius-event.com^$third-party\n"
+            + "||awin1.com^$third-party\n"
+            + "||anrdoezrs.net^$third-party\n"
+            + "||dpbolvw.net^$third-party\n"
+            + "||tkqlhce.com^$third-party\n"
+            + "||pepperjamnetwork.com^$third-party\n"
+            + "||refersion.com^$third-party\n"
+            + "||scorecardresearch.com^$third-party\n"
+            + "||adxpansion.com^$third-party\n"
+            + "||adsterra.com^$third-party\n"
+            + "||propellerads.com^$third-party\n"
+            + "||onclickads.net^$third-party\n"
+            + "||adcash.com^$third-party\n"
+            + "||mgid.com^$third-party\n"
+            + "||revcontent.com^$third-party\n"
+            + "||outbrain.com^$third-party\n"
+            + "||taboola.com^$third-party\n"
+            + "||criteo.com^$third-party\n"
+            + "||criteo.net^$third-party\n"
+            + "||rubiconproject.com^$third-party\n"
+            + "||pubmatic.com^$third-party\n"
+            + "||openx.net^$third-party\n"
+            + "||casalemedia.com^$third-party\n"
+            + "||adform.net^$third-party\n"
+            + "||adsrvr.org^$third-party\n"
+            + "||amazon-adsystem.com^$third-party\n"
+            + "||doubleclick.net^$third-party\n"
+            + "||googlesyndication.com^$third-party\n"
+            + "||yandex.ru^$third-party\n"
+            + "||yandex.net^$third-party\n"
+            + "||mrads.ru^$third-party\n"
+            + "||adfox.ru^$third-party\n"
+            + "||mail.ru^$third-party\n"
+            + "||vk.com^$third-party\n"
+            + "||ok.ru^$third-party\n"
+            + "||gismeteo.ru^$third-party\n";
+;
 
     /** the eight preset-derived built-in keys (the snapshot + the
      *  effective reads' key set — catalog + custom lists ride beside,
@@ -2288,10 +2506,14 @@ public class FilterEngine {
                 int exc = line.indexOf("#@#");
                 if (exc >= 0) {
                     parseCosmeticException(line, exc);
-                } else if (line.contains("##+js(")) {
+                } else if (line.contains("##+js(") || line.contains("#%#//scriptlet(")) {
                     // v1.4.37-beta18 (P5) — uBO SCRIPTLETS route FIRST (the
                     // "+js(" body is not a selector; the cosmetic parser
-                    // would have shipped it as dead CSS)
+                    // would have shipped it as dead CSS).
+                    // v1.4.37-beta72 (uBlock round) — AdGuard's own
+                    // "#%#//scriptlet(...)" syntax (the uBlock Quick Fixes
+                    // list and AdGuard Base carry their anti-adblock fixes
+                    // in this form, e.g. upfilesgo.com) routes here too.
                     parseScriptlet(line);
                 } else if (line.contains("##")) {
                     parseCosmetic(line);
@@ -2372,21 +2594,27 @@ public class FilterEngine {
     private void parseScriptlet(String line) {
         try {
             int idx = line.indexOf("##+js(");
+            int skip = 6;
+            if (idx < 0) {
+                // v1.4.37-beta72 (uBlock round) — AdGuard syntax
+                // "domain#%#//scriptlet('name', 'arg', ...)".
+                idx = line.indexOf("#%#//scriptlet(");
+                skip = 15;
+            }
             if (idx < 0) return;
             String domPart = line.substring(0, idx);
-            String body = line.substring(idx + 6).trim();
+            String body = line.substring(idx + skip).trim();
             if (body.isEmpty() || !body.endsWith(")")) return;
             body = body.substring(0, body.length() - 1);
-            // top-level comma split (args never nest commas in the
-            // supported subset; a stray comma inside an arg just splits it
-            // — the drop-bounds catch below rejects the exotic shapes)
-            List<String> parts = new ArrayList<>();
-            for (String s : body.split(",")) parts.add(s.trim());
-            if (parts.isEmpty()) return;
+            // quote-aware comma split: AdGuard scriptlet args are quoted and
+            // may carry regex backslashes; the old plain split + backslash
+            // reject dropped every AdGuard scriptlet rule.
+            List<String> parts = splitScriptletArgs(body);
+            if (parts == null || parts.isEmpty()) return;
             String name = parts.get(0).toLowerCase();
             if (name.isEmpty() || !SCRIPTLET_KNOWN.contains(name)) return;
             for (String s : parts) {
-                if (s.length() > 200 || s.contains("\\")) return;
+                if (s.length() > 200) return;
             }
             if (parts.size() > 8) parts = new ArrayList<>(parts.subList(0, 8));
             String[] rule = parts.toArray(new String[0]);
@@ -2401,6 +2629,39 @@ public class FilterEngine {
                 bb.scriptHost.computeIfAbsent(d, k -> new ArrayList<>()).add(rule);
             }
         } catch (Throwable ignored) {}
+    }
+
+    /** v1.4.37-beta72 (uBlock round) — the quote-aware scriptlet arg splitter
+     *  (AdGuard's "#%#//scriptlet('name', 'arg')” form). Keeps regex
+     *  backslashes intact for x, strips the outer quotes, unescapes \' and
+     *  \\ only. Returns null when a quote is left open. */
+    private static List<String> splitScriptletArgs(String body) {
+        List<String> parts = new ArrayList<>();
+        StringBuilder cur = new StringBuilder();
+        boolean q = false;
+        for (int i = 0; i < body.length(); i++) {
+            char c = body.charAt(i);
+            if (q) {
+                if (c == '\\' && i + 1 < body.length()) {
+                    char nx = body.charAt(i + 1);
+                    if (nx == '\'' || nx == '"' || nx == '\\') { cur.append(nx); i++; continue; }
+                    cur.append(c);
+                    continue;
+                }
+                if (c == '\'') { q = false; continue; }
+                cur.append(c);
+            } else if (c == '\'') {
+                q = true;
+            } else if (c == ',') {
+                parts.add(cur.toString().trim());
+                cur.setLength(0);
+            } else {
+                cur.append(c);
+            }
+        }
+        if (q) return null;
+        parts.add(cur.toString().trim());
+        return parts;
     }
 
     private void parseCosmetic(String line) {
@@ -3623,6 +3884,12 @@ public class FilterEngine {
                     "no-setinterval-if", "nosiif",
                     "no-requestanimationframe-if", "norafif",
                     "no-xhr-if", "prevent-xhr", "no-fetch-if",
+                    // v1.4.37-beta72 (uBlock round) — AdGuard's own anti-adblock
+                    // scriptlets (the uBlock Quick Fixes list uses them, e.g.
+                    // upfilesgo.com's prevent-element-src-loading).
+                    "prevent-element-src-loading",
+                    "trusted-prevent-element-src-loading",
+                    "prevent-eval-if",
                     "remove-cookie", "cookie-remover",
                     "set-cookie", "set-cookie-reload", "trusted-set-cookie",
                     "set-local-storage-item", "set-session-storage-item",
@@ -3764,6 +4031,7 @@ function val(v){
  return v;
 }
 function walk(o,p){var a=p.split('.');for(var i=0;i<a.length-1;i++){if(o==null)return null;o=o[a[i]];}return[a,o,a[a.length-1]];}
+function walkC(p){try{var a=String(p||'').split('.');if(a.length&&(a[0]==='window'||a[0]==='globalThis'))a.shift();var o=window;for(var i=0;i<a.length-1;i++){if(o[a[i]]==null||(typeof o[a[i]]!=='object'&&typeof o[a[i]]!=='function')){try{o[a[i]]={};}catch(e){return null;}}o=o[a[i]];}return[a,o,a[a.length-1]];}catch(e){return null;}}
 function rx(p){try{if(p&&p.length>1&&p.charAt(0)==='/'&&p.charAt(p.length-1)==='/')return new RegExp(p.slice(1,-1),'i');}catch(e){}return null;}
 function hit(p,s){try{if(!p)return true;p=String(p);if(p.charAt(0)==='!'){return !hit(p.slice(1),s);}var r=rx(p);if(r)return r.test(String(s));return String(s).toLowerCase().indexOf(p.toLowerCase())>=0;}catch(e){return false;}}
 var DOM=[];
@@ -3772,8 +4040,8 @@ for(var i=0;i<R.length;i++){
  try{
   switch(n){
    case 'set-constant':case 'set':case 'trusted-set-constant':case 'trusted-set':{
-    var w=walk(window,a1);if(!w)break;
-    try{Object.defineProperty(w[1],w[2],{get:(function(){var v=val(a2);return function(){return v;};})(),set:function(){},configurable:true});}catch(e){}
+    var w=walkC(a1);if(!w)break;
+    try{Object.defineProperty(w[1],w[2],{get:(function(){var v=val(a2);return function(){return v;};})(),set:function(){},configurable:true});}catch(e){try{w[1][w[2]]=val(a2);}catch(e2){}}
     break;}
    case 'aopr':case 'abort-on-property-read':case 'aost':case 'abort-on-stack-trace':case 'trusted-prevent-dom-bypass':{
     var w=walk(window,a1);if(!w)break;
@@ -3784,6 +4052,24 @@ for(var i=0;i<R.length;i++){
     try{Object.defineProperty(w[1],w[2],{get:function(){return undefined;},set:function(){throw new Error('[Bolt]');},configurable:true});}catch(e){}
     break;}
    case 'acs':case 'abort-current-script':case 'abort-current-inline-script':case 'acis':{
+    // v1.4.37-beta72 (uBlock round) — the two-arg form (property chain +
+    // inline-script needle: abort-current-inline-script('document.addEventListener',
+    // 'history.pushState')): wrap the named function and throw while the
+    // running inline script's text carries the needle, aborting that script
+    // (uBO's own semantics — the upfilesgo.com wall defuser).
+    if(a2){
+     try{
+      var wa=walk(window,a1);
+      if(wa&&wa[1]&&typeof wa[1][wa[2]]==='function'){
+       var ofn=wa[1][wa[2]],ndl=String(a2).toLowerCase();
+       wa[1][wa[2]]=function(){
+        try{var cs=document.currentScript;var tx=(cs&&cs.text)?cs.text:'';if(tx.toLowerCase().indexOf(ndl)>=0)throw new Error('[Bolt]');}catch(e){if(e&&e.message==='[Bolt]')throw e;}
+        return ofn.apply(this,arguments);
+       };
+      }
+     }catch(e){}
+     break;
+    }
     // the pragmatic leg: neuter INLINE + injected scripts whose text
     // matches the needle, at write time + through the observer
     var nd=a1.toLowerCase();
@@ -3825,12 +4111,44 @@ for(var i=0;i<R.length;i++){
      return oi(f,ms);
     };
     break;}
-   case 'nofetch-if':case 'no-fetch-if':case 'prevent-fetch':{
-    var nd2=(a1||'').toLowerCase();
+   case 'nofetch-if':case 'no-fetch-if':case 'prevent-fetch':case 'trusted-prevent-fetch':{
+    // v1.4.37-beta72 (uBlock round) — the AdGuard prevent-fetch form:
+    // a "mode:no-cors" pattern matches the fetch init's mode; a URL
+    // pattern/regex matches the URL. A hit answers a synthetic empty
+    // Response (never a rejection — a rejection is itself an adblock
+    // signal: the upfilesgo.com detector).
+    var p1=(a1||'').toLowerCase();
     var of=window.fetch;
     if(of)window.fetch=function(u,o){
-     try{if(nd2&&(String(u)).toLowerCase().indexOf(nd2)>=0)return Promise.reject(new TypeError('[Bolt]'));}catch(e){}
+     try{
+      var mode=p1.indexOf('mode:')===0?p1.slice(5):null;
+      var mm=mode?!!(o&&String(o.mode||'').toLowerCase()===mode):(!p1||hit(a1,String(u||'')));
+      if(mm){
+       try{return Promise.resolve(new Response('',{status:200,headers:{'Content-Type':'text/plain'}}));}catch(e){}
+       return Promise.resolve({ok:true,status:200,type:'opaque',text:function(){return Promise.resolve('');},json:function(){return Promise.reject(new Error('x'));},arrayBuffer:function(){return Promise.resolve(new ArrayBuffer(0));}});
+      }
+     }catch(e){}
      return of.call(window,u,o);
+    };
+    break;}
+   case 'prevent-element-src-loading':case 'trusted-prevent-element-src-loading':{
+    // v1.4.37-beta72 (uBlock round) — AdGuard's element-src block: a
+    // matching tag whose src matches the pattern/regex never gets the src.
+    // Covers scripts created through createElement + the live DOM pass.
+    var tg=(a1||'').slice(0,7).toLowerCase();
+    try{
+     var oct=document.createElement;
+     document.createElement=function(t){var el=oct.apply(document,arguments);try{if(String(t).toLowerCase()===tg){var osa=el.setAttribute;el.setAttribute=function(nm,vu){try{if(String(nm).toLowerCase()==='src'&&hit(a2,String(vu)))return;}catch(e){}return osa.apply(this,arguments);};}}catch(e){}return el;};
+    }catch(e){}
+    try{
+     if(tg==='script'&&window.HTMLScriptElement){var dsc=Object.getOwnPropertyDescriptor(HTMLScriptElement.prototype,'src');if(dsc&&dsc.set){Object.defineProperty(HTMLScriptElement.prototype,'src',{get:dsc.get,set:function(v){try{if(hit(a2,String(v)))return;}catch(e){}dsc.set.call(this,v);},configurable:true});}}
+    }catch(e){}
+    DOM.push(function(){try{var es=document.querySelectorAll(tg+'[src]');for(var k=0;k<es.length;k++){try{if(hit(a2,es[k].getAttribute('src')||''))es[k].removeAttribute('src');}catch(e){}}}catch(e){}});
+    break;}
+   case 'prevent-eval-if':{
+    var nd2=(a1||'').toLowerCase(),oe2=window.eval;
+    window.eval=function(s){try{if(nd2&&hit(a1,String(s)))throw new Error('[Bolt]');}catch(e){if(e&&e.message==='[Bolt]')throw e;}
+     if(!oe2)return undefined;return oe2.call(window,s);
     };
     break;}
    case 'noeval':{
@@ -3850,7 +4168,7 @@ for(var i=0;i<R.length;i++){
     window.open=function(){return null;};
     break;}
    case 'noopfn':case 'noopfuncif':{
-    var w=a1?walk(window,a1):null;
+    var w=a1?walkC(a1):null;
     if(w)try{w[1][w[2]]=function(){};}catch(e){}
     break;}
    case 'set-attr':case 'trusted-set-attr':{
