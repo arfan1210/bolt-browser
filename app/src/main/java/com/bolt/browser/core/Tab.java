@@ -123,12 +123,6 @@ public class Tab {
     public final java.util.ArrayDeque<String> netTailRing =
             new java.util.ArrayDeque<>();
 
-    /** v1.4.37-beta76 (T1b) — THE LOAD-EVENT GRACE's own noted-host set
-     *  (the diag line's once-per-host-per-document guard, bounded at 32;
-     *  cleared with the ring at the nav reset). Base domains only — the
-     *  no-secret-diag law. */
-    public final java.util.HashSet<String> uxGraceNoted = new java.util.HashSet<>();
-   
     /** runtime-only: this tab's page last reported media PLAYING. Per-tab truth —
      *  the activity aggregates across tabs; the old single global flag took the
      *  LAST report from ANY tab, so with 2+ tabs it flickered false every second
