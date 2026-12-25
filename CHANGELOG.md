@@ -91,7 +91,8 @@ fix, the ad-probe, the beta71 watchdog bar, the edgeNav observe-on-DOWN
 (beta75), the preconnect (beta75), the click-registration diagnostic,
 the unclamped measurement layer, the beta74 keyboard-open click fix.
 rung #168 (test_v1497); the ladder ALL GREEN; Robolectric 98/0/3; the
-RED->GREEN probe transcript scripts/v1437b35/.
+RED->GREEN probe transcript scripts/v1437b35/ (RED = 13 failures on the
+pristine beta75 tree, from the transcript, never prose).
 
 # Changelog
 
