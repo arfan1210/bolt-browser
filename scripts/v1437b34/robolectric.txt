@@ -1,0 +1,4 @@
+== Robolectric suite (testDebugUnitTest), v1.4.37-beta75 tree ==
+BUILD SUCCESSFUL in 14s
+== the test-results XML counts line (the beta70 VERIFY's own ask: the suite size is audit-able from the repo alone) ==
+XML COUNTS: tests=98 failures=0 skipped=3

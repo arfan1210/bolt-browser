@@ -200,9 +200,9 @@ need('"ux phases host="' in BA
      "the beta73 finish-phase breakdown line stays")
 
 print("D. THE VERSION PINS + THE ABOUT ORDER + THE WIRING")
-need("versionCode 221" in GRADLE
-     and 'versionName "1.4.37-beta74"' in GRADLE,
-     "build.gradle: versionCode 221 / versionName 1.4.37-beta74")
+need("versionCode 222" in GRADLE
+     and 'versionName "1.4.37-beta75"' in GRADLE,
+     "build.gradle: versionCode 222 / versionName 1.4.37-beta75")
 need(STRS.find("1.4.37-beta74|") < STRS.find("1.4.37-beta73|")
      and STRS.find("1.4.37-beta73|") < STRS.find("1.4.37-beta72|"),
      "the About changelog order (beta74 at [0], beta73 slid to [1], "
@@ -217,16 +217,16 @@ need("FAILURE(S)" in REDTXT and "exit=1" in REDTXT,
 
 print("E. THE PROBE")
 r = subprocess.run([sys.executable,
-                    os.path.join(ROOT, "scripts/instant_load_probe_beta74.py")],
+                    os.path.join(ROOT, "scripts/instant_load_probe_beta75.py")],
                    capture_output=True, text=True)
 tail = "\n".join((r.stdout + r.stderr).strip().split("\n")[-2:])
 print(tail)
 need(r.returncode == 0,
-     "the beta74 keyboard-open-click probe is GREEN (the __boltTD "
-     "anchor + the repair leg + the proof line + the failure channel + "
-     "the tail ring + the 'ux tail' line; RED was the pristine beta73 "
-     "tree — the transcript rides "
-     "scripts/v1437b33/red_instant_load_probe.txt)")
+     "beta75 re-point: the edge-nav tap probe is GREEN (the plain "
+     "overlay + the observer + the intercept + the redirect-hop "
+     "detector + the SERP preconnect; RED was 28 failures on the "
+     "pristine beta74 tree — the transcript rides "
+     "scripts/v1437b34/red_instant_load_probe.txt)")
 
 print()
 if FAILS:

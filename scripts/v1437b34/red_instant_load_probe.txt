@@ -1,0 +1,98 @@
+/tmp/b75red/scripts/instant_load_probe_beta75.py:73: SyntaxWarning: invalid escape sequence '\)'
+  call — a bare .*?\); would truncate at the first '));' inside the
+A. T1 — THE EDGE-NAV OBSERVE-ON-DOWN / INTERCEPT-ON-MOVE LAW
+  FAIL: THE PLAIN OVERLAY: the touch-consuming anonymous OnTouchListener is RETIRED — the overlay is the exclusion-rects host only; a plain View never consumes, the WebView beneath receives the touch
+  FAIL: the OLD DOWN-CONSUMER is GONE (the class that returned TRACKING on every in-band DOWN — the pon=0 dispatch-drop root)
+  FAIL: THE OBSERVER (edgeNavObserveDown): the activity-level DOWN leg — arms the gesture state, FALLS THROUGH (the DOWN is never consumed)
+  FAIL: THE Z-FAITHFUL HIT TEST (edgeNavOwnsPoint): arms only where the old overlay was hit-tested — no view above it in flRoot contains the point; chrome/FAB/sheets keep their touches
+  FAIL: the selection-actionMode arm veto KEPT (the beta2 P5 law)
+  ok:   the down=/arm=/commit diag lines keep their exact shapes
+  FAIL: THE INTERCEPT: the synthetic ACTION_CANCEL pushed through super.dispatchTouchEvent — TWICE now (the toolbar-swipe's own + the edgeNav's own) — aborts the WebView's pending click/scroll
+  FAIL: the old overlay's own slop (dx>14dp AND dx>dy*1.5) — the interception gate; a plain tap NEVER qualifies
+  FAIL: the peek/indicator/spring machinery rides the new site (the parallax/translate laws unchanged)
+  FAIL: the forward leg (HistoryNav.step) rides the new UP body — the back/forward commits byte-shaped
+  ok:   edgeNavTracking stays the armed flag the sampler's live guard reads
+B. T2 — THE REDIRECT-BAR CONSOLIDATION (one bar per user tap)
+  FAIL: THE HOP FLAG on Tab (per-document; reset at the nav)
+  FAIL: gate (a): the hop's own src is none (a JS/meta/30x redirect) or link (the auth chain's return hop) — a tap/typed/restore nav NEVER consolidates
+  FAIL: gate (b): the chain window — the new hop began within ~6 s of the previous hop's start-or-commit (the qwen auth chain's 4.65 s rides)
+  FAIL: gate (c): NO user DOWN between the hops (a fresh tap is a NEW logical load — the rapid-tap case keeps its bar)
+  FAIL: gate (d): the host family — the same base domain (www->m, the auth return) OR an auth-shaped URL (the AUTH-HOLD law's own classifiers)
+  FAIL: THE VERDICT: all four gates required together
+  FAIL: the onPageStarted show-site gate: a flagged hop skips ONLY the GONE->VISIBLE re-show
+  FAIL: the onProgressChanged show-site gate: the same GONE->VISIBLE rule (a showing bar keeps updating — one continuous indicator)
+  FAIL: barVisualHidden (Volt reads the sparkline, the classic strip otherwise)
+  ok:   the per-hop MEASUREMENT lines stay honest (completeLoadBar still emits per doc — only the visual consolidates)
+C. T3 — THE PRECONNECT PROBE (Via parity; NO blocking change)
+  FAIL: THE SERP LEG: the search-results preconnect method
+  FAIL: the bases set (the hit test's own index)
+  FAIL: THE SERP LINE: 'spec preconnect serp top=<n> hosts=<bases>' (base domains only — the no-secret-diag law)
+  FAIL: THE HIT LINE: 'spec preconnect hit host=<base>' on a tap/link nav to a warmed base — the ux-nav tap->commit deltas carry the proof
+  FAIL: the /url?q= redirect form decoded in the extraction (the SERP's own anchor shape)
+  FAIL: the same feature gate the engine leg rides
+  ok:   the beta65 engine leg stays byte-identical (the frozen spec leg)
+D. THE FROZEN SET (the round touched NOTHING else)
+  ok:   the E2 default stays ON (the beta72 promotion)
+  ok:   the E2 per-host diag line stays
+  ok:   the beta69 consult fix stays (the tab-derived pageHost)
+  ok:   the ad-probe stays
+  ok:   the beta71 watchdog bar stays
+  ok:   the unclamped measurement layer stays
+  ok:   noteUxDark count == 16
+  ok:   the tcpix retirement stays
+  ok:   the beta74 keyboard-open click fix stays byte-identical
+  ok:   the beta73 click-registration counter stays
+  ok:   the beta74 tail-request breakdown stays
+E. THE VERSION PINS + THE WIRING
+  FAIL: build.gradle: versionCode 222 / versionName 1.4.37-beta75
+  ok:   the About changelog order (beta75 at [0], beta74 slid to [1])
+  FAIL: the gate is wired into release.sh (rung #167 — 166 live before)
+F. THE BEHAVIORAL SIMS
+beta74 tap: pon=0 clickN=0
+beta75 tap: pon=1 clickN=1
+beta75 center: pon=1 clickN=1
+beta74 swipe: commits=1 cancels=0
+beta75 swipe: commits=1 cancels=1
+  FAIL: THE DISPATCH-POLICY SIM: the beta75 observer marker is absent on this tree (the RED outcome — the overlay still consumes)
+  -- the redirect-hop truth table (the owner's own cases)
+  ok:   hop verdict: qwen auth chain (the owner's 10:00:32->10:00:37, 4650ms, both src=link, same base) -> HOP
+  ok:   hop verdict: youtube www->m (400ms, src=none, same base) -> HOP
+  ok:   hop verdict: the auth hop THROUGH the idp (different base, auth-shaped) -> HOP
+  ok:   hop verdict: freebuff restore->tap (minutes apart + a user DOWN) -> no-hop
+  ok:   hop verdict: the rapid second tap on google results (a DOWN between) -> no-hop
+  ok:   hop verdict: the omnibox typed nav (src=typed) -> no-hop
+  ok:   hop verdict: a cross-base non-auth hop -> no-hop
+  ok:   hop verdict: a same-base JS auto-nav 30s later (outside the window) -> no-hop
+  ok:   the show-site gate: a flagged hop with a hidden bar does NOT re-show; a flagged hop with a showing bar (or an unflagged hop) updates normally — one flash per user tap
+  FAIL: the serpJs extraction failed (the literal not found)
+
+instant_load_probe_beta75: 28 FAILURE(S)
+  - THE PLAIN OVERLAY: the touch-consuming anonymous OnTouchListener is RETIRED — the overlay is the exclusion-rects host only; a plain View never consumes, the WebView beneath receives the touch
+  - the OLD DOWN-CONSUMER is GONE (the class that returned TRACKING on every in-band DOWN — the pon=0 dispatch-drop root)
+  - THE OBSERVER (edgeNavObserveDown): the activity-level DOWN leg — arms the gesture state, FALLS THROUGH (the DOWN is never consumed)
+  - THE Z-FAITHFUL HIT TEST (edgeNavOwnsPoint): arms only where the old overlay was hit-tested — no view above it in flRoot contains the point; chrome/FAB/sheets keep their touches
+  - the selection-actionMode arm veto KEPT (the beta2 P5 law)
+  - THE INTERCEPT: the synthetic ACTION_CANCEL pushed through super.dispatchTouchEvent — TWICE now (the toolbar-swipe's own + the edgeNav's own) — aborts the WebView's pending click/scroll
+  - the old overlay's own slop (dx>14dp AND dx>dy*1.5) — the interception gate; a plain tap NEVER qualifies
+  - the peek/indicator/spring machinery rides the new site (the parallax/translate laws unchanged)
+  - the forward leg (HistoryNav.step) rides the new UP body — the back/forward commits byte-shaped
+  - THE HOP FLAG on Tab (per-document; reset at the nav)
+  - gate (a): the hop's own src is none (a JS/meta/30x redirect) or link (the auth chain's return hop) — a tap/typed/restore nav NEVER consolidates
+  - gate (b): the chain window — the new hop began within ~6 s of the previous hop's start-or-commit (the qwen auth chain's 4.65 s rides)
+  - gate (c): NO user DOWN between the hops (a fresh tap is a NEW logical load — the rapid-tap case keeps its bar)
+  - gate (d): the host family — the same base domain (www->m, the auth return) OR an auth-shaped URL (the AUTH-HOLD law's own classifiers)
+  - THE VERDICT: all four gates required together
+  - the onPageStarted show-site gate: a flagged hop skips ONLY the GONE->VISIBLE re-show
+  - the onProgressChanged show-site gate: the same GONE->VISIBLE rule (a showing bar keeps updating — one continuous indicator)
+  - barVisualHidden (Volt reads the sparkline, the classic strip otherwise)
+  - THE SERP LEG: the search-results preconnect method
+  - the bases set (the hit test's own index)
+  - THE SERP LINE: 'spec preconnect serp top=<n> hosts=<bases>' (base domains only — the no-secret-diag law)
+  - THE HIT LINE: 'spec preconnect hit host=<base>' on a tap/link nav to a warmed base — the ux-nav tap->commit deltas carry the proof
+  - the /url?q= redirect form decoded in the extraction (the SERP's own anchor shape)
+  - the same feature gate the engine leg rides
+  - build.gradle: versionCode 222 / versionName 1.4.37-beta75
+  - the gate is wired into release.sh (rung #167 — 166 live before)
+  - THE DISPATCH-POLICY SIM: the beta75 observer marker is absent on this tree (the RED outcome — the overlay still consumes)
+  - the serpJs extraction failed (the literal not found)
+exit=1

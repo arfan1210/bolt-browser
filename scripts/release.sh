@@ -2099,6 +2099,31 @@ python3 scripts/test_v1494.py || { echo "ERROR: beta73 gate failed"; exit 1; }
 # lazy resources; the perf FIX rides beta75 from the data, NO blind
 # blocking change; 165 live before this round)
 python3 scripts/test_v1495.py || { echo "ERROR: beta74 gate failed"; exit 1; }
+
+# ---- 1y-75. v1.4.37-beta75 — THE EDGE-NAV TAP FIX + THE REDIRECT-BAR
+# CONSOLIDATION + THE PRECONNECT PROBE (rung #167, counted from the
+# run_gates extraction — 166 live before; the brain's beta75 brief at
+# MAINTAINER b6abf28; the owner's beta74 field log anchored the pon=0
+# dispatch drop: the edgeNav OnTouchListener returned TRUE on DOWN
+# within the 22dp band, consuming edge taps — the WebView never saw
+# the DOWN). T1 the observe-on-DOWN / intercept-on-MOVE law: the
+# overlay is the exclusion-rects host only (a plain View never
+# consumes — the tap falls through and CLICKS first try); the
+# activity-level observer arms on the z-faithful band hit + the
+# selection veto, and only a horizontal MOVE past slop (dx>14dp,
+# dx>dy*1.5) pushes a synthetic ACTION_CANCEL and owns the swipe to
+# the UP (EdgeNav.decide commits back/forward; the toolbar-swipe's
+# own pattern); T2 the redirect-bar consolidation: the redirect-hop
+# detector (src none|link + within ~6s of the previous hop's
+# start-or-commit + NO user DOWN between + the same base domain or
+# an auth-shaped URL) flags the doc (Tab.uxBarHop) and the show
+# sites skip ONLY the GONE->VISIBLE re-show (one bar per user tap;
+# the per-hop measurement lines stay honest); T3 the preconnect
+# probe: the SERP's own top-5 external hosts warm at the search
+# commit (Profile.preconnect, zero page bytes) + the 'spec preconnect
+# serp/hit' lines — the ux-nav tap->commit deltas carry the proof, NO
+# blocking change (the tail is the page's own CDN resources).
+python3 scripts/test_v1496.py || { echo "ERROR: beta75 gate failed"; exit 1; }
 mark gates
 fi
 

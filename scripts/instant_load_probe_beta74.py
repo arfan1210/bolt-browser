@@ -391,9 +391,9 @@ need(COUNTER is not None
 
 
 print("E. THE VERSION PINS + THE WIRING")
-need("versionCode 221" in GRADLE
-     and 'versionName "1.4.37-beta74"' in GRADLE,
-     "build.gradle: versionCode 221 / versionName 1.4.37-beta74")
+need("versionCode 222" in GRADLE
+     and 'versionName "1.4.37-beta75"' in GRADLE,
+     "build.gradle: versionCode 222 / versionName 1.4.37-beta75")
 need(STRS.find("1.4.37-beta74|") < STRS.find("1.4.37-beta73|")
      and STRS.find("1.4.37-beta73|") < STRS.find("1.4.37-beta72|"),
      "the About changelog order (beta74 at [0], beta73 slid to [1], "
