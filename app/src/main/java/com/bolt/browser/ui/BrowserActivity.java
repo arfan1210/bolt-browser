@@ -1174,9 +1174,14 @@ public class BrowserActivity extends AppCompatActivity {
                     + "bg=" + (activityBackground ? 1 : 0));
         } catch (Throwable ignored) {}
         // v1.4.37-beta7 (P6) — THE IGNITION STRIKE (the spec §7): once per
-        // PROCESS (LightningFx's own guard — a warm resume never re-strikes);
-        // non-blocking — the overlay rides the decor while the chrome, the
-        // WebView restore and the prewarm all continue underneath it.
+        // OPEN EPISODE, non-blocking — the overlay rides the decor while the
+        // chrome, the WebView restore and the prewarm all continue underneath.
+        // v1.4.37-beta55 — the guard is no longer once per PROCESS: an exit
+        // that keeps the cached process (the close-bolt button with the clear
+        // boxes off) used to leave this call permanently muted, so re-opening
+        // struck no bolt at all. LightningFx now re-arms on the exit door and
+        // on any away spell past its threshold; a true peek-back (the shade, a
+        // permission dialog) still never re-strikes.
         try {
             flRoot.post(() -> {
                 try {
@@ -28373,6 +28378,15 @@ final java.util.function.BiConsumer<WebView, Long> probe =
         // died mid-wipe, so history/logins (synchronous) cleared but the
         // physical cache never did.
         userExit = true;
+        // v1.4.37-beta55 — RE-ARM THE IGNITION. The close-bolt button is an
+        // EXIT, and DataWipe.performExitClear only kills the process when a
+        // clear-on-exit box is ticked (all five default OFF — "a plain exit
+        // keeps the cached process for a fast relaunch"). With the process
+        // alive, beta54's once-per-process STARTUP gate survived the exit and
+        // swallowed the opening animation on every re-open (the owner's log:
+        // four re-opens, three struck no bolt). This names the door; LightningFx
+        // spends it on the next resume.
+        try { com.bolt.browser.util.LightningFx.onAppExit(); } catch (Throwable ignored) {}
         if (incognito) {
             try { stopService(new Intent(this, MediaControlService.class)); } catch (Throwable ignored) {}
             // v1.4.19 — THE EXIT MUST LEAVE (the "exit/power button lands on

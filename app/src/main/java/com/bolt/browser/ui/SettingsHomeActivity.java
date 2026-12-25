@@ -719,6 +719,12 @@ public class SettingsHomeActivity extends AppCompatActivity {
     }
 
     private void exitNow() {
+        // v1.4.37-beta55 — the settings-side power button is the SAME exit
+        // door as the browser's close-bolt button: with the clear boxes off
+        // performExitClear keeps the cached process, so the once-per-process
+        // ignition gate used to survive it and the next open struck no bolt.
+        // Re-arm here too, so "exit" means "the next arrival is an opening".
+        try { com.bolt.browser.util.LightningFx.onAppExit(); } catch (Throwable ignored) {}
         // v1.3.13: THIS is the settings-side power button. The clear-on-exit
         // checklist runs through the ORDERED exit wipe (pages wiped -> media
         // stopped -> WebViews destroyed -> cache emptied synchronously ->
