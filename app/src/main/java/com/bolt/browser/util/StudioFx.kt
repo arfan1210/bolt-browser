@@ -262,32 +262,37 @@ internal class StudioFx(private val density: Float) {
     private val mistShader = vertical(RectF(0f, 210f, 1200f, 320f),
         0f to 0x00E0F2FE, 1f to argb(0xBAE6FD, .46f))
 
-    // SNOWY THUNDER — classic lightning bolt silhouette (the field ask:
-    // "I want a snowy thunder, not an irregular snow-ice block"). Ice
-    // shader + snow cap/shelf + ice facets; the app icon stays untouched.
-    private val iceBody = poly(74f, 28f, 156f, 28f, 122f, 138f, 176f, 138f, 76f, 318f, 98f, 182f, 40f, 182f)
-    private val iceShader = boxGradient(RectF(40f, 28f, 176f, 318f), .2f, 0f, .8f, 1f,
+    // SNOWY THUNDER — beta54: BIGGER strike + AGGRESSIVE zigzag angles
+    // (deeper waist kink, wider arm throw, taller silhouette). Ice shader
+    // + snow cap/shelf + ice facets; the app icon stays untouched.
+    // Art spans x 20..198, y 6..348 → span 342 units (was 290).
+    private val iceBody = poly(
+        62f, 6f, 178f, 6f,          // wide crown
+        108f, 128f, 198f, 128f,     // deep left kink + far right throw
+        48f, 348f,                  // long aggressive tip
+        112f, 168f, 20f, 168f)      // waist shelf + left barb
+    private val iceShader = boxGradient(RectF(20f, 6f, 198f, 348f), .2f, 0f, .8f, 1f,
         intArrayOf(0xFFFFFFFF.toInt(), 0xFFF0F9FF.toInt(), 0xFFBAE6FD.toInt(), 0xFF38BDF8.toInt()),
         floatArrayOf(0f, .30f, .68f, 1f))
     private val iceFacets = listOf(
-        Triple(poly(74f, 28f, 156f, 28f, 122f, 138f, 92f, 138f), 0xFFFFFF, .82f),
-        Triple(poly(98f, 182f, 176f, 138f, 110f, 224f), 0xE0F2FE, .78f),
-        Triple(poly(98f, 182f, 110f, 224f, 76f, 318f), 0x0EA5E9, .34f),
-        Triple(poly(40f, 182f, 98f, 182f, 92f, 138f), 0x7DD3FC, .52f))
-    // snow rides the top bar and the waist shelf — the "snowy" in snowy thunder
+        Triple(poly(62f, 6f, 178f, 6f, 108f, 128f, 78f, 128f), 0xFFFFFF, .84f),
+        Triple(poly(112f, 168f, 198f, 128f, 130f, 230f), 0xE0F2FE, .78f),
+        Triple(poly(112f, 168f, 130f, 230f, 48f, 348f), 0x0EA5E9, .36f),
+        Triple(poly(20f, 168f, 112f, 168f, 78f, 128f), 0x7DD3FC, .54f))
+    // snow rides the crown and the waist shelf
     private val snowCap = Path().apply {
-        moveTo(66f, 30f); quadTo(92f, 16f, 116f, 26f); quadTo(140f, 17f, 164f, 30f)
-        quadTo(158f, 44f, 134f, 42f); quadTo(100f, 45f, 72f, 41f); close()
+        moveTo(54f, 10f); quadTo(90f, -6f, 122f, 6f); quadTo(154f, -4f, 186f, 12f)
+        quadTo(176f, 30f, 148f, 26f); quadTo(112f, 32f, 66f, 26f); close()
     }
     private val snowShelf = Path().apply {
-        moveTo(122f, 136f); quadTo(148f, 126f, 178f, 139f); quadTo(170f, 150f, 144f, 148f)
-        quadTo(126f, 149f, 118f, 142f); close()
+        moveTo(108f, 124f); quadTo(142f, 112f, 186f, 130f); quadTo(174f, 146f, 142f, 142f)
+        quadTo(116f, 144f, 102f, 136f); close()
     }
 
     private fun drawIce(c: Canvas) {
         c.save(); c.translate(4f, 6f); c.drawPath(iceBody, solid(0x0284C7, .42f)); c.restore()
         c.drawPath(iceBody, shaded(iceShader))
-        c.drawPath(iceBody, pen(0xFFFFFF, 5.5f, round = false))
+        c.drawPath(iceBody, pen(0xFFFFFF, 6.5f, round = false))
         for ((p, rgb, a) in iceFacets) c.drawPath(p, solid(rgb, a))
         c.drawPath(snowCap, solid(0xFFFFFF, .98f))
         c.drawPath(snowShelf, solid(0xFFFFFF, .95f))
@@ -305,7 +310,7 @@ internal class StudioFx(private val density: Float) {
         // unit = dp per viewBox unit; one glow texel covers 5 dp
         val res = unit / 5f
         val pad = 200f / unit
-        val area = RectF(-pad, -pad, 220f + pad, 340f + pad)  // crystal fits 0..220 × 0..340
+        val area = RectF(-pad, -pad, 220f + pad, 360f + pad)  // crystal fits ~0..200 × 0..350
         val bolt = render(area, res) { drawIce(it) }
         val first = blurred(bolt, 26f / 5f, 0x7DD3FC, .85f)
         val composite = render(area, res) { blit(it, first, area, res); drawIce(it) }
@@ -653,12 +658,13 @@ internal class StudioFx(private val density: Float) {
     /** shared ice-bolt draw (alpha, translateY, scale from frost keys). */
     private fun drawIceBolt(c: Canvas, w: Float, h: Float, bolt: FloatArray) {
         if (bolt[0] <= 0.004f) return
-        val unit = min(w, h) * 0.42f / 290f
+        // beta54 — BIGGER strike: 0.52 of the short side (was 0.42)
+        val unit = min(w, h) * 0.52f / 342f
         ensureBoltGlow(unit)
         c.save()
         c.translate(w / 2f, h / 2f + bolt[1])
         c.scale(bolt[2] * unit, bolt[2] * unit)
-        c.translate(-110f, -170f)
+        c.translate(-109f, -177f)  // new art center (x 20..198, y 6..348)
         val a = glowArea
         val id = c.saveLayerAlpha(a.left, a.top, a.right, a.bottom, (bolt[0] * 255f).roundToInt())
         blit(c, glowFar!!, a, glowRes)

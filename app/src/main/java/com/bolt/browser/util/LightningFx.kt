@@ -312,7 +312,68 @@ object LightningFx {
             when (mode) {
                 Mode.STARTUP -> drawOpenEmbrace(canvas, w, h)
                 Mode.SHUTDOWN -> drawCloseFarewell(canvas, w, h)
-                else -> drawTheme(canvas, w, h)
+                else -> {
+                    // in-app: themed beat + a short PER-ICON motif so
+                    // new-tab / typed-search never read as the same strike
+                    drawTheme(canvas, w, h)
+                    drawInAppMotif(canvas, w, h)
+                }
+            }
+        }
+
+        /** brief unique flourish for NEW_TAB / TYPED_SEARCH (quick overlay). */
+        private fun drawInAppMotif(c: Canvas, w: Float, h: Float) {
+            val p = progress.coerceIn(0f, 1f)
+            if (p < 0.15f || p > 0.92f) return
+            val t = (p - 0.15f) / 0.77f
+            when (iconId) {
+                0 -> { // expanding electric ring
+                    val a = (1f - t).coerceIn(0f, 1f) * 0.75f
+                    stroke.color = argb(iconAccent, a)
+                    stroke.strokeWidth = 3.5f
+                    c.drawCircle(w * 0.5f, h * 0.5f, min(w, h) * (0.10f + t * 0.38f), stroke)
+                }
+                1 -> { // twin horizontal sparks
+                    val a = (1f - t).coerceIn(0f, 1f) * 0.7f
+                    stroke.color = argb(iconAccent, a)
+                    stroke.strokeWidth = 3f
+                    val y1 = h * 0.38f
+                    val y2 = h * 0.62f
+                    val x0 = w * 0.5f - w * 0.28f * t
+                    val x1 = w * 0.5f + w * 0.28f * t
+                    c.drawLine(x0, y1, x1, y1, stroke)
+                    c.drawLine(x0, y2, x1, y2, stroke)
+                }
+                2 -> { // gold sparkle burst
+                    val a = (1f - t).coerceIn(0f, 1f)
+                    stroke.color = argb(iconAccent, a * 0.85f)
+                    stroke.strokeWidth = 2.5f
+                    val ang0 = t * 6f
+                    for (i in 0 until 6) {
+                        val ang = ang0 + i * (Math.PI.toFloat() / 3f)
+                        val r0 = min(w, h) * 0.10f
+                        val r1 = min(w, h) * (0.16f + 0.20f * t)
+                        c.drawLine(
+                            w * 0.5f + cos(ang) * r0, h * 0.5f + sin(ang) * r0,
+                            w * 0.5f + cos(ang) * r1, h * 0.5f + sin(ang) * r1,
+                            stroke)
+                    }
+                }
+                3 -> { // frost: icy vertical shimmer bar
+                    val a = (1f - t).coerceIn(0f, 1f) * 0.45f
+                    fill.shader = null
+                    fill.color = argb(iconAccent, a)
+                    val bw = w * 0.03f
+                    val cx = w * 0.5f + (t - 0.5f) * w * 0.5f
+                    c.drawRect(cx - bw, 0f, cx + bw, h, fill)
+                }
+                else -> { // neon: diagonal pulse slash
+                    val a = (1f - t).coerceIn(0f, 1f) * 0.75f
+                    stroke.color = argb(iconAccent, a)
+                    stroke.strokeWidth = 4.5f
+                    val off = (t - 0.5f) * w * 0.4f
+                    c.drawLine(w * 0.2f + off, h * 0.15f, w * 0.8f + off, h * 0.85f, stroke)
+                }
             }
         }
 
@@ -337,29 +398,67 @@ object LightningFx {
             }
         }
 
-        // ---- per-icon envelope flavor (slightly unique open/close) ----
-        private val openFromScale = when (iconId) {
-            0 -> 0.42f; 1 -> 0.48f; 2 -> 0.38f; 3 -> 0.46f; else -> 0.40f
+        // ---- beta54 — opaque icon-theme bg ↔ Bolt app theme + per-icon
+        // motion personalities (open / close / in-app must not feel same) ----
+        /** the selected launcher's flat brand colour (adaptive-icon bg). */
+        private val iconThemeBg = when (iconId) {
+            0 -> 0xFF4598F2.toInt()  // bolt default blue
+            1 -> 0xFFFCDF53.toInt()  // pika yellow
+            2 -> 0xFF2B1935.toInt()  // wizard plum
+            3 -> 0xFF1B2637.toInt()  // frost navy
+            else -> 0xFF5A282E.toInt() // neon wine
         }
-        private val openOvershoot = when (iconId) {
-            0 -> 0.14f; 1 -> 0.20f; 2 -> 0.11f; 3 -> 0.16f; else -> 0.18f
-        }
-        private val openWash = when (iconId) {
-            0 -> 0xFF38BDF8.toInt()
+        /** Bolt's own runtime theme surface (the destination of the crossfade). */
+        private val boltAppBg = try {
+            if (incognito) ZenTokens.elevated(context) else ZenTokens.card(context)
+        } catch (_: Throwable) { 0xFF12141A.toInt() }
+        private val iconAccent = when (iconId) {
+            0 -> 0xFF7DD3FC.toInt()
             1 -> 0xFFFDE047.toInt()
             2 -> 0xFFFBBF24.toInt()
             3 -> 0xFFBAE6FD.toInt()
             else -> 0xFF22D3EE.toInt()
         }
-        private val closeToScale = when (iconId) {
-            0 -> 0.62f; 1 -> 0.58f; 2 -> 0.66f; 3 -> 0.60f; else -> 0.56f
+        private fun mix(a: Int, b: Int, t: Float): Int {
+            val u = t.coerceIn(0f, 1f)
+            val ia = 255
+            val ar = (a shr 16) and 0xFF; val ag = (a shr 8) and 0xFF; val ab = a and 0xFF
+            val br = (b shr 16) and 0xFF; val bg = (b shr 8) and 0xFF; val bb = b and 0xFF
+            val r = (ar + (br - ar) * u).toInt()
+            val g = (ag + (bg - ag) * u).toInt()
+            val bl = (ab + (bb - ab) * u).toInt()
+            return (ia shl 24) or (r shl 16) or (g shl 8) or bl
         }
-        private val closeWash = when (iconId) {
-            0 -> 0xFF0C4A6E.toInt()
-            1 -> 0xFF713F12.toInt()
-            2 -> 0xFF78350F.toInt()
-            3 -> 0xFF0C4A6E.toInt()
-            else -> 0xFF164E63.toInt()
+        /** opaque page cover: icon brand → Bolt theme → clear (open). */
+        private fun openOpaqueBg(p: Float): Int {
+            // 0–10% solid icon colour; 10–38% crossfade to Bolt theme;
+            // 38–82% hold Bolt theme; 82–100% fade out to reveal the page
+            return when {
+                p < 0.10f -> iconThemeBg
+                p < 0.38f -> mix(iconThemeBg, boltAppBg, (p - 0.10f) / 0.28f)
+                p < 0.82f -> boltAppBg
+                else -> {
+                    val a = (1f - (p - 0.82f) / 0.18f).coerceIn(0f, 1f)
+                    (boltAppBg and 0x00FFFFFF) or ((a * 255f).toInt() shl 24)
+                }
+            }
+        }
+        /** opaque cover reverse: Bolt theme → icon brand → clear (close). */
+        private fun closeOpaqueBg(p: Float): Int {
+            // 0–18% fade IN Bolt theme; 18–55% crossfade to icon colour;
+            // 55–88% hold icon colour; 88–100% fade out
+            return when {
+                p < 0.18f -> {
+                    val a = (p / 0.18f).coerceIn(0f, 1f)
+                    (boltAppBg and 0x00FFFFFF) or ((a * 255f).toInt() shl 24)
+                }
+                p < 0.55f -> mix(boltAppBg, iconThemeBg, (p - 0.18f) / 0.37f)
+                p < 0.88f -> iconThemeBg
+                else -> {
+                    val a = (1f - (p - 0.88f) / 0.12f).coerceIn(0f, 1f)
+                    (iconThemeBg and 0x00FFFFFF) or ((a * 255f).toInt() shl 24)
+                }
+            }
         }
 
         /** easeOutBack — the joyful overshoot of an embrace. */
@@ -375,33 +474,106 @@ object LightningFx {
          * briefly covering the page (welcome focus), then the themed beat
          * lands full-size with a per-icon overshoot.
          */
+        /**
+         * APP OPEN — opaque icon-brand cover crossfades into Bolt's theme,
+         * then a PER-ICON personality lands the art (not one shared scale).
+         */
         private fun drawOpenEmbrace(c: Canvas, w: Float, h: Float) {
             val p = progress.coerceIn(0f, 1f)
-            // staged wash: rise → hold → yield (joyful focus, then the page)
-            val washA = when {
-                p < 0.12f -> p / 0.12f
-                p < 0.70f -> 1f
-                p < 0.90f -> 1f - (p - 0.70f) / 0.20f
-                else -> 0f
-            } * 0.40f
-            if (washA > 0.01f) {
+            // 1) opaque themed cover (icon colour → Bolt app theme → clear)
+            val bg = openOpaqueBg(p)
+            val bgA = ((bg ushr 24) and 0xFF) / 255f
+            if (bgA > 0.004f) {
                 fill.shader = null
-                fill.color = argb(openWash, washA)
+                fill.color = bg
                 c.drawRect(0f, 0f, w, h, fill)
-                radial(c, w * 0.5f, h * 0.5f, min(w, h) * 0.55f, openWash, washA * 0.55f)
             }
+            // soft accent bloom once Bolt theme holds
+            if (p in 0.28f..0.85f) {
+                val ba = ((p - 0.28f) / 0.12f).coerceIn(0f, 1f) *
+                    (1f - (p - 0.75f).coerceIn(0f, 1f) / 0.10f).coerceIn(0f, 1f)
+                radial(c, w * 0.5f, h * 0.5f, min(w, h) * 0.58f, iconAccent, ba * 0.35f)
+            }
+
             if (iconId == 3) {
-                // frost owns its motion — whole-canvas scale revealed the
-                // rectangular band cutouts of the mountain/cloud clips
+                // frost owns mountains/clouds/bolt — no whole-canvas scale
                 drawTheme(c, w, h)
                 return
             }
-            // other themes: scale AFTER the wash peaks (staged embrace)
-            val scaleP = ((p - 0.10f) / 0.75f).coerceIn(0f, 1f)
-            val scale = openFromScale + (1f - openFromScale) * easeOutBack(scaleP, openOvershoot)
+
+            // 2) per-icon personality (unique motion, not shared easeOutBack)
             val save = c.save()
-            c.scale(scale, scale, w * 0.5f, h * 0.5f)
-            drawTheme(c, w, h)
+            when (iconId) {
+                0 -> { // BOLT — electric snap: scale + micro-jitter
+                    val sp = ((p - 0.08f) / 0.70f).coerceIn(0f, 1f)
+                    val sc = 0.35f + 0.75f * easeOutBack(sp, 0.22f)
+                    val jx = if (sp < 0.35f) (1f - sp / 0.35f) * sin(sp * 48f) * w * 0.012f else 0f
+                    c.translate(w * 0.5f + jx, h * 0.5f)
+                    c.scale(sc, sc)
+                    c.translate(-w * 0.5f, -h * 0.5f)
+                    drawTheme(c, w, h)
+                }
+                1 -> { // PIKA — dash in from the left with a bounce
+                    val sp = ((p - 0.06f) / 0.65f).coerceIn(0f, 1f)
+                    val ease = 1f - (1f - sp) * (1f - sp)
+                    val dx = (1f - ease) * -w * 0.55f
+                    val sc = 0.70f + 0.35f * easeOutBack(sp, 0.28f)
+                    c.translate(dx, 0f)
+                    c.translate(w * 0.5f, h * 0.5f)
+                    c.scale(sc, sc)
+                    c.translate(-w * 0.5f, -h * 0.5f)
+                    drawTheme(c, w, h)
+                    // speed streaks while dashing
+                    if (sp in 0.05f..0.70f) {
+                        val sa = (1f - (sp - 0.05f) / 0.65f).coerceIn(0f, 1f) * 0.55f
+                        stroke.color = argb(iconAccent, sa)
+                        stroke.strokeWidth = 3f
+                        for (i in 0 until 5) {
+                            val y = h * (0.22f + 0.14f * i)
+                            val len = w * (0.18f + 0.08f * ((i * 37) % 5))
+                            c.drawLine(w * 0.08f, y, w * 0.08f + len, y, stroke)
+                        }
+                    }
+                }
+                2 -> { // WIZARD — spin-in with gold orbit
+                    val sp = ((p - 0.10f) / 0.72f).coerceIn(0f, 1f)
+                    val rot = (1f - easeOutBack(sp, 0.12f)) * -140f
+                    val sc = 0.40f + 0.70f * easeOutBack(sp, 0.16f)
+                    c.rotate(rot, w * 0.5f, h * 0.5f)
+                    c.translate(w * 0.5f, h * 0.5f)
+                    c.scale(sc, sc)
+                    c.translate(-w * 0.5f, -h * 0.5f)
+                    drawTheme(c, w, h)
+                    // orbiting gold spark while spinning in
+                    if (sp < 0.75f) {
+                        val oa = (1f - sp / 0.75f).coerceIn(0f, 1f)
+                        val ang = sp * Math.PI.toFloat() * 4f
+                        val r = min(w, h) * (0.18f + 0.22f * sp)
+                        val ox = w * 0.5f + cos(ang) * r
+                        val oy = h * 0.5f + sin(ang) * r
+                        radial(c, ox, oy, min(w, h) * 0.06f, iconAccent, oa * 0.85f)
+                    }
+                }
+                else -> { // NEON — diagonal slash reveal
+                    val sp = ((p - 0.07f) / 0.68f).coerceIn(0f, 1f)
+                    val sc = 0.55f + 0.55f * easeOutBack(sp, 0.20f)
+                    val shear = (1f - easeOutCubic(sp)) * 0.28f
+                    c.translate(w * 0.5f, h * 0.5f)
+                    c.scale(sc, sc)
+                    c.skew(shear, 0f)
+                    c.translate(-w * 0.5f, -h * 0.5f)
+                    drawTheme(c, w, h)
+                    // cyan slash sweeping across
+                    if (sp in 0.10f..0.80f) {
+                        val t = (sp - 0.10f) / 0.70f
+                        val sa = (1f - kotlin.math.abs(t * 2f - 1f)).coerceIn(0f, 1f) * 0.7f
+                        stroke.color = argb(iconAccent, sa)
+                        stroke.strokeWidth = 5f
+                        val x = t * w * 1.3f - w * 0.15f
+                        c.drawLine(x, 0f, x - h * 0.35f, h, stroke)
+                    }
+                }
+            }
             c.restoreToCount(save)
         }
 
@@ -409,40 +581,95 @@ object LightningFx {
          * APP CLOSE — farewell: reverse the themed beat, zoom out, fade,
          * and wash the page with a deep theme tint (may cover — focus).
          */
+        /**
+         * APP CLOSE — reverse opaque cover (Bolt theme → icon brand) and a
+         * per-icon farewell personality (mirror of each open, not shared).
+         */
         private fun drawCloseFarewell(c: Canvas, w: Float, h: Float) {
             val p = progress.coerceIn(0f, 1f)
             if (iconId == 3) {
-                // frost MODE_CLOSE: reverse stages + fade — no extra scale
-                // or progress flip (that double-reversed the choreography)
-                val washA = (p * 0.35f).coerceIn(0f, 1f)
-                if (washA > 0.01f) {
+                // frost MODE_CLOSE: reverse stages; opaque cover still rides
+                val bg = closeOpaqueBg(p)
+                val bgA = ((bg ushr 24) and 0xFF) / 255f
+                if (bgA > 0.004f) {
                     fill.shader = null
-                    fill.color = argb(closeWash, washA)
+                    fill.color = bg
                     c.drawRect(0f, 0f, w, h, fill)
                 }
                 drawTheme(c, w, h)
                 return
             }
-            // other themes: reverse the scene clock + gentle zoom-out + fade
-            val saved = progress
-            progress = 1f - p
-            val scale = 1f - (1f - closeToScale) * (p * p)
-            val artAlpha = (1f - p * 0.92f).coerceIn(0f, 1f)
-            // farewell wash grows AFTER the art starts leaving (staged)
-            val washA = ((p - 0.15f) / 0.85f).coerceIn(0f, 1f) * 0.55f
-            if (washA > 0.01f) {
+            val bg = closeOpaqueBg(p)
+            val bgA = ((bg ushr 24) and 0xFF) / 255f
+            if (bgA > 0.004f) {
                 fill.shader = null
-                fill.color = argb(closeWash, washA)
+                fill.color = bg
                 c.drawRect(0f, 0f, w, h, fill)
             }
-            val save = c.save()
-            c.scale(scale, scale, w * 0.5f, h * 0.5f)
+            // art fades under the cover
+            val artAlpha = (1f - p * 0.85f).coerceIn(0f, 1f)
+            if (artAlpha <= 0.02f) return
+
+            val saved = progress
+            // reverse the themed beat for center/pika/wizard/prism
+            progress = 1f - p
             val layer = c.saveLayerAlpha(0f, 0f, w, h,
                     (artAlpha * 255f).toInt().coerceIn(0, 255))
-            drawTheme(c, w, h)
-            c.restoreToCount(layer)
+            val save = c.save()
+            when (iconId) {
+                0 -> { // BOLT — snap back with a final spark
+                    val sc = 1f - 0.40f * (p * p)
+                    c.translate(w * 0.5f, h * 0.5f)
+                    c.scale(sc, sc)
+                    c.translate(-w * 0.5f, -h * 0.5f)
+                    drawTheme(c, w, h)
+                    if (p in 0.05f..0.35f) {
+                        val ra = (1f - (p - 0.05f) / 0.30f).coerceIn(0f, 1f)
+                        stroke.color = argb(iconAccent, ra * 0.8f)
+                        stroke.strokeWidth = 4f
+                        c.drawCircle(w * 0.5f, h * 0.5f, min(w, h) * (0.12f + p * 0.5f), stroke)
+                    }
+                }
+                1 -> { // PIKA — dash out to the right
+                    val e = p * p
+                    val dx = e * w * 0.60f
+                    val sc = 1f - 0.25f * e
+                    c.translate(dx, 0f)
+                    c.translate(w * 0.5f, h * 0.5f)
+                    c.scale(sc, sc)
+                    c.translate(-w * 0.5f, -h * 0.5f)
+                    drawTheme(c, w, h)
+                }
+                2 -> { // WIZARD — spin away
+                    val e = easeOutCubic(p)
+                    val rot = e * 160f
+                    val sc = 1f - 0.45f * e
+                    c.rotate(rot, w * 0.5f, h * 0.5f)
+                    c.translate(w * 0.5f, h * 0.5f)
+                    c.scale(sc, sc)
+                    c.translate(-w * 0.5f, -h * 0.5f)
+                    drawTheme(c, w, h)
+                }
+                else -> { // NEON — un-skew and collapse on the diagonal
+                    val e = easeOutCubic(p)
+                    val sc = 1f - 0.42f * e
+                    val shear = e * 0.30f
+                    c.translate(w * 0.5f, h * 0.5f)
+                    c.scale(sc, sc)
+                    c.skew(shear, 0f)
+                    c.translate(-w * 0.5f, -h * 0.5f)
+                    drawTheme(c, w, h)
+                }
+            }
             c.restoreToCount(save)
+            c.restoreToCount(layer)
             progress = saved
+        }
+
+        private fun easeOutCubic(t: Float): Float {
+            val p = t.coerceIn(0f, 1f)
+            val u = 1f - p
+            return 1f - u * u * u
         }
 
         // ---------------------------------------------------------- helpers
