@@ -118,6 +118,11 @@ open class BoltWeb(context: Context) : WebView(context) {
     // WebView (arrived=1); unchanged = it never did (the dispatch-drop
     // class). The UP counter rides beside it (the release witness — a
     // future round's read).
+    // v1.4.37-beta77 (T2) — THE UP WITNESS READ: the drop-check now reads
+    // the UP counter the same baseline/re-read way (the 'touch synth'
+    // line's up= bit): the UP that never reaches the WebView names the
+    // release-consumed class against the renderer-synth one (up=1, no
+    // page pointerup). The stamps stay observation-only.
 
     @JvmField var inputDownSeq = 0L
     @JvmField var inputUpSeq = 0L

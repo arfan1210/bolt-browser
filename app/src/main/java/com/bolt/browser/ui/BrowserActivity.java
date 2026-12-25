@@ -4345,6 +4345,13 @@ public class BrowserActivity extends AppCompatActivity {
     // (arrived=0 — the dispatch-drop class, distinct from the page-synth
     // drop: arrived=1 + pon=1 + no click).
     private long tdropArr0 = -1L;
+    // v1.4.37-beta77 (T2) — THE UP-ARRIVAL BASELINE (the release witness
+    // the beta76 stamp planted — this round reads it): the inputUpSeq
+    // baseline at the DOWN-note; the check re-reads: advanced = the UP
+    // reached the WebView (up=1); unchanged = the activity/parent
+    // consumed the RELEASE (up=0 — the UP-never-arrived class, distinct
+    // from the renderer-synth one: up=1 + no page pointerup).
+    private long tdropUpArr0 = -1L;
 
     /** arm the one-shot DOWN->first-frame measurement (Robolectric-safe:
      *  a single post, never a standing loop). */
@@ -4383,6 +4390,7 @@ public class BrowserActivity extends AppCompatActivity {
             tdropAnswered = false;
             tdropClick0 = -1L; tdropPon0 = -1L; tdropPage0 = 0L; tdropHit = 0;
             tdropArr0 = -1L;
+            tdropUpArr0 = -1L;
             Tab at = activeTab();
             if (at == null || at.web == null) return;
             int[] loc = new int[2];
@@ -4402,6 +4410,14 @@ public class BrowserActivity extends AppCompatActivity {
                 try { tdropArr0 = ((BoltWeb) at.web).inputDownSeq; }
                 catch (Throwable ignored) {}
             } else tdropArr0 = -1L;
+            // v1.4.37-beta77 (T2) — the UP baseline rides beside the DOWN
+            // one (the release witness: the check's up= bit reads it —
+            // the UP that never reaches the WebView names the release-
+            // consumed class against the renderer-synth one).
+            if (at.web instanceof BoltWeb) {
+                try { tdropUpArr0 = ((BoltWeb) at.web).inputUpSeq; }
+                catch (Throwable ignored) {}
+            } else tdropUpArr0 = -1L;
             tdropKb = keyboardLikelyOpen() ? 1 : 0;
             tdropHost = com.bolt.browser.util.Fx.baseDomain(
                     com.bolt.browser.util.Fx.hostOf(
@@ -4570,18 +4586,25 @@ public class BrowserActivity extends AppCompatActivity {
         try {
             if (tdropAt != myDown || tdropView == null) return;
             final WebView w = tdropView;
+            // v1.4.37-beta77 (T2) — the read gains the pointer STAMP
+            // (__boltPonAt, the page-clock ms of the last pointerup/
+            // touchend — MediaHook's beta77 arm): the drop line's 2x2
+            // gains its timing legs; downToPointer= reads it against
+            // the DOWN snapshot's own page clock.
             w.evaluateJavascript(
                     "(function(){try{return Date.now()+':'+"
                     + "(window.__boltClickN||0)+':'+(window.__boltPon||0)"
-                    + "+':'+(window.__boltClickAt||0);}catch(e){return ''}})()",
+                    + "+':'+(window.__boltClickAt||0)+':'+(window.__boltPonAt||0)"
+                    + ";}catch(e){return ''}})()",
                     v -> {
                 try {
                     if (tdropAt != myDown || tdropView != w) return;
                     String s = v == null ? "" : v.replace("\"", "");
                     String[] p = s.split(":");
-                    if (p.length != 4) { tdropAt = 0L; return; }   // unreadable
+                    if (p.length != 5) { tdropAt = 0L; return; }   // unreadable
                     long clickN = Long.parseLong(p[1]);
                     long ponN = Long.parseLong(p[2]);
+                    long ponAt = Long.parseLong(p[4]);
                     if (tdropAnswered) { tdropAt = 0L; return; }   // a src-gated nav answered
                     if (tdropClick0 < 0L) { tdropAt = 0L; return; } // no baseline
                     if (tdropHit == 0) { tdropAt = 0L; return; }   // THE HIT-TEST GATE
@@ -4600,6 +4623,30 @@ public class BrowserActivity extends AppCompatActivity {
                     try { if (w instanceof BoltWeb) arr1 = ((BoltWeb) w).inputDownSeq; }
                     catch (Throwable ignored) {}
                     int arrivedBit = (tdropArr0 >= 0L && arr1 > tdropArr0) ? 1 : 0;
+                    // v1.4.37-beta77 (T2) — THE UP-ARRIVAL BIT + THE SYNTH
+                    // TIMING: up= reads the BoltWeb UP counter the same way
+                    // (the release witness); downToPointer reads the page's
+                    // own pointer stamp against the DOWN snapshot's page
+                    // clock (the ms from the DOWN to the renderer's
+                    // synthesized pointerup; -1 = none landed). The THREE
+                    // CLASSES the line names: up=0 (the UP never reached
+                    // the WebView — the release-consumed class) vs up=1 +
+                    // downToPointer=-1 (the UP arrived, the renderer never
+                    // synthesized the pointer — the renderer-synth class)
+                    // vs downToPointer>=0 + downToClick=-1 (the pointer
+                    // fired, the page's own handler ate it — the SPA
+                    // preventDefault class). NO blind touch fix — the
+                    // line is the witness; the fix rides beta78 from
+                    // this data.
+                    long up1 = -1L;
+                    try { if (w instanceof BoltWeb) up1 = ((BoltWeb) w).inputUpSeq; }
+                    catch (Throwable ignored) {}
+                    int upBit = (tdropUpArr0 >= 0L && up1 > tdropUpArr0) ? 1 : 0;
+                    long downToPointer = -1L;
+                    if (ponN > tdropPon0 && ponAt > 0L && tdropPage0 > 0L
+                            && ponAt >= tdropPage0) {
+                        downToPointer = Math.max(0L, ponAt - tdropPage0);
+                    }
                     com.bolt.browser.util.Diag.log(BrowserActivity.this,
                             "touch drop host=" + tdropHost
                             + " kb=" + tdropKb
@@ -4619,6 +4666,22 @@ public class BrowserActivity extends AppCompatActivity {
                     com.bolt.browser.util.Diag.log(BrowserActivity.this,
                             "touch input arrived=" + arrivedBit
                             + " pon=" + ponBit
+                            + " host=" + tdropHost);
+                    // v1.4.37-beta77 (T2) — THE SYNTH LINE (the brain's
+                    // beta77 shape): 'touch synth arrived=<0|1> up=<0|1>
+                    // downToPointer=<ms|-1> downToClick=<ms|-1>' — the
+                    // release-witness + the synth timing that separates
+                    // the three classes the arrived/pon pair alone cannot;
+                    // host= rides at the tail (the no-secret-diag law's
+                    // base-domain form). downToClick=-1 is the honest
+                    // in-window read (a click that HAD landed is the clean
+                    // gate above; the late window's own line carries the
+                    // delayed click's ms).
+                    com.bolt.browser.util.Diag.log(BrowserActivity.this,
+                            "touch synth arrived=" + arrivedBit
+                            + " up=" + upBit
+                            + " downToPointer=" + downToPointer
+                            + " downToClick=-1"
                             + " host=" + tdropHost);
                     ui.postDelayed(() -> touchDropLate(myDown), 2400L);
                 } catch (Throwable ignored) { tdropAt = 0L; }
@@ -14509,6 +14572,26 @@ public class BrowserActivity extends AppCompatActivity {
         }
     }
 
+    /** v1.4.37-beta77 (T1b) — the Volt sparkline's MONOTONIC HOP FLOOR:
+     *  the spark's current width read back as its level percent (the same
+     *  base derivation setCapsuleProgress itself uses), so a redirect
+     *  hop's progress ticks clamp to max(current, new) — the spark never
+     *  rolls back mid-chain. 0 when unreadable (a hidden/unmeasured spark
+     *  clamps to nothing — the fresh-load math stays exact). */
+    private int capsuleFloorPct() {
+        try {
+            if (vSpark == null) return 0;
+            int cur = vSpark.getLayoutParams().width;
+            if (cur <= Fx.dp(this, 6)) return 0;
+            int base = urlCapsule != null && urlCapsule.getWidth() > 0
+                    ? urlCapsule.getWidth() : flRoot.getWidth() - Fx.dp(this, 96);
+            if (base <= 0) return 0;
+            return (int) (cur * 100f / base);
+        } catch (Throwable th) {
+            return 0;
+        }
+    }
+
 
     /** the ready poll: the visually-usable point is max(finish,
      *  last-dark) + ~400 ms with NO further dark mutation (every
@@ -15649,19 +15732,68 @@ final java.util.function.BiConsumer<WebView, Long> probe =
             } else if (url.startsWith("otpauth://")) {
                 return true;   // incognito: no identity data by design
             }
+            // v1.4.37-beta77 (T3) — THE REDIRECT-CHAIN COLLAPSE (the
+            // repo-head brain brief, riding the owner's own beta76 field
+            // log: the google-result tap rode google /url?q= ->
+            // www.youtube.com -> m.youtube.com — THREE documents, three
+            // bar runs, the "second reloads" illusion + the 'late nav
+            // 1052 ms' the tap diagnostic read as a drop). THE TRANSFORM:
+            // unwrap the google search indirection + rewrite the curated
+            // desktop->mobile host (the mobile-URL handling Via ships —
+            // the UA evidence: Bolt ALREADY sends the mobile chromeUa,
+            // so www->m is the server's OWN redirect FOR that UA; a UA
+            // change cannot remove the hop, the rewrite removes the
+            // round-trip). EVERY door below runs on the TRANSFORMED url —
+            // the adult filter, the 3rd-party block, the tracker cleaner
+            // and the per-site settings judge the REAL target, never the
+            // indirection (the open-redirect guard rides the unwrap
+            // itself: only an absolute http(s) target ever unwraps). The
+            // final leg loads the transformed url ONCE (one document, one
+            // bar; the monotonic bar of T1 is the belt for any residual
+            // server-side redirect).
+            String navUrl = url;
+            try {
+                String uw = com.bolt.browser.util.Redirects.unwrapGoogle(navUrl);
+                if (uw != null) {
+                    try {
+                        com.bolt.browser.util.Diag.log(BrowserActivity.this,
+                                "redirect unwrap from=google q="
+                                + com.bolt.browser.util.Fx.baseDomain(
+                                        com.bolt.browser.util.Fx.hostOf(uw)));
+                    } catch (Throwable ignored) {}
+                    navUrl = uw;
+                }
+            } catch (Throwable ignored) {}
+            try {
+                String rw = com.bolt.browser.util.Redirects.mobileRewrite(
+                        BrowserActivity.this, navUrl);
+                if (rw != null) {
+                    try {
+                        com.bolt.browser.util.Diag.log(BrowserActivity.this,
+                                "mobile rewrite host=www.youtube.com->m.youtube.com");
+                    } catch (Throwable ignored) {}
+                    navUrl = rw;
+                }
+            } catch (Throwable ignored) {}
             // userscript install: Greasy Fork / OpenUserJS links (.user.js)
-            if (url.startsWith("http") && url.endsWith(".user.js")) {
-                installUserscript(url);
+            // — checked on the TRANSFORMED url so an unwrapped target the
+            // indirection wrapped still hits the door (no transform =
+            // byte-identical to the old check).
+            if (navUrl.startsWith("http") && navUrl.endsWith(".user.js")) {
+                installUserscript(navUrl);
                 return true;
             }
-            String host = Fx.hostOf(url);
+            String host = Fx.hostOf(navUrl);
             String curHost = Fx.hostOf(activeTab().url != null ? activeTab().url : "");
 
             // v1.4.37-beta4 (P5) — THE NAV DOOR (the in-page link tap): the
             // departing page's media stops before the new document loads —
             // a main-frame navigation to a different base domain (the
             // YouTube->Facebook corpse)
-            if ((url.startsWith("http:") || url.startsWith("https:"))
+            // v1.4.37-beta77 (T3) — the door reads navUrl (the transformed
+            // target): a transformed nav is ALWAYS http(s), so this door
+            // never fires on it; an untransformed url is byte-identical.
+            if ((navUrl.startsWith("http:") || navUrl.startsWith("https:"))
                     && !host.isEmpty()
                     && !Fx.baseDomain(host).equals(Fx.baseDomain(curHost))) {
                 stopTabMedia(activeTab(), "nav");
@@ -15673,8 +15805,10 @@ final java.util.function.BiConsumer<WebView, Long> probe =
                 return true;
             }
 
-            // non-web schemes -> external apps
-            if (!url.startsWith("http:") && !url.startsWith("https:")) {
+            // non-web schemes -> external apps (the transform never produces
+            // one — an unwrapped target is http(s) by the guard; untransformed
+            // reads stay byte-identical)
+            if (!navUrl.startsWith("http:") && !navUrl.startsWith("https:")) {
                 boolean noExt = prefs.siteBool(curHost, "noExt",
                         false);   // v1.4.36 — the exact-host key
                 if (noExt) {
@@ -15733,11 +15867,15 @@ final java.util.function.BiConsumer<WebView, Long> probe =
             // (round-4 #4). The cleaned URL re-enters this callback once
             // and passes through clean — UrlClean is idempotent, so this
             // can never loop a navigation.
-            if (com.bolt.browser.util.UrlClean.enabled(BrowserActivity.this, url)) {
-                String cleaned = com.bolt.browser.util.UrlClean.clean(url);
-                if (!cleaned.equals(url)) {
+            // v1.4.37-beta77 (T3) — the cleaner reads navUrl: the
+            // unwrapped target gets the tracker strip directly (the google
+            // /url indirection itself — the biggest tracker wrapper — is
+            // already gone; the target's own residual params strip here).
+            if (com.bolt.browser.util.UrlClean.enabled(BrowserActivity.this, navUrl)) {
+                String cleaned = com.bolt.browser.util.UrlClean.clean(navUrl);
+                if (!cleaned.equals(navUrl)) {
                     com.bolt.browser.util.UrlClean.toastStripped(BrowserActivity.this,
-                            com.bolt.browser.util.UrlClean.count(url));
+                            com.bolt.browser.util.UrlClean.count(navUrl));
                     view.loadUrl(cleaned);
                     return true;
                 }
@@ -15751,7 +15889,10 @@ final java.util.function.BiConsumer<WebView, Long> probe =
             // to that WebView.
             Tab navTab = tabOf(view);
             if (navTab == null) navTab = activeTab();
-            navTab.url = url;
+            // v1.4.37-beta77 (T3) — the tab's url rides the TRANSFORMED
+            // target (the omnibox shows where the tap actually goes; the
+            // load leg below loads the same one).
+            navTab.url = navUrl;
             try {
                 // v1.4.36 — the exact-host key (Prefs resolves exact-first
                 // with the base fallback; bd (the base) was the corpse key)
@@ -15782,16 +15923,32 @@ final java.util.function.BiConsumer<WebView, Long> probe =
             // door fires for link taps, form submits and JS redirects
             // alike; the stamp is the nav's own trigger instant).
             try {
-                if (url.startsWith("http") ) {
+                // v1.4.37-beta77 (T3) — the LINK trigger stamp rides the
+                // TRANSFORMED nav too (the google-result tap stays src=link
+                // through the collapse — the attribution ladder answers the
+                // pending tap at the load's onPageStarted exactly as
+                // before).
+                if (navUrl.startsWith("http") ) {
                     uxTrigAt = android.os.SystemClock.uptimeMillis();
                     uxTrigSrc = 2;
                     uxTrigView = view;
                 }
             } catch (Throwable ignored) {}
-            try { armCosmeticDocStart(view, url); } catch (Throwable ignored) {}
+            try { armCosmeticDocStart(view, navUrl); } catch (Throwable ignored) {}
             // v1.4.37-beta28 (P1b) — the userscript doc-start rides the
             // SAME door
-            try { armUserscriptsDocStart(view, url); } catch (Throwable ignored) {}
+            try { armUserscriptsDocStart(view, navUrl); } catch (Throwable ignored) {}
+            // v1.4.37-beta77 (T3) — THE COLLAPSE'S OWN LOAD LEG: a
+            // transformed nav loads its target ONCE here (return true
+            // aborts the indirection hop; view.loadUrl is the same
+            // pattern the intent-fallback and the tracker-cleaner legs
+            // already ride — a programmatic load never re-enters this
+            // callback, so there is no loop). Untransformed navigations
+            // keep the exact old return false (the WebView's own load).
+            if (!navUrl.equals(url)) {
+                view.loadUrl(navUrl);
+                return true;
+            }
             return false;
         }
 
@@ -16436,14 +16593,29 @@ final java.util.function.BiConsumer<WebView, Long> probe =
             // stay honest (completeLoadBar still emits per doc; only
             // the visual consolidates).
             if (!(t != null && t.uxBarHop && barVisualHidden())) {
-            vProgress.getLayoutParams().width = Fx.dp(BrowserActivity.this, 20);
-            vProgress.requestLayout();
+            // v1.4.37-beta77 (T1a) — THE MONOTONIC REDIRECT-BAR: the
+            // width reset is now gated by !uxBarHop — a FRESH load floors
+            // the strip at 20dp exactly as always; a redirect HOP of the
+            // same logical nav (uxBarHop=true, the bar still showing —
+            // the beta75 gate let this block run) KEEPS ITS CURRENT
+            // WIDTH: the www->m chain progresses ONCE, never jumps back
+            // to 20dp and re-progresses (the owner's "the second
+            // reloads ... during the SECOND progression of the top
+            // progress bar"). The beta75 GONE->VISIBLE gate above stays
+            // byte-identical (a hop whose bar already completed stays
+            // hidden); the Volt sparkline floors at 8 the same way only
+            // on a fresh load (a hop keeps its level — the monotonic law
+            // holds on both skins).
+            if (t == null || !t.uxBarHop) {
+                vProgress.getLayoutParams().width = Fx.dp(BrowserActivity.this, 20);
+                vProgress.requestLayout();
+            }
             vProgress.setVisibility(View.VISIBLE);
             // WIP 6 P2: the load-start stub — Volt hides the classic strip
             // and lights the sparkline at its 6dp floor instead
             if (com.bolt.browser.util.Volt.isVolt(BrowserActivity.this)) {
                 vProgress.setVisibility(View.GONE);
-                setCapsuleProgress(8);
+                if (t == null || !t.uxBarHop) setCapsuleProgress(8);
             }
             }
             // v1.4.35 — THE WATCHDOG ARMS (the flag itself was set with
@@ -17730,7 +17902,17 @@ final java.util.function.BiConsumer<WebView, Long> probe =
                 // sparkline carries the load (spec §7.2: 0..100 -> 0f..1f)
                 if (com.bolt.browser.util.Volt.isVolt(BrowserActivity.this)) {
                     vProgress.setVisibility(View.GONE);
-                    setCapsuleProgress(newProgress);
+                    // v1.4.37-beta77 (T1b) — the sparkline's own monotonic
+                    // hop floor: while uxBarHop the level never rolls back
+                    // below its current value (the m doc's progress ticks
+                    // continue from where the www doc left the spark — the
+                    // one-progression law on the Volt skin too).
+                    int pct = newProgress;
+                    if (bt != null && bt.uxBarHop) {
+                        int fl = capsuleFloorPct();
+                        if (pct < fl) pct = fl;
+                    }
+                    setCapsuleProgress(pct);
                 }
                 // v1.4.37-beta15 (P8) — THE LOAD-PATH DIET (the responsiveness
                 // round: "the browser feels a bit sluggish when loading
@@ -17741,6 +17923,16 @@ final java.util.function.BiConsumer<WebView, Long> probe =
                 // moves by a pixel (the sub-pixel ticks ride through untouched)
                 int w = (int) (flRoot.getWidth() * newProgress / 100f);
                 int want = Math.max(Fx.dp(BrowserActivity.this, 6), w);
+                // v1.4.37-beta77 (T1b) — THE MONOTONIC HOP WIDTH: while
+                // uxBarHop the strip NEVER shrinks below its current width
+                // (the m doc's progress ticks continue from the width the
+                // www doc left — width=max(current, newProgress-width);
+                // a fresh load keeps the exact old math — zero regression
+                // outside the hop class).
+                if (bt != null && bt.uxBarHop) {
+                    int cur = vProgress.getLayoutParams().width;
+                    if (want < cur) want = cur;
+                }
                 if (vProgress.getLayoutParams().width != want) {
                     vProgress.getLayoutParams().width = want;
                     vProgress.requestLayout();
@@ -27996,6 +28188,21 @@ final java.util.function.BiConsumer<WebView, Long> probe =
                         if (h == null || h.isEmpty()) continue;
                         try {
                             String origin = "https://" + h;
+                            // v1.4.37-beta77 (T3) — THE PRECONNECT FOLLOWS
+                            // THE REWRITE: the collapsed load opens the
+                            // rewritten host (m.youtube.com for the
+                            // rewritten set) — the warm must hit the SAME
+                            // origin the tap will actually open (the TLS
+                            // SNI differs between www and m; a www-warmed
+                            // connection cannot serve the m load). The
+                            // desktop-pref guard rides the same
+                            // mobileRewrite, so a desktop-forced site warms
+                            // its own www origin exactly as its load does.
+                            try {
+                                String rw = com.bolt.browser.util.Redirects
+                                        .mobileRewrite(BrowserActivity.this, origin);
+                                if (rw != null) origin = rw;
+                            } catch (Throwable ignored) {}
                             if (!specPreconnected.add(origin)) continue;
                             String base = com.bolt.browser.util.Fx.baseDomain(
                                     com.bolt.browser.util.Fx.hostOf(origin));
