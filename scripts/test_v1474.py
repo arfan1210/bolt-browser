@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """test_v1474.py — the v1.4.37-beta54 gate (THE UNIVERSAL VIVID-CHILD
-VETO ROUND; versionCode 228 / versionName "1.4.37-beta81"). ONE
+VETO ROUND; versionCode 229 / versionName "1.4.37-beta82"). ONE
 COHERENT BUG (the brain's beta54 brief, MAINTAINER 8e7df56): the
 YouTube inline favicon STILL rode on beta53 — vr=1 +
 vividride=svg|inline|sg|#D93025 — while the IMG-data-svg half now
@@ -199,9 +199,9 @@ need(".__boltCR{" not in MH and "function svgMedia(el){try{" not in MH
      and "String darkSvgCrispJs" not in MH
      and "MediaHook.darkSvgCrispJs()" not in BA,
      "the crisp arm stays retired (the beta52 rollback law — the owner dropped blur)")
-need("versionCode 228" in GRADLE
-     and 'versionName "1.4.37-beta81"' in GRADLE,
-     "the version pins (219 / 1.4.37-beta81-beta72-beta71-beta70-beta69-beta68-beta65-beta64-beta63-beta62-beta61-beta60-beta59-beta58-beta57-beta56-beta55)")
+need("versionCode 229" in GRADLE
+     and 'versionName "1.4.37-beta82"' in GRADLE,
+     "the version pins (219 / 1.4.37-beta82-beta72-beta71-beta70-beta69-beta68-beta65-beta64-beta63-beta62-beta61-beta60-beta59-beta58-beta57-beta56-beta55)")
 need("1.4.37-beta54|" in STRINGS
      and STRINGS.find("1.4.37-beta54|") < STRINGS.find("1.4.37-beta53|"),
      "the About changelog carries the beta54 entry at [0]")

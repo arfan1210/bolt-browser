@@ -2251,6 +2251,23 @@ python3 scripts/test_arena_visuals.py || { echo "ERROR: arena visual gate failed
 # slide + the RED-on-pristine-beta80 probe transcript
 # (scripts/v1437b81/red_shield_slider_probe.txt).
 python3 scripts/test_v1502.py || { echo "ERROR: beta81 gate failed"; exit 1; }
+# ---- v1.4.37-beta82 (THE SHIELD SEGMENTED-PILL + THE TAB-SWIPE LIST-ORDER
+# + THE FRESH-INSTALL DEFAULTS) rung #175 (174 live before, counted from
+# the run_gates extraction): the beta81 skinny SeekBar slider becomes a
+# real SEGMENTED PILL (ShieldLevelControl.kt — programmatic, the five stops
+# ARE Bolt's own presets, the theme-aware palette + the Motion-scaled anim
+# + the haptics-gated tick + the a11y, tap + drag with snap-to-detent) with
+# the status chip + the caption + the counter in the sheet header, and THE
+# COMMIT-ONLY LAW (the preset callback fires on release/tap — never a drag
+# frame); the tab-swipe walks the FLATTENED DISPLAYED order (the tabs
+# view's own arrangement, folders inlined contiguous — the direction + the
+# no-wrap clamp untouched); the fresh-install tile defaults gain the
+# common actions (Desktop site joins the eleven) with the never-re-picked
+# migration (a customized store is NEVER clobbered) + the preservation
+# list + the version pins 229/1.4.37-beta82 + the About slide + the
+# RED-on-pristine-beta81 probe transcript
+# (scripts/v1437b82/red_shield_pill_probe.txt).
+python3 scripts/test_v1503.py || { echo "ERROR: beta82 gate failed"; exit 1; }
 mark gates
 fi
 

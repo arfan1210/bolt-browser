@@ -30,7 +30,7 @@ D. THE PRESERVATION LIST (the 10 beta69-79 features the arena lacks —
    ADNET retirement (tombstone comment only), the YT mobile rewrite, the
    SERP preconnect, edgeNav, the diet-gated loadslow.
 E. THE IDENTITY SKIPS + the version pins: no arena flavor/suffix/src/
-   workflow/BETA_BUILDS; versionCode 228 / 1.4.37-beta81; the fileprovider
+   workflow/BETA_BUILDS; versionCode 229 / 1.4.37-beta82; the fileprovider
    authority stays OURS; the About beta80 entry at [0], beta79 at [1].
 F. THE SIZE DIET (the task's own list, pre-authorized): the lightning-fx
    reference trio lives in scripts/arena_fx_reference/ (never loaded at
@@ -179,8 +179,8 @@ need(BA.count("loadslow") + BA.count("loadSlow") >= 1,
 print("E. THE IDENTITY SKIPS + the version pins")
 need("arena" not in GRADLE and "applicationIdSuffix" not in GRADLE,
      "no arena flavor/suffix in build.gradle (the release stays com.bolt.browser)")
-need("versionCode 228" in GRADLE and 'versionName "1.4.37-beta81"' in GRADLE,
-     "versionCode 228 / versionName 1.4.37-beta81")
+need("versionCode 229" in GRADLE and 'versionName "1.4.37-beta82"' in GRADLE,
+     "versionCode 229 / versionName 1.4.37-beta82")
 need(not os.path.exists(os.path.join(ROOT, "app/src/arena")),
      "no app/src/arena flavor sources")
 need(not os.path.exists(os.path.join(ROOT, "BETA_BUILDS.md"))

@@ -26,7 +26,7 @@ B. THE LIVE APPLY — Off = the master off + the tunnel clear (the beta24
 C. THE THIS-SITE RETIREMENT — gone from the shield sheet; showSiteSettings
    intact (every per-site escape preserved).
 D. THE PRESERVATION LIST — the ten beta69-80 laws, none reverted.
-E. THE VERSION PINS + THE WIRING — 228 / 1.4.37-beta81, the About slide,
+E. THE VERSION PINS + THE WIRING — 228 / 1.4.37-beta82, the About slide,
    the rung wiring, the sweep, the RED transcript + the probe GREEN.
 F. THE CI CUTOVER — the workflow file + its byte-identity + the two
    runner-path corpse fixes (no setup-android; the resolved sdkmanager).
@@ -72,41 +72,43 @@ SWEEP = rd("scripts/repin_gates_1502.py") if os.path.exists(
 REDTXT = rd("scripts/v1437b81/red_shield_slider_probe.txt") if os.path.exists(
     os.path.join(ROOT, "scripts/v1437b81/red_shield_slider_probe.txt")) else ""
 
-print("A. THE SLIDER ARRIVAL (the 5-stop control replaces the switch)")
-need("protected View shieldSliderHeader(long all, String saved)" in BA
-     and 'showSheetMenu("Shield", shieldSliderHeader(all, saved), null, rows)' in BA,
-     "the sheet-header slot carries the slider (title -> slider -> rows)")
-need("sb.setMax(4);" in BA
-     and "final android.widget.SeekBar sb = new android.widget.SeekBar(this);" in BA,
-     "the SeekBar(max=4) — the discrete 5 stops (0..4)")
-need("""int d = Math.max(0, Math.min(4, Math.round(s.getProgress())));
-                s.setProgress(d);""" in BA
-     and "Math.round(progress))" in BA,
-     "THE SNAP: the rounded detent on change + the exact-detent re-set on stop")
-need(BA.find("box.addView(level);") < BA.find("box.addView(sb, slp);")
-     < BA.find("box.addView(sub);"),
-     "THE LEVEL NAME rides ABOVE the slider (title -> LEVEL -> seekbar -> sub), live")
-need(("getColor(R.color.accent_mono), getColor(R.color.accent_green)," in BA
-      and "getColor(R.color.accent), getColor(R.color.accent_orange)," in BA
-      and "getColor(R.color.accent_pink)" in BA
-      and "setProgressTintList(android.content.res.ColorStateList.valueOf(c));" in BA
-      and "setThumbTintList(android.content.res.ColorStateList.valueOf(c));" in BA),
-     "THE ESCALATING TINT: Off grey / Fast green / Balanced blue / Strong "
-     "amber / Ultra magenta — the palette's own accent_* family on track+thumb")
-need("performHapticFeedback(android.view.HapticFeedbackConstants.CLOCK_TICK)" in BA,
-     "the CLOCK_TICK haptic per detent crossing")
-need('s.setContentDescription("Block strength " + nm);' in BA,
-     "the contentDescription announces the level")
+print("A. THE PILL ARRIVAL (beta82 re-point 2026-12-26: the slider became ShieldLevelControl)")
+KT = open(os.path.join(ROOT, "app/src/main/java/com/bolt/browser/util/ShieldLevelControl.kt"), encoding="utf8", errors="replace").read() if os.path.exists(os.path.join(ROOT, "app/src/main/java/com/bolt/browser/util/ShieldLevelControl.kt")) else ""
+need("protected View shieldPillHeader(long all, String saved)" in BA
+     and 'showSheetMenu("Shield", shieldPillHeader(all, saved), null, rows);' in BA
+     and "shieldSliderHeader" not in BA,
+     "the sheet-header slot carries the SEGMENTED PILL (the beta81 slider's final shape — the SeekBar + the floating level label are GONE)")
+need("class ShieldLevelControl(" in KT and "package com.bolt.browser.util" in KT,
+     "ShieldLevelControl.kt rides util (programmatic — never Compose, never menu XML)")
+need('val NAMES = arrayOf("Off", "Fast", "Balanced", "Strong", "Ultra")' in KT
+     and 'prefs.setFilterPreset(new String[]{"", "fast", "balanced", "strong", "ultra"}[d]);' in BA,
+     "the five stops ARE Bolt's own presets (0..4 — renamed nothing)")
+need("Math.round((x - pad) / segW)" in KT
+     and "Math.max(0, Math.min(4, r))" in KT,
+     "THE SNAP: the nearest detent (round), clamped to the board")
+need("Motion.ms(context, 180L)" in KT and "DecelerateInterpolator()" in KT,
+     "the 180ms decelerate pill anim SCALED by the Motion pref (the Off tier snaps)")
+need("if (hapticsOn) performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)" in KT
+     and "prefs.haptics(), start);" in BA,
+     "the CLOCK_TICK haptic per detent crossing, GATED on the haptics pref (beta82)")
+need('contentDescription = "Block strength " + NAMES' in KT,
+     "the contentDescription announces the level (the a11y law, kept)")
+need("0xFF111316.toInt()" in KT and "0xFFF1F3F6.toInt()" in KT
+      and "0xFF34D399.toInt()" in KT and "0xFFF59E0B.toInt()" in KT,
+     "THE THEME-AWARE PALETTE: the dark set the spec drew + the light equivalents (beta82)")
+need(BA.count("applyShieldDetent(d);") == 1
+     and BA.find("applyShieldDetent(d);") > BA.find("pill.setSelectListener(d -> {"),
+     "THE COMMIT-ONLY LAW (beta82): the preset callback fires on release/tap — never a drag frame")
 need("final boolean masterAtOpen = prefs.adblockEnabled();" in BA
      and "final int start = masterAtOpen ? detentOfPreset(preset) : 0;" in BA
      and 'if ("custom".equals(p)) return 3;' in BA
      and '"Custom" : names[d]' in BA,
      "THE INITIAL POSITION: adblock off -> 0; else preset -> 1..4; custom "
      "rides the strong slot with the honest Custom label")
-need("blocked all time" in BA.split("shieldSliderHeader(long all, String saved)")[1][:2600]
-     and "saved (estimate)" in BA.split("shieldSliderHeader(long all, String saved)")[1][:2600],
+need("blocked all time" in BA.split("protected View shieldPillHeader")[1][:3400]
+     and "saved (estimate)" in BA.split("protected View shieldPillHeader")[1][:3400],
      "the all-time counter + the saved estimate still ride the sheet (the "
-     "beta19 counter law, under the slider now)")
+     "beta19 counter law, under the pill now)")
 
 print("B. THE LIVE APPLY (the picker's own channel, live)")
 need("prefs.setAdblock(false);" in BA.split("protected void applyShieldDetent")[1][:400]
@@ -161,8 +163,8 @@ need(BA.count("loadslow") + BA.count("loadSlow") >= 1,
      "10. the diet-gated loadslow diagnostics")
 
 print("E. THE VERSION PINS + THE WIRING")
-need("versionCode 228" in GRADLE and 'versionName "1.4.37-beta81"' in GRADLE,
-     "versionCode 228 / versionName 1.4.37-beta81")
+need("versionCode 229" in GRADLE and 'versionName "1.4.37-beta82"' in GRADLE,
+     "versionCode 229 / versionName 1.4.37-beta82")
 need(STRS.find("1.4.37-beta81|") != -1
      and STRS.find("1.4.37-beta81|") < STRS.find("1.4.37-beta80|")
      < STRS.find("1.4.37-beta79|"),
@@ -178,11 +180,12 @@ need(REDTXT != "" and "FAILURE" in REDTXT and "exit" not in REDTXT[:60],
      "the RED transcript rides scripts/v1437b81/red_shield_slider_probe.txt "
      "(the pristine-beta80 probe failure, the count from the transcript)")
 r = subprocess.run([sys.executable,
-                    os.path.join(ROOT, "scripts/instant_load_probe_beta81.py")],
+                    os.path.join(ROOT, "scripts/instant_load_probe_beta82.py")],
                    capture_output=True, text=True)
 need(r.returncode == 0,
-     "the probe is GREEN on this tree (instant_load_probe_beta81 — the "
-     "RED-on-pristine-beta80 instrument)")
+     "the probe is GREEN on this tree (instant_load_probe_beta82 — the "
+     "RED-on-pristine-beta81 instrument; the beta81 probe RETIRES behind "
+     "it, the standing convention)")
 
 print("F. THE CI CUTOVER (this round's infra, the first GitHub-built beta)")
 need(WF != "" and WF == rd("scripts/ci/release.yml"),

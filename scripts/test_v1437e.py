@@ -20,7 +20,7 @@ RMX2020 read-back 12-02 16:37-16:50):
   F  P6 the Opera-style tiles (TileTitles, the vertical tile, the
      width law, the 320/360/411dp Robolectric probe)
   G  P7 the diag hygiene (the summary clears, fps n/a, site=blank)
-  H  the version pins (219 / 1.4.37-beta81-beta72-beta71-beta70-beta69-beta68-beta65-beta64-beta63-beta62-beta61-beta60-beta59-beta58-beta57-beta56-beta55-beta54-beta53-beta52-beta51-beta50-beta49-beta48-beta47-beta46-beta45-beta44-beta43-beta42-beta41-beta40-beta39-beta38-beta37-beta36-beta35-beta34-beta33-beta32-beta31-beta30-beta29-beta28-beta27-beta26-beta25) + the RED/GREEN evidence +
+  H  the version pins (219 / 1.4.37-beta82-beta72-beta71-beta70-beta69-beta68-beta65-beta64-beta63-beta62-beta61-beta60-beta59-beta58-beta57-beta56-beta55-beta54-beta53-beta52-beta51-beta50-beta49-beta48-beta47-beta46-beta45-beta44-beta43-beta42-beta41-beta40-beta39-beta38-beta37-beta36-beta35-beta34-beta33-beta32-beta31-beta30-beta29-beta28-beta27-beta26-beta25) + the RED/GREEN evidence +
      the compiled decision-class row sweep on the REAL ScrollChainGate /
      EdgeExclusion / TileTitles / BgPlayGate
 """
@@ -279,7 +279,7 @@ need("setTextColor(Fx.dim(this));" in sethome_live
 need("TileLayoutProbe" in tileprobe and "320, 360, 411" in tileprobe,
      "the Robolectric layout probe: the tile inflates at 320/360/411 dp "
      "with zero clipped/overlapping text")
-need('versionCode 228' in gradle and 'versionName "1.4.37-beta81"' in gradle,
+need('versionCode 229' in gradle and 'versionName "1.4.37-beta82"' in gradle,
      "the tiles keep the pref census (the build pins 219/1.4.37-beta72-beta71-beta70-beta69-beta68-beta67-beta60-beta58-beta57-beta55-beta54-beta51-beta50-beta46-beta45-beta44-beta43-beta42-beta41-beta40-beta39-beta38-beta37-beta35-beta34-beta33-beta32-beta31-beta30-beta29-beta28-beta27-beta26-beta25)")
 
 # ----------------------------------------------------------------------
@@ -300,8 +300,8 @@ need('site = "blank"' in s21,
 
 # ----------------------------------------------------------------------
 section("H — THE VERSION PINS + THE EVIDENCE + THE COMPILED ROWS")
-need('versionName "1.4.37-beta81"' in gradle and 'versionCode 228' in gradle,
-     'build.gradle pins 219 / 1.4.37-beta81-beta72-beta71-beta70-beta69-beta68-beta65-beta64-beta63-beta62-beta61-beta60-beta59-beta58-beta57-beta56-beta55-beta54-beta53-beta52-beta51-beta50-beta49-beta48-beta47-beta46-beta45-beta44-beta43-beta42-beta41-beta40-beta39-beta38-beta37-beta36-beta35-beta34-beta33-beta32-beta31-beta30-beta29-beta28-beta27-beta26-beta25 (the beta5 pre-release '
+need('versionName "1.4.37-beta82"' in gradle and 'versionCode 229' in gradle,
+     'build.gradle pins 219 / 1.4.37-beta82-beta72-beta71-beta70-beta69-beta68-beta65-beta64-beta63-beta62-beta61-beta60-beta59-beta58-beta57-beta56-beta55-beta54-beta53-beta52-beta51-beta50-beta49-beta48-beta47-beta46-beta45-beta44-beta43-beta42-beta41-beta40-beta39-beta38-beta37-beta36-beta35-beta34-beta33-beta32-beta31-beta30-beta29-beta28-beta27-beta26-beta25 (the beta5 pre-release '
      'shape; /latest keeps 150/1.4.36 — the FIELD-FIRST GATE)')
 for ev in ("scripts/v1437e/red_v1437e_evidence.txt",
            "scripts/v1437e/green_v1437e_evidence.txt",

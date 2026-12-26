@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """test_v1437k.py — the v1.4.37-beta10 gate (THE MAINTAINER'S FOUR-TASK
 ROUND). Pins the maintainer's four field asks on top of the GEMINI'S
-INTERACTION + HIERARCHY round (versionCode 228 / versionName
+INTERACTION + HIERARCHY round (versionCode 229 / versionName
 "1.4.37-beta10"; the beta10 PRE-RELEASE on BOTH repos, /latest keeps
 serving 150/1.4.36):
 
@@ -33,7 +33,7 @@ serving 150/1.4.36):
      newTabInGroup handler (two doors: the folder 3-dot's PRIMARY + the
      group sheet's filled row), the three menus re-homed with their
      handlers byte-identical
-  E  VERSION PINS + THE DOCS: 219 / 1.4.37-beta81-beta72-beta71-beta70-beta69-beta68-beta65-beta64-beta63-beta62-beta61-beta60-beta59-beta58-beta57-beta56-beta55-beta54-beta53-beta52-beta51-beta50-beta49-beta48-beta47-beta46-beta45-beta44-beta43-beta42-beta41-beta40-beta39-beta38-beta37-beta36-beta35-beta34-beta33-beta32-beta31-beta30-beta29-beta28-beta27-beta26-beta25 in build.gradle, the
+  E  VERSION PINS + THE DOCS: 219 / 1.4.37-beta82-beta72-beta71-beta70-beta69-beta68-beta65-beta64-beta63-beta62-beta61-beta60-beta59-beta58-beta57-beta56-beta55-beta54-beta53-beta52-beta51-beta50-beta49-beta48-beta47-beta46-beta45-beta44-beta43-beta42-beta41-beta40-beta39-beta38-beta37-beta36-beta35-beta34-beta33-beta32-beta31-beta30-beta29-beta28-beta27-beta26-beta25 in build.gradle, the
      CHANGELOG section, the gate wired into release.sh, the sweep, the
      README session narrative under the 60 KB law
 
@@ -272,9 +272,9 @@ need("Sleep tab" in co and "TabSleep.sleep(t)" in co,
 print()
 print("E. VERSION PINS + THE DOCS")
 print("-" * 64)
-need("versionCode 228" in GRADLE, "build.gradle versionCode 228")
-need('versionName "1.4.37-beta81"' in GRADLE, 'build.gradle versionName "1.4.37-beta81"')
-m = re.search(r"^## \[1\.4\.37-beta81\]", CHANGELOG, re.M)
+need("versionCode 229" in GRADLE, "build.gradle versionCode 229")
+need('versionName "1.4.37-beta82"' in GRADLE, 'build.gradle versionName "1.4.37-beta82"')
+m = re.search(r"^## \[1\.4\.37-beta82\]", CHANGELOG, re.M)
 need(m is not None, "the CHANGELOG carries the [1.4.37-beta10] section")
 need("test_v1437k.py" in REL, "the 102nd rung wired into release.sh")
 need(os.path.exists("scripts/repin_gates_1437k.py"),
@@ -293,4 +293,4 @@ if FAILS:
     for f in FAILS:
         print("  - " + f)
     sys.exit(1)
-print("test_v1437k: ALL GREEN — the four-task round pinned (219 / 1.4.37-beta81-beta72-beta71-beta70-beta69-beta68-beta65-beta64-beta63-beta62-beta61-beta60-beta59-beta58-beta57-beta56-beta55-beta54-beta53-beta52-beta51-beta50-beta49-beta48-beta47-beta46-beta45-beta44-beta43-beta42-beta41-beta40-beta39-beta38-beta37-beta36-beta35-beta34-beta33-beta32-beta31-beta30-beta29-beta28-beta27-beta26-beta25)")
+print("test_v1437k: ALL GREEN — the four-task round pinned (219 / 1.4.37-beta82-beta72-beta71-beta70-beta69-beta68-beta65-beta64-beta63-beta62-beta61-beta60-beta59-beta58-beta57-beta56-beta55-beta54-beta53-beta52-beta51-beta50-beta49-beta48-beta47-beta46-beta45-beta44-beta43-beta42-beta41-beta40-beta39-beta38-beta37-beta36-beta35-beta34-beta33-beta32-beta31-beta30-beta29-beta28-beta27-beta26-beta25)")
