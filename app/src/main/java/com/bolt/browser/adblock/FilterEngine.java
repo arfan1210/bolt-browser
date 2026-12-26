@@ -3811,7 +3811,11 @@ public class FilterEngine {
      * list or type asks.
      */
     private static final String[] CAPTCHA_HOSTS = {
-            "challenges.cloudflare.com", "hcaptcha.com", "recaptcha.net" };
+            "challenges.cloudflare.com", "hcaptcha.com", "recaptcha.net",
+            // v1.4.37-beta90 — the other challenge providers
+            "arkoselabs.com", "funcaptcha.com", "geetest.com", "geevisit.com",
+            "captcha-delivery.com", "friendlycaptcha.com", "friendlycaptcha.eu",
+            "mtcaptcha.com", "awswaf.com", "px-cdn.net", "perimeterx.net" };
 
     /** true for a captcha provider host (the wrapper and every child). */
     public static boolean isCaptchaHost(String host) {
@@ -3842,6 +3846,8 @@ public class FilterEngine {
         String reqHost = Fx.hostOf(u);
         // v1.4.37-beta87 — a captcha host is never blocked (see isCaptchaHost).
         if (isCaptchaHost(reqHost)) return false;
+        // v1.4.37-beta90 — reCAPTCHA / Cloudflare challenge paths
+        if (ShieldCompat.isCaptchaPath(u)) return false;
         boolean third = pageHost != null && !pageHost.isEmpty()
                 && !Fx.baseDomain(reqHost).equals(Fx.baseDomain(pageHost));
 

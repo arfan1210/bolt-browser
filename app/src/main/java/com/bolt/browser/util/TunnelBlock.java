@@ -301,6 +301,20 @@ public final class TunnelBlock {
         }
     }
 
+    /** v1.4.37-beta90 — stealth pages (ShieldCompat): a refused CONNECT is
+     *  exactly what their detector looks for. NOT folded into wouldRefuse:
+     *  the popup gate calls that and must keep killing ad popups here. */
+    public static boolean stealthPage(Context c, String pageHost) {
+        try {
+            if (pageHost == null || pageHost.isEmpty()) return false;
+            return CosmeticDocStart.upfilesFamily(Fx.baseDomain(pageHost))
+                    || com.bolt.browser.adblock.ShieldCompat.hasStealthRule(
+                            Prefs.get(c).siteFilters(pageHost));
+        } catch (Throwable t) {
+            return false;
+        }
+    }
+
     /**
      * THE DECISION CORE (package-private — the Robolectric gate drives
      * it over the REAL seeded engine): the shield + site scoping + the
@@ -688,6 +702,7 @@ public final class TunnelBlock {
         /** the CONNECT verdict (host-root semantics; Type.OTHER; the
          *  foreground site scoping rides wouldRefuse). */
         private boolean refuseHttps(String host) {
+            if (stealthPage(appCtx, sForegroundHost)) return false;
             return wouldRefuse(appCtx, host, sForegroundHost);
         }
 
@@ -697,6 +712,7 @@ public final class TunnelBlock {
             try {
                 Prefs p = Prefs.get(appCtx);
                 if (!p.adblockEnabled()) return false;
+                if (stealthPage(appCtx, sForegroundHost)) return false;
                 FilterEngine eng = FilterEngine.get();
                 if (!eng.ready) return false;
                 String fg = sForegroundHost;

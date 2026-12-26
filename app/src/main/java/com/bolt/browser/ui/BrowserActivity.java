@@ -14015,7 +14015,8 @@ public class BrowserActivity extends AppCompatActivity {
      *  v1.4.37-beta20 (P6): the SITE BOOST CSS appends (the no-code
      *  per-site CSS editor) and its hash rides the cache key. */
     protected String adblockCssFor(String host, String base) {
-        boolean on = adblockListsOn(base);
+        boolean on = adblockListsOn(base)
+                && !com.bolt.browser.util.TunnelBlock.stealthPage(this, host);
         String boost = siteBoostCss(host, base);
         String key = cssCacheKey(host, base, on) + "|b" + boost.hashCode();
         synchronized (cssCache) {
@@ -14073,7 +14074,7 @@ public class BrowserActivity extends AppCompatActivity {
      *  edit, a list update or a tier switch rebuilds honestly. */
     protected String cosmeticPartCached(String prefix, String host, String base) {
         try {
-            String key = prefix + cssCacheKey(host, base, adblockListsOn(base));
+            String key = prefix + cssCacheKey(host, base, scriptListsOn(host, base));
             synchronized (cosmeticPartCache) {
                 String hit = cosmeticPartCache.get(key);
                 if (hit != null) return hit;
@@ -14088,10 +14089,19 @@ public class BrowserActivity extends AppCompatActivity {
         }
     }
 
+    /** v1.4.37-beta90 — LIST procedural/scriptlet rules stand down on
+     *  stealth sites and on sites that showed a captcha this session. The
+     *  user's own per-site rules still ride. */
+    protected boolean scriptListsOn(String host, String base) {
+        return adblockListsOn(base)
+                && !com.bolt.browser.util.TunnelBlock.stealthPage(this, host)
+                && !com.bolt.browser.adblock.ShieldCompat.captchaSeen(base);
+    }
+
     /** the procedural :has-text() payload for a host (same rule). */
     protected String adblockProcFor(String host, String base) {
         return FilterEngine.get().proceduralJs(host,
-                prefs.siteFilters(base), adblockListsOn(base));
+                prefs.siteFilters(base), scriptListsOn(host, base));
     }
 
     /** v1.4.37-beta18 (P5) — the uBO SCRIPTLET payload for a host (the
@@ -14099,7 +14109,7 @@ public class BrowserActivity extends AppCompatActivity {
      *  the adblock is on, the user's own per-site rules always). */
     protected String adblockScriptletFor(String host, String base) {
         return FilterEngine.get().scriptletJs(host,
-                prefs.siteFilters(base), adblockListsOn(base));
+                prefs.siteFilters(base), scriptListsOn(host, base));
     }
 
     /** v1.4.37 wip5 (P3) — THE COSMETIC DOCUMENT-START REGISTRATION
@@ -14795,7 +14805,10 @@ final java.util.function.BiConsumer<WebView, Long> probe =
                 } catch (Throwable ignored) {}
                 probeScriptletPresence(view, base);
             }
-            if (payload.isEmpty()) return "";
+            if (payload.isEmpty()) {
+                com.bolt.browser.util.CosmeticDocStart.disarm(view, base);
+                return "";
+            }
             // v1.4.37-beta32 (P8) — THE TESTER-PROBE TRUTH (the vaguer-
             // description law, the score's device-side read-back): when
             // the tester family loads, the ENGINE's verdict for the
@@ -15368,6 +15381,13 @@ final java.util.function.BiConsumer<WebView, Long> probe =
                         ? consultTab.url : url);
                 String reqHost = u.getHost();
                 if (reqHost == null) return null;
+                // v1.4.37-beta90 — remember sites that show a captcha
+                if (com.bolt.browser.adblock.ShieldCompat.noteRequest(
+                        Fx.baseDomain(pageHost), url)) {
+                    com.bolt.browser.util.Diag.log(getApplicationContext(),
+                            "captcha seen host=" + Fx.baseDomain(pageHost)
+                                    + " list-sj=off");
+                }
 
                 // adult block for subresources too — v1.4.37-beta19
                 // (P3): the FAILED-REQUEST LAW rides every block surface
@@ -15395,6 +15415,14 @@ final java.util.function.BiConsumer<WebView, Long> probe =
                     // be conservative: only block media when rule targets media explicitly
                 }
                 List<String> siteRules = prefs.siteFilters(pageHost);   // v1.4.36 exact-host
+                // v1.4.37-beta90 — what an anti-adblock ladder needs for real
+                boolean stealth = com.bolt.browser.util.TunnelBlock
+                        .stealthPage(getApplicationContext(), pageHost);
+                if (stealth && com.bolt.browser.adblock.ShieldCompat
+                        .upfilesNeedsReal(reqHost)) {
+                    devAllow(request);
+                    return null;
+                }
                 // v1.4.37-beta18 (P5) — THE VERDICT RIDE (the uBO $redirect=
                 // round): the one call answers allow / plain block / block
                 // + a NEUTERED resource (a no-op script or a transparent
@@ -15425,7 +15453,7 @@ final java.util.function.BiConsumer<WebView, Long> probe =
                         if (com.bolt.browser.util.CosmeticDocStart.upfilesFamily(ub)) {
                             String row = (reqHost == null ? "?" : reqHost)
                                     + " type=" + type.name().toLowerCase()
-                                    + " rule=" + (rd.isEmpty() ? "host-root"
+                                    + " rule=" + (rd.isEmpty() ? "stub"
                                             : "redirect:" + rd)
                                     + " path=" + (u.getPath() == null ? "" : u.getPath());
                             boolean fire = false;
@@ -15441,6 +15469,13 @@ final java.util.function.BiConsumer<WebView, Long> probe =
                                     "upfiles net block page=" + ub + " " + row);
                         }
                     } catch (Throwable ignored) {}
+                    // v1.4.37-beta90 — THE STEALTH ANSWER: a plain block on a
+                    // stealth page succeeds with nothing in it
+                    if (stealth && rd.isEmpty()) {
+                        com.bolt.browser.util.VoltStats.noteBlocked(BrowserActivity.this);
+                        notePageBlock(reqHost, type, rd);
+                        return stubResponse(request, type);
+                    }
                     // v1.4.37-beta24 (P1) — THE TUNNEL DEFER LAW (the
                     // "as strong as uBlock" round): a PLAIN block whose
                     // verdict is HOST-ROOT-STABLE (the engine still says
@@ -18041,6 +18076,13 @@ final java.util.function.BiConsumer<WebView, Long> probe =
                     // tunnel itself uses for the foreground tab.
                     String reqHost;
                     try { reqHost = u.getHost(); } catch (Throwable t) { reqHost = null; }
+                    // v1.4.37-beta90 — the stealth answer in the popup too
+                    if (com.bolt.browser.util.TunnelBlock.stealthPage(
+                            getApplicationContext(), pageHost)) {
+                        return com.bolt.browser.adblock.ShieldCompat
+                                .upfilesNeedsReal(reqHost) ? null
+                                : stubResponse(request, inferType(request));
+                    }
                     if (reqHost != null && com.bolt.browser.util.TunnelBlock
                             .wouldRefuse(BrowserActivity.this, reqHost, pageHost)) {
                         return null;   // the tunnel's refusal is the block
@@ -19572,6 +19614,27 @@ final java.util.function.BiConsumer<WebView, Long> probe =
      *  SCRIPT (over-blocking JSON APIs would break sites); an extension in
      *  the path still wins over the header, keeping every shipped extension
      *  decision identical. */
+    /** v1.4.37-beta90 — an empty SUCCESS with CORS headers (ShieldCompat). */
+    protected static WebResourceResponse stubResponse(WebResourceRequest req,
+            FilterEngine.Type type) {
+        java.util.Map<String, String> hs = new java.util.HashMap<>();
+        String origin = null;
+        java.util.Map<String, String> rq = req.getRequestHeaders();
+        if (rq != null) {
+            for (java.util.Map.Entry<String, String> e : rq.entrySet()) {
+                if ("origin".equalsIgnoreCase(e.getKey())) origin = e.getValue();
+            }
+        }
+        hs.put("Access-Control-Allow-Origin", origin == null ? "*" : origin);
+        if (origin != null) hs.put("Access-Control-Allow-Credentials", "true");
+        String name = type == null ? "OTHER" : type.name();
+        return new WebResourceResponse(
+                com.bolt.browser.adblock.ShieldCompat.stubMime(name), "utf-8",
+                200, "OK", hs, new java.io.ByteArrayInputStream(
+                        com.bolt.browser.adblock.ShieldCompat.stubBody(
+                                name, req.getUrl().toString())));
+    }
+
     protected static FilterEngine.Type inferType(WebResourceRequest req) {
         if (req.isForMainFrame()) return FilterEngine.Type.DOCUMENT;
         String path = req.getUrl().getPath();

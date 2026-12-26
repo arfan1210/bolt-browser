@@ -545,6 +545,18 @@ public final class CosmeticDocStart {
      * instant the payload changes (the ScriptHandler the add returns);
      * exactly ONE script per host family rides a WebView at any time.
      */
+    /** v1.4.37-beta90 — drop a site's registration when its payload became
+     *  empty (arm() ignores empty payloads and would leave the old one). */
+    public static void disarm(WebView w, String sig) {
+        androidx.webkit.ScriptHandler h = null;
+        synchronized (ARMED) {
+            LinkedHashMap<String, ScriptHandle> sigs = ARMED.get(w);
+            ScriptHandle prev = sigs == null || sig == null ? null : sigs.remove(sig);
+            if (prev != null) h = prev.handle;
+        }
+        if (h != null) try { h.remove(); } catch (Throwable ignored) {}
+    }
+
     public static boolean arm(WebView w, String host, String base,
             String payload) {
         if (w == null || payload == null || payload.isEmpty()) return false;
