@@ -36,6 +36,11 @@
 # nor the browser on the runner — playwright==1.57.0 + pillow install +
 # `playwright install chromium --with-deps` now ride their OWN step
 # before the ladder (pinned to the sandbox's own era, chromium-1200).
+# CORPSE #4 (run 51929425926): ubuntu-latest had drifted to Ubuntu 26.04 —
+# "Playwright does not support chromium on ubuntu26.04-x64" — the runner
+# image is now PINNED (runs-on: ubuntu-24.04) like every other tool the
+# pipeline pins (JDK 21 / gradle 8.9 / android-34 / 34.0.0 / playwright
+# 1.57): the image is toolchain, not a moving target.
 # The workflow is 24 steps now.
 #
 # LAWS PRESERVED HERE:
@@ -87,7 +92,7 @@ concurrency:
 
 jobs:
   build-sign-publish:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 120
     env:
       # the public identity invariants (NOT secrets — the same values
