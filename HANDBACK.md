@@ -1,6 +1,60 @@
-# HANDBACK.md — v1.4.37-beta85 (continue-anywhere notes)
+# HANDBACK.md — v1.4.37-beta86 (continue-anywhere notes)
 
 State for the next session or another AI: read this section first.
+
+## Round beta86 (2026-12-26) — autofill clobber fix + Authenticator shortcuts + uBlock audit
+
+CONTAINER TABS (CLOSED ✅):
+- Confirmed working on device in beta85:
+  - `12-26 13:15:47.849 container open n=1 mode=copy multiprofile=1`
+  - `12-26 13:15:47.986 container mode=copy cookies=63 hosts=5 isolated=1 verdict=ok`
+  - `12-26 13:15:54.250 webview= door=container name=bolt-container-1 active=bolt-container-1`
+  - `12-26 13:15:54.461 container clone=manager cookies=63 hosts=5 httponly=- retry=1`
+  - Zero `container inject` lines. Case closed.
+
+AUTOFILL FIX ("Content cannot autofill" on Android 10 / sdk29 RMX2020):
+- Log showed `12-26 13:15:10.099 af structure kind=top` (NOT `kind=virt`).
+- Root cause: `BrowserActivity.pwfocus` called 1-arg
+  `afm.requestAutofill(t.web)`. On Android 8–13, Chromium WebView uses VIRTUAL
+  autofill nodes (`notifyVirtualViewEntered(view, virtualId, bounds)`). The
+  1-arg overload tells Android Autofill to inspect the top-level `WebView`
+  container instead of the focused HTML `<input>` virtual child, clobbering
+  Chromium's active autofill session and making Google/Bitwarden/Proton show
+  "Content cannot autofill".
+- Fix: Removed the automatic `requestSystemAutofill("pwfocus")` call in
+  `BrowserActivity.java` and logged
+  `af request skip=webview-native why=pwfocus en=<0|1> svc=<0|1>`. Chromium now
+  owns its virtual autofill session cleanly.
+
+SETTINGS:
+- `SettingsItemsActivity.java`: Added **Authenticator** (`AuthenticatorActivity`)
+  shortcut directly under both:
+  1. Privacy/Passwords (**Saved passwords** / **Password manager autofill**)
+  2. Advanced/Passkeys (**Passkey status** / **Stored passkeys**)
+
+UBLOCK FINDINGS & SUGGESTIONS (from beta85 log, `os=10/sdk29 total=2788MB`):
+1. **Heavy generic CSS on `z.ai` / `zx.ai`:**
+   - `cosmetic docstart host=zx.ai bytes=276310 css=275250 ms=25 sheet=14486/345`
+   - `cosmetic docstart host=z.ai bytes=276310 css=275250 ms=11 sheet=14486/345`
+   - Suggestion: Inject only site-specific cosmetic rules at `docstart`, and
+     either defer the 14k generic selectors until after first paint or skip
+     them on SPA chat apps / `fast` preset.
+2. **High memory & slow startup in `ublock` preset:**
+   - `filters ready rules=687338 ms=10488 gen=1 pss=470.0MB preset=ublock`
+   - `cat=321257/10290KB` + `hz=241079/5439KB` drive PSS to 470 MB (~17% of
+     2.7 GB device RAM) and trigger frequent `trimMemory level=15`.
+   - Suggestion: Recommend/default to `fast` or `balanced` on devices with
+     ≤ 3 GB RAM, or make `cat` / `hz` opt-in even inside the `ublock` preset.
+3. **Minor note:** `12-26 13:15:56.464 perf nav commit=341 finish=54146` was
+   the `zx.ai` typo domain timing out (54 s), not a Bolt bug.
+
+NEXT FIELD CHECK:
+- Install `beta86` (uninstall old `Bolt Side` first due to random side-build
+  signing key). Tap a login field with Google/Bitwarden/Proton enabled:
+  check `af request skip=webview-native why=pwfocus en=1 svc=1` and whether
+  "Content cannot autofill" is gone.
+- Open **Settings** and confirm **Authenticator** appears under both
+  Passwords and Passkeys.
 
 ## Round beta85 (2026-12-26) — container cookie copy fix + password manager upgrade
 

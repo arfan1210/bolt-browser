@@ -2,6 +2,25 @@
 
 # Changelog
 
+## [1.4.37-beta86] — 2026-12-26 (AUTOFILL CLOBBER FIX + AUTHENTICATOR SHORTCUTS)
+
+versionCode 231 / "1.4.37-beta86".
+
+- Container tab cookie copying is **verified working** in beta85 (`container mode=copy cookies=63 hosts=5 isolated=1 verdict=ok`, `container clone=manager cookies=63 hosts=5 httponly=- retry=1`, zero `container inject` lines). Case closed.
+- Third-party autofill fix ("Content cannot autofill" on Android 10): stopped
+  calling 1-arg `AutofillManager.requestAutofill(t.web)` automatically on
+  `pwfocus` in `BrowserActivity.java`. Chromium WebView manages its own virtual
+  autofill node (`notifyVirtualViewEntered`); the 1-arg overload asked Android
+  to autofill the top-level `WebView` container (`af structure kind=top`),
+  clobbering the active virtual session. Now logs
+  `af request skip=webview-native why=pwfocus en=0|1 svc=0|1`.
+- Added built-in **Authenticator** (2FA TOTP) shortcut under both **Saved
+  passwords / Password manager autofill** and **Passkey status / Stored
+  passkeys** in `SettingsItemsActivity.java`.
+- Documented uBlock findings and optimization suggestions from the beta85 log
+  in `HANDBACK.md` (276 KB generic CSS on `z.ai`/`zx.ai`, 470 MB PSS & 10.5 s
+  startup in `ublock` preset on a 2.7 GB RAM device).
+
 ## [1.4.37-beta85] — 2026-12-26 (CONTAINER COOKIE COPY FIX + PASSWORD MANAGER UPGRADE)
 
 versionCode 230 / "1.4.37-beta85".

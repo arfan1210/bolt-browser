@@ -366,6 +366,13 @@ public class SettingsItemsActivity extends BaseListActivity {
                 });
         pm.sub = "Use Google, Bitwarden, Proton Pass and other autofill apps";
         rows.add(pm);
+        // v1.4.37-beta86 — surface the built-in 2FA Authenticator right beside
+        // Saved passwords and Password manager autofill.
+        Row auth = choice(R.drawable.ic_lock, "Authenticator",
+                "2FA codes · local", () ->
+                        startActivity(new Intent(this, com.bolt.browser.ui.AuthenticatorActivity.class)));
+        auth.sub = "Two-factor (TOTP) codes stored securely on this device";
+        rows.add(auth);
         // v1.3.39 — PROFILES (menu-3 #13). v1.4.37-beta6 (WIP 7 P4): the
         // ONE-ROUTE LAW — profiles live UNDER Workspaces now (this row opens
         // the consolidated home; no duplicate profile route).
@@ -744,6 +751,11 @@ public class SettingsItemsActivity extends BaseListActivity {
                                 }, "bolt-pkwipe").start();
                             });
                 }));
+        // v1.4.37-beta86 — surface the built-in 2FA Authenticator right under
+        // Passkey status / Stored passkeys as well.
+        rows.add(choice(R.drawable.ic_lock, "Authenticator",
+                "2FA codes · local", () ->
+                        startActivity(new Intent(this, com.bolt.browser.ui.AuthenticatorActivity.class))));
         rows.add(action(R.drawable.ic_info, "Copy diagnostics",
                 "Renderer restarts, errors and web view version — paste it in chat with crash reports", () -> {
                     try {

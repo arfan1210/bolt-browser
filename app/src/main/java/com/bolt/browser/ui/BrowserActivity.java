@@ -20127,16 +20127,26 @@ final java.util.function.BiConsumer<WebView, Long> probe =
                         // isolated, the sibling tabs keep the first session).
                         try { maybeOfferIsolation(host); } catch (Throwable ignored) {}
                         boolean filled = maybeAutoFillPw(host);
-                        // v1.4.37-beta36 (P3) — THE PICKER RIDES EVERY FOCUS
-                        // (Chrome's own shape): the system autofill is asked
-                        // the moment a login field gains focus, EVEN when
-                        // Bolt's own vault just filled (the filled field and
-                        // the picker coexist — the user can override; the
-                        // beta35 gate kept the ask OFF whenever the vault's
-                        // single login filled, and a vault-miss then left
-                        // NOTHING on screen — "the fill does not even show
-                        // up anymore").
-                        requestSystemAutofill("pwfocus");
+                        // v1.4.37-beta86 — DO NOT call 1-arg
+                        // afm.requestAutofill(t.web) automatically on pwfocus.
+                        // Chromium WebView uses VIRTUAL autofill nodes
+                        // (notifyVirtualViewEntered with a virtual child ID).
+                        // Calling 1-arg requestAutofill(webView) asks Android
+                        // to autofill the top-level WebView container itself
+                        // (af structure kind=top), clobbering Chromium's active
+                        // virtual node and causing Google/Bitwarden/Proton to
+                        // report "Content cannot autofill" on Android 8–13.
+                        try {
+                            if (android.os.Build.VERSION.SDK_INT >= 26) {
+                                android.view.autofill.AutofillManager afm =
+                                        getSystemService(android.view.autofill.AutofillManager.class);
+                                int en = (afm != null && afm.isEnabled()) ? 1 : 0;
+                                int svc = (afm != null && afm.hasEnabledAutofillServices()) ? 1 : 0;
+                                com.bolt.browser.util.Diag.log(BrowserActivity.this,
+                                        "af request skip=webview-native why=pwfocus en="
+                                                + en + " svc=" + svc);
+                            }
+                        } catch (Throwable ignored) {}
                         if (!filled) showPwChip(host);
                     } else {
                         hidePwChip();
