@@ -545,6 +545,38 @@ public final class CosmeticDocStart {
      * instant the payload changes (the ScriptHandler the add returns);
      * exactly ONE script per host family rides a WebView at any time.
      */
+    /** v1.4.37-beta91 — THE EARLY WALL PATCH. A document-start script only
+     *  reaches documents loaded AFTER it is registered, so a patch armed at
+     *  load time could lose the race with the site's detector. This one is
+     *  registered once per WebView, before anything loads. */
+    private static final WeakHashMap<WebView, androidx.webkit.ScriptHandler>
+            WALL = new WeakHashMap<>();
+
+    public static void armWallBootstrap(WebView w) {
+        if (w == null || !featureSupported()) return;
+        try {
+            synchronized (WALL) {
+                if (WALL.containsKey(w)) return;
+                Set<String> rules = new HashSet<>();
+                for (String f : UPFILES_FAMILY) {
+                    rules.add("https://" + f);
+                    rules.add("https://*." + f);
+                }
+                WALL.put(w, androidx.webkit.WebViewCompat
+                        .addDocumentStartJavaScript(w, upfilesWallJs(), rules));
+            }
+        } catch (Throwable ignored) {}
+    }
+
+    /** shield off for a family site: drop the early patch again. */
+    public static void disarmWallBootstrap(WebView w) {
+        try {
+            androidx.webkit.ScriptHandler h;
+            synchronized (WALL) { h = WALL.remove(w); }
+            if (h != null) h.remove();
+        } catch (Throwable ignored) {}
+    }
+
     /** v1.4.37-beta90 — drop a site's registration when its payload became
      *  empty (arm() ignores empty payloads and would leave the old one). */
     public static void disarm(WebView w, String sig) {

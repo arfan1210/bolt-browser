@@ -14742,6 +14742,10 @@ final java.util.function.BiConsumer<WebView, Long> probe =
             // ON for this base, exactly like the transfer defuser. It
             // patches the site's OWN ad-detection verdict, nothing else, so
             // the page's captcha and ladder keep working.
+            if (com.bolt.browser.util.CosmeticDocStart.upfilesFamily(base)) {
+                if (shield) com.bolt.browser.util.CosmeticDocStart.armWallBootstrap(view);
+                else com.bolt.browser.util.CosmeticDocStart.disarmWallBootstrap(view);
+            }
             String upwall = (com.bolt.browser.util.CosmeticDocStart.upfilesFamily(base)
                     && shield)
                     ? com.bolt.browser.util.CosmeticDocStart.upfilesWallJs() : "";
@@ -17762,6 +17766,8 @@ final java.util.function.BiConsumer<WebView, Long> probe =
                 try { closePopupChild(); } catch (Throwable ignored) {}
             });
         } catch (Throwable ignored) {}
+        if (prefs.adblockEnabled())
+            com.bolt.browser.util.CosmeticDocStart.armWallBootstrap(w);
         w.setWebViewClient(new PopupChildClient());
         w.setWebChromeClient(new PopupChildChrome());
         return w;

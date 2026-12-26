@@ -2,6 +2,18 @@
 
 # Changelog
 
+## [1.4.37-beta91] — 2026-12-26 (EARLY PATCH, HONEST WAITS)
+
+versionCode 236 / "1.4.37-beta91".
+
+- UpFiles family: the wall patch is now registered when the WebView is built,
+  not at load time, so a first visit cannot run the detector before it.
+- Rapidgator, Katfile, mega4up, up-4ever: removed the countdown skips. Their
+  server times the wait and refuses an early request. Opt back in per site
+  with `##+js(fast-forward)` in Custom filters (works for timers started in
+  the first 30 s). zdrive/zincdrive unchanged.
+- Added `UBLOCK_ROADMAP.md`. Not verified on a device.
+
 ## [1.4.37-beta90] — 2026-12-26 (THE QUIET SHIELD ROUND)
 
 versionCode 235 / "1.4.37-beta90".

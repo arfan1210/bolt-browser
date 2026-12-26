@@ -1,3 +1,16 @@
+# HANDBACK.md — v1.4.37-beta91 (continue-anywhere notes)
+
+## Round beta91 (2026-12-26)
+FIELD: the wall sometimes appears (late patch); wait skips are unreliable and
+some hosts refuse downloads because the wait was faked.
+DONE: `CosmeticDocStart.armWallBootstrap` (per WebView, before load: Tab.buildWeb
++ popup child; disarmed when the shield is off for a family site); skips removed
+for rapidgator/katfile/mega4up/up-4ever in `UBLOCK_SCRIPTLET_COVER`.
+OPEN: parser gaps in `UBLOCK_ROADMAP.md` (start with entity domains `name.*`).
+zdrive skip kept, unverified. Which hosts refused a download was not named.
+
+---
+
 # HANDBACK.md — v1.4.37-beta90 (continue-anywhere notes)
 
 State for the next session or another AI: read this section first.

@@ -658,6 +658,9 @@ public class Tab {
         // (BrowserActivity onPageStarted/onPageCommitVisible) keeps v1.3.57
         // parity.
         com.bolt.browser.util.FrameHooks.arm(w);
+        // v1.4.37-beta91 — the anti-adblock wall patch, before any load
+        if (com.bolt.browser.util.Prefs.get(c).adblockEnabled())
+            com.bolt.browser.util.CosmeticDocStart.armWallBootstrap(w);
         // v1.3.72 — shadow gate (util/ShadowGate.kt): the third document-start
         // registration, wrapping Element.prototype.attachShadow so every
         // minted shadow root (CLOSED ones included) is recorded into

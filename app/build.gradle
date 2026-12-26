@@ -420,8 +420,10 @@ android {
         // upfiles net block row names what the shield still refuses.
         // v1.4.37-beta90 — stealth answers on anti-adblock walls; captchas
         // are never blocked and turn list scriptlets off for that site.
-        versionCode 235
-        versionName "1.4.37-beta90"
+        // v1.4.37-beta91 — the wall patch is registered before the first
+        // load; no wait skips on server-timed file hosts.
+        versionCode 236
+        versionName "1.4.37-beta91"
         // v1.3.73 — THE SIZE LAW (user-set): the base APK must stay super
         // light (≤ 5-6 MB). v1.3.72 shipped ML Kit's bundled OCR models and
         // hit 23.4 MB — that is out of budget. OCR is now on-demand
