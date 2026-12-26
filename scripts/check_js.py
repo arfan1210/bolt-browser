@@ -11,14 +11,14 @@ def decode_java_string(raw):
     out = []
     i = 0
     escapes = {
-        "b": "\\b", "t": "\\t", "n": "\\n", "f": "\\f",
-        "r": "\\r", '"': '"', "'": "'", "\\\\": "\\\\",
+        "b": "\b", "t": "\t", "n": "\n", "f": "\f",
+        "r": "\r", '"': '"', "'": "'", "\\": "\\",
         "s": " ",
     }
     while i < len(raw):
         ch = raw[i]
         i += 1
-        if ch != "\\\\":
+        if ch != "\\":
             out.append(ch)
             continue
         if i >= len(raw):
