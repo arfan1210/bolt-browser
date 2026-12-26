@@ -2030,7 +2030,6 @@ python3 scripts/test_v1491.py || { echo "ERROR: beta70 gate failed"; exit 1; }
 # the E2-trap catch honored (darkEngineE2 default NOT flipped); 162 live
 # before this round)
 python3 scripts/test_v1492.py || { echo "ERROR: beta71 gate failed"; exit 1; }
-<<<<<<< HEAD
 # v1.4.37-beta72 — rung #164 (THE NATIVE-DARK PROMOTION + THE
 # TOUCH-DROP DIAGNOSTIC ROUND: the owner's E2 device read validated the
 # native paint — Bolt 33.13 s vs Via 29.87 s, near parity, cricinfo
