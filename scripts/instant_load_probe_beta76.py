@@ -99,9 +99,9 @@ need('" arrived=" + arrivedBit' in BA
 need("var vv=window.visualViewport;" in BA
      and "vv.offsetLeft+vx/vv.scale" in BA,
      "THE PINCH-OFFSET MAPPING refined (in-page visualViewport-aware)")
-need("versionCode 229" in GRADLE
-     and 'versionName "1.4.37-beta82"' in GRADLE,
-     "the version pins 223 / 1.4.37-beta82")
+need("versionCode 230" in GRADLE
+     and 'versionName "1.4.37-beta83"' in GRADLE,
+     "the version pins 223 / 1.4.37-beta83")
 need(STRS.find("1.4.37-beta76|") < STRS.find("1.4.37-beta75|"),
      "the About changelog order (beta76 at [0])")
 need("test_v1497.py" in REL,

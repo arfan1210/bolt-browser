@@ -262,9 +262,9 @@ need("var vv=window.visualViewport;" in BA
      "the beta76 visualViewport pinch mapping stays")
 
 print("E. THE VERSION PINS + THE ABOUT ORDER + THE WIRING")
-need("versionCode 229" in GRADLE
-     and 'versionName "1.4.37-beta82"' in GRADLE,
-     "build.gradle: versionCode 229 / versionName 1.4.37-beta82")
+need("versionCode 230" in GRADLE
+     and 'versionName "1.4.37-beta83"' in GRADLE,
+     "build.gradle: versionCode 230 / versionName 1.4.37-beta83")
 need(STRS.find("1.4.37-beta77|") < STRS.find("1.4.37-beta76|")
      and STRS.find("1.4.37-beta76|") < STRS.find("1.4.37-beta75|"),
      "the About changelog order (beta77 at [0], beta76 slid to [1], "

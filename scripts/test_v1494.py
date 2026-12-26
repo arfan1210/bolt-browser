@@ -213,9 +213,9 @@ need('"dark e2 host=" + host + " engine=algdark"' in BA,
      "the E2 per-host diag line stays")
 
 print("E. THE VERSION PINS + THE ABOUT ORDER + THE WIRING")
-need("versionCode 229" in GRADLE
-     and 'versionName "1.4.37-beta82"' in GRADLE,
-     "build.gradle: versionCode 229 / versionName 1.4.37-beta82")
+need("versionCode 230" in GRADLE
+     and 'versionName "1.4.37-beta83"' in GRADLE,
+     "build.gradle: versionCode 230 / versionName 1.4.37-beta83")
 need(STRS.find("1.4.37-beta73|") < STRS.find("1.4.37-beta72|")
      and STRS.find("1.4.37-beta72|") < STRS.find("1.4.37-beta71|"),
      "the About changelog order (beta73 at [0], beta72 slid to [1], "

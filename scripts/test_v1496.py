@@ -216,9 +216,9 @@ need("public final java.util.ArrayDeque<String> netTailRing =" in TAB
      "the beta74 tail-request breakdown stays")
 
 print("E. THE VERSION PINS + THE ABOUT ORDER + THE WIRING")
-need("versionCode 229" in GRADLE
-     and 'versionName "1.4.37-beta82"' in GRADLE,
-     "build.gradle: versionCode 229 / versionName 1.4.37-beta82")
+need("versionCode 230" in GRADLE
+     and 'versionName "1.4.37-beta83"' in GRADLE,
+     "build.gradle: versionCode 230 / versionName 1.4.37-beta83")
 need(STRS.find("1.4.37-beta75|") < STRS.find("1.4.37-beta74|")
      and STRS.find("1.4.37-beta74|") < STRS.find("1.4.37-beta73|"),
      "the About changelog order (beta75 at [0], beta74 slid to [1], "

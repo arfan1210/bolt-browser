@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """test_v1443.py — the v1.4.37-beta23 gate (THE HONEST-ENGINE ROUND +
-THE CONTRIBUTOR-MENTION LAW; versionCode 229 / versionName
-"1.4.37-beta82"). The maintainer's round asks:
+THE CONTRIBUTOR-MENTION LAW; versionCode 230 / versionName
+"1.4.37-beta83"). The maintainer's round asks:
 
   A  P1 — THE NET-GUARD RETIREMENT (the field corpse: "Weirdly since
      beta22 zai web chat does not load and shows unavailable in bolt, it
@@ -85,7 +85,7 @@ THE CONTRIBUTOR-MENTION LAW; versionCode 229 / versionName
      published history is immutable; this gate pins the law on the
      CHANGELOG's own text going forward.
 
-  G  THE VERSION PINS — versionCode 229 / versionName "1.4.37-beta82",
+  G  THE VERSION PINS — versionCode 230 / versionName "1.4.37-beta83",
      the About slide's beta23 entry at [0].
 """
 
@@ -247,9 +247,9 @@ need("`@match`" in read("README.md"),
 print()
 print("G. THE VERSION + ABOUT PINS")
 print("-" * 72)
-need("versionCode 229" in GRADLE, 'versionCode 229 (app/build.gradle)')
-need('versionName "1.4.37-beta82"' in GRADLE,
-     'versionName "1.4.37-beta82" (app/build.gradle)')
+need("versionCode 230" in GRADLE, 'versionCode 230 (app/build.gradle)')
+need('versionName "1.4.37-beta83"' in GRADLE,
+     'versionName "1.4.37-beta83" (app/build.gradle)')
 need("1.4.37-beta23|" in STR,
      "the About changelog slide carries the beta23 entry at [0]")
 
@@ -259,4 +259,4 @@ if FAILS:
     for f in FAILS:
         print("  - " + f)
     sys.exit(1)
-print("ALL PASS — v1.4.37-beta82")
+print("ALL PASS — v1.4.37-beta83")

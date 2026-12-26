@@ -116,9 +116,9 @@ need("consultFast.incrementAndGet();" in BA
      and '" fast=" + consultFast.get())' in BA,
      "T3 THE CONSULT DIET COUNTERS: the ns/n/fast atomics + the net-consult "
      "line's avgNs=/fast= read (the fast path must CUT the avg)")
-need("versionCode 229" in GRADLE
-     and 'versionName "1.4.37-beta82"' in GRADLE,
-     "the version pins 227 / 1.4.37-beta82 (beta80 re-point 2026-12-26: the live tree is the arena visual merge; was 226/1.4.37-beta79)")
+need("versionCode 230" in GRADLE
+     and 'versionName "1.4.37-beta83"' in GRADLE,
+     "the version pins 227 / 1.4.37-beta83 (beta80 re-point 2026-12-26: the live tree is the arena visual merge; was 226/1.4.37-beta79)")
 need(STRS.find("1.4.37-beta79|") < STRS.find("1.4.37-beta78|")
      and STRS.find("1.4.37-beta78|") < STRS.find("1.4.37-beta77|"),
      "the About changelog order (beta79 at [0], beta78 slid to [1])")
