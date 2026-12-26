@@ -200,7 +200,7 @@ class ShieldLevelControl(
                         tracking = true
                         // the pill owns the gesture from here (the sheet
                         // must not scroll it away mid-drag)
-                        requestDisallowInterceptTouchEvent(true)
+                        parent?.requestDisallowInterceptTouchEvent(true)
                     }
                 }
                 if (tracking) userDetent(detentAt(e.x))
@@ -209,7 +209,7 @@ class ShieldLevelControl(
             MotionEvent.ACTION_UP -> {
                 if (tracking) {
                     userDetent(detentAt(e.x))
-                    requestDisallowInterceptTouchEvent(false)
+                    parent?.requestDisallowInterceptTouchEvent(false)
                 } else {
                     // a plain TAP: select the tapped segment + commit
                     userDetent(detentAt(e.x))
@@ -219,7 +219,7 @@ class ShieldLevelControl(
                 return true
             }
             MotionEvent.ACTION_CANCEL -> {
-                if (tracking) requestDisallowInterceptTouchEvent(false)
+                if (tracking) parent?.requestDisallowInterceptTouchEvent(false)
                 tracking = false
                 // the sheet scrolled us away: restore the committed detent
                 setLevel(committed, true)
