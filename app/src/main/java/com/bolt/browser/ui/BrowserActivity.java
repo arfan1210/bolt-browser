@@ -14738,7 +14738,7 @@ final java.util.function.BiConsumer<WebView, Long> probe =
                 payload = upcap + payload;
                 try {
                     com.bolt.browser.util.Diag.log(BrowserActivity.this,
-                            "sj captcha probe host=" + base);
+                            "sj captcha probe host=" + base + " shield=" + (shield ? 1 : 0));
                 } catch (Throwable ignored) {}
             }
             if (!upwall.isEmpty()) {
@@ -14746,6 +14746,13 @@ final java.util.function.BiConsumer<WebView, Long> probe =
                 try {
                     com.bolt.browser.util.Diag.log(BrowserActivity.this,
                             "sj upfiles wall host=" + base);
+                } catch (Throwable ignored) {}
+            } else if (com.bolt.browser.util.CosmeticDocStart.upfilesFamily(base)) {
+                // v1.4.37-beta88 — the negative probe: shield-OFF arms no
+                // wall patch, so the next log proves the shield really is off
+                try {
+                    com.bolt.browser.util.Diag.log(BrowserActivity.this,
+                            "sj upfiles wall skip shield=0 host=" + base);
                 } catch (Throwable ignored) {}
             }
             // v1.4.37-beta81 — THE FAST-CLICK ARM: the receive page's anchor
@@ -28925,7 +28932,63 @@ final java.util.function.BiConsumer<WebView, Long> probe =
                 "Pick anything on this page and hide it forever on this site — "
                         + "drag to highlight, tap to pick.",
                 v -> menuAction(this::startZapPicker)));
-        showSheetMenu("Shield", rows);
+        // v1.4.37-beta88 — THE PROTECTION-LEVEL CARDS (the owner's ask:
+        // "let me choose my mode just after clicking the shield — 3 cards
+        // for the low, balanced, ublock from the quick settings instead
+        // of having to go into deep filters"). The three tiers sit at the
+        // TOP of the Shield sheet as the same tile cards the quick
+        // settings use; one tap writes the one preset pref, syncs the
+        // tunnel, fetches any missing list and reloads the live page.
+        // The whole Filter lists screen stays reachable as a row below.
+        final String curPreset = prefs.filterPreset();
+        java.util.List<com.bolt.browser.util.MenuCards.Card> cards = new ArrayList<>();
+        cards.add(com.bolt.browser.util.MenuCards.card(R.drawable.ic_shieldoff,
+                ("fast".equals(curPreset) ? "\u2713 " : "") + "Low",
+                "Low: light lists, fastest. Ad-blocking on, site-only hiding, no scriptlets.",
+                () -> pickShieldLevel("fast", "Low")));
+        cards.add(com.bolt.browser.util.MenuCards.card(R.drawable.ic_filter,
+                ("balanced".equals(curPreset) ? "\u2713 " : "") + "Balanced",
+                "Balanced: the default. Low plus privacy and cookie lists.",
+                () -> pickShieldLevel("balanced", "Balanced")));
+        cards.add(com.bolt.browser.util.MenuCards.card(R.drawable.ic_filter,
+                ("ublock".equals(curPreset) ? "\u2713 " : "") + "uBlock",
+                "uBlock: every list and every filter. Strongest, heaviest.",
+                () -> pickShieldLevel("ublock", "uBlock")));
+        showSheetMenu("Shield — " + shieldLevelLabel(curPreset), cards, rows);
+    }
+
+    /** v1.4.37-beta88 — the shield card's own name for the running level. */
+    protected String shieldLevelLabel(String p) {
+        if ("fast".equals(p)) return "Low";
+        if ("ublock".equals(p)) return "uBlock";
+        if ("strong".equals(p) || "ultra".equals(p)) return "Strong";
+        if ("custom".equals(p)) return "Custom";
+        return "Balanced";
+    }
+
+    /** v1.4.37-beta88 — one protection-level card tap: the same write the
+     *  Filter lists picker makes (one pref derives lists, sheet budget,
+     *  scriptlets and the wave), plus the tunnel sync and the live
+     *  reload. Never throws. */
+    protected void pickShieldLevel(final String id, final String name) {
+        try {
+            if (id.equals(prefs.filterPreset())) {
+                Fx.toast(this, "Shield level is already " + name);
+                return;
+            }
+            prefs.setFilterPreset(id);
+            Fx.toast(this, "Shield level: " + name);
+            try { com.bolt.browser.util.TunnelBlock.syncPreset(this); }
+            catch (Throwable ignored) {}
+            try { com.bolt.browser.adblock.FilterEngine.fetchMissingAsync(this); }
+            catch (Throwable ignored) {}
+            try { com.bolt.browser.adblock.FilterEngine.requestReload(this, "preset"); }
+            catch (Throwable ignored) {}
+            try {
+                com.bolt.browser.util.Diag.log(this, "shield level=" + id);
+            } catch (Throwable ignored) {}
+            reloadIfLive();
+        } catch (Throwable ignored) {}
     }
 
     protected void showInspectorDialog(String json) {

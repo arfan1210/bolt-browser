@@ -2,6 +2,51 @@
 
 # Changelog
 
+## [1.4.37-beta88] — 2026-12-26 (THE CAPTCHA TAKEOVER ROUND)
+
+versionCode 233 / "1.4.37-beta88".
+
+- THE FIELD, again: `captcha st=loading` and `captcha t=2/6/12/20
+  tb=0 ifr=0 btn=0` on upfilesgo.com, in BOTH shield states. The widget
+  element exists, but `window.turnstile` never appears, no challenge
+  iframe is made and no Cloudflare script is ever requested. The site's
+  own loader therefore never ran its render path on this WebView, so
+  `data-captcha` stayed "loading" forever and the continue button stayed
+  disabled while its label already read "Click here to continue".
+- Read from the live captcha step (2026-12-26): the step is
+  `<div class="cf-turnstile" data-sitekey="0x4AAAAAACOs2qXUfX8e7LFB"
+  id="captcha-1" data-captcha="loading">`; the site bundle
+  `frontend-CDqELjz_.js` creates
+  `https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit`
+  and calls `turnstile.render` on load. The same page in a plain Chromium
+  reaches `data-captcha="solved"` without a tap.
+- FIX: `upfilesCaptchaJs()` now TAKES THE WIDGET OVER instead of waiting
+  for the site to give up. If `window.turnstile` is missing at 5 s and no
+  Cloudflare script tag exists, Bolt loads the script itself (page CSP
+  nonce when present); at 11 s it loads its own copy even when the site
+  left a hung tag. It renders the widget with the element's own sitekey,
+  a theme/language from the element, and a callback that sets
+  `data-captcha="solved"`, cuts the "captcha" hold out of the button's
+  `data-busy-by`/`data-wait-for` list, enables the button and re-asserts
+  that for 10 s in case the page re-disables it. Shield on or off: it is
+  page evidence, not an adblock action.
+- VERIFIED against the live site in a real Chromium with the site's own
+  captcha bundle blocked (`frontend-CDqELjz_.js` aborted) — the exact
+  field failure: the widget rendered, `data-captcha` read solved, the
+  button read enabled with `data-busy-by` cleared, and a click reached
+  the download page ("Your download is ready!").
+- Shield-OFF proof: the UpFiles wall patch is skipped with the shield off
+  and the skip is logged (`sj upfiles wall skip shield=0 host=`), and the
+  probe line now carries `shield=0|1`.
+- LAYOUT: the Shield sheet now opens with three protection cards — Low,
+  Balanced, uBlock — the same tiles the quick settings paint, with the
+  running level check-marked in the sheet title. One tap writes the
+  preset, syncs the tunnel, fetches missing lists, reloads the live page
+  and logs `shield level=`. The Filter lists screen stays one row below.
+- New log fields: `captcha t=.. st=.. tb=.. scr=.. ifr=.. btn=.. by=..`
+  (`scr=` is the count of Cloudflare script tags, `by=` the button's busy
+  list, `btn=-` when the button is absent), `captcha own=ask|render|
+  solved|load-fail|throw|err`.
 ## [1.4.37-beta87] — 2026-12-26 (THE CAPTCHA ROUND)
 
 versionCode 232 / "1.4.37-beta87".

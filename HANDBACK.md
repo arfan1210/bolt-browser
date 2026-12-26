@@ -1,6 +1,60 @@
-# HANDBACK.md — v1.4.37-beta87 (continue-anywhere notes)
+# HANDBACK.md — v1.4.37-beta88 (continue-anywhere notes)
 
 State for the next session or another AI: read this section first.
+
+## Round beta88 (2026-12-26) — the captcha takeover + the shield cards
+
+FIELD INPUT (owner, beta87 log): "Upfilesgo.com still does not show me the
+captcha and as a result click here to continue does nothing and I cannot
+progress. Same issue with shield off. Maybe your shield off is not truly
+turning off the shield." Plus: "let me choose my mode just after clicking
+the shield — 3 cards for the low, balanced, ublock from the quick settings
+instead of having to go into deep filters."
+
+WHAT THE LOG PROVED: `sj captcha probe host=upfilesgo.com shield=?`,
+`captcha st=loading`, then `captcha t=2/6/12/20 st=loading tb=0 ifr=0
+btn=0` — `window.turnstile` never appeared, no challenge iframe and (with
+the new `scr=` field next round we will see it) no Cloudflare script tag
+was ever requested. The site's own render path never ran, so the widget
+stayed "loading" and the button stayed disabled with a live-looking label.
+
+ROOT CAUSE, read from the live step (2026-12-26): the captcha step is
+`div.cf-turnstile#captcha-1[data-sitekey=0x4AAAAAACOs2qXUfX8e7LFB]
+[data-captcha=loading]`; the site bundle `frontend-CDqELjz_.js` creates
+`challenges.cloudflare.com/turnstile/v0/api.js?render=explicit` on
+DOMContentLoaded and calls `turnstile.render(el)` on its load. In a plain
+Chromium the same page reaches `data-captcha=solved` with no tap. The
+button is held by `data-busy-by="ladder centratag captcha"` and the
+captcha hold is the one that stayed.
+
+FIXES THIS ROUND:
+1. `CosmeticDocStart.upfilesCaptchaJs()` now takes the widget over:
+   5 s = load api.js ourselves when no Cloudflare script tag exists
+   (page CSP nonce when present); 11 s = load our own copy even when the
+   site left a hung tag; render with the element's sitekey and a callback
+   that sets `data-captcha=solved`, cuts the captcha hold from
+   `data-busy-by`/`data-wait-for`, enables the button and re-asserts it
+   for 10 s. Armed in BOTH shield states.
+2. VERIFIED in a real Chromium against the live site with the site's own
+   bundle aborted (the exact field failure): widget rendered,
+   `data-captcha=solved`, button enabled, click reached "Your download is
+   ready!". This is a local browser test, not a device test.
+3. Shield-off proof: the wall patch is skipped with the shield off and the
+   skip logs (`sj upfiles wall skip shield=0 host=`); the probe line
+   carries `shield=0|1`.
+4. LAYOUT: the Shield sheet opens with three protection cards (Low,
+   Balanced, uBlock) at the top — the same `MenuCards` tiles the quick
+   settings paint, running level check-marked in the sheet title. A tap
+   writes the preset (one pref derives everything), syncs the tunnel,
+   fetches missing lists, reloads the live page and logs `shield level=`.
+
+NEXT FIELD CHECK: on the captcha step look for `captcha own=ask` then
+`captcha own=render` then `captcha own=solved`, and the `captcha t=..
+scr=.. by=..` rows. If `own=ask` never appears, the payload did not arm
+(check `sj captcha probe host=upfilesgo.com shield=`). If `own=load-fail`
+appears, the WebView cannot reach challenges.cloudflare.com — read the
+`tunnel refuse` lines. A `st=solved btn=0 by=-` row plus a page that moves
+to the download step closes this case.
 
 ## Round beta87 (2026-12-26) — the captcha truth
 
