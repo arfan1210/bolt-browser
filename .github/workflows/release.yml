@@ -27,7 +27,10 @@
 # ubuntu-latest image preinstalls ANDROID_HOME with cmdline-tools/latest
 # (Pkg.Revision 20.0) — and the pinned-platform step installs exactly what
 # the pipeline pins (platforms;android-34 + build-tools;34.0.0) with a
-# defensive `yes | sdkmanager --licenses`. The workflow is 23 steps now.
+# defensive `yes | sdkmanager --licenses`. CORPSE #2 (run 51927713730,
+# exit 127): the image does NOT put sdkmanager on PATH — the absolute
+# binary is resolved and ANDROID_HOME + its bin dir exported via
+# $GITHUB_ENV for every later step. The workflow is 23 steps now.
 #
 # LAWS PRESERVED HERE:
 #  - The workflow NEVER creates or moves tags in THIS repo and NEVER
@@ -144,13 +147,38 @@ jobs:
           # longer exists in the sdkmanager repo — "Failed to find package
           # 'tools'", exit 1, run 51927256567); ubuntu-latest preinstalls
           # ANDROID_HOME + cmdline-tools/latest (Pkg.Revision 20.0), and
-          # THIS step installs exactly what the pipeline pins. Licenses are
-          # pre-accepted defensively (the runner image accepts them already;
-          # `yes |` + `|| true` survives the SIGPIPE exit under pipefail).
-          yes | sdkmanager --licenses > /dev/null 2>&1 || true
-          sdkmanager --install "platforms;android-34" "build-tools;34.0.0" > /dev/null
-          ls "$ANDROID_HOME/platforms/android-34/android.jar" "$ANDROID_HOME/build-tools/34.0.0/apksigner" > /dev/null
-          echo "platform android-34 + build-tools 34.0.0 present ($ANDROID_HOME)"
+          # THIS step installs exactly what the pipeline pins. CORPSE #2
+          # (run 51927713730, exit 127): the image does NOT put sdkmanager
+          # on PATH (the action used to add it) — so the ABSOLUTE binary is
+          # resolved here and ANDROID_HOME + its bin dir ride $GITHUB_ENV
+          # for every later step (the symlink staging, gradle, apksigner).
+          AH="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
+          if [ ! -d "$AH" ]; then
+            echo "FATAL: no Android SDK at $AH — set ANDROID_HOME or restore a provision step"
+            exit 1
+          fi
+          SDKM="$(command -v sdkmanager 2>/dev/null || true)"
+          if [ -z "$SDKM" ]; then
+            if [ -x "$AH/cmdline-tools/latest/bin/sdkmanager" ]; then
+              SDKM="$AH/cmdline-tools/latest/bin/sdkmanager"
+            else
+              for c in "$AH"/cmdline-tools/*/bin/sdkmanager; do
+                if [ -x "$c" ]; then SDKM="$c"; break; fi
+              done
+            fi
+          fi
+          if [ -z "${SDKM:-}" ]; then
+            echo "FATAL: no sdkmanager binary under $AH/cmdline-tools"
+            exit 1
+          fi
+          echo "ANDROID_HOME=$AH" >> "$GITHUB_ENV"
+          echo "PATH=$(dirname "$SDKM"):$PATH" >> "$GITHUB_ENV"
+          # licenses pre-accepted defensively (`yes |` + `|| true` survives
+          # the SIGPIPE exit under pipefail; the image accepts them already)
+          yes | "$SDKM" --licenses > /dev/null 2>&1 || true
+          "$SDKM" --install "platforms;android-34" "build-tools;34.0.0" > /dev/null
+          ls "$AH/platforms/android-34/android.jar" "$AH/build-tools/34.0.0/apksigner" > /dev/null
+          echo "platform android-34 + build-tools 34.0.0 present ($AH; sdkmanager: $SDKM)"
 
       - name: Stage the sandbox layout the gate scripts read (symlinks; zero gate edits)
         run: |
