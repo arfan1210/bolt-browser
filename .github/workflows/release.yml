@@ -395,10 +395,11 @@ jobs:
                   return int(mm.group(1)) if mm else 0
               t += attr("tests"); f += attr("failures"); e += attr("errors"); s += attr("skipped")
           # v1.4.37-beta84 — #3 THE ROBOLECTRIC COUNTS LINE: the machine-
-          # greppable tally rides the build log every run; the round's
-          # committed transcript (scripts/v1437b84/robolectric_tally.txt)
+          # greppable tally rides the build log every run; the committed
+          # round transcript (scripts/v1437b84/robolectric_tally.txt)
           # carries the numbers — the suite size is repo-verifiable, never
-          # prose.
+          # prose. (No apostrophes inside this single-quoted shell string —
+          # the run-2 corpse the runner itself named.)
           print("ROBOLECTRIC TALLY: tests=%d failures=%d errors=%d skipped=%d" % (t, f, e, s))
           print("Robolectric XML tally: %d tests / %d failures / %d errors / %d skipped (the local baseline: 98/0/0/3)" % (t, f, e, s))
           '
