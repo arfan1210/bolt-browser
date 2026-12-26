@@ -969,9 +969,17 @@ public class Prefs {
 
     public void addZap(String domain, String selector) {
         try {
+            if (domain == null || domain.isEmpty()
+                    || selector == null || selector.isEmpty()) return;
             JSONObject o = site(domain, true);
             JSONArray a = o.optJSONArray("zaps");
             if (a == null) a = new JSONArray();
+            // v1.4.37-beta97 — no duplicate zaps: a repeated pick of the
+            // same element used to append the same selector again (and the
+            // CSS sheet grew every time).
+            for (int i = 0; i < a.length(); i++) {
+                if (selector.equals(a.optString(i))) return;
+            }
             a.put(selector);
             o.put("zaps", a);
             sites.put(domain, o);

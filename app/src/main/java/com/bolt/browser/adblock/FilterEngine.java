@@ -1594,6 +1594,29 @@ public class FilterEngine {
         return instance;
     }
 
+    /** v1.4.37-beta97 — THE FIRST-DOCUMENT READY WAIT (the field: "the ad
+     *  loads before the blocker can load"). The first main-frame request of
+     *  a cold process can beat the async list parse; it waits here up to a
+     *  bounded time so the page's own subresources face a ready engine
+     *  instead of failing open. Never throws; returns the ready bit. */
+    private static final Object READY_MON = new Object();
+
+    public boolean awaitReady(long maxMs) {
+        if (ready) return true;
+        long end = System.nanoTime() + Math.max(0L, maxMs) * 1_000_000L;
+        synchronized (READY_MON) {
+            while (!ready) {
+                long left = (end - System.nanoTime()) / 1_000_000L;
+                if (left <= 0L) break;
+                try { READY_MON.wait(left); } catch (InterruptedException ie) {
+                    Thread.currentThread().interrupt();
+                    break;
+                }
+            }
+        }
+        return ready;
+    }
+
     /** Build lists on a background thread. v1.4.37-beta22 (P1) — also
      *  kicks THE FIRST-RUN FETCH (the on-demand built-ins): the six big
      *  lists left the APK (the size round — the APK is back under 3 MB),
@@ -2129,6 +2152,9 @@ public class FilterEngine {
             acBuild = null;
             publish(done);
             ready = ruleCount > 0;
+            // v1.4.37-beta97 — wake any main-frame request waiting on the
+            // first warm (the first-document ready wait, awaitReady).
+            synchronized (READY_MON) { READY_MON.notifyAll(); }
             // v1.4.37-beta37 (P8) — the unchanged-skip's memory records
             // only SUCCESSFUL FULL parses (the crash-floor publish never
             // records — the next request re-tries the full list set).
@@ -4188,7 +4214,7 @@ public class FilterEngine {
      * stable ID prefix/suffix as attribute selectors when a long numeric
      * segment identifies a generated ID; ordinary IDs remain exact.
      */
-    private static String stableZapSelector(String selector) {
+    public static String stableZapSelector(String selector) {
         if (selector == null || selector.isEmpty()) return selector;
         try {
             Matcher m = Pattern.compile(
@@ -4211,23 +4237,27 @@ public class FilterEngine {
      *  adblockListsOn; the user's own site rules + zaps always run). */
     public String cssFor(String host, List<String> siteFilters, List<String> zaps,
                          boolean listsOn) {
-        if (!ready) return "";
+        // v1.4.37-beta97 — THE USER-RULES-WHILE-COLD LAW: the user's own
+        // per-site rules and element zaps must apply even when the list
+        // engine is still warming (or carries zero list rules). Only the
+        // LIST-derived selectors wait for ready.
+        final boolean listsReady = ready;
         // v1.3.80 — the list-side cosmetic opt-outs, honored (see the $elemhide
         // family note in parseNetwork). The USER's own rules (siteFilters +
         // zaps) always survive: a site opting out of LIST cosmetic filtering
         // never overrides the user's explicit per-site rules.
-        boolean elemhideAll = listsOn && host != null && hostInSet(elemhideHosts, host);
-        boolean noGeneric = elemhideAll || (listsOn && host != null && hostInSet(generichideHosts, host));
-        boolean noSpecific = elemhideAll || (listsOn && host != null && hostInSet(specifichideHosts, host));
+        boolean elemhideAll = listsOn && listsReady && host != null && hostInSet(elemhideHosts, host);
+        boolean noGeneric = elemhideAll || (listsOn && listsReady && host != null && hostInSet(generichideHosts, host));
+        boolean noSpecific = elemhideAll || (listsOn && listsReady && host != null && hostInSet(specifichideHosts, host));
         StringBuilder sb = new StringBuilder();
         Set<String> all = new HashSet<>();
-        if (!noSpecific && listsOn && host != null && !host.isEmpty()) {
+        if (!noSpecific && listsOn && listsReady && host != null && !host.isEmpty()) {
             collect(hostSelectors, host, all);
             Set<String> negs = new HashSet<>();
             collect(negSelectors, host, negs);
             all.removeAll(negs);
         }
-        if (!noGeneric && listsOn) {
+        if (!noGeneric && listsOn && listsReady) {
             // v1.4.37-beta31 (P5) — THE GENERIC-SHEET BUDGET (the speed
             // law): the fixed parse now admits ~14k generic selectors
             // (~340 KB of CSS) — the whole set would ride EVERY page's
@@ -4538,7 +4568,9 @@ public class FilterEngine {
      * Empty string when nothing applies.
      */
     public String scriptletJs(String host, List<String> siteFilters, boolean listsOn) {
-        if (!ready) return "";
+        // v1.4.37-beta97 — the user's own ##+js() rules keep running while
+        // the list engine is cold; only the LIST half waits for ready.
+        final boolean listsReady = ready;
         // v1.4.37-beta63 — THE PRESET'S SCRIPTLET GATE (the preset
         // round's own law): the LIST half of the payload is OFF under
         // fast (Via-class weight — the four light legs carry no +js()
@@ -4547,7 +4579,7 @@ public class FilterEngine {
         // adblock on/off decision always made).
         final boolean sjOn = presetScriptlets(sPreset);
         List<String[]> rules = new ArrayList<>();
-        if (listsOn && sjOn && host != null && !host.isEmpty()) collectPairs(scriptHost, host, rules);
+        if (listsOn && sjOn && listsReady && host != null && !host.isEmpty()) collectPairs(scriptHost, host, rules);
         // user site rules first (explicit intent), then globals
         if (siteFilters != null) {
             for (String f : siteFilters) {
@@ -4571,7 +4603,7 @@ public class FilterEngine {
                 } catch (Throwable ignored) {}
             }
         }
-        if (listsOn && sjOn) rules.addAll(scriptGlobal);
+        if (listsOn && sjOn && listsReady) rules.addAll(scriptGlobal);
         // v1.4.37-beta72 (uBlock round) — the #@#+js exceptions cancel
         // matching list (and user) scriptlets for this host family.
         if (!rules.isEmpty()) {
@@ -5049,7 +5081,9 @@ try{
      *  listsOn: LIST-derived rules only when the adblock is on; the user's
      *  own site rules always run. */
     public String proceduralJs(String host, List<String> siteFilters, boolean listsOn) {
-        if (!ready) return "";
+        // v1.4.37-beta97 — the user's own :has-text() rules keep running
+        // while the list engine is cold; only the LIST half waits for ready.
+        final boolean listsReady = ready;
         // v1.4.37-beta63 — THE PRESET'S PROCEDURAL GATE (same split as
         // the scriptlet gate): the LIST half of the :has-text() runtime
         // is ON only under strong/ultra/custom (the balanced default
@@ -5057,7 +5091,7 @@ try{
         // it off); the USER's own per-site rules always ride.
         final boolean procOn = presetProc(sPreset);
         List<String[]> rules = new ArrayList<>();
-        if (listsOn && procOn && host != null && !host.isEmpty()) collectPairs(procHost, host, rules);
+        if (listsOn && procOn && listsReady && host != null && !host.isEmpty()) collectPairs(procHost, host, rules);
         // user site rules first (explicit intent), then globals
         if (siteFilters != null) {
             for (String f : siteFilters) {
@@ -5079,7 +5113,7 @@ try{
                 rules.add(new String[]{ base, arg });
             }
         }
-        if (listsOn && procOn) rules.addAll(procGlobal);
+        if (listsOn && procOn && listsReady) rules.addAll(procGlobal);
         if (rules.isEmpty()) return "";
         if (rules.size() > 80) rules = new ArrayList<>(rules.subList(0, 80));
         StringBuilder arr = new StringBuilder("[");

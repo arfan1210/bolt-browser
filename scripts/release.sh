@@ -2030,6 +2030,10 @@ python3 scripts/test_v1491.py || { echo "ERROR: beta70 gate failed"; exit 1; }
 # the E2-trap catch honored (darkEngineE2 default NOT flipped); 162 live
 # before this round)
 python3 scripts/test_v1492.py || { echo "ERROR: beta71 gate failed"; exit 1; }
+
+# v1.4.37-beta97 — the first-frame cosmetic sheet + cold-engine ready wait +
+# Sec-Fetch-Dest typing + element picker polish round.
+python3 scripts/test_beta97_round.py || { echo "ERROR: beta97 gate failed"; exit 1; }
 mark gates
 fi
 

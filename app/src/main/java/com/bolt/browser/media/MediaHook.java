@@ -135,6 +135,35 @@ public class MediaHook {
                 + "if(window.__boltCoreArmed||window.__boltCore)return;"
                 + "window.__boltCoreArmed=1;window.__boltCore=1;\n"
                 + "var SET=" + settings + ";\n"
+                // v1.4.37-beta97 — THE FIRST-FRAME COSMETIC DOOR (the field:
+                // "the ad loads before the blocker can load"): cosmetic CSS
+                // used to arrive only through the per-family document-start
+                // registration armed at load doors, so a first visit, a
+                // redirect or a cold engine showed ad boxes until a later
+                // door ran. The media core IS a document-start script on
+                // every WebView (origin "*", registered at buildWeb before
+                // the first load): it asks the native bridge for this page's
+                // sheet and injects it before any page script runs. Same
+                // style id the family payload replaces later, and the armed
+                // marker is NOT set, so the scriptlet/procedural half still
+                // runs when its payload lands. Empty answer (cold engine,
+                // no bridge) falls back to the old doors untouched.
+                + "try{if(typeof location!=='undefined'&&location.href"
+                + "&&(location.protocol==='http:'||location.protocol==='https:')"
+                + "&&window.Bolt&&Bolt.pageCss&&!window.__boltCssEarly"
+                + "&&!window.__boltCosmeticArmed){"
+                + "var __bc=Bolt.pageCss(location.href);"
+                + "if(__bc&&typeof __bc==='string'){window.__boltCssEarly=1;"
+                + "var __bap=function(){try{"
+                + "var s=document.getElementById('bolt-adcss');"
+                + "if(!s){var h=document.head||document.documentElement;if(!h)return false;"
+                + "s=document.createElement('style');s.id='bolt-adcss';h.appendChild(s);}"
+                + "s.textContent=__bc;return true;}catch(e){return false;}};"
+                + "if(!__bap()){try{var __bmo=new MutationObserver(function(){"
+                + "if(__bap()){try{__bmo.disconnect();}catch(e){}}});"
+                + "__bmo.observe(document,{childList:true,subtree:true});"
+                + "setTimeout(function(){try{__bmo.disconnect();}catch(e){}},4000);}catch(e){}}"
+                + "}}}catch(e){}\n"
                 + "var chains=new WeakMap();\n"
                 // foreign audio-claim tracking: patch createMediaElementSource BEFORE
                 // any page/script code runs so we can see when SOMEONE ELSE attaches
@@ -1050,22 +1079,26 @@ public class MediaHook {
                 + "document.addEventListener('click',__zc,true);"
                 + "}else{window.__zapOn=0;window.__zapEl=null;"
                 + "document.removeEventListener('click',__zc,true);"
-                + "__zclean();}}catch(e){}};\n"
+                + "window.__zapHiEl=null;__zclean();}}catch(e){}};\n"
                 + "function __zui(el){while(el){if(el.id&&el.id.indexOf('__boltZ')===0)return true;"
                 + "el=el.parentElement;}return false;}\n"
                 + "function __zsafe(s){return /^[A-Za-z_][A-Za-z0-9_-]{0,79}$/.test(s);}"
+                + "var __zq=String.fromCharCode(34);"
                 + "function __zid(s,tag){if(!s||!__zsafe(s))return '';var m=/[0-9]{5,}/.exec(s);"
                 + "if(!m)return tag+'#'+s;var pre=s.slice(0,m.index),post=s.slice(m.index+m[0].length);"
                 + "if(pre.length<3)return '';var q=tag+'[id^=\"'+pre+'\"]';"
                 + "if(post)q+='[id$=\"'+post+'\"]';return q;}"
                 + "function __zseg(el){var tag=(el.tagName||'').toLowerCase();if(!tag)return '*';"
                 + "var iz=el.id?__zid(el.id,tag):'';if(iz)return iz;"
-                + "var aa=['data-ad-slot','data-ad-unit','data-ad-container','data-testid','data-google-query-id','aria-label','data-ad-client','data-ad-format','role','name'];"
+                + "var aa=['data-ad-slot','data-ad-unit','data-ad-container','data-testid','data-google-query-id','aria-label','data-ad-client','data-ad-format'];"
                 + "for(var a=0;a<aa.length;a++){var v=el.getAttribute(aa[a]);"
                 + "if(v&&v.length<=80&&/^[A-Za-z0-9_-]+$/.test(v))return tag+'['+aa[a]+'=\\\"'+v+'\\\"]';}"
                 + "var cs=[];var cl=(typeof el.className==='string'?el.className:'').trim().split(/\\s+/);"
                 + "for(var i=0;i<cl.length&&cs.length<2;i++){if(__zsafe(cl[i]))cs.push(cl[i]);}"
-                + "return tag+(cs.length?'.'+cs.join('.'): '');}\n"
+                + "if(cs.length)return tag+'.'+cs.join('.');"
+                + "var wa=['role','name'];for(var a2=0;a2<wa.length;a2++){var v2=el.getAttribute(wa[a2]);"
+                + "if(v2&&v2.length<=80&&/^[A-Za-z0-9_-]+$/.test(v2))return tag+'['+wa[a2]+'='+__zq+v2+__zq+']';}"
+                + "return tag;}\n"
                 + "function __zsel(el){try{if(!el||!el.tagName)return '';var path=[],cur=el;"
                 + "while(cur&&cur.nodeType===1&&cur!==document.documentElement&&path.length<7){"
                 + "var seg=__zseg(cur),par=cur.parentElement;"
@@ -1080,9 +1113,9 @@ public class MediaHook {
                 + "var b=document.getElementById('__boltZbar');if(b)b.remove();"
                 + "if(window.__zapPrev){window.__zapPrev.forEach(function(e){"
                 + "e.style.filter=(window.__zapPrevF.get(e))||'';});window.__zapPrev=null;}"
-                + "}catch(e){}}\n"
+                + "window.__zapHiEl=null;}catch(e){}}\n"
                 + "function __zstop(){try{window.__boltZap(false);}catch(e){}}\n"
-                + "function __zhi(el,lock){var o=document.getElementById('__boltZhi');"
+                + "function __zhi(el,lock){window.__zapHiEl=el;var o=document.getElementById('__boltZhi');"
                 + "if(!o){o=document.createElement('div');o.id='__boltZhi';"
                 + "o.style.cssText='position:fixed;pointer-events:none;z-index:2147483646;"
                 + "border:2px solid #00C853;background:rgba(0,200,83,.14);box-sizing:border-box';"
@@ -1091,15 +1124,24 @@ public class MediaHook {
                 + "o.style.width=r.width+'px';o.style.height=r.height+'px';"
                 + "o.style.borderColor=lock?'#00C853':'#FF6D00';"
                 + "o.style.background=lock?'rgba(0,200,83,.14)':'rgba(255,109,0,.15)';}\n"
+                // v1.4.37-beta97 — the outline follows the selected element on
+                // scroll/resize (fixed overlay used to stay at the old spot).
+                + "var __zrt=0;function __zsync(){try{if(!window.__zapOn||!window.__zapHiEl)return;"
+                + "if(__zrt)return;__zrt=setTimeout(function(){__zrt=0;try{"
+                + "if(window.__zapOn&&window.__zapHiEl)__zhi(window.__zapHiEl,true);"
+                + "}catch(e){}},60);}catch(e){}}\n"
+                + "try{window.addEventListener('scroll',__zsync,true);"
+                + "window.addEventListener('resize',__zsync);}catch(e){}\n"
                 + "function __zcount(el){try{return document.querySelectorAll(__zsel(el)).length;}catch(e){return 0;}}\n"
                 + "function __zbar(el){var b=document.getElementById('__boltZbar');"
                 + "if(b)b.remove();b=document.createElement('div');b.id='__boltZbar';"
                 + "b.style.cssText='position:fixed;left:50%;transform:translateX(-50%);bottom:18px;"
+                + "max-width:calc(100vw - 12px);box-sizing:border-box;flex-wrap:wrap;justify-content:center;"
                 + "z-index:2147483647;display:flex;gap:6px;padding:6px;border-radius:14px;"
                 + "background:rgba(16,18,20,.96);font:13px sans-serif;color:#fff;"
                 + "box-shadow:0 4px 18px rgba(0,0,0,.4)';"
                 + "var mk=function(t,fn,acc){var btn=document.createElement('div');btn.textContent=t;"
-                + "btn.style.cssText='padding:9px 14px;border-radius:9px;cursor:pointer;'+(acc"
+                + "btn.style.cssText='padding:9px 14px;border-radius:9px;white-space:nowrap;cursor:pointer;'+(acc"
                 + "?'background:#00A94F;color:#fff;':'background:#3a3d40;color:#ddd;');"
                 + "btn.addEventListener('click',function(ev){ev.preventDefault();ev.stopPropagation();fn();});"
                 + "b.appendChild(btn);};"
@@ -1110,7 +1152,7 @@ public class MediaHook {
                 + "mk('Wider',function(){try{if(window.__zapEl&&window.__zapEl.parentElement"
                 + "&&window.__zapEl.parentElement!==document.body"
                 + "&&window.__zapEl.parentElement!==document.documentElement){"
-                + "window.__zapEl=window.__zapEl.parentElement;upd();}}catch(e){}});"
+                + "__zprevOff();window.__zapEl=window.__zapEl.parentElement;upd();}}catch(e){}});"
                 + "mk('Preview',function(){try{if(window.__zapPrev){__zprevOff();return;}"
                 + "var s=__zsel(window.__zapEl);var es=document.querySelectorAll(s);"
                 + "window.__zapPrevF=new Map();window.__zapPrev=es;"

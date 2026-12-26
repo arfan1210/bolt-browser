@@ -1,5 +1,37 @@
 # Changelog
 
+## [1.4.37-beta97] — 2026-12-26 (FIRST-FRAME SHEET + PICKER POLISH)
+
+versionCode 242 / "1.4.37-beta97".
+
+- First-frame cosmetic CSS: MediaHook's document-start core (main-frame,
+  registered before the first load) now asks the Bolt.pageCss bridge for the
+  loading page's cached sheet and injects it into the shared bolt-adcss style
+  before any page script runs. The request is gated to the page that is
+  actually loading. The armed marker is not set, so scriptlets and the
+  procedural pass still run when the family payload lands. Falls back to the
+  old load doors when the bridge or engine is not ready.
+- Cold engine: the first main-frame request waits up to 1.2 s for
+  FilterEngine.awaitReady so subresources no longer face an unready engine
+  (log: filters ready-wait host= ms=).
+- User rules while cold: cssFor, scriptletJs and proceduralJs no longer
+  return empty when the list engine is cold or has zero list rules. Only
+  list-derived rules wait for ready; site filters and element zaps apply.
+  A cold cosmetic miss is recorded even when user zaps built a non-empty
+  payload, and the late warm sweep strips the doc-start armed guard so list
+  CSS and scriptlets still apply to the live document.
+- Request typing: inferType now reads Sec-Fetch-Dest (script, style, image,
+  font, media, iframe/frame/embed/object, empty=xhr), so extension-less ad
+  scripts, frames and fetches hit typed list rules instead of landing in
+  OTHER.
+- Element picker: the green outline follows the selected element on scroll
+  and resize; selectors prefer stable class names before generic role/name
+  attributes; attribute quotes no longer rely on nested escapes; the toolbar
+  wraps on narrow screens; Wider clears an active preview; duplicate zaps are
+  dropped; legacy generated-ID zaps are normalized in the live inject too.
+- Verified with scripts/test_beta97_round.py, the picker gate and check_js.
+  Not verified on a device.
+
 ## [1.4.37-beta93] — 2026-12-26 (CLICK-TO-SELECT ELEMENT PICKER)
 
 versionCode 238 / "1.4.37-beta93".

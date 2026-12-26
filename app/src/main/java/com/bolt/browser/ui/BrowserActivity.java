@@ -14378,6 +14378,11 @@ final java.util.function.BiConsumer<WebView, Long> probe =
     // v1.4.37-beta70 (T3) — the e2 diag's per-host dedupe (once per host
     // per session, the darkInstantLogged family).
     private final java.util.HashSet<String> darkE2Logged = new java.util.HashSet<>();
+    /** v1.4.37-beta97 — hosts whose first-document ready wait was logged. */
+    private final java.util.HashSet<String> readyWaitLogged = new java.util.HashSet<>();
+    /** v1.4.37-beta97 — the latest main-frame request URL (the pageCss bridge
+     *  gate: only the page being loaded may read its own sheet). */
+    private volatile String mainFrameReqUrl = "";
     private volatile long uxLastDownAt = 0L;
     private volatile long uxTrigAt = 0L;
     private volatile int uxTrigSrc = 0;      // 0 none, 1 tap, 2 link, 3 typed, 4 restore
@@ -14550,15 +14555,19 @@ final java.util.function.BiConsumer<WebView, Long> probe =
                 // host's truth (a warm engine with no rules for the family
                 // builds empty honestly — no ledger entry, the sweep's
                 // re-build would be empty too).
-                try {
-                    if (!com.bolt.browser.adblock.FilterEngine.get().ready) {
-                        synchronized (cosmeticWarmMiss) {
-                            cosmeticWarmMiss.put(view, url);
-                        }
-                    }
-                } catch (Throwable ignored) {}
                 return "";
             }
+            // v1.4.37-beta97 — THE COLD-ENGINE MISS RIDES EVEN WHEN A USER
+            // ZAP ALREADY BUILT A NON-EMPTY SHEET: the list half is still
+            // missing until the warm lands, so the sweep must still re-arm
+            // and evaluate the full payload into this live document.
+            try {
+                if (!com.bolt.browser.adblock.FilterEngine.get().ready) {
+                    synchronized (cosmeticWarmMiss) {
+                        cosmeticWarmMiss.put(view, url);
+                    }
+                }
+            } catch (Throwable ignored) {}
             // v1.4.37-beta62 — the composition record (the diet's measure):
             // {css, proc, sj, riders} lengths at build time.
             lastCosmeticParts = new int[]{css.length(), proc.length(),
@@ -14668,6 +14677,12 @@ final java.util.function.BiConsumer<WebView, Long> probe =
                                 .upfilesCaptchaJs() + payload;
                     }
                     if (payload.isEmpty()) continue;
+                    // v1.4.37-beta97 — THE LATE LEG MUST REPLACE, NOT SKIP:
+                    // a cold doc-start payload (user zaps/boost/dark) already
+                    // set the armed marker; strip this one guard so the list
+                    // CSS and scriptlets still apply to the live document.
+                    payload = payload.replace(
+                            "if(window.__boltCosmeticArmed)return;", "");
                     t.web.evaluateJavascript(payload, null);
                     try {
                         com.bolt.browser.util.Diag.log(this, "cosmetic late-arm host="
@@ -15249,6 +15264,9 @@ final java.util.function.BiConsumer<WebView, Long> probe =
             Tab navTab = tabOf(view);
             if (navTab == null) navTab = activeTab();
             navTab.url = url;
+            // v1.4.37-beta97 — the pageCss bridge gate reads this main-frame
+            // target for the document-start sheet (a link tap's new host).
+            mainFrameReqUrl = url;
             try {
                 // v1.4.36 — the exact-host key (Prefs resolves exact-first
                 // with the base fallback; bd (the base) was the corpse key)
@@ -15324,6 +15342,42 @@ final java.util.function.BiConsumer<WebView, Long> probe =
                 // only at onPageStarted (too late for that contract).
                 try {
                     if (request.isForMainFrame()) {
+                        mainFrameReqUrl = url;
+                        // v1.4.37-beta97 — THE FIRST-DOCUMENT READY WAIT:
+                        // a cold process's first main-frame request can race
+                        // the async list parse and every subresource then
+                        // failed open (the field: "the ad loads before the
+                        // blocker can load"). Hold the first document up to
+                        // 1.2 s for the engine's ready bit; the wait ends the
+                        // moment the parse lands. After the wait the cosmetic
+                        // arm below also builds from the warm engine.
+                        try {
+                            if (prefs.adblockEnabled()
+                                    && !FilterEngine.get().ready) {
+                                long wt0 = android.os.SystemClock.uptimeMillis();
+                                boolean nowReady = FilterEngine.get()
+                                        .awaitReady(1200L);
+                                if (nowReady) {
+                                    String wh = Fx.baseDomain(Fx.hostOf(url));
+                                    boolean fire = false;
+                                    synchronized (readyWaitLogged) {
+                                        if (readyWaitLogged.size() < 64
+                                                && readyWaitLogged.add(wh)) {
+                                            fire = true;
+                                        }
+                                    }
+                                    if (fire) {
+                                        com.bolt.browser.util.Diag.log(
+                                                getApplicationContext(),
+                                                "filters ready-wait host=" + wh
+                                                        + " ms="
+                                                        + (android.os.SystemClock
+                                                                .uptimeMillis()
+                                                                - wt0));
+                                    }
+                                }
+                            }
+                        } catch (Throwable ignored) {}
                         armCosmeticDocStart(view, url);
                     }
                 } catch (Throwable ignored) {}
@@ -19660,15 +19714,43 @@ final java.util.function.BiConsumer<WebView, Long> probe =
                 || p.endsWith(".mov")) return FilterEngine.Type.MEDIA;
         // v1.4.11: no extension signal — the Accept header's preferred MIME
         // says what the fetcher is (see the blindspot note above)
+        // v1.4.37-beta97 — THE FETCH-METADATA TYPING: modern WebView sends
+        // Sec-Fetch-Dest, which names the real destination even when the
+        // URL has no extension (script / style / image / iframe / fetch).
+        // Typed rules ($script, $xhr, $subdocument...) now match those
+        // extension-less requests instead of landing in OTHER and slipping
+        // past every typed rule.
         String accept = null;
+        String dest = null;
         try {
             java.util.Map<String, String> hs = req.getRequestHeaders();
             if (hs != null) {
                 for (java.util.Map.Entry<String, String> e : hs.entrySet()) {
-                    if ("accept".equalsIgnoreCase(e.getKey())) { accept = e.getValue(); break; }
+                    if ("accept".equalsIgnoreCase(e.getKey())) {
+                        accept = e.getValue();
+                    } else if ("sec-fetch-dest".equalsIgnoreCase(e.getKey())) {
+                        dest = e.getValue();
+                    }
                 }
             }
         } catch (Throwable ignored) {}
+        if (dest != null) {
+            String d = dest.trim().toLowerCase();
+            if ("script".equals(d) || "worker".equals(d)
+                    || "sharedworker".equals(d) || "serviceworker".equals(d)) {
+                return FilterEngine.Type.SCRIPT;
+            }
+            if ("style".equals(d)) return FilterEngine.Type.STYLESHEET;
+            if ("image".equals(d)) return FilterEngine.Type.IMAGE;
+            if ("font".equals(d)) return FilterEngine.Type.FONT;
+            if ("video".equals(d) || "audio".equals(d)
+                    || "track".equals(d)) return FilterEngine.Type.MEDIA;
+            if ("iframe".equals(d) || "frame".equals(d) || "embed".equals(d)
+                    || "object".equals(d) || "fencedframe".equals(d)) {
+                return FilterEngine.Type.SUBDOC;
+            }
+            if ("empty".equals(d)) return FilterEngine.Type.XHR;
+        }
         if (accept != null && !accept.isEmpty()) {
             String first = accept.split(",", 2)[0].split(";", 2)[0]
                     .trim().toLowerCase();
@@ -19801,6 +19883,43 @@ final java.util.function.BiConsumer<WebView, Long> probe =
         @JavascriptInterface
         public String getMedia() {
             return MediaHook.mediaSettingsJson(prefs);
+        }
+
+        /** v1.4.37-beta97 — THE FIRST-FRAME COSMETIC SHEET: called
+         *  synchronously from MediaHook's document-start core (main frame)
+         *  before any page script runs. Returns the cached sheet for the
+         *  page URL (list CSS + site filters + zaps + site boost) or ""
+         *  when the lists are not ready. Never throws. */
+        @JavascriptInterface
+        public String pageCss(String url) {
+            try {
+                if (url == null || !url.startsWith("http")) return "";
+                String host = Fx.hostOf(url);
+                if (host == null || host.isEmpty()) return "";
+                String base = Fx.baseDomain(host);
+                // only the page that is actually loading may read its sheet
+                boolean mine = false;
+                String mf = mainFrameReqUrl;
+                if (mf != null && !mf.isEmpty()) {
+                    String mh = Fx.hostOf(mf);
+                    if (mh != null && !mh.isEmpty()
+                            && base.equals(Fx.baseDomain(mh))) mine = true;
+                }
+                if (!mine) {
+                    WebView aw = attached;
+                    Tab at = aw == null ? null : tabOf(aw);
+                    if (at != null && at.url != null) {
+                        String ah = Fx.hostOf(at.url);
+                        if (ah != null && !ah.isEmpty()
+                                && base.equals(Fx.baseDomain(ah))) mine = true;
+                    }
+                }
+                if (!mine) return "";
+                String css = adblockCssFor(host, base);
+                return css == null ? "" : css;
+            } catch (Throwable ignored) {
+                return "";
+            }
         }
 
         /**
@@ -28956,6 +29075,9 @@ final java.util.function.BiConsumer<WebView, Long> probe =
         }
         Fx.toast(this, "Tap an element to outline it, then choose Block");
         try {
+            // v1.4.37-beta97 — the core fallback stays idempotent (no-op on
+            // an armed WebView) and covers old WebViews without doc-start.
+            com.bolt.browser.media.MediaHook.injectCore(t.web, prefs);
             t.web.evaluateJavascript("window.__boltZap&&window.__boltZap(true)", null);
         } catch (Throwable ignored) {}
     }
@@ -28983,7 +29105,12 @@ final java.util.function.BiConsumer<WebView, Long> probe =
                 for (String z : savedZaps) {
                     if (z != null && !z.isEmpty() && z.length() <= 400
                             && z.indexOf('\\') < 0) {
-                        zapCss.append(z).append(
+                        // v1.4.37-beta97 — normalize legacy generated-ID zaps
+                        // here too, so the live page matches the next load.
+                        String nz = com.bolt.browser.adblock.FilterEngine
+                                .stableZapSelector(z);
+                        if (nz.length() > 400 || nz.indexOf('\\') >= 0) continue;
+                        zapCss.append(nz).append(
                                 "{display:none!important;visibility:hidden!important;}");
                     }
                 }
