@@ -148,22 +148,35 @@ public class MediaHook {
                 // marker is NOT set, so the scriptlet/procedural half still
                 // runs when its payload lands. Empty answer (cold engine,
                 // no bridge) falls back to the old doors untouched.
+                // v1.4.37-beta98 — THE BRIDGE-READY RETRY: the document-start
+                // core can run a beat before window.Bolt is bound, and the
+                // first pageCss answer can arrive while the document root
+                // is still missing. Retry the bridge briefly and retry the
+                // injection on DOM mutations / a short interval so the
+                // first-frame sheet actually lands.
                 + "try{if(typeof location!=='undefined'&&location.href"
-                + "&&(location.protocol==='http:'||location.protocol==='https:')"
-                + "&&window.Bolt&&Bolt.pageCss&&!window.__boltCssEarly"
-                + "&&!window.__boltCosmeticArmed){"
-                + "var __bc=Bolt.pageCss(location.href);"
-                + "if(__bc&&typeof __bc==='string'){window.__boltCssEarly=1;"
-                + "var __bap=function(){try{"
+                + "&&(location.protocol==='http:'||location.protocol==='https:')){"
+                + "var __bt=0,__bdone=0;"
+                + "var __btry=function(){try{"
+                + "if(__bdone||window.__boltCssEarly||window.__boltCosmeticArmed)return;"
+                + "var B=window.Bolt;"
+                + "if(!B||!B.pageCss){if(__bt++<20)setTimeout(__btry,15);return;}"
+                + "var bc=B.pageCss(location.href);"
+                + "if(!bc||typeof bc!=='string'){__bdone=1;return;}"
+                + "window.__boltCssEarly=1;__bdone=1;"
+                + "var ap=function(){try{"
                 + "var s=document.getElementById('bolt-adcss');"
                 + "if(!s){var h=document.head||document.documentElement;if(!h)return false;"
                 + "s=document.createElement('style');s.id='bolt-adcss';h.appendChild(s);}"
-                + "s.textContent=__bc;return true;}catch(e){return false;}};"
-                + "if(!__bap()){try{var __bmo=new MutationObserver(function(){"
-                + "if(__bap()){try{__bmo.disconnect();}catch(e){}}});"
-                + "__bmo.observe(document,{childList:true,subtree:true});"
-                + "setTimeout(function(){try{__bmo.disconnect();}catch(e){}},4000);}catch(e){}}"
-                + "}}}catch(e){}\n"
+                + "s.textContent=bc;return true;}catch(e){return false;}};"
+                + "if(!ap()){try{var mo=new MutationObserver(function(){"
+                + "if(ap()){try{mo.disconnect();}catch(e){}}});"
+                + "mo.observe(document,{childList:true,subtree:true});"
+                + "setTimeout(function(){try{mo.disconnect();}catch(e){}},4000);}catch(e){}"
+                + "var tr=0,tt=setInterval(function(){try{"
+                + "if(ap()||++tr>40){clearInterval(tt);}}catch(e){}},50);"
+                + "}}catch(e){}};"
+                + "__btry();}}catch(e){}\n"
                 + "var chains=new WeakMap();\n"
                 // foreign audio-claim tracking: patch createMediaElementSource BEFORE
                 // any page/script code runs so we can see when SOMEONE ELSE attaches
@@ -1099,14 +1112,16 @@ public class MediaHook {
                 + "var wa=['role','name'];for(var a2=0;a2<wa.length;a2++){var v2=el.getAttribute(wa[a2]);"
                 + "if(v2&&v2.length<=80&&/^[A-Za-z0-9_-]+$/.test(v2))return tag+'['+wa[a2]+'='+__zq+v2+__zq+']';}"
                 + "return tag;}\n"
-                + "function __zsel(el){try{if(!el||!el.tagName)return '';var path=[],cur=el;"
+                + "function __zsel(el){try{if(!el||!el.tagName)return '';var path=[],loose=[],cur=el;"
                 + "while(cur&&cur.nodeType===1&&cur!==document.documentElement&&path.length<7){"
-                + "var seg=__zseg(cur),par=cur.parentElement;"
+                + "var seg=__zseg(cur),par=cur.parentElement,segL=seg;"
                 + "if(par){var idx=0,total=0;for(var k=0;k<par.children.length;k++){var sib=par.children[k];"
                 + "if(sib.tagName===cur.tagName){total++;if(sib===cur)idx=total;}}"
                 + "if(total>1)seg+=':nth-of-type('+idx+')';}"
-                + "path.unshift(seg);var candidate=path.join('>');"
-                + "try{if(candidate.length<=380&&document.querySelectorAll(candidate).length===1)return candidate;}catch(x){}"
+                + "path.unshift(seg);loose.unshift(segL);var candidate=path.join('>');"
+                + "try{if(candidate.length<=380&&document.querySelectorAll(candidate).length===1){"
+                + "var lc=loose.join('>');try{if(lc.length<=380&&document.querySelectorAll(lc).length===1)return lc;}catch(x){}"
+                + "return candidate;}}catch(x){}"
                 + "cur=par;}return path.join('>');}catch(e){return (el&&el.tagName?el.tagName.toLowerCase():'');}}\n"
                 + "function __zclean(){try{"
                 + "var h=document.getElementById('__boltZhi');if(h)h.remove();"

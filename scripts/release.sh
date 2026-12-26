@@ -2034,6 +2034,10 @@ python3 scripts/test_v1492.py || { echo "ERROR: beta71 gate failed"; exit 1; }
 # v1.4.37-beta97 — the first-frame cosmetic sheet + cold-engine ready wait +
 # Sec-Fetch-Dest typing + element picker polish round.
 python3 scripts/test_beta97_round.py || { echo "ERROR: beta97 gate failed"; exit 1; }
+
+# v1.4.37-beta98 — saved element zaps injected at commit/finish + early CSS
+# bridge retry + loose picker selector preference.
+python3 scripts/test_beta98_round.py || { echo "ERROR: beta98 gate failed"; exit 1; }
 mark gates
 fi
 

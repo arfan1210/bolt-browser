@@ -1,5 +1,31 @@
 # Changelog
 
+## [1.4.37-beta98] — 2026-12-26 (SAVED ZAPS SURVIVE RELOAD)
+
+versionCode 243 / "1.4.37-beta98".
+
+- Saved element zaps now inject into the live document at page commit and
+  again at finish through the small `bolt-user-zaps` style, once per
+  document per WebView. The beta97 log showed all four saved selectors were
+  present in the reload sheet (242 bytes, sheet=4/0) yet the boxes returned.
+  A zap changes the document-start payload, so the reload swaps the
+  registration while the new document is already loading, and the
+  onPageStarted evaluate can land in the old document.
+- Exact-host and base-domain zaps are merged for the CSS sheet, the cache
+  key and the backstop, so a zap saved by DevTools or by the picker rides.
+- The early `Bolt.pageCss` bridge gate now records the page URL at every
+  `onPageStarted` (this WebView never reports a main-frame interceptor hit:
+  `mainframe=0`).
+- The first-frame core CSS retries while `window.Bolt` is not bound yet and
+  retries DOM insertion with an interval beside the MutationObserver.
+- The picker drops `:nth-of-type(...)` when the looser class selector is
+  already unique, so a block on a cookie banner or overlay keeps matching
+  when sibling order changes.
+- New log lines: `cosmetic pageCss host= bytes=` and `element zap backstop
+  host= bytes= src=commit|finish`.
+- Verified with scripts/test_beta98_round.py, the picker gate, check_js and
+  the beta97 gate. Not verified on a device.
+
 ## [1.4.37-beta97] — 2026-12-26 (FIRST-FRAME SHEET + PICKER POLISH)
 
 versionCode 242 / "1.4.37-beta97".

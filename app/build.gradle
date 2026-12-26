@@ -425,8 +425,9 @@ android {
         // v1.4.37-beta92 — the auto wait skips are back (owner's choice).
         // v1.4.37-beta93 — click-to-select picker with a persistent outline.
         // v1.4.37-beta97 — first-frame CSS, cold-engine ready wait, Sec-Fetch-Dest typing, picker polish.
-        versionCode 242
-        versionName "1.4.37-beta97"
+        // v1.4.37-beta98 — saved zaps injected into the live document on reload + early CSS retry.
+        versionCode 243
+        versionName "1.4.37-beta98"
         // v1.3.73 — THE SIZE LAW (user-set): the base APK must stay super
         // light (≤ 5-6 MB). v1.3.72 shipped ML Kit's bundled OCR models and
         // hit 23.4 MB — that is out of budget. OCR is now on-demand

@@ -13998,7 +13998,7 @@ public class BrowserActivity extends AppCompatActivity {
         String z = "";
         try {
             f = String.valueOf(prefs.siteFilters(base));
-            z = String.valueOf(prefs.siteZaps(base));
+            z = String.valueOf(zapsFor(host, base));
         } catch (Throwable ignored) {}
         // v1.4.37-beta63 — THE PRESET RIDES THE CACHE KEY: a tier switch
         // can leave the parse set (and the generation) IDENTICAL while
@@ -14024,10 +14024,92 @@ public class BrowserActivity extends AppCompatActivity {
             if (hit != null) return hit;
         }
         String css = FilterEngine.get().cssFor(host,
-                prefs.siteFilters(base), prefs.siteZaps(base), on);
+                prefs.siteFilters(base), zapsFor(host, base), on);
         if (!boost.isEmpty()) css = css + boost + "\n";
         synchronized (cssCache) { cssCache.put(key, css); }
         return css;
+    }
+
+    /** v1.4.37-beta98 — saved element zaps for a page: exact-host zaps and
+     *  base-domain zaps merged without duplicates (the picker stores under
+     *  the base, DevTools stores under the exact host; either must ride). */
+    protected java.util.List<String> zapsFor(String host, String base) {
+        java.util.ArrayList<String> out = new java.util.ArrayList<>();
+        java.util.HashSet<String> seen = new java.util.HashSet<>();
+        try {
+            for (String z : prefs.siteZaps(host)) {
+                if (z != null && !z.isEmpty() && seen.add(z)) out.add(z);
+            }
+        } catch (Throwable ignored) {}
+        try {
+            if (base != null && !base.equals(host)) {
+                for (String z : prefs.siteZaps(base)) {
+                    if (z != null && !z.isEmpty() && seen.add(z)) out.add(z);
+                }
+            }
+        } catch (Throwable ignored) {}
+        return out;
+    }
+
+    /** v1.4.37-beta98 — the saved-zap CSS sheet (stable generated-ID
+     *  normalization, same body the live pick injects). */
+    protected String userZapsCss(String host, String base) {
+        try {
+            java.util.List<String> zaps = zapsFor(host, base);
+            if (zaps.isEmpty()) return "";
+            StringBuilder sb = new StringBuilder();
+            java.util.HashSet<String> added = new java.util.HashSet<>();
+            for (String z : zaps) {
+                if (z == null || z.isEmpty() || z.length() > 400) continue;
+                String nz = com.bolt.browser.adblock.FilterEngine
+                        .stableZapSelector(z);
+                if (nz == null || nz.isEmpty() || nz.length() > 400
+                        || nz.indexOf('\\') >= 0) continue;
+                if (!added.add(nz)) continue;
+                sb.append(nz).append(
+                        "{display:none!important;visibility:hidden!important;}\n");
+            }
+            return sb.toString();
+        } catch (Throwable ignored) {
+            return "";
+        }
+    }
+
+    /** v1.4.37-beta98 — THE ZAP BACKSTOP: injects the saved zaps into the
+     *  live document through the bolt-user-zaps style at commit and finish.
+     *  Once per document per WebView (zapInjectSeen resets at onPageStarted).
+     *  This is what makes saved element blocks survive a reload even when
+     *  the swapped document-start registration misses the in-flight page. */
+    protected void injectUserZaps(WebView view, String url, String src) {
+        try {
+            if (view == null) return;
+            String u = url;
+            if (u == null || !u.startsWith("http")) {
+                Tab t = tabOf(view);
+                u = t == null ? null : t.url;
+            }
+            if (u == null || !u.startsWith("http")) return;
+            String host = Fx.hostOf(u);
+            if (host == null || host.isEmpty()) return;
+            String base = Fx.baseDomain(host);
+            String css = userZapsCss(host, base);
+            if (css.isEmpty()) return;
+            String key = u + "|" + css.hashCode();
+            synchronized (zapInjectSeen) {
+                if (key.equals(zapInjectSeen.get(view))) return;
+                zapInjectSeen.put(view, key);
+            }
+            String js = com.bolt.browser.media.MediaHook.cssInjectOnce(
+                    "bolt-user-zaps", css);
+            if (js.isEmpty()) return;
+            view.evaluateJavascript(js, null);
+            try {
+                com.bolt.browser.util.Diag.log(BrowserActivity.this,
+                        "element zap backstop host=" + base
+                                + " bytes=" + css.length()
+                                + " src=" + (src == null ? "?" : src));
+            } catch (Throwable ignored) {}
+        } catch (Throwable ignored) {}
     }
 
     /** v1.4.37-beta20 (P6) — THE SITE BOOST payload (the QoL pick: "site
@@ -14343,6 +14425,15 @@ final java.util.function.BiConsumer<WebView, Long> probe =
     private final java.util.WeakHashMap<WebView, String> cosmeticWarmMiss =
             new java.util.WeakHashMap<>();
 
+    /** v1.4.37-beta98 — SAVED ZAPS ON THE LIVE DOCUMENT: the doc-start
+     *  registration a reload swaps in can miss the document that is already
+     *  loading, and the onPageStarted evaluate can land in the old
+     *  document. The saved zaps therefore also ride the same tiny
+     *  bolt-user-zaps style a fresh pick uses, injected at commit (and at
+     *  finish as a backstop) from Java once per document per WebView. */
+    private final java.util.WeakHashMap<WebView, String> zapInjectSeen =
+            new java.util.WeakHashMap<>();
+
     /** v1.4.37-beta62 — THE COMPOSITION MEASURE (the cosmetic diet's proof
      *  instrument): the LAST buildCosmeticPayload's parts, {css, proc, sj,
      *  riders} — set on the UI thread inside the build, read by the arm
@@ -14380,6 +14471,8 @@ final java.util.function.BiConsumer<WebView, Long> probe =
     private final java.util.HashSet<String> darkE2Logged = new java.util.HashSet<>();
     /** v1.4.37-beta97 — hosts whose first-document ready wait was logged. */
     private final java.util.HashSet<String> readyWaitLogged = new java.util.HashSet<>();
+    /** v1.4.37-beta98 — hosts whose first-frame CSS bridge answered. */
+    private final java.util.HashSet<String> earlyCssLogged = new java.util.HashSet<>();
     /** v1.4.37-beta97 — the latest main-frame request URL (the pageCss bridge
      *  gate: only the page being loaded may read its own sheet). */
     private volatile String mainFrameReqUrl = "";
@@ -15695,6 +15788,14 @@ final java.util.function.BiConsumer<WebView, Long> probe =
         @Override
         public void onPageStarted(WebView view, String url, Bitmap favicon) {
             super.onPageStarted(view, url, favicon);
+            // v1.4.37-beta98 — the page URL feeds the early pageCss gate on
+            // every navigation (main-frame interception is not called on
+            // every load: the field log read mainframe=0), and the zap
+            // backstop's once-per-document key resets for the new document.
+            try {
+                if (url != null && url.startsWith("http")) mainFrameReqUrl = url;
+                synchronized (zapInjectSeen) { zapInjectSeen.remove(view); }
+            } catch (Throwable ignored) {}
             // v1.4.37-beta18 (P5) — the per-page block log belongs to the
             // document that is starting; the ring clears for the new page
             try { synchronized (pageBlockLog) {
@@ -15973,6 +16074,8 @@ final java.util.function.BiConsumer<WebView, Long> probe =
         @Override
         public void onPageCommitVisible(WebView view, String url) {
             super.onPageCommitVisible(view, url);
+            // v1.4.37-beta98 — saved element zaps ride the committed document.
+            try { injectUserZaps(view, url, "commit"); } catch (Throwable ignored) {}
             // v1.4.37-beta67 (T4) — THE FIRST-PAINT FIRE (the heavy parse's
             // own door): the first real document's content commits -> the
             // pending EasyList/heavy wave fires NOW (background-priority
@@ -16192,6 +16295,8 @@ final java.util.function.BiConsumer<WebView, Long> probe =
         @Override
         public void onPageFinished(WebView view, String url) {
             super.onPageFinished(view, url);
+            // v1.4.37-beta98 — finish backstop for the saved-zap sheet.
+            try { injectUserZaps(view, url, "finish"); } catch (Throwable ignored) {}
             // v1.4.37-beta70 (T1) — THE INSTANT-LOAD LAW at the finish
             // boundary: the visual indicator completed at the USABLE
             // point already (commit + dark + ~400 ms — see uxPollBar);
@@ -19916,7 +20021,19 @@ final java.util.function.BiConsumer<WebView, Long> probe =
                 }
                 if (!mine) return "";
                 String css = adblockCssFor(host, base);
-                return css == null ? "" : css;
+                if (css == null || css.isEmpty()) return "";
+                try {
+                    boolean logIt = false;
+                    synchronized (earlyCssLogged) {
+                        if (earlyCssLogged.size() < 64
+                                && earlyCssLogged.add(base)) logIt = true;
+                    }
+                    if (logIt) com.bolt.browser.util.Diag.log(
+                            getApplicationContext(),
+                            "cosmetic pageCss host=" + base
+                                    + " bytes=" + css.length());
+                } catch (Throwable ignored) {}
+                return css;
             } catch (Throwable ignored) {
                 return "";
             }

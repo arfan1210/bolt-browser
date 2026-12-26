@@ -27,8 +27,8 @@ ST = rd("app/src/main/res/values/strings.xml")
 
 checks = [
     ("core doc-start asks the bridge for the page sheet",
-     "Bolt.pageCss(location.href)" in MH and "window.__boltCssEarly" in MH
-     and "!window.__boltCosmeticArmed" in MH),
+     "pageCss(location.href)" in MH and "window.__boltCssEarly" in MH
+     and "window.__boltCosmeticArmed" in MH),
     ("first-frame CSS uses the shared bolt-adcss style with a DOM-ready retry",
      "s.id='bolt-adcss'" in MH and "new MutationObserver" in MH),
     ("pageCss bridge returns the cached sheet and gates to the loading page",
@@ -75,8 +75,8 @@ checks = [
      'payload.replace(\n                            "if(window.__boltCosmeticArmed)return;", "");' in BA),
     ("old picker gate expectations stay (tap-to-select + stable IDs)",
      "Tap an element to outline it, then choose Block" in BA),
-    ("version pins beta97 / versionCode 242",
-     "versionCode 242" in GR and 'versionName "1.4.37-beta97"' in GR),
+    ("version pins beta98 / versionCode 243 (dated re-point beta98)",
+     "versionCode 243" in GR and 'versionName "1.4.37-beta98"' in GR),
     ("About changelog lists beta97 first",
      "1.4.37-beta97|" in ST
      and ST.find("1.4.37-beta97|") < ST.find("1.4.37-beta88|")),
