@@ -1,5 +1,74 @@
 # Changelog
 
+## [1.4.37-beta82] — 2026-12-26 (THE SHIELD SEGMENTED-PILL + THE TAB-SWIPE LIST-ORDER + THE FRESH-INSTALL DEFAULTS)
+
+versionCode 229 / "1.4.37-beta82". THREE asks, one beta, built by the LIVE
+GitHub pipeline (beta81 proved it end-to-end; this round pushes the code +
+the tag and the workflow builds/signs/publishes — release.sh stays the
+local fallback).
+
+(1) THE SHIELD SEGMENTED-PILL (P1 — the beta81 slider's final shape): the
+skinny SeekBar + its floating level label are REPLACED by a real segmented
+control (ShieldLevelControl.kt, programmatic — Bolt is Android views in
+code, never Compose, never menu XML): a 44dp full-width segmented pill, five
+stops that ARE Bolt's own presets (0=Off, 1=Fast, 2=Balanced, 3=Strong,
+4=Ultra — renamed nothing, the preset/filter-reload/persistence logic and
+the existing callback untouched), tap AND horizontal drag with snap-to-
+detent, the active segment carried by a sliding pill animated 180ms
+decelerate scaled by the Motion pref (Off tier = snap), a CLOCK_TICK haptic
+per detent crossing gated on the haptics pref, and a contentDescription
+that announces the level. The sheet header becomes: "Ad shield" (semibold)
++ a tinted status chip on the right (the live level, theme-aware colors:
+grey/soft green/blue/amber tones rising with strength), the pill, a
+one-line caption per level (Protection paused / Basic ads only / Balanced
+ad & tracker blocking / Full filter lists / Maximum blocking), and the
+all-time blocked + saved counter kept under it (the beta81 counter law).
+THE BEHAVIOR FIX the visual rework carries: the preset callback now fires
+ONLY on release/tap commit — beta81 applied the tier on EVERY drag frame;
+the drag previews the badge + caption live and commits once when the
+finger lifts. Colors are THEME-AWARE (the dark set the spec drew + light
+equivalents). The "This site" row stays retired from the quick-settings
+shield (every per-site escape still lives in the site menu).
+
+(2) THE TAB-SWIPE LIST-ORDER (P2): the toolbar tab-swipe now walks the
+FLATTENED DISPLAYED order — the exact order the tab board renders, with
+every folder's members INLINED contiguously at the folder's row position
+(the same model rebuildItems renders from: groups-on-top -> folders first +
+loose tiles in the sort; in-order -> followRowOrder). The v1.3.46 walk kept
+only the LOOSE tiles (a folder member could never swipe through the board
+order); the flattened walk makes left/right move through exactly what the
+tabs view shows, folders contiguous. The direction (the v1.3.47 lesson-32
+ViewPager semantics) and the NO-WRAP edge clamp are byte-untouched; scoped
+to the swipe gesture only (the pill, the peek, the commit all route through
+the one tabSwipeOrder chokepoint).
+
+(3) THE FRESH-INSTALL DEFAULTS (P3): the factory-default quick-settings
+tile set gains the common actions — Desktop site joins the standing eleven
+(downloads, fullscreen and bookmarks already ride; the new default is the
+twelve). Fresh installs get the twelve directly; a store still holding the
+beta18..beta81 eleven VERBATIM rewrites once (the never-re-picked migration
+law — the v1.4.33 popupNewTab pattern); a reordered or re-picked store is
+NEVER touched. The dock defaults are untouched.
+
+THE GATES: rung #175 test_v1503 (the pill's five stops + snap + the
+commit-only law + the badge + the caption + the this-site absence; the
+swipe = the displayed order with groups contiguous; the fresh defaults
+include the common tiles; existing layouts untouched; the preservation
+list; the version pins 229/beta82) + instant_load_probe_beta82 (RED on the
+pristine beta81 tree — scripts/v1437b82/red_shield_pill_probe.txt — GREEN
+here) + repin_gates_1503 (the 228->229 sweep; the dated re-points:
+test_v1502's slider pins re-pointed onto the pill shapes — the beta81 probe
+RETIRES behind the beta82 probe). CHANGELOG-first; secret_scan gates every
+push.
+
+THE FIELD READ (the owner's eye, rides the next round): install beta82 OVER
+beta81 (in place — the same package + cert) — (a) the shield sheet: the
+segmented pill, the level chip, the caption, the color rising with strength,
+the snap + the tick per stop, the tier applying when you let go; (b) the
+swipe: left/right following the tab board's exact order (folders included);
+(c) a fresh-install default check needs a clean install — on the update
+path the standing layout is untouched by design.
+
 ## [1.4.37-beta81] — 2026-12-26 (THE CI CUTOVER ROUND — the first GitHub-built beta + THE QUICK-SETTINGS SHIELD SLIDER)
 
 versionCode 228 / "1.4.37-beta81". TWO asks, one beta. (1) THE CI CUTOVER:
