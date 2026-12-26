@@ -717,7 +717,7 @@ public class Tab {
         w.setWebViewClient(vc);
         w.setWebChromeClient(cc);
         if (jsBridge != null) w.addJavascriptInterface(jsBridge, "Bolt");
-        CookieManager cm = CookieManager.getInstance();
+        CookieManager cm = cookieManagerFor(profileId);
         cm.setAcceptCookie(true);
         if (android.os.Build.VERSION.SDK_INT >= 21) cm.setAcceptThirdPartyCookies(w, true);
         w.setLayoutParams(new ViewGroup.LayoutParams(
@@ -1332,23 +1332,87 @@ public class Tab {
      *  re-login behavior.
      *  Returns null on ANY failure (the caller degrades to the default
      *  jar — the tab still browses, it just shares cookies). */
+    /** v1.4.37-beta83 — Return the isolated CookieManager for container [n],
+     *  falling back to the default CookieManager only when [n <= 0] or the
+     *  profile API is unavailable on this WebView build. */
+    public static CookieManager cookieManagerFor(int n) {
+        if (n > 0) {
+            try {
+                androidx.webkit.ProfileStore ps =
+                        androidx.webkit.ProfileStore.getInstance();
+                androidx.webkit.Profile prof = ps == null
+                        ? null : ps.getOrCreateProfile("bolt-container-" + n);
+                CookieManager pcm = prof == null ? null : prof.getCookieManager();
+                if (pcm != null) return pcm;
+            } catch (Throwable ignored) {}
+        }
+        return CookieManager.getInstance();
+    }
+
+    /** v1.4.37-beta83 — Clear cookies and WebStorage for container [n] so a
+     *  fresh container starts truly empty (including profiles previously
+     *  populated by the old unconditional clone). Runs [onDone] after cookie
+     *  removal completes (best effort; always invoked). */
+    public static void clearContainerProfile(Context c, int n, Runnable onDone) {
+        if (n <= 0) {
+            if (onDone != null) onDone.run();
+            return;
+        }
+        final String name = "bolt-container-" + n;
+        boolean waited = false;
+        try {
+            androidx.webkit.ProfileStore ps =
+                    androidx.webkit.ProfileStore.getInstance();
+            androidx.webkit.Profile prof = ps == null
+                    ? null : ps.getOrCreateProfile(name);
+            if (prof != null) {
+                try {
+                    android.webkit.WebStorage ws = prof.getWebStorage();
+                    if (ws != null) ws.deleteAllData();
+                } catch (Throwable ignored) {}
+                try {
+                    CookieManager pcm = prof.getCookieManager();
+                    if (pcm != null) {
+                        waited = true;
+                        pcm.removeAllCookies(v -> {
+                            try { pcm.flush(); } catch (Throwable ignored) {}
+                            try {
+                                com.bolt.browser.util.Diag.log(c,
+                                        "container clear n=" + n + " ok=1");
+                            } catch (Throwable ignored) {}
+                            if (onDone != null) onDone.run();
+                        });
+                    }
+                } catch (Throwable ignored) {}
+            }
+        } catch (Throwable ignored) {}
+        if (!waited) {
+            try {
+                com.bolt.browser.util.Diag.log(c,
+                        "container clear n=" + n + " ok=0");
+            } catch (Throwable ignored) {}
+            if (onDone != null) onDone.run();
+        }
+    }
+
     public static WebView createContainerWeb(Context c, int n, boolean night) {
         try {
             String name = "bolt-container-" + n;
-            try {
-                int files = cloneDefaultCookieDb(c, name);
-                if (files > 0) {
-                    com.bolt.browser.util.Diag.log(c, "container clone=db files=" + files);
-                }
-            } catch (Throwable ignored) {}
             MutableContextWrapper wctx =
                     new MutableContextWrapper(nightCfgContext(c, night));
             WebView w = new WebView(wctx);
             androidx.webkit.WebViewCompat.setProfile(w, name);
             try { wctx.setBaseContext(nightCfgContext(c, night)); } catch (Throwable ignored) {}
+            String activeProfile = "?";
+            try {
+                androidx.webkit.Profile ap =
+                        androidx.webkit.WebViewCompat.getProfile(w);
+                if (ap != null && ap.getName() != null) activeProfile = ap.getName();
+            } catch (Throwable ignored) {}
             try {
                 com.bolt.browser.util.Diag.log(c, "webview= door=container name="
-                        + name + " scheme=" + (night ? "night" : "day")
+                        + name + " active=" + activeProfile
+                        + " scheme=" + (night ? "night" : "day")
                         + " renderer=" + (night ? 1 : 0)
                         + " algdark_supported=" + (algDarkeningSupported() ? 1 : 0));
             } catch (Throwable ignored) {}

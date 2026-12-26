@@ -2,9 +2,13 @@
 
 # Changelog
 
-## [1.4.37-beta82] — 2026-12-26 (THE FILE-HOST DOOR + SPEED ROUND)
+## [1.4.37-beta84] — 2026-12-26 (THE FILE-HOST DOOR + SPEED ROUND)
 
-versionCode 227 / "1.4.37-beta82".
+versionCode 229 / "1.4.37-beta84".
+
+Numbering note: other sessions published beta82 (Send Anywhere relay iframe)
+and beta83 (container tab isolation) earlier today; this round is beta84 and
+none of their work is changed here.
 
 - upfilesgo.com "click here to continue" did nothing because the download
   ladder opens its verification window from a script step, not from the

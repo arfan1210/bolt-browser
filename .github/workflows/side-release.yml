@@ -110,7 +110,7 @@ jobs:
           cp "$RUNNER_TEMP/fail.txt" "$RUNNER_TEMP/diag/build-failure.log"
           cd "$RUNNER_TEMP/diag"
           git add build-failure.log
-          git -c user.name="bolt-ci" -c user.email="ci@bolt.browser" commit -m "ci: beta81 failure log"
+          git -c user.name="bolt-ci" -c user.email="ci@bolt.browser" commit -m "ci: beta83 failure log"
           git push origin HEAD:ci-diag
 
       - name: Verify and stage APK
@@ -143,7 +143,7 @@ jobs:
           set -euo pipefail
           ASSET="${{ steps.stage.outputs.asset }}"
           TAG="side-$(date -u +%Y%m%d)-run${{ github.run_number }}"
-          NOTES='Side build from branch feat/features-fixes. Installs alongside the main Bolt app (package com.bolt.browser.side). Signed with a fresh random key for this run (no update-on-top). This round is the file-host door and the adblock speed circle. upfilesgo.com click here to continue did nothing because the download ladder opens its verification window from a script step and the tab was born with script popups switched off, so the window never appeared. The UpFiles family now allows that window, and the first two windows a family page opens stay visible with window.opener intact; every other site keeps the block. Adblock score: one invalid selector used to kill its whole 32-selector comma group, so unknown pseudo names silently removed many good hiding rules; such a selector now rides alone. Speed: the procedural and scriptlet payload halves are cached like the CSS sheet, and a WebView keeps at most 12 site registrations instead of a growing pile. New log lines: sj upfiles popup, open w/host, click t/st, ladder state, sheet grouped/alone, and the payload build ms. Send Anywhere is not part of this round.'
+          NOTES='Side build from branch feat/features-fixes (1.4.37-beta84). This round is the file-host door and the adblock speed circle. upfilesgo.com click here to continue did nothing because the download ladder opens its verification window from a script step and the tab was born with script popups switched off, so the window never appeared. The UpFiles family now allows that window, and the first two windows a family page opens stay visible with window.opener intact; every other site keeps the block. Adblock score: one invalid selector used to kill its whole 32-selector comma group, so unknown pseudo names silently removed many good hiding rules; such a selector now rides alone. Speed: the procedural and scriptlet payload halves are cached like the CSS sheet, and a WebView keeps at most 12 site registrations instead of a growing pile. New log lines: sj upfiles popup, open w/host, click t/st, ladder state, sheet grouped/alone, and the payload build ms. The beta82 relay-iframe fix and the beta83 container isolation fix ride in this build too.'
           gh release create "$TAG" "$ASSET" \
             --target "${{ github.sha }}" \
             --title "Bolt Side - uBlock adblock levels ($ASSET)" \
