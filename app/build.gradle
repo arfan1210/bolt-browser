@@ -424,8 +424,8 @@ android {
         // load; no wait skips on server-timed file hosts.
         // v1.4.37-beta92 — the auto wait skips are back (owner's choice).
         // v1.4.37-beta93 — click-to-select picker with a persistent outline.
-        versionCode 238
-        versionName "1.4.37-beta93"
+        versionCode 239
+        versionName "1.4.37-beta94"
         // v1.3.73 — THE SIZE LAW (user-set): the base APK must stay super
         // light (≤ 5-6 MB). v1.3.72 shipped ML Kit's bundled OCR models and
         // hit 23.4 MB — that is out of budget. OCR is now on-demand
