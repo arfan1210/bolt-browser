@@ -243,10 +243,20 @@ public class QuickTiles {
      * Duplicate — every one still one + away in the customizer); the kept
      * eleven are the daily controls (Theme, Fullscreen, Darken sites, Night,
      * Ad shield, Address bar, QR, Bolt AI) + the three library pillars
-     * (Bookmarks / History / Downloads). */
+     * (Bookmarks / History / Downloads).
+     *
+     *  v1.4.37-beta82 (P3) — THE FRESH-INSTALL DEFAULTS (the owner's
+     * ask: the common actions on the board out of the box): Desktop site
+     * JOINS the standing eleven (downloads, fullscreen and bookmarks
+     * already ride) — the new default is the TWELVE, which paginates the
+     * sheet honestly (a 4×3 page + the Customize pin + Desktop on the
+     * next; the sheet is horizontally-paged by design). Fresh installs
+     * get the twelve directly; a store still holding the beta18..beta81
+     * ELEVEN verbatim rewrites ONCE (the never-re-picked migration — see
+     * active()); a reordered or re-picked store is NEVER touched. */
     public static final String[] DEFAULT = {
             "theme", "fullscreen", "webdark", "night",
-            "adshield", "barpos",
+            "adshield", "barpos", "desktop",
             "qr", "ai",
             "bookmarks", "history", "downloads",
     };
@@ -263,6 +273,16 @@ public class QuickTiles {
             "theme", "fullscreen", "glass", "anim",
             "webdark", "night", "adshield", "datasaver", "barpos",
             "qr", "duplicate", "ai",
+            "bookmarks", "history", "downloads",
+    };
+
+    /** the beta18..beta81 default (the ELEVEN — the beta82 fresh-install
+     *  round's comparison key, verbatim: a store holding exactly this
+     *  never re-picked, so the twelve rewrite is safe). */
+    static final String[] DEFAULT_BETA81 = {
+            "theme", "fullscreen", "webdark", "night",
+            "adshield", "barpos",
+            "qr", "ai",
             "bookmarks", "history", "downloads",
     };
 
@@ -296,7 +316,14 @@ public class QuickTiles {
      *  exactly the beta12..17 FIFTEEN is re-written to the beta18 ELEVEN
      *  (same reasoning — the user never re-picked; the four trimmed tiles
      *  move to the pool, never lost). Idempotent (the second read sees
-     *  the new default). */
+     *  the new default).
+     *  v1.4.37-beta82 (P3) — THE FRESH-INSTALL MIGRATION: a store still
+     *  holding exactly the beta18..beta81 ELEVEN is re-written to the
+     *  TWELVE (Desktop site joins — the owner's common-actions ask; the
+     *  never-re-picked reasoning is the same — an explicitly reordered
+     *  list never matches the joined default verbatim, so a customized
+     *  layout is NEVER clobbered). Fresh installs read the twelve
+     *  directly (no store -> DEFAULT). Idempotent. */
     public static List<Tile> active(Context c) {
         String raw = Prefs.get(c).s(PREF_KEY, "");
         List<Tile> out = new ArrayList<>();
@@ -312,10 +339,10 @@ public class QuickTiles {
         }
         // the dated default-upgrade chain (the migration law): the beta11
         // -> beta12 rewrite first (its own comparison key), then the
-        // beta12..17 fifteen -> the beta18 eleven; a store still holding
-        // ANY earlier DEFAULT verbatim is a store the user never re-picked
-        // — re-write (an explicitly reordered list never matches either
-        // joined default)
+        // beta12..17 fifteen -> the beta18 eleven, then the beta82
+        // twelve-join — a store still holding ANY earlier DEFAULT verbatim
+        // is a store the user never re-picked — re-write (an explicitly
+        // reordered list never matches any joined default)
         try {
             StringBuilder old11 = new StringBuilder();
             for (String id : DEFAULT_BETA11) {
@@ -327,7 +354,13 @@ public class QuickTiles {
                 if (old17.length() > 0) old17.append(',');
                 old17.append(id);
             }
-            if (raw.equals(old11.toString()) || raw.equals(old17.toString())) {
+            StringBuilder old81 = new StringBuilder();
+            for (String id : DEFAULT_BETA81) {
+                if (old81.length() > 0) old81.append(',');
+                old81.append(id);
+            }
+            if (raw.equals(old11.toString()) || raw.equals(old17.toString())
+                    || raw.equals(old81.toString())) {
                 out.clear();
                 for (String id : DEFAULT) { Tile t = byId(id); if (t != null) out.add(t); }
                 save(c, Arrays.asList(DEFAULT));

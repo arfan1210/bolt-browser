@@ -229,15 +229,16 @@ need("case \"adshield\": {\n"
      "the tile's tap opens the shield sheet (the bare-tap master flip "
      "is gone)")
 need("protected void showShieldSettings()" in BA
-     and '"Block ads and trackers"' in BA
      and '"Filter lists"' in BA
      and '"Block elements"' in BA
      and '"This site — " + host' not in BA
-     and "shieldSliderHeader(all, saved)" in BA,
-     "the shield sheet: the 5-stop slider + the all-time counter, the "
-     "per-page log, filter lists, the element blocker (beta81 re-point "
-     "2026-12-26: the master switch became the shield slider; the "
-     "this-site row retired to the site menu's own door)")
+     and "shieldPillHeader(all, saved)" in BA,
+     "the shield sheet: the segmented pill + the status chip + the "
+     "all-time counter, the per-page log, filter lists, the element "
+     "blocker (beta81 re-point 2026-12-26: the master switch became "
+     "the shield slider; beta82 re-point 2026-12-26: the slider became "
+     "the ShieldLevelControl segmented pill; the this-site row stays "
+     "retired to the site menu's own door)")
 need('case "adshield": return prefs.adblockEnabled() ? "On" : "Off";' in BA,
      "the tile's state line still reads the master switch live")
 need('case "adshield": return prefs.adblockEnabled();' in BA,
