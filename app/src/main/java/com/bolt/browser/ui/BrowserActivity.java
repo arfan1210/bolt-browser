@@ -2874,6 +2874,29 @@ public class BrowserActivity extends AppCompatActivity {
 
         btnTtsPlay.setOnClickListener(v -> toggleTts());
         btnTtsStop.setOnClickListener(v -> stopTts());
+        // v1.4.37-beta83 (P0) — THE UNIVERSAL PRESS RESTORE: the whole
+        // activity chrome now gets the observe-only press observer (the
+        // beta80 visual merge had dropped the pressed-state change —
+        // presses stopped visibly registering). THE CLOBBER LAW (the
+        // codebase's own documented corpse — a second setOnTouchListener
+        // silently replaces the first): the toolbar bar buttons + the tab
+        // cell above ride pressFxBar/pressFxTabCell (the scale + the live
+        // icon tint + the overshoot — the RICHER house feedback), so they
+        // are RESERVED and PressFx never attaches over them; the FAB drag
+        // and the split-view touch routes install LATER and win by
+        // replacement — the same law's other half. EditTexts are skipped
+        // inside the helper itself.
+        com.bolt.browser.util.PressFx.reserve(btnSiteSettings);
+        com.bolt.browser.util.PressFx.reserve(btnReload);
+        com.bolt.browser.util.PressFx.reserve(btnMore);
+        com.bolt.browser.util.PressFx.reserve(btnBack);
+        com.bolt.browser.util.PressFx.reserve(btnForward);
+        com.bolt.browser.util.PressFx.reserve(btnHome);
+        com.bolt.browser.util.PressFx.reserve(btnSurface);
+        if (btnMenu != null) com.bolt.browser.util.PressFx.reserve(btnMenu);
+        if (btnTabs != null) com.bolt.browser.util.PressFx.reserve(btnTabs);
+        if (fabMedia != null) com.bolt.browser.util.PressFx.reserve(fabMedia);
+        com.bolt.browser.util.PressFx.attachTree(flRoot);
     }
 
     protected void refreshHome() {
@@ -28856,6 +28879,9 @@ final java.util.function.BiConsumer<WebView, Long> probe =
         });
         final android.app.Dialog d = new android.app.Dialog(this);
         d.setContentView(lay);
+        // v1.4.37-beta83 (P0) — the universal press restore (the omnibox's
+        // own rows + action chips — EditText fields skip themselves inside)
+        com.bolt.browser.util.PressFx.attachTree(lay);
         android.view.Window w = d.getWindow();
         if (w != null) {
             w.setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(Color.TRANSPARENT));

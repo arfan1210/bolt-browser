@@ -500,6 +500,50 @@ public class AppearanceActivity extends AppCompatActivity {
         exRow.setOnClickListener(v ->
                 com.bolt.browser.ui.SiteDarkActivity.launch(this));
         list.addView(exRow);
+        // v1.4.37-beta83 (P3) — THE PER-SITE DESKTOP MANAGER ROW (the
+        // task book's own gap: the overrides existed with no screen —
+        // the SiteDark row's own shape, one store key over)
+        LinearLayout dxRow = new LinearLayout(this);
+        dxRow.setOrientation(LinearLayout.HORIZONTAL);
+        dxRow.setGravity(Gravity.CENTER_VERTICAL);
+        dxRow.setBackground(Fx.cardBg(this, 0));
+        dxRow.setPadding(Fx.dp(this, 16), Fx.dp(this, 13), Fx.dp(this, 16), Fx.dp(this, 13));
+        LinearLayout.LayoutParams dxLp = new LinearLayout.LayoutParams(-1, -2);
+        dxLp.topMargin = Fx.dp(this, 4);
+        dxRow.setLayoutParams(dxLp);
+        LinearLayout dxCol = new LinearLayout(this);
+        dxCol.setOrientation(LinearLayout.VERTICAL);
+        TextView dxT = new TextView(this);
+        dxT.setText("Desktop sites");
+        dxT.setTextSize(16);
+        dxT.setTextColor(Fx.txt(this));
+        dxCol.addView(dxT, new LinearLayout.LayoutParams(-1, -2));
+        TextView dxS = new TextView(this);
+        int dxN = com.bolt.browser.ui.SiteDesktopActivity.count(this);
+        dxS.setText(dxN == 0 ? "Manage the sites you asked for the desktop version"
+                : dxN + " site" + (dxN == 1 ? "" : "s") + " with an override — bulk toggle & reset");
+        dxS.setTextSize(13);
+        dxS.setTextColor(Fx.dim(this));
+        dxCol.addView(dxS, new LinearLayout.LayoutParams(-1, -2));
+        dxRow.addView(dxCol, new LinearLayout.LayoutParams(0, -2, 1f));
+        TextView dxBadge = new TextView(this);
+        if (dxN > 0) {
+            dxBadge.setText(String.valueOf(dxN));
+            dxBadge.setTextColor(Fx.accentText(this));
+            dxBadge.setTextSize(13);
+            dxBadge.setTypeface(com.bolt.browser.util.Ui.medium());
+            dxRow.addView(dxBadge, new LinearLayout.LayoutParams(-2, -2));
+        }
+        ImageView dxChev = new ImageView(this);
+        dxChev.setImageResource(R.drawable.ic_chevron);
+        dxChev.setColorFilter(Fx.dim(this));
+        LinearLayout.LayoutParams dxChLp = new LinearLayout.LayoutParams(Fx.dp(this, 18), Fx.dp(this, 18));
+        dxChLp.leftMargin = Fx.dp(this, 6);
+        dxRow.addView(dxChev, dxChLp);
+        dxRow.setOnClickListener(v ->
+                com.bolt.browser.ui.SiteDesktopActivity.launch(this));
+        com.bolt.browser.util.PressFx.attach(dxRow);
+        list.addView(dxRow);
         // v1.4.37-beta72 (T1) — THE ENGINE CHOICE (the promotion): the
         // owner's E2 device read validated the native paint (Bolt
         // 33.13 s vs Via 29.87 s — near parity, cricinfo FASTER; the
@@ -600,6 +644,15 @@ public class AppearanceActivity extends AppCompatActivity {
         list.addView(settingsFontRow("Site settings font",
                 "The rows on the per-site sheet (top-left site button).",
                 prefs.fontBoostSite(), "fontBoostSite"));
+
+        // v1.4.37-beta83 (P0) — THE UNIVERSAL PRESS RESTORE: the whole
+        // Appearance column (every switch row, chevron row, chip and the
+        // two per-site manager rows) gets the observe-only press observer
+        // (rows here are click-only — no house touch listener is clobbered)
+        try {
+            com.bolt.browser.util.PressFx.attachTree(
+                    findViewById(android.R.id.content));
+        } catch (Throwable ignored) {}
     }
 
     /** v1.4.37-beta18 (P2) — one SETTINGS-FONT row: title + sub + the

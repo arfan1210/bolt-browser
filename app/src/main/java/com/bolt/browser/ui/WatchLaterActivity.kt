@@ -32,6 +32,41 @@ class WatchLaterActivity : ZenSubActivity() {
     private var list: LinearLayout? = null
     private var emptyState: LinearLayout? = null
 
+    // ---- v1.4.37-beta83 (P1) — THE BATCH LAW (the shared helper): the
+    // rows keep their long-press OPTIONS sheet (mark read/remove — the
+    // entry rides the Select button; the sheet stays reachable even
+    // while selecting, by the hand-rolled twin of the base's law) ----
+    private var selMode = false
+    private val selUrls = LinkedHashSet<String>()
+    private var bar: View? = null
+
+    private fun enterSelection() {
+        selMode = true
+        selUrls.clear()
+        bar = com.bolt.browser.util.BatchBar.show(this, 0, "saved items",
+                { selUrls.addAll(WatchLater.list(this).map { it.url });
+                    com.bolt.browser.util.BatchBar.update(bar, selUrls.size); rebuild() },
+                { exitSelection() },
+                { runDelete() })
+        rebuild()
+    }
+
+    private fun exitSelection() {
+        selMode = false
+        selUrls.clear()
+        com.bolt.browser.util.BatchBar.hide(bar)
+        bar = null
+        rebuild()
+    }
+
+    private fun runDelete() {
+        val urls = selUrls.toList()
+        exitSelection()
+        for (u in urls) WatchLater.remove(this, u)
+        Fx.toast(this, "Removed ${urls.size} item${if (urls.size == 1) "" else "s"}")
+        rebuild()
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         prefs = Prefs.get(this)
         super.onCreate(savedInstanceState)
@@ -57,6 +92,16 @@ class WatchLaterActivity : ZenSubActivity() {
         clp.topMargin = Fx.dp(this, 14)
         host.addView(clear, clp)
 
+        // v1.4.37-beta83 (P1) — the batch entry's door (Select)
+        val select = Ui.quiet(this, "Select items")
+        select.setOnClickListener {
+            Ui.tap(it)
+            enterSelection()
+        }
+        val slp = LinearLayout.LayoutParams(-1, Fx.dp(this, 48))
+        slp.topMargin = Fx.dp(this, 6)
+        host.addView(select, slp)
+
         // deep link: WatchLaterActivity can be asked to open a URL straight away
         intent?.dataString?.let { open(it) }
         rebuild()
@@ -80,13 +125,27 @@ class WatchLaterActivity : ZenSubActivity() {
         lp.topMargin = Fx.dp(this, 8)   // the item-gap law
         row.layoutParams = lp
 
-        // unread dot
+        // v1.4.37-beta83 (P1) — THE SELECTION SHAPE: while selecting, the
+        // unread dot becomes the CHECK glyph (accent when selected,
+        // transparent otherwise) and the tap toggles — the normal tap
+        // (open + mark read) is untouched whenever NOT selecting
+        val selecting = selMode
+        if (selecting) {
+            val mark = android.widget.ImageView(this)
+            mark.setImageResource(R.drawable.ic_check)
+            mark.setColorFilter(if (selUrls.contains(m.url)) Fx.accentText(this) else 0x00000000)
+            row.addView(mark, LinearLayout.LayoutParams(Fx.dp(this, 18), Fx.dp(this, 18)))
+        }
+
+        // unread dot (the non-selecting shape)
+        if (!selecting) {
         val dot = View(this)
         val g = android.graphics.drawable.GradientDrawable()
         g.shape = android.graphics.drawable.GradientDrawable.OVAL
         g.setColor(if (m.read) 0x00000000 else Fx.accent(this))
         dot.background = g
         row.addView(dot, LinearLayout.LayoutParams(Fx.dp(this, 9), Fx.dp(this, 9)))
+        }   // !selecting — the dot rides only the normal shape
 
         val col = LinearLayout(this)
         col.orientation = LinearLayout.VERTICAL
@@ -115,6 +174,12 @@ class WatchLaterActivity : ZenSubActivity() {
         row.addView(chev, LinearLayout.LayoutParams(Fx.dp(this, 18), Fx.dp(this, 18)))
 
         row.setOnClickListener { v ->
+            if (selecting) {
+                if (!selUrls.remove(m.url)) selUrls.add(m.url)
+                com.bolt.browser.util.BatchBar.update(bar, selUrls.size)
+                rebuild()
+                return@setOnClickListener
+            }
             Ui.tap(v)
             open(m.url)
         }

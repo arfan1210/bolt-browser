@@ -2268,6 +2268,7 @@ python3 scripts/test_v1502.py || { echo "ERROR: beta81 gate failed"; exit 1; }
 # RED-on-pristine-beta81 probe transcript
 # (scripts/v1437b82/red_shield_pill_probe.txt).
 python3 scripts/test_v1503.py || { echo "ERROR: beta82 gate failed"; exit 1; }
+python3 scripts/test_v1504.py || { echo "ERROR: beta83 gate failed"; exit 1; }
 mark gates
 fi
 

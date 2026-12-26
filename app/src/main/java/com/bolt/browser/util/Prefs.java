@@ -1037,6 +1037,25 @@ public class Prefs {
         scheduleWrite(); // v1.3.79: sites.json rides the coalesced writer
     }
 
+    /** v1.4.37-beta83 (P1) — remove ONE override key from ONE site (the
+     *  batch delete's per-row door — the site returns to the GLOBAL
+     *  default for that key; every OTHER override on the same site
+     *  survives — the removeSiteKeyAll law, scoped to one domain).
+     *  Returns true when the key was actually there. */
+    public boolean removeSiteKey(String domain, String key) {
+        try {
+            if (domain == null || domain.isEmpty()) return false;
+            JSONObject o = site(domain, false);
+            if (o == null || !o.has(key)) return false;
+            o.remove(key);
+            if (o.length() == 0) sites.remove(domain);   // an empty object never lingers
+            else sites.put(domain, o);
+            scheduleWrite();
+            return true;
+        } catch (Throwable ignored) {}
+        return false;
+    }
+
     public List<String> knownDomains() {
         List<String> out = new ArrayList<>();
         Iterator<String> it = sites.keys();
@@ -1192,6 +1211,25 @@ public class Prefs {
     public void clearHistory() {
         history = new JSONArray();
         saveHistory();
+    }
+
+    /** v1.4.37-beta83 (P1) — the history batch delete: drop every entry
+     *  whose url rides the set (a duplicated url leaves no twin behind).
+     *  Returns how many entries were removed. */
+    public int removeHistoryUrls(java.util.Collection<String> urls) {
+        int n = 0;
+        try {
+            JSONArray out = new JSONArray();
+            for (int i = 0; i < history.length(); i++) {
+                JSONObject o = history.optJSONObject(i);
+                if (o == null) continue;
+                if (urls.contains(o.optString("url"))) { n++; continue; }
+                out.put(o);
+            }
+            history = out;
+            saveHistory();
+        } catch (Throwable ignored) {}
+        return n;
     }
 
     /** v1.3.79: schedules the coalesced write — callers live on the main

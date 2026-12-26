@@ -335,6 +335,10 @@ public class Ui {
         iv.setPadding(pad, pad, pad, pad);
         iv.setColorFilter(accentStyle ? Fx.accentText(c) : Fx.tint(c));
         if (Fx.isFlat(c)) embolden(iv);
+        // v1.4.37-beta83 (P0) — the icon funnel: every iconified view gets
+        // the observe-only press observer (a no-op on the non-clickable
+        // ones — the guard inside attach answers that)
+        PressFx.attach(iv);
     }
 
     // ---------------------------------------------------------------- chips & labels
@@ -887,6 +891,10 @@ public class Ui {
 
         public SwipeDismissLayout(Context c) {
             super(c);
+            // v1.4.37-beta83 (P0) — the press-observer clobber law: the
+            // swipe-dismiss gesture owns this frame; PressFx must never
+            // replace its handling on any attachTree walk
+            PressFx.reserve(this);
             slop = android.view.ViewConfiguration.get(c).getScaledTouchSlop();
         }
 
@@ -1349,6 +1357,11 @@ public class Ui {
             lp.topMargin = Fx.dp(a, 12);
             body.addView(act, lp);
         }
+        // v1.4.37-beta83 (P0) — the universal press restore: every row/
+        // button in this body gets the observe-only press observer (the
+        // clobber law: this body's rows carry NO touch listeners — the
+        // press-owned builders never route through here)
+        PressFx.attachTree(body);
         dRef[0] = showSheet(a, body);
         return dRef[0];
     }
@@ -1399,6 +1412,8 @@ public class Ui {
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, Fx.dp(a, 48));
         lp.topMargin = Fx.dp(a, 14);
         body.addView(ok, lp);
+        // v1.4.37-beta83 (P0) — the universal press restore
+        PressFx.attachTree(body);
         dRef[0] = showSheet(a, body);
         return dRef[0];
     }
@@ -1438,6 +1453,8 @@ public class Ui {
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, Fx.dp(a, 48));
         lp.topMargin = Fx.dp(a, 14);
         body.addView(ok, lp);
+        // v1.4.37-beta83 (P0) — the universal press restore
+        PressFx.attachTree(body);
         dRef[0] = showSheet(a, body);
         return dRef[0];
     }
@@ -1563,6 +1580,9 @@ public class Ui {
             });
             body.addView(row, new LinearLayout.LayoutParams(-1, -2));
         }
+        // v1.4.37-beta83 (P0) — the universal press restore (the choice
+        // rows carry no touch listener of their own — safe to observe)
+        PressFx.attachTree(body);
         dRef[0] = showSheet(a, body);
     }
 
@@ -1682,6 +1702,8 @@ public class Ui {
             row.addView(dot, lp);
         }
         body.addView(row, new LinearLayout.LayoutParams(-1, -2));
+        // v1.4.37-beta83 (P0) — the universal press restore
+        PressFx.attachTree(body);
         dRef[0] = showSheet(a, body);
     }
 

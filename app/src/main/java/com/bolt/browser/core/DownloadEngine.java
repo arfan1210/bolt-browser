@@ -366,7 +366,14 @@ public class DownloadEngine {
             synchronized (lock) {
                 JSONArray a = new JSONArray();
                 for (Item it : items) a.put(it.toJson());
-                while (a.length() > 200) a.remove(a.length() - 1);
+                // v1.4.37-beta83 (P2) — THE HISTORY CAP RETIRED: the old
+                // 200-entry trim dropped the OLDEST tail on every persist
+                // (the registry is newest-first — remove(a.length()-1) —
+                // so nothing ever hid a NEWER download; the owner's
+                // complaint named a cap that could not do what it was
+                // blamed for, recorded honestly in the round's gates).
+                // The registry now persists WHOLE; the 7-day orphan .part
+                // sweep below is untouched.
                 Fx.writeJsonArray(queueFile(), a);
             }
         } catch (Throwable ignored) {}
@@ -594,6 +601,29 @@ public class DownloadEngine {
         Item it = byId(id);
         if (it == null) return;
         if (it.status == ST_RUNNING) { it.cancelReq = true; return; }
+        removeItem(it);
+    }
+
+    /** v1.4.37-beta83 (P2) — THE BATCH DELETE DOOR: the entry + the
+     *  partial + THE STORED FILE (the old single delete left the
+     *  finished file on disk forever — the batch sweep takes the file
+     *  with it: a SAF uri through the resolver, a file:// path straight
+     *  to the disk). */
+    public void deleteWithFile(long id) {
+        Item it = byId(id);
+        if (it == null) return;
+        if (it.status == ST_RUNNING) { it.cancelReq = true; return; }
+        if (it.finalUri != null && !it.finalUri.isEmpty()) {
+            try {
+                Uri u = Uri.parse(it.finalUri);
+                if ("content".equals(u.getScheme())) {
+                    getContentResolver().delete(u, null, null);
+                } else {
+                    String p = u.getPath() != null ? u.getPath() : it.finalUri;
+                    if (p.startsWith("/")) new File(p).delete();
+                }
+            } catch (Throwable ignored) {}
+        }
         removeItem(it);
     }
 

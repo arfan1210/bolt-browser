@@ -307,6 +307,31 @@ class DlAdapter(
     var cards: Boolean = false
         set(v) { field = v; notifyDataSetChanged() }
 
+    // ---- v1.4.37-beta83 (P1) — THE BATCH LAW on the downloads grid ----
+    /** selection mode (the activity's header Select action enters; the
+     *  rows' long-press keeps the DlSheet options sheet — the entry
+     *  never rides the row here). Selected rows read at full alpha +
+     *  the accent stroke; unselected dim to 0.45. */
+    var selMode = false
+        set(v) { field = v; if (!v) selIds.clear(); notifyDataSetChanged() }
+    /** the selected download ids (insertion order — the bar's count). */
+    val selIds = java.util.LinkedHashSet<Long>()
+    /** live-count hook — the activity's BatchBar updates through it. */
+    var onSelChange: ((Int) -> Unit)? = null
+
+    fun toggleSel(id: Long) {
+        if (!selIds.remove(id)) selIds.add(id)
+        if (selIds.isEmpty()) selMode = false   // the last deselection exits
+        onSelChange?.invoke(selIds.size)
+        notifyDataSetChanged()
+    }
+
+    fun selectAllVisible() {
+        for (o in rows) if (o is Item) selIds.add(o.id)
+        onSelChange?.invoke(selIds.size)
+        notifyDataSetChanged()
+    }
+
     private val rows = ArrayList<Any>()
     private val fmtTime = SimpleDateFormat("HH:mm", Locale.getDefault())
     private val fmtDayKey = SimpleDateFormat("yyyy-MM-dd", Locale.US)
@@ -433,6 +458,9 @@ class DlAdapter(
             TYPE_CARD -> {
                 val v = act.layoutInflater.inflate(R.layout.item_dl_card, parent, false)
                 skin(v)
+                // v1.4.37-beta83 (P0) — the universal press restore on
+                // every card row (click-only — the observer is safe)
+                com.bolt.browser.util.PressFx.attach(v)
                 // square the preview frame to the measured CELL width
                 // (precompute from the RecyclerView when it is already laid
                 // out — the scrolling case — so no first-frame jump; the
@@ -457,6 +485,9 @@ class DlAdapter(
             else -> {
                 val v = act.layoutInflater.inflate(R.layout.item_dl_list, parent, false)
                 skin(v)
+                // v1.4.37-beta83 (P0) — the universal press restore on
+                // every list row (click-only — the observer is safe)
+                com.bolt.browser.util.PressFx.attach(v)
                 RowV(v)
             }
         }
@@ -487,6 +518,22 @@ class DlAdapter(
     // ---------------------------------------------------------------- list row
 
     private fun bindRow(h: RowV, d: Item) {
+        // v1.4.37-beta83 (P1) — the selection shape: selected rows at full
+        // alpha, the rest dimmed to 0.45; the tap toggles; the single-tap
+        // primary + the long-press DlSheet are untouched whenever NOT selecting
+        if (selMode) {
+            h.itemView.alpha = if (selIds.contains(d.id)) 1f else 0.45f
+            h.itemView.setOnClickListener { _ -> toggleSel(d.id) }
+            h.itemView.setOnLongClickListener { _ -> true }
+            bindTile(h.frame, h.thumb, h.glyph, d, 46)
+            h.title.text = d.name ?: ""
+            h.sub.text = statusLine(d)
+            h.sub.setTextColor(if (d.status == ST_FAILED) errColor() else Fx.dim(act))
+            bindProgress(h.bar, d)
+            bindAction(h.actBtn, d)
+            return
+        }
+        h.itemView.alpha = 1f
         bindTile(h.frame, h.thumb, h.glyph, d, 46)
         h.title.text = d.name ?: ""
         h.sub.text = statusLine(d)
@@ -500,6 +547,19 @@ class DlAdapter(
     // ---------------------------------------------------------------- card
 
     private fun bindCard(h: CardV, d: Item) {
+        // v1.4.37-beta83 (P1) — the selection shape (the card variant)
+        if (selMode) {
+            h.itemView.alpha = if (selIds.contains(d.id)) 1f else 0.45f
+            h.itemView.setOnClickListener { _ -> toggleSel(d.id) }
+            h.itemView.setOnLongClickListener { _ -> true }
+            bindTile(h.media, h.thumb, h.glyph, d, 140)
+            h.title.text = d.name ?: ""
+            h.sub.text = statusLine(d)
+            h.sub.setTextColor(if (d.status == ST_FAILED) errColor() else Fx.dim(act))
+            bindProgress(h.bar, d)
+            return
+        }
+        h.itemView.alpha = 1f
         // the media frame rounds only its TOP corners (the card's own bg
         // carries the bottom pair)
         try {
@@ -725,6 +785,10 @@ object DlSheet {
                 topMargin = Fx.dp(act, 4)
             })
         }
+        // v1.4.37-beta83 (P0) — the universal press restore over the
+        // sheet's rows (fresh body, click-only rows — the observer is
+        // safe; runs AFTER the rows exist)
+        com.bolt.browser.util.PressFx.attachTree(body)
     }
 
     /** open a finished download (the shared primary action).

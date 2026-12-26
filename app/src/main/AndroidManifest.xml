@@ -313,6 +313,8 @@
         <activity android:name=".ui.WorkspacesActivity" android:exported="false" />
         <!-- v1.3.40 — per-site dark exceptions manager (round-4 #12) -->
         <activity android:name=".ui.SiteDarkActivity" android:exported="false" />
+        <!-- v1.4.37-beta83 (P3) — the per-site desktop manager (Appearance) -->
+        <activity android:name=".ui.SiteDesktopActivity" android:exported="false" />
         <!-- v1.4.0 — ABOUT + the update checker (the version-milestone ask) -->
         <activity android:name=".ui.AboutActivity" android:exported="false" />
         <!-- v1.4.1 — the About easter egg: Bolt Dash, the 7-tap offline game -->

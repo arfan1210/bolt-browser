@@ -18,8 +18,10 @@ import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.bolt.browser.R;
+import com.bolt.browser.util.BatchBar;
 import com.bolt.browser.util.Fx;
 import com.bolt.browser.util.Prefs;
+import com.bolt.browser.util.PressFx;
 import com.bolt.browser.util.Ui;
 
 import java.util.ArrayList;
@@ -71,6 +73,10 @@ public abstract class BaseListActivity extends AppCompatActivity {
          *  paints its icon + title the muted red (isolated by the caller
          *  in its own bottom card — Gemini's deep settings spec). */
         public boolean danger;
+        /** v1.4.37-beta83 (P1) — THE BATCH KEY: the row's identity in
+         *  the selection set (a url, a download id, a host). Null = this
+         *  row never selects (folders, ".. up" rows, bulk actions). */
+        public Object key;
     }
 
     protected Prefs prefs;
@@ -279,6 +285,101 @@ public abstract class BaseListActivity extends AppCompatActivity {
         return "s:" + o;
     }
 
+    // ---- v1.4.37-beta83 (P1) — THE BATCH/MULTI-SELECT LAW (the owner's
+    // standing ask): every list screen that opts in gets ONE reusable
+    // selection machine — enter (the header Select action, or a long-press
+    // on the lists whose rows carry no long-press menu of their own),
+    // check marks on the rows, tap-to-toggle, SELECT ALL / CLEAR, the
+    // bottom action bar with the LIVE count (util/BatchBar), DELETE with
+    // a confirm sheet for the destructive sweep, and a clean exit (the
+    // bar leaves, the rows' single-tap actions come back byte-identical).
+    // ----
+
+    /** opt-in — false by default: a screen enables batch selection by
+     *  overriding this true AND implementing onDeleteSelected. */
+    protected boolean batchSelectEnabled() { return false; }
+
+    /** the noun the confirm sheet names ("Delete N <noun>?"). */
+    protected String batchNoun() { return "items"; }
+
+    /** the destructive hook: delete every selected key through the
+     *  store's own API (a per-site store removes the ONE key — the site
+     *  returns to the global default; everything else deletes truly).
+     *  Runs AFTER the confirm sheet answered yes. */
+    protected void onDeleteSelected(List<Object> keys) {}
+
+    /** the selection set (insertion order — the confirm count reads it). */
+    protected final java.util.LinkedHashSet<Object> selKeys =
+            new java.util.LinkedHashSet<>();
+    protected boolean selMode = false;
+    private View selBar;   // v1.4.37-beta83: the shared BatchBar returns View
+
+    /** the header's Select action (the batch entry on every enabled screen
+     *  — the lists whose rows carry their own long-press menus keep those
+     *  menus intact: the entry rides the header, never the row). */
+    protected void addSelectButton() {
+        try {
+            LinearLayout header = (LinearLayout) actionBtn.getParent();
+            ImageButton sel = new ImageButton(this);
+            sel.setBackgroundResource(R.drawable.bg_item_round);
+            sel.setImageResource(R.drawable.ic_check);
+            sel.setColorFilter(Fx.tint(this));
+            sel.setContentDescription("Select items");
+            sel.setOnClickListener(v -> {
+                Ui.tap(v);
+                enterSelection(null);
+            });
+            header.addView(sel, Math.max(0, header.indexOfChild(actionBtn)));
+        } catch (Throwable ignored) {}
+    }
+
+    protected void enterSelection(Object firstKey) {
+        if (!batchSelectEnabled()) return;
+        selMode = true;
+        selKeys.clear();
+        if (firstKey != null) selKeys.add(firstKey);
+        selBar = BatchBar.show(this, selKeys.size(), batchNoun(),
+                this::runSelectAll, this::exitSelection, this::runDeleteSelected);
+        adapter.notifyDataSetChanged();
+    }
+
+    protected void toggleSel(Object k) {
+        if (!selKeys.remove(k)) selKeys.add(k);
+        if (selKeys.isEmpty()) { exitSelection(); return; }
+        BatchBar.update(selBar, selKeys.size());
+        adapter.notifyDataSetChanged();
+    }
+
+    protected void runSelectAll() {
+        for (Row r : fullRows) if (r.key != null) selKeys.add(r.key);
+        BatchBar.update(selBar, selKeys.size());
+        adapter.notifyDataSetChanged();
+    }
+
+    protected void exitSelection() {
+        selMode = false;
+        selKeys.clear();
+        BatchBar.hide(selBar);
+        selBar = null;
+        adapter.notifyDataSetChanged();
+    }
+
+    protected void runDeleteSelected() {
+        List<Object> keys = new ArrayList<>(selKeys);
+        exitSelection();
+        try { onDeleteSelected(keys); } catch (Throwable ignored) {}
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        // v1.4.37-beta83 (P0) — the universal press restore over this
+        // screen's chrome (the header/search/chip buttons + the live
+        // rows; guarded inside — no duplicates, no clobbers)
+        try { PressFx.attachTree(findViewById(android.R.id.content)); }
+        catch (Throwable ignored) {}
+    }
+
     // ---- v1.3.35 empty-state hooks (subclasses set these in build()) ----
     protected int emptyIcon = R.drawable.ic_globe;
     protected int emptyTitleRes = R.string.empty;
@@ -388,6 +489,9 @@ public abstract class BaseListActivity extends AppCompatActivity {
         });
         // v1.4.37-beta8 (P3): the Motion tier owns the close transition
         findViewById(R.id.btn_g_back).setOnClickListener(v -> {
+            // v1.4.37-beta83 (P1) — a live selection exits FIRST (the
+            // clean exit; the screen stays)
+            if (selMode) { exitSelection(); return; }
             com.bolt.browser.util.Motion.applyActivityClose(this);
             finish();
         });
@@ -516,6 +620,9 @@ public abstract class BaseListActivity extends AppCompatActivity {
                 // v1.3.35: per-skin corner radius (Mono sharp, Origins round)
                 // — a programmatic rowBg instead of the fixed-16dp XML one
                 try { v.setBackground(Ui.rowBg(BaseListActivity.this)); } catch (Throwable ignored) {}
+                // v1.4.37-beta83 (P0) — the universal press restore on
+                // every list row (click-only views — the observer is safe)
+                PressFx.attach(v);
             }
             return new H(v);
         }
@@ -603,7 +710,27 @@ public abstract class BaseListActivity extends AppCompatActivity {
                 h.sub.setVisibility(View.VISIBLE);
             } else h.sub.setVisibility(View.GONE);
             h.end.removeAllViews();
-            if (r.switchRow) {
+            // v1.4.37-beta83 (P1) — THE SELECTION SHAPE: while selecting,
+            // every selectable row carries the CHECK MARK (the radio row's
+            // own ic_check pattern — accent when selected, transparent
+            // otherwise; the column never jumps) and the tap toggles the
+            // selection — the normal single-tap actions are untouched
+            // whenever NOT selecting.
+            if (selMode && r.key != null) {
+                ImageView mark = new ImageView(BaseListActivity.this);
+                mark.setImageResource(R.drawable.ic_check);
+                mark.setColorFilter(selKeys.contains(r.key)
+                        ? Fx.accentText(BaseListActivity.this) : 0x00000000);
+                h.end.addView(mark, new LinearLayout.LayoutParams(
+                        Fx.dp(BaseListActivity.this, 20), Fx.dp(BaseListActivity.this, 20)));
+                h.itemView.setOnClickListener(v -> toggleSel(r.key));
+                h.itemView.setOnLongClickListener(v -> {
+                    // a live menu (bookmarks' options sheet) stays reachable
+                    // even while selecting — the long-press keeps its own law
+                    if (r.longClick != null) return r.longClick.onLongClick(v);
+                    return true;
+                });
+            } else if (r.switchRow) {
                 Ui.ModernSwitch sw = Ui.modernSwitch(BaseListActivity.this, r.checked, on -> {
                     if (r.switchChange != null) r.switchChange.onCheckedChanged(null, on);
                 });
@@ -629,12 +756,28 @@ public abstract class BaseListActivity extends AppCompatActivity {
             } else if (r.click != null) {
                 addChevron(h);
             }
-            if (!r.switchRow && r.click != null) {
+            // v1.4.37-beta83 (P1): in selection mode the toggle listener
+            // the selection block set above STAYS — the normal wiring below
+            // must not overwrite it (the single-tap law: byte-identical
+            // whenever NOT selecting)
+            if (selMode && r.key != null) {
+                // keep the toggleSel listener from the selection block
+            } else if (!r.switchRow && r.click != null) {
                 h.itemView.setOnClickListener(r.click);
             } else if (!r.switchRow) {
                 h.itemView.setOnClickListener(null);
             }
             h.itemView.setOnLongClickListener(v -> {
+                // v1.4.37-beta83 (P1) — THE BATCH ENTRY: on an enabled
+                // screen a row with NO long-press menu of its own enters
+                // the selection on long-press (the rows that DO carry one
+                // — the bookmarks' options sheet — keep it; those screens
+                // enter through the header's Select action instead)
+                if (!selMode && r.key != null && r.longClick == null
+                        && batchSelectEnabled()) {
+                    enterSelection(r.key);
+                    return true;
+                }
                 if (r.longClick != null) return r.longClick.onLongClick(v);
                 if (r.hint != null) {
                     // the explainer toast, inline (explainRow would re-set

@@ -1,5 +1,88 @@
 # Changelog
 
+## [1.4.37-beta83] — 2026-12-26 (BATCH SELECTION + PER-SITE MANAGE + THE DOWNLOAD CAPS REMOVED + THE UNIVERSAL PRESS RESTORE)
+
+versionCode 230 / "1.4.37-beta83". FIVE asks, one beta, built by the LIVE
+GitHub pipeline (push the code + the tag; the workflow builds, signs,
+publishes; release.sh stays the local fallback).
+
+(0) THE UNIVERSAL PRESS RESTORE (the beta80 visual merge had dropped the
+pressed-state change — presses no longer visibly register on the refresh
+button, the icons, the tiles, the rows): util/PressFx.kt (NEW, Kotlin) —
+ONE observe-only press helper for every pressable control: scale 0.92 +
+alpha 0.72 on DOWN, the spring restore (OvershootInterpolator 1.35, the
+house beta7 law) on UP/CANCEL, durations Motion-scaled (110/160ms base;
+the Off tier snaps), a KEYBOARD_TAP haptic GATED on the haptics pref, and
+the listener RETURNS FALSE so every click + long-press survives
+untouched. WIRED through the shared builders so the arena's own views get
+it too: Ui.showSheetView / showSheetRise / springAnimatedSheet (the ONE
+funnel every sheet body rides), Ui.iconify, Ui.zenTile / zenBarTile (the
+quick-settings tiles + the MenuCards cards), the BaseListActivity and
+DlAdapter row holders, ZenSubActivity.zenRowCard, the Appearance rows,
+the Watch Later / Tab Trash rows — and BrowserActivity attaches
+PressFx.attachTree(flRoot) after the bar builds. THE CLOBBER LAW (the
+codebase's own documented corpse — a second setOnTouchListener silently
+replaces the first): the house press listeners WIN — the toolbar bar
+buttons (pressFxBar: the scale + the live icon tint + the overshoot), the
+FAB drag, the sheet-menu rows (pressFx), the tab cell — every one is
+RESERVED (PressFx.reserve) or out of the attach tree's path, and
+ShieldLevelControl / SwipeDismissLayout reserve themselves (their own
+gesture handling must survive); EditTexts are skipped.
+
+(1) THE SHARED BATCH/MULTI-SELECT (the owner's standing ask): one
+reusable law every list carries — enter selection (a header Select action,
+and a long-press on the lists whose rows had no long-press menu), check
+marks on the rows, tap-to-toggle, SELECT ALL / CLEAR, a bottom action bar
+with the LIVE count, DELETE with a confirm sheet for the destructive
+sweep, and a clean exit (bar off, rows back). Single-tap actions are
+byte-identical when NOT selecting. The helper: util/BatchBar.kt (the
+bottom bar) + the BaseListActivity selection law (Row.key, the check
+mark in the end slot — the radio-row's own ic_check pattern).
+
+(2) THE DOWNLOADS: batch multi-select + DELETE with confirm — and the
+delete now takes the ENTRY + the PARTIAL + the STORED FILE (the old
+single delete left the finished file on disk); the clear-finished action
+keeps its scope-matched confirm; select-all + delete = the true clear-all
+(asked, confirmed). THE CAPS: the 200-entry history trim in
+DownloadEngine.persist() (while (a.length() > 200) remove-oldest) is
+REMOVED — the list was already newest-first with the OLDEST tail dropped,
+so nothing ever hid a NEWER download; recorded honestly: NO per-day /
+per-session count limit exists in the live tree (the greps' evidence
+rides the gate), so the newer-downloads complaint's next corpse is named
+elsewhere (persist timing / the display grouping), not a per-day cap.
+
+(3) THE PER-SITE DESKTOP MANAGE LIST (none existed): SiteDesktopActivity
+(NEW, BaseListActivity) under Appearance beside the per-site dark row —
+every host carrying a "desktop" override, switch rows for single flip,
+batch select + DELETE clears the override (the new Prefs.removeSiteKey
+— the site returns to the GLOBAL default; adblock/UA/zoom on the same
+host survive), per-row quick delete via the batch bar, bulk on/off kept
+as the dark screen's own shape.
+
+(4) THE PER-SITE DARK: the same batch select + DELETE joins
+SiteDarkActivity (removeSiteKey("dark") — return-to-default); the
+single-tap switch rows unchanged.
+
+(5) THE OTHER LISTS: Bookmarks, History, Watch Later, Recently Closed
+(TabTrash) all carry the batch law — select, select-all, delete with
+confirm. Per-site stores return to default; the rest are true deletes
+(Bookmarks removeBookmark loop; History the new removeHistoryUrls; Watch
+Later the existing remove; TabTrash a new one-cycle removeEntries batch
+door — the beta17 write-behind law kept). Offline pages (the soft-delete
++ undo family) deliberately NOT wired this round — its capture/undo
+machine deserves its own round; recorded in the handback.
+
+THE PRESERVATION LIST: every beta69-82 law rides (Native/Classic dark,
+diagInstrument, E2 default, completed-bar guard, consult fast-path,
+content-integrity, YT mobile rewrite, SERP preconnect, edge-tap fix, diet
+diagnostics, THE SHIELD PILL, the swipe list-order, the fresh defaults).
+The element picker (GPT/feat) and the merged visual work are untouched.
+
+GATES: rung #176 test_v1504 + instant_load_probe_beta83 (RED on the
+pristine beta82 tree — the transcript scripts/v1437b83/ — GREEN here) +
+repin_gates_1504 (the 229->230 sweep). versionCode 230 / "1.4.37-beta83";
+the About beta83 entry at [0].
+
 ## [1.4.37-beta82] — 2026-12-26 (THE SHIELD SEGMENTED-PILL + THE TAB-SWIPE LIST-ORDER + THE FRESH-INSTALL DEFAULTS)
 
 versionCode 229 / "1.4.37-beta82". THREE asks, one beta, built by the LIVE

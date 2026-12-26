@@ -104,6 +104,10 @@ class ShieldLevelControl(
         textPaint.style = Paint.Style.FILL
         textPaint.textAlign = Paint.Align.CENTER
         contentDescription = "Block strength " + NAMES[level]
+        // v1.4.37-beta83 (P0) — the press-observer clobber law: the pill
+        // owns its OWN touch handling (the tap/drag/claim/snap machine);
+        // PressFx must never replace it anywhere a sheet body is walked
+        PressFx.reserve(this)
     }
 
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {

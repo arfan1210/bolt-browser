@@ -44,6 +44,10 @@ public class DownloadsActivity extends BaseListActivity implements DownloadEngin
     private ImageButton viewBtn;
     private boolean cards;
 
+    // ---- v1.4.37-beta83 (P1): the batch selection state ----
+    private ImageButton selBtn;
+    private View selBar;
+
     // ---- v1.3.40 (round-4 #8): category tabs + retry-all ----
     private static final String[] CATS = {"all", "docs", "images", "video", "audio", "apk", "arch"};
     private static final String[] CAT_LABELS = {"All", "Docs", "Images", "Video", "Audio", "APK", "Archives"};
@@ -100,6 +104,9 @@ public class DownloadsActivity extends BaseListActivity implements DownloadEngin
         actionBtn.setImageResource(R.drawable.ic_delete);
         actionBtn.setOnClickListener(v -> confirmClearFinished());
         buildViewToggle();
+        // v1.4.37-beta83 (P1) — the batch entry's header door (the rows'
+        // long-press keeps the DlSheet options sheet)
+        buildSelectButton();
         buildCatRow();
         // v1.3.91 — the shared sort pass (the same glyph + sheet as
         // bookmarks / history / saved pages; downloads adds the size rows)
@@ -135,6 +142,58 @@ public class DownloadsActivity extends BaseListActivity implements DownloadEngin
         // the double registration a no-op). Events that fired while paused
         // already reloaded through onDownloadsChanged()'s ui.post.
         DownloadEngine.get(this).addListener(this);
+    }
+
+    // ---------------------------------------------------------------- v1.4.37-beta83 (P1) the batch law
+
+    /** the header's Select action — the same header slot the view toggle
+     *  rides; the selection machine itself is the shared law (the
+     *  adapter's check dims + the BatchBar with the live count). */
+    private void buildSelectButton() {
+        try {
+            LinearLayout header = (LinearLayout) actionBtn.getParent();
+            selBtn = new ImageButton(this);
+            selBtn.setBackgroundResource(R.drawable.bg_item_round);
+            selBtn.setImageResource(R.drawable.ic_check);
+            selBtn.setColorFilter(Fx.tint(this));
+            selBtn.setContentDescription("Select downloads");
+            selBtn.setOnClickListener(v -> {
+                com.bolt.browser.util.Ui.tap(v);
+                enterDlSelection();
+            });
+            header.addView(selBtn, Math.max(0, header.indexOfChild(actionBtn)));
+        } catch (Throwable ignored) {}
+    }
+
+    private void enterDlSelection() {
+        if (dlAd == null || selBar != null) return;
+        dlAd.selMode = true;
+        dlAd.onSelChange = n -> com.bolt.browser.util.BatchBar.update(selBar, n);
+        selBar = com.bolt.browser.util.BatchBar.show(this, 0,
+                "downloads and their files",
+                () -> dlAd.selectAllVisible(),
+                this::exitDlSelection,
+                this::runDlDelete);
+    }
+
+    private void exitDlSelection() {
+        if (dlAd != null) {
+            dlAd.onSelChange = null;
+            dlAd.selMode = false;
+        }
+        com.bolt.browser.util.BatchBar.hide(selBar);
+        selBar = null;
+    }
+
+    /** the destructive sweep AFTER the bar's confirm: entry + partial +
+     *  THE STORED FILE (deleteWithFile — the old single delete left the
+     *  finished file on disk; the batch sweep takes it). */
+    private void runDlDelete() {
+        java.util.List<Long> ids = new java.util.ArrayList<>(dlAd.selIds);
+        exitDlSelection();
+        DownloadEngine eng = DownloadEngine.get(this);
+        for (Long id : ids) eng.deleteWithFile(id);
+        reload();
     }
 
     // ---------------------------------------------------------------- v1.3.59 view toggle
@@ -355,6 +414,8 @@ public class DownloadsActivity extends BaseListActivity implements DownloadEngin
     @Override
     protected void onDestroy() {
         super.onDestroy();
+        // v1.4.37-beta83 (P1): the bar never outlives the screen
+        exitDlSelection();
         DownloadEngine.get(this).removeListener(this);
         ui.removeCallbacks(refreshLoop);
     }

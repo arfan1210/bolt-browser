@@ -26,6 +26,24 @@ public class BookmarksActivity extends BaseListActivity {
     /** "" = root */
     protected String curFolder = "";
 
+    // v1.4.37-beta83 (P1) — THE BATCH LAW OPT-IN: the bookmark rows keep
+    // their long-press OPTIONS sheet (rename/move/delete — the entry
+    // rides the header Select action alone; the sheet stays reachable on
+    // long-press even while a selection is live, by the base's own law).
+    @Override
+    protected boolean batchSelectEnabled() { return true; }
+
+    @Override
+    protected String batchNoun() { return "bookmarks"; }
+
+    @Override
+    protected void onDeleteSelected(List<Object> keys) {
+        int n = 0;
+        for (Object k : keys) if (k instanceof String) { prefs.removeBookmark((String) k); n++; }
+        Fx.toast(this, "Removed " + n + (n == 1 ? " bookmark" : " bookmarks"));
+        refresh();
+    }
+
     /** v1.3.91 — the sort labels every list screen shares (downloads adds
      *  the two size rows; the order of the first four is identical
      *  everywhere = the consistency ask). */
@@ -50,6 +68,8 @@ public class BookmarksActivity extends BaseListActivity {
         addSearchBar();
         // folder-aware back navigation (rewired after BaseListActivity's finish())
         findViewById(R.id.btn_g_back).setOnClickListener(v -> {
+            // v1.4.37-beta83 (P1) — a live selection exits FIRST
+            if (selMode) { exitSelection(); return; }
             if (!curFolder.isEmpty()) {
                 curFolder = "";
                 refresh();
@@ -57,6 +77,9 @@ public class BookmarksActivity extends BaseListActivity {
                 finish();
             }
         });
+        // v1.4.37-beta83 (P1) — the batch entry's header door (the rows'
+        // own long-press menus stay untouched)
+        addSelectButton();
     }
 
     @Override
@@ -109,6 +132,7 @@ public class BookmarksActivity extends BaseListActivity {
             r.icon = R.drawable.ic_bookmark;
             r.title = title == null || title.isEmpty() ? url : title;
             r.sub = url;
+            r.key = url;   // v1.4.37-beta83 (P1): the batch key (folders never select)
             r.click = v -> {
                 // v1.4.14 — the incognito return route: a bookmark opened
                 // from the incognito side returns to IncognitoActivity

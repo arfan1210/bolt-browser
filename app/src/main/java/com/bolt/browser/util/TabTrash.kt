@@ -194,6 +194,32 @@ object TabTrash {
         }
     }
 
+    /** v1.4.37-beta83 (P1) — THE BATCH DELETE DOOR: every (url, t) pair
+     *  the selection captured rides ONE read-modify-write cycle through
+     *  the single writer (the beta17 write-behind law — N per-row deletes
+     *  would pay N full file cycles). Returns how many entries were
+     *  actually removed. */
+    @JvmStatic
+    fun removeEntries(c: Context, pairs: List<Pair<String, Long>>): Int {
+        if (pairs.isEmpty()) return 0
+        return try {
+            val arr = read(c)
+            var n = 0
+            for (p in pairs) {
+                for (i in arr.length() - 1 downTo 0) {
+                    val e = arr.optJSONObject(i) ?: continue
+                    if (e.optString("url") == p.first && e.optLong("t") == p.second) {
+                        arr.remove(i)
+                        n++
+                        break
+                    }
+                }
+            }
+            if (n > 0) write(c, arr)
+            n
+        } catch (t: Throwable) { 0 }
+    }
+
     /** restore everything (Close-all undo); returns the URL list. */
     @JvmStatic
     fun restoreAll(c: Context): List<String> {

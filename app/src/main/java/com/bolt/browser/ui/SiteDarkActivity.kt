@@ -26,6 +26,20 @@ class SiteDarkActivity : BaseListActivity() {
     // initializers — lazy, not lateinit
     private val p: Prefs by lazy { Prefs.get(this) }
 
+    // v1.4.37-beta83 (P4) — THE BATCH LAW OPT-IN: the switch rows keep
+    // their single-tap flip (untouched whenever NOT selecting); the rows
+    // carry no long-press menu so the base's long-press entry rides too.
+    override fun batchSelectEnabled(): Boolean = true
+
+    override fun batchNoun(): String = "site overrides"
+
+    override fun onDeleteSelected(keys: MutableList<Any>?) {
+        var n = 0
+        for (k in keys.orEmpty()) if (k is String && p.removeSiteKey(k, "dark")) n++
+        Fx.toast(this, "Cleared $n override${if (n == 1) "" else "s"}")
+        refresh()
+    }
+
     override fun title(): String = "Per-site dark"
 
     /** v1.4.37-beta18 (P2) — a SETTINGS screen: its rows ride the
@@ -37,6 +51,8 @@ class SiteDarkActivity : BaseListActivity() {
         // header action = Reset all (confirm first)
         actionBtn.setImageResource(R.drawable.ic_trash)
         actionBtn.setOnClickListener { confirmResetAll() }
+        // v1.4.37-beta83 (P4) — the batch entry's header door
+        addSelectButton()
     }
 
     override fun build() {
@@ -93,6 +109,7 @@ class SiteDarkActivity : BaseListActivity() {
                 title = d
                 sub = if (p.siteBool(d, "dark", false)) "forced dark"
                       else "forced light"
+                key = d   // v1.4.37-beta83 (P4): the batch key
                 switchRow = true
                 checked = p.siteBool(d, "dark", false)
                 switchChange = android.widget.CompoundButton.OnCheckedChangeListener { _, on ->

@@ -202,6 +202,9 @@ abstract class ZenSubActivity : AppCompatActivity() {
             }
         }
         if (hint != null) MenuCards.explain(row, this, title, hint)
+        // v1.4.37-beta83 (P0) — the universal press restore (every zen row;
+        // click-only views — the observer is safe)
+        com.bolt.browser.util.PressFx.attach(row)
         return row
     }
 
