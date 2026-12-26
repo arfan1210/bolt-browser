@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """test_v1439.py — the v1.4.37-beta19 gate (THE TRANSITION FAMILY + THE
 PRE-RASTER RETIRE + THE FAILED-REQUEST LAW + THE SHIELD CENTER + THE
-ELEMENT PICKER + THE DEVTOOLS; versionCode 227 / versionName
+ELEMENT PICKER + THE DEVTOOLS; versionCode 228 / versionName
 "1.4.37-beta19"). The maintainer's round asks:
 
   A  P1 — THE TRANSITION FAMILY ("the closing animations using the thanos
@@ -232,9 +232,12 @@ need("protected void showShieldSettings()" in BA
      and '"Block ads and trackers"' in BA
      and '"Filter lists"' in BA
      and '"Block elements"' in BA
-     and '"This site — " + host' in BA,
-     "the shield sheet: the master switch + the all-time counter, the "
-     "per-page log, this site, filter lists, the element blocker")
+     and '"This site — " + host' not in BA
+     and "shieldSliderHeader(all, saved)" in BA,
+     "the shield sheet: the 5-stop slider + the all-time counter, the "
+     "per-page log, filter lists, the element blocker (beta81 re-point "
+     "2026-12-26: the master switch became the shield slider; the "
+     "this-site row retired to the site menu's own door)")
 need('case "adshield": return prefs.adblockEnabled() ? "On" : "Off";' in BA,
      "the tile's state line still reads the master switch live")
 need('case "adshield": return prefs.adblockEnabled();' in BA,
@@ -301,9 +304,9 @@ need("if (!incognito) {" in BA.split('getString(R.string.dev_tools)')[0][-400:],
 
 print("G. THE VERSION PINS")
 print("-" * 64)
-need("versionCode 227" in GRADLE
-     and 'versionName "1.4.37-beta80"' in GRADLE,
-     "the badge pins versionCode 227 / versionName 1.4.37-beta19")
+need("versionCode 228" in GRADLE
+     and 'versionName "1.4.37-beta81"' in GRADLE,
+     "the badge pins versionCode 228 / versionName 1.4.37-beta19")
 
 print()
 if FAILS:

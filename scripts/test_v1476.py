@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """test_v1476.py — the v1.4.37-beta56 gate (THE VERDICT-MARGINS ROUND:
 the dark verdict must read the CURRENT PAINT in BOTH directions;
-versionCode 227 / versionName "1.4.37-beta80"). ONE COHERENT BUG (the
+versionCode 228 / versionName "1.4.37-beta81"). ONE COHERENT BUG (the
 brain's beta56 brief, MAINTAINER b0f050c; the owner's 12-20 08:17
 beta55 log): (a) chess.com FALSE-LIGHT — darkIsNowJs's rendered-viewport
 light-veto counted the BRIGHT BOARD (light content) as page paint ->
@@ -105,8 +105,8 @@ blind = re.search(r'if \(cached\) \{\s*// v1\.4\.37-beta43[^"]{0,400}?'
 need(not blind, "the blind strip (the beta55 shape) is GONE")
 
 print("C. THE VERSION PINS + THE LADDER")
-need("versionCode 227" in GRADLE and 'versionName "1.4.37-beta80"' in GRADLE,
-     "the version pins (219 / 1.4.37-beta80-beta72-beta71-beta70-beta69-beta68-beta65-beta64-beta63-beta62-beta61-beta60-beta59-beta58-beta57)")
+need("versionCode 228" in GRADLE and 'versionName "1.4.37-beta81"' in GRADLE,
+     "the version pins (219 / 1.4.37-beta81-beta72-beta71-beta70-beta69-beta68-beta65-beta64-beta63-beta62-beta61-beta60-beta59-beta58-beta57)")
 need("1.4.37-beta56|" in STRINGS
      and STRINGS.find("1.4.37-beta56|") < STRINGS.find("1.4.37-beta55|"),
      "the About changelog carries the beta56 entry at [0]")

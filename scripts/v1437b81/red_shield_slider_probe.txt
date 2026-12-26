@@ -1,0 +1,56 @@
+== A. THE SLIDER ARRIVAL (the 5-stop control in the shield sheet) ==
+  FAIL: A1 THE REPLACEMENT: the master switchRow is GONE — the sheet-header slot carries shieldSliderHeader (the sheet renders title -> slider -> rows)
+  FAIL: A2 the SeekBar(max=4) — the discrete 5-stop control (0..4)
+  FAIL: A3 THE SNAP: onStopTrackingTouch re-sets the progress to the exact detent so the thumb lands ON the stop (round on change/stop)
+  FAIL: A3b the rounded detent on every change + on stop
+  FAIL: A4 THE ANATOMY: the level-name TextView rides ABOVE the slider (title -> LEVEL -> seekbar -> the counter sub), updating live
+  FAIL: A5 THE ESCALATING TINT: the palette's own accent_* family — Off grey (accent_mono) / Fast green (accent_green) / Balanced blue (accent) / Strong amber (accent_orange) / Ultra magenta (accent_pink)
+  FAIL: A5b the track AND the thumb both carry the strength tint (escalates with every detent crossing)
+  FAIL: A6 THE HAPTIC TICK per detent crossing (CLOCK_TICK)
+  FAIL: A7 THE CONTENTDESCRIPTION announces the level (talkback reads the stop, not a raw percent)
+  FAIL: A8 THE INITIAL POSITION: adblock off -> 0; else the preset's detent
+  FAIL: A8b custom rides the strong slot with an honest Custom label (moving off it re-derives a named tier)
+== B. THE LIVE APPLY (the detent -> the engine, the picker's channel) ==
+  FAIL: B1 OFF: the master adblock off + the tunnel clear (the beta24 P1 master law, byte-identical)
+  FAIL: B2 A TIER: master on + the preset write + the picker's own LIVE channel (syncPreset — fast clears the loopback override, the beta64 tier law — + fetchMissingAsync + the debounced requestReload)
+  ok:   B2b THE PERSISTENCE: setFilterPreset IS the pref write (filterPreset derives the tier; the prefs writes persist)
+  FAIL: B3 THE RELOAD LAW: the master-state crossing reloads ONCE on release (the old master switch's reload-to-apply; a pure tier slide re-arms via requestReload — the picker's own behavior)
+== C. THE THIS-SITE RETIREMENT (the shield sheet only) ==
+  FAIL: C1 the per-site This-site row is GONE from the quick-settings shield (no ic_globe row, no site-settings door inside it)
+  ok:   C1b the binary master switchRow no longer rides the shield sheet
+  ok:   C2 THE SITE MENU INTACT: showSiteSettings keeps every per-site escape (the top-left site menu: Custom filters, Site boost, the per-site toggles)
+== D. THE VERSION PINS + THE WIRING ==
+  FAIL: D1 the version pins 228 / 1.4.37-beta81
+  FAIL: D2 the About beta81 entry at [0], beta80 slid to [1]
+  FAIL: D3 the gate is wired into release.sh (the rung after test_arena_visuals)
+== E. THE SIM (the detent world, modeled on the live code) ==
+  ok:   E1 THE INITIAL LAW: adblock off -> 0; else the preset -> 1..4 (fast/balanced/strong/ultra)
+  ok:   E1b custom rides the strong slot (position 3) with the Custom label
+  ok:   E2 THE SNAP: between-detent thumb positions round to the integer stops (0.4->0, 0.6->1, 1.5->2, 3.7->4)
+  ok:   E3 THE OFF DETENT: master off, the tunnel cleared, NO preset touch (the tier survives the off — sliding back re-applies it)
+  ok:   E4 A TIER DETENT: master on + that preset + the picker's channel (syncPreset + the preset re-arm)
+  ok:   E4b ALL FOUR TIERS: fast/balanced/strong/ultra map to detents 1..4 (the 5 stops ARE the preset API)
+== F. THE CI-CUTOVER PINS (this round's infra, the first GitHub beta) ==
+  ok:   F1 the workflow file rides .github/workflows/release.yml BYTE-IDENTICAL to the staged scripts/ci/release.yml (the activation law)
+  ok:   F2 the runner-path corpse fixes ride the workflow (the resolved absolute sdkmanager + ANDROID_HOME via GITHUB_ENV)
+  ok:   F2b the setup-android step is gone (its default `tools` package is a corpse on the current runner image)
+
+instant_load_probe_beta81: 18 FAILURE(S)
+  - A1 THE REPLACEMENT: the master switchRow is GONE — the sheet-header slot carries shieldSliderHeader (the sheet renders title -> slider -> rows)
+  - A2 the SeekBar(max=4) — the discrete 5-stop control (0..4)
+  - A3 THE SNAP: onStopTrackingTouch re-sets the progress to the exact detent so the thumb lands ON the stop (round on change/stop)
+  - A3b the rounded detent on every change + on stop
+  - A4 THE ANATOMY: the level-name TextView rides ABOVE the slider (title -> LEVEL -> seekbar -> the counter sub), updating live
+  - A5 THE ESCALATING TINT: the palette's own accent_* family — Off grey (accent_mono) / Fast green (accent_green) / Balanced blue (accent) / Strong amber (accent_orange) / Ultra magenta (accent_pink)
+  - A5b the track AND the thumb both carry the strength tint (escalates with every detent crossing)
+  - A6 THE HAPTIC TICK per detent crossing (CLOCK_TICK)
+  - A7 THE CONTENTDESCRIPTION announces the level (talkback reads the stop, not a raw percent)
+  - A8 THE INITIAL POSITION: adblock off -> 0; else the preset's detent
+  - A8b custom rides the strong slot with an honest Custom label (moving off it re-derives a named tier)
+  - B1 OFF: the master adblock off + the tunnel clear (the beta24 P1 master law, byte-identical)
+  - B2 A TIER: master on + the preset write + the picker's own LIVE channel (syncPreset — fast clears the loopback override, the beta64 tier law — + fetchMissingAsync + the debounced requestReload)
+  - B3 THE RELOAD LAW: the master-state crossing reloads ONCE on release (the old master switch's reload-to-apply; a pure tier slide re-arms via requestReload — the picker's own behavior)
+  - C1 the per-site This-site row is GONE from the quick-settings shield (no ic_globe row, no site-settings door inside it)
+  - D1 the version pins 228 / 1.4.37-beta81
+  - D2 the About beta81 entry at [0], beta80 slid to [1]
+  - D3 the gate is wired into release.sh (the rung after test_arena_visuals)

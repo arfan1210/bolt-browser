@@ -70,6 +70,22 @@ from a gitignored `local.properties` (template in `app/build.gradle`) or
 produces an unsigned APK on purpose. The project's official releases are
 built and signed by the maintainer; the signing key is never in this repo.
 
+### The release pipeline (the 2026-12-26 CI cutover)
+
+GitHub Actions is now the **primary builder/signer/publisher**: every
+`v*` tag pushed to this repo runs
+[.github/workflows/release.yml](.github/workflows/release.yml) (the
+byte-identical tracked copy rides `scripts/ci/release.yml`) — the
+keystone pins FIRST (the decoded keystore's file-hash pin + the keytool
+cert pin, before any build/sign), the gradle build with the `BOLT_*` env
+signing, the FULL python gate ladder + the Robolectric suite, the
+apksigner cert pin + the 3,000,000 B size law, the dual prerelease
+publish (this SOURCE repo first, the releases repo last — the in-app
+checker endpoint), and the download-back md5 + the /latest law (a beta or
+rc never hijacks `/latest`; the stable keeps it). The four secrets ride
+the repo's Actions secrets (never a tracked file). The maintainer's
+local `release.sh` stays the FALLBACK pipeline.
+
 ## Documentation
 
 - **[MAINTAINER.md](MAINTAINER.md)** — **the main history for reference

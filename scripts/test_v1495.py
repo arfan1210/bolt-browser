@@ -201,9 +201,9 @@ need('"ux phases host="' in BA
      "the beta73 finish-phase breakdown line stays")
 
 print("D. THE VERSION PINS + THE ABOUT ORDER + THE WIRING")
-need("versionCode 227" in GRADLE
-     and 'versionName "1.4.37-beta80"' in GRADLE,
-     "build.gradle: versionCode 227 / versionName 1.4.37-beta80")
+need("versionCode 228" in GRADLE
+     and 'versionName "1.4.37-beta81"' in GRADLE,
+     "build.gradle: versionCode 228 / versionName 1.4.37-beta81")
 need(STRS.find("1.4.37-beta74|") < STRS.find("1.4.37-beta73|")
      and STRS.find("1.4.37-beta73|") < STRS.find("1.4.37-beta72|"),
      "the About changelog order (beta74 at [0], beta73 slid to [1], "

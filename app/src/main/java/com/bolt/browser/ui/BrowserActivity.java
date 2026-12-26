@@ -30052,6 +30052,14 @@ final java.util.function.BiConsumer<WebView, Long> probe =
      * the whole blocker: the master switch, this site's own settings, the
      * filter lists (incl. the new download-only catalog), the element
      * blocker, the per-page log, the all-time counter.
+     *
+     * v1.4.37-beta81 (P1) — THE QUICK-SETTINGS SHIELD SLIDER (the owner's
+     * pick over cards): the binary master switch is REPLACED by a discrete
+     * 5-stop slider (Off / Fast / Balanced / Strong / Ultra) riding the
+     * sheet-header slot directly under the title — the preset API in the
+     * open (one gesture = the master + the tier). The "This site" row is
+     * RETIRED from THIS sheet only (it duplicated the top-left site menu;
+     * every per-site escape still lives in showSiteSettings).
      */
     protected void showShieldSettings() {
         List<MenuRow> rows = new ArrayList<>();
@@ -30060,21 +30068,10 @@ final java.util.function.BiConsumer<WebView, Long> probe =
         String saved = kb >= 1024
                 ? String.format(java.util.Locale.US, "~%.0f MB", kb / 1024f)
                 : kb + " KB";
-        rows.add(switchRow(R.drawable.ic_shieldoff,
-                "Block ads and trackers",
-                String.format(java.util.Locale.US,
-                        "%,d blocked all time, %s saved (estimate) — the master "
-                                + "switch for the shield engine (reload to apply).",
-                        all, saved),
-                prefs.adblockEnabled(), (b, on) -> {
-                    prefs.setAdblock(on);
-                    // v1.4.37-beta24 (P1) — the master switch also drives the
-                    // loopback tunnel: on routes the WebViews through it, off
-                    // clears the override (the interceptor keeps blocking
-                    // either way; the tunnel only owns the CONNECT refusals)
-                    com.bolt.browser.util.TunnelBlock.apply(BrowserActivity.this);
-                    reloadIfLive();
-                }));
+        // v1.4.37-beta81 (P1) — the master switchRow is REPLACED by the
+        // 5-stop shield slider (shieldSliderHeader rides the sheet-header
+        // slot); the "This site" row is GONE from this sheet (the top-left
+        // site menu keeps every per-site escape — showSiteSettings intact).
         {
             MenuRow bl = row(R.drawable.ic_history, "Blocked on this page",
                     "What the shield blocked on this page — hosts and request types.",
@@ -30082,12 +30079,6 @@ final java.util.function.BiConsumer<WebView, Long> probe =
             int n = pageBlockCount();
             bl.value = n == 0 ? "None" : String.valueOf(n);
             rows.add(bl);
-        }
-        String host = curHost();
-        if (!host.isEmpty()) {
-            rows.add(row(R.drawable.ic_globe, "This site — " + host,
-                    "Per-site rules: ads, JavaScript, dark, zoom, the site's own filters.",
-                    v -> menuAction(this::showSiteSettings)));
         }
         rows.add(row(R.drawable.ic_filter, "Filter lists",
                 "EasyList, EasyPrivacy, Peter Lowe, the uBlock family, AdGuard Mobile — "
@@ -30098,7 +30089,140 @@ final java.util.function.BiConsumer<WebView, Long> probe =
                 "Pick anything on this page and hide it forever on this site — "
                         + "drag to highlight, tap to pick.",
                 v -> menuAction(this::startZapPicker)));
-        showSheetMenu("Shield", rows);
+        showSheetMenu("Shield", shieldSliderHeader(all, saved), null, rows);
+    }
+
+    /**
+     * v1.4.37-beta81 (P1) — THE SHIELD SLIDER HEADER: the level-name
+     * TextView ABOVE the slider (live, re-painted as the detent snaps),
+     * the tint ESCALATES with strength (the palette's own accent_* family:
+     * Off grey / Fast green / Balanced the accent blue / Strong amber /
+     * Ultra magenta — the track AND the thumb both carry it). SNAP:
+     * SeekBar(max=4) reports the ROUNDED detent on every change;
+     * onStopTrackingTouch re-sets the progress to the exact detent so the
+     * thumb lands ON the stop. A CLOCK_TICK haptic fires per detent
+     * crossing; the contentDescription announces the level. INITIAL
+     * POSITION: adblock off -> 0; else the preset's detent (custom rides
+     * the strong slot with an honest "Custom" label — moving off it
+     * re-derives a named tier).
+     */
+    protected View shieldSliderHeader(long all, String saved) {
+        final String[] names = {"Off", "Fast", "Balanced", "Strong", "Ultra"};
+        final int[] tint = {getColor(R.color.accent_mono), getColor(R.color.accent_green),
+                getColor(R.color.accent), getColor(R.color.accent_orange),
+                getColor(R.color.accent_pink)};
+        String preset = "balanced";
+        try { preset = prefs.filterPreset(); } catch (Throwable ignored) {}
+        final boolean masterAtOpen = prefs.adblockEnabled();
+        final boolean customPreset = masterAtOpen && "custom".equals(preset);
+        final int start = masterAtOpen ? detentOfPreset(preset) : 0;
+
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL);
+        int ph = Fx.dp(this, 8);
+        box.setPadding(ph, Fx.dp(this, 4), ph, 0);
+
+        TextView title = new TextView(this);
+        title.setText("Block ads and trackers");
+        title.setTextSize(15);
+        title.setTypeface(com.bolt.browser.util.Ui.medium());
+        title.setTextColor(Fx.txt(this));
+        box.addView(title);
+
+        final TextView level = new TextView(this);
+        level.setTextSize(17);
+        level.setTypeface(com.bolt.browser.util.Ui.medium());
+        level.setText(customPreset ? "Custom" : names[start]);
+        level.setTextColor(customPreset ? Fx.accentText(this) : tint[start]);
+        box.addView(level);
+
+        final android.widget.SeekBar sb = new android.widget.SeekBar(this);
+        sb.setMax(4);
+        sb.setProgress(start);
+        sb.setPadding(0, Fx.dp(this, 6), 0, Fx.dp(this, 6));
+        LinearLayout.LayoutParams slp = new LinearLayout.LayoutParams(-1, -2);
+        slp.topMargin = Fx.dp(this, 2);
+        box.addView(sb, slp);
+
+        TextView sub = new TextView(this);
+        sub.setTextSize(12.5f);
+        sub.setTextColor(Fx.dim(this));
+        sub.setText(String.format(java.util.Locale.US,
+                "%,d blocked all time, %s saved (estimate) — Off / Fast / "
+                        + "Balanced / Strong / Ultra; the change applies live. "
+                        + "Per-site rules live in the site menu.",
+                all, saved));
+        box.addView(sub);
+
+        final boolean[] touched = {false};
+        sb.setOnSeekBarChangeListener(new android.widget.SeekBar.OnSeekBarChangeListener() {
+            @Override public void onProgressChanged(android.widget.SeekBar s, int progress, boolean fromUser) {
+                int d = Math.max(0, Math.min(4, Math.round(progress)));
+                if (fromUser) {
+                    touched[0] = true;
+                    s.performHapticFeedback(android.view.HapticFeedbackConstants.CLOCK_TICK);
+                    applyShieldDetent(d);
+                }
+                boolean customNow = !touched[0] && customPreset;
+                String nm = customNow ? "Custom" : names[d];
+                int c = customNow ? Fx.accentText(BrowserActivity.this) : tint[d];
+                level.setText(nm);
+                level.setTextColor(c);
+                s.setProgressTintList(android.content.res.ColorStateList.valueOf(c));
+                s.setThumbTintList(android.content.res.ColorStateList.valueOf(c));
+                s.setContentDescription("Block strength " + nm);
+            }
+            @Override public void onStartTrackingTouch(android.widget.SeekBar s) {}
+            @Override public void onStopTrackingTouch(android.widget.SeekBar s) {
+                int d = Math.max(0, Math.min(4, Math.round(s.getProgress())));
+                s.setProgress(d);
+                // the master-state crossing reloads ONCE on release (the old
+                // master switch's reload-to-apply law; a pure tier slide
+                // re-arms via requestReload — the picker's own behavior)
+                if (prefs.adblockEnabled() != masterAtOpen) reloadIfLive();
+            }
+        });
+        // the initial paint (the programmatic setProgress above fired no
+        // listener paint yet)
+        sb.setProgressTintList(android.content.res.ColorStateList.valueOf(
+                customPreset ? Fx.accentText(this) : tint[start]));
+        sb.setThumbTintList(android.content.res.ColorStateList.valueOf(
+                customPreset ? Fx.accentText(this) : tint[start]));
+        sb.setContentDescription("Block strength "
+                + (customPreset ? "Custom" : names[start]));
+        return box;
+    }
+
+    /** v1.4.37-beta81 (P1) — the detent for a preset id (custom rides the
+     * strong slot; the level label alone tells the truth). */
+    protected int detentOfPreset(String p) {
+        if ("fast".equals(p)) return 1;
+        if ("strong".equals(p)) return 3;
+        if ("ultra".equals(p)) return 4;
+        if ("custom".equals(p)) return 3;
+        return 2;
+    }
+
+    /**
+     * v1.4.37-beta81 (P1) — THE LIVE DETENT APPLY: Off = the master
+     * adblock off + the tunnel clear (the beta24 P1 master law,
+     * byte-identical); a tier = master on + the preset write + the
+     * FilterLists picker's own live channel (TunnelBlock.syncPreset —
+     * fast clears the loopback override, the beta64 tier law — + the
+     * on-demand fetchMissingAsync + the debounced requestReload("preset")
+     * re-arm). The prefs writes ARE the persistence.
+     */
+    protected void applyShieldDetent(int d) {
+        if (d <= 0) {
+            prefs.setAdblock(false);
+            try { com.bolt.browser.util.TunnelBlock.apply(this); } catch (Throwable ignored) {}
+            return;
+        }
+        prefs.setAdblock(true);
+        prefs.setFilterPreset(new String[]{"", "fast", "balanced", "strong", "ultra"}[d]);
+        try { com.bolt.browser.util.TunnelBlock.syncPreset(this); } catch (Throwable ignored) {}
+        try { com.bolt.browser.adblock.FilterEngine.fetchMissingAsync(this); } catch (Throwable ignored) {}
+        try { com.bolt.browser.adblock.FilterEngine.requestReload(this, "preset"); } catch (Throwable ignored) {}
     }
 
     protected void showInspectorDialog(String json) {

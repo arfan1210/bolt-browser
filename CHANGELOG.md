@@ -1,5 +1,45 @@
 # Changelog
 
+## [1.4.37-beta81] — 2026-12-26 (THE CI CUTOVER ROUND — the first GitHub-built beta + THE QUICK-SETTINGS SHIELD SLIDER)
+
+versionCode 228 / "1.4.37-beta81". TWO asks, one beta. (1) THE CI CUTOVER:
+GitHub Actions is now the primary builder/signer/publisher — the workflow
+file (.github/workflows/release.yml, byte-identical to scripts/ci/release.yml
+by law) runs the FULL release path on every v* tag: the keystone pins FIRST
+(the decoded keystore's file-hash pin + the keytool cert pin, before any
+build/sign), the gradle build with the BOLT_* env signing + the zipalign/
+apksigner fallback, the FULL python gate ladder via run_gates.py + the
+Robolectric suite, the apksigner cert pin + the 3,000,000 B law, the dual
+prerelease publish (SOURCE then RELEASES — the checker endpoint last), the
+download-back md5 + the /latest law (the beta never hijacks /latest; the
+stable v1.4.36 keeps it). The ci-test1 proving run went live this round and
+flushed TWO runner-image corpses — the retired legacy `tools` package in
+setup-android@v3's defaults ("Failed to find package 'tools'") and the
+sdkmanager-not-on-PATH exit 127 — both fixed in the workflow itself (the
+action step is gone; the runner's own preinstalled SDK + the resolved
+absolute sdkmanager + ANDROID_HOME via $GITHUB_ENV); release.sh stays the
+local FALLBACK. This beta81 APK is the first one built AND signed AND
+published by the GitHub pipeline. (2) THE QUICK-SETTINGS SHIELD SLIDER (the
+owner's pick over cards): the binary master switch in the shield sheet is
+REPLACED by a discrete 5-stop slider — Off / Fast / Balanced / Strong /
+Ultra — with the level name shown ABOVE the slider (live, re-painted as it
+snaps), the track+thumb tint escalating with strength (grey / green /
+accent blue / amber / magenta — the palette's own accent_* family), a
+CLOCK_TICK haptic per detent crossing, and a contentDescription that
+announces the level. The change applies LIVE through the EXISTING preset
+channel (the FilterLists picker's own: setFilterPreset + TunnelBlock
+syncPreset + the on-demand fetchMissingAsync + the debounced
+requestReload("preset")); Off keeps the beta24 master law byte-identical
+(setAdblock off + the tunnel clear); the master-state crossing reloads once
+on release. The per-site "This site" row is RETIRED from the shield sheet
+ONLY — it duplicated the top-left site menu, which keeps every per-site
+escape untouched. The beta69-80 preservation list (Native/Classic choice,
+diagInstrument, the E2 default, the completed-bar guard, the consult
+fast-path, the content-integrity law, the YT mobile rewrite, the SERP
+preconnect, the edge-tap fix, the diet-gated diagnostics) re-pinned by the
+new rung #174 test_v1502 + the RED-on-pristine-beta80 probe
+(scripts/v1437b81/red_shield_slider_probe.txt).
+
 ## [ci-migration] — 2026-12-26 (THE CI MIGRATION round — infra only, NO version bump, NO APK; beta80 stands as the release of record)
 
 The staging commit of the GitHub Actions release pipeline (the maintainer's

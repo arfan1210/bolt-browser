@@ -2237,6 +2237,20 @@ python3 scripts/test_v1500.py || { echo "ERROR: beta79 gate failed"; exit 1; }
 # scripts/arena_fx_reference/ with a dated note).
 python3 scripts/test_v1501.py || { echo "ERROR: beta80 gate failed"; exit 1; }
 python3 scripts/test_arena_visuals.py || { echo "ERROR: arena visual gate failed"; exit 1; }
+# ---- v1.4.37-beta81 (THE CI CUTOVER + THE QUICK-SETTINGS SHIELD SLIDER)
+# rung #174 (173 live before, counted from the run_gates extraction): the
+# 5-stop slider (Off/Fast/Balanced/Strong/Ultra) replaces the binary master
+# switch in the quick-settings shield sheet — the level name above the
+# slider, the escalating tint, the snap + the CLOCK_TICK haptic + the
+# contentDescription, the LIVE preset apply through the picker's own channel
+# (setFilterPreset + syncPreset + fetchMissingAsync + requestReload) — plus
+# the "This site" row retired from the shield sheet ONLY (the site menu
+# keeps every per-site escape), the beta69-80 preservation list re-pinned,
+# the CI-cutover pins (the workflow file + its byte-identity + the two
+# runner-corpse fixes), and the version pins 228/1.4.37-beta81 + the About
+# slide + the RED-on-pristine-beta80 probe transcript
+# (scripts/v1437b81/red_shield_slider_probe.txt).
+python3 scripts/test_v1502.py || { echo "ERROR: beta81 gate failed"; exit 1; }
 mark gates
 fi
 
