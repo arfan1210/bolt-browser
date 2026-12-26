@@ -8801,3 +8801,152 @@ transcript; the canonical clone re-created from the public remote, the
 bundle re-cut); the two yaml iterations (the colon-in-name scalars; the
 flush-left python -c blocks) — caught by the validator before any push;
 the .gh_pat loss + re-staging; the MCP-plugin access corpse.
+
+
+## THE BETA81 ROUND RECORD (2026-12-26, zai — THE CI CUTOVER IS LIVE + THE QUICK-SETTINGS SHIELD SLIDER; versionCode 228, the first beta the GitHub pipeline built, signed and published)
+
+THE KEYSTONE INVARIANTS, verified FIRST as always (from upload/bolt.keystore —
+the real binary; the mojibake twin never touched): the file SHA-256 ==
+0eadc7c2…edec3948; the LEGACY store password opens the store (keytool, alias
+bolt — the TWENTY-EIGHTH straight round; the rotated offline file value
+stays STALE); the cert SHA-256 == BC:D5:…:8A:E4.
+
+THE ACTIVATION (scripts/ci/activate_ci.py, one shot, self-verifying — the
+owner's PAT Workflows+Secrets grants were live, the two 403s of the CI
+round GONE): the FOUR Actions secrets set via the sealed-box API
+(BOLT_KEYSTORE_BASE64 / BOLT_STORE_PASSWORD / BOLT_KEY_PASSWORD /
+RELEASES_PAT) + .github/workflows/release.yml created BYTE-IDENTICAL from
+scripts/ci/release.yml at 5ca3aa33 (the git-data API, force=false). THE
+SECRETS ARE NEVER TRACKED — the four names ride the workflow as
+secrets.* references only; the keystore decodes at runtime, passes the
+file-hash pin + the keytool cert-pin FIRST (before any build/sign), and
+the if:always hygiene step rm's it at the end (proven live, run #5).
+
+THE PROVING RUN (the throwaway tag v1.4.37-ci-test1 at the wip head, the
+FULL sign+publish path — the task book's own supersession of the dry smoke:
+the secrets exist). FOUR runner-image corpses, each fixed with a dated note
+riding the workflow itself (the diagnosis AND the fix, the standing law):
+1. run 51927256567 — setup-android@v3's default `packages: tools
+   platform-tools` died "Warning: Failed to find package 'tools'" (the
+   legacy tools package is GONE from the current sdkmanager repo; the
+   license-accept leg itself ran fine — the differential). FIX: the action
+   step REMOVED — ubuntu-latest preinstalls ANDROID_HOME +
+   cmdline-tools/latest (Pkg.Revision 20.0) and the pinned-platform step
+   installs exactly platforms;android-34 + build-tools;34.0.0 with a
+   defensive `yes | sdkmanager --licenses`.
+2. run 51927713730 — "sdkmanager: command not found" exit 127 (the image
+   does NOT put sdkmanager on PATH; the action used to add it). FIX: the
+   absolute binary resolved (PATH -> cmdline-tools/latest -> the glob) +
+   ANDROID_HOME + the bin dir exported via $GITHUB_ENV for every later
+   step (the symlink staging, gradle, the apksigner verify).
+3. run 51928094337 — the FULL ladder died on exactly THREE rungs (#146
+   test_v1475 + #152 test_v1481 + #153 test_v1482 — the beta55/61
+   Playwright gates; the other 170 ALL GREEN on the runner — the JAVA_HOME
+   + sdk-symlink staging carried the javac rungs the recycled sandbox no
+   longer could). FIX: a dedicated step before the ladder —
+   pip install --break-system-packages playwright==1.57.0 pillow +
+   playwright install chromium --with-deps (pinned to the sandbox's own
+   era, chromium-1200).
+4. run 51929425926 — "Playwright does not support chromium on
+   ubuntu26.04-x64": ubuntu-latest had DRIFTED to Ubuntu 26.04. FIX: the
+   runner image is now PINNED — runs-on: ubuntu-24.04 — the same pinning
+   culture the pipeline already applies to the JDK (21 temurin), gradle
+   (8.9), the platform (android-34), the build-tools (34.0.0) and
+   playwright (1.57): the image is toolchain, not a moving target.
+
+THE GREEN RUN (51930005408, ~8.5 min wall): the gradle build SIGNED via
+the BOLT_* env (the existing release.sh path — the fallback sign never
+fired); GATE SLICE [1..173] ALL GREEN on the runner; the Robolectric XML
+tally 98/0/0/3 (the exact local baseline); the apksigner cert pin on the
+final APK; the size law 2,917,335 B; the dual prerelease publish (SOURCE
+498263265 then RELEASES 498263299 — first-time creates; the
+"exists — refreshing" legs stay for re-runs); the download-back md5
+e0ce7344127a6c8d07ec7a5c3697a470 matched on BOTH repos AND on zai's
+independent download (the chain of custody; the APK carries NO v1 JAR
+signature — v2/v3 only, no META-INF/*.RSA — so the local cert proof rides
+the runner's own apksigner verify + the md5 chain, named honestly); the
+/latest law OK (v1.4.36 on both); main UNMOVED at 3db4439. THE CLEANUP:
+the tag + both releases + the RELEASES marker tag deleted (404s verified;
+/latest untouched). THE CUTOVER RECORD: the README's "The release pipeline
+(the 2026-12-26 CI cutover)" section; release.sh stays the local FALLBACK.
+
+THE SHIELD SLIDER (the owner's pick over cards — beta81 P1): the binary
+master switch in the quick-settings shield sheet is REPLACED by a discrete
+5-stop slider (Off / Fast / Balanced / Strong / Ultra) riding the
+sheet-header slot directly under the title — the level-name TextView ABOVE
+the slider (live, re-painted per snap), the tint ESCALATING with strength
+(the palette's own accent_mono/green/accent/orange/pink on track AND
+thumb), the integer detent snap (SeekBar max=4: round on change, the exact
+re-set on stop), the CLOCK_TICK haptic per crossing, the contentDescription
+announcing the level. INITIAL POSITION from the live state: adblock off
+-> 0; else the preset's detent (custom rides the strong slot with the
+honest "Custom" label — moving off it re-derives a named tier). THE LIVE
+APPLY: Off = the beta24 master law byte-identical (setAdblock off + the
+tunnel clear); a tier = master on + setFilterPreset + the FilterLists
+picker's own channel (TunnelBlock.syncPreset — fast clears the loopback
+override, the beta64 tier law — + fetchMissingAsync + the debounced
+requestReload("preset")); the master-state crossing reloads ONCE on
+release (the old master switch's reload-to-apply law; a pure tier slide
+re-arms via requestReload — the picker's own behavior). THE THIS-SITE
+RETIREMENT: the per-site row is GONE from the quick-settings shield ONLY
+(it duplicated the top-left site menu; showSiteSettings untouched — every
+per-site escape survives, pinned by the gate). THE COUNTER LAW KEPT: the
+all-time blocked + saved estimate now ride under the slider.
+
+THE GATES: rung #174 test_v1502 (the slider arrival + the snap + the name
++ the tint + the haptic + the a11y + the live-apply channel + the
+persistence + the this-site retirement + the site-menu survival + the
+ten-law preservation list + the version pins 228/beta81 + the CI-cutover
+pins — the workflow byte-identity + the corpse fixes) +
+instant_load_probe_beta81 (RED 18 failures on the pristine beta80 tree —
+the transcript scripts/v1437b81/red_shield_slider_probe.txt — GREEN on the
+feature tree) + repin_gates_1502 (the 227->228 sweep: 146 files,
+idempotent; the ONE dated pair re-points test_v1439's beta19-era
+shield-sheet pin onto the slider shape — the ladder-named drift this round;
+the beta79 probe's version pin re-pointed surgically, the retired-probe
+law). THE LOCAL FULL-GATE DIFFERENTIAL: ZERO DRIFT — every test_v* gate
+run on both the pristine beta80 tree and the feature tree; the ONLY
+failure-set difference is test_v1502 itself (RED on pristine BY DESIGN);
+the 39 failures identical on both trees are the environmental subset
+(the javac/gradle-cache rungs the recycled sandbox no longer carries —
+the CI ladder covers them, 173/173 GREEN live at ci-test1 + 174/174 at
+beta81). THE COMPPILE-SHAPE PROOFS: Math.round(int) + the anonymous-class
+capture shape compile-verified live via java's single-file source launcher
+(the sandbox has no javac — named honestly).
+
+THE PUBLISH TRAIL (beta81, THE FIRST GITHUB-BUILT BETA — run 51932242337,
+green): SOURCE 498281971 then RELEASES 498282011, prerelease=true BOTH,
+published 10:17:00 / 10:17:04; APK 2,918,043 B (+708 over beta80 — the
+slider) md5 021ad96665016f315eefe3c6758cc9e3 sha256
+fe418d2c945b4ac24b1ae2ff2932fca8af58aa678a6adc9bdcb9fd7e4c1f94df —
+matched on the download-backs AND zai's independent anonymous download;
+GATE SLICE [1..174] ALL GREEN (rung #174 = the shield-slider gate live on
+the runner); Robolectric 98/0/0/3; the signer cert PINNED on the final
+APK; the version-pin guard active (a real tag: versionName equality
+asserted); /latest stays v1.4.36 on both; main UNMOVED at 3db4439.
+
+THE FIELD ASKS (the owner's EYE): install beta81 OVER beta80 — the
+physical half of the CI-cutover proof (same com.bolt.browser + the same
+cert, machine-verified on the runner; the in-place update + the open is
+the owner's confirmation) + the slider read: the level name on top, the
+color rising with strength, the snap, the haptic tick, the this-site row
+gone from the shield sheet (still every escape in the site menu) — and
+whether Fast feels faster on the usual sites vs Ultra's heavier shield.
+
+THE SIDE-BUILD COEXISTENCE (not this round's work, on the record so the
+records never confuse them): the owner's own experiments ran DURING the
+round — the arena-beta-apk.yml "Side build" workflow (on main, event:
+release) + the newer .github/workflows/side-release.yml on the
+feat/features-fixes branch (event: push) — producing the
+side-20261226-run32/33/34 prereleases in the SOURCE repo. None of them
+touch wip/v1437, the release.yml pipeline, or /latest (v1.4.36 throughout).
+
+THE ROUND'S OWN CORPSES (the paper trail): the mid-round poll of the WRONG
+RUN ID (51927713730 = corpse #2's run, re-checked — the runs list keyed by
+head_sha named the real one); the probe's three self-inflicted pin bugs
+(A3's sb-vs-s parameter name; C1/C2's split spans hitting comments and
+call sites instead of the method bodies — all caught by the RED/GREEN
+runs BEFORE any commit); the release-notes grep artifact ("SOURCE:
+release exists" was the ECHOED SCRIPT text, not execution — the actual
+leg was a clean first-time create; the created_at timestamps mirror the
+tag commits' dates, not the publish moment).
