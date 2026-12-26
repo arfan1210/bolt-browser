@@ -6,6 +6,7 @@ import sys
 src = Path("app/src/main/java/com/bolt/browser/media/MediaHook.java").read_text(encoding="utf-8")
 browser = Path("app/src/main/java/com/bolt/browser/ui/BrowserActivity.java").read_text(encoding="utf-8")
 filters = Path("app/src/main/java/com/bolt/browser/adblock/FilterEngine.java").read_text(encoding="utf-8")
+cosmetic = Path("app/src/main/java/com/bolt/browser/util/CosmeticDocStart.java").read_text(encoding="utf-8")
 
 start = src.find("// ---- v1.4.37-beta93 — THE CLICK-TO-SELECT ELEMENT PICKER")
 end = src.find("// ---- text extraction for TTS ----", start)
@@ -18,6 +19,11 @@ checks = [
     ("selected element gets an immediate persistent outline", "__zhi(el,true);__zbar(el);" in picker and "getBoundingClientRect()" in picker),
     ("toolbar descendants are excluded from selection", "while(el){if(el.id&&el.id.indexOf('__boltZ')===0)" in picker and "el=el.parentElement" in picker),
     ("Block commits and then stops the picker", "__zstop();Bolt.zapPick(s,String(n));" in picker),
+    ("selector includes stable ad-slot attributes", "data-ad-slot" in picker and "data-testid" in picker),
+    ("selector builds a unique ancestor path", "function __zseg(el)" in picker and "nth-of-type(" in picker and "querySelectorAll(candidate).length===1" in picker),
+    ("zap CSS persists in the current document", "bolt-user-zaps" in browser and "display:none!important;visibility:hidden!important;" in browser),
+    ("zap is synchronously persisted", "prefs.addZap(base, sel);" in browser and "prefs.flush();" in browser),
+    ("doc-start compares payload content, not only length", "prev.hash == payload.hashCode()" in cosmetic),
     ("Cancel stops the picker", "mk('Cancel',function(){__zstop();}" in picker),
     ("old drag/touch selection handlers are gone", not any(x in picker for x in ("touchstart", "touchmove", "touchend", "__zm(e)", "__ze(e)"))),
     ("entry guidance describes tap-to-select", 'Tap an element to outline it, then choose Block' in browser),

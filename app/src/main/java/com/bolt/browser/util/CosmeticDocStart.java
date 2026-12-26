@@ -52,7 +52,7 @@ import java.util.WeakHashMap;
 public final class CosmeticDocStart {
 
     /** per-WebView registered signatures: base domain -> the script
-     *  HANDLE + the payload length it carries (a re-registration only
+     *  HANDLE + payload length/hash (length alone is not identity) (a re-registration only
      *  when the base or the payload changes; the handle owns the
      *  removal of the registration it replaced — the beta32 stale-script
      *  law).
@@ -76,8 +76,11 @@ public final class CosmeticDocStart {
     private static final class ScriptHandle {
         final androidx.webkit.ScriptHandler handle;
         final int len;
-        ScriptHandle(androidx.webkit.ScriptHandler h, int len) {
-            this.handle = h; this.len = len;
+        final int hash;
+        ScriptHandle(androidx.webkit.ScriptHandler h, String payload) {
+            this.handle = h;
+            this.len = payload.length();
+            this.hash = payload.hashCode();
         }
     }
 
@@ -603,7 +606,8 @@ public final class CosmeticDocStart {
                 ARMED.put(w, sigs);
             }
             ScriptHandle prev = sigs.get(sig);
-            if (prev != null && prev.len == payload.length()) return false;
+            if (prev != null && prev.len == payload.length()
+                    && prev.hash == payload.hashCode()) return false;
             if (prev != null) {
                 toRemove = prev.handle;
                 sigs.remove(sig);
@@ -635,7 +639,7 @@ public final class CosmeticDocStart {
                             it.remove();
                         }
                     }
-                    sigs.put(sig, new ScriptHandle(h, payload.length()));
+                    sigs.put(sig, new ScriptHandle(h, payload));
                 }
             }
             if (evicted != null) {

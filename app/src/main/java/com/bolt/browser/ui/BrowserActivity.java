@@ -28971,12 +28971,31 @@ final java.util.function.BiConsumer<WebView, Long> probe =
             final String base = curDomain();
             if (base.isEmpty()) return;
             prefs.addZap(base, sel);
+            // Persist before acknowledging the pick; the coalesced writer
+            // alone leaves a short window in which process death loses it.
+            prefs.flush();
+            java.util.List<String> savedZaps = prefs.siteZaps(base);
             Tab t = activeTab();
             if (t != null && t.web != null) {
-                String s = sel.replace("'", "\\'").replace("\"", "\\\"");
-                t.web.evaluateJavascript("(function(){try{var e=document.querySelectorAll('"
-                        + s + "');e.forEach(function(x){x.remove();});}catch(x){}})()", null);
+                // CSS keeps the slot hidden even if the page re-renders its ad
+                // creative; removing a framework-owned node is only temporary.
+                StringBuilder zapCss = new StringBuilder();
+                for (String z : savedZaps) {
+                    if (z != null && !z.isEmpty() && z.length() <= 400
+                            && z.indexOf('\\\\') < 0) {
+                        zapCss.append(z).append(
+                                "{display:none!important;visibility:hidden!important;}\\n");
+                    }
+                }
+                String js = com.bolt.browser.media.MediaHook.cssInjectOnce(
+                        "bolt-user-zaps", zapCss.toString());
+                if (!js.isEmpty()) t.web.evaluateJavascript(js, null);
             }
+            try {
+                com.bolt.browser.util.Diag.log(this, "element zap saved host="
+                        + base + " count=" + savedZaps.size()
+                        + " selector=" + sel);
+            } catch (Throwable ignored) {}
             int n = 0;
             try { n = Integer.parseInt(count == null ? "1" : count); } catch (Throwable ignored) {}
             Fx.toast(this, n <= 1 ? "Hidden on this site"
