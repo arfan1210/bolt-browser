@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Focused regression gate for the beta93 click-to-select element picker."""
+"""Focused regression gate for the beta96 reload-stable element picker."""
 from pathlib import Path
 import sys
 
@@ -23,7 +23,9 @@ checks = [
     ("Block commits and then stops the picker", "__zstop();Bolt.zapPick(s,String(n));" in picker),
     ("selector includes stable ad-slot attributes", "data-ad-slot" in picker and "data-testid" in picker),
     ("selector builds a unique ancestor path", "function __zseg(el)" in picker and "nth-of-type(" in picker and "querySelectorAll(candidate).length===1" in picker),
+    ("generated numeric IDs use stable prefix/suffix selectors", "function __zid(s,tag)" in picker and "[id^=" in picker and "[id$=" in picker),
     ("zap CSS persists in the current document", "bolt-user-zaps" in browser and "display:none!important;visibility:hidden!important;" in browser),
+    ("old generated numeric IDs are normalized for reloads", "stableZapSelector(z)" in filters and "d{5,}" in filters),
     ("zap is synchronously persisted", "prefs.addZap(base, sel);" in browser and "prefs.flush();" in browser),
     ("doc-start compares payload content, not only length", "prev.hash == payload.hashCode()" in cosmetic),
     ("Cancel stops the picker", "mk('Cancel',function(){__zstop();}" in picker),
