@@ -30,7 +30,13 @@
 # defensive `yes | sdkmanager --licenses`. CORPSE #2 (run 51927713730,
 # exit 127): the image does NOT put sdkmanager on PATH — the absolute
 # binary is resolved and ANDROID_HOME + its bin dir exported via
-# $GITHUB_ENV for every later step. The workflow is 23 steps now.
+# $GITHUB_ENV for every later step. CORPSE #3 (run 51928094337): the
+# ladder's Playwright gates (rungs #146/#152/#153 — the beta55/61
+# true-color + tcsync + scroll-perf probes) found neither the package
+# nor the browser on the runner — playwright==1.57.0 + pillow install +
+# `playwright install chromium --with-deps` now ride their OWN step
+# before the ladder (pinned to the sandbox's own era, chromium-1200).
+# The workflow is 24 steps now.
 #
 # LAWS PRESERVED HERE:
 #  - The workflow NEVER creates or moves tags in THIS repo and NEVER
@@ -179,6 +185,22 @@ jobs:
           "$SDKM" --install "platforms;android-34" "build-tools;34.0.0" > /dev/null
           ls "$AH/platforms/android-34/android.jar" "$AH/build-tools/34.0.0/apksigner" > /dev/null
           echo "platform android-34 + build-tools 34.0.0 present ($AH; sdkmanager: $SDKM)"
+
+      - name: The ladder's Chromium lab deps (playwright, version-pinned)
+        run: |
+          set -euo pipefail
+          # v1.4.37-beta81 (2026-12-26) — CI-TEST1 CORPSE #3 (run 51928094337):
+          # rungs #146 (test_v1475, the beta55 true-color probe) and #152/#153
+          # (test_v1481/1482, the beta61 tcsync + scroll-perf probes) are
+          # Playwright gates (pw.chromium.launch) — the sandbox ran them on
+          # the preinstalled playwright 1.57/chromium-1200; the runner has
+          # NEITHER the package NOR the browser. Installed here, pinned to
+          # the sandbox's own version so the screenshot fidelity pins read
+          # the same renderer the gates were written against;
+          # --break-system-packages rides PEP 668, --with-deps rides sudo apt.
+          python3 -m pip install --quiet --break-system-packages playwright==1.57.0 pillow
+          python3 -m playwright install chromium --with-deps
+          python3 -c "import playwright, PIL; print('playwright + PIL ready (chromium-1200 era)')"
 
       - name: Stage the sandbox layout the gate scripts read (symlinks; zero gate edits)
         run: |
