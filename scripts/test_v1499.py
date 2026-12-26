@@ -172,9 +172,9 @@ need("logDarkTcpix(w, host);" not in BA,
      "the tcpix retirement stays")
 
 print("D. THE VERSION PINS + THE ABOUT ORDER + THE WIRING")
-need("versionCode 230" in GRADLE
-     and 'versionName "1.4.37-beta83"' in GRADLE,
-     "build.gradle: versionCode 230 / versionName 1.4.37-beta83")
+need("versionCode 231" in GRADLE
+     and 'versionName "1.4.37-beta84"' in GRADLE,
+     "build.gradle: versionCode 231 / versionName 1.4.37-beta84")
 need(STRS.find("1.4.37-beta78|") < STRS.find("1.4.37-beta77|")
      and STRS.find("1.4.37-beta77|") < STRS.find("1.4.37-beta76|"),
      "the About changelog order (beta78 at [0], beta77 slid to [1], "

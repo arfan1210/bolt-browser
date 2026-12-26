@@ -246,9 +246,9 @@ need("rst.uxBarHop = srcOk && windowOk && noUserDown" in BA
      "the beta75 redirect-hop detector + the SERP preconnect stay")
 
 print("E. THE VERSION PINS + THE ABOUT ORDER + THE WIRING")
-need("versionCode 230" in GRADLE
-     and 'versionName "1.4.37-beta83"' in GRADLE,
-     "build.gradle: versionCode 230 / versionName 1.4.37-beta83")
+need("versionCode 231" in GRADLE
+     and 'versionName "1.4.37-beta84"' in GRADLE,
+     "build.gradle: versionCode 231 / versionName 1.4.37-beta84")
 need(STRS.find("1.4.37-beta76|") < STRS.find("1.4.37-beta75|")
      and STRS.find("1.4.37-beta75|") < STRS.find("1.4.37-beta74|"),
      "the About changelog order (beta76 at [0], beta75 slid to [1], "

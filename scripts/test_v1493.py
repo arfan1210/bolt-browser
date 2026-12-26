@@ -234,9 +234,9 @@ need("if (tabOf(lw2) == null) return;" in BA,
      "confirm's live-state law, spot-pinned)")
 
 print("D. THE VERSION PINS + THE ABOUT ORDER + THE WIRING")
-need('versionCode 230' in GRADLE
-     and 'versionName "1.4.37-beta83"' in GRADLE,
-     "versionCode 230 / versionName 1.4.37-beta83")
+need('versionCode 231' in GRADLE
+     and 'versionName "1.4.37-beta84"' in GRADLE,
+     "versionCode 231 / versionName 1.4.37-beta84")
 need("1.4.37-beta72|" in STRS
      and STRS.find("1.4.37-beta72|") < STRS.find("1.4.37-beta71|")
      and STRS.find("1.4.37-beta71|") < STRS.find("1.4.37-beta70|"),

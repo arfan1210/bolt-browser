@@ -38,7 +38,7 @@ E. THE PER-SITE LISTS — SiteDesktopActivity (NEW) + the manifest + the
 F. THE OTHER LISTS — Bookmarks / History / Watch Later / TabTrash (the
    one-cycle removeEntries door).
 G. THE PRESERVATION LIST — the beta69-82 laws, none reverted.
-H. THE VERSION PINS + THE WIRING — 230 / 1.4.37-beta83, the About slide,
+H. THE VERSION PINS + THE WIRING — 230 / 1.4.37-beta84, the About slide,
    the rung wiring, the sweep, the RED transcript + the probe GREEN.
 
 RED->GREEN: on the pristine beta82 worktree (the tag v1.4.37-beta82's
@@ -305,8 +305,8 @@ need('"adshield", "barpos", "desktop",' in QT,
      "14. the beta82 fresh-install twelve")
 
 print("H. THE VERSION PINS + THE WIRING")
-need("versionCode 230" in GRADLE and 'versionName "1.4.37-beta83"' in GRADLE,
-     "versionCode 230 / versionName 1.4.37-beta83")
+need("versionCode 231" in GRADLE and 'versionName "1.4.37-beta84"' in GRADLE,
+     "versionCode 231 / versionName 1.4.37-beta84")
 need(STRS.find("1.4.37-beta83|") != -1
      and STRS.find("1.4.37-beta83|") < STRS.find("1.4.37-beta82|")
      < STRS.find("1.4.37-beta81|"),
@@ -323,11 +323,11 @@ need(REDTXT != "" and "  FAIL" in REDTXT
      "the RED transcript rides scripts/v1437b83/red_press_batch_probe.txt "
      "(41 failures, the count from the transcript, never prose)")
 r = subprocess.run([sys.executable,
-                    os.path.join(ROOT, "scripts/instant_load_probe_beta83.py")],
+                    os.path.join(ROOT, "scripts/instant_load_probe_beta84.py")],
                    capture_output=True, text=True)
 need(r.returncode == 0,
-     "the probe is GREEN on this tree (instant_load_probe_beta83 — the "
-     "RED-on-pristine-beta82 instrument)")
+     "the probe is GREEN on this tree (instant_load_probe_beta84 — the "
+     "RED-on-pristine-beta83 instrument)")
 
 print()
 if FAILS:
