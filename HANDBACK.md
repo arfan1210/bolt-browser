@@ -1,6 +1,87 @@
-# HANDBACK.md — v1.4.37-beta84 (continue-anywhere notes)
+# HANDBACK.md — v1.4.37-beta85 (continue-anywhere notes)
 
 State for the next session or another AI: read this section first.
+
+## Round beta85 (2026-12-26) — container cookie copy fix + password manager upgrade
+
+FIELD INPUT (owner, 12-26 12:08–12:11 log):
+- Container tab (both modes) failed to retain Google/z.ai logins and Google
+  complained about cookies; user wants **Copy of main** to retain main
+  logins while staying isolated from other tabs.
+- Google autofill passwords did not fill after picking an account.
+- Upgrade Password Vault to support external password managers (Bitwarden,
+  Google, Proton Pass, etc.) natively while keeping Bolt's built-in vault.
+
+LOG EVIDENCE:
+- `12-26 12:09:31.495 container open n=1 mode=copy multiprofile=1`
+- `12-26 12:09:31.552 container mode=copy cookies=0 isolated=1 verdict=no-profile-cookie-manager`
+- `12-26 12:09:41.608 webview= door=container name=bolt-container-1 active=bolt-container-1`
+- `12-26 12:09:41.722 container clone=threw cookies=0 httponly=- retry=1`
+- `12-26 12:09:47.862 container inject n=1 cookies=0 httponly=4 src=session`
+- `12-26 12:09:57.800 container inject n=1 cookies=13 httponly=26 src=session`
+- `12-26 12:09:55.772 af pwfocus host=accounts.google.com on=1 vault=0`
+- `12-26 12:09:55.802 af request fired=1 why=pwfocus svc=0`
+- `12-26 12:09:55.803 af chip svc=0 door=vault host=accounts.google.com`
+- Zero `af structure kind=...` lines in the entire log.
+
+ROOT CAUSES FOUND:
+1. **Off-UI-thread `ProfileStore` / `CookieManager` / `copyBackForwardList` calls:**
+   - `cloneMainCookiesIntoContainer` and `retryContainerManagerClone` ran inside
+     `new Thread(...)`. In `androidx.webkit`, `ProfileStore.getInstance()`,
+     `getOrCreateProfile()`, `getProfile()`, and `Profile.getCookieManager()`
+     are `@UiThread` APIs; `WebView.copyBackForwardList()` is also UI-thread
+     only. Calling them on a background thread threw, and the inner `catch`
+     misreported `verdict=no-profile-cookie-manager` while the outer `catch`
+     logged `container clone=threw`.
+   - That falsely armed `containerCookieInject` (`document.cookie`), which
+     dropped all 26 HttpOnly Google cookies and broke Google login.
+2. **Missing `Path=/; Secure` on cloned cookies:**
+   - `copyCookiesToJar` wrote bare `name=value` without `; Path=/; Secure`, so
+     Chromium silently rejects `__Host-` and `__Secure-` Google auth cookies.
+3. **Plain `WebView` in container tabs:**
+   - `Tab.createContainerWeb` constructed `new WebView(wctx)` instead of
+     `new BoltWeb(wctx)`, missing `onProvideAutofillVirtualStructure` diag
+     and `SelectionActions`.
+4. **Device autofill service reported `svc=0`:**
+   - `afm.hasEnabledAutofillServices()` was `false` on the user's device, and
+     `PasswordVaultActivity` had no direct autofill manager picker or CSV
+     import door for external managers.
+
+FIXES THIS ROUND:
+1. `BrowserActivity.java`: Added UI-thread `resolveContainerCookieManager(...)`
+   and `collectVisitedHostsUi(...)` (includes `accounts.google.com` when a
+   `google.com` tab/history exists). Updated both
+   `cloneMainCookiesIntoContainer` and `retryContainerManagerClone` to resolve
+   the profile manager and hosts on the UI thread, cancel `containerCookieInject`
+   when a real `CookieManager` exists, and log `err=<SimpleName>` on failure.
+2. `BrowserActivity.java`: `copyCookiesToJar(dst, hosts)` deduplicates targets
+   and writes `; Path=/; Secure` so `__Host-`/`__Secure-` cookies survive.
+3. `BrowserActivity.java`: `openNextContainerTab()` lists **Copy of main**
+   first and **Fresh** second; beta83's Fresh isolation, slot clearing, and
+   `nextFreeContainerId()` (1..20) remain intact.
+4. `Tab.java`: `createContainerWeb` now instantiates `BoltWeb`.
+5. `BrowserActivity.java`: `requestSystemAutofill` now logs `en=0|1` beside
+   `svc=0|1`.
+6. `PasswordVault.kt` & `PasswordVaultActivity.kt`: Added native
+   **Password manager autofill** selector (opens Android's system autofill
+   picker for Google, Bitwarden, Proton Pass, etc.) and RFC-4180 **Import from
+   Google / Bitwarden / Proton** CSV importer (`PasswordVault.importCsv`) into
+   Bolt's encrypted vault while keeping all built-in vault features.
+
+NEXT FIELD CHECK:
+- Open a container tab -> **Copy of main**. Log should show:
+  `container mode=copy cookies=<N> hosts=<H> isolated=1 verdict=ok` (and NO
+  `container inject` line). Verify z.ai / Google stays signed in, then switch
+  account in the container tab and confirm Tab 1 stays on the original account.
+- Open **Saved passwords** -> verify **Password manager autofill** opens the
+  system picker and **Import from Google / Bitwarden / Proton** imports CSVs.
+- On a login field, check `af request fired=1 why=pwfocus en=0|1 svc=0|1` and
+  `af structure kind=virt` (now including container tabs).
+
+NOT DONE / OPEN:
+- Native cloud API sync (Bitwarden/Proton OAuth vault APIs) is not yet built;
+  system Android Autofill service + native CSV import cover Google, Bitwarden,
+  Proton Pass, and 1Password today with zero third-party SDK bloat.
 
 ## Round beta84 (2026-12-26) — the file-host door + speed
 

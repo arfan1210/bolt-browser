@@ -8671,8 +8671,9 @@ public class BrowserActivity extends AppCompatActivity {
             afm.requestAutofill(t.web);
             try {
                 com.bolt.browser.util.Diag.log(this,
-                        "af request fired=1 why=" + why + " svc="
-                                + (afm.hasEnabledAutofillServices() ? 1 : 0));
+                        "af request fired=1 why=" + why
+                                + " en=" + (afm.isEnabled() ? 1 : 0)
+                                + " svc=" + (afm.hasEnabledAutofillServices() ? 1 : 0));
             } catch (Throwable ignored) {}
         } catch (Throwable t) {
             try {
@@ -9753,11 +9754,11 @@ public class BrowserActivity extends AppCompatActivity {
                     + (mp ? "" : " — this WebView can't isolate (same cookies)");
             com.bolt.browser.util.Ui.choiceSheet(this, title,
                     new String[]{
-                            "Fresh — an empty cookie jar (log into another account)",
-                            "Copy of main — non-HttpOnly cookies carried over"
+                            "Copy of main — keep your logins, isolated from main",
+                            "Fresh — an empty cookie jar (log into another account)"
                     }, -1, pick -> {
                         if (pick < 0) return;
-                        openContainerTab(next, pick == 1);
+                        openContainerTab(next, pick == 0);
                     });
         } catch (Throwable t) {
             try { Fx.toast(this, "Couldn't open a container tab"); } catch (Throwable ignored) {}
@@ -9774,14 +9775,15 @@ public class BrowserActivity extends AppCompatActivity {
             if (t == null) return;
             t.profileId = n;
             t.isHome = true;
+            // Always clear stale injection flags for this slot first.
+            synchronized (containerCookieInject) { containerCookieInject.remove(n); }
+            synchronized (containerInjectedHosts) {
+                containerInjectedHosts.removeIf(k -> k.startsWith(n + "|"));
+            }
             if (copyMain) {
                 synchronized (containerWantsCopy) { containerWantsCopy.add(n); }
             } else {
                 synchronized (containerWantsCopy) { containerWantsCopy.remove(n); }
-                synchronized (containerCookieInject) { containerCookieInject.remove(n); }
-                synchronized (containerInjectedHosts) {
-                    containerInjectedHosts.removeIf(k -> k.startsWith(n + "|"));
-                }
                 // Clear any leftover cookies/storage on this container id (only
                 // when no sibling tab shares it) so Fresh truly starts empty.
                 boolean shared = false;
@@ -9804,7 +9806,7 @@ public class BrowserActivity extends AppCompatActivity {
             final boolean mp = Tab.containerProfilesSupported(this);
             if (mp) {
                 Fx.toast(this, "Container " + n
-                        + (copyMain ? " — copy requested, isolated from main"
+                        + (copyMain ? " — copying logins, isolated from main"
                                     : " — empty cookie jar; log into a different account here"));
             } else {
                 Fx.toast(this, "Container " + n
@@ -9822,105 +9824,49 @@ public class BrowserActivity extends AppCompatActivity {
         }
     }
 
-    /** v1.4.37-beta36 (P9) — THE COPY-MAIN COOKIE CLONE: reads the DEFAULT
-     *  jar's cookie lines for every host the user actually visited (the
-     *  live tabs + their back-forward histories — the honest set) and
-     *  writes them into the CONTAINER profile's own CookieManager. Privacy
-     *  law: host names never ride the diag (the count does). Degrades
-     *  honestly (a diag line names the reason) when the profile cookie
-     *  manager is unavailable on the device's WebView build. */
-    protected void cloneMainCookiesIntoContainer(int n) {
-        final String profileName = "bolt-container-" + n;
-        new Thread(() -> {
-            int copied = 0;
-            String verdict = "ok";
-            try {
-                // v1.4.37-beta40 (P6) — the visited-host walk lives in the
-                // SHARED copy loop (copyCookiesToJar) now: the open-time
-                // clone and the construction-time retry walk the same
-                // honest set — one loop, one truth.
-                // 1. the container's OWN cookie manager (the per-profile
-                //    API the vendored androidx.webkit 1.14 carries).
-                //    getOrCreate: a container tab opened on HOME has not
-                //    built its WebView yet (no setProfile run) — the
-                //    clone itself creates the named profile; the later
-                //    container WebView attaches to the SAME one by name.
-                //    v1.4.37-beta40 (P6): the construction-time RETRY
-                //    (retryContainerManagerClone) now exists for the
-                //    materialization hypothesis; this open-time probe
-                //    stays as the FIRST attempt.
-                android.webkit.CookieManager dst = null;
-                try {
-                    androidx.webkit.ProfileStore ps =
-                            androidx.webkit.ProfileStore.getInstance();
-                    androidx.webkit.Profile prof = ps == null
-                            ? null : ps.getOrCreateProfile(profileName);
-                    dst = prof == null ? null : prof.getCookieManager();
-                } catch (Throwable t) { dst = null; }
-                if (dst == null) {
-                    // v1.4.37-beta38 (P3) — THE MANAGER-NULL FALLBACK (the
-                    // field's own wall: verdict=no-profile-cookie-manager,
-                    // cookies=0 on the device's WebView — the per-profile
-                    // CookieManager API is ABSENT even where MULTI_PROFILE
-                    // itself is supported, so the jar IS separate but the
-                    // clone cannot WRITE it). The brain's fallback leg:
-                    // the DEFAULT jar's cookie lines get injected into the
-                    // container's own pages at page-finish through
-                    // document.cookie (injectContainerCookies at the
-                    // finish idle pass) — SESSION-ONLY and honest about its
-                    // own limit: HttpOnly cookies (most login session
-                    // cookies) cannot ride a document.cookie write, so the
-                    // logins that matter may still ask for a re-login; the
-                    // verdict line names the class so the field decides.
-                    verdict = "no-profile-cookie-manager";
-                    synchronized (containerCookieInject) {
-                        containerCookieInject.add(n);
-                    }
-                }
-                else {
-                    // 3. the clone: the shared copy loop (the visited-host
-                    //    set against the default jar, written into the
-                    //    container's own jar)
-                    copied = copyCookiesToJar(dst);
-                    verdict = "ok";
-                }
-            } catch (Throwable t) { verdict = "threw"; }
-            final int n2 = copied;
-            final String v2 = verdict;
-            ui.post(() -> {
-                try {
-                    com.bolt.browser.util.Diag.log(this, "container mode=copy"
-                            + " cookies=" + n2 + " isolated=1 verdict=" + v2);
-                    if ("ok".equals(v2) && n2 > 0) {
-                        Fx.toast(this, "Carried " + n2
-                                + " cookies into container " + n);
-                    }
-                    // v1.4.37-beta38 (P3) — the manager-null verdict's own
-                    // honest toast: the per-page injection fallback is armed
-                    // (session-only; HttpOnly logins can't ride it).
-                    if ("no-profile-cookie-manager".equals(v2)) {
-                        Fx.toast(this, "This WebView has no per-profile cookie"
-                                + " API — logins carry per-page (session-only);");
-                    }
-                } catch (Throwable ignored) {}
-            });
-        }, "bolt-cookie-clone").start();
+    /** v1.4.37-beta85 — MUST run on the UI thread: androidx.webkit
+     *  ProfileStore.getInstance(), getOrCreateProfile(), getProfile(), and
+     *  Profile.getCookieManager() are @UiThread APIs. Calling them from a
+     *  background thread threw and produced the false
+     *  verdict=no-profile-cookie-manager and container clone=threw lines. */
+    protected android.webkit.CookieManager resolveContainerCookieManager(
+            String profileName, boolean create, String[] errOut) {
+        try {
+            androidx.webkit.ProfileStore ps =
+                    androidx.webkit.ProfileStore.getInstance();
+            if (ps == null) {
+                if (errOut != null && errOut.length > 0) errOut[0] = "no-store";
+                return null;
+            }
+            androidx.webkit.Profile prof = create
+                    ? ps.getOrCreateProfile(profileName)
+                    : ps.getProfile(profileName);
+            if (prof == null) {
+                if (errOut != null && errOut.length > 0) errOut[0] = "no-profile";
+                return null;
+            }
+            android.webkit.CookieManager cm = prof.getCookieManager();
+            if (cm == null && errOut != null && errOut.length > 0) errOut[0] = "null-cm";
+            return cm;
+        } catch (Throwable t) {
+            if (errOut != null && errOut.length > 0) {
+                errOut[0] = t.getClass().getSimpleName();
+            }
+            return null;
+        }
     }
 
-    /** v1.4.37-beta40 (P6) — THE SHARED COPY LOOP: the visited-host set
-     *  (every live tab's url + back-forward base domains) walked against
-     *  the default jar, each cookie line written into [dst]. Returns the
-     *  copied count. Used by the open-time clone AND the
-     *  construction-retry — one loop, one truth. */
-    protected int copyCookiesToJar(android.webkit.CookieManager dst) {
-        int copied = 0;
+    /** v1.4.37-beta85 — MUST run on the UI thread: WebView.copyBackForwardList()
+     *  is a UI-thread-only WebView method. Collects visited hosts across live
+     *  tabs and their histories (privacy law: never logged). */
+    protected java.util.HashSet<String> collectVisitedHostsUi() {
         java.util.HashSet<String> hosts = new java.util.HashSet<>();
         try {
             synchronized (tm.tabs) {
                 for (int i = 0; i < tm.tabs.size(); i++) {
                     Tab t = tm.tabs.get(i);
-                    if (t == null || t.url == null) continue;
-                    hosts.add(Fx.hostOf(t.url));
+                    if (t == null || t.profileId > 0) continue;
+                    if (t.url != null) hosts.add(Fx.hostOf(t.url));
                     if (t.web != null) {
                         try {
                             android.webkit.WebBackForwardList hl =
@@ -9935,20 +9881,119 @@ public class BrowserActivity extends AppCompatActivity {
                 }
             }
         } catch (Throwable ignored) {}
-        hosts.remove(null); hosts.remove("");
+        hosts.remove(null);
+        hosts.remove("");
+        // Include Google Sign-In host if the user has any google.com tab/history
+        // so OAuth cookies (__Host-GAPS, __Secure-*, SID, etc.) carry over too.
+        boolean hasGoogle = false;
+        for (String h : hosts) {
+            String base = Fx.baseDomain(h);
+            if ("google.com".equalsIgnoreCase(base)) { hasGoogle = true; break; }
+        }
+        if (hasGoogle) {
+            hosts.add("accounts.google.com");
+            hosts.add("google.com");
+        }
+        return hosts;
+    }
+
+    /** v1.4.37-beta36 (P9) / beta85 — THE COPY-MAIN COOKIE CLONE: resolves
+     *  the container profile's CookieManager AND collects visited hosts on
+     *  the UI thread, then copies all cookies (including HttpOnly and
+     *  __Secure-/__Host- cookies with required attributes) on a background
+     *  thread. */
+    protected void cloneMainCookiesIntoContainer(int n) {
+        final String profileName = "bolt-container-" + n;
+        final Runnable onUi = () -> {
+            final String[] err = new String[1];
+            final android.webkit.CookieManager dst =
+                    resolveContainerCookieManager(profileName, true, err);
+            final java.util.HashSet<String> hosts = collectVisitedHostsUi();
+            if (dst == null) {
+                final boolean threw = err[0] != null && !err[0].equals("null-cm")
+                        && !err[0].equals("no-profile") && !err[0].equals("no-store");
+                final String verdict = threw ? "threw" : "no-profile-cookie-manager";
+                if (!threw) {
+                    synchronized (containerCookieInject) {
+                        containerCookieInject.add(n);
+                    }
+                }
+                try {
+                    com.bolt.browser.util.Diag.log(this, "container mode=copy"
+                            + " cookies=0 isolated=1 verdict=" + verdict
+                            + " err=" + (err[0] == null ? "-" : err[0]));
+                    if (!threw) {
+                        Fx.toast(this, "This WebView has no per-profile cookie"
+                                + " API — logins carry per-page (session-only)");
+                    }
+                } catch (Throwable ignored) {}
+                return;
+            }
+            // Working per-profile CookieManager: never use document.cookie injection.
+            synchronized (containerCookieInject) { containerCookieInject.remove(n); }
+            synchronized (containerInjectedHosts) {
+                containerInjectedHosts.removeIf(k -> k.startsWith(n + "|"));
+            }
+            try {
+                dst.setAcceptCookie(true);
+            } catch (Throwable ignored) {}
+            new Thread(() -> {
+                int copied = 0;
+                String verdict = "ok";
+                String cloneErr = null;
+                try {
+                    copied = copyCookiesToJar(dst, hosts);
+                } catch (Throwable t) {
+                    verdict = "threw";
+                    cloneErr = t.getClass().getSimpleName();
+                }
+                final int n2 = copied;
+                final String v2 = verdict;
+                final String e2 = cloneErr;
+                ui.post(() -> {
+                    try {
+                        com.bolt.browser.util.Diag.log(this, "container mode=copy"
+                                + " cookies=" + n2 + " hosts=" + hosts.size()
+                                + " isolated=1 verdict=" + v2
+                                + (e2 != null ? " err=" + e2 : ""));
+                        if ("ok".equals(v2) && n2 > 0) {
+                            Fx.toast(this, "Carried " + n2
+                                    + " cookies into container " + n);
+                        }
+                    } catch (Throwable ignored) {}
+                });
+            }, "bolt-cookie-clone").start();
+        };
+        if (android.os.Looper.myLooper() == android.os.Looper.getMainLooper()) onUi.run();
+        else ui.post(onUi);
+    }
+
+    /** v1.4.37-beta40 (P6) / beta85 — THE SHARED COPY LOOP: copies cookies for
+     *  the pre-collected [hosts] set from the default CookieManager into [dst],
+     *  preserving Secure and Path=/ attributes required by Chromium for
+     *  __Secure- and __Host- cookies (e.g. Google Sign-In sessions). */
+    protected int copyCookiesToJar(android.webkit.CookieManager dst,
+            java.util.HashSet<String> hosts) {
+        int copied = 0;
+        if (dst == null || hosts == null || hosts.isEmpty()) return 0;
         android.webkit.CookieManager src = android.webkit.CookieManager.getInstance();
+        java.util.HashSet<String> seenTargets = new java.util.HashSet<>();
         for (String h : hosts) {
             try {
                 if (h == null || h.isEmpty()) continue;
                 String base = Fx.baseDomain(h);
                 for (String hh : new String[]{h, base}) {
                     if (hh == null || hh.isEmpty()) continue;
-                    String cookies = src.getCookie("https://" + hh + "/");
+                    String targetUrl = "https://" + hh + "/";
+                    if (!seenTargets.add(targetUrl)) continue;
+                    String cookies = src.getCookie(targetUrl);
                     if (cookies == null || cookies.isEmpty()) continue;
                     for (String c : cookies.split(";")) {
                         String one = c.trim();
                         if (one.isEmpty()) continue;
-                        dst.setCookie("https://" + hh + "/", one);
+                        // Preserve Path=/ and Secure so Chromium accepts
+                        // __Host- and __Secure- cookies (e.g. Google Sign-In).
+                        dst.setCookie(targetUrl, one + "; Path=/; Secure");
                         copied++;
                     }
                 }
@@ -10071,32 +10116,53 @@ public class BrowserActivity extends AppCompatActivity {
      *  inject fallback stays armed. */
     protected void retryContainerManagerClone(final int n) {
         final String profileName = "bolt-container-" + n;
-        new Thread(() -> {
-            int copied = 0;
-            String verdict;
-            try {
-                androidx.webkit.ProfileStore ps =
-                        androidx.webkit.ProfileStore.getInstance();
-                androidx.webkit.Profile prof = ps == null
-                        ? null : ps.getProfile(profileName);
-                android.webkit.CookieManager dst =
-                        prof == null ? null : prof.getCookieManager();
-                if (dst == null) {
-                    verdict = "no-profile-cookie-manager";
-                } else {
-                    copied = copyCookiesToJar(dst);
-                    verdict = "manager";
-                }
-            } catch (Throwable t) { verdict = "threw"; }
-            final int n2 = copied;
-            final String v2 = verdict;
-            ui.post(() -> {
+        final Runnable onUi = () -> {
+            final String[] err = new String[1];
+            final android.webkit.CookieManager dst =
+                    resolveContainerCookieManager(profileName, false, err);
+            final java.util.HashSet<String> hosts = collectVisitedHostsUi();
+            if (dst == null) {
+                final boolean threw = err[0] != null && !err[0].equals("null-cm")
+                        && !err[0].equals("no-profile") && !err[0].equals("no-store");
+                final String verdict = threw ? "threw" : "no-profile-cookie-manager";
                 try {
-                    com.bolt.browser.util.Diag.log(this, "container clone=" + v2
-                            + " cookies=" + n2 + " httponly=- retry=1");
+                    com.bolt.browser.util.Diag.log(this, "container clone=" + verdict
+                            + " cookies=0 httponly=- retry=1"
+                            + " err=" + (err[0] == null ? "-" : err[0]));
                 } catch (Throwable ignored) {}
-            });
-        }, "bolt-clone-retry").start();
+                return;
+            }
+            // Working per-profile CookieManager: cancel any document.cookie fallback.
+            synchronized (containerCookieInject) { containerCookieInject.remove(n); }
+            synchronized (containerInjectedHosts) {
+                containerInjectedHosts.removeIf(k -> k.startsWith(n + "|"));
+            }
+            try { dst.setAcceptCookie(true); } catch (Throwable ignored) {}
+            new Thread(() -> {
+                int copied = 0;
+                String verdict = "manager";
+                String cloneErr = null;
+                try {
+                    copied = copyCookiesToJar(dst, hosts);
+                } catch (Throwable t) {
+                    verdict = "threw";
+                    cloneErr = t.getClass().getSimpleName();
+                }
+                final int n2 = copied;
+                final String v2 = verdict;
+                final String e2 = cloneErr;
+                ui.post(() -> {
+                    try {
+                        com.bolt.browser.util.Diag.log(this, "container clone=" + v2
+                                + " cookies=" + n2 + " hosts=" + hosts.size()
+                                + " httponly=- retry=1"
+                                + (e2 != null ? " err=" + e2 : ""));
+                    } catch (Throwable ignored) {}
+                });
+            }, "bolt-clone-retry").start();
+        };
+        if (android.os.Looper.myLooper() == android.os.Looper.getMainLooper()) onUi.run();
+        else ui.post(onUi);
     }
 
 

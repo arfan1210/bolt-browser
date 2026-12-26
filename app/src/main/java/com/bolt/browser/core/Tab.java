@@ -1400,7 +1400,7 @@ public class Tab {
             String name = "bolt-container-" + n;
             MutableContextWrapper wctx =
                     new MutableContextWrapper(nightCfgContext(c, night));
-            WebView w = new WebView(wctx);
+            WebView w = new com.bolt.browser.ui.BoltWeb(wctx);
             androidx.webkit.WebViewCompat.setProfile(w, name);
             try { wctx.setBaseContext(nightCfgContext(c, night)); } catch (Throwable ignored) {}
             String activeProfile = "?";

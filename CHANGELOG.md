@@ -2,6 +2,41 @@
 
 # Changelog
 
+## [1.4.37-beta85] — 2026-12-26 (CONTAINER COOKIE COPY FIX + PASSWORD MANAGER UPGRADE)
+
+versionCode 230 / "1.4.37-beta85".
+
+- Container tab cookie copy fix (real root cause from the field log):
+  `cloneMainCookiesIntoContainer` and `retryContainerManagerClone` called
+  `ProfileStore.getInstance()`, `getOrCreateProfile()`, `getProfile()`,
+  `Profile.getCookieManager()`, and `WebView.copyBackForwardList()` on a
+  background thread. Those APIs are `@UiThread` in Chromium WebView, so they
+  threw — swallowed as `verdict=no-profile-cookie-manager` and
+  `container clone=threw`. That armed the `document.cookie` fallback, which
+  dropped all HttpOnly Google session cookies (`cookies=13 httponly=26`) and
+  caused Google to fail with a cookies error.
+- Both helpers (`resolveContainerCookieManager` and `collectVisitedHostsUi`)
+  now run on the UI thread, cancel the `document.cookie` fallback whenever a
+  real profile `CookieManager` exists, and log the actual exception class
+  (`err=<cls>`) instead of hiding failures.
+- `copyCookiesToJar` now writes cookies with `; Path=/; Secure` so Chromium
+  accepts `__Host-` and `__Secure-` Google auth cookies, deduplicates target
+  URLs, and includes `accounts.google.com` whenever a `google.com` tab/history
+  is present.
+- `openNextContainerTab` puts **Copy of main — keep your logins, isolated from
+  main** first and keeps **Fresh — an empty cookie jar** second (preserving
+  beta83's Fresh isolation and slot collision fixes).
+- `Tab.createContainerWeb` now instantiates `BoltWeb` instead of plain
+  `WebView`, restoring autofill virtual-structure diagnostics and selection
+  actions in container tabs.
+- `requestSystemAutofill` logs `en=0|1` (`AutofillManager.isEnabled()`) beside
+  `svc=0|1` (`hasEnabledAutofillServices()`).
+- Password Vault upgrade: `PasswordVaultActivity` now includes a live
+  **Password manager autofill** selector (opens Android's system picker for
+  Google Password Manager, Bitwarden, Proton Pass, etc.) and a native **Import
+  from Google / Bitwarden / Proton** CSV importer (`PasswordVault.importCsv`)
+  with RFC-4180 quote handling, alongside Bolt's built-in encrypted vault.
+
 ## [1.4.37-beta84] — 2026-12-26 (THE FILE-HOST DOOR + SPEED ROUND)
 
 versionCode 229 / "1.4.37-beta84".
