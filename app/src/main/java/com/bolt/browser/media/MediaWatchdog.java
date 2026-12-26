@@ -132,7 +132,10 @@ public class MediaWatchdog extends BroadcastReceiver {
             PendingIntent content = PendingIntent.getActivity(c, 11, open, oflags);
 
             Notification n = new NotificationCompat.Builder(c, BoltApp.CH_ALERT)
-                    .setSmallIcon(R.drawable.ic_notify_media)
+                    // v1.4.37-beta84 — the notification icon law: the white
+                    // alpha-only dedicated set (SystemUI's own theme cannot
+                    // resolve ?attr — the beta57 merge's blank-icon corpse).
+                    .setSmallIcon(R.drawable.ic_notif_bolt)
                     .setContentTitle(c.getString(R.string.media_recovery_title))
                     .setContentText(c.getString(R.string.media_recovery_text))
                     .setStyle(new NotificationCompat.BigTextStyle()

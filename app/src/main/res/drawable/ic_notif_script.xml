@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- v1.4.37-beta84 — THE NOTIFICATION MONOCHROME SET: script (the code
+     chevrons) — the userscript notification's small icon. WHITE
+     alpha-only (see ic_notif_bolt for the law). -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp" android:height="24dp"
+    android:viewportWidth="24" android:viewportHeight="24">
+    <path android:fillColor="#FFFFFFFF"
+        android:pathData="M9.5,7 L3,12 L9.5,17 L11,15.4 L5.4,12 L11,8.6 Z"/>
+    <path android:fillColor="#FFFFFFFF"
+        android:pathData="M14.5,7 L21,12 L14.5,17 L13,15.4 L18.6,12 L13,8.6 Z"/>
+</vector>

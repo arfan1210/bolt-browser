@@ -397,8 +397,17 @@ android {
         // persistent download parts (filesDir + the resume diag); the
         // popup kind= lines + the download-popup door; the svc=0 vault
         // door on the Google-fill chip.
-        versionCode 230
-        versionName "1.4.37-beta83"
+        // v1.4.37-beta84 (231) — THE HYGIENE + MEDIA-NOTIFICATION ROUND: the
+        // notification monochrome set (ic_notif_* — the beta57 merge had
+        // clobbered the v1.3.39 white law back to ?attr), the About
+        // nine-line law + THE 28,783 B scattered changelog-array diet (the
+        // arsc diet),
+        // the MAINTAINER compression (the archive split), the version-stamp
+        // agreement, the headroom + Robolectric-tally build lines, the
+        // tap-registration closure record. Full mechanics: scripts/
+        // test_v1505.py (the 177th rung).
+        versionCode 231
+        versionName "1.4.37-beta84"
         // v1.3.73 — THE SIZE LAW (user-set): the base APK must stay super
         // light (≤ 5-6 MB). v1.3.72 shipped ML Kit's bundled OCR models and
         // hit 23.4 MB — that is out of budget. OCR is now on-demand

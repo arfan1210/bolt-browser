@@ -1224,9 +1224,26 @@ public class MediaControlService extends Service {
         int oflags = PendingIntent.FLAG_UPDATE_CURRENT
                 | (Build.VERSION.SDK_INT >= 23 ? PendingIntent.FLAG_IMMUTABLE : 0);
         PendingIntent content = PendingIntent.getActivity(this, 10, open, oflags);
+        // v1.4.37-beta84 — THE NOTIFICATION ICON LAW (the beta82 field
+        // report: "actions pause/play on tap but NO button icons + NO
+        // Bolt logo in the shade"). TWO corpse classes, both now fixed:
+        // (a) the beta57 AI-Studio asset merge (2870ec39) had clobbered the
+        // v1.3.39 WHITE self-colored ic_ntf_* family back to
+        // ?attr/colorTint line art — SystemUI inflates notification icons
+        // in ITS OWN theme where the attr cannot resolve, so every action
+        // painted BLANK while the taps kept working. The actions + the
+        // smallIcon now ride the DEDICATED ic_notif_* monochrome set
+        // (white alpha-only silhouettes, never reused in-app icons).
+        // (b) the small icon itself is now the white BOLT mark
+        // (ic_notif_bolt), and the large icon falls back to the full-color
+        // Bolt brand logo when no artwork goes out (API <= 29 suppresses
+        // artwork by default — the v1.4.21 guaranteed leg — so before this
+        // round the shade showed NOTHING at all: no art, no logo).
+        Bitmap art = artCopy();
 
         NotificationCompat.Builder b = new NotificationCompat.Builder(this, BoltApp.CH_MEDIA)
-                .setSmallIcon(R.drawable.ic_notify_media)
+                .setSmallIcon(R.drawable.ic_notif_bolt)
+                .setColor(com.bolt.browser.util.Fx.accent(this))
                 .setContentTitle(title == null || title.isEmpty() ? getString(R.string.app_name) : title)
                 .setContentText(domain == null ? "" : domain)
                 .setOngoing(playing)
@@ -1245,7 +1262,12 @@ public class MediaControlService extends Service {
                 // instance across the two metadata keys was the v1.4.20
                 // crash's true shape: SystemUI recycles one processed
                 // bitmap and the twin key then parcels a RECYCLED bitmap.
-                .setLargeIcon(artCopy())
+                // v1.4.37-beta84 — THE LOGO FALLBACK (the no-art case): when
+                // artCopy() is null (no artwork yet, or the API<=29 OFF
+                // default), the shade still gets the full-color Bolt logo —
+                // freshly decoded per post (the house fresh-copy law: never
+                // a shared instance crossing the process boundary).
+                .setLargeIcon(art != null ? art : boltLogo())
                 // swiping the (paused) notification dismisses it and pauses media
                 .setDeleteIntent(dismissPi())
                 // v1.3.39 FIELD FIX ("video notification is not showing the
@@ -1254,12 +1276,14 @@ public class MediaControlService extends Service {
                 // renders notification actions in ITS OWN process/theme where
                 // that attr cannot resolve, so every button painted BLANK while
                 // the tap targets kept working. Notification icons must be
-                // self-colored: ic_ntf_* are the same paths hardcoded WHITE.
-                .addAction(R.drawable.ic_ntf_prev, getString(R.string.back), pi(CMD_REWIND))
-                .addAction(playing ? R.drawable.ic_ntf_pause : R.drawable.ic_ntf_play,
+                // self-colored. v1.4.37-beta84: the beta57 asset merge
+                // re-clobbered them; the actions now ride the DEDICATED white
+                // alpha-only ic_notif_* family (never reused in-app icons).
+                .addAction(R.drawable.ic_notif_prev, getString(R.string.back), pi(CMD_REWIND))
+                .addAction(playing ? R.drawable.ic_notif_pause : R.drawable.ic_notif_play,
                         getString(R.string.media_controls), pi(CMD_TOGGLE))
-                .addAction(R.drawable.ic_ntf_next, getString(R.string.forward), pi(CMD_FORWARD))
-                .addAction(R.drawable.ic_ntf_close, getString(R.string.stop), pi(CMD_CLOSE));
+                .addAction(R.drawable.ic_notif_next, getString(R.string.forward), pi(CMD_FORWARD))
+                .addAction(R.drawable.ic_notif_close, getString(R.string.stop), pi(CMD_CLOSE));
         try {
             b.setStyle(new androidx.media.app.NotificationCompat.MediaStyle()
                     .setMediaSession(android.support.v4.media.session.MediaSessionCompat.Token
@@ -1355,6 +1379,22 @@ public class MediaControlService extends Service {
         try {
             Bitmap out = b.copy(android.graphics.Bitmap.Config.ARGB_8888, false);
             return api29SafeArt(out);
+        } catch (Throwable t) {
+            return null;
+        }
+    }
+
+    /** v1.4.37-beta84 — THE NOTIFICATION LOGO (the beta82 field report's
+     * "NO Bolt logo in the shade"): the full-color Bolt brand logo, freshly
+     * decoded per post from the existing nodpi brand art — a LARGE icon for
+     * every no-artwork moment (API <= 29's suppressed-art default included,
+     * the v1.4.21 guaranteed leg). Fresh decode per call = the house
+     * fresh-copy law (never a shared instance handed to SystemUI). Null
+     * only if decode itself dies (setLargeIcon(null) is legal — the shade
+     * then runs text-only, as before). */
+    private Bitmap boltLogo() {
+        try {
+            return BitmapFactory.decodeResource(getResources(), R.drawable.ic_brand_bolt);
         } catch (Throwable t) {
             return null;
         }

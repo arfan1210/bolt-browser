@@ -21424,7 +21424,7 @@ final java.util.function.BiConsumer<WebView, Long> probe =
                     androidx.core.app.NotificationCompat.Builder b =
                             new androidx.core.app.NotificationCompat.Builder(BrowserActivity.this,
                                     com.bolt.browser.BoltApp.CH_DL)
-                                    .setSmallIcon(R.drawable.ic_notify_script)
+                                    .setSmallIcon(R.drawable.ic_notif_script)
                                     .setContentTitle(title == null || title.isEmpty()
                                             ? "Userscript" : title)
                                     .setContentText(text == null ? "" : text)

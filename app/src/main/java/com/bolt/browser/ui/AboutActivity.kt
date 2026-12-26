@@ -173,10 +173,17 @@ class AboutActivity : BaseListActivity() {
         // per recent release from the about_changelog string-array, newest
         // first, "version|summary" parsed on the pipe. The first row carries
         // the section label; the full history stays one row below.
+        // v1.4.37-beta84 — THE NINE-LINE LAW (the v1.4.1 design, restored):
+        // the loop had drifted to rendering EVERY array entry — a
+        // hundred-row changelog wall on one screen. The section shows the
+        // newest NINE; the array's deeper entries serve the version gates'
+        // era pins, and the full history rides the releases-page row below +
+        // CHANGELOG.md (the same trim that took the dead entries out of the
+        // APK — the 70 KB arsc diet).
         try {
             val entries = resources.getStringArray(R.array.about_changelog)
             var first = true
-            for (e in entries) {
+            for (e in entries.take(9)) {
                 val cut = e.indexOf('|')
                 if (cut <= 0) continue
                 val r = Row()

@@ -203,9 +203,16 @@ jobs:
           # the sandbox's own version so the screenshot fidelity pins read
           # the same renderer the gates were written against;
           # --break-system-packages rides PEP 668, --with-deps rides sudo apt.
-          python3 -m pip install --quiet --break-system-packages playwright==1.57.0 pillow
+          python3 -m pip install --quiet --break-system-packages playwright==1.57.0 pillow cryptography
           python3 -m playwright install chromium --with-deps
-          python3 -c "import playwright, PIL; print('playwright + PIL ready (chromium-1200 era)')"
+          python3 -c "import playwright, PIL, cryptography; print('playwright + PIL + cryptography ready (chromium-1200 era)')"
+          # v1.4.37-beta84 — THE DUAL-PYTHON DEPS LAW (#3 hygiene): the
+          # workflow pins the FULL gate-interpreter dep set in ONE place —
+          # playwright+PIL (the ladder's probe rungs) AND cryptography
+          # (test_v1428's GCM probe; previously only present because the
+          # runner image happened to carry it — now explicit + asserted,
+          # so a missing dep is a NAMED corpse at this line, never a
+          # silent skip mid-ladder). Local + CI match on this line.
 
       - name: Stage the sandbox layout the gate scripts read (symlinks; zero gate edits)
         run: |
@@ -387,6 +394,12 @@ jobs:
                   mm = re.search(name + r"=\"(\d+)\"", h)
                   return int(mm.group(1)) if mm else 0
               t += attr("tests"); f += attr("failures"); e += attr("errors"); s += attr("skipped")
+          # v1.4.37-beta84 — #3 THE ROBOLECTRIC COUNTS LINE: the machine-
+          # greppable tally rides the build log every run; the round's
+          # committed transcript (scripts/v1437b84/robolectric_tally.txt)
+          # carries the numbers — the suite size is repo-verifiable, never
+          # prose.
+          print("ROBOLECTRIC TALLY: tests=%d failures=%d errors=%d skipped=%d" % (t, f, e, s))
           print("Robolectric XML tally: %d tests / %d failures / %d errors / %d skipped (the local baseline: 98/0/0/3)" % (t, f, e, s))
           '
 
@@ -413,6 +426,16 @@ jobs:
             exit 1
           fi
           echo "APK size OK: $SIZE B (budget 3,000,000 B)"
+          # v1.4.37-beta84 — #5 THE HEADROOM LINE (reported every build, the
+          # roadmap #5 size-headroom ask): the distance to the law, plus a
+          # visible warning under 100 KB so the next size-bearing round
+          # knows to diet first (see MAINTAINER's size-headroom audit + the
+          # two owner decision points recorded there).
+          HEADROOM=$((3000000 - SIZE))
+          echo "APK HEADROOM: ${HEADROOM} B left under the 3,000,000 B law"
+          if [ "$HEADROOM" -lt 100000 ]; then
+            echo "WARN: APK headroom under 100 KB — the next size-bearing round diets first (MAINTAINER: THE SIZE-HEADROOM AUDIT)"
+          fi
           A="Bolt-${{ steps.tag.outputs.tag }}.apk"
           if [ "${#A}" -gt 256 ]; then echo "FATAL: asset name over the 256-char law"; exit 1; fi
           cp "$APK" "$A"

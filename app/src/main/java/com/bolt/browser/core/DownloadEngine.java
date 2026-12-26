@@ -1814,7 +1814,10 @@ public class DownloadEngine {
             } else if (it.status == ST_DONE) doneCount++;
         }
         NotificationCompat.Builder b = new NotificationCompat.Builder(c, BoltApp.CH_DL)
-                .setSmallIcon(R.drawable.ic_notify_download)
+                // v1.4.37-beta84 — the notification icon law: white
+                // alpha-only dedicated set (SystemUI's own theme cannot
+                // resolve ?attr — the beta57 merge's blank-icon corpse).
+                .setSmallIcon(R.drawable.ic_notif_download)
                 .setOngoing(true)
                 .setSilent(true)
                 .setOnlyAlertOnce(true)
@@ -1834,9 +1837,12 @@ public class DownloadEngine {
                             first.total > 0 ? (int) (100 * first.done / first.total) : 0,
                             first.total <= 0)
                     .setContentIntent(openDownloadsPi(c))
-                    .addAction(R.drawable.ic_ntf_pause, c.getString(R.string.pause_dl),
+                    // v1.4.37-beta84 — the notification icon law: white
+                    // alpha-only dedicated set (SystemUI's own theme cannot
+                    // resolve ?attr — the beta57 merge's blank-icon corpse).
+                    .addAction(R.drawable.ic_notif_pause, c.getString(R.string.pause_dl),
                             actionPi("PAUSE", first.id))
-                    .addAction(R.drawable.ic_ntf_close, c.getString(R.string.cancel),
+                    .addAction(R.drawable.ic_notif_close, c.getString(R.string.cancel),
                             actionPi("CANCEL", first.id));
         } else {
             b.setContentTitle(c.getString(R.string.downloading) + " · " + active)
@@ -1845,7 +1851,7 @@ public class DownloadEngine {
                             totalBytes > 0 ? (int) (100 * doneBytes / totalBytes) : 0,
                             totalBytes <= 0)
                     .setContentIntent(openDownloadsPi(c))
-                    .addAction(R.drawable.ic_ntf_close, c.getString(R.string.cancel_all), actionPi("CANCELALL", 0));
+                    .addAction(R.drawable.ic_notif_close, c.getString(R.string.cancel_all), actionPi("CANCELALL", 0));
         }
         return b.build();
     }
@@ -1861,7 +1867,7 @@ public class DownloadEngine {
     private void notifyDone(Item it) {
         try {
             NotificationCompat.Builder b = new NotificationCompat.Builder(ctx, BoltApp.CH_DL)
-                    .setSmallIcon(it.status == ST_DONE ? R.drawable.ic_notify_download : R.drawable.ic_notify_close)
+                    .setSmallIcon(it.status == ST_DONE ? R.drawable.ic_notif_download : R.drawable.ic_notif_close)
                     .setContentTitle(it.name)
                     .setAutoCancel(true)
                     .setOnlyAlertOnce(true);

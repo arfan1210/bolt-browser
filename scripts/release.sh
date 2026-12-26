@@ -2269,6 +2269,7 @@ python3 scripts/test_v1502.py || { echo "ERROR: beta81 gate failed"; exit 1; }
 # (scripts/v1437b82/red_shield_pill_probe.txt).
 python3 scripts/test_v1503.py || { echo "ERROR: beta82 gate failed"; exit 1; }
 python3 scripts/test_v1504.py || { echo "ERROR: beta83 gate failed"; exit 1; }
+python3 scripts/test_v1505.py || { echo "ERROR: beta84 gate failed"; exit 1; }
 mark gates
 fi
 
@@ -2366,6 +2367,15 @@ if [ "$SIZE" -gt 3000000 ]; then
   exit 1
 fi
 echo "APK size OK: $SIZE B (budget 3,000,000 B)"
+# v1.4.37-beta84 — #5 THE HEADROOM LINE (the workflow's own step mirrored
+# here, the local fallback pipeline): the distance to the law, reported
+# every build; under 100 KB the next size-bearing round diets first (see
+# MAINTAINER's size-headroom audit).
+HEADROOM=$((3000000 - SIZE))
+echo "APK HEADROOM: ${HEADROOM} B left under the 3,000,000 B law"
+if [ "$HEADROOM" -lt 100000 ]; then
+  echo "WARN: APK headroom under 100 KB — the next size-bearing round diets first (MAINTAINER: THE SIZE-HEADROOM AUDIT)"
+fi
 
 # ---- 4. commit, tag, push (SOURCE repo: bolt-browser; FULL mode only —
 # a republish never moves main and never re-creates the tag) ----

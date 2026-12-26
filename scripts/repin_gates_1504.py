@@ -1,5 +1,10 @@
 #!/usr/bin/env python3
 """repin_gates_1504.py — THE STANDING SWEEP for the v1.4.37-beta83 build:
+(2026-12-27, beta84 STATUS NOTE — the stale-docstring cleanup: every live
+F-run rung (test_v1502 AND test_v1503 AND test_v1504) now rides
+instant_load_probe_beta84 via repin_gates_1505; the F-run re-points
+described below are THIS sweep's own round history, not the current tree
+state. The descriptions stand as history.)
 (a) re-points every gate file's version pins from 229/1.4.37-beta82 to
 230/1.4.37-beta83 in every shape they were ever written (the plain pins,
 the regex-escaped names, the group-compare forms, the paired message

@@ -1,5 +1,129 @@
 # Changelog
 
+## [1.4.37-beta84] — 2026-12-27 (THE MEDIA-NOTIFICATION FIX + #3 THE HYGIENE ROUND + #5 THE OPEN ITEMS)
+
+versionCode 231 / "1.4.37-beta84". The owner's beta82 field report named the
+headline: "actions pause/play on tap but NO button icons + NO Bolt logo in
+the shade; seekbar+title render". The hygiene + open-items asks ride the
+same beta; the GitHub pipeline builds/signs/publishes as always.
+
+(0) THE MEDIA-NOTIFICATION FIX (root-caused with evidence, the whole icon
+family repaired, not just the media sheet): the beta57 "port AI Studio
+visual assets" merge (2870ec39) had overwritten the v1.3.39 WHITE
+self-colored notification icon family (ic_ntf_*, ic_notify_*) with
+?attr/colorTint line art + transparent fills — SystemUI inflates
+notification icons in ITS OWN process/theme where the attr cannot resolve,
+so every action painted BLANK while the taps kept working (the exact
+v1.3.39 corpse class, re-clobbered; NOT the beta80 arena merge — git
+history names 2870ec39). And on API <= 29 artwork is suppressed by
+default (the v1.4.21 guaranteed leg), so setLargeIcon(null) left the
+shade with NO logo at all. THE FIX — THE NOTIFICATION MONOCHROME SET: nine
+NEW dedicated drawables (ic_notif_bolt/play/pause/prev/next/close/
+download/script/expand), white #FFFFFFFF alpha-only silhouettes, never a
+?attr, never a gradient, never a reused in-app icon. The media
+notification: smallIcon = the white Bolt mark, the four actions ride the
+set, setColor(Fx.accent), and the large icon now FALLS BACK to the
+full-color Bolt brand logo (freshly decoded per post — the house
+fresh-copy law) whenever no artwork goes out, so the shade always shows a
+logo; artwork still shows first when allowed (the bounded deviation from
+the brief's unconditional-logo reading — replacing artwork outright would
+kill the shipped v1.4.21 three-channel law; the fallback covers exactly
+the owner's observed no-art case; recorded in the handback). The same
+class repaired everywhere it lived: the media recovery watchdog, the
+download progress + done notifications, the userscript notification, the
+PiP fullscreen RemoteAction.
+
+(1) #3 THE VERSION-STAMP (one source of truth, a gate pins no drift):
+build.gradle's versionCode/versionName is THE source; the About version
+chip reads the installed package (the v1.3.95 label law — unchanged, now
+pinned), the "app start" diag stamps PackageManager + BuildConfig
+(unchanged, now pinned), and CHANGELOG's top entry + the About changelog
+array's [0] must agree with build.gradle — test_v1505 section B fails any
+drift.
+
+(2) #3 THE MAINTAINER COMPRESSION: MAINTAINER.md 709,654 B -> the live
+reference at ~50 KB (the laws + the live tail + the round index); the full
+pre-CI history (the round bodies from the development notes through
+beta80) rides MAINTAINER-ARCHIVE.md verbatim — nothing is lost, it MOVES.
+KEPT ACCESSIBLE IN MAINTAINER: the project layout, the anti-recycle law,
+the brains+hands workflow, THE SECRET LAW, THE LOOP LAW, the signing
+invariants, the preservation list (now a standing section), the headroom
+audit, the two owner decision points (git-history purge; the .so ABI set),
+the live-era records (CI cutover + beta81-84). The old "MAY exceed 60 KB"
+size policy is SUPERSEDED by the archive split (the gates' pins re-pointed
+with dated notes).
+
+(3) #3 THE SWEEP-DOCSTRING + CHAIN-DEBT CLEANUP: THE ARRAY DIET, as the
+ladder's own local differential dictated it (the loop law's catch): the
+contiguous mid-region trim (the ~85 KB plan) broke ~50 era rungs — the
+about_changelog array is a PINNED HISTORY STRUCTURE (73 of 107 entries
+content-pinned by their era rungs; the 71 index pins at [80..90]). The
+diet that rides: the 18 UNPINNED entries above the pin zone (beta64/63/62
++ beta42..33 + beta2/1.4.35/1.4.27/1.4.26/1.4.21 — zero pipe-content
+pins on any) leave the string pool: 28,783 B of raw arsc string-pool
+text out of the APK, the pin zone shifting -18 to [63..73]
+content-identical. The About section itself goes back to the NINE lines
+the v1.4.1 design drew (the drifted all-entries loop rendered a
+hundred-row wall — a corpse, not a feature). The re-pointed lines
+carry ONE dated note (the stacked slide-note chains — up to twenty
+stale copies on one line — collapsed); the affected old sweeps gained
+truthful superseded status notes.
+
+(4) #3 THE DUAL-PYTHON DEPS: the workflow's dep line pins the full gate
+interpreter set (playwright 1.57 + pillow + cryptography — the v1428 rung's
+dep, now explicit instead of image-provided) and the ready-check asserts
+all three; no gate silently skips for a missing dep (the v1428 class fails
+LOUDLY by design — pinned unchanged).
+
+(5) #3 THE ROBOLECTRIC COUNTS LINE: the workflow's smoke step prints the
+machine-greppable "ROBOLECTRIC TALLY: tests= failures= errors= skipped="
+line (the committed transcript scripts/v1437b84/robolectric_tally.txt
+carries the run's numbers — the suite size repo-verifiable, not prose).
+
+(6) #5 THE SIZE HEADROOM (reported every build, the diet measured): the
+build log gains the HEADROOM line under the 3,000,000 B law; this round's
+headroom moves 63,897 B -> the ~90 KB class via the 28,783 B scattered
+array diet (the CI's headroom line reports the exact figure). THE
+HONEST AUDIT (measured, in MAINTAINER): classes.dex 1.44 MB, arsc 580 KB
+(stored uncompressed, no locale pool — values/ only), the 4-ABI
+image_processing .so 132,208 B stored (the ONE real lever left, fenced by
+the v1.3.73 universal-APK law — an OWNER decision, recorded beside the
+purge decision; the x86/x86_64 pair alone reclaims 81,572 B), the jlm
+core fonts (the v1.4.25 rebuy law),
+peterlowe/webauthn_compat (the builtin-list + compat laws), and the
+about array's remaining ~76 KB of PINNED entries (the era rungs pin
+them — the "array retirement" re-point round is the named future diet).
+No other safe diet exists on this tree — the next size-bearing round
+resolves the .so question first.
+
+(7) #5 THE TAP-REGISTRATION CLOSURE (no blind fix): the named residual
+classes were the keyboard-open click miss (REPAIRED at beta74 — the
+kb-open el.click leg) and the YT www->m redirect-chain tap delay (REPAIRED
+at beta77 — the chain collapse + the mobile rewrite); the owner's latest
+field report names NO new tap residual (its whole content is the
+media-notification report this round fixes). The synth/drop probes stay
+live (diet-gated). RECORDED CLOSURE: covered by the shipped repairs; if
+the field names a fresh tap corpse after beta84, it is a NEW class with
+its own probe first.
+
+(8) #5 THE GIT-HISTORY PURGE — OWNER DECISION POINT (recorded, awaited):
+the legacy-password literal lives at c8cf8a0 in history (bounded: the
+keystore FILE never left the offline copies; the HEAD was scrubbed at
+f9cf117a); a purge + force-push requires the owner's EXPLICIT grant and
+stays UNDONE by default. The two repos' histories stay as they are.
+
+THE PRESERVATION LIST: every beta69-83 law rides (Native/Classic dark,
+diagInstrument, E2 default, completed-bar guard, consult fast-path,
+content-integrity, YT mobile rewrite, SERP preconnect, edge-tap fix, diet
+diagnostics, THE SHIELD PILL, the swipe list-order, the fresh defaults,
+THE BATCH SELECTION, THE PRESS FEEDBACK). The element picker (GPT/feat)
+and the merged visual work are untouched.
+
+GATES: rung #177 test_v1505 + instant_load_probe_beta84 (RED on the
+pristine beta83 tree — the transcript scripts/v1437b84/ — GREEN here) +
+repin_gates_1505 (the 230->231 sweep + the trim re-point family).
+versionCode 231 / "1.4.37-beta84"; the About beta84 entry at [0].
+
 ## [1.4.37-beta83] — 2026-12-26 (BATCH SELECTION + PER-SITE MANAGE + THE DOWNLOAD CAPS REMOVED + THE UNIVERSAL PRESS RESTORE)
 
 versionCode 230 / "1.4.37-beta83". FIVE asks, one beta, built by the LIVE
