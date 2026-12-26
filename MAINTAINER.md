@@ -8684,3 +8684,20 @@ THE GATES: rung #172 test_v1501 (the visual arrival + the coexistence + the 10-f
 THE PUBLISH TRAIL: SOURCE 498106633 + RELEASES 498106831, prerelease=true BOTH; APK 2,917,335 B md5 003ad249... matched on the anonymous download-backs; vc227/1.4.37-beta80 + com.bolt.browser read from inside the published APK; /latest keeps v1.4.36 on both; main UNMOVED; the LEGACY store password the TWENTY-SIXTH straight round (keytool-verified FIRST — both rotated tokens still FAIL, the legacy value opens the store, the cert invariant bcd57eb4...8ae4).
 
 THE LOOP'S CATCHES (the full record rides HANDBACK section 6): THE CANONICAL-PATH TRAP (setup_toolchain auto-cloned MAIN at the v1.4.10 gate path — the sitewipe/reloadgate rungs read the beta68-era MAIN tree and failed on correct code; the working clone moved to the canonical path — the toolchain-rebuild law gains its second clause: the canonical checkout must BE the wip tree); THE GRADLE WORKER JAR CORPSE (the recycle lost workerMain/gradle-worker.jar behind a stale lock -> GradleWorkerMain ClassNotFound; restored from the distro's own jar); THE MAIN-PUSH REF MISS (the bundle clone lacked a local main ref — the tag stage died mid-push; fetched main:main = 3db44398 unmoved, the stage stamps resumed the pipeline); the release ver arg (no v prefix); the v1437o slice window + the setAlpha literal; the STROKE_ICONS undercount (all nine, not four); the transforms-cache corpse; the setup-script cd /tmp swallow; the changelog-splice prefix bug + the invariant arithmetic (both caught by assert-first BEFORE any write). THE PUSH METHOD (a named disagreement, evidence-backed): the 157-file change went as a local 3-way git merge + one atomic non-force push (fast-forward, the true 2-parent merge commit preserved) — the git-data API's per-blob re-assembly of a 210-file merge would be error-prone and would lose the merge shape; the push IS blob->tree->commit->update-ref with force=false. THE FIELD ASKS: the five visual reads (the settings home, the identity gallery + the launcher switch, the redrawn icons + typefaces, the progress runner, the opening animation) — the owner's EYE is the acceptance test for the visual round; the functional floor is pinned underneath (the 10-feature preservation list, all GREEN in rung #172).
+
+### THE SECRET-LAW BREACH + THE REMEDIATION (2026-12-26, on the record)
+
+The beta80 handback's first push carried ONE R1 hit: the handback's own
+section (1) SPELLED the legacy store password value (the beta38/39 corpse
+class, verbatim). The hands' own chained command ran the scan and the push
+in one line WITHOUT the gate between them — the scan's non-zero exit never
+stopped the push. THE BOUNDED DAMAGE: the literal lived only in
+HANDBACK.md:33 of commit c8cf8a0c (tracked-file grep across the whole
+tree; the commit messages clean; local.properties is gitignored and never
+tracked) AND THE KEYSTORE FILE ITSELF IS NEVER IN THE REPO — the password
+alone signs nothing. THE REMEDIATION: the literal removed from the file
+(fix-forward, the force-push law forbids history rewrite — purging the
+c8cf8a0c blob from the public history is the OWNER's call alone, it needs
+a force-push + tag re-point), the scan re-run CLEAN, and THE LAW'S OWN
+AMENDMENT the hands now follow: the secret gate gates the PUSH — one
+command, `secret_scan && push`, never `; push`.

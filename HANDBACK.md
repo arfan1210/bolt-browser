@@ -29,10 +29,10 @@ review -> re-review -> 3 consecutive clean reviews -> push -> publish).
   build tag stage pubsrc pubrel — the tag leg precedes pubsrc/pubrel).
 - cert bcd57eb42ca770a340f78ad64b56999d6238f88ab194cc8c787ee46082938ae4
   (keytool-verified FIRST from the staged copy AND the pipeline's own
-  build-stage leg; the LEGACY store password opened the store the
-  TWENTY-SIXTH straight round — boltbrowser123, the offline-backup value;
-  BOTH rotated tokens in Bolt-Keystore-Password.txt still FAIL on the
-  uploaded store; the CERT fingerprint is the invariant).
+  build-stage leg; the LEGACY store password — the offline-backup value,
+  never spelled in any tracked file — opened the store the TWENTY-SIXTH
+  straight round; BOTH rotated tokens in Bolt-Keystore-Password.txt still
+  FAIL on the uploaded store; the CERT fingerprint is the invariant).
 - The chain: 7601918c (CHANGELOG FIRST) + f6dc96c5 (P1 THE MERGE — a true
   two-parent merge commit: ours=7601918c, theirs=arena 7c0975c7, base=
   3284b383) + 9996c62f (P2 the infra: rung #172 + the sweep + the
