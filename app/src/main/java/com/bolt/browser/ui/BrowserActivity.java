@@ -28984,7 +28984,7 @@ final java.util.function.BiConsumer<WebView, Long> probe =
                     if (z != null && !z.isEmpty() && z.length() <= 400
                             && z.indexOf('\\\\') < 0) {
                         zapCss.append(z).append(
-                                "{display:none!important;visibility:hidden!important;}\\n");
+                                "{display:none!important;visibility:hidden!important;}");
                     }
                 }
                 String js = com.bolt.browser.media.MediaHook.cssInjectOnce(
