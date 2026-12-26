@@ -29207,14 +29207,21 @@ final java.util.function.BiConsumer<WebView, Long> probe =
     protected void applyZapPick(String sel, String count) {
         try {
             if (sel == null || sel.isEmpty()) return;
-            final String base = curDomain();
-            if (base.isEmpty()) return;
+            Tab t = activeTab();
+            if (t == null || t.url == null || !t.url.startsWith("http")) {
+                Fx.toast(this, "Open a website first");
+                return;
+            }
+            String host = Fx.hostOf(t.url);
+            if (host == null || host.isEmpty()) return;
+            String base = Fx.baseDomain(host);
             prefs.addZap(base, sel);
             // Persist before acknowledging the pick; the coalesced writer
             // alone leaves a short window in which process death loses it.
             prefs.flush();
-            java.util.List<String> savedZaps = prefs.siteZaps(base);
-            Tab t = activeTab();
+            // v1.4.37-beta99 — merged exact-host + base zaps ride the live
+            // refresh too (DevTools adds under the exact host).
+            java.util.List<String> savedZaps = zapsFor(host, base);
             if (t != null && t.web != null) {
                 // CSS keeps the slot hidden even if the page re-renders its ad
                 // creative; removing a framework-owned node is only temporary.
@@ -29244,6 +29251,78 @@ final java.util.function.BiConsumer<WebView, Long> probe =
             try { n = Integer.parseInt(count == null ? "1" : count); } catch (Throwable ignored) {}
             Fx.toast(this, n <= 1 ? "Hidden on this site"
                     : n + " elements hidden on this site");
+        } catch (Throwable ignored) {}
+    }
+
+    /** v1.4.37-beta99 — remove one saved zap from wherever it was stored
+     *  (exact host or base domain), flush to disk and report whether a
+     *  rule actually went away. */
+    protected boolean removeBlockedElement(String host, String base, String selector) {
+        boolean changed = false;
+        try {
+            if (host != null && !host.isEmpty()
+                    && prefs.removeZap(host, selector)) changed = true;
+        } catch (Throwable ignored) {}
+        try {
+            if (base != null && !base.isEmpty() && !base.equals(host)
+                    && prefs.removeZap(base, selector)) changed = true;
+        } catch (Throwable ignored) {}
+        if (changed) {
+            try { prefs.flush(); } catch (Throwable ignored) {}
+        }
+        return changed;
+    }
+
+    /** v1.4.37-beta99 — THE BLOCKED ELEMENTS MANAGER: lists this site's saved
+     *  element blocks (exact host + base merged) and lets the user remove a
+     *  wrong pick or clear them all. The live page reloads after a change so
+     *  the removed rule leaves the document too (the doc-start sheet may
+     *  still hold it until the next document). */
+    protected void showBlockedElements() {
+        try {
+            final String host = curHost();
+            if (host == null || host.isEmpty()) {
+                Fx.toast(this, "Open a website first");
+                return;
+            }
+            final String base = Fx.baseDomain(host);
+            final java.util.List<String> zaps = zapsFor(host, base);
+            if (zaps.isEmpty()) {
+                Fx.toast(this, "No blocked elements on this site");
+                return;
+            }
+            List<MenuRow> rows = new ArrayList<>();
+            rows.add(headerRow("Blocked elements — " + base));
+            for (final String z : zaps) {
+                String shown = z;
+                if (shown != null && shown.length() > 90) {
+                    shown = shown.substring(0, 87) + "...";
+                }
+                rows.add(row(R.drawable.ic_delete, shown == null ? "?" : shown,
+                        "Tap to remove this rule — the element comes back after the site reloads.",
+                        v -> menuAction(() -> {
+                            boolean changed = removeBlockedElement(host, base, z);
+                            Fx.toast(this, changed
+                                    ? "Blocked element removed"
+                                    : "Rule was already gone");
+                            if (changed) reloadIfLive();
+                            showBlockedElements();
+                        })));
+            }
+            rows.add(row(R.drawable.ic_delete, "Remove all",
+                    "Remove every blocked element rule for " + base + ".",
+                    v -> menuAction(() -> {
+                        boolean changed = false;
+                        for (String z : zaps) {
+                            if (removeBlockedElement(host, base, z)) changed = true;
+                        }
+                        Fx.toast(this, changed
+                                ? "All blocked elements removed"
+                                : "No rules to remove");
+                        if (changed) reloadIfLive();
+                        showBlockedElements();
+                    })));
+            showSheetMenu("Blocked elements", rows);
         } catch (Throwable ignored) {}
     }
 
@@ -29310,6 +29389,18 @@ final java.util.function.BiConsumer<WebView, Long> probe =
                 "Pick anything on this page and hide it forever on this site — "
                         + "Tap an element to see its outline, then confirm with Block. Use Wider to select its parent, or Cancel to stop.",
                 v -> menuAction(this::startZapPicker)));
+        {
+            int bzN = host.isEmpty() ? 0
+                    : zapsFor(host, Fx.baseDomain(host)).size();
+            MenuRow bz = row(R.drawable.ic_delete, "Blocked elements",
+                    host.isEmpty()
+                            ? "Open a site first to manage its saved element blocks."
+                            : "Saved element blocks on " + host
+                                    + " — tap one to remove it, or clear them all.",
+                    v -> menuAction(this::showBlockedElements));
+            bz.value = bzN == 0 ? "None" : String.valueOf(bzN);
+            rows.add(bz);
+        }
         // v1.4.37-beta88 — THE PROTECTION-LEVEL CARDS (the owner's ask:
         // "let me choose my mode just after clicking the shield — 3 cards
         // for the low, balanced, ublock from the quick settings instead
@@ -29397,7 +29488,12 @@ final java.util.function.BiConsumer<WebView, Long> probe =
             // fuzzier name
             com.bolt.browser.util.Ui.noticeSheet(this, getString(R.string.dev_tools),
                     msg, "Block element", () -> {
-                        prefs.addZap(base, fSel);
+                        // v1.4.37-beta99 — the DevTools pick commits through
+                        // the same persistent path as the element picker
+                        // (flush, stable generated-ID normalization, merged
+                        // zaps, live bolt-user-zaps CSS) instead of a one-off
+                        // addZap that was never flushed.
+                        applyZapPick(fSel, "1");
                         evalMedia("(function(){try{document.querySelectorAll('"
                                 + fSel.replace("'", "\\'") + "').forEach(function(e){e.remove();});}catch(e){}})()");
                         Fx.toast(this, "Hidden. It will stay hidden on this site.");

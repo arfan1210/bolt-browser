@@ -1,5 +1,24 @@
 # Changelog
 
+## [1.4.37-beta99] — 2026-12-26 (BLOCKED ELEMENTS MANAGER + DEVTOOLS ZAP FIX)
+
+versionCode 244 / "1.4.37-beta99".
+
+- New "Blocked elements" row in the Shield sheet shows how many element
+  blocks are saved for the current site. Tapping it lists the saved rules
+  (exact host + base merged) and lets the user remove one rule or remove all.
+  Removing reloads the live page so the element comes back too.
+- `Prefs.removeZap(domain, selector)` removes one rule and drops an empty
+  `zaps` key so the exact-first lookup falls back to the base again.
+- DevTools "Block element" now commits through the same persistent picker
+  path (disk flush, stable generated-ID normalization, merged exact-host and
+  base zaps, live CSS) instead of a one-off `addZap` that was never flushed.
+- The picker's live refresh now uses the merged exact-host + base zap list,
+  and the picker path reads host/base from the active tab without calling
+  `curDomain()` on a potentially missing tab.
+- Verified with scripts/test_beta99_round.py and the beta98, beta97, picker
+  and JS syntax gates. Not verified on a device.
+
 ## [1.4.37-beta98] — 2026-12-26 (SAVED ZAPS SURVIVE RELOAD)
 
 versionCode 243 / "1.4.37-beta98".

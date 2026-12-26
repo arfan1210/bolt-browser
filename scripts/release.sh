@@ -2038,6 +2038,10 @@ python3 scripts/test_beta97_round.py || { echo "ERROR: beta97 gate failed"; exit
 # v1.4.37-beta98 — saved element zaps injected at commit/finish + early CSS
 # bridge retry + loose picker selector preference.
 python3 scripts/test_beta98_round.py || { echo "ERROR: beta98 gate failed"; exit 1; }
+
+# v1.4.37-beta99 — blocked-elements manager + DevTools zap persistence +
+# merged live zap refresh.
+python3 scripts/test_beta99_round.py || { echo "ERROR: beta99 gate failed"; exit 1; }
 mark gates
 fi
 

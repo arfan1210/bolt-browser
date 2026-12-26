@@ -65,8 +65,8 @@ checks = [
     ("picker prefers loose selector when it is unique",
      "var path=[],loose=[],cur=el;" in MH
      and "loose.unshift(segL)" in MH and "var lc=loose.join('>');" in MH),
-    ("version pins beta98 / versionCode 243",
-     "versionCode 243" in GR and 'versionName "1.4.37-beta98"' in GR),
+    ("version pins beta99 / versionCode 244 (dated re-point beta99)",
+     "versionCode 244" in GR and 'versionName "1.4.37-beta99"' in GR),
     ("About changelog lists beta98 first",
      "1.4.37-beta98|" in ST
      and ST.find("1.4.37-beta98|") < ST.find("1.4.37-beta97|")),

@@ -75,8 +75,8 @@ checks = [
      'payload.replace(\n                            "if(window.__boltCosmeticArmed)return;", "");' in BA),
     ("old picker gate expectations stay (tap-to-select + stable IDs)",
      "Tap an element to outline it, then choose Block" in BA),
-    ("version pins beta98 / versionCode 243 (dated re-point beta98)",
-     "versionCode 243" in GR and 'versionName "1.4.37-beta98"' in GR),
+    ("version pins beta99 / versionCode 244 (dated re-point beta99)",
+     "versionCode 244" in GR and 'versionName "1.4.37-beta99"' in GR),
     ("About changelog lists beta97 first",
      "1.4.37-beta97|" in ST
      and ST.find("1.4.37-beta97|") < ST.find("1.4.37-beta88|")),

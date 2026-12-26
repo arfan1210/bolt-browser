@@ -987,6 +987,35 @@ public class Prefs {
         } catch (Throwable ignored) {}
     }
 
+    /** v1.4.37-beta99 — remove ONE saved element zap for a domain.
+     *  An exact-host entry whose list becomes empty drops its "zaps" key,
+     *  so the exact-first lookup falls back to the base again instead of
+     *  masking the base rules with an empty array. */
+    public boolean removeZap(String domain, String selector) {
+        try {
+            if (domain == null || domain.isEmpty()
+                    || selector == null || selector.isEmpty()) return false;
+            JSONObject o = site(domain, false);
+            JSONArray a = o == null ? null : o.optJSONArray("zaps");
+            if (a == null) return false;
+            JSONArray keep = new JSONArray();
+            boolean changed = false;
+            for (int i = 0; i < a.length(); i++) {
+                String s = a.optString(i);
+                if (selector.equals(s)) { changed = true; continue; }
+                keep.put(s);
+            }
+            if (!changed) return false;
+            if (keep.length() == 0) o.remove("zaps");
+            else o.put("zaps", keep);
+            sites.put(domain, o);
+            scheduleWrite(); // v1.3.79: sites.json rides the coalesced writer
+            return true;
+        } catch (Throwable ignored) {
+            return false;
+        }
+    }
+
     /** v1.3.40 — AUTO-DARK EXCEPTIONS MANAGER (round-4 #12): every domain
      *  carrying a given override key (e.g. "dark"), sorted. */
     public java.util.List<String> siteKeysWith(String key) {
