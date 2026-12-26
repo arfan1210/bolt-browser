@@ -29045,7 +29045,7 @@ final java.util.function.BiConsumer<WebView, Long> probe =
                 }));
         rows.add(row(R.drawable.ic_edit, "Block elements",
                 "Pick anything on this page and hide it forever on this site — "
-                        + "drag to highlight, tap to pick.",
+                        + "Tap an element to see its outline, then confirm with Block. Use Wider to select its parent, or Cancel to stop.",
                 v -> menuAction(this::startZapPicker)));
         // v1.4.37-beta88 — THE PROTECTION-LEVEL CARDS (the owner's ask:
         // "let me choose my mode just after clicking the shield — 3 cards
