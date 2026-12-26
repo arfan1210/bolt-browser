@@ -97,6 +97,13 @@ public class DownloadEngine {
          *  (ST_PAUSED) and does NOT create the destination file until the
          *  user confirms; adoptPrewarm() queues the local save path. */
         public volatile boolean prewarmReady = false;
+        /** v1.4.37-beta81 — ONE-SHOT LINK (the beta80 field: the adopted
+         *  prewarm answered `dl result failed status=404` and then burned
+         *  ~26 s on three more attempts against the SAME retired URL). Set
+         *  on adoption: a 403/404 from the server then fails the item at
+         *  once, so the page's own fresh-mint re-click can run while the
+         *  flow is still live. */
+        public volatile boolean oneShot = false;
 
         JSONObject toJson() {
             try {
@@ -532,6 +539,7 @@ public class DownloadEngine {
                 if (!n.isEmpty()) it.name = ensureExt(n, it.mime);
             }
             it.prewarming = false;
+            it.oneShot = true;
             // A finished prewarm parked in ST_PAUSED: queue the local save
             // leg (the bytes are already in the .part; no second fetch).
             if (it.status == ST_PAUSED && it.prewarmReady) {
@@ -872,6 +880,16 @@ public class DownloadEngine {
                         break;
                     } catch (IOException e) {
                         if (it.cancelReq) { cancelled = true; break; }
+                        // v1.4.37-beta81 — THE ONE-SHOT DEATH: an adopted
+                        // prewarm's URL is spent the moment the server says
+                        // 403/404. Retrying it can never succeed (the beta80
+                        // field spent 26 s on three dead attempts) and delays
+                        // the page's own fresh-mint re-click. Fail at once.
+                        if (it.oneShot && (it.httpStatus == 403 || it.httpStatus == 404)) {
+                            it.error = String.valueOf(e.getMessage() == null ? e : e.getMessage());
+                            it.status = ST_FAILED;
+                            break;
+                        }
                         // v1.4.37-beta80 — THE ONE-SHOT LAW (see localBody):
                         // the prewarm body is on disk and its link is spent.
                         // Re-requesting it turns a local save problem into a

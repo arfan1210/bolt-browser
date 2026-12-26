@@ -2,6 +2,34 @@
 
 # Changelog
 
+## [1.4.37-beta81] — 2026-12-26 (THE RECEIVE RACE ROUND)
+
+versionCode 226 / "1.4.37-beta81".
+
+- Send Anywhere receive is fixed at the real cause. The beta80 log names it:
+  `dl offer` at 09:01:37.174, `dl prewarm` at 09:01:37.360 (186 ms later),
+  then `dl result failed status=404 ct=text/html`. The page retires its
+  one-time download link about 100 ms after the click, so a fetch that starts
+  after that beat finds a dead link. Bolt spent 186 ms of its own work before
+  the socket opened.
+- The prewarm now runs at the very top of the download listener. Nothing in
+  the listener runs before it.
+- New page-side anchor hook on the Send Anywhere family: when the page clicks
+  an anchor that carries a download attribute, the link goes to the download
+  engine at once, before the anchor's own handler. The engine dedupes by URL,
+  so this and the native listener are one download, never two. The hook works
+  with the shield on or off, is armed on send-anywhere.com, sendanywhere.com
+  and realtimesender.com only, and logs `sj fastdl host=` / `dl fast-click
+  id=`.
+- A prewarm that no confirm ever adopts is dropped after 90 s (its partial
+  file goes with it), so the hook can never leave a stray download behind.
+- Re-request after a dead link now always runs, and names its reason when it
+  does not (`dl fail gate=skip reason=class|done|noref|nofam|offpage`). It also
+  clicks in the tab that owns the transfer when that tab is not the one on
+  screen. The beta80 404 got no re-request at all for that reason.
+- A retired one-time link fails on the first 403/404 instead of three more
+  retries: the beta80 run wasted 26 s re-asking a URL that was already dead.
+
 ## [1.4.37-beta80] — 2026-12-25 (THE FILE-HOST LADDER ROUND)
 
 versionCode 225 / "1.4.37-beta80".

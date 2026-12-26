@@ -110,7 +110,7 @@ jobs:
           cp "$RUNNER_TEMP/fail.txt" "$RUNNER_TEMP/diag/build-failure.log"
           cd "$RUNNER_TEMP/diag"
           git add build-failure.log
-          git -c user.name="bolt-ci" -c user.email="ci@bolt.browser" commit -m "ci: beta80 failure log"
+          git -c user.name="bolt-ci" -c user.email="ci@bolt.browser" commit -m "ci: beta81 failure log"
           git push origin HEAD:ci-diag
 
       - name: Verify and stage APK
@@ -143,7 +143,7 @@ jobs:
           set -euo pipefail
           ASSET="${{ steps.stage.outputs.asset }}"
           TAG="side-$(date -u +%Y%m%d)-run${{ github.run_number }}"
-          NOTES='Side build from branch feat/features-fixes. Installs alongside the main Bolt app (package com.bolt.browser.side). Signed with a fresh random key for this run (no update-on-top). This round targets the upfilesgo.com download ladder. Its captcha and the click-here-to-continue step are driven by two third-party scripts (orbsdiacle.com and adsboosters.xyz) that Bolt refused, so the ad step never reported and the ladder stalled. Both hosts are now allowed on upfilesgo.com only, the same site-scoped exceptions AdGuard ships. The site detector that reports Bolt as an ad blocker is now patched natively before any page script runs, because the page replaces its detector object after document-start. The captcha, the form and the countdown keep working. Send Anywhere receive: a spent prewarm link is never fetched again, and a failed destination save now names itself instead of appearing as a dead link.'
+          NOTES='Side build from branch feat/features-fixes. Installs alongside the main Bolt app (package com.bolt.browser.side). Signed with a fresh random key for this run (no update-on-top). This round is the Send Anywhere receive race. The last device log named the cause: dl offer, then dl prewarm 186 ms later, then dl result failed status=404 with zero bytes. The page retires its one-time link about 100 ms after the click, so Bolt was too late. The download now starts at the top of the download listener, before any other work, and a new page hook hands the link to the engine before the page runs its own anchor handler. A dead link fails on the first 403/404 instead of three more tries, and the download button on that page is clicked again for a fresh link, even when the page sits in another tab. A hook-started download that is never confirmed is dropped after 90 s. upfilesgo.com is not part of this round.'
           gh release create "$TAG" "$ASSET" \
             --target "${{ github.sha }}" \
             --title "Bolt Side - uBlock adblock levels ($ASSET)" \

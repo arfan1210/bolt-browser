@@ -239,6 +239,41 @@ public final class CosmeticDocStart {
                 + "}catch(e){}})();";
     }
 
+    // ------------------------------------------------------------ v1.4.37-beta81
+    // THE FAST-CLICK DOOR (the field: `dl offer` 09:01:37.174, `dl prewarm`
+    // 09:01:37.360 — 186 ms later — then `dl result failed status=404`).
+    //
+    // THE MECHANISM: the send-anywhere receive page mints a ONE-TIME download
+    // URL, clicks an anchor with it, and ~100 ms later tells its server the
+    // download is complete. A fetch that starts after that beat finds the URL
+    // retired. The native door (onDownloadStart) is the earliest point the
+    // BROWSER hears about the click, but the listener still has work in front
+    // of the fetch. This hook runs INSIDE the page, before the anchor's own
+    // click handler: it hands the URL to the engine at once, and the native
+    // listener's own prewarm then dedupes onto the same item by URL. Only an
+    // anchor that carries a download attribute on the transfer family calls
+    // it — a navigation click costs one attribute test and nothing else.
+    /** the fast-click hook (own IIFE + own __boltFc guard). */
+    public static String transferFastClickJs() {
+        return "(function(){try{\n"
+                + "if(window.__boltFc)return;window.__boltFc=1;\n"
+                + "var A=window.HTMLAnchorElement&&window.HTMLAnchorElement.prototype;\n"
+                + "if(!A||!A.click)return;\n"
+                + "var oc=A.click;\n"
+                + "A.click=function(){\n"
+                + "  try{\n"
+                + "    var h=this.href||'';\n"
+                + "    if(h.indexOf('http')===0&&this.hasAttribute\n"
+                + "       &&this.hasAttribute('download')){\n"
+                + "      var n=this.getAttribute('download')||'';\n"
+                + "      try{if(window.Bolt&&Bolt.dlFast)Bolt.dlFast(h,n);}catch(e){}\n"
+                + "    }\n"
+                + "  }catch(e){}\n"
+                + "  return oc.apply(this,arguments);\n"
+                + "};\n"
+                + "}catch(e){}})();";
+    }
+
     /** true when the base domain rides the TransferAd family. */
     public static boolean transferAdFamily(String base) {
         if (base == null || base.isEmpty()) return false;

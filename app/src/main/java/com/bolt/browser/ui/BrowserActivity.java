@@ -14461,6 +14461,13 @@ final java.util.function.BiConsumer<WebView, Long> probe =
                         payload = com.bolt.browser.util.CosmeticDocStart
                                 .transferAdDefuserJs() + payload;
                     }
+                    // v1.4.37-beta81 — the receive page's own anchor hook
+                    // rides the late leg too, and it is NOT an adblock fix:
+                    // it arms on the family whatever the shield says.
+                    if (com.bolt.browser.util.CosmeticDocStart.transferAdFamily(base)) {
+                        payload = com.bolt.browser.util.CosmeticDocStart
+                                .transferFastClickJs() + payload;
+                    }
                     // v1.4.37-beta80 — the UpFiles wall rides the late leg
                     // too (a document that committed before the arm landed).
                     if (com.bolt.browser.util.CosmeticDocStart.upfilesFamily(base)
@@ -14552,6 +14559,18 @@ final java.util.function.BiConsumer<WebView, Long> probe =
                 try {
                     com.bolt.browser.util.Diag.log(BrowserActivity.this,
                             "sj upfiles wall host=" + base);
+                } catch (Throwable ignored) {}
+            }
+            // v1.4.37-beta81 — THE FAST-CLICK ARM: the receive page's anchor
+            // hook, armed on the family in BOTH shield states (the field's
+            // 404 corpse is a timing race, not an ad). It prepends like the
+            // other site fixes and carries its own __boltFc guard.
+            if (fam) {
+                payload = com.bolt.browser.util.CosmeticDocStart
+                        .transferFastClickJs() + payload;
+                try {
+                    com.bolt.browser.util.Diag.log(BrowserActivity.this,
+                            "sj fastdl host=" + base);
                 } catch (Throwable ignored) {}
             }
             if (defuser != null && !defuser.isEmpty()) {
@@ -18088,6 +18107,20 @@ final java.util.function.BiConsumer<WebView, Long> probe =
                         com.bolt.browser.util.Fx.diagHost(url)
                         + " mime=" + (mimetype == null ? "-" : mimetype));
             } catch (Throwable ignored) {}
+            // v1.4.37-beta81 — THE RACE WE CAN WIN (the beta80 field: `dl
+            // offer` at .174, `dl prewarm` at .360 — 186 ms of our OWN work
+            // between the click and the socket — then `dl result failed
+            // status=404`). The receive page retires its one-time URL about
+            // 100 ms after the click, so the fetch must start inside that
+            // window. The prewarm therefore runs HERE, before every other
+            // door in this listener, and the page-side anchor hook
+            // (transferFastClickJs) starts it even earlier on the family.
+            // A userscript link never prewarms (it installs, it does not
+            // download) and the ask route still decides the dialog.
+            final long prewarmId = (url != null && url.startsWith("http")
+                    && !url.endsWith(".user.js")
+                    && DownloadEngine.dlDialogRoute(prefs.downloadAsk(), url))
+                    ? fastPrewarmFor(url, userAgent, contentDisposition, mimetype) : -1;
             // data: downloads (some pages hand these to the listener directly)
             if (url != null && url.startsWith("data:")) {
                 String dname = downloadAnchorName(url);
@@ -18165,31 +18198,10 @@ final java.util.function.BiConsumer<WebView, Long> probe =
             // the .part while the dialog is open; the confirm adopts the
             // running item, a cancel/outside-tap cancels it. The Direct
             // route enqueues immediately as before.
-            long pwid = -1;
-            if (url != null && url.startsWith("http")
-                    && DownloadEngine.dlDialogRoute(prefs.downloadAsk(), url)) {
-                try {
-                    String pwName = downloadAnchorName(url);
-                    if (pwName == null) {
-                        pwName = DownloadEngine.humanName(url,
-                                android.webkit.URLUtil.guessFileName(url, contentDisposition, mimetype));
-                    }
-                    String wua = userAgent;
-                    try {
-                        if ((wua == null || wua.isEmpty()) && activeTab() != null
-                                && activeTab().web != null)
-                            wua = activeTab().web.getSettings().getUserAgentString();
-                    } catch (Throwable ignored) {}
-                    String pageUrl = activeTab() == null ? "" : activeTab().url;
-                    String pref = pageUrl != null && pageUrl.startsWith("http") ? pageUrl : "";
-                    pwid = DownloadEngine.get(BrowserActivity.this).prewarm(url, pwName, mimetype, wua, pref);
-                    try {
-                        com.bolt.browser.util.Diag.log(BrowserActivity.this,
-                                "dl prewarm id=" + pwid + " " + Fx.diagHost(url));
-                    } catch (Throwable ignored) {}
-                } catch (Throwable ignored) {}
-            }
-            final long prewarmId = pwid;
+            // v1.4.37-beta81 — the prewarm now runs at the TOP of this
+            // listener (prewarmId above): on the send-anywhere family the
+            // one-time link lives ~100 ms, and the old position sat behind
+            // the userscript check, the page repair and the name work.
             // v1.4.20 — the ask-every-time router: Direct skips the
             // confirm and enqueues with the honest guessed name (the
             // engine refines mime/extension on the response anyway);
@@ -18205,6 +18217,67 @@ final java.util.function.BiConsumer<WebView, Long> probe =
             }
         }
     };
+
+    /** v1.4.37-beta81 — THE FAST PREWARM (one body, two doors): the
+     *  listener calls it at the top of onDownloadStart, and the page-side
+     *  anchor hook (Bolt.dlFast) calls it before the anchor's own click
+     *  handler. The engine dedupes by URL, so the second call adopts the
+     *  first item instead of opening a second connection to a one-time
+     *  link. Never throws; -1 means no fetch started. */
+    protected long fastPrewarmFor(final String url, String userAgent,
+            String contentDisposition, String mimetype) {
+        try {
+            if (url == null || !url.startsWith("http")) return -1;
+            String pwName = downloadAnchorName(url);
+            if (pwName == null) {
+                pwName = DownloadEngine.humanName(url,
+                        android.webkit.URLUtil.guessFileName(url, contentDisposition, mimetype));
+            }
+            String wua = userAgent;
+            Tab at = activeTab();
+            try {
+                if ((wua == null || wua.isEmpty()) && at != null && at.web != null)
+                    wua = at.web.getSettings().getUserAgentString();
+            } catch (Throwable ignored) {}
+            String pref = at != null && at.url != null && at.url.startsWith("http")
+                    ? at.url : "";
+            long pwid = DownloadEngine.get(BrowserActivity.this)
+                    .prewarm(url, pwName, mimetype, wua, pref);
+            try {
+                com.bolt.browser.util.Diag.log(BrowserActivity.this,
+                        "dl prewarm id=" + pwid + " " + Fx.diagHost(url));
+            } catch (Throwable ignored) {}
+            return pwid;
+        } catch (Throwable t) {
+            return -1;
+        }
+    }
+
+    /** v1.4.37-beta81 — the fast-click orphan guard: a hook-fired prewarm
+     *  whose click turned out to be a plain navigation parks in ST_PAUSED
+     *  and is never adopted. After 90 s such an item is dropped (its .part
+     *  file goes with it). A live prewarm or a real download is untouched. */
+    protected void reapFastPrewarm(long id) {
+        try {
+            DownloadEngine e = DownloadEngine.get(this);
+            DownloadEngine.Item it = e.byId(id);
+            if (it == null || !it.prewarming) return;
+            if (it.status != DownloadEngine.ST_PAUSED) return;
+            e.cancel(id);
+            try {
+                com.bolt.browser.util.Diag.log(this, "dl fast-click reap id=" + id);
+            } catch (Throwable ignored) {}
+        } catch (Throwable ignored) {}
+    }
+
+    /** v1.4.37-beta81 — the re-request gate's own evidence: every silent
+     *  early return used to leave NO trace in the field log (the beta80
+     *  corpse: a 404 with no `dl re-request` line beside it). */
+    private void dlGateSkip(String reason) {
+        try {
+            com.bolt.browser.util.Diag.log(this, "dl fail gate=skip reason=" + reason);
+        } catch (Throwable ignored) {}
+    }
 
     /** v1.3.87 — THE DOWNLOAD-PAGE REPAIR, v1.3.88 ROUND 2 (the field
      *  report: "after downloading and closing the browser, the download link
@@ -19265,6 +19338,49 @@ final java.util.function.BiConsumer<WebView, Long> probe =
             } catch (Throwable ignored) {}
         }
 
+        /** v1.4.37-beta81 — THE FAST-CLICK DOOR (see
+         *  CosmeticDocStart.transferFastClickJs): the receive page's own
+         *  anchor click hands the one-time URL here BEFORE its ~100 ms
+         *  complete beat retires it. Gated to the TransferAd family so a
+         *  stray page can never start a download; the engine's URL dedupe
+         *  makes this and the native listener one item, never two. */
+        @android.webkit.JavascriptInterface
+        public void dlFast(final String url, final String name) {
+            try {
+                if (url == null || !url.startsWith("http")) return;
+                ui.post(() -> {
+                    try {
+                        Tab t = activeTab();
+                        String base = t == null || t.url == null ? ""
+                                : com.bolt.browser.util.Fx.baseDomain(
+                                        com.bolt.browser.util.Fx.hostOf(t.url));
+                        if (!com.bolt.browser.util.CosmeticDocStart
+                                .transferAdFamily(base)) return;
+                        String n = name == null ? "" : name.trim();
+                        if (n.isEmpty()) {
+                            n = DownloadEngine.humanName(url,
+                                    android.webkit.URLUtil.guessFileName(url, "", ""));
+                        }
+                        String wua = "";
+                        try {
+                            if (t != null && t.web != null)
+                                wua = t.web.getSettings().getUserAgentString();
+                        } catch (Throwable ignored) {}
+                        long id = DownloadEngine.get(BrowserActivity.this).prewarm(
+                                url, n, "application/octet-stream", wua,
+                                t == null || t.url == null ? "" : t.url);
+                        if (id <= 0) return;
+                        try {
+                            com.bolt.browser.util.Diag.log(BrowserActivity.this,
+                                    "dl fast-click id=" + id + " "
+                                            + com.bolt.browser.util.Fx.diagHost(url));
+                        } catch (Throwable ignored) {}
+                        ui.postDelayed(() -> reapFastPrewarm(id), 90000L);
+                    } catch (Throwable ignored) {}
+                });
+            } catch (Throwable ignored) {}
+        }
+
         private void eval(String js) {
             WebView w = attached;
             if (w == null) {
@@ -20121,8 +20237,8 @@ final java.util.function.BiConsumer<WebView, Long> probe =
                     && it.error.matches(".*HTTP [45][0-9][0-9].*");
             boolean linkClass = garbage || errClass
                     || (it.httpStatus >= 400 && it.httpStatus < 600);
-            if (!linkClass) return;
-            if (dlReRequested.contains(it.id)) return;
+            if (!linkClass) { dlGateSkip("class"); return; }
+            if (dlReRequested.contains(it.id)) { dlGateSkip("done"); return; }
             String refBase = it.referer == null ? ""
                     : com.bolt.browser.util.Fx.baseDomain(it.referer);
             Tab at = activeTab();
@@ -20138,9 +20254,29 @@ final java.util.function.BiConsumer<WebView, Long> probe =
                     && com.bolt.browser.util.CosmeticDocStart.transferAdFamily(tabBase)) {
                 refBase = tabBase;
             }
-            if (refBase.isEmpty()) return;
-            if (!refBase.equals(tabBase)) return;
-            if (!com.bolt.browser.util.CosmeticDocStart.transferAdFamily(refBase)) return;
+            if (refBase.isEmpty()) { dlGateSkip("noref"); return; }
+            if (!com.bolt.browser.util.CosmeticDocStart.transferAdFamily(refBase)) {
+                dlGateSkip("nofam");
+                return;
+            }
+            // v1.4.37-beta81 — THE FLOW-TAB LAW (the beta80 corpse: the 404
+            // arrived with NO `dl re-request` line while the send-anywhere
+            // page was still open in another tab — the old gate demanded the
+            // flow page be the tab ON SCREEN and returned silently). The
+            // re-click runs in the tab that OWNS the transfer: the active tab
+            // when it matches, else the first live tab whose base does.
+            if (!refBase.equals(tabBase)) {
+                Tab flow = null;
+                try {
+                    for (Tab t : tm.tabs) {
+                        if (t == null || t.url == null) continue;
+                        if (refBase.equals(
+                                com.bolt.browser.util.Fx.baseDomain(t.url))) { flow = t; break; }
+                    }
+                } catch (Throwable ignored) {}
+                if (flow == null) { dlGateSkip("offpage"); return; }
+                at = flow;
+            }
             dlReRequested.add(it.id);
             if (dlReRequested.size() > 24) {   // bounded LRU-style
                 dlReRequested.remove(dlReRequested.iterator().next());

@@ -1,3 +1,47 @@
+# HANDBACK.md — v1.4.37-beta81 (continue-anywhere notes)
+
+State for the next session or another AI: read this section first.
+
+## Round beta81 (2026-12-26) — the receive race
+
+FIELD INPUT (owner, beta80 log, Send Anywhere only this round): the received
+file still fails at download. The log now names the class:
+- `09:01:37.174 dl offer send-anywhere.com p6bc6ee0a mime=application/
+  vnd.android.package-archive`
+- `09:01:37.360 dl prewarm id=17982540973431` (186 ms after the offer)
+- `09:01:40.075 dl prewarm-adopt id=17982540973431`
+- `09:02:06.436 dl result id=17982540973431 failed status=404 ct=text/html
+  bytes=0/0 pw=0 err=HTTP 404`
+- NO `dl re-request` line anywhere after it.
+
+READING: the URL answered 404 with an HTML body and zero bytes, i.e. the
+receive page had already retired the one-time link when Bolt asked. The page
+tells its server the download is complete ~100 ms after the anchor click;
+Bolt opened its socket 186 ms after the click. Two defects on top: the
+failure leg returned silently (no re-request line) and the engine re-tried a
+dead one-time URL three more times (about 26 s).
+
+FIXES THIS ROUND:
+1. The prewarm moved to the TOP of onDownloadStart (it used to sit behind the
+   userscript check, the page repair and the name work).
+2. New page-side anchor hook, CosmeticDocStart.transferFastClickJs(): an
+   anchor with a download attribute on the TransferAd family hands its href to
+   Bolt.dlFast BEFORE its own click handler runs. That is the only point that
+   can beat the page's 100 ms complete beat. Bridge and engine dedupe by URL.
+   Armed in both shield states, from armCosmeticDocStart and the late sweep.
+3. Orphan guard: a hook-fired prewarm still ST_PAUSED after 90 s is dropped
+   (`dl fast-click reap id=`).
+4. The re-request gate no longer demands the flow page be the on-screen tab;
+   it finds the tab that owns the transfer, and every early return now logs
+   `dl fail gate=skip reason=`.
+5. DownloadEngine.Item.oneShot: set on adoption; a 403/404 then fails at once
+   instead of burning the retry ladder.
+
+NEXT FIELD CHECK: `sj fastdl host=send-anywhere.com`, `dl fast-click id=`,
+`dl prewarm id=` on the SAME id, then `dl result ... done status=200` with
+real bytes. If it still 404s, read the gap between `dl fast-click` and the
+page's complete beat, and check whether the 404 body is the page shell.
+
 # HANDBACK.md — v1.4.37-beta80 (continue-anywhere notes)
 
 State for the next session or another AI: read this section first.
