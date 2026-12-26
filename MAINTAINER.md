@@ -8701,3 +8701,103 @@ c8cf8a0c blob from the public history is the OWNER's call alone, it needs
 a force-push + tag re-point), the scan re-run CLEAN, and THE LAW'S OWN
 AMENDMENT the hands now follow: the secret gate gates the PUSH — one
 command, `secret_scan && push`, never `; push`.
+
+## THE CI-MIGRATION ROUND RECORD (2026-12-26, zai — THE INFRA ROUND: GitHub becomes the builder/signer/publisher; STAGED and BLOCKED on two owner permission grants; no version bump, no APK, /latest untouched, main UNMOVED at 3db4439)
+
+THE KEYSTONE INVARIANTS, re-verified FIRST in this session (and again
+after the mid-session recycle, from upload/bolt.keystore): the file
+SHA-256 == the 0eadc7c2…edec3948 pin; the LEGACY store password opens the
+store (keytool, alias bolt — the TWENTY-SEVENTH straight round; the
+rotated offline file value stays STALE); the cert SHA-256 == the
+BC:D5:…:8A:E4 invariant.
+
+LANDED (the remote branch is the record): scripts/run_gates.py env_jdk now
+resolves from JAVA_HOME when the sandbox JDK tree is absent (commit
+c5ea752b) — the sandbox run byte-identical: the local FULL ladder re-run
+AFTER the edit — 173/173 ALL GREEN (the extraction count unchanged from
+scripts/v1437b39/ladder_173.txt); the chain-debt audit: NO test_v* pins
+run_gates.py content — no re-point needed. THE GATE-SCRIPT SANDBOX-PATH
+AUDIT (the task's CI-safety ask): the test_v files that reference /home/z
+paths were read live — every javac site is the JAVA_HOME-first fallback
+chain (CI-safe as-is); the zxing/commonmark jar readers carry ~/.gradle
+candidates + the aliyun mirror fallbacks (CI-safe once the gradle cache is
+warm); v1437d/e's android.jar is an absolute sdk path (CI-satisfied by the
+staged symlink); the real-photo legs disarm by their own dated
+environmental note. THE DESIGN THEREFORE: the workflow STAGES the sandbox
+layout on the runner as symlinks (jdk21→JAVA_HOME, sdk→ANDROID_HOME,
+.gradle-home→~/.gradle, bolt-browser→the workspace; robolectric-deps
+deliberately ABSENT so build.gradle's own conditional cache block
+self-skips and Robolectric uses its default fetch) — ZERO gate scripts
+edited, ZERO weakening.
+
+THE WORKFLOW (scripts/ci/release.yml, 24 steps, the tracked STAGED copy):
+mirrors release.sh leg by leg — the preconditions (the version-pin guard,
+ci-test-exempt by design; THE SECRET GATE over the tree + the release
+body), the live-version guard (release.sh's exact comparator), the gradle
+8.9 build with the BOLT_* env signing path (build.gradle's own
+env-or-local.properties law) + the zipalign/apksigner fallback sign, the
+FULL ladder via run_gates.py + the Robolectric suite with the XML tally
+line, the apksigner cert pin + the 3,000,000 B size law + the 256-char
+name law, gh dual-publish SOURCE-then-RELEASES with prerelease for EVERY
+non-stable version (the /latest beta law), the download-back md5 + the
+/latest law, and the hygiene step (the keystore is rm'd, if: always()).
+THE DRY-SMOKE MODE: a *-ci-test* tag with the secrets absent runs
+build+gates+Robolectric UNSIGNED and publishes NOTHING (the migration's
+own proving run); any real tag without secrets DIES at the named-corpse
+presence guard. THE LOOP LAW ran its full course before the staging push:
+3 consecutive clean reviews (the requirements-vs-task-book checklist; the
+full-file re-read; the yaml + bash -n validation — 24 steps, every run
+block bash -n clean, zero secret bodies) + the secret_scan CLEAN over the
+whole tree.
+
+THE TWO BLOCKERS (the round's own find, the differential test names the
+evidence): (1) THE PAT LACKS "Workflows: read/write" — the git-data tree
+creation carrying a .github/workflows path died 403 "Resource not
+accessible by personal access token" while the SAME PAT + the SAME API
+pushed scripts/run_gates.py clean minutes earlier (c5ea752b): the
+permission is the only variable. (2) THE PAT LACKS "Secrets: read/write" —
+GET /actions/secrets/public-key died 403 the same way, so the four
+secrets could not be set. (3) ALSO: the MCP GitHub plugin's App has NO
+access to this repo (its push died "Resource not accessible by
+integration" — the owner would need to add the repo to the App's scope in
+Settings → Applications; not a path for this round). NO secret ever rode
+any tracked file; the owner-side values ride
+download/bolt-ci-secrets-setup.txt (the chat-transfer channel only — the
+file is NEVER committed).
+
+THE STAGED ACTIVATION (this commit): scripts/ci/release.yml (the tracked
+copy — byte-identical to the reviewed workflow, awaiting the one-move
+activation) + scripts/ci/activate_ci.py (the next-session one-shot:
+re-verifies the keystone invariants, sets the FOUR Actions secrets via the
+sealed-box API, creates .github/workflows/release.yml from the staged copy
+via the git-data API force=false, self-verifies; every value reads from
+out-of-band homes per THE SECRET LAW — zero literals inside). THE RESUME
+POINT (the next zai session, AFTER the owner grants the PAT
+Workflows+Secrets write): run scripts/ci/activate_ci.py → verify the 4
+secrets + the workflow file at the ref → push the throwaway tag
+v1.4.37-ci-test1 at the wip head → watch the DRY SMOKE run green
+(trigger/checkout/JDK/SDK/gradle/staging/preconditions/SECRET GATE/unsigned
+build/the FULL ladder/Robolectric — NOTHING published) → delete the tag →
+push v1.4.37-ci-test2 for the FULL sign+publish path (verify: the cert pin
+on the download-back APK, the size law, dual prereleases, /latest stays
+v1.4.36, main UNMOVED) → delete the test tag + releases → record the
+cutover (MAINTAINER + README: GitHub is the primary
+builder/signer/publisher; release.sh the FALLBACK) → the next beta rides
+the CI pipeline.
+
+THE OWNER STEPS (the two grants, one settings screen each): Settings →
+Developer settings → Fine-grained tokens → the standing PAT → Repository
+permissions → "Workflows: Read and write" + "Secrets: Read and write" →
+Update. (The manual fallback — NO grants — rides
+download/bolt-ci-secrets-setup.txt: the four secrets pasted by hand at
+repo Settings → Secrets and variables → Actions, plus the workflow file
+pasted from download/release.yml via the web file editor.)
+
+THE ROUND'S OWN CORPSES (the paper trail): THE MID-SESSION RECYCLE — the
+sandbox lost the working clone + the local token file + the root keystore
+BETWEEN tool calls mid-round (the round's artifacts were all on the
+REMOTE: the c5ea752b push; the workflow content rebuilt from the
+transcript; the canonical clone re-created from the public remote, the
+bundle re-cut); the two yaml iterations (the colon-in-name scalars; the
+flush-left python -c blocks) — caught by the validator before any push;
+the .gh_pat loss + re-staging; the MCP-plugin access corpse.

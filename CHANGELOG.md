@@ -1,5 +1,24 @@
 # Changelog
 
+## [ci-migration] — 2026-12-26 (THE CI MIGRATION round — infra only, NO version bump, NO APK; beta80 stands as the release of record)
+
+The staging commit of the GitHub Actions release pipeline (the maintainer's
+infra round; the full record + resume point ride MAINTAINER.md's
+CI-migration entry). LANDED: scripts/run_gates.py resolves JAVA_HOME on the
+GitHub runner (the local FULL ladder re-run after the edit — 173/173 ALL
+GREEN, the extraction count unchanged). STAGED: scripts/ci/release.yml
+(the full release pipeline — build + the FULL gate ladder + Robolectric +
+the pinned-key signing + the dual-publish, mirrors release.sh leg by leg;
+zero gate scripts edited, the sandbox layout staged as symlinks on the
+runner) + scripts/ci/activate_ci.py (the one-shot activation: the four
+Actions secrets via the sealed-box API + the .github/workflows/release.yml
+move via the git-data API). BLOCKED on the two owner permission grants (the
+PAT's Workflows + Secrets read/write — the 403 differential evidence rides
+the MAINTAINER CI record; the values ride download/bolt-ci-secrets-setup.txt,
+NEVER a tracked file). The resume point: the MAINTAINER CI record's test
+sequence (the ci-test dry smoke → the full ci-test → the cutover). The
+local release.sh stays the FALLBACK pipeline until the test beta passes.
+
 ## [1.4.37-beta80] — 2026-12-26 (THE ARENA VISUAL MERGE — the perf saga closed; the owner's arena visual rework merged onto the beta79 engine)
 
 versionCode 227 / "1.4.37-beta80". ONE beta (the arena visual-merge round;

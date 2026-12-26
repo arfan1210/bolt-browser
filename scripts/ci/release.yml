@@ -1,0 +1,460 @@
+# release.yml — v1.4.37 CI MIGRATION (GitHub becomes the builder/signer/
+# publisher; the task book of 2026-12-26). Mirrors scripts/release.sh (the
+# local pipeline) leg by leg: the preconditions (the version pin + THE SECRET
+# GATE), the full python gate ladder (extracted LIVE from release.sh by
+# scripts/run_gates.py — the rung count comes from that extraction, never
+# prose), the Robolectric launch smoke, the gradle build, the signer-cert
+# pin, the 3,000,000 B size law, and THE DUAL-PUBLISH LAW (SOURCE first,
+# RELEASES last — the in-app checker reads the releases repo; a mid-flight
+# failure leaves the checker endpoint untouched).
+#
+# THIS COPY IS STAGED at scripts/ci/release.yml (NOT .github/workflows/):
+# the standing fine-grained PAT lacks the Workflows repository permission,
+# so no API path can create a .github/workflows/ file (the differential
+# evidence: the same PAT + git-data API pushed scripts/run_gates.py clean
+# at c5ea752b minutes before the workflow-path tree died 403). The
+# ACTIVATION (owner grants the PAT Workflows+Secrets write, then
+# scripts/ci/activate_ci.py, or the manual web-UI paste) moves this file to
+# .github/workflows/release.yml BYTE-IDENTICAL and the pipeline goes live.
+#
+# LAWS PRESERVED HERE:
+#  - The workflow NEVER creates or moves tags in THIS repo and NEVER
+#    touches main: the tag is pushed to the wip P2 head BEFORE the run (the
+#    existing law). The SOURCE release rides the existing tag. The
+#    RELEASES-repo release creates its own marker tag there — exactly what
+#    release.sh's POST /releases {tag_name} has done since 2026-11-17.
+#  - THE SECRET LAW: the keystore NEVER lives in this repo; it decodes at
+#    runtime from the BOLT_KEYSTORE_BASE64 Actions secret, passes the
+#    file-hash pin and the keytool cert-pin FIRST (before any build/sign),
+#    and is deleted at the end of the run. No secret literal rides this
+#    file — secrets.* references only. Nothing is ever echoed; the runner
+#    masks secret values in logs by default.
+#  - CI-SAFE GATE PATHS: the gate scripts' sandbox-path assumptions are
+#    satisfied by STAGING the sandbox layout as symlinks (see the step
+#    below) — ZERO gate scripts are edited or weakened by this migration.
+#    scripts/run_gates.py resolves its JDK from JAVA_HOME when the sandbox
+#    tree is absent. The build runs BEFORE the ladder so ~/.gradle (the
+#    symlink target) carries the dependency jars the cache-reading gates
+#    expect — the sandbox's persistent .gradle-home made that ordering
+#    invisible there.
+#  - The ci-test dry smoke: a throwaway *-ci-test* tag with the secrets not
+#    yet set builds + gates + Robolectric UNSIGNED and publishes NOTHING
+#    (the proving run for this migration). Every other tag without the
+#    secrets DIES at the presence guard with the named corpse.
+#
+# The local scripts/release.sh stays the FALLBACK pipeline until the test
+# beta passes; after that GitHub is the primary builder/signer/publisher.
+name: release
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Existing v* tag to build, sign and dual-publish"
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+concurrency:
+  group: bolt-release
+  cancel-in-progress: false
+
+jobs:
+  build-sign-publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    env:
+      # the public identity invariants (NOT secrets — the same values
+      # release.sh carries): the Bolt signing cert digest + the keystore
+      # file hash
+      CERT_EXPECT: bcd57eb42ca770a340f78ad64b56999d6238f88ab194cc8c787ee46082938ae4
+      KEYSTORE_SHA_EXPECT: 0eadc7c27a60a8f72a7b4fd54fd590a49e12aeaae42b658ee0f5f370edec3948
+    steps:
+      - name: Resolve the tag (push ref or dispatch input)
+        id: tag
+        run: |
+          set -euo pipefail
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            TAG="${{ inputs.tag }}"
+          else
+            TAG="${{ github.ref_name }}"
+          fi
+          case "$TAG" in
+            v*) ;;
+            *) echo "FATAL: not a v* tag: '$TAG'"; exit 1 ;;
+          esac
+          VER="${TAG#v}"
+          {
+            echo "tag=$TAG"
+            echo "ver=$VER"
+          } >> "$GITHUB_OUTPUT"
+          case "$VER" in
+            *-ci-test*) echo "smoke=true" >> "$GITHUB_OUTPUT" ;;
+            *) echo "smoke=false" >> "$GITHUB_OUTPUT" ;;
+          esac
+          echo "building tag $TAG (version $VER)"
+
+      - name: Checkout at the tag (the workflow never moves refs)
+        uses: actions/checkout@v4
+        with:
+          ref: refs/tags/${{ steps.tag.outputs.tag }}
+
+      - name: JDK 21 temurin (the toolchain release.sh pins)
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Gradle 8.9 (the repo has no wrapper; the local distro is 8.9)
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.9"
+          cache: false
+
+      - name: Gradle user-home cache
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+          key: gradle-${{ runner.os }}-${{ hashFiles('**/*.gradle', 'gradle.properties') }}
+          restore-keys: gradle-${{ runner.os }}-
+
+      - name: The exact platform + build-tools the pipeline pins (34 / 34.0.0)
+        run: |
+          set -euo pipefail
+          sdkmanager --install "platforms;android-34" "build-tools;34.0.0" > /dev/null
+          ls "$ANDROID_HOME/platforms/android-34/android.jar" "$ANDROID_HOME/build-tools/34.0.0/apksigner" > /dev/null
+          echo "platform android-34 + build-tools 34.0.0 present ($ANDROID_HOME)"
+
+      - name: Stage the sandbox layout the gate scripts read (symlinks; zero gate edits)
+        run: |
+          set -euo pipefail
+          sudo mkdir -p /home/z/jdk21/usr/lib/jvm /home/z/my-project
+          sudo ln -sfn "$JAVA_HOME" /home/z/jdk21/usr/lib/jvm/java-21-openjdk-amd64
+          sudo ln -sfn "$ANDROID_HOME" /home/z/my-project/sdk
+          sudo ln -sfn "$HOME/.gradle" /home/z/my-project/.gradle-home
+          ln -sfn "$HOME/.gradle" "$HOME/.gradle-home"
+          sudo ln -sfn "$GITHUB_WORKSPACE" /home/z/my-project/bolt-browser
+          # /home/z/my-project/robolectric-deps stays ABSENT by design:
+          # build.gradle's Robolectric cache block is conditional on it, so
+          # the runner uses Robolectric's own default fetch (the runner's
+          # network is healthy; the aliyun pin exists for the sandbox's
+          # rate-limited environment).
+          ls -l /home/z/my-project/ /home/z/jdk21/usr/lib/jvm/
+
+      - name: Preconditions (release.sh step 0 — the version pin + THE SECRET GATE)
+        run: |
+          set -euo pipefail
+          VER="${{ steps.tag.outputs.ver }}"
+          VNAME=$(grep -o 'versionName "[^"]*"' app/build.gradle | head -1 | cut -d'"' -f2)
+          if [ "${{ steps.tag.outputs.smoke }}" = "true" ]; then
+            echo "ci-test tag: the versionName equality guard is skipped by design (the infra tag rides the current tree; versionName is $VNAME)"
+          else
+            [ "$VNAME" = "$VER" ] || { echo "ERROR: app/build.gradle says $VNAME, asked to release $VER"; exit 1; }
+          fi
+          python3 scripts/secret_scan.py || { echo "ERROR: THE SECRET GATE failed — the release DIES (MAINTAINER.md: THE SECRET LAW)"; exit 1; }
+
+      - name: The four Actions secrets must exist (named corpse when absent)
+        id: sec
+        env:
+          KS_B64: ${{ secrets.BOLT_KEYSTORE_BASE64 }}
+          STORE_PW: ${{ secrets.BOLT_STORE_PASSWORD }}
+          KEY_PW: ${{ secrets.BOLT_KEY_PASSWORD }}
+          REL_PAT: ${{ secrets.RELEASES_PAT }}
+        run: |
+          set -euo pipefail
+          miss=""
+          [ -n "$KS_B64" ] || miss="$miss BOLT_KEYSTORE_BASE64"
+          [ -n "$STORE_PW" ] || miss="$miss BOLT_STORE_PASSWORD"
+          [ -n "$KEY_PW" ] || miss="$miss BOLT_KEY_PASSWORD"
+          [ -n "$REL_PAT" ] || miss="$miss RELEASES_PAT"
+          if [ -z "$miss" ]; then
+            echo "have_secrets=true" >> "$GITHUB_OUTPUT"
+            echo "the four Actions secrets are set"
+          elif [ "${{ steps.tag.outputs.smoke }}" = "true" ]; then
+            echo "have_secrets=false" >> "$GITHUB_OUTPUT"
+            echo "DRY SMOKE (ci-test tag): secrets absent — build + gates + Robolectric run UNSIGNED;"
+            echo "NOTHING is signed and NOTHING is published."
+            echo "missing:$miss — the owner sets them per the CI-migration handback (repo Settings -> Secrets and variables -> Actions)"
+          else
+            echo "FATAL: repo Actions secrets not set:$miss"
+            echo "       the owner must set the four secrets (repo Settings -> Secrets and variables -> Actions) — see the CI-migration handback"
+            exit 1
+          fi
+
+      - name: Decode the keystore + verify its file hash (fail BEFORE any build/sign)
+        if: steps.sec.outputs.have_secrets == 'true'
+        env:
+          KS_B64: ${{ secrets.BOLT_KEYSTORE_BASE64 }}
+        run: |
+          set -euo pipefail
+          printf '%s' "$KS_B64" | base64 -d > bolt.keystore
+          ACTUAL=$(sha256sum bolt.keystore | cut -d' ' -f1)
+          if [ "$ACTUAL" != "$KEYSTORE_SHA_EXPECT" ]; then
+            echo "FATAL: decoded keystore sha256 $ACTUAL != the pinned $KEYSTORE_SHA_EXPECT"
+            exit 1
+          fi
+          echo "keystore file hash: PINNED OK"
+
+      - name: keytool cert-pin check FIRST (the colon form)
+        if: steps.sec.outputs.have_secrets == 'true'
+        env:
+          STORE_PW: ${{ secrets.BOLT_STORE_PASSWORD }}
+        run: |
+          set -euo pipefail
+          CERT=$({ keytool -list -v -keystore bolt.keystore -alias bolt -storepass "$STORE_PW" 2>/dev/null || echo "__KEYTOOL_FAIL__"; } \
+            | grep -E 'SHA256:' | head -n1 | sed -E 's/^[ \t]*SHA256:[ \t]*//' | tr -d ' ' | tr 'a-f' 'A-F' || true)
+          if [ -z "$CERT" ]; then
+            echo "FATAL: keytool could not read the keystore (wrong store password or a corrupt file)"
+            exit 1
+          fi
+          PIN="BC:D5:7E:B4:2C:A7:70:A3:40:F7:8A:D6:4B:56:99:9D:62:38:F8:8A:B1:94:CC:8C:78:7E:E4:60:82:93:8A:E4"
+          if [ "$CERT" != "$PIN" ]; then
+            echo "FATAL: signing cert mismatch — got [$CERT], expected the Bolt identity invariant"
+            exit 1
+          fi
+          echo "signing cert: PINNED OK (keytool, before any build/sign)"
+
+      - name: The live-version guard (release.sh step 0b — Android only accepts RISING versionCodes)
+        if: steps.tag.outputs.smoke != 'true'
+        env:
+          REL_PAT: ${{ secrets.RELEASES_PAT }}
+        run: |
+          set -euo pipefail
+          VER="${{ steps.tag.outputs.ver }}"
+          LIVE=$(curl -sfL -H "Authorization: Bearer $REL_PAT" -H "Accept: application/vnd.github+json" \
+            https://api.github.com/repos/arfan1210/bolt-browser-releases/releases/latest \
+            | python3 -c "import json,sys;print(json.load(sys.stdin).get('tag_name','').lstrip('v'))") || true
+          if [ -n "$LIVE" ]; then
+            LIVE_VER="$LIVE" REL_VER="$VER" python3 -c '
+          import os, sys
+          live, ver = os.environ["LIVE_VER"], os.environ["REL_VER"]
+          def tok(x):
+              n, _, suf = x.partition("-")
+              if not suf:
+                  return (int(n), ("", 0))
+              head = suf.rstrip("0123456789")
+              numstr = suf[len(head):]
+              return (int(n), (head, int(numstr) if numstr.isdigit() else 0))
+          key = lambda s: [tok(x) for x in s.split(".")]
+          if key(live) >= key(ver):
+              print("ERROR: releases repo already serves v" + live + " — v" + ver + " is not a RISING "
+                    "version and Android would reject the update (the v1.4.10 corpse). "
+                    "Bump versionName/versionCode first.")
+              sys.exit(1)
+          print("live-version guard OK: live v" + live + " < releasing v" + ver)
+          ' || exit 1
+          fi
+
+      - name: Build (release.sh step 2 — gradle --no-daemon -q assembleRelease; creds via the BOLT_* env)
+        env:
+          BOLT_STORE_FILE: ${{ github.workspace }}/bolt.keystore
+          BOLT_STORE_PASSWORD: ${{ secrets.BOLT_STORE_PASSWORD }}
+          BOLT_KEY_ALIAS: bolt
+          BOLT_KEY_PASSWORD: ${{ secrets.BOLT_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          # when the secrets are absent (dry smoke) bolt.keystore does not
+          # exist -> build.gradle's file(sf).exists() leg skips the creds ->
+          # the known UNSIGNED apk (README: "never ship an unsigned build" —
+          # the sign gate below catches it before anything publishes)
+          gradle --no-daemon -q -p "$GITHUB_WORKSPACE" assembleRelease
+          APK="$GITHUB_WORKSPACE/app/build/outputs/apk/release/app-release.apk"
+          ls -la "$APK"
+
+      - name: Fallback sign if gradle produced an unsigned APK (zipalign + apksigner, same secrets)
+        if: steps.sec.outputs.have_secrets == 'true'
+        env:
+          STORE_PW: ${{ secrets.BOLT_STORE_PASSWORD }}
+          KEY_PW: ${{ secrets.BOLT_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          APK="app/build/outputs/apk/release/app-release.apk"
+          APKSIGNER="$ANDROID_HOME/build-tools/34.0.0/apksigner"
+          ZIPALIGN="$ANDROID_HOME/build-tools/34.0.0/zipalign"
+          if "$APKSIGNER" verify "$APK" > /dev/null 2>&1; then
+            echo "the gradle build signed the APK (the existing release.sh path — the BOLT_* env)"
+          else
+            echo "unsigned output -> zipalign + apksigner fallback with the same secrets"
+            "$ZIPALIGN" -f 4 "$APK" "$APK.aligned"
+            mv "$APK.aligned" "$APK"
+            "$APKSIGNER" sign --ks bolt.keystore --ks-key-alias bolt \
+              --ks-pass "pass:$STORE_PW" --key-pass "pass:$KEY_PW" "$APK"
+            "$APKSIGNER" verify "$APK" > /dev/null
+            echo "fallback sign complete"
+          fi
+
+      - name: The FULL python gate ladder (the run_gates extraction — the rung count comes from this output, never prose)
+        run: |
+          set -euo pipefail
+          python3 scripts/run_gates.py
+
+      - name: Robolectric launch smoke (release.sh step 1z — testDebugUnitTest)
+        run: |
+          set -euo pipefail
+          gradle --no-daemon -q -p "$GITHUB_WORKSPACE" testDebugUnitTest
+          python3 -c '
+          import glob, re
+          t = f = e = s = 0
+          for x in glob.glob("app/build/test-results/testDebugUnitTest/*.xml"):
+              txt = open(x, encoding="utf8", errors="replace").read()
+              m = re.search(r"<testsuite\b[^>]*>", txt)
+              if not m:
+                  continue
+              h = m.group(0)
+              def attr(name):
+                  mm = re.search(name + r"=\"(\d+)\"", h)
+                  return int(mm.group(1)) if mm else 0
+              t += attr("tests"); f += attr("failures"); e += attr("errors"); s += attr("skipped")
+          print("Robolectric XML tally: %d tests / %d failures / %d errors / %d skipped (the local baseline: 98/0/0/3)" % (t, f, e, s))
+          '
+
+      - name: Verify the signer + THE SIZE LAW + the asset name (release.sh steps 3 + 2b)
+        run: |
+          set -euo pipefail
+          APK="app/build/outputs/apk/release/app-release.apk"
+          APKSIGNER="$ANDROID_HOME/build-tools/34.0.0/apksigner"
+          if [ "${{ steps.sec.outputs.have_secrets }}" = "true" ]; then
+            "$APKSIGNER" verify --print-certs "$APK" > certs.txt 2>&1 || { cat certs.txt; echo "FATAL: apksigner verify failed"; exit 1; }
+            CERT=$(grep -o 'SHA-256 digest: [a-f0-9]*' certs.txt | head -n1 | cut -d' ' -f3 || true)
+            if [ "$CERT" != "$CERT_EXPECT" ]; then
+              echo "FATAL: signer cert $CERT != the pinned $CERT_EXPECT"
+              exit 1
+            fi
+            echo "signer cert: PINNED OK (apksigner --print-certs on the final APK)"
+          else
+            echo "DRY SMOKE: unsigned build — the signer pin check rides only with the secrets"
+          fi
+          SIZE=$(stat -c%s "$APK")
+          if [ "$SIZE" -gt 3000000 ]; then
+            echo "ERROR: APK is $SIZE bytes — over the 3,000,000 B budget (the maintainer's size law)."
+            echo "       Move the weight out of the APK instead of raising this gate."
+            exit 1
+          fi
+          echo "APK size OK: $SIZE B (budget 3,000,000 B)"
+          A="Bolt-${{ steps.tag.outputs.tag }}.apk"
+          if [ "${#A}" -gt 256 ]; then echo "FATAL: asset name over the 256-char law"; exit 1; fi
+          cp "$APK" "$A"
+          md5sum "$A"; sha256sum "$A"
+
+      - name: Release notes (release.sh step 6 — the CHANGELOG section + the body's own secret gate)
+        if: steps.sec.outputs.have_secrets == 'true'
+        run: |
+          set -euo pipefail
+          VER="${{ steps.tag.outputs.ver }}"
+          REL_VER="$VER" python3 -c '
+          import os, re
+          ver = os.environ["REL_VER"]
+          txt = open("CHANGELOG.md", encoding="utf8").read()
+          m = re.search(r"^## \[?v?" + re.escape(ver) + r"\]?\s*.*?(?=^## |\Z)", txt, re.M | re.S)
+          print((m.group(0).strip() if m else "Release " + ver))
+          ' > notes.md
+          python3 scripts/secret_scan.py --release-body notes.md || { echo "ERROR: THE SECRET GATE failed on the release body — the release DIES"; exit 1; }
+          echo "--- notes.md (head) ---"
+          head -n 8 notes.md
+
+      - name: Publish the SOURCE release (GITHUB_TOKEN; SOURCE first)
+        if: steps.sec.outputs.have_secrets == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          TAG="${{ steps.tag.outputs.tag }}"
+          VER="${{ steps.tag.outputs.ver }}"
+          case "$VER" in
+            *-*) FLAG="--prerelease" ;;   # every non-stable version (beta, ci-test, rc): /latest keeps v1.4.36
+            *) FLAG="" ;;
+          esac
+          if gh release view "$TAG" --repo arfan1210/bolt-browser > /dev/null 2>&1; then
+            echo "SOURCE: release $TAG exists — refreshing notes + re-uploading the asset"
+            gh release edit "$TAG" --repo arfan1210/bolt-browser --title "Bolt $VER" --notes-file notes.md $FLAG
+            gh release upload "$TAG" --repo arfan1210/bolt-browser "Bolt-$TAG.apk" --clobber
+          else
+            gh release create "$TAG" --repo arfan1210/bolt-browser --title "Bolt $VER" --notes-file notes.md $FLAG "Bolt-$TAG.apk"
+          fi
+          gh release view "$TAG" --repo arfan1210/bolt-browser --json url,isPrerelease,assets --jq '{url, isPrerelease, assets: [.assets[].name]}'
+
+      - name: Publish the RELEASES repo release (RELEASES_PAT; LAST — the checker endpoint)
+        if: steps.sec.outputs.have_secrets == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.RELEASES_PAT }}
+        run: |
+          set -euo pipefail
+          TAG="${{ steps.tag.outputs.tag }}"
+          VER="${{ steps.tag.outputs.ver }}"
+          case "$VER" in
+            *-*) FLAG="--prerelease" ;;
+            *) FLAG="" ;;
+          esac
+          if gh release view "$TAG" --repo arfan1210/bolt-browser-releases > /dev/null 2>&1; then
+            echo "RELEASES: release $TAG exists — refreshing notes + re-uploading the asset"
+            gh release edit "$TAG" --repo arfan1210/bolt-browser-releases --title "Bolt $VER" --notes-file notes.md $FLAG
+            gh release upload "$TAG" --repo arfan1210/bolt-browser-releases "Bolt-$TAG.apk" --clobber
+          else
+            gh release create "$TAG" --repo arfan1210/bolt-browser-releases --title "Bolt $VER" --notes-file notes.md $FLAG "Bolt-$TAG.apk"
+          fi
+          gh release view "$TAG" --repo arfan1210/bolt-browser-releases --json url,isPrerelease,assets --jq '{url, isPrerelease, assets: [.assets[].name]}'
+
+      - name: Live verify (release.sh sections 9-10 — download-back md5 + the /latest law)
+        if: steps.sec.outputs.have_secrets == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.RELEASES_PAT }}
+        run: |
+          set -euo pipefail
+          TAG="${{ steps.tag.outputs.tag }}"
+          VER="${{ steps.tag.outputs.ver }}"
+          LOCAL_MD5=$(md5sum "Bolt-$TAG.apk" | cut -d' ' -f1)
+          for R in arfan1210/bolt-browser arfan1210/bolt-browser-releases; do
+            AID=$(gh api "repos/$R/releases/tags/$TAG" --jq '.assets[] | select(.name | endswith(".apk")) | .id' | head -n1)
+            if [ -z "$AID" ]; then
+              echo "FATAL: $R has no .apk asset on the $TAG release"
+              exit 1
+            fi
+            curl -sfL -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/octet-stream" \
+              "https://api.github.com/repos/$R/releases/assets/$AID" -o /tmp/live.apk
+            REMOTE_MD5=$(md5sum /tmp/live.apk | cut -d' ' -f1)
+            if [ "$LOCAL_MD5" != "$REMOTE_MD5" ]; then
+              echo "FATAL: $R uploaded APK differs (md5 $REMOTE_MD5 vs $LOCAL_MD5)"
+              exit 1
+            fi
+            echo "$R: download-back verify OK (md5 $LOCAL_MD5)"
+          done
+          case "$VER" in
+            *-*)
+              LATEST=$(gh api repos/arfan1210/bolt-browser-releases/releases/latest --jq .tag_name || true)
+              if [ "$LATEST" = "$TAG" ]; then
+                echo "FATAL: RELEASES /latest flipped onto $TAG — THE BETA LAW IS BROKEN (the checker endpoint must keep the stable)"
+                exit 1
+              fi
+              echo "the /latest law OK: RELEASES /latest stays on ${LATEST:-<none>}; $TAG rides prerelease"
+              ;;
+            *)
+              LATEST=$(gh api repos/arfan1210/bolt-browser-releases/releases/latest --jq .tag_name || true)
+              if [ "$LATEST" != "$TAG" ]; then
+                echo "WARN: RELEASES /latest is still ${LATEST:-<none>} (expected $TAG — a stable becomes /latest; propagation can lag)"
+              fi
+              ;;
+          esac
+
+      - name: The dry-smoke verdict (ci-test tag without secrets)
+        if: steps.sec.outputs.have_secrets != 'true'
+        run: |
+          echo "DRY SMOKE COMPLETE (the ci-test tag): trigger + checkout + JDK21 + Android SDK + Gradle 8.9"
+          echo "+ the sandbox-layout staging + the preconditions + THE SECRET GATE + the UNSIGNED build +"
+          echo "+ the FULL gate ladder + Robolectric — all GREEN."
+          echo "NOTHING was signed and NOTHING was published (the four Actions secrets are not set yet)."
+          echo "The owner sets the four secrets; the NEXT ci-test tag then exercises the full sign + dual-publish path."
+
+      - name: Hygiene — the keystore leaves the workspace (never an artifact, never committed)
+        if: always()
+        run: |
+          rm -f bolt.keystore certs.txt notes.md "Bolt-${{ steps.tag.outputs.tag }}.apk" /tmp/live.apk
+          echo "keystore + intermediates removed from the workspace"
