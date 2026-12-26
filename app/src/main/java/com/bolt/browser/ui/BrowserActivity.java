@@ -30055,11 +30055,17 @@ final java.util.function.BiConsumer<WebView, Long> probe =
      *
      * v1.4.37-beta81 (P1) — THE QUICK-SETTINGS SHIELD SLIDER (the owner's
      * pick over cards): the binary master switch is REPLACED by a discrete
-     * 5-stop slider (Off / Fast / Balanced / Strong / Ultra) riding the
+     * 5-stop control (Off / Fast / Balanced / Strong / Ultra) riding the
      * sheet-header slot directly under the title — the preset API in the
      * open (one gesture = the master + the tier). The "This site" row is
      * RETIRED from THIS sheet only (it duplicated the top-left site menu;
      * every per-site escape still lives in showSiteSettings).
+     *
+     * v1.4.37-beta82 (P1) — THE SHIELD SEGMENTED PILL: the beta81 skinny
+     * SeekBar + its floating level label are REPLACED by ShieldLevelControl
+     * (the segmented pill with the sliding active segment, the status chip,
+     * the caption and the commit-only apply law — the header row and the
+     * counter ride shieldPillHeader below).
      */
     protected void showShieldSettings() {
         List<MenuRow> rows = new ArrayList<>();
@@ -30068,10 +30074,11 @@ final java.util.function.BiConsumer<WebView, Long> probe =
         String saved = kb >= 1024
                 ? String.format(java.util.Locale.US, "~%.0f MB", kb / 1024f)
                 : kb + " KB";
-        // v1.4.37-beta81 (P1) — the master switchRow is REPLACED by the
-        // 5-stop shield slider (shieldSliderHeader rides the sheet-header
-        // slot); the "This site" row is GONE from this sheet (the top-left
-        // site menu keeps every per-site escape — showSiteSettings intact).
+        // v1.4.37-beta82 (P1) — the beta81 slider's final shape: the
+        // shieldPillHeader (the segmented pill + the status chip + the
+        // caption) rides the sheet-header slot; the "This site" row
+        // STAYS retired from this sheet (the top-left site menu keeps
+        // every per-site escape — showSiteSettings intact).
         {
             MenuRow bl = row(R.drawable.ic_history, "Blocked on this page",
                     "What the shield blocked on this page — hosts and request types.",
@@ -30089,112 +30096,146 @@ final java.util.function.BiConsumer<WebView, Long> probe =
                 "Pick anything on this page and hide it forever on this site — "
                         + "drag to highlight, tap to pick.",
                 v -> menuAction(this::startZapPicker)));
-        showSheetMenu("Shield", shieldSliderHeader(all, saved), null, rows);
+        showSheetMenu("Shield", shieldPillHeader(all, saved), null, rows);
     }
 
     /**
-     * v1.4.37-beta81 (P1) — THE SHIELD SLIDER HEADER: the level-name
-     * TextView ABOVE the slider (live, re-painted as the detent snaps),
-     * the tint ESCALATES with strength (the palette's own accent_* family:
-     * Off grey / Fast green / Balanced the accent blue / Strong amber /
-     * Ultra magenta — the track AND the thumb both carry it). SNAP:
-     * SeekBar(max=4) reports the ROUNDED detent on every change;
-     * onStopTrackingTouch re-sets the progress to the exact detent so the
-     * thumb lands ON the stop. A CLOCK_TICK haptic fires per detent
-     * crossing; the contentDescription announces the level. INITIAL
-     * POSITION: adblock off -> 0; else the preset's detent (custom rides
-     * the strong slot with an honest "Custom" label — moving off it
-     * re-derives a named tier).
+     * v1.4.37-beta82 (P1) — THE SHIELD PILL HEADER (the beta81 slider's
+     * final shape): the header row carries "Ad shield" (semibold) on the
+     * left and the live STATUS CHIP on the right (24dp, fully rounded,
+     * 10dp side padding, 12sp semibold — Off a neutral grey, the strength
+     * tiers a soft green, Ultra an amber set), the SEGMENTED PILL under
+     * it (ShieldLevelControl — tap or drag, snap-to-detent, the sliding
+     * active pill animated by the Motion pref, the CLOCK_TICK haptic per
+     * crossing gated on the haptics pref), the one-line CAPTION under
+     * the pill, and the beta81 counter law under it (the all-time
+     * blocked + saved estimate). THE COMMIT-ONLY LAW: the drag previews
+     * the badge + caption LIVE; applyShieldDetent (the existing preset
+     * callback, byte-identical) fires ONLY on release/tap — beta81
+     * applied the tier on every drag frame; the master-state crossing
+     * still reloads ONCE on release. INITIAL POSITION: adblock off ->
+     * 0; else the preset's detent (custom rides the strong slot with
+     * the honest Custom chip — moving off it re-derives a named tier).
      */
-    protected View shieldSliderHeader(long all, String saved) {
-        final String[] names = {"Off", "Fast", "Balanced", "Strong", "Ultra"};
-        final int[] tint = {getColor(R.color.accent_mono), getColor(R.color.accent_green),
-                getColor(R.color.accent), getColor(R.color.accent_orange),
-                getColor(R.color.accent_pink)};
+    protected View shieldPillHeader(long all, String saved) {
         String preset = "balanced";
         try { preset = prefs.filterPreset(); } catch (Throwable ignored) {}
         final boolean masterAtOpen = prefs.adblockEnabled();
         final boolean customPreset = masterAtOpen && "custom".equals(preset);
         final int start = masterAtOpen ? detentOfPreset(preset) : 0;
+        final boolean darkUi = com.bolt.browser.util.Prefs.get(this).isDark();
 
         LinearLayout box = new LinearLayout(this);
         box.setOrientation(LinearLayout.VERTICAL);
         int ph = Fx.dp(this, 8);
         box.setPadding(ph, Fx.dp(this, 4), ph, 0);
 
-        TextView title = new TextView(this);
-        title.setText("Block ads and trackers");
-        title.setTextSize(15);
-        title.setTypeface(com.bolt.browser.util.Ui.medium());
-        title.setTextColor(Fx.txt(this));
-        box.addView(title);
+        // THE HEADER ROW: "Ad shield" left + the status chip right
+        LinearLayout headRow = new LinearLayout(this);
+        headRow.setOrientation(LinearLayout.HORIZONTAL);
+        headRow.setGravity(Gravity.CENTER_VERTICAL);
+        TextView label = new TextView(this);
+        label.setText("Ad shield");
+        label.setTextSize(15.5f);
+        label.setTypeface(com.bolt.browser.util.Ui.medium());
+        label.setTextColor(Fx.txt(this));
+        LinearLayout.LayoutParams llp = new LinearLayout.LayoutParams(0, -2, 1f);
+        headRow.addView(label, llp);
+        final TextView badge = new TextView(this);
+        badge.setTextSize(12);
+        badge.setTypeface(com.bolt.browser.util.Ui.medium());
+        badge.setGravity(Gravity.CENTER);
+        badge.setPadding(Fx.dp(this, 10), Fx.dp(this, 2), Fx.dp(this, 10), Fx.dp(this, 2));
+        badge.setMinHeight(Fx.dp(this, 24));
+        headRow.addView(badge, new LinearLayout.LayoutParams(-2, -2));
+        box.addView(headRow);
 
-        final TextView level = new TextView(this);
-        level.setTextSize(17);
-        level.setTypeface(com.bolt.browser.util.Ui.medium());
-        level.setText(customPreset ? "Custom" : names[start]);
-        level.setTextColor(customPreset ? Fx.accentText(this) : tint[start]);
-        box.addView(level);
+        // THE SEGMENTED PILL (44dp, full width — the 5 stops ARE the
+        // preset detents 0..4; the sliding active pill + the theme-aware
+        // palette live in ShieldLevelControl)
+        final com.bolt.browser.util.ShieldLevelControl pill =
+                new com.bolt.browser.util.ShieldLevelControl(
+                        this, darkUi, prefs.haptics(), start);
+        LinearLayout.LayoutParams plp = new LinearLayout.LayoutParams(-1, Fx.dp(this, 44));
+        plp.topMargin = Fx.dp(this, 6);
+        box.addView(pill, plp);
 
-        final android.widget.SeekBar sb = new android.widget.SeekBar(this);
-        sb.setMax(4);
-        sb.setProgress(start);
-        sb.setPadding(0, Fx.dp(this, 6), 0, Fx.dp(this, 6));
-        LinearLayout.LayoutParams slp = new LinearLayout.LayoutParams(-1, -2);
-        slp.topMargin = Fx.dp(this, 2);
-        box.addView(sb, slp);
+        // THE CAPTION (one line under the pill, live per detent)
+        final TextView caption = new TextView(this);
+        caption.setTextSize(12);
+        caption.setTextColor(Fx.dim(this));
+        caption.setMaxLines(2);
+        LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(-1, -2);
+        clp.topMargin = Fx.dp(this, 6);
+        box.addView(caption, clp);
 
+        // THE COUNTER (the beta81 law kept: the all-time blocked + the
+        // saved estimate ride under the control)
         TextView sub = new TextView(this);
         sub.setTextSize(12.5f);
         sub.setTextColor(Fx.dim(this));
         sub.setText(String.format(java.util.Locale.US,
-                "%,d blocked all time, %s saved (estimate) — Off / Fast / "
-                        + "Balanced / Strong / Ultra; the change applies live. "
-                        + "Per-site rules live in the site menu.",
+                "%,d blocked all time, %s saved (estimate) \u2014 the change "
+                        + "applies when you let go. Per-site rules live in "
+                        + "the site menu.",
                 all, saved));
         box.addView(sub);
 
         final boolean[] touched = {false};
-        sb.setOnSeekBarChangeListener(new android.widget.SeekBar.OnSeekBarChangeListener() {
-            @Override public void onProgressChanged(android.widget.SeekBar s, int progress, boolean fromUser) {
-                int d = Math.max(0, Math.min(4, Math.round(progress)));
-                if (fromUser) {
-                    touched[0] = true;
-                    s.performHapticFeedback(android.view.HapticFeedbackConstants.CLOCK_TICK);
-                    applyShieldDetent(d);
-                }
-                boolean customNow = !touched[0] && customPreset;
-                String nm = customNow ? "Custom" : names[d];
-                int c = customNow ? Fx.accentText(BrowserActivity.this) : tint[d];
-                level.setText(nm);
-                level.setTextColor(c);
-                s.setProgressTintList(android.content.res.ColorStateList.valueOf(c));
-                s.setThumbTintList(android.content.res.ColorStateList.valueOf(c));
-                s.setContentDescription("Block strength " + nm);
-            }
-            @Override public void onStartTrackingTouch(android.widget.SeekBar s) {}
-            @Override public void onStopTrackingTouch(android.widget.SeekBar s) {
-                int d = Math.max(0, Math.min(4, Math.round(s.getProgress())));
-                s.setProgress(d);
-                // the master-state crossing reloads ONCE on release (the old
-                // master switch's reload-to-apply law; a pure tier slide
-                // re-arms via requestReload — the picker's own behavior)
-                if (prefs.adblockEnabled() != masterAtOpen) reloadIfLive();
-            }
+        pill.setPreviewListener((d, fromUser) -> {
+            if (fromUser) touched[0] = true;
+            paintShieldBadge(badge, caption, d, !touched[0] && customPreset, darkUi);
         });
-        // the initial paint (the programmatic setProgress above fired no
-        // listener paint yet)
-        sb.setProgressTintList(android.content.res.ColorStateList.valueOf(
-                customPreset ? Fx.accentText(this) : tint[start]));
-        sb.setThumbTintList(android.content.res.ColorStateList.valueOf(
-                customPreset ? Fx.accentText(this) : tint[start]));
-        sb.setContentDescription("Block strength "
-                + (customPreset ? "Custom" : names[start]));
+        pill.setSelectListener(d -> {
+            // the EXISTING preset callback — COMMIT-ONLY (never a drag
+            // frame — the beta81 apply-per-frame corpse this round kills)
+            applyShieldDetent(d);
+            // the master-state crossing reloads ONCE on release (the old
+            // master switch's reload-to-apply law; a pure tier slide
+            // re-arms via requestReload — the picker's own behavior)
+            if (prefs.adblockEnabled() != masterAtOpen) reloadIfLive();
+        });
+        // the initial chip + caption paint (before any callback fires)
+        paintShieldBadge(badge, caption, start, customPreset, darkUi);
         return box;
     }
 
+    /** v1.4.37-beta82 (P1) — the live STATUS CHIP + CAPTION paint: the
+     *  chip's fill/text ride the theme-aware ShieldLevelControl palette
+     *  (Off neutral, the strength tiers soft green, Ultra amber; Custom
+     *  reads the neutral chip + the accent text — beta81's honest law);
+     *  the caption names what the level does. */
+    protected void paintShieldBadge(TextView badge, TextView caption, int d,
+            boolean customNow, boolean darkUi) {
+        final String[] names = com.bolt.browser.util.ShieldLevelControl.NAMES;
+        int bg, fg;
+        if (customNow) {
+            bg = darkUi ? 0xFF262A32 : 0xFFE9EDF2;
+            fg = Fx.accentText(this);
+        } else {
+            bg = com.bolt.browser.util.ShieldLevelControl.badgeFill(d, darkUi);
+            fg = com.bolt.browser.util.ShieldLevelControl.badgeText(d, darkUi);
+        }
+        android.graphics.drawable.GradientDrawable g =
+                new android.graphics.drawable.GradientDrawable();
+        g.setCornerRadius(Fx.dp(this, 999));
+        g.setColor(bg);
+        badge.setBackground(g);
+        badge.setTextColor(fg);
+        badge.setText(customNow ? "Custom" : names[d]);
+        String cap;
+        if (customNow) cap = "Custom filter set \u00B7 your own mix";
+        else if (d == 0) cap = "Protection paused";
+        else if (d == 1) cap = "Basic ads only \u00B7 minimal breakage";
+        else if (d == 2) cap = "Balanced ad & tracker blocking";
+        else if (d == 3) cap = "Full filter lists \u00B7 strong protection";
+        else cap = "Maximum blocking \u00B7 may break sites";
+        caption.setText(cap);
+    }
+
     /** v1.4.37-beta81 (P1) — the detent for a preset id (custom rides the
-     * strong slot; the level label alone tells the truth). */
+     * strong slot; the level label alone tells the truth). v1.4.37-beta82:
+     * byte-identical — the pill's five stops ARE these detents. */
     protected int detentOfPreset(String p) {
         if ("fast".equals(p)) return 1;
         if ("strong".equals(p)) return 3;
