@@ -1,3 +1,13 @@
+# HANDBACK.md — v1.4.37-beta92 (continue-anywhere notes)
+
+## Round beta92 (2026-12-26)
+OWNER DECISION: keep the auto wait skips on. A site that refuses a download is
+handled by turning the shield off for that site. Do not remove skips again
+without being asked. The Send Anywhere skip (`transferAdDefuserJs`) only arms
+with the shield on; beta90-92 did not edit it.
+
+---
+
 # HANDBACK.md — v1.4.37-beta91 (continue-anywhere notes)
 
 ## Round beta91 (2026-12-26)

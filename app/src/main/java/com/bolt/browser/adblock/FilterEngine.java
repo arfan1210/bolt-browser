@@ -988,6 +988,7 @@ public class FilterEngine {
      *  parser (same bounds, same runtime, no special-case code). */
     private static final String UBLOCK_SCRIPTLET_COVER =
             "upfilesgo.com,upfiles.com,upfiles.app,falpus.com,fooak.com##+js(unhold-download)\n"
+            + "mega4down.com,mega4upload.net,mega4upload.com,up-4ever.net,up-4ever.com,up-4ever.org##+js(unhold-download)\n"
             + "upfilesgo.com,upfiles.com,upfiles.app,falpus.com,fooak.com##+js(set-constant, window.vhit.detectAdblock, noopFunc)\n"
             + "upfilesgo.com,upfiles.com,upfiles.app,falpus.com,fooak.com##+js(prevent-fetch, mode:no-cors)\n"
             + "upfilesgo.com##+js(prevent-element-src-loading, script, /cleverwebserver\\.com|vaudona\\.com|adsboosters\\.xyz/)\n"
@@ -1041,15 +1042,19 @@ public class FilterEngine {
             + "zdrive.to,zincdrive.com##+js(prevent-fetch, clickadu.com)\n"
             + "@@||zdrive.to^$generichide\n"
             + "@@||zincdrive.com^$generichide\n"
-            // v1.4.37-beta91 — NO WAIT SKIPS where the SERVER times the wait
-            // (Rapidgator; the XFileSharing hosts Katfile, mega4up, up-4ever:
-            // "Skipped countdown"). Zeroing or speeding the page's clock gets
-            // the download refused, so the countdown runs honestly there. A
-            // user can opt a site back in: ##+js(fast-forward) in its Custom
-            // filters.
+            // v1.4.37-beta74 — Rapidgator's /file slow-download button runs a
+            // client-side 45 s `secs` countdown before AjaxGetDownloadLink.
+            // Pin window.secs to 0 (the inline `var secs=45` assignment is
+            // ignored) so the site's own tick calls its own link endpoint at
+            // once; unhold-download zeroes the visible timer text too.
+            + "rapidgator.net,rg.to##+js(set-constant, secs, 0)\n"
+            + "rapidgator.net,rg.to##+js(unhold-download)\n"
+            + "rapidgator.net,rg.to##+js(fast-forward)\n"
             // v1.4.37-beta74 — Katfile's anti-adblock check (`adblock`) and its
             // held wait button; set the flag false and release any holds.
             + "katfile.com,katfile.cloud,katfile.online,katfile.ws##+js(set-constant, adblock, false)\n"
+            + "katfile.com,katfile.cloud,katfile.online,katfile.ws##+js(unhold-download)\n"
+            + "katfile.com,katfile.cloud,katfile.online,katfile.ws##+js(fast-forward)\n"
             // The UpFiles detector plants ad-shaped baits and checks whether
             // generic cosmetic rules hid them; keep generic hiding off there
             // (AdGuard Base carries the same generichide exception).

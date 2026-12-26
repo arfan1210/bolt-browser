@@ -422,8 +422,9 @@ android {
         // are never blocked and turn list scriptlets off for that site.
         // v1.4.37-beta91 — the wall patch is registered before the first
         // load; no wait skips on server-timed file hosts.
-        versionCode 236
-        versionName "1.4.37-beta91"
+        // v1.4.37-beta92 — the auto wait skips are back (owner's choice).
+        versionCode 237
+        versionName "1.4.37-beta92"
         // v1.3.73 — THE SIZE LAW (user-set): the base APK must stay super
         // light (≤ 5-6 MB). v1.3.72 shipped ML Kit's bundled OCR models and
         // hit 23.4 MB — that is out of budget. OCR is now on-demand

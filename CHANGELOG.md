@@ -2,6 +2,14 @@
 
 # Changelog
 
+## [1.4.37-beta92] — 2026-12-26 (SKIPS RESTORED)
+
+versionCode 237 / "1.4.37-beta92".
+
+- Restored the automatic wait skips removed in beta91 (Rapidgator, Katfile,
+  mega4up, up-4ever). Owner's call: on a site that refuses the download, turn
+  the shield off for that site. The beta91 early UpFiles patch stays.
+
 ## [1.4.37-beta91] — 2026-12-26 (EARLY PATCH, HONEST WAITS)
 
 versionCode 236 / "1.4.37-beta91".
