@@ -28982,7 +28982,7 @@ final java.util.function.BiConsumer<WebView, Long> probe =
                 StringBuilder zapCss = new StringBuilder();
                 for (String z : savedZaps) {
                     if (z != null && !z.isEmpty() && z.length() <= 400
-                            && z.indexOf('\\\\') < 0) {
+                            && z.indexOf('\\') < 0) {
                         zapCss.append(z).append(
                                 "{display:none!important;visibility:hidden!important;}");
                     }
