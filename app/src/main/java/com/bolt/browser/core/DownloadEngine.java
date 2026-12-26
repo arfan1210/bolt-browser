@@ -617,7 +617,7 @@ public class DownloadEngine {
             try {
                 Uri u = Uri.parse(it.finalUri);
                 if ("content".equals(u.getScheme())) {
-                    getContentResolver().delete(u, null, null);
+                    ctx.getContentResolver().delete(u, null, null);
                 } else {
                     String p = u.getPath() != null ? u.getPath() : it.finalUri;
                     if (p.startsWith("/")) new File(p).delete();

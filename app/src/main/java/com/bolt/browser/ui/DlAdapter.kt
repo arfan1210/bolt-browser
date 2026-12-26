@@ -310,25 +310,28 @@ class DlAdapter(
     // ---- v1.4.37-beta83 (P1) — THE BATCH LAW on the downloads grid ----
     /** selection mode (the activity's header Select action enters; the
      *  rows' long-press keeps the DlSheet options sheet — the entry
-     *  never rides the row here). Selected rows read at full alpha +
-     *  the accent stroke; unselected dim to 0.45. */
+     *  never rides the row here). Selected rows read at full alpha;
+     *  unselected dim to 0.45. THE JAVA INTEROP LAW: the activity is
+     *  Java — it rides the generated accessors (setSelMode/getSelIds)
+     *  and the callback rides java.util.function.IntConsumer (a Java
+     *  lambda can target it; a Kotlin function type cannot). */
     var selMode = false
         set(v) { field = v; if (!v) selIds.clear(); notifyDataSetChanged() }
     /** the selected download ids (insertion order — the bar's count). */
     val selIds = java.util.LinkedHashSet<Long>()
     /** live-count hook — the activity's BatchBar updates through it. */
-    var onSelChange: ((Int) -> Unit)? = null
+    var onSelChange: java.util.function.IntConsumer? = null
 
     fun toggleSel(id: Long) {
         if (!selIds.remove(id)) selIds.add(id)
         if (selIds.isEmpty()) selMode = false   // the last deselection exits
-        onSelChange?.invoke(selIds.size)
+        onSelChange?.accept(selIds.size)
         notifyDataSetChanged()
     }
 
     fun selectAllVisible() {
         for (o in rows) if (o is Item) selIds.add(o.id)
-        onSelChange?.invoke(selIds.size)
+        onSelChange?.accept(selIds.size)
         notifyDataSetChanged()
     }
 

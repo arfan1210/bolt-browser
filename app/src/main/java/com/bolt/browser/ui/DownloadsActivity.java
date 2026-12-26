@@ -167,8 +167,8 @@ public class DownloadsActivity extends BaseListActivity implements DownloadEngin
 
     private void enterDlSelection() {
         if (dlAd == null || selBar != null) return;
-        dlAd.selMode = true;
-        dlAd.onSelChange = n -> com.bolt.browser.util.BatchBar.update(selBar, n);
+        dlAd.setSelMode(true);
+        dlAd.setOnSelChange(n -> com.bolt.browser.util.BatchBar.update(selBar, n));
         selBar = com.bolt.browser.util.BatchBar.show(this, 0,
                 "downloads and their files",
                 () -> dlAd.selectAllVisible(),
@@ -178,8 +178,8 @@ public class DownloadsActivity extends BaseListActivity implements DownloadEngin
 
     private void exitDlSelection() {
         if (dlAd != null) {
-            dlAd.onSelChange = null;
-            dlAd.selMode = false;
+            dlAd.setOnSelChange(null);
+            dlAd.setSelMode(false);
         }
         com.bolt.browser.util.BatchBar.hide(selBar);
         selBar = null;
@@ -189,7 +189,7 @@ public class DownloadsActivity extends BaseListActivity implements DownloadEngin
      *  THE STORED FILE (deleteWithFile — the old single delete left the
      *  finished file on disk; the batch sweep takes it). */
     private void runDlDelete() {
-        java.util.List<Long> ids = new java.util.ArrayList<>(dlAd.selIds);
+        java.util.List<Long> ids = new java.util.ArrayList<>(dlAd.getSelIds());
         exitDlSelection();
         DownloadEngine eng = DownloadEngine.get(this);
         for (Long id : ids) eng.deleteWithFile(id);
