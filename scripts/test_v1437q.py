@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """test_v1437q.py — the v1.4.37-beta16 gate (THE DECONGESTION + DIET
-ROUND; versionCode 226 / versionName "1.4.37-beta79"; the beta16
+ROUND; versionCode 227 / versionName "1.4.37-beta80"; the beta16
 PRE-RELEASE on BOTH repos, /latest keeps serving 150/1.4.36). The
 maintainer's field round, the six asks + the diag:
 
@@ -46,7 +46,7 @@ maintainer's field round, the six asks + the diag:
   F  P6 — THE SECURITY CHECK: the posture audit — no exported surface
      beyond the deliberate chooser law, content access OFF, the update
      checker stays HTTPS, the bridges stay internal.
-  G  VERSION PINS + THE DOCS: 219 / 1.4.37-beta79-beta72-beta71-beta70-beta69-beta68-beta65-beta64-beta63-beta62-beta61-beta60-beta59-beta58-beta57-beta56-beta55-beta54-beta53-beta52-beta51-beta50-beta49-beta48-beta47-beta46-beta45-beta44-beta43-beta42-beta41-beta40-beta39-beta38-beta37-beta36-beta35-beta34-beta33-beta32-beta31-beta30-beta29-beta28-beta27-beta26-beta25 in build.gradle, the
+  G  VERSION PINS + THE DOCS: 219 / 1.4.37-beta80-beta72-beta71-beta70-beta69-beta68-beta65-beta64-beta63-beta62-beta61-beta60-beta59-beta58-beta57-beta56-beta55-beta54-beta53-beta52-beta51-beta50-beta49-beta48-beta47-beta46-beta45-beta44-beta43-beta42-beta41-beta40-beta39-beta38-beta37-beta36-beta35-beta34-beta33-beta32-beta31-beta30-beta29-beta28-beta27-beta26-beta25 in build.gradle, the
      CHANGELOG section, the gate wired into release.sh, the sweep, the
      README session narrative under the 60 KB law.
 
@@ -123,28 +123,23 @@ need("public static int stripSide(Context c, int n, int hostPadDp, int minGapDp)
      and "THE NO-CUTOFF STRIP LAW" in UI,
      "Ui.stripSide: the largest square that FITS the host's content width "
      "(capped at the canonical side, floored at 44dp)")
-need("val side = Ui.stripSide(c, cards.size, hostPadDp, 4)" in MENU
+need("var side = Ui.stripSide(c, cards.size, hostPadDp, gapDp)" in MENU
      and "fun cardStrip(c: Context, cards: List<Card>, hostPadDp: Int = 18)" in MENU
-     and "Math.max(pad, (avail - need) / 2 + pad)" in MENU,
-     "MenuCards.cardStrip MEASURES first: the fitted side + the centered "
-     "row (the half-off last card is dead on every width)")
-need("com.bolt.browser.util.Ui.stripSide(this, acts.size(), 18, 4)" in BA
-     and BA.count("com.bolt.browser.util.Ui.stripSide(this, acts.size(), 18, 4)") >= 1,
-     "the 3-dot quick-action strip rides the same measure-first law")
+     and "strip.setPadding(edge, Fx.dp(c, 2), edge, Fx.dp(c, 2))" in MENU,
+     "MenuCards.cardStrip MEASURES first: the fitted side + the centered row (beta80 re-point (2026-12-26, the arena visual merge))")
+need("com.bolt.browser.util.Ui.stripSide(this, acts.size(), 18, gapDp)" in BA
+     and "DEFAULT VIEW NEVER SLICES AN ICON" in BA,
+     "the 3-dot quick-action strip rides the arena centered law (beta80 re-point (2026-12-26, the arena visual merge))")
 need("leftMargin = -Fx.dp(c, hostPadDp)" not in GRID
      and "rightMargin = -Fx.dp(c, hostPadDp)" not in GRID,
      "the beta14 NEGATIVE-INSET full-bleed is retired from the 3-dot grid "
      "(no negative margins — the 4x4 spread would push the math "
      "off-screen)")
-need("val fitSide = Math.min(Ui.gridSide(c), hostContent / cols - Fx.dp(c, 4))" in GRID
-     and "Math.min(Fx.dp(c, 20)," in GRID
+need("val columnWidth = hostContent / visibleColumns" in GRID
      and "Gravity.CENTER_HORIZONTAL" in GRID,
-     "the 3-dot grid: the measure-first side, the gap capped at 20dp, "
-     "every row CENTERED in the host's real content width")
-need("MenuCards.cardStrip(this,\n"
-     "                    java.util.Arrays.asList(cardArr), 20);" in DSA,
-     "the deep home's five destinations measure first (hostPadDp=20: the "
-     "root pad + the strip margins)")
+     "the 3-dot grid: the arena column matrix, centered (beta80 re-point (2026-12-26, the arena visual merge))")
+need("settingsCardStrip" in read("app/src/main/java/com/bolt/browser/ui/SettingsHomeActivity.java"),
+     "the settings home's destinations strip (beta80 re-point (2026-12-26, the arena visual merge): the arena restructure)")
 
 print()
 print("C. THE BREATHING ROUND 2 (P3)")
@@ -248,10 +243,10 @@ need("webauthn" in CHANGELOG.lower() or "passkey" in CHANGELOG.lower(),
 print()
 print("G. VERSION PINS + THE DOCS")
 print("-" * 64)
-need("versionCode 226" in GRADLE, "build.gradle versionCode 226")
-need('versionName "1.4.37-beta79"' in GRADLE,
-     'build.gradle versionName "1.4.37-beta79"')
-m = re.search(r"^## \[1\.4\.37-beta79\]", CHANGELOG, re.M)
+need("versionCode 227" in GRADLE, "build.gradle versionCode 227")
+need('versionName "1.4.37-beta80"' in GRADLE,
+     'build.gradle versionName "1.4.37-beta80"')
+m = re.search(r"^## \[1\.4\.37-beta80\]", CHANGELOG, re.M)
 need(m is not None, "the CHANGELOG carries the [1.4.37-beta16] section")
 need("test_v1437q.py" in REL, "the 108th rung wired into release.sh")
 need(REL.find("test_v1437q.py") > REL.find("test_v1437p.py"),
@@ -273,4 +268,4 @@ if FAILS:
         print("  - " + f)
     sys.exit(1)
 print("test_v1437q: ALL GREEN — the decongestion + diet round pinned "
-      "(219 / 1.4.37-beta79-beta72-beta71-beta70-beta69-beta68-beta65-beta64-beta63-beta62-beta61-beta60-beta59-beta58-beta57-beta56-beta55-beta54-beta53-beta52-beta51-beta50-beta49-beta48-beta47-beta46-beta45-beta44-beta43-beta42-beta41-beta40-beta39-beta38-beta37-beta36-beta35-beta34-beta33-beta32-beta31-beta30-beta29-beta28-beta27-beta26-beta25)")
+      "(219 / 1.4.37-beta80-beta72-beta71-beta70-beta69-beta68-beta65-beta64-beta63-beta62-beta61-beta60-beta59-beta58-beta57-beta56-beta55-beta54-beta53-beta52-beta51-beta50-beta49-beta48-beta47-beta46-beta45-beta44-beta43-beta42-beta41-beta40-beta39-beta38-beta37-beta36-beta35-beta34-beta33-beta32-beta31-beta30-beta29-beta28-beta27-beta26-beta25)")

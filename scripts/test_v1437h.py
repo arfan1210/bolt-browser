@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """test_v1437h.py — the v1.4.37-beta7 gate (ELECTRIC ZEN — the motion +
 thumb-zone round). Pins the Gemini field-audit round on top of the wip7
-calm tree (versionCode 226 / versionName "1.4.37-beta79"; the beta7
+calm tree (versionCode 227 / versionName "1.4.37-beta80"; the beta7
 PRE-RELEASE on BOTH repos, /latest keeps serving 150/1.4.36):
 
   A  THE TEXT-OVERLAP LAWS (the audit's fontScale round): zenToggleGrid
@@ -53,7 +53,7 @@ PRE-RELEASE on BOTH repos, /latest keeps serving 150/1.4.36):
      crossfade (TransitionDrawable 220ms + the paint-signature guard);
      the HoverButton magnetic edge snap; the warm wallpaper inks;
      confirmExit's stock AlertDialog retired (the choice sheet)
-  H  VERSION PINS: 219 / 1.4.37-beta79-beta72-beta71-beta70-beta69-beta68-beta65-beta64-beta63-beta62-beta61-beta60-beta59-beta58-beta57-beta56-beta55-beta54-beta53-beta52-beta51-beta50-beta49-beta48-beta47-beta46-beta45-beta44-beta43-beta42-beta41-beta40-beta39-beta38-beta37-beta36-beta35-beta34-beta33-beta32-beta31-beta30-beta29-beta28-beta27-beta26-beta25 + the CHANGELOG section
+  H  VERSION PINS: 219 / 1.4.37-beta80-beta72-beta71-beta70-beta69-beta68-beta65-beta64-beta63-beta62-beta61-beta60-beta59-beta58-beta57-beta56-beta55-beta54-beta53-beta52-beta51-beta50-beta49-beta48-beta47-beta46-beta45-beta44-beta43-beta42-beta41-beta40-beta39-beta38-beta37-beta36-beta35-beta34-beta33-beta32-beta31-beta30-beta29-beta28-beta27-beta26-beta25 + the CHANGELOG section
 """
 import os
 import re
@@ -129,10 +129,10 @@ need("label.includeFontPadding = false" in MENU and "val llp = LinearLayout.Layo
 # square that fits the host's content width, capped at the canonical
 # side; the half-off last card is dead on every width)
 need("Ui.zenTile(c, card.icon, card.label, null, false," in MENU
-     and "val side = Ui.stripSide(c, cards.size, hostPadDp, 4)" in MENU
-     and "LinearLayout.LayoutParams(side, side)" in MENU,
-     "cardStrip: the one tile recipe at the FITTED canonical side "
-     "(beta16 re-point of the beta13 pin)")
+     and "var side = Ui.stripSide(c, cards.size, hostPadDp, gapDp)" in MENU
+     and "strip.setPadding(edge, Fx.dp(c, 2), edge, Fx.dp(c, 2))" in MENU,
+     "cardStrip: the one tile recipe at the fitted side, centered "
+     "(beta80 re-point (2026-12-26, the arena visual merge): the arena centered-field law)")
 # v1.4.37-beta8 DATED RE-POINT (2026-12-10, P4): the hub's CARD ROWS
 # retired with the category grid — the two live rows are the ONE compact
 # switch card (toggleRow: 40dp icon + weighted text + the anchored hint);
@@ -203,9 +203,9 @@ section("D. THE COMPACT MENU GRID")
 # column CAP is 6 now — the smaller tile grows the column count through
 # the dense-pack law (Ui.gridCols; 5 columns on every real phone), so a
 # 3-dot tile rides the very same field a quick settings page paints
-need("CompactMenuGrid" in GRID and "columns: Int = 6" in GRID,
-     "CompactMenuGrid.kt (the 6-cap dense-pack law; beta15 re-point "
-     "of the 4-column law)")
+need("CompactMenuGrid" in GRID and "columns: Int = 4" in GRID,
+     "CompactMenuGrid.kt (beta80 re-point (2026-12-26, the arena visual merge): the arena 4-column matrix; the 6-cap "
+     "dense-pack law is retired)")
 # v1.4.37-beta12 DATED RE-POINT (2026-12-10, P2 — THE UNIFIED TILE LAW):
 # the grid's cell builder DELEGATES to Ui.zenTile now — the same tile the
 # quick settings sheet and the quick-action strip render (one style, size
@@ -289,15 +289,14 @@ need("onViewRecycled" in TABS,
 
 # ---------------------------------------------------------------- F
 section("F. THE LIGHTNING FX + THE SOUND LAW")
-need("enum class Mode { STARTUP, NEW_TAB, SHUTDOWN }" in FX,
-     "the three distinct modes")
+need("enum class Mode { STARTUP, NEW_TAB, TYPED_SEARCH, SHUTDOWN }" in FX,
+     "the four modes (beta80 re-point (2026-12-26, the arena visual merge): the arena typed_search trigger)")
 # v1.4.37-beta14 DATED RE-POINT (the read-the-mark round): the baselines
 # grew to 1000/800/850ms (the slower-everything law + the long dwell)
-need("1000L" in FX and "520L" in FX and "850L" in FX,
-     "1000 / 520 / 850ms (the beta15 baselines: the read-the-mark run "
-     "stays for the once-per-process startup + the shutdown ember, the "
-     "most-used NEW_TAB trimmed for the responsiveness round — the "
-     "1000/800/850 this gate pinned was the beta14 era)")
+need("longArrayOf(1700L, 2300L, 2000L, 2400L, 2100L)" in FX
+     and "minOf(durations[iconId], 980L)" in FX,
+     "the per-identity AI Studio durations + the 980L NEW_TAB cap "
+     "(beta80 re-point (2026-12-26, the arena visual merge): the port's own baselines; the 1000/520/850 era retired)")
 need("playedStartup" in FX and "areAnimatorsEnabled" in FX,
      "once per process + reduced-motion respect")
 need('"lightningFx", true' in FX and '"uiSounds", false' in FX,
@@ -344,9 +343,9 @@ need("Ui.choiceSheet(this, getString(R.string.exit_browser)" in BA,
 
 # ---------------------------------------------------------------- H
 section("H. VERSION PINS")
-need("versionCode 226" in GRADLE, "versionCode 226")
-need('versionName "1.4.37-beta79"' in GRADLE, 'versionName "1.4.37-beta79"')
-need(re.search(r"## \[1\.4\.37-beta79\]", CHANGELOG) is not None,
+need("versionCode 227" in GRADLE, "versionCode 227")
+need('versionName "1.4.37-beta80"' in GRADLE, 'versionName "1.4.37-beta80"')
+need(re.search(r"## \[1\.4\.37-beta80\]", CHANGELOG) is not None,
      "the CHANGELOG carries the beta8 section")  # v1.4.37-beta8 re-point (2026-12-10): the tree moved to 155/beta8, so this history gate rides the CURRENT pin (the beta7 section stays checked by test_v1437i's own pins)
 
 print()

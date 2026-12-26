@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """test_v1465.py — the v1.4.37-beta45 gate (THE THEME-STATE ROUND;
-versionCode 226 / versionName "1.4.37-beta79").
+versionCode 227 / versionName "1.4.37-beta80").
 ONE COHERENT BUG: theme-state correctness, three precise fixes (none may
 regress beta43/44 — renderer tracks the site; dhakatribune thumbs stay
 correct).
@@ -206,8 +206,8 @@ need("window.__boltMM" not in seg(MH, "public static String darkStripJs()", 4200
     "restore NEVER rides the dark-side hold)")
 
 print("E. THE VERSION PINS")
-need("versionCode 226" in GRADLE, "versionCode 226")
-need('versionName "1.4.37-beta79"' in GRADLE, 'versionName "1.4.37-beta79"')
+need("versionCode 227" in GRADLE, "versionCode 227")
+need('versionName "1.4.37-beta80"' in GRADLE, 'versionName "1.4.37-beta80"')
 need("<item>1.4.37-beta45|" in STRINGS
      and STRINGS.index("1.4.37-beta45|") < STRINGS.index("1.4.37-beta44|"),
      "the About changelog carries the beta45 entry at [0]")

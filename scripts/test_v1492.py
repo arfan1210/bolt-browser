@@ -231,9 +231,9 @@ need('"Dark engine"' in AP
      "default / Classic E1 — the 2-tap law)")
 
 print("E. THE VERSION PINS + THE ABOUT ORDER + THE WIRING")
-need('versionCode 226' in GRADLE
-     and 'versionName "1.4.37-beta79"' in GRADLE,
-     "versionCode 226 / versionName 1.4.37-beta79")
+need('versionCode 227' in GRADLE
+     and 'versionName "1.4.37-beta80"' in GRADLE,
+     "versionCode 227 / versionName 1.4.37-beta80")
 need("1.4.37-beta71|" in STRS
      and STRS.find("1.4.37-beta71|") < STRS.find("1.4.37-beta70|"),
      "the About changelog order (beta71 at [0], beta70 slid to [1], "

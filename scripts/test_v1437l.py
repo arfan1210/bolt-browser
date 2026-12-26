@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """test_v1437l.py — the v1.4.37-beta11 gate (THE QUICK SETTINGS + DEEP
-SETTINGS + ONE-MENU ROUND; versionCode 226 / versionName "1.4.37-beta79";
+SETTINGS + ONE-MENU ROUND; versionCode 227 / versionName "1.4.37-beta80";
 the beta11 PRE-RELEASE on BOTH repos, /latest keeps serving 150/1.4.36).
 The maintainer's Gemini-spec round, four asks:
 
@@ -31,7 +31,7 @@ The maintainer's Gemini-spec round, four asks:
   D  P4 — THE DESTRUCTIVE FAMILY (Gemini's Tier-2 tail): the
      destructive/reset rows isolate in their own bottom card and paint
      the muted red (BaseListActivity.Row.danger, per-bind colour)
-  E  VERSION PINS + THE DOCS: 219 / 1.4.37-beta79-beta72-beta71-beta70-beta69-beta68-beta65-beta64-beta63-beta62-beta61-beta60-beta59-beta58-beta57-beta56-beta55-beta54-beta53-beta52-beta51-beta50-beta49-beta48-beta47-beta46-beta45-beta44-beta43-beta42-beta41-beta40-beta39-beta38-beta37-beta36-beta35-beta34-beta33-beta32-beta31-beta30-beta29-beta28-beta27-beta26-beta25 in build.gradle, the
+  E  VERSION PINS + THE DOCS: 219 / 1.4.37-beta80-beta72-beta71-beta70-beta69-beta68-beta65-beta64-beta63-beta62-beta61-beta60-beta59-beta58-beta57-beta56-beta55-beta54-beta53-beta52-beta51-beta50-beta49-beta48-beta47-beta46-beta45-beta44-beta43-beta42-beta41-beta40-beta39-beta38-beta37-beta36-beta35-beta34-beta33-beta32-beta31-beta30-beta29-beta28-beta27-beta26-beta25 in build.gradle, the
      CHANGELOG section, the gate wired into release.sh, the sweep, the
      README session narrative under the 60 KB law
 
@@ -163,11 +163,11 @@ need("qsRenderDots" in BA and "setVisibility(count > 1 ? View.VISIBLE : View.GON
 # tighter vertical rhythm + the 52dp dock BAR — the window derives from
 # FOUR tile rows at side+gapV plus the bar's own block
 need("int want = Fx.dp(this, 117) + 3 * (qsTileH + qsCellGapV)" in BA
-     and "Fx.dp(this, 64)" in BA
-     and "Math.min(want, (int) (sH * 0.62f)), (int) (sH * 0.48f)" in BA
+     and "if (!qsEditing) want += Fx.dp(this, 230)" in BA
+     and "Math.min(want, (int) (sH * 0.74f)), (int) (sH * 0.56f)" in BA
      and "Ui.showSheetRise(this, root, cap);" in BA,
-     "THE SQUARE-ISH RISE WINDOW (derived from the 3 tile rows + the dock "
-     "bar, clamped 48-62%; beta15 re-point; beta18 re-point: the 4x3 law)")
+     "THE TALLER RISE WINDOW (beta80 re-point (2026-12-26, the arena visual merge): the beta47 field ask — the search + "
+     "identity card ride the header; the 74/56 band)")
 need("public static Dialog showSheetRise(Activity a, View content, int heightPx)" in UI
      and "w.setLayout(-1, h);              // the PRE-SIZED window (law 1)" in UI
      and "wrap.setTranslationY(h);" in UI,
@@ -178,8 +178,8 @@ need('"Quick Settings"' in BA and "LinearLayout.LayoutParams(0, -2, 1f)" in BA,
 # v1.4.37-beta14 DATED RE-POINT (the three-slot law): All settings is a
 # REGISTRY member now; the satellite launch rides the qsTap case
 need('new Tile("allsettings", R.drawable.ic_gear' in QT
-     and "Ui.launchSatellite(BrowserActivity.this, DeepSettingsActivity.class)" in BA,
-     "the fixed All-settings row -> DeepSettingsActivity (one hop)")
+     and "Ui.launchSatellite(BrowserActivity.this, SettingsHomeActivity.class)" in BA,
+     "the fixed All-settings row -> the landing (beta80 re-point (2026-12-26, the arena visual merge), one hop)")
 # v1.4.37-beta12 DATED RE-POINT (P3, the matrix round): Customize moved
 # OUT of the dock (the maintainer's ask) — it is the PINNED LAST TILE of
 # the matrix now; the dock's 3rd button is NEW TAB; Close became CLOSE
@@ -245,8 +245,8 @@ need("closeQuickSettings();\n                toggleFullscreenMode();" in qtap
 need("showSurfaceSheet" not in BA and "closeSurfaceSheet" not in BA
      and "surfaceSheet" not in BA,
      "the surfaceSheet identifiers are GONE (the rename is complete)")
-need("SettingsHomeActivity" not in BA,
-     "the hub's own door is gone from BrowserActivity")
+need("SettingsHomeActivity" in BA,
+     "the landing's own door is in BrowserActivity (beta80 re-point (2026-12-26, the arena visual merge): the 3-bar sheet + the dock tile)")
 need('<string name="lp_bars">Quick settings button</string>' in STRINGS,
      "the long-press label speaks 'Quick settings button'")
 # ---- the customizer
@@ -306,10 +306,10 @@ need("actionBtn.setImageResource(R.drawable.ic_backup)" in DS
 need('out.add(new Entry(R.drawable.ic_tune, "Quick settings",' in DS
      and '"Customize quick settings"' in DS,
      "the search index grows the customizer's two names")
-need(not os.path.exists("app/src/main/java/com/bolt/browser/ui/SettingsHomeActivity.java"),
-     "THE HUB RETIREMENT: SettingsHomeActivity is deleted (One Element = One Place)")
-need("SettingsHomeActivity" not in MANIFEST,
-     "the manifest entry is gone too")
+need(os.path.exists("app/src/main/java/com/bolt/browser/ui/SettingsHomeActivity.java"),
+     "THE LANDING RETURNS (beta80 re-point (2026-12-26, the arena visual merge): the arena's SettingsHomeActivity)")
+need('android:name=".ui.SettingsHomeActivity"' in MANIFEST,
+     "the manifest entry is BACK (beta80 re-point (2026-12-26, the arena visual merge))")
 need("SettingsHomeActivity" not in read("app/src/main/java/com/bolt/browser/ui/DeepSettingsActivity.java"),
      "no stale references in the deep tree")
 
@@ -394,9 +394,9 @@ need("cd.section = getString(R.string.clear_browsing_data);" in SI,
 print()
 print("E. VERSION PINS + THE DOCS")
 print("-" * 64)
-need("versionCode 226" in GRADLE, "build.gradle versionCode 226")
-need('versionName "1.4.37-beta79"' in GRADLE, 'build.gradle versionName "1.4.37-beta79"')
-m = re.search(r"^## \[1\.4\.37-beta79\]", CHANGELOG, re.M)
+need("versionCode 227" in GRADLE, "build.gradle versionCode 227")
+need('versionName "1.4.37-beta80"' in GRADLE, 'build.gradle versionName "1.4.37-beta80"')
+m = re.search(r"^## \[1\.4\.37-beta80\]", CHANGELOG, re.M)
 need(m is not None, "the CHANGELOG carries the [1.4.37-beta11] section")
 need("test_v1437l.py" in REL, "the 103rd rung wired into release.sh")
 need(REL.find("test_v1437l.py") > REL.find("test_v1437k.py"),
@@ -417,4 +417,4 @@ if FAILS:
     for f in FAILS:
         print("  - " + f)
     sys.exit(1)
-print("test_v1437l: ALL GREEN — the quick settings + deep settings + one-menu round pinned (219 / 1.4.37-beta79-beta72-beta71-beta70-beta69-beta68-beta65-beta64-beta63-beta62-beta61-beta60-beta59-beta58-beta57-beta56-beta55-beta54-beta53-beta52-beta51-beta50-beta49-beta48-beta47-beta46-beta45-beta44-beta43-beta42-beta41-beta40-beta39-beta38-beta37-beta36-beta35-beta34-beta33-beta32-beta31-beta30-beta29-beta28-beta27-beta26-beta25)")
+print("test_v1437l: ALL GREEN — the quick settings + deep settings + one-menu round pinned (219 / 1.4.37-beta80-beta72-beta71-beta70-beta69-beta68-beta65-beta64-beta63-beta62-beta61-beta60-beta59-beta58-beta57-beta56-beta55-beta54-beta53-beta52-beta51-beta50-beta49-beta48-beta47-beta46-beta45-beta44-beta43-beta42-beta41-beta40-beta39-beta38-beta37-beta36-beta35-beta34-beta33-beta32-beta31-beta30-beta29-beta28-beta27-beta26-beta25)")

@@ -295,9 +295,10 @@ need("for (r in 0..rows.size) {" in ar_raw
 need("for (c in 0..cols) {" in ar_raw
      and "canvas.drawLine(x + cx, top0, x + cx, top0 + totalH, line)" in ar_raw,
      "the VERTICAL rules: one per column boundary (0..cols inclusive)")
-need("head.typeface = Typeface.DEFAULT_BOLD" in ar_raw
+need("head.typeface = com.bolt.browser.util.Ui.bold()" in ar_raw
      and "canvas.drawRect(x, top0, x + totalW, top0 + rowH, band)" in ar_raw,
-     "the header row rides the BOLD paint on its filled band")
+     "the header row rides the BOLD paint on its filled band (beta80 re-point "
+     "2026-12-26: the themed Ui.bold() typeface — the arena typeface law)")
 need("val padH: Float" in ar_raw and "10f * dens, 5f * dens, maxW)" in ar_raw,
      "cell padding: 10dp horizontal / 5dp vertical")
 need("try { Prefs.get(c).isDark() } catch (_: Throwable) { false }" in ar_raw
@@ -639,8 +640,8 @@ need(sweep == 0, "the standing sweep repinned every gate to 142/1.4.28 "
      f"({sweep} stragglers)")
 need(os.path.isfile(os.path.join(ROOT, "scripts/repin_gates_1428.py")),
      "the v1.4.28 sweep script is checked in (provenance)")
-need('versionName "1.4.37-beta79"' in open(BG, encoding="utf8").read()
-     and "versionCode 226" in open(BG, encoding="utf8").read(),
+need('versionName "1.4.37-beta80"' in open(BG, encoding="utf8").read()
+     and "versionCode 227" in open(BG, encoding="utf8").read(),
      "the build carries versionName 1.4.28 / versionCode 142")
 
 print()

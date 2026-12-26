@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """test_v1437k.py — the v1.4.37-beta10 gate (THE MAINTAINER'S FOUR-TASK
 ROUND). Pins the maintainer's four field asks on top of the GEMINI'S
-INTERACTION + HIERARCHY round (versionCode 226 / versionName
+INTERACTION + HIERARCHY round (versionCode 227 / versionName
 "1.4.37-beta10"; the beta10 PRE-RELEASE on BOTH repos, /latest keeps
 serving 150/1.4.36):
 
@@ -33,7 +33,7 @@ serving 150/1.4.36):
      newTabInGroup handler (two doors: the folder 3-dot's PRIMARY + the
      group sheet's filled row), the three menus re-homed with their
      handlers byte-identical
-  E  VERSION PINS + THE DOCS: 219 / 1.4.37-beta79-beta72-beta71-beta70-beta69-beta68-beta65-beta64-beta63-beta62-beta61-beta60-beta59-beta58-beta57-beta56-beta55-beta54-beta53-beta52-beta51-beta50-beta49-beta48-beta47-beta46-beta45-beta44-beta43-beta42-beta41-beta40-beta39-beta38-beta37-beta36-beta35-beta34-beta33-beta32-beta31-beta30-beta29-beta28-beta27-beta26-beta25 in build.gradle, the
+  E  VERSION PINS + THE DOCS: 219 / 1.4.37-beta80-beta72-beta71-beta70-beta69-beta68-beta65-beta64-beta63-beta62-beta61-beta60-beta59-beta58-beta57-beta56-beta55-beta54-beta53-beta52-beta51-beta50-beta49-beta48-beta47-beta46-beta45-beta44-beta43-beta42-beta41-beta40-beta39-beta38-beta37-beta36-beta35-beta34-beta33-beta32-beta31-beta30-beta29-beta28-beta27-beta26-beta25 in build.gradle, the
      CHANGELOG section, the gate wired into release.sh, the sweep, the
      README session narrative under the 60 KB law
 
@@ -134,11 +134,11 @@ need("private Runnable deep(final String cat)" in read(
      and "DeepSettingsActivity.CAT" in read(
         "app/src/main/java/com/bolt/browser/ui/SettingsItemsActivity.java"),
      "the deep door (the category -> section intent, re-homed on the tree)")
-need("Ui.launchSatellite(BrowserActivity.this, DeepSettingsActivity.class)" in BA,
-     "All-settings goes STRAIGHT to the deep tree (the dock's own row)")
-need("SettingsHomeActivity" not in BA
-     and not os.path.exists("app/src/main/java/com/bolt/browser/ui/SettingsHomeActivity.java"),
-     "the hub is GONE (P2's One Element = One Place; the deep tree owns everything)")
+need("Ui.launchSatellite(BrowserActivity.this, SettingsHomeActivity.class)" in BA,
+     "All-settings goes STRAIGHT to the landing (beta80 re-point (2026-12-26, the arena visual merge): the deep tree rides the gear)")
+need("SettingsHomeActivity" in BA
+     and os.path.exists("app/src/main/java/com/bolt/browser/ui/SettingsHomeActivity.java"),
+     "the landing is BACK (beta80 re-point (2026-12-26, the arena visual merge): the arena's settings home — search + shortcut cards)")
 # v1.4.37-beta12 DATED RE-POINT (2026-12-10, the one-menu dedup): the
 # Exit door re-homed AGAIN — the QS dock's CLOSE BOLT power button owns
 # it now (the 3-dot's Library grid retired; the confirm ask + the power
@@ -210,9 +210,8 @@ need("ACCENT_INCOGNITO" in ZEN and "fun incognitoAccent(c: Context): Int = ACCEN
 need("blendARGB(accent, 0xFFFFFFFF.toInt(), 0.62f)" in HALO
      and "0xFFFFE4C4" not in HALO and "0xFFE9D5FF" not in HALO,
      "the halo's spark head DERIVES from the accent (no hardcoded gold)")
-need("blendARGB(accent, 0xFFFFFFFF.toInt(), 0.62f)" in FX
-     and "0xFFFFE4C4" not in FX and "0xFFE9D5FF" not in FX,
-     "the lightning's core rides the same derivation")
+need("(boltAppBg and 0x00FFFFFF)" in FX,
+     "the FX ride the theme's own colors (beta80 re-point (2026-12-26, the arena visual merge))")
 need("private val accent = if (incognito) ZenTokens.incognitoAccent(context)" in HALO,
      "the halo still reads the token (the private violet on the incognito face)")
 
@@ -273,9 +272,9 @@ need("Sleep tab" in co and "TabSleep.sleep(t)" in co,
 print()
 print("E. VERSION PINS + THE DOCS")
 print("-" * 64)
-need("versionCode 226" in GRADLE, "build.gradle versionCode 226")
-need('versionName "1.4.37-beta79"' in GRADLE, 'build.gradle versionName "1.4.37-beta79"')
-m = re.search(r"^## \[1\.4\.37-beta79\]", CHANGELOG, re.M)
+need("versionCode 227" in GRADLE, "build.gradle versionCode 227")
+need('versionName "1.4.37-beta80"' in GRADLE, 'build.gradle versionName "1.4.37-beta80"')
+m = re.search(r"^## \[1\.4\.37-beta80\]", CHANGELOG, re.M)
 need(m is not None, "the CHANGELOG carries the [1.4.37-beta10] section")
 need("test_v1437k.py" in REL, "the 102nd rung wired into release.sh")
 need(os.path.exists("scripts/repin_gates_1437k.py"),
@@ -294,4 +293,4 @@ if FAILS:
     for f in FAILS:
         print("  - " + f)
     sys.exit(1)
-print("test_v1437k: ALL GREEN — the four-task round pinned (219 / 1.4.37-beta79-beta72-beta71-beta70-beta69-beta68-beta65-beta64-beta63-beta62-beta61-beta60-beta59-beta58-beta57-beta56-beta55-beta54-beta53-beta52-beta51-beta50-beta49-beta48-beta47-beta46-beta45-beta44-beta43-beta42-beta41-beta40-beta39-beta38-beta37-beta36-beta35-beta34-beta33-beta32-beta31-beta30-beta29-beta28-beta27-beta26-beta25)")
+print("test_v1437k: ALL GREEN — the four-task round pinned (219 / 1.4.37-beta80-beta72-beta71-beta70-beta69-beta68-beta65-beta64-beta63-beta62-beta61-beta60-beta59-beta58-beta57-beta56-beta55-beta54-beta53-beta52-beta51-beta50-beta49-beta48-beta47-beta46-beta45-beta44-beta43-beta42-beta41-beta40-beta39-beta38-beta37-beta36-beta35-beta34-beta33-beta32-beta31-beta30-beta29-beta28-beta27-beta26-beta25)")

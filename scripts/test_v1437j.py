@@ -2,7 +2,7 @@
 """test_v1437j.py — the v1.4.37-beta9 gate (GEMINI'S INTERACTION +
 HIERARCHY round). Pins Gemini's third audit — seven audited tasks, every
 one inspected-first — on top of the DECLUTTER + MOTION round (versionCode
-156 / versionName "1.4.37-beta79"; the beta9 PRE-RELEASE on BOTH repos,
+156 / versionName "1.4.37-beta80"; the beta9 PRE-RELEASE on BOTH repos,
 /latest keeps serving 150/1.4.36):
 
   A  T1 — THE TOP-BAR RELOAD/STOP: btn_reload rides activity_browser
@@ -137,8 +137,8 @@ need('case "adshield": return prefs.adblockEnabled();' in BA
 # v1.4.37-beta14 DATED RE-POINT (the three-slot law): All settings is a
 # REGISTRY member now (the literal lives in QuickTiles; the launch rides qsTap)
 need('new Tile("allsettings", R.drawable.ic_gear' in QT
-     and "Ui.launchSatellite(BrowserActivity.this, DeepSettingsActivity.class)" in BA,
-     "the FIXED DOCK's All-settings tile (the prominent row's successor)")
+     and "Ui.launchSatellite(BrowserActivity.this, SettingsHomeActivity.class)" in BA,
+     "the FIXED DOCK's All-settings tile (beta80 re-point (2026-12-26, the arena visual merge): the arena restructure lands SettingsHome)")
 need('"All settings", "The full settings hub' not in BA,
      "the All-settings grid tile retired (the dock row owns the door)")
 
@@ -190,37 +190,38 @@ print("-" * 64)
 # itself is the animation now (the launcher's bolt glyph as a hand-built
 # Path zooming in/out from the exact viewport center). The pin re-homes
 # to the bolt law: boltShape + drawBolt + the eased-cubic smoothness.
-need("private val boltShape = Path().apply {" in FX
-     and "private fun drawBolt(c: Canvas, cx: Float, cy: Float," in FX
-     and "private fun easeOutCubic(t: Float): Float" in FX,
-     "the center-out bolt-zoom geometry (boltShape + drawBolt + the eased cubic)")
-need("PathMeasure" not in FX and "flickerEnergy" not in FX,
-     "the jagged bolt + the flicker phase RETIRED (the cheap-effect fix)")
+need("studio.frost(" in FX and "neonLight.draw(c, w, h, progress, 1f)" in FX
+     and "drawWizardFarewell(c, w, h, p)" in FX,
+     "the AI Studio port family (beta80 re-point (2026-12-26, the arena visual merge): NeonLightFx + StudioFx; the "
+     "bolt-zoom family is retired)")
+need("flickerEnergy" not in FX and "easeOutCubic" in FX,
+     "the flicker phase stays RETIRED (beta80 re-point (2026-12-26, the arena visual merge): the port keeps the eased-cubic "
+     "law; PathMeasure now rides the wizard farewell stroke)")
 # v1.4.37-beta15 DATED RE-POINT (P8 — the responsiveness round): the
 # most-used NEW_TAB trims 800 -> 520ms (the opaque canvas no longer
 # gates a full second of fresh content); STARTUP + SHUTDOWN keep the
 # read-the-mark runs
-need("Mode.STARTUP -> 1000L" in FX and "Mode.NEW_TAB -> 520L" in FX
-     and "Mode.SHUTDOWN -> 850L" in FX,
-     "the beta15 baselines (1000 / 520 / 850, Motion-scaled)")
+need("longArrayOf(1700L, 2300L, 2000L, 2400L, 2100L)" in FX
+     and "minOf(durations[iconId], 980L)" in FX,
+     "the per-identity AI Studio durations + the 980L cap (beta80 re-point (2026-12-26, the arena visual merge))")
 need("import android.graphics.BlurMaskFilter" not in FX
      and "BlurMaskFilter(" not in FX and "setLayerType(LAYER_TYPE_SOFTWARE" not in FX,
      "the heavy BlurMaskFilter + software layer RETIRED (usage gone; the history comments keep the words)")
-need("private val fills = Array(3)" in FX,
-     "the three layered fills (beta13 re-point: the bolt-zoom paint law)")
+need("drawWizardFarewell(c, w, h, p)" in FX
+     and "pm.getSegment(0f, pm.length * boltRemain" in FX,
+     "the wizard's layered stroke (beta80 re-point (2026-12-26, the arena visual merge): the port's own layering)")
 # v1.4.37-beta10 DATED RE-POINT (2026-12-10, P3 — THE THEME-ACCORDANCE
 # LAW): the core pair rides the halo's own derivation now (the live
 # accent blended ~62% toward white — the theme's lit color on every
 # skin) instead of the hardcoded white-gold / violet-white pair; pinned
 # fully by test_v1437k section C.
-need("blendARGB(accent, 0xFFFFFFFF.toInt(), 0.62f)" in FX
-     and "0xFFFFE4C4" not in FX and "0xFFE9D5FF" not in FX,
-     "the core DERIVES from the live accent (the theme-accordance law)")
+need("(boltAppBg and 0x00FFFFFF)" in FX,
+     "the FX derive from the live theme's own colors (beta80 re-point (2026-12-26, the arena visual merge))")
 # v1.4.37-beta12 re-point (P7, the radial family): the flicker phase
 # RETIRED — the smoothness law (every curve an eased cubic + the pure
 # alpha cross-fade exits) owns the energy shape now
-need("easeOutCubic" in FX and "CROSS-FADE" in FX,
-     "the eased-cubic smoothness + the cross-fade exits (the flicker phase's successor)")
+need("easeOutCubic" in FX,
+     "the eased-cubic smoothness (beta80 re-point (2026-12-26, the arena visual merge): the port's easing)")
 need("override fun onDetachedFromWindow()" in FX and "animator?.cancel()" in FX,
      "the detach cancel (the leak class)")
 
@@ -299,9 +300,9 @@ need("buildScripts(rows);" in ITEMS and 'cat(R.drawable.ic_script' not in DEEP
      "LAYER 4: the scripts fold (buildScripts rides buildAdvanced; the cat row retired)")
 need("BackupActivity" in ITEMS,
      "LAYER 4: the Backup door rides its named category")
-need("versionCode 226" in GRADLE, "versionCode 226")
-need('versionName "1.4.37-beta79"' in GRADLE, 'versionName "1.4.37-beta79"')
-need(re.search(r"## \[1\.4\.37-beta79\]", CHANGELOG) is not None,
+need("versionCode 227" in GRADLE, "versionCode 227")
+need('versionName "1.4.37-beta80"' in GRADLE, 'versionName "1.4.37-beta80"')
+need(re.search(r"## \[1\.4\.37-beta80\]", CHANGELOG) is not None,
      "the CHANGELOG carries the beta9 section")
 need(re.search(r"## \[1\.4\.37-beta8\]", CHANGELOG) is not None,
      "the beta8 section survives as history (the pre-release stays live)")

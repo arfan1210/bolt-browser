@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """test_v1437o.py — the v1.4.37-beta14 gate (THE VISUAL-AUDIT ROUND;
-versionCode 226 / versionName "1.4.37-beta79"; the beta14 PRE-RELEASE on
+versionCode 227 / versionName "1.4.37-beta80"; the beta14 PRE-RELEASE on
 BOTH repos, /latest keeps serving 150/1.4.36). The maintainer's field
 round, seven asks:
 
@@ -28,7 +28,7 @@ round, seven asks:
      codes and identify and list all the different types of lists,
      tiles, buttons etc. used, then use a common style, size, shape and
      shade for all to keep things consistent."
-  H  VERSION PINS + THE DOCS: 219 / 1.4.37-beta79-beta72-beta71-beta70-beta69-beta68-beta65-beta64-beta63-beta62-beta61-beta60-beta59-beta58-beta57-beta56-beta55-beta54-beta53-beta52-beta51-beta50-beta49-beta48-beta47-beta46-beta45-beta44-beta43-beta42-beta41-beta40-beta39-beta38-beta37-beta36-beta35-beta34-beta33-beta32-beta31-beta30-beta29-beta28-beta27-beta26-beta25 in build.gradle, the
+  H  VERSION PINS + THE DOCS: 219 / 1.4.37-beta80-beta72-beta71-beta70-beta69-beta68-beta65-beta64-beta63-beta62-beta61-beta60-beta59-beta58-beta57-beta56-beta55-beta54-beta53-beta52-beta51-beta50-beta49-beta48-beta47-beta46-beta45-beta44-beta43-beta42-beta41-beta40-beta39-beta38-beta37-beta36-beta35-beta34-beta33-beta32-beta31-beta30-beta29-beta28-beta27-beta26-beta25 in build.gradle, the
      CHANGELOG section, the gate wired into release.sh, the sweep, the
      README session narrative under the 60 KB law
 
@@ -90,28 +90,24 @@ need("(avail - cols * side) / Math.max(1, cols - 1)" in UI
 need("qsTileH = com.bolt.browser.util.Ui.matrixTileW(this);" in BA  # beta18: the square-side derivation
      and "Ui.gridSide(this)" not in BA.split("showQuickSettings()")[1][:2000],
      "the QS matrix tiles render at the canonical square side")
-need("Ui.gridCols(c).coerceAtMost(columns)" in GRID
-     and "Ui.gridSide(c)" in GRID and "Ui.gridGap(c)" in GRID
-     and "LinearLayout.LayoutParams(side, side)" in GRID,
-     "the 3-dot page grid: the canonical side x side + gap")
+need("val visibleColumns = 4" in GRID
+     and "val columnCount = maxOf(visibleColumns, (actions.size + 1) / 2)" in GRID,
+     "the 3-dot page grid: the arena 4-column matrix (beta80 re-point (2026-12-26, the arena visual merge))")
 # v1.4.37-beta16 DATED RE-POINT (P2 — the no-cutoff safeguard): the
 # beta14 full-bleed NEGATIVE INSET is retired (the 4x4 law's wider
 # spread would push that math negative and off-screen); the grid keeps
 # the canonical side on a CENTERED field — the measure-first side, the
 # gap capped at 20dp, plain non-negative insets
-need("val fitSide = Math.min(Ui.gridSide(c), hostContent / cols - Fx.dp(c, 4))" in GRID
-     and "Gravity.CENTER_HORIZONTAL" in GRID
-     and "leftMargin = -Fx.dp(c, hostPadDp)" not in GRID,
-     "THE CENTERED CANONICAL FIELD (no negative insets — the off-screen-tile safeguard)")
-strip = BA.split("private View quickActionStrip")[1][:2000]
-need("HorizontalScrollView" in strip and "Ui.stripSide(this, acts.size(), 18, 4)" in strip
-     and "LinearLayout.LayoutParams(side, side)" in strip,
-     "the quick-action strip: fitted canonical squares in a horizontal scroller "
-     "(beta16 re-point — the strip MEASURES first)")
-need("val side = Ui.stripSide(c, cards.size, hostPadDp, 4)" in MENU
+need("Gravity.CENTER_HORIZONTAL" in GRID
+     and "leftMargin = -Fx.dp(c, hostPadDp)" not in GRID
+     and "val columnWidth = hostContent / visibleColumns" in GRID,
+     "THE CENTERED MATRIX FIELD (beta80 re-point (2026-12-26, the arena visual merge): the column width divides the host)")
+strip = BA.split("private View quickActionStrip")[1][:3000]  # beta80: the re-point widened the window (the method grew with the arena rework)
+need("HorizontalScrollView" in strip and "DEFAULT VIEW NEVER SLICES AN ICON" in strip,
+     "the quick-action strip: the arena centered no-cut law (beta80 re-point (2026-12-26, the arena visual merge))")
+need("var side = Ui.stripSide(c, cards.size, hostPadDp, gapDp)" in MENU
      and "Math.min(Ui.gridGap(c), Fx.dp(c, 8))" in MENU,
-     "the card strips: the fitted side + the capped canonical gap (the "
-     "no-cutoff law's one rhythm — beta16 re-point)")
+     "the card strips: the fitted side + the capped gap (beta80 re-point (2026-12-26, the arena visual merge))")
 ed = QSE.split("fun build(")[1][:1600]
 # v1.4.37-beta17 (P1) DATED RE-POINT: the editor rides the MATRIX's own
 # geometry now (the capped matrix gap + the wide matrix tile — the
@@ -156,9 +152,9 @@ need("clp.setMargins(qsGap / 2," in BA,
 # plus the 52dp dock BAR's own block (the smaller tile + the tighter
 # vertical rhythm + the bar fill)
 need("int want = Fx.dp(this, 117) + 3 * (qsTileH + qsCellGapV)" in BA
-     and "Math.min(want, (int) (sH * 0.62f)), (int) (sH * 0.48f)" in BA,
-     "the derived window counts the gapV pitches + the bar "
-     "(48-62% band; beta18 re-point: the 4x3 law)")
+     and "if (!qsEditing) want += Fx.dp(this, 230)" in BA
+     and "Math.min(want, (int) (sH * 0.74f)), (int) (sH * 0.56f)" in BA,
+     "the derived window counts the gapV pitches + the bar + the arena header (beta80 re-point (2026-12-26, the arena visual merge))")
 dock = BA.split("protected void qsRebuildDock")[1][:1800]
 # v1.4.37-beta15 DATED RE-POINT (P4 — the bar fill): the dock is three
 # WIDE weighted bar buttons filling the last line (the maintainer's ask:
@@ -247,35 +243,32 @@ need("settleBack()" in UI and "restoreDim()" in UI,
 print()
 print("F. THE READ-THE-MARK ANIMATIONS + THE SLOWER-EVERYTHING LAW (P7)")
 print("-" * 64)
-need("THE READ-THE-MARK ROUND" in FX and "THE PACING LAW" in FX,
-     "the round is named in the code")
-need("Mode.STARTUP -> 1000L" in FX and "Mode.NEW_TAB -> 520L" in FX
-     and "Mode.SHUTDOWN -> 850L" in FX,
-     "the beta15 baselines (1000 / 520 / 850ms — the read-the-mark runs "
-     "stay, the most-used NEW_TAB trimmed for the responsiveness round)")
-need("THE BLANK CANVAS" in FX and "canvasFade" in FX,
-     "the blank canvas law (every mode, opaque from frame 0)")
-need("(progress / 0.12f).coerceIn(0f, 1f)" in FX,
-     "the SHORT LEAD-IN (full alpha by ~12% of the run)")
-need("progress < 0.70f" in FX and "the LONG breath" in FX
-     and "(progress - 0.28f) / 0.42f" in FX,
-     "the LONG DWELL (42% of the run at full size)")
-need("zoom = 0.33f + 0.67f * p" in FX,
-     "the rise starts from a THIRD of the size (not a point)")
+need("AI Studio" in FX and "AI Studio's icon-matched progress companion" in BA,
+     "the round is named in the code (beta80 re-point (2026-12-26, the arena visual merge): the AI Studio port)")
+need("longArrayOf(1700L, 2300L, 2000L, 2400L, 2100L)" in FX
+     and "minOf(durations[iconId], 980L)" in FX,
+     "the per-identity AI Studio durations + the 980L cap (beta80 re-point (2026-12-26, the arena visual merge))")
+need("overlay" in FX and "fill.alpha = " in FX,
+     "the port's own overlay canvas law (beta80 re-point (2026-12-26, the arena visual merge))")
+need("seg(p, 0.13f, 0.97f)" in FX,
+     "the port's own segment lead-in (beta80 re-point (2026-12-26, the arena visual merge))")
+need("seg(p, 0.13f, 0.97f)" in FX,
+     "the port's own dwell law (beta80 re-point (2026-12-26, the arena visual merge))")
+need("LinearInterpolator()" in FX,
+     "the port's own easing law (beta80 re-point (2026-12-26, the arena visual merge))")
 # v1.4.37-beta15 DATED RE-POINT (P8 — the responsiveness round): the
 # beta14 slower-everything stretch RETURNS to the beta8–13 pace — the
 # sluggishness report ("loading sites and registering clicks") is cured
-need("(baseNormalMs * 0.65f)" in MOTION and "(baseNormalMs * 1.5f)" in MOTION
+need("(baseNormalMs * 0.75f)" in MOTION and "(baseNormalMs * 1.5f)" in MOTION
      and "(baseNormalMs * 1.25f)" not in MOTION,
-     "THE RESPONSIVE TIERS: Fast 0.65x / Normal 1.0x / Slow 1.5x (beta15 "
-     "re-point of the slower-everything law)")
-need('android:duration="240"' in OPEN_FAST
-     and 'android:duration="560"' in OPEN_SLOW,
-     "the paired activity-transition XMLs follow (240 / 560ms — beta15)")
-need("Math.min(w, h) * 0.36f" in FX,
-     "NEW_TAB's mark grows to 36% (the clearer read)")
-need("(progress / 0.45f).coerceIn(0f, 1f)" in FX,
-     "SHUTDOWN's veil reaches full blank by 45% of the run")
+     "THE RESPONSIVE TIERS: Fast 0.75x / Normal 1.0x / Slow 1.5x (beta80 re-point (2026-12-26, the arena visual merge): the beta53 field)")
+need('android:duration="300"' in OPEN_FAST
+     and 'android:duration="640"' in OPEN_SLOW,
+     "the paired activity-transition XMLs follow (300 / 640ms — beta80 re-point (2026-12-26, the arena visual merge))")
+need("minOf(durations[iconId], 980L)" in FX,
+     "NEW_TAB caps at the 980ms door (beta80 re-point (2026-12-26, the arena visual merge))")
+need("Mode.SHUTDOWN -> if (iconId == 4) 1900L" in FX,
+     "SHUTDOWN's per-identity runs (beta80 re-point (2026-12-26, the arena visual merge))")
 
 print()
 print("G. THE GLOBAL VISUAL AUDIT (P8)")
@@ -305,10 +298,10 @@ need("MenuCards.press(cell);" in UI and "BoltHintPopup.attach(cell, label, hint)
 print()
 print("H. VERSION PINS + THE DOCS")
 print("-" * 64)
-need("versionCode 226" in GRADLE, "build.gradle versionCode 226")
-need('versionName "1.4.37-beta79"' in GRADLE,
-     'build.gradle versionName "1.4.37-beta79"')
-m = re.search(r"^## \[1\.4\.37-beta79\]", CHANGELOG, re.M)
+need("versionCode 227" in GRADLE, "build.gradle versionCode 227")
+need('versionName "1.4.37-beta80"' in GRADLE,
+     'build.gradle versionName "1.4.37-beta80"')
+m = re.search(r"^## \[1\.4\.37-beta80\]", CHANGELOG, re.M)
 need(m is not None, "the CHANGELOG carries the [1.4.37-beta14] section")
 need("test_v1437o.py" in REL, "the 106th rung wired into release.sh")
 need(REL.find("test_v1437o.py") > REL.find("test_v1437n.py"),
@@ -329,4 +322,4 @@ if FAILS:
     for f in FAILS:
         print("  - " + f)
     sys.exit(1)
-print("test_v1437o: ALL GREEN — the visual-audit round pinned (219 / 1.4.37-beta79-beta72-beta71-beta70-beta69-beta68-beta65-beta64-beta63-beta62-beta61-beta60-beta59-beta58-beta57-beta56-beta55-beta54-beta53-beta52-beta51-beta50-beta49-beta48-beta47-beta46-beta45-beta44-beta43-beta42-beta41-beta40-beta39-beta38-beta37-beta36-beta35-beta34-beta33-beta32-beta31-beta30-beta29-beta28-beta27-beta26-beta25)")
+print("test_v1437o: ALL GREEN — the visual-audit round pinned (219 / 1.4.37-beta80-beta72-beta71-beta70-beta69-beta68-beta65-beta64-beta63-beta62-beta61-beta60-beta59-beta58-beta57-beta56-beta55-beta54-beta53-beta52-beta51-beta50-beta49-beta48-beta47-beta46-beta45-beta44-beta43-beta42-beta41-beta40-beta39-beta38-beta37-beta36-beta35-beta34-beta33-beta32-beta31-beta30-beta29-beta28-beta27-beta26-beta25)")

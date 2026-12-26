@@ -232,9 +232,9 @@ need("prefs.siteBool(pageHost, \"noAds\", false)" in BA
      "the noAds + body-carrier laws stay (the frozen arms)")
 
 print("F. THE VERSION PINS + THE WIRING")
-need('versionCode 226' in GRADLE
-     and 'versionName "1.4.37-beta79"' in GRADLE,
-     "versionCode 226 / versionName 1.4.37-beta79")
+need('versionCode 227' in GRADLE
+     and 'versionName "1.4.37-beta80"' in GRADLE,
+     "versionCode 227 / versionName 1.4.37-beta80")
 need("1.4.37-beta70|" in STRS
      and STRS.find("1.4.37-beta70|") < STRS.find("1.4.37-beta69|"),
      "the About changelog order (beta70 at [0], beta69 slid to [1])")

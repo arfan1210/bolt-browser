@@ -122,8 +122,9 @@ for gone in ("IconMidnight", "IconSunrise", "IconForest", "IconMono"):
     need(gone not in manifest, f"the old colorway alias {gone} must be gone")
 need('".ui.IconPika"' in icons and '".ui.IconNeon"' in icons,
      "AppIconSwitch must map the themed components")
-need('"Pika"' in icons and '"Wizard"' in icons and '"Volt"' in icons and '"Neon"' in icons,
-     "AppIconSwitch must carry the themed names")
+need('"Pika"' in icons and '"Wizard"' in icons and '"Frost"' in icons and '"Neon"' in icons,
+     "AppIconSwitch must carry the themed names (beta80 re-point 2026-12-26: the "
+     "arena visual merge re-branded the 4th identity Volt -> Frost)")
 
 print("D4 — the home hold-menu")
 need("sdHoldMenu" in act, "the hold-menu runnable is missing")

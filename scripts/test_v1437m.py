@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """test_v1437m.py — the v1.4.37-beta12 gate (THE MATRIX ROUND; versionCode
-159 / versionName "1.4.37-beta79"; the beta12 PRE-RELEASE on BOTH repos,
+159 / versionName "1.4.37-beta80"; the beta12 PRE-RELEASE on BOTH repos,
 /latest keeps serving 150/1.4.36). The maintainer's field round, seven asks:
 
   A  P3 — THE 4x4 MATRIX + THE RISE WINDOW: "make the quick settings
@@ -35,7 +35,7 @@
      left site settings and the top right 3 dot menu. I need you to keep
      either one in the menus where it is more convenient to group or
      organise it and remove from the other one."
-  H  VERSION PINS + THE DOCS: 219 / 1.4.37-beta79-beta72-beta71-beta70-beta69-beta68-beta65-beta64-beta63-beta62-beta61-beta60-beta59-beta58-beta57-beta56-beta55-beta54-beta53-beta52-beta51-beta50-beta49-beta48-beta47-beta46-beta45-beta44-beta43-beta42-beta41-beta40-beta39-beta38-beta37-beta36-beta35-beta34-beta33-beta32-beta31-beta30-beta29-beta28-beta27-beta26-beta25 in build.gradle, the
+  H  VERSION PINS + THE DOCS: 219 / 1.4.37-beta80-beta72-beta71-beta70-beta69-beta68-beta65-beta64-beta63-beta62-beta61-beta60-beta59-beta58-beta57-beta56-beta55-beta54-beta53-beta52-beta51-beta50-beta49-beta48-beta47-beta46-beta45-beta44-beta43-beta42-beta41-beta40-beta39-beta38-beta37-beta36-beta35-beta34-beta33-beta32-beta31-beta30-beta29-beta28-beta27-beta26-beta25 in build.gradle, the
      CHANGELOG section, the gate wired into release.sh, the sweep, the
      README session narrative under the 60 KB law
 
@@ -101,10 +101,10 @@ need("new androidx.recyclerview.widget.PagerSnapHelper().attachToRecyclerView(pa
 # plus the 52dp dock BAR's own block (the smaller tile + the tighter
 # vertical rhythm + the bar fill)
 need("int want = Fx.dp(this, 117) + 3 * (qsTileH + qsCellGapV)" in BA
-     and "Math.min(want, (int) (sH * 0.62f)), (int) (sH * 0.48f)" in BA
+     and "if (!qsEditing) want += Fx.dp(this, 230)" in BA
+     and "Math.min(want, (int) (sH * 0.74f)), (int) (sH * 0.56f)" in BA
      and "Math.max(cap, Fx.dp(this, 360))" in BA,
-     "THE SQUARE-ISH WINDOW (3 tile rows + the dock bar, clamped 48-62%, "
-     "a 360dp floor; beta15 re-point; beta18 re-point: the 4x3 window)")
+     "THE TALLER WINDOW (beta80 re-point (2026-12-26, the arena visual merge): +230dp for the search + identity card; the 74/56 band)")
 need("quickSheet = com.bolt.browser.util.Ui.showSheetRise(this, root, cap);" in BA,
      "the sheet rides THE RISE DOOR")
 need("public static Dialog showSheetRise(Activity a, View content, int heightPx)" in UI
@@ -124,8 +124,8 @@ need('"Quick Settings"' in BA and "qsRenderDots" in BA
 # REGISTRY members now (allsettings / poweroff) — the literals live in
 # QuickTiles and every slot reads QuickTiles.dockTile(this, slot)
 need('new Tile("allsettings", R.drawable.ic_gear' in QT
-     and "Ui.launchSatellite(BrowserActivity.this, DeepSettingsActivity.class)" in BA,
-     "the fixed All-settings row -> the deep tree (one hop)")
+     and "Ui.launchSatellite(BrowserActivity.this, SettingsHomeActivity.class)" in BA,
+     "the fixed All-settings row -> the landing (beta80 re-point (2026-12-26, the arena visual merge), one hop)")
 # v1.4.37-beta13 DATED RE-POINT (P1, the dock-tile round) — beta14: ALL
 # THREE slots customizable but POSITION-LOCKED (defaults ai /
 # allsettings / poweroff via DOCK_DEFAULTS)
@@ -236,32 +236,31 @@ print("-" * 64)
 # maintainer's ask: "use a bolts logo shaped lightning zooming in and
 # out of the screen from the center of screen"): the bolt glyph
 # (boltShape, the launcher's own mark) zooms from the exact center
-need("private val boltShape = Path().apply {" in FX
-     and "private fun drawBolt(c: Canvas, cx: Float, cy: Float," in FX
-     and "glyphHeight(w, h)" in FX,
-     "THE CENTER-OUT LAW (the bolt glyph zooms from the exact center)")
-need("private val fills = Array(3)" in FX
-     and "drawLayer(c, cx, cy, s * 1.22f, deg, alpha * 0.18f, fills[0])" in FX,
-     "the bolt rides the three-layer fill law (glow / body / core)")
+need("studio.frost(" in FX and "neonLight.draw(c, w, h, progress, 1f)" in FX
+     and "drawWizardFarewell(c, w, h, p)" in FX,
+     "THE AI Studio port family (beta80 re-point (2026-12-26, the arena visual merge): the port's own center-out geometry)")
+need("drawWizardFarewell(c, w, h, p)" in FX
+     and "pm.getSegment(0f, pm.length * boltRemain" in FX,
+     "the wizard's layered stroke (beta80 re-point (2026-12-26, the arena visual merge))")
 need("private fun easeOutCubic(t: Float): Float" in FX
      and "flickerEnergy" not in FX,
      "THE SMOOTHNESS LAW (eased cubics; the flicker cuts retired)")
-need("CROSS-FADES" in FX or "CROSS-FADE" in FX,
-     "the cross-fade exits (the most-used style law)")
-need('"BOLT BLOOM"' in FX and '"CENTER BOLT"' in FX and '"BOLT EMBER"' in FX,
-     "the three named members: bloom / center-bolt / ember (beta13 bolt-zoom)")
-need("PathMeasure" not in FX and "boltPath" not in FX,
-     "the jagged top-down bolt is GONE (the top-of-screen origin retired)")
+need("easeOutCubic" in FX,
+     "the eased exits (beta80 re-point (2026-12-26, the arena visual merge))")
+need("durations[iconId]" in FX and "iconId == 4" in FX,
+     "the per-identity members (beta80 re-point (2026-12-26, the arena visual merge): the port's five identities)")
+need("boltPath" not in FX and "pm.getSegment(0f, pm.length * boltRemain" in FX,
+     "the wizard farewell stroke (beta80 re-point (2026-12-26, the arena visual merge): PathMeasure rides the closing logo stroke)")
 # v1.4.37-beta15 DATED RE-POINT (P8 — the responsiveness round): the
 # most-used NEW_TAB trims 800 -> 520ms (the opaque canvas no longer
 # gates a full second of fresh content); STARTUP + SHUTDOWN keep the
 # read-the-mark runs
-need("Mode.STARTUP -> 1000L" in FX and "Mode.NEW_TAB -> 520L" in FX
-     and "Mode.SHUTDOWN -> 850L" in FX,
-     "the beta15 baselines (1000 / 520 / 850, Motion-scaled)")
-need("blendARGB(accent, 0xFFFFFFFF.toInt(), 0.62f)" in FX
+need("longArrayOf(1700L, 2300L, 2000L, 2400L, 2100L)" in FX
+     and "minOf(durations[iconId], 980L)" in FX,
+     "the per-identity AI Studio durations + the 980L cap (beta80 re-point (2026-12-26, the arena visual merge))")
+need("(boltAppBg and 0x00FFFFFF)" in FX
      and "if (!Motion.enabled(c)) return false" in FX,
-     "the theme-accordance core + the Motion tier respect survive")
+     "the theme-derived core + the Motion tier respect survive (beta80 re-point (2026-12-26, the arena visual merge))")
 
 print()
 print("F. THE UNIFIED TILE LAW (P2)")
@@ -315,9 +314,9 @@ need("quickActionStrip(stripActs)" in mm
 print()
 print("H. VERSION PINS + THE DOCS")
 print("-" * 64)
-need("versionCode 226" in GRADLE, "build.gradle versionCode 226")
-need('versionName "1.4.37-beta79"' in GRADLE, 'build.gradle versionName "1.4.37-beta79"')
-m = re.search(r"^## \[1\.4\.37-beta79\]", CHANGELOG, re.M)
+need("versionCode 227" in GRADLE, "build.gradle versionCode 227")
+need('versionName "1.4.37-beta80"' in GRADLE, 'build.gradle versionName "1.4.37-beta80"')
+m = re.search(r"^## \[1\.4\.37-beta80\]", CHANGELOG, re.M)
 need(m is not None, "the CHANGELOG carries the [1.4.37-beta12] section")
 need("test_v1437m.py" in REL, "the 104th rung wired into release.sh")
 need(REL.find("test_v1437m.py") > REL.find("test_v1437l.py"),
@@ -338,4 +337,4 @@ if FAILS:
     for f in FAILS:
         print("  - " + f)
     sys.exit(1)
-print("test_v1437m: ALL GREEN — the matrix round pinned (219 / 1.4.37-beta79-beta72-beta71-beta70-beta69-beta68-beta65-beta64-beta63-beta62-beta61-beta60-beta59-beta58-beta57-beta56-beta55-beta54-beta53-beta52-beta51-beta50-beta49-beta48-beta47-beta46-beta45-beta44-beta43-beta42-beta41-beta40-beta39-beta38-beta37-beta36-beta35-beta34-beta33-beta32-beta31-beta30-beta29-beta28-beta27-beta26-beta25)")
+print("test_v1437m: ALL GREEN — the matrix round pinned (219 / 1.4.37-beta80-beta72-beta71-beta70-beta69-beta68-beta65-beta64-beta63-beta62-beta61-beta60-beta59-beta58-beta57-beta56-beta55-beta54-beta53-beta52-beta51-beta50-beta49-beta48-beta47-beta46-beta45-beta44-beta43-beta42-beta41-beta40-beta39-beta38-beta37-beta36-beta35-beta34-beta33-beta32-beta31-beta30-beta29-beta28-beta27-beta26-beta25)")

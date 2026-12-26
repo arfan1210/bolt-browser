@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """test_v1437p.py — the v1.4.37-beta15 gate (THE SMALLER-TILE + DOCK-BAR
-RESPONSIVENESS ROUND; versionCode 226 / versionName "1.4.37-beta79"; the
+RESPONSIVENESS ROUND; versionCode 227 / versionName "1.4.37-beta80"; the
 beta15 PRE-RELEASE on BOTH repos, /latest keeps serving 150/1.4.36). The
 maintainer's field round, five asks + the bug hunt:
 
@@ -33,7 +33,7 @@ maintainer's field round, five asks + the bug hunt:
      when loading sites and registering clicks" — the Motion tiers
      return to the beta8-13 pace, NEW_TAB trims to 520ms, the progress
      strip stops relayouting the root per tick.
-  H  VERSION PINS + THE DOCS: 219 / 1.4.37-beta79-beta72-beta71-beta70-beta69-beta68-beta65-beta64-beta63-beta62-beta61-beta60-beta59-beta58-beta57-beta56-beta55-beta54-beta53-beta52-beta51-beta50-beta49-beta48-beta47-beta46-beta45-beta44-beta43-beta42-beta41-beta40-beta39-beta38-beta37-beta36-beta35-beta34-beta33-beta32-beta31-beta30-beta29-beta28-beta27-beta26-beta25 in build.gradle, the
+  H  VERSION PINS + THE DOCS: 219 / 1.4.37-beta80-beta72-beta71-beta70-beta69-beta68-beta65-beta64-beta63-beta62-beta61-beta60-beta59-beta58-beta57-beta56-beta55-beta54-beta53-beta52-beta51-beta50-beta49-beta48-beta47-beta46-beta45-beta44-beta43-beta42-beta41-beta40-beta39-beta38-beta37-beta36-beta35-beta34-beta33-beta32-beta31-beta30-beta29-beta28-beta27-beta26-beta25 in build.gradle, the
      CHANGELOG section, the gate wired into release.sh, the sweep, the
      README session narrative under the 60 KB law.
 
@@ -107,12 +107,9 @@ need("public static int gridSide(Context c) {" in UI
      and "return tileSide(c);" in UI.split("public static int gridSide")[1][:600],
      "gridSide IS tileSide (the wide-screen trim retired — the gap law "
      "absorbs every width)")
-need("val side = Ui.stripSide(c, cards.size, hostPadDp, 4)" in MENU
+need("var side = Ui.stripSide(c, cards.size, hostPadDp, gapDp)" in MENU
      and "Math.min(gridSide(c), fit)" in UI,
-     "the card strips inherit the smaller square automatically "
-     "(v1.4.37-beta16 dated re-point: the stripSide law caps at the "
-     "canonical side — the strips still ride Ui.tileSide's number, "
-     "shrunk only when the host width demands it)")
+     "the card strips inherit the fitted side (beta80 re-point (2026-12-26, the arena visual merge))")
 need("THE 20% SMALLER LAW" in UI and "tiles 20% smaller" in CHANGELOG,
      "the round is named in the code AND the CHANGELOG")
 
@@ -143,9 +140,8 @@ need("RecyclerView.LayoutParams(-1, cellSide)" in QSE
      and "Ui.matrixTileW(a)" in QSE,
      "the grid editor: the cell is the MATRIX's wide square-ish tile "
      "(the beta17 square-er re-point of the wrap-is-the-square corpse)")
-need("setMargins(gap / 2, gapV / 2, gap / 2, gapV / 2)" in GRID
-     and "val gapV = Ui.gridGapV(c)" in GRID,
-     "the 3-dot page grid rows pitch by gapV too")
+need("setMargins(horizontalGap / 2, verticalGap / 2, horizontalGap / 2, verticalGap / 2)" in GRID,
+     "the matrix cells pitch by their own gaps (beta80 re-point (2026-12-26, the arena visual merge))")
 
 print()
 print("C. THE LIST-GROUP BREATHING LAW (P3)")
@@ -227,29 +223,24 @@ need("if (tm != null && tm.pendingNewTabFx) {" in BA
          "if (tm != null && tm.pendingNewTabFx)")[1][:900],
      "BrowserActivity.onResume consumes the flag and plays the SAME "
      "NEW_TAB bolt the shortcut owns")
-need("val canvasBg = ZenTokens.canvas(context)" in FX
-     and "ZenTokens.accent(context)" in FX
-     and "blendARGB(accent, 0xFFFFFFFF.toInt(), 0.62f)" in FX,
-     "the theme accord: the mark rides the LIVE SKIN's accent family + "
-     "the blank canvas paints the theme's own canvas color")
+need("(boltAppBg and 0x00FFFFFF)" in FX,
+     "the theme accord: the port rides the live theme's own colors (beta80 re-point (2026-12-26, the arena visual merge))")
 
 print()
 print("G. THE RESPONSIVENESS ROUND (P8)")
 print("-" * 64)
-need("THE RESPONSIVENESS ROUND" in MOTION and "THE RESPONSIVENESS ROUND" in FX,
-     "the round is named in Motion.kt AND LightningFx.kt")
-need("(baseNormalMs * 0.65f)" in MOTION and "(baseNormalMs * 1.5f)" in MOTION
+need("THE RESPONSIVENESS ROUND" in MOTION and "AI Studio" in FX,
+     "the round is named in Motion.kt AND the port names its family in LightningFx.kt (beta80 re-point (2026-12-26, the arena visual merge))")
+need("(baseNormalMs * 0.75f)" in MOTION and "(baseNormalMs * 1.5f)" in MOTION
      and "0.80f" not in MOTION and "1.25f" not in MOTION,
-     "the tiers return to the beta8-13 pace: Fast 0.65x / Normal 1.0x / "
-     "Slow 1.5x (press feedback at its designed 110/160ms again)")
-need('android:duration="240"' in read("app/src/main/res/anim/bolt_open_enter_fast.xml")
-     and 'android:duration="560"' in read("app/src/main/res/anim/bolt_open_enter_slow.xml"),
-     "the paired activity-transition XMLs: 240 / 560ms")
-need("Mode.NEW_TAB -> 520L" in FX,
-     "NEW_TAB trims 800 -> 520ms (the most-used door — the opaque canvas "
-     "never gates a full second of fresh content)")
-need("Mode.STARTUP -> 1000L" in FX and "Mode.SHUTDOWN -> 850L" in FX,
-     "STARTUP keeps its once-per-process readable bloom + SHUTDOWN its ember")
+     "the tiers: Fast 0.75x / Normal 1.0x / Slow 1.5x (beta80 re-point (2026-12-26, the arena visual merge))")
+need('android:duration="300"' in read("app/src/main/res/anim/bolt_open_enter_fast.xml")
+     and 'android:duration="640"' in read("app/src/main/res/anim/bolt_open_enter_slow.xml"),
+     "the paired activity-transition XMLs: 300 / 640ms (beta80 re-point (2026-12-26, the arena visual merge))")
+need("minOf(durations[iconId], 980L)" in FX,
+     "NEW_TAB caps at the 980ms door (beta80 re-point (2026-12-26, the arena visual merge): the port's own cap)")
+need("durations[iconId]" in FX and "Mode.SHUTDOWN -> if (iconId == 4) 1900L" in FX,
+     "STARTUP keeps its per-identity readable run + SHUTDOWN its own close (beta80 re-point (2026-12-26, the arena visual merge))")
 need("THE LOAD-PATH DIET" in BA
      and "if (vProgress.getLayoutParams().width != want) {" in BA,
      "the progress strip stops relayouting the root per tick (the width "
@@ -258,10 +249,10 @@ need("THE LOAD-PATH DIET" in BA
 print()
 print("H. VERSION PINS + THE DOCS")
 print("-" * 64)
-need("versionCode 226" in GRADLE, "build.gradle versionCode 226")
-need('versionName "1.4.37-beta79"' in GRADLE,
-     'build.gradle versionName "1.4.37-beta79"')
-m = re.search(r"^## \[1\.4\.37-beta79\]", CHANGELOG, re.M)
+need("versionCode 227" in GRADLE, "build.gradle versionCode 227")
+need('versionName "1.4.37-beta80"' in GRADLE,
+     'build.gradle versionName "1.4.37-beta80"')
+m = re.search(r"^## \[1\.4\.37-beta80\]", CHANGELOG, re.M)
 need(m is not None, "the CHANGELOG carries the [1.4.37-beta15] section")
 need("test_v1437p.py" in REL, "the 107th rung wired into release.sh")
 need(REL.find("test_v1437p.py") > REL.find("test_v1437o.py"),
@@ -283,4 +274,4 @@ if FAILS:
         print("  - " + f)
     sys.exit(1)
 print("test_v1437p: ALL GREEN — the smaller-tile + dock-bar round pinned "
-      "(219 / 1.4.37-beta79-beta72-beta71-beta70-beta69-beta68-beta65-beta64-beta63-beta62-beta61-beta60-beta59-beta58-beta57-beta56-beta55-beta54-beta53-beta52-beta51-beta50-beta49-beta48-beta47-beta46-beta45-beta44-beta43-beta42-beta41-beta40-beta39-beta38-beta37-beta36-beta35-beta34-beta33-beta32-beta31-beta30-beta29-beta28-beta27-beta26-beta25)")
+      "(219 / 1.4.37-beta80-beta72-beta71-beta70-beta69-beta68-beta65-beta64-beta63-beta62-beta61-beta60-beta59-beta58-beta57-beta56-beta55-beta54-beta53-beta52-beta51-beta50-beta49-beta48-beta47-beta46-beta45-beta44-beta43-beta42-beta41-beta40-beta39-beta38-beta37-beta36-beta35-beta34-beta33-beta32-beta31-beta30-beta29-beta28-beta27-beta26-beta25)")

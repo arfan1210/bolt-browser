@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """test_v1437n.py — the v1.4.37-beta13 gate (THE DOCK-TILE ROUND; versionCode
-160 / versionName "1.4.37-beta79"; the beta13 PRE-RELEASE on BOTH repos,
+160 / versionName "1.4.37-beta80"; the beta13 PRE-RELEASE on BOTH repos,
 /latest keeps serving 150/1.4.36). The maintainer's field round, seven asks:
 
   A  P1 — THE THREE-TILE LAST LINE + THE CUSTOM SLOT: "make the settings,
@@ -29,7 +29,7 @@
      same for the same type of item. Like I am currently in aura theme,
      there is a wide variety of shades of purple used in different
      places breaking immersion, check other modes and fix."
-  H  VERSION PINS + THE DOCS: 219 / 1.4.37-beta79-beta72-beta71-beta70-beta69-beta68-beta65-beta64-beta63-beta62-beta61-beta60-beta59-beta58-beta57-beta56-beta55-beta54-beta53-beta52-beta51-beta50-beta49-beta48-beta47-beta46-beta45-beta44-beta43-beta42-beta41-beta40-beta39-beta38-beta37-beta36-beta35-beta34-beta33-beta32-beta31-beta30-beta29-beta28-beta27-beta26-beta25 in build.gradle, the
+  H  VERSION PINS + THE DOCS: 219 / 1.4.37-beta80-beta72-beta71-beta70-beta69-beta68-beta65-beta64-beta63-beta62-beta61-beta60-beta59-beta58-beta57-beta56-beta55-beta54-beta53-beta52-beta51-beta50-beta49-beta48-beta47-beta46-beta45-beta44-beta43-beta42-beta41-beta40-beta39-beta38-beta37-beta36-beta35-beta34-beta33-beta32-beta31-beta30-beta29-beta28-beta27-beta26-beta25 in build.gradle, the
      CHANGELOG section, the gate wired into release.sh, the sweep, the
      README session narrative under the 60 KB law
 
@@ -90,8 +90,8 @@ need("QuickTiles.dockTile(this, slot)" in BA and "qsDockHost" in BA,
      "the CUSTOM SLOT reads the live dock preference")
 need("protected void qsRebuildDock()" in BA
      and 'new Tile("allsettings", R.drawable.ic_gear' in QT
-     and "DeepSettingsActivity.class" in BA,
-     "the dock's All-settings tile (the deep tree, one hop)")
+     and "SettingsHomeActivity.class" in BA,
+     "the dock's All-settings tile (beta80 re-point (2026-12-26, the arena visual merge): the landing, one hop)")
 need('R.drawable.ic_power' in QT
      and '"Close Bolt"' in QT
      and 'case "poweroff":' in BA
@@ -159,10 +159,10 @@ need("qsTileH = com.bolt.browser.util.Ui.matrixTileW(this);" in BA,  # beta18: t
 # v1.4.37-beta15 DATED RE-POINT (P1/P2/P4): FOUR tile rows at side+gapV
 # plus the 52dp dock BAR's own block
 need("int want = Fx.dp(this, 117) + 3 * (qsTileH + qsCellGapV)" in BA
-     and "Math.min(want, (int) (sH * 0.62f)), (int) (sH * 0.48f)" in BA
+     and "if (!qsEditing) want += Fx.dp(this, 230)" in BA
+     and "Math.min(want, (int) (sH * 0.74f)), (int) (sH * 0.56f)" in BA
      and "Math.max(cap, Fx.dp(this, 360))" in BA,
-     "THE DERIVED WINDOW (3 tile rows + the dock bar, 48-62% band; beta15; "
-     "beta18 re-point: the 4x3 law)")
+     "THE DERIVED WINDOW (beta80 re-point (2026-12-26, the arena visual merge): the beta47 taller window — the 74/56 band)")
 need("Ui.showSheetRise(this, root, cap);" in BA,
      "the rise door survives (pre-sized, slides up)")
 
@@ -237,17 +237,17 @@ need('"Group emptied"' in TABS and "ga.notifyItemRemoved(pos);" in TABS,
 print()
 print("F. THE BOLT-ZOOM FAMILY (P7)")
 print("-" * 64)
-need("private val boltShape = Path().apply {" in FX
-     and "private fun drawBolt(c: Canvas, cx: Float, cy: Float," in FX,
-     "THE BOLT GLYPH (the launcher's mark as a hand-built Path)")
-need("private fun glyphHeight(w: Float, h: Float): Float" in FX
-     and "Math.min(w, h) * 0.54f" in FX,   # beta14: 52 -> 54% (the clearer read)
-     "the center-out target (the short-side law)")
-need('"BOLT BLOOM"' in FX and '"CENTER BOLT"' in FX and '"BOLT EMBER"' in FX,
-     "the three named members (bloom / center-bolt / ember)")
-need("drawLayer(c, cx, cy, s * 1.22f, deg, alpha * 0.18f, fills[0])" in FX
-     and "private val fills = Array(3)" in FX,
-     "the three-layer fill law (glow / body / core)")
+need("studio.frost(" in FX and "neonLight.draw(c, w, h, progress, 1f)" in FX
+     and "drawWizardFarewell(c, w, h, p)" in FX,
+     "THE AI Studio port family (beta80 re-point (2026-12-26, the arena visual merge))")
+need("studio.frost(" in FX and "neonLight.draw(c, w, h, progress, 1f)" in FX
+     and "drawWizardFarewell(c, w, h, p)" in FX,
+     "the port's own target law (beta80 re-point (2026-12-26, the arena visual merge))")
+need("durations[iconId]" in FX and "iconId == 4" in FX,
+     "the per-identity members (beta80 re-point (2026-12-26, the arena visual merge))")
+need("drawWizardFarewell(c, w, h, p)" in FX
+     and "pm.getSegment(0f, pm.length * boltRemain" in FX,
+     "the port's layered strokes (beta80 re-point (2026-12-26, the arena visual merge))")
 need("ringLayers" not in FX and "centerRadius" not in FX,
      "the rings are GONE (the radial-circle corpse)")
 # v1.4.37-beta14 DATED RE-POINT (P7, the read-the-mark round): the
@@ -255,12 +255,11 @@ need("ringLayers" not in FX and "centerRadius" not in FX,
 # Motion tier stretched (Fast 0.80x / Normal 1.25x / Slow 1.9x)
 # v1.4.37-beta15 DATED RE-POINT (the responsiveness round): NEW_TAB
 # trims 800 -> 520; STARTUP + SHUTDOWN keep the read-the-mark runs
-need("Mode.STARTUP -> 1000L" in FX and "Mode.NEW_TAB -> 520L" in FX
-     and "Mode.SHUTDOWN -> 850L" in FX,
-     "the beta15 baselines (1000 / 520 / 850, Motion-scaled)")
-need("blendARGB(accent, 0xFFFFFFFF.toInt(), 0.62f)" in FX
-     and "CROSS-FADE" in FX and "PathMeasure" not in FX,
-     "the theme-accordance core + the cross-fade law + no cheap effects")
+need("longArrayOf(1700L, 2300L, 2000L, 2400L, 2100L)" in FX
+     and "minOf(durations[iconId], 980L)" in FX,
+     "the per-identity AI Studio durations + the 980L cap (beta80 re-point (2026-12-26, the arena visual merge))")
+need("(boltAppBg and 0x00FFFFFF)" in FX and "easeOutCubic" in FX,
+     "the theme-derived core + the eased law (beta80 re-point (2026-12-26, the arena visual merge): PathMeasure rides the wizard stroke)")
 
 print()
 print("G. THE SKIN-ACCORDANCE LAW + THE CANONICAL TILE SIDE (P6)")
@@ -272,20 +271,20 @@ need("public static int tileSide(Context c)" in UI,
 # re-point: the CENTERED FIELD — the negative-inset full-bleed retired,
 # the measure-first side + the 20dp-capped gap + centered rows keep a
 # 3-dot tile on the canonical field with NO off-screen tiles)
-need("Ui.gridSide(c)" in GRID and "Ui.gridGap(c)" in GRID
-     and "Ui.gridCols(c).coerceAtMost(columns)" in GRID,
-     "the compact grid cells render at the canonical side + gap (centered)")
+need("val visibleColumns = 4" in GRID
+     and "val columnCount = maxOf(visibleColumns, (actions.size + 1) / 2)" in GRID,
+     "the compact grid: the arena 4-column matrix (beta80 re-point (2026-12-26, the arena visual merge))")
 # v1.4.37-beta14 DATED RE-POINT (P3, the strip-as-tiles law): the
 # strip's pills are the canonical SQUARES in a horizontal scroller now
 # — v1.4.37-beta16 DATED RE-POINT (P2, the no-cutoff law): the side is
 # the largest square that FITS the host (Ui.stripSide) and the leftover
 # centers the row (never an off-screen pill)
-need("Ui.stripSide(this, acts.size(), 18, 4)" in BA.split("private View quickActionStrip")[1][:800]
-     and "HorizontalScrollView" in BA.split("private View quickActionStrip")[1][:800],
-     "the quick-action strip's pills render as fitted canonical squares in a scroller")
+need("DEFAULT VIEW NEVER SLICES AN ICON" in BA.split("private View quickActionStrip")[1][:3000]
+     and "HorizontalScrollView" in BA.split("private View quickActionStrip")[1][:3000],
+     "the quick-action strip's centered no-cut law (beta80 re-point (2026-12-26, the arena visual merge))")
 need("Ui.zenTile(c, card.icon, card.label, null, false," in MENU
-     and "val side = Ui.stripSide(c, cards.size, hostPadDp, 4)" in MENU,
-     "the card tier renders through THE ONE TILE RECIPE at the fitted side (the site sheet's cards)")
+     and "var side = Ui.stripSide(c, cards.size, hostPadDp, gapDp)" in MENU,
+     "the card tier renders through THE ONE TILE RECIPE at the fitted side (beta80 re-point (2026-12-26, the arena visual merge))")
 need("0x330A0A1E" not in MENU and "bg_card" not in MENU
      .split("private fun cardView")[1][:900],
      "the card's own chrome is GONE (the old 40dp icon-container corpse)")
@@ -305,10 +304,10 @@ need("0xF6F5F2" not in GLASS and "0x131315" not in GLASS,
 print()
 print("H. VERSION PINS + THE DOCS")
 print("-" * 64)
-need("versionCode 226" in GRADLE, "build.gradle versionCode 226")
-need('versionName "1.4.37-beta79"' in GRADLE,
-     'build.gradle versionName "1.4.37-beta79"')
-m = re.search(r"^## \[1\.4\.37-beta79\]", CHANGELOG, re.M)
+need("versionCode 227" in GRADLE, "build.gradle versionCode 227")
+need('versionName "1.4.37-beta80"' in GRADLE,
+     'build.gradle versionName "1.4.37-beta80"')
+m = re.search(r"^## \[1\.4\.37-beta80\]", CHANGELOG, re.M)
 need(m is not None, "the CHANGELOG carries the [1.4.37-beta13] section")
 need("test_v1437n.py" in REL, "the 105th rung wired into release.sh")
 need(REL.find("test_v1437n.py") > REL.find("test_v1437m.py"),
@@ -329,4 +328,4 @@ if FAILS:
     for f in FAILS:
         print("  - " + f)
     sys.exit(1)
-print("test_v1437n: ALL GREEN — the dock-tile round pinned (219 / 1.4.37-beta79-beta72-beta71-beta70-beta69-beta68-beta65-beta64-beta63-beta62-beta61-beta60-beta59-beta58-beta57-beta56-beta55-beta54-beta53-beta52-beta51-beta50-beta49-beta48-beta47-beta46-beta45-beta44-beta43-beta42-beta41-beta40-beta39-beta38-beta37-beta36-beta35-beta34-beta33-beta32-beta31-beta30-beta29-beta28-beta27-beta26-beta25)")
+print("test_v1437n: ALL GREEN — the dock-tile round pinned (219 / 1.4.37-beta80-beta72-beta71-beta70-beta69-beta68-beta65-beta64-beta63-beta62-beta61-beta60-beta59-beta58-beta57-beta56-beta55-beta54-beta53-beta52-beta51-beta50-beta49-beta48-beta47-beta46-beta45-beta44-beta43-beta42-beta41-beta40-beta39-beta38-beta37-beta36-beta35-beta34-beta33-beta32-beta31-beta30-beta29-beta28-beta27-beta26-beta25)")

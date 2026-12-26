@@ -2229,6 +2229,14 @@ python3 scripts/test_v1499.py || { echo "ERROR: beta78 gate failed"; exit 1; }
 # version pins 226/1.4.37-beta79 + the About order + the RED transcript
 # (scripts/v1437b38/) + the probe run.
 python3 scripts/test_v1500.py || { echo "ERROR: beta79 gate failed"; exit 1; }
+# ---- v1.4.37-beta80 (THE ARENA VISUAL MERGE) rung #172: the visual
+# arrival + the coexistence (the runner INSIDE the beta79 completed-bar
+# guard) + the 10-feature preservation list + the identity skips + the
+# size diet; plus the arena branch's own visual fidelity gate (brought
+# with the merge; its fx reference paths re-pointed to
+# scripts/arena_fx_reference/ with a dated note).
+python3 scripts/test_v1501.py || { echo "ERROR: beta80 gate failed"; exit 1; }
+python3 scripts/test_arena_visuals.py || { echo "ERROR: arena visual gate failed"; exit 1; }
 mark gates
 fi
 

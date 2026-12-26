@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """test_v1438.py — the v1.4.37-beta18 gate (THE 4×3 + FONTS + TAB-SAFETY +
-EASIER-CLOSE + uBO ROUND; versionCode 226 / versionName "1.4.37-beta79").
+EASIER-CLOSE + uBO ROUND; versionCode 227 / versionName "1.4.37-beta80").
 The maintainer's round asks:
 
   A  P1 — THE 4×3 MATRIX LAW: "Lets make the quick settings 4*3 matrix
@@ -105,10 +105,10 @@ need("qsTileH = com.bolt.browser.util.Ui.matrixTileW(this);  // the square side"
      "qsTileH derives from the WEIGHTED WIDTH (Ui.matrixTileW — the tile "
      "lands square, ~72x72dp on a 360dp field)")
 need("int want = Fx.dp(this, 117) + 3 * (qsTileH + qsCellGapV)" in BA
-     and "(int) (sH * 0.62f)), (int) (sH * 0.48f)" in BA
+     and "if (!qsEditing) want += Fx.dp(this, 230)" in BA
+     and "(int) (sH * 0.74f)), (int) (sH * 0.56f)" in BA
      and "Math.max(cap, Fx.dp(this, 360))" in BA,
-     "the rise window retunes to the 3-row truth: 48-62% of the screen, "
-     "a 360dp floor (the 60-70% floor would stretch the rows portrait)")
+     "the rise window retunes to the arena truth: 56-74% of the screen (beta80 re-point (2026-12-26, the arena visual merge))")
 need('"theme", "fullscreen", "webdark", "night"' in QT
      and '"adshield", "barpos"' in QT,
      "the DEFAULT set trims to the eleven daily controls (Data saver "
@@ -287,9 +287,9 @@ need("Peter Lowe" in THIRD and "uBlock filters" in THIRD,
 
 print("F. THE VERSION PINS")
 print("-" * 64)
-need("versionCode 226" in GRADLE
-     and 'versionName "1.4.37-beta79"' in GRADLE,
-     "the badge pins versionCode 226 / versionName 1.4.37-beta18")
+need("versionCode 227" in GRADLE
+     and 'versionName "1.4.37-beta80"' in GRADLE,
+     "the badge pins versionCode 227 / versionName 1.4.37-beta18")
 
 print()
 if FAILS:
