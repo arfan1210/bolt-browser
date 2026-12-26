@@ -4181,6 +4181,31 @@ public class FilterEngine {
 
     // ------------------------------------------------------------------ cosmetic
 
+    /**
+     * v1.4.37-beta96 — old picker builds stored generated numeric IDs verbatim
+     * (for example ad-bannertop-904433). Those IDs are re-minted on reload,
+     * so the saved rule remained present but matched nothing. Preserve the
+     * stable ID prefix/suffix as attribute selectors when a long numeric
+     * segment identifies a generated ID; ordinary IDs remain exact.
+     */
+    private static String stableZapSelector(String selector) {
+        if (selector == null || selector.isEmpty()) return selector;
+        try {
+            Matcher m = Pattern.compile(
+                    "#([A-Za-z_][A-Za-z0-9_-]*?[-_])\\d{5,}([_-][A-Za-z_][A-Za-z0-9_-]*)?")
+                    .matcher(selector);
+            StringBuffer out = new StringBuffer();
+            while (m.find()) {
+                String replacement = "[id^=\"" + m.group(1) + "\"]";
+                if (m.group(2) != null)
+                    replacement += "[id$=\"" + m.group(2) + "\"]";
+                m.appendReplacement(out, Matcher.quoteReplacement(replacement));
+            }
+            m.appendTail(out);
+            return out.toString();
+        } catch (Throwable ignored) { return selector; }
+    }
+
     /** CSS to inject for the given page host. listsOn: whether LIST-derived
      *  selectors run (the adblock on/off decision — see BrowserActivity
      *  adblockListsOn; the user's own site rules + zaps always run). */
@@ -4254,7 +4279,8 @@ public class FilterEngine {
                 }
             }
         }
-        if (zaps != null) for (String z : zaps) if (z != null && !z.isEmpty()) all.add(z);
+        if (zaps != null) for (String z : zaps) if (z != null && !z.isEmpty())
+            all.add(stableZapSelector(z));
         // v1.4.37-beta62 — THE SHEET GROUPING (the cosmetic diet's big
         // lever): the SAME admitted selector set (the budget walk above is
         // byte-identical — no selector added, none dropped) now emits as
