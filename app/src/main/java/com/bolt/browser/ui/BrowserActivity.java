@@ -28954,7 +28954,7 @@ final java.util.function.BiConsumer<WebView, Long> probe =
             Fx.toast(this, "Turn on the element blocker first");
             return;
         }
-        Fx.toast(this, "Drag to highlight, then tap to pick");
+        Fx.toast(this, "Tap an element to outline it, then choose Block");
         try {
             t.web.evaluateJavascript("window.__boltZap&&window.__boltZap(true)", null);
         } catch (Throwable ignored) {}

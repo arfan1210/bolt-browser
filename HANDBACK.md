@@ -1,3 +1,38 @@
+# HANDBACK.md — v1.4.37-beta93 (continue-anywhere notes)
+
+## Round beta93 (2026-12-26) — click-to-select element picker
+
+OWNER ASK: keep the automatic wait skipper; sites that fail can have the
+shield turned off temporarily. Send Anywhere's existing skip must remain.
+Replace the confusing element picker with a tap/click on the target, then a
+visible outline around the selected element before committing.
+
+DONE:
+- MediaHook.core() picker now listens for click rather than using
+  touchmove/touchend as a drag-to-highlight/lock gesture.
+- The clicked element is outlined green immediately; the action bar remains
+  Block / Wider / Preview / Cancel.
+- Picker chrome is ignored by walking ancestors, so taps on toolbar children
+  cannot accidentally become new page selections.
+- Block and Cancel both disarm the picker and clear the outline/toolbar.
+- beta92 auto-skip rules and transferAdDefuserJs are untouched.
+
+GATE: scripts/test_element_picker_beta93.py checks picker wiring, selection
+outline, toolbar exclusion, and teardown. scripts/check_js.py validates the
+assembled MediaHook JavaScript syntax in CI.
+
+FIELD CHECK: on a page with a banner, open Shield → Block elements, tap the
+banner once, confirm the green outline encloses the intended element, then
+tap Block. Also try Wider, Preview, Cancel, and a toolbar tap. Verify the
+banner remains hidden after reload. Confirm Send Anywhere's skip still works;
+if another host refuses the download, turn the shield off for that site.
+
+NOT DEVICE-VERIFIED: GitHub's side workflow builds a separately signed
+com.bolt.browser.side APK with a fresh key each run. It installs beside the
+main app and is not an in-place update to the production package.
+
+---
+
 # HANDBACK.md — v1.4.37-beta92 (continue-anywhere notes)
 
 ## Round beta92 (2026-12-26)

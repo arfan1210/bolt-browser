@@ -1,5 +1,16 @@
 # Changelog
 
+## [1.4.37-beta93] — 2026-12-26 (CLICK-TO-SELECT ELEMENT PICKER)
+
+versionCode 238 / "1.4.37-beta93".
+
+- Reworked the element blocker from drag-to-highlight/touch-lock into a
+  direct tap-to-select flow. Tapping an element leaves a green outline around
+  the exact selection before the user commits Block.
+- Kept Block / Wider / Preview / Cancel. Toolbar descendants are excluded
+  from page picking; Block and Cancel disarm the picker and clear overlays.
+- Preserved beta92's automatic wait skips, including the Send Anywhere path.
+
 # Changelog
 
 ## [1.4.37-beta92] — 2026-12-26 (SKIPS RESTORED)

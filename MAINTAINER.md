@@ -7864,3 +7864,16 @@ the stub answers cover what they did at the network level.
 PLANS: device log verification of the wall; a site-sheet toggle for
 `!stealth`; implement or de-list the no-op scriptlet names; repair the stale
 gate ladder on this branch (132/163 red before this round).
+
+
+**v1.4.37-beta93 (2026-12-26, side line feat/features-fixes) — CLICK-TO-SELECT ELEMENT PICKER.**
+The old picker used touchstart/touchmove/touchend: it asked the user to
+drag a finger to preview an element and then tap again to lock it. Replaced
+it with a document-capture click selector: one tap selects the exact target
+and immediately paints a persistent green outline, then the existing Block /
+Wider / Preview / Cancel bar appears. Picker UI exclusion now walks the
+target's ancestors, and both Block and Cancel disarm the listener and clear
+the overlay. beta92's auto wait skips and Send Anywhere defuser are
+preserved. CI now runs a focused structural regression gate plus the
+MediaHook JavaScript syntax check before assembling the side APK. Field
+verification on-device remains the next step.
