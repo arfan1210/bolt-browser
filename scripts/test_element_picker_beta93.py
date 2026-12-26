@@ -16,6 +16,8 @@ checks = [
     ("picker block is present", bool(picker)),
     ("picker is driven by a document capture click", "addEventListener('click',__zc,true)" in picker),
     ("picker removes its click listener when stopped", "removeEventListener('click',__zc,true)" in picker),
+    ("picker Java strings emit real JS line breaks, not literal backslash-n", r"}\\n" not in picker and r"}\n" in picker),
+    ("picker selector class splitting uses the JavaScript whitespace regex", r"split(/\\\\s+/)" not in picker and r"split(/\\s+/)" in picker),
     ("selected element gets an immediate persistent outline", "__zhi(el,true);__zbar(el);" in picker and "getBoundingClientRect()" in picker),
     ("toolbar descendants are excluded from selection", "while(el){if(el.id&&el.id.indexOf('__boltZ')===0)" in picker and "el=el.parentElement" in picker),
     ("Block commits and then stops the picker", "__zstop();Bolt.zapPick(s,String(n));" in picker),
