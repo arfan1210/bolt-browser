@@ -83,6 +83,23 @@ NOT DONE / OPEN:
   system Android Autofill service + native CSV import cover Google, Bitwarden,
   Proton Pass, and 1Password today with zero third-party SDK bloat.
 
+### Post-release verification (2026-12-26 06:57 UTC)
+- The owner's 12:49–12:53 (UTC+6) log was still running **beta84**, NOT beta85:
+  - Log showed `af request fired=1 why=pwfocus svc=0` (missing beta85's `en=`).
+  - Log showed `container mode=copy cookies=0 isolated=1 verdict=no-profile-cookie-manager` (missing beta85's `hosts=` and `err=`).
+  - Log showed `container clone=threw cookies=0 httponly=- retry=1` (missing beta85's `err=`).
+- Likely cause: `side-release.yml` signs every side build with a fresh random
+  keystore, so Android cannot update-in-place over beta84 — the old **Bolt Side**
+  must be uninstalled before installing `Bolt-Side-1.4.37-beta85-side-run31.apk`.
+- Verified directly inside the published `side-20261226-run31` APK DEX bytes:
+  `Import from Google / Bitwarden / Proton`, `resolveContainerCookieManager`,
+  `collectVisitedHostsUi`, `Copy of main — keep your logins, isolated from main`,
+  ` en=`, ` hosts=`, and `importCsv` are all present (`True`).
+- Also note from the beta84 log: `af structure kind=top` IS firing on
+  `accounts.google.com` in normal tabs, and `vault=0` (Bolt's vault is empty).
+  Wait for a fresh log from **beta85** (look for `en=`, `hosts=`, and `err=` in
+  the diag) before making any further code changes.
+
 ## Round beta84 (2026-12-26) — the file-host door + speed
 
 NUMBERING NOTE: beta82 and beta83 were published the same day by other
