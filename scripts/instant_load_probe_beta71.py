@@ -158,9 +158,9 @@ need(BA.count("logDarkTcpix(") == 1,
      "method stays whole for manual diag, nothing on any hot path)")
 
 print("D. THE VERSION PINS")
-need("versionCode 218" in GRADLE
-     and 'versionName "1.4.37-beta71"' in GRADLE,
-     "versionCode 218 / versionName 1.4.37-beta71")
+need("versionCode 221" in GRADLE
+     and 'versionName "1.4.37-beta74"' in GRADLE,
+     "versionCode 221 / versionName 1.4.37-beta74")
 
 print()
 if FAILS:

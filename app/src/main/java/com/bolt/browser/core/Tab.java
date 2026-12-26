@@ -616,6 +616,10 @@ public class Tab {
         try {
             if (android.os.Build.VERSION.SDK_INT >= 26)
                 w.setImportantForAutofill(android.view.View.IMPORTANT_FOR_AUTOFILL_YES);
+            // v1.4.37-beta79 — the form-data half: a WebView that refuses
+            // to save form data also exposes a thinner autofill structure on
+            // some builds (Bitwarden then offers nothing on the field).
+            w.getSettings().setSaveFormData(true);
         } catch (Throwable ignored) {}
         try {
             if (android.os.Build.VERSION.SDK_INT >= 26) {
@@ -690,6 +694,9 @@ public class Tab {
         // (BrowserActivity onPageStarted/onPageCommitVisible) keeps v1.3.57
         // parity.
         com.bolt.browser.util.FrameHooks.arm(w);
+        // v1.4.37-beta91 — the anti-adblock wall patch, before any load
+        if (com.bolt.browser.util.Prefs.get(c).adblockEnabled())
+            com.bolt.browser.util.CosmeticDocStart.armWallBootstrap(w);
         // v1.3.72 — shadow gate (util/ShadowGate.kt): the third document-start
         // registration, wrapping Element.prototype.attachShadow so every
         // minted shadow root (CLOSED ones included) is recorded into
@@ -749,7 +756,7 @@ public class Tab {
         w.setWebViewClient(vc);
         w.setWebChromeClient(cc);
         if (jsBridge != null) w.addJavascriptInterface(jsBridge, "Bolt");
-        CookieManager cm = CookieManager.getInstance();
+        CookieManager cm = cookieManagerFor(profileId);
         cm.setAcceptCookie(true);
         if (android.os.Build.VERSION.SDK_INT >= 21) cm.setAcceptThirdPartyCookies(w, true);
         w.setLayoutParams(new ViewGroup.LayoutParams(
@@ -1228,12 +1235,16 @@ public class Tab {
             cfg.uiMode = (cfg.uiMode & ~Configuration.UI_MODE_NIGHT_MASK)
                     | (night ? Configuration.UI_MODE_NIGHT_YES
                              : Configuration.UI_MODE_NIGHT_NO);
-            Context c = base.createConfigurationContext(cfg);
-            try {
-                c.setTheme(night
-                        ? com.bolt.browser.R.style.Theme_Bolt_WebScheme_Dark
-                        : com.bolt.browser.R.style.Theme_Bolt_WebScheme_Light);
-            } catch (Throwable ignored) {}
+            // 2026-12-24 side-branch dropdown fix (dated re-point): the old
+            // createConfigurationContext returned a plain ContextImpl with no
+            // Activity window token, so the WebView's native <select> popup
+            // (for example the MyAnimeList start/end date and season lists)
+            // never showed. A ContextThemeWrapper over the caller keeps the
+            // Activity base (its window manager and token) and still carries
+            // the night uiMode AND the scheme-flag overlay the renderer reads.
+            android.view.ContextThemeWrapper c = new android.view.ContextThemeWrapper(base,
+                    night ? com.bolt.browser.R.style.Theme_Bolt_WebScheme_Dark : com.bolt.browser.R.style.Theme_Bolt_WebScheme_Light);
+            try { c.applyOverrideConfiguration(cfg); } catch (Throwable ignored) {}
             return c;
         } catch (Throwable t) {
             return base;
@@ -1363,23 +1374,87 @@ public class Tab {
      *  re-login behavior.
      *  Returns null on ANY failure (the caller degrades to the default
      *  jar — the tab still browses, it just shares cookies). */
+    /** v1.4.37-beta83 — Return the isolated CookieManager for container [n],
+     *  falling back to the default CookieManager only when [n <= 0] or the
+     *  profile API is unavailable on this WebView build. */
+    public static CookieManager cookieManagerFor(int n) {
+        if (n > 0) {
+            try {
+                androidx.webkit.ProfileStore ps =
+                        androidx.webkit.ProfileStore.getInstance();
+                androidx.webkit.Profile prof = ps == null
+                        ? null : ps.getOrCreateProfile("bolt-container-" + n);
+                CookieManager pcm = prof == null ? null : prof.getCookieManager();
+                if (pcm != null) return pcm;
+            } catch (Throwable ignored) {}
+        }
+        return CookieManager.getInstance();
+    }
+
+    /** v1.4.37-beta83 — Clear cookies and WebStorage for container [n] so a
+     *  fresh container starts truly empty (including profiles previously
+     *  populated by the old unconditional clone). Runs [onDone] after cookie
+     *  removal completes (best effort; always invoked). */
+    public static void clearContainerProfile(Context c, int n, Runnable onDone) {
+        if (n <= 0) {
+            if (onDone != null) onDone.run();
+            return;
+        }
+        final String name = "bolt-container-" + n;
+        boolean waited = false;
+        try {
+            androidx.webkit.ProfileStore ps =
+                    androidx.webkit.ProfileStore.getInstance();
+            androidx.webkit.Profile prof = ps == null
+                    ? null : ps.getOrCreateProfile(name);
+            if (prof != null) {
+                try {
+                    android.webkit.WebStorage ws = prof.getWebStorage();
+                    if (ws != null) ws.deleteAllData();
+                } catch (Throwable ignored) {}
+                try {
+                    CookieManager pcm = prof.getCookieManager();
+                    if (pcm != null) {
+                        waited = true;
+                        pcm.removeAllCookies(v -> {
+                            try { pcm.flush(); } catch (Throwable ignored) {}
+                            try {
+                                com.bolt.browser.util.Diag.log(c,
+                                        "container clear n=" + n + " ok=1");
+                            } catch (Throwable ignored) {}
+                            if (onDone != null) onDone.run();
+                        });
+                    }
+                } catch (Throwable ignored) {}
+            }
+        } catch (Throwable ignored) {}
+        if (!waited) {
+            try {
+                com.bolt.browser.util.Diag.log(c,
+                        "container clear n=" + n + " ok=0");
+            } catch (Throwable ignored) {}
+            if (onDone != null) onDone.run();
+        }
+    }
+
     public static WebView createContainerWeb(Context c, int n, boolean night) {
         try {
             String name = "bolt-container-" + n;
-            try {
-                int files = cloneDefaultCookieDb(c, name);
-                if (files > 0) {
-                    com.bolt.browser.util.Diag.log(c, "container clone=db files=" + files);
-                }
-            } catch (Throwable ignored) {}
             MutableContextWrapper wctx =
                     new MutableContextWrapper(nightCfgContext(c, night));
-            WebView w = new WebView(wctx);
+            WebView w = new com.bolt.browser.ui.BoltWeb(wctx);
             androidx.webkit.WebViewCompat.setProfile(w, name);
             try { wctx.setBaseContext(nightCfgContext(c, night)); } catch (Throwable ignored) {}
+            String activeProfile = "?";
+            try {
+                androidx.webkit.Profile ap =
+                        androidx.webkit.WebViewCompat.getProfile(w);
+                if (ap != null && ap.getName() != null) activeProfile = ap.getName();
+            } catch (Throwable ignored) {}
             try {
                 com.bolt.browser.util.Diag.log(c, "webview= door=container name="
-                        + name + " scheme=" + (night ? "night" : "day")
+                        + name + " active=" + activeProfile
+                        + " scheme=" + (night ? "night" : "day")
                         + " renderer=" + (night ? 1 : 0)
                         + " algdark_supported=" + (algDarkeningSupported() ? 1 : 0));
             } catch (Throwable ignored) {}

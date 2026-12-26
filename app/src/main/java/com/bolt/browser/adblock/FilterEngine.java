@@ -76,7 +76,13 @@ public class FilterEngine {
         // v1.4.37-beta18 (P5) — the $redirect= resource name (normalized:
         // "js"/"txt"/"css"/"html"/"gif"/"png"/"mp3"/"mp4"; null = a
         // plain block). A redirect rule IMPLIES blocking (uBO semantics).
+        // v1.4.37-beta72 (uBlock round) — THE uBO OPTION ENRICHMENTS:
+        // $denyallow= (request-host exemptions on a block rule), $to= (the
+        // request-host scoping), and the $badfilter canonical key.
         String redirect;
+        String[] denyAllow;
+        String[] toAllow, toDeny;
+        String canon;
     }
 
     private static final byte PLAIN_NONE = 0, PLAIN_CONTAINS = 1, PLAIN_STARTS = 2,
@@ -112,6 +118,9 @@ public class FilterEngine {
     // OPENER host through domain=) dies before it ever opens — silently,
     // no prompt, the ad never renders. uBO's own popup-blocker law.
     private Buckets popups = new Buckets();
+    // v1.4.37-beta72 (uBlock round) — the @@ $popup exceptions bucket
+    // (an allow popup rule beats a $popup block before the popup opens).
+    private Buckets popupsAllow = new Buckets();
     // v1.4.37-beta27 (P4) — THE IMPORTANT LIST: $important blocks beat
     // @@ exceptions (uBO precedence); kept as its own small flat list so
     // blocked() can consult it BEFORE the allow bucket without touching
@@ -135,6 +144,10 @@ public class FilterEngine {
     // already rides (one script, one law).
     private List<String[]> scriptGlobal = new ArrayList<>();
     private Map<String, List<String[]>> scriptHost = new HashMap<>();
+    // v1.4.37-beta72 (uBlock round) — the #@#+js(…) scriptlet exceptions
+    // (cancel a matching +js rule per host or globally).
+    private List<String[]> scriptExcGlobal = new ArrayList<>();
+    private Map<String, List<String[]>> scriptExcHost = new HashMap<>();
     // v1.4.37-beta18 (P5) — the redirect resources ($redirect=noop.js…):
     // block rules that answer with a NEUTERED resource instead of an
     // empty stub — the uBO trick that keeps pages from breaking when the
@@ -179,6 +192,12 @@ public class FilterEngine {
         final Buckets block = new Buckets();
         final Buckets allow = new Buckets();
         final Buckets popups = new Buckets();
+        final Buckets popupsAllow = new Buckets();
+        // v1.4.37-beta72 (uBlock round) — the $badfilter keys (pre-scanned
+        // from every list before parsing) + the scriptlet exceptions.
+        final Set<String> badfilters = new HashSet<>();
+        final List<String[]> scriptExcGlobal = new ArrayList<>();
+        final Map<String, List<String[]>> scriptExcHost = new HashMap<>();
         final List<NetRule> importantBlocks = new ArrayList<>();
         final Set<String> globalSelectors = new java.util.LinkedHashSet<>();
         final Map<String, List<String>> hostSelectors = new HashMap<>();
@@ -278,6 +297,8 @@ public class FilterEngine {
                         || "easyprivacy".equals(key) || "agcookie".equals(key);
             case "strong": case "ultra":
                 return true;   // every built-in (today's full beta62 set)
+            case "ublock":
+                return true;   // the uBlock level: every built-in (the full set)
             default:
                 return true;   // custom: the caller reads the user's own prefs
         }
@@ -293,6 +314,17 @@ public class FilterEngine {
             case "fast": return 0;
             case "balanced": return 32_000;
             case "ultra": return Integer.MAX_VALUE;
+            // v1.4.37-beta87 — THE FIELD SHEET CAP (the field: "adblock made
+            // the browsing experience slower"). The beta84 log read
+            // `cosmetic docstart host=mobilism.me css=275104 sheet=14488/342`
+            // at preset=ublock: 14,488 selectors, 275 KB of CSS parsed and
+            // applied on the renderer main thread for EVERY new document.
+            // Scores are earned by the network pass; cosmetic bytes only
+            // cost frames. The uBlock level now admits 128 KB of selector
+            // text (parse order, host rules still un-budgeted) — the head of
+            // EasyList's generic section carries the common shapes. Ultra
+            // stays the explicit uncapped tier.
+            case "ublock": return 128_000;
             default: return 96_000;   // strong + custom (beta62 parity)
         }
     }
@@ -307,6 +339,7 @@ public class FilterEngine {
      *  strong/ultra/custom, OFF under fast/balanced. */
     public static boolean presetProc(String preset) {
         return "strong".equals(preset) || "ultra".equals(preset)
+                || "ublock".equals(preset)
                 || "custom".equals(preset);
     }
 
@@ -318,6 +351,733 @@ public class FilterEngine {
     public static boolean presetHeavyWave(String preset) {
         return !"fast".equals(preset);
     }
+
+    /** v1.4.37-beta72 (uBlock round) — THE CATALOG DERIVATION: the ublock
+     *  tier is full uBlock Origin, so the download-only catalog (the four
+     *  uBlock Origin filter lists + AdGuard Base + HaGeZi Multi Ultimate)
+     *  joins the parse set automatically (downloaded on demand through the
+     *  first-run fetch). Every other tier keeps the user's own opt-ins
+     *  (catalog rows stay manual). */
+    public static boolean presetCatalogOn(String preset, String key) {
+        if (!"ublock".equals(preset)) return false;
+        return catalogEntry(key) != null;
+    }
+
+    /** v1.4.37-beta72 (uBlock round) — THE uBLOCK HOST COVER: dedicated
+     *  third-party ad/tracking/telemetry hosts whose lists only carry
+     *  PATH-shaped or typed rules, so a host-level blocker (the tunnel
+     *  CONNECT refusal + the DNS-grade probes) never saw them. The ublock
+     *  tier adds these THIRD-PARTY host rules (first-party use stays
+     *  intact: visiting the service itself is never blocked). Resolved as
+     *  real network rules by the same parser — the list is served by the
+     *  engine, never by special-case code. Only the ublock tier parses it
+     *  (Low and Balanced stay lean and non-breaking). */
+    private static final String UBLOCK_HOST_COVER =
+            "||ironsource.mobi^$third-party\n"
+            + "||redirector.googlevideo.com^$third-party\n"
+            + "||s.youtube.com^$third-party\n"
+            + "||bnc.lt^$third-party\n"
+            + "||mineralt.io^$third-party\n"
+            + "||i.instagram.com^$third-party\n"
+            + "||widgets.pinterest.com^$third-party\n"
+            + "||amoeba.web.roku.com^$third-party\n"
+            + "||ngfts.lge.com^$third-party\n"
+            + "||us.ibs.lgappstv.com^$third-party\n"
+            + "||cdn.dynamicyield.com^$third-party\n"
+            + "||st.dynamicyield.com^$third-party\n"
+            + "||clientstream.launchdarkly.com^$third-party\n"
+            + "||api.onesignal.com^$third-party\n"
+            + "||cdn.onesignal.com^$third-party\n"
+            + "||click.mailchimp.com^$third-party\n"
+            + "||list-manage.com^$third-party\n"
+            + "||static.klaviyo.com^$third-party\n"
+            + "||a.klaviyo.com^$third-party\n"
+            + "||widget.intercom.io^$third-party\n"
+            + "||dai.google.com^$third-party\n"
+            + "||ssl.p.jwpcdn.com^$third-party\n"
+            + "||prd.jwpltx.com^$third-party\n"
+            + "||tvinteractive.tv^$third-party\n"
+            + "||settings-win.data.microsoft.com^$third-party\n"
+            + "||xp.apple.com^$third-party\n"
+            + "||snap.licdn.com^$third-party\n"
+            + "||graph.instagram.com^$third-party\n"
+            + "||udc.yahoo.com^$third-party\n"
+            + "||tagmanager.google.com^$third-party\n"
+            + "||b.scorecardresearch.com^$third-party\n"
+            + "||static.cloudflareinsights.com^$third-party\n"
+            + "||cloudflareinsights.com^$third-party\n"
+            + "||app.posthog.com^$third-party\n"
+            + "||eu.posthog.com^$third-party\n"
+            + "||us.i.posthog.com^$third-party\n"
+            + "||rudderstack.com^$third-party\n"
+            + "||snowplowanalytics.com^$third-party\n"
+            + "||fingerprintjs.com^$third-party\n"
+            + "||fpjs.io^$third-party\n"
+            + "||siftscience.com^$third-party\n"
+            + "||cdn.siftscience.com^$third-party\n"
+            + "||permutive.com^$third-party\n"
+            + "||bluekai.com^$third-party\n"
+            + "||onetag-sys.com^$third-party\n"
+            + "||pippio.com^$third-party\n"
+            + "||id5-sync.com^$third-party\n"
+            + "||sync.mathtag.com^$third-party\n"
+            + "||crwdcntrl.net^$third-party\n"
+            + "||bidswitch.com^$third-party\n"
+            + "||uidapi.com^$third-party\n"
+            + "||rlcdn.com^$third-party\n"
+            + "||appsflyer.com^$third-party\n"
+            + "||adjust.com^$third-party\n"
+            + "||branch.io^$third-party\n"
+            + "||kochava.com^$third-party\n"
+            + "||singular.net^$third-party\n"
+            + "||notify.bugsnag.com^$third-party\n"
+            + "||api.bugsnag.com^$third-party\n"
+            + "||browser.sentry-cdn.com^$third-party\n"
+            + "||ingest.sentry.io^$third-party\n"
+            + "||bam.nr-data.net^$third-party\n"
+            + "||bam-cell.nr-data.net^$third-party\n"
+            + "||js-agent.newrelic.com^$third-party\n"
+            + "||browser-intake.datadoghq.com^$third-party\n"
+            + "||cdn.lr-ingest.com^$third-party\n"
+            + "||l.r.lr-ingest.com^$third-party\n"
+            + "||coinimp.com^$third-party\n"
+            + "||webminepool.com^$third-party\n"
+            + "||minero.cc^$third-party\n"
+            + "||moneroominer.rocks^$third-party\n"
+            + "||popads.net^$third-party\n"
+            + "||popcash.net^$third-party\n"
+            + "||popmyads.com^$third-party\n"
+            + "||clickadu.com^$third-party\n"
+            + "||trafficjunky.com^$third-party\n"
+            + "||exoclick.com^$third-party\n"
+            + "||juicyads.com^$third-party\n"
+            + "||statdynamic.com^$third-party\n"
+            + "||pixel.facebook.com^$third-party\n"
+            + "||an.facebook.com^$third-party\n"
+            + "||connect.facebook.net^$third-party\n"
+            + "||graph.facebook.com^$third-party\n"
+            + "||sc-static.net^$third-party\n"
+            + "||tr.snapchat.com^$third-party\n"
+            + "||ads.snapchat.com^$third-party\n"
+            + "||sc-analytics.appspot.com^$third-party\n"
+            + "||ads.linkedin.com^$third-party\n"
+            + "||analytics.pointdrive.linkedin.com^$third-party\n"
+            + "||px.ads.linkedin.com^$third-party\n"
+            + "||static.ads-twitter.com^$third-party\n"
+            + "||ads-api.twitter.com^$third-party\n"
+            + "||events.redditmedia.com^$third-party\n"
+            + "||pixel.redditmedia.com^$third-party\n"
+            + "||ads-api.x.com^$third-party\n"
+            + "||events.reddit.com^$third-party\n"
+            + "||ads-api.tiktok.com^$third-party\n"
+            + "||ads-sg.tiktok.com^$third-party\n"
+            + "||business-api.tiktok.com^$third-party\n"
+            + "||log.byteoversea.com^$third-party\n"
+            + "||mon.byteoversea.com^$third-party\n"
+            + "||mcs-va.tiktokv.com^$third-party\n"
+            + "||ads.pinterest.com^$third-party\n"
+            + "||log.pinterest.com^$third-party\n"
+            + "||ct.pinterest.com^$third-party\n"
+            + "||trk.pinterest.com^$third-party\n"
+            + "||qevents.quora.com^$third-party\n"
+            + "||px.srvcs.tumblr.com^$third-party\n"
+            + "||ads.vk.com^$third-party\n"
+            + "||ad.mail.ru^$third-party\n"
+            + "||top.fwz1.mail.ru^$third-party\n"
+            + "||advertising.apple.com^$third-party\n"
+            + "||tr.iadsdk.apple.com^$third-party\n"
+            + "||iadsdk.apple.com^$third-party\n"
+            + "||metrics.icloud.com^$third-party\n"
+            + "||api-adservices.apple.com^$third-party\n"
+            + "||iot-eu-logser.realme.com^$third-party\n"
+            + "||bdapi-ads.realmemobile.com^$third-party\n"
+            + "||adsfs.oppomobile.com^$third-party\n"
+            + "||adx.ads.oppomobile.com^$third-party\n"
+            + "||data.ads.oppomobile.com^$third-party\n"
+            + "||click.oneplus.cn^$third-party\n"
+            + "||open.oneplus.net^$third-party\n"
+            + "||metrics.data.hicloud.com^$third-party\n"
+            + "||metrics2.hicloud.com^$third-party\n"
+            + "||logservice.hicloud.com^$third-party\n"
+            + "||logbak.hicloud.com^$third-party\n"
+            + "||grs.huawei.com^$third-party\n"
+            + "||api.ad.xiaomi.com^$third-party\n"
+            + "||data.mistat.xiaomi.com^$third-party\n"
+            + "||sdkconfig.ad.xiaomi.com^$third-party\n"
+            + "||sdkconfig.ad.intl.xiaomi.com^$third-party\n"
+            + "||globalapi.ad.xiaomi.com^$third-party\n"
+            + "||tracking.rus.miui.com^$third-party\n"
+            + "||samsungads.com^$third-party\n"
+            + "||smetrics.samsung.com^$third-party\n"
+            + "||nmetrics.samsung.com^$third-party\n"
+            + "||ads.roku.com^$third-party\n"
+            + "||ads.vizio.com^$third-party\n"
+            + "||vortex.data.microsoft.com^$third-party\n"
+            + "||vortex-win.data.microsoft.com^$third-party\n"
+            + "||telemetry.microsoft.com^$third-party\n"
+            + "||device-metrics-us.amazon.com^$third-party\n"
+            + "||device-metrics-us-2.amazon.com^$third-party\n"
+            + "||mads-eu.amazon.com^$third-party\n"
+            + "||logs.roku.com^$third-party\n"
+            + "||cmp.inmobi.com^$third-party\n"
+            + "||sourcepoint.mgr.consensu.org^$third-party\n"
+            + "||www.anrdoezrs.net^$third-party\n"
+            + "||www.dpbolvw.net^$third-party\n"
+            + "||www.tkqlhce.net^$third-party\n"
+            + "||shareasale.com^$third-party\n"
+            + "||click.linksynergy.com^$third-party\n"
+            + "||d.impactradius-event.com^$third-party\n"
+            + "||zenaps.com^$third-party\n"
+            + "||prf.hn^$third-party\n"
+            + "||partnerstack.com^$third-party\n"
+            + "||t.pepperjamnetwork.com^$third-party\n"
+            + "||s.skimresources.com^$third-party\n"
+            + "||hotjar.com^$third-party\n"
+            + "||static.hotjar.com^$third-party\n"
+            + "||script.hotjar.com^$third-party\n"
+            + "||google-analytics.com^$third-party\n"
+            + "||googletagmanager.com^$third-party\n"
+            + "||googleadservices.com^$third-party\n"
+            + "||adservice.google.com^$third-party\n"
+            + "||pagead2.googlesyndication.com^$third-party\n"
+            + "||an.yandex.ru^$third-party\n"
+            + "||yabs.yandex.ru^$third-party\n"
+            + "||mc.yandex.ru^$third-party\n"
+            + "||js.sentry-cdn.com^$third-party\n"
+            + "||js.bugsnag.com^$third-party\n"
+            + "||bugsnag.com^$third-party\n"
+            + "||sentry-cdn.com^$third-party\n"
+            + "||sentry.io^$third-party\n"
+            + "||newrelic.com^$third-party\n"
+            + "||nr-data.net^$third-party\n"
+            + "||datadoghq.com^$third-party\n"
+            + "||posthog.com^$third-party\n"
+            + "||rudderlabs.com^$third-party\n"
+            + "||mathtag.com^$third-party\n"
+            + "||everesttech.net^$third-party\n"
+            + "||lr-ingest.com^$third-party\n"
+            + "||tiktokv.com^$third-party\n"
+            + "||redditmedia.com^$third-party\n"
+            + "||ads-twitter.com^$third-party\n"
+            + "||licdn.com^$third-party\n"
+            + "||2o7.net^$third-party\n"
+            + "||lgsmartad.com^$third-party\n"
+            + "||lgappstv.com^$third-party\n"
+            + "||fwmrm.net^$third-party\n"
+            + "||innovid.com^$third-party\n"
+            + "||tremorhub.com^$third-party\n"
+            + "||connatix.com^$third-party\n"
+            + "||brightcove.com^$third-party\n"
+            + "||jwpsrv.com^$third-party\n"
+            + "||jwpltx.com^$third-party\n"
+            + "||dynamicyield.com^$third-party\n"
+            + "||launchdarkly.com^$third-party\n"
+            + "||onesignal.com^$third-party\n"
+            + "||klaviyo.com^$third-party\n"
+            + "||customer.io^$third-party\n"
+            + "||marketo.net^$third-party\n"
+            + "||braze.com^$third-party\n"
+            + "||driftt.com^$third-party\n"
+            + "||hubspot.com^$third-party\n"
+            + "||optimizely.com^$third-party\n"
+            + "||skimresources.com^$third-party\n"
+            + "||redirectingat.com^$third-party\n"
+            + "||viglink.com^$third-party\n"
+            + "||linksynergy.com^$third-party\n"
+            + "||impactradius-event.com^$third-party\n"
+            + "||awin1.com^$third-party\n"
+            + "||anrdoezrs.net^$third-party\n"
+            + "||dpbolvw.net^$third-party\n"
+            + "||tkqlhce.com^$third-party\n"
+            + "||pepperjamnetwork.com^$third-party\n"
+            + "||refersion.com^$third-party\n"
+            + "||scorecardresearch.com^$third-party\n"
+            + "||adxpansion.com^$third-party\n"
+            + "||adsterra.com^$third-party\n"
+            + "||propellerads.com^$third-party\n"
+            + "||onclickads.net^$third-party\n"
+            + "||adcash.com^$third-party\n"
+            + "||mgid.com^$third-party\n"
+            + "||revcontent.com^$third-party\n"
+            + "||outbrain.com^$third-party\n"
+            + "||taboola.com^$third-party\n"
+            + "||criteo.com^$third-party\n"
+            + "||criteo.net^$third-party\n"
+            + "||rubiconproject.com^$third-party\n"
+            + "||pubmatic.com^$third-party\n"
+            + "||openx.net^$third-party\n"
+            + "||casalemedia.com^$third-party\n"
+            + "||adform.net^$third-party\n"
+            + "||adsrvr.org^$third-party\n"
+            + "||amazon-adsystem.com^$third-party\n"
+            + "||doubleclick.net^$third-party\n"
+            + "||googlesyndication.com^$third-party\n"
+            + "||yandex.ru^$third-party\n"
+            + "||yandex.net^$third-party\n"
+            + "||mrads.ru^$third-party\n"
+            + "||adfox.ru^$third-party\n"
+            + "||mail.ru^$third-party\n"
+            + "||vk.com^$third-party\n"
+            + "||ok.ru^$third-party\n"
+            + "||gismeteo.ru^$third-party\n"
+            // v1.4.37-beta72 (uBlock round 2) — THE AD-TEST HOST GAP: real
+            // ad, analytics, tracking and OEM-telemetry hosts the browser
+            // lists only carried as path/typed rules. These are the
+            // Turtlecute/d3ward probe families (adsets, analytics, error
+            // trackers, social pixels, OEM telemetry) — same $third-party
+            // law: first-party use stays intact.
+            + "||adtago.s3.amazonaws.com^$third-party\n"
+            + "||analyticsengine.s3.amazonaws.com^$third-party\n"
+            + "||analytics.s3.amazonaws.com^$third-party\n"
+            + "||advice-ads.s3.amazonaws.com^$third-party\n"
+            + "||pagead2.googleadservices.com^$third-party\n"
+            + "||afs.googlesyndication.com^$third-party\n"
+            + "||stats.g.doubleclick.net^$third-party\n"
+            + "||ad.doubleclick.net^$third-party\n"
+            + "||static.doubleclick.net^$third-party\n"
+            + "||m.doubleclick.net^$third-party\n"
+            + "||mediavisor.doubleclick.net^$third-party\n"
+            + "||ads30.adcolony.com^$third-party\n"
+            + "||adc3-launch.adcolony.com^$third-party\n"
+            + "||events3alt.adcolony.com^$third-party\n"
+            + "||wd.adcolony.com^$third-party\n"
+            + "||static.media.net^$third-party\n"
+            + "||media.net^$third-party\n"
+            + "||analytics.google.com^$third-party\n"
+            + "||click.googleanalytics.com^$third-party\n"
+            + "||ssl.google-analytics.com^$third-party\n"
+            + "||adm.hotjar.com^$third-party\n"
+            + "||identify.hotjar.com^$third-party\n"
+            + "||insights.hotjar.com^$third-party\n"
+            + "||surveys.hotjar.com^$third-party\n"
+            + "||careers.hotjar.com^$third-party\n"
+            + "||mouseflow.com^$third-party\n"
+            + "||cdn.mouseflow.com^$third-party\n"
+            + "||o2.mouseflow.com^$third-party\n"
+            + "||gtm.mouseflow.com^$third-party\n"
+            + "||api.mouseflow.com^$third-party\n"
+            + "||tools.mouseflow.com^$third-party\n"
+            + "||cdn-test.mouseflow.com^$third-party\n"
+            + "||freshmarketer.com^$third-party\n"
+            + "||claritybt.freshmarketer.com^$third-party\n"
+            + "||fwtracks.freshmarketer.com^$third-party\n"
+            + "||luckyorange.com^$third-party\n"
+            + "||api.luckyorange.com^$third-party\n"
+            + "||realtime.luckyorange.com^$third-party\n"
+            + "||cdn.luckyorange.com^$third-party\n"
+            + "||w1.luckyorange.com^$third-party\n"
+            + "||upload.luckyorange.net^$third-party\n"
+            + "||cs.luckyorange.net^$third-party\n"
+            + "||settings.luckyorange.net^$third-party\n"
+            + "||stats.wp.com^$third-party\n"
+            + "||sessions.bugsnag.com^$third-party\n"
+            + "||app.bugsnag.com^$third-party\n"
+            + "||app.getsentry.com^$third-party\n"
+            + "||ads.youtube.com^$third-party\n"
+            + "||analytics.tiktok.com^$third-party\n"
+            + "||analytics-sg.tiktok.com^$third-party\n"
+            + "||ads.tiktok.com^$third-party\n"
+            + "||ads.yahoo.com^$third-party\n"
+            + "||analytics.yahoo.com^$third-party\n"
+            + "||geo.yahoo.com^$third-party\n"
+            + "||udcm.yahoo.com^$third-party\n"
+            + "||analytics.query.yahoo.com^$third-party\n"
+            + "||partnerads.ysm.yahoo.com^$third-party\n"
+            + "||log.fc.yahoo.com^$third-party\n"
+            + "||gemini.yahoo.com^$third-party\n"
+            + "||adtech.yahooinc.com^$third-party\n"
+            + "||extmaps-api.yandex.net^$third-party\n"
+            + "||appmetrica.yandex.ru^$third-party\n"
+            + "||adfstat.yandex.ru^$third-party\n"
+            + "||metrika.yandex.ru^$third-party\n"
+            + "||offerwall.yandex.net^$third-party\n"
+            + "||adfox.yandex.ru^$third-party\n"
+            + "||auction.unityads.unity3d.com^$third-party\n"
+            + "||webview.unityads.unity3d.com^$third-party\n"
+            + "||config.unityads.unity3d.com^$third-party\n"
+            + "||adserver.unityads.unity3d.com^$third-party\n"
+            + "||iot-logser.realme.com^$third-party\n"
+            + "||bdapi-in-ads.realmemobile.com^$third-party\n"
+            + "||data.mistat.india.xiaomi.com^$third-party\n"
+            + "||data.mistat.rus.xiaomi.com^$third-party\n"
+            + "||ck.ads.oppomobile.com^$third-party\n"
+            + "||metrics2.data.hicloud.com^$third-party\n"
+            + "||grs.hicloud.com^$third-party\n"
+            + "||logservice1.hicloud.com^$third-party\n"
+            + "||samsung-com.112.2o7.net^$third-party\n"
+            + "||analytics-api.samsunghealthcn.com^$third-party\n"
+            + "||metrics.mzstatic.com^$third-party\n"
+            + "||books-analytics-events.apple.com^$third-party\n"
+            + "||weather-analytics-events.apple.com^$third-party\n"
+            + "||notes-analytics-events.apple.com^$third-party\n"
+            + "||open.oneplus.net^$third-party\n"
+            // v1.4.37-beta73 — the second ad-block test's missed hosts
+            // (adnxs, pendo, app.link, crypto, social, OEM, consent, A/B
+            // test, email and video trackers). Third-party only, important
+            // so an old @@ exception cannot re-open the tracker.
+            + "||adnxs.com^$third-party,important\n"
+            + "||pendo.io^$third-party,important\n"
+            + "||app.link^$third-party,important\n"
+            + "||cpu.js.org^$third-party,important\n"
+            + "||staticxx.facebook.com^$third-party,important\n"
+            + "||platform.twitter.com^$third-party,important\n"
+            + "||platform.instagram.com^$third-party,important\n"
+            + "||st-widget.s3.amazonaws.com^$third-party,important\n"
+            + "||clientservices.googleapis.com^$third-party,important\n"
+            + "||onetrust.io^$third-party,important\n"
+            + "||sp-prod.net^$third-party,important\n"
+            + "||optanon.blob.core.windows.net^$third-party,important\n"
+            + "||trustarc.com^$third-party,important\n"
+            + "||split.io^$third-party,important\n"
+            + "||configcat.com^$third-party,important\n"
+            + "||flagsmith.com^$third-party,important\n"
+            + "||mailerlite.com^$third-party,important\n"
+            + "||convertkit.com^$third-party,important\n"
+            + "||mandrillapp.com^$third-party,important\n"
+            + "||pardot.com^$third-party,important\n"
+            + "||mailgun.net^$third-party,important\n"
+            + "||sendgrid.net^$third-party,important\n"
+            + "||f.vimeocdn.com^$third-party,important\n"
+            + "||jwplayer.com^$third-party,important\n"
+            + "||2975c.v.fwmrm.net^$third-party,important\n"
+            + "||a.lenovo.com^$third-party,important\n"
+            + "||a.teads.tv^$third-party,important\n"
+            + "||aan.amazon.com^$third-party,important\n"
+            + "||aax.amazon-adsystem.com^$third-party,important\n"
+            + "||acdn.adnxs.com^$third-party,important\n"
+            + "||ad.crwdcntrl.net^$third-party,important\n"
+            + "||ad.gt^$third-party,important\n"
+            + "||ad.lgappstv.com^$third-party,important\n"
+            + "||ad.linksynergy.com^$third-party,important\n"
+            + "||adclick.g.doubleclick.net^$third-party,important\n"
+            + "||adlog.vivo.com^$third-party,important\n"
+            + "||adroll.com^$third-party,important\n"
+            + "||ads-api.vivo.com^$third-party,important\n"
+            + "||ads.huawei.com^$third-party,important\n"
+            + "||ads.microsoft.com^$third-party,important\n"
+            + "||ads.pubmatic.com^$third-party,important\n"
+            + "||ads.stickyadstv.com^$third-party,important\n"
+            + "||ads.tremorhub.com^$third-party,important\n"
+            + "||ads.x.com^$third-party,important\n"
+            + "||adservetx.media.net^$third-party,important\n"
+            + "||advertising-api-eu.amazon.com^$third-party,important\n"
+            + "||advertising.yahoo.com^$third-party,important\n"
+            + "||advertising.yandex.ru^$third-party,important\n"
+            + "||analytics.adobe.io^$third-party,important\n"
+            + "||analytics.pinterest.com^$third-party,important\n"
+            + "||analytics.twitter.com^$third-party,important\n"
+            + "||analytics.x.com^$third-party,important\n"
+            + "||apex.go.sonobi.com^$third-party,important\n"
+            + "||api-js.mixpanel.com^$third-party,important\n"
+            + "||api.amplitude.com^$third-party,important\n"
+            + "||api.fyber.com^$third-party,important\n"
+            + "||api.mixpanel.com^$third-party,important\n"
+            + "||api.optimizely.com^$third-party,important\n"
+            + "||api.partnerstack.com^$third-party,important\n"
+            + "||api.rlcdn.com^$third-party,important\n"
+            + "||api.segment.io^$third-party,important\n"
+            + "||api.taboola.com^$third-party,important\n"
+            + "||api.viglink.com^$third-party,important\n"
+            + "||api.vungle.com^$third-party,important\n"
+            + "||api2.amplitude.com^$third-party,important\n"
+            + "||api2.branch.io^$third-party,important\n"
+            + "||app.adjust.com^$third-party,important\n"
+            + "||app.appsflyer.com^$third-party,important\n"
+            + "||app.usercentrics.eu^$third-party,important\n"
+            + "||applovin.com^$third-party,important\n"
+            + "||as.casalemedia.com^$third-party,important\n"
+            + "||bat.bing.com^$third-party,important\n"
+            + "||bcp.crwdcntrl.net^$third-party,important\n"
+            + "||bea4.v.fwmrm.net^$third-party,important\n"
+            + "||bidder.criteo.com^$third-party,important\n"
+            + "||bidswitch.net^$third-party,important\n"
+            + "||bingads.microsoft.com^$third-party,important\n"
+            + "||browser-intake-datadoghq.com^$third-party,important\n"
+            + "||browser.events.data.msn.com^$third-party,important\n"
+            + "||c.amazon-adsystem.com^$third-party,important\n"
+            + "||c.bing.com^$third-party,important\n"
+            + "||c.clarity.ms^$third-party,important\n"
+            + "||c.gumgum.com^$third-party,important\n"
+            + "||capi.connatix.com^$third-party,important\n"
+            + "||cd.connatix.com^$third-party,important\n"
+            + "||cdn.cookielaw.org^$third-party,important\n"
+            + "||cdn.doubleverify.com^$third-party,important\n"
+            + "||cdn.heapanalytics.com^$third-party,important\n"
+            + "||cdn.indexexchange.com^$third-party,important\n"
+            + "||cdn.kargo.com^$third-party,important\n"
+            + "||cdn.mgid.com^$third-party,important\n"
+            + "||cdn.optimizely.com^$third-party,important\n"
+            + "||cdn.permutive.com^$third-party,important\n"
+            + "||cdn.privacy-mgmt.com^$third-party,important\n"
+            + "||cdn.rudderlabs.com^$third-party,important\n"
+            + "||cdn.segment.com^$third-party,important\n"
+            + "||cdn.taboola.com^$third-party,important\n"
+            + "||cdn.teads.tv^$third-party,important\n"
+            + "||cdn.viglink.com^$third-party,important\n"
+            + "||clarity.ms^$third-party,important\n"
+            + "||cm.g.doubleclick.net^$third-party,important\n"
+            + "||cmp.osano.com^$third-party,important\n"
+            + "||cmp.usercentrics.eu^$third-party,important\n"
+            + "||config.samsungads.com^$third-party,important\n"
+            + "||consent.cookiebot.com^$third-party,important\n"
+            + "||consent.trustarc.com^$third-party,important\n"
+            + "||consentcdn.cookiebot.com^$third-party,important\n"
+            + "||contextual.media.net^$third-party,important\n"
+            + "||contextweb.com^$third-party,important\n"
+            + "||control.kochava.com^$third-party,important\n"
+            + "||cookiebot.com^$third-party,important\n"
+            + "||d.adroll.com^$third-party,important\n"
+            + "||d.applovin.com^$third-party,important\n"
+            + "||d.reddit.com^$third-party,important\n"
+            + "||dc.ads.linkedin.com^$third-party,important\n"
+            + "||decide.mixpanel.com^$third-party,important\n"
+            + "||dis.criteo.com^$third-party,important\n"
+            + "||doubleverify.com^$third-party,important\n"
+            + "||eb2.3lift.com^$third-party,important\n"
+            + "||edge.fullstory.com^$third-party,important\n"
+            + "||events.hotjar.io^$third-party,important\n"
+            + "||events.launchdarkly.com^$third-party,important\n"
+            + "||events.segment.io^$third-party,important\n"
+            + "||fastlane.rubiconproject.com^$third-party,important\n"
+            + "||firebase-settings.crashlytics.com^$third-party,important\n"
+            + "||fls-na.amazon.com^$third-party,important\n"
+            + "||fundingchoicesmessages.google.com^$third-party,important\n"
+            + "||fw.adsafeprotected.com^$third-party,important\n"
+            + "||g.jwpsrv.com^$third-party,important\n"
+            + "||geolocation.onetrust.com^$third-party,important\n"
+            + "||go.redirectingat.com^$third-party,important\n"
+            + "||go.skimresources.com^$third-party,important\n"
+            + "||googleads.g.doubleclick.net^$third-party,important\n"
+            + "||googleads4.g.doubleclick.net^$third-party,important\n"
+            + "||googletagservices.com^$third-party,important\n"
+            + "||gum.criteo.com^$third-party,important\n"
+            + "||hbopenbid.pubmatic.com^$third-party,important\n"
+            + "||htlb.casalemedia.com^$third-party,important\n"
+            + "||htlbid.com^$third-party,important\n"
+            + "||ib.adnxs.com^$third-party,important\n"
+            + "||idsync.rlcdn.com^$third-party,important\n"
+            + "||image6.pubmatic.com^$third-party,important\n"
+            + "||images.taboola.com^$third-party,important\n"
+            + "||in.hotjar.com^$third-party,important\n"
+            + "||indexexchange.com^$third-party,important\n"
+            + "||info.lgsmartad.com^$third-party,important\n"
+            + "||init.supersonicads.com^$third-party,important\n"
+            + "||inmobi.com^$third-party,important\n"
+            + "||insightexpressai.com^$third-party,important\n"
+            + "||insights.adsrvr.org^$third-party,important\n"
+            + "||ir-na.amazon-adsystem.com^$third-party,important\n"
+            + "||js.driftt.com^$third-party,important\n"
+            + "||liftoff.io^$third-party,important\n"
+            + "||live.chartboost.com^$third-party,important\n"
+            + "||log.outbrain.com^$third-party,important\n"
+            + "||logx.optimizely.com^$third-party,important\n"
+            + "||match.adsrvr.org^$third-party,important\n"
+            + "||metrics.adobe.com^$third-party,important\n"
+            + "||metrics.apple.com^$third-party,important\n"
+            + "||metrics.brightcove.com^$third-party,important\n"
+            + "||mon.tiktokv.com^$third-party,important\n"
+            + "||monerominer.rocks^$third-party,important\n"
+            + "||ms.applovin.com^$third-party,important\n"
+            + "||mssl.fwmrm.net^$third-party,important\n"
+            + "||munchkin.marketo.net^$third-party,important\n"
+            + "||nr.taboola.com^$third-party,important\n"
+            + "||o0.ingest.sentry.io^$third-party,important\n"
+            + "||oas.openx.net^$third-party,important\n"
+            + "||odb.outbrain.com^$third-party,important\n"
+            + "||omtrdc.net^$third-party,important\n"
+            + "||optimized-by.rubiconproject.com^$third-party,important\n"
+            + "||outcome-ssp.supersonicads.com^$third-party,important\n"
+            + "||pagead.l.doubleclick.net^$third-party,important\n"
+            + "||pangleglobal.com^$third-party,important\n"
+            + "||pixel.adsafeprotected.com^$third-party,important\n"
+            + "||pixel.mathtag.com^$third-party,important\n"
+            + "||pixel.quantserve.com^$third-party,important\n"
+            + "||pixel.quora.com^$third-party,important\n"
+            + "||pixel.rubiconproject.com^$third-party,important\n"
+            + "||prebid.adnxs.com^$third-party,important\n"
+            + "||privacyportal.onetrust.com^$third-party,important\n"
+            + "||prod.uidapi.com^$third-party,important\n"
+            + "||propellerclick.com^$third-party,important\n"
+            + "||pubads.g.doubleclick.net^$third-party,important\n"
+            + "||quantcast.com^$third-party,important\n"
+            + "||quantserve.com^$third-party,important\n"
+            + "||r.lr-ingest.com^$third-party,important\n"
+            + "||rcm-na.amazon-adsystem.com^$third-party,important\n"
+            + "||redirect.viglink.com^$third-party,important\n"
+            + "||redirector.skimresources.com^$third-party,important\n"
+            + "||region1.google-analytics.com^$third-party,important\n"
+            + "||rs.fullstory.com^$third-party,important\n"
+            + "||rt.applovin.com^$third-party,important\n"
+            + "||rtb.openx.net^$third-party,important\n"
+            + "||rum.browser-intake-datadoghq.com^$third-party,important\n"
+            + "||s.adroll.com^$third-party,important\n"
+            + "||s.clarity.ms^$third-party,important\n"
+            + "||s.innovid.com^$third-party,important\n"
+            + "||sb.scorecardresearch.com^$third-party,important\n"
+            + "||sdk-api-v1.singular.net^$third-party,important\n"
+            + "||sdk.iad-01.braze.com^$third-party,important\n"
+            + "||sdk.privacy-center.org^$third-party,important\n"
+            + "||search.spotxchange.com^$third-party,important\n"
+            + "||secure.adnxs.com^$third-party,important\n"
+            + "||securepubads.g.doubleclick.net^$third-party,important\n"
+            + "||servicer.mgid.com^$third-party,important\n"
+            + "||sharethrough.com^$third-party,important\n"
+            + "||simage2.pubmatic.com^$third-party,important\n"
+            + "||sin3-ib.adnxs.com^$third-party,important\n"
+            + "||smartclip.com^$third-party,important\n"
+            + "||smartclip.net^$third-party,important\n"
+            + "||smartyads.com^$third-party,important\n"
+            + "||spotxchange.com^$third-party,important\n"
+            + "||sslwidget.criteo.com^$third-party,important\n"
+            + "||stackadapt.com^$third-party,important\n"
+            + "||static.adsafeprotected.com^$third-party,important\n"
+            + "||static.criteo.net^$third-party,important\n"
+            + "||stickyadstv.com^$third-party,important\n"
+            + "||sync-tm.everesttech.net^$third-party,important\n"
+            + "||sync.crwdcntrl.net^$third-party,important\n"
+            + "||sync.kargo.com^$third-party,important\n"
+            + "||t.skimresources.com^$third-party,important\n"
+            + "||tags.bluekai.com^$third-party,important\n"
+            + "||tags.crwdcntrl.net^$third-party,important\n"
+            + "||tlx.3lift.com^$third-party,important\n"
+            + "||top-fwz1.mail.ru^$third-party,important\n"
+            + "||tpc.googlesyndication.com^$third-party,important\n"
+            + "||tps.doubleverify.com^$third-party,important\n"
+            + "||tr.facebook.com^$third-party,important\n"
+            + "||track.customer.io^$third-party,important\n"
+            + "||track.hubspot.com^$third-party,important\n"
+            + "||track.linksynergy.com^$third-party,important\n"
+            + "||tracker.snowplowanalytics.com^$third-party,important\n"
+            + "||tracking.miui.com^$third-party,important\n"
+            + "||trafficjunky.net^$third-party,important\n"
+            + "||trc.taboola.com^$third-party,important\n"
+            + "||tvpixel.com^$third-party,important\n"
+            + "||u.openx.net^$third-party,important\n"
+            + "||unityads.unity3d.com^$third-party,important\n"
+            + "||us-ads.openx.net^$third-party,important\n"
+            + "||us.info.lgsmartad.com^$third-party,important\n"
+            + "||vars.hotjar.com^$third-party,important\n"
+            + "||vid.connatix.com^$third-party,important\n"
+            + "||vungle.com^$third-party,important\n"
+            + "||watson.telemetry.microsoft.com^$third-party,important\n"
+            + "||widgets.outbrain.com^$third-party,important\n"
+            + "||ws-na.amazon-adsystem.com^$third-party,important\n"
+            + "||www.awin1.com^$third-party,important\n"
+            + "||www.coinimp.com^$third-party,important\n"
+            + "||www.google-analytics.com^$third-party,important\n"
+            + "||www.googletagmanager.com^$third-party,important\n"
+            + "||www.tkqlhce.com^$third-party,important\n"
+            + "||wzrkt.com^$third-party,important\n"
+            + "||yumenetworks.com^$third-party,important\n";
+
+    /** v1.4.37-beta72 (uBlock round 2) — THE uBLOCK GENERIC AD-SHAPE
+     *  COVER: real generic cosmetic selectors + ad-script path rules the
+     *  full tier runs so the ad-shaped boxes and the first-party ad
+     *  scripts are blocked on any site (not just one test host).
+     *  Only the ublock tier parses it. */
+    private static final String UBLOCK_GENERIC_COVER =
+            "##.textads\n"
+            + "##.adsbox\n"
+            + "/pagead.js$script\n"
+            + "/widget/ads.js$script\n";
+
+    /** v1.4.37-beta72 (uBlock round 2) — THE uBLOCK SCRIPTLET COVER: the
+     *  anti-adblock and download-wait fixes for the UpFiles file-host
+     *  family + the file hosts whose countdown waits held the download
+     *  button. Parsed only under ublock through the normal scriptlet
+     *  parser (same bounds, same runtime, no special-case code). */
+    private static final String UBLOCK_SCRIPTLET_COVER =
+            "upfilesgo.com,upfiles.com,upfiles.app,falpus.com,fooak.com##+js(unhold-download)\n"
+            + "mega4down.com,mega4upload.net,mega4upload.com,up-4ever.net,up-4ever.com,up-4ever.org##+js(unhold-download)\n"
+            + "upfilesgo.com,upfiles.com,upfiles.app,falpus.com,fooak.com##+js(set-constant, window.vhit.detectAdblock, noopFunc)\n"
+            + "upfilesgo.com,upfiles.com,upfiles.app,falpus.com,fooak.com##+js(prevent-fetch, mode:no-cors)\n"
+            + "upfilesgo.com##+js(prevent-element-src-loading, script, /cleverwebserver\\.com|vaudona\\.com|adsboosters\\.xyz/)\n"
+            // v1.4.37-beta79 — THE POPUP DOOR REOPENS (the beta78 field:
+            // "the captcha still does not show and clicking 'click here to
+            // continue' does nothing"). UpFiles opens its verification
+            // step in a window; killing window.open removed the captcha
+            // and left the button inert. A real popup is now allowed (the
+            // browser already classifies ad popups on its own).
+            // (the prevent-window-open rule is gone on purpose — do NOT
+            // add it back for this family)
+            // v1.4.37-beta75 (THE WALL-TRUTH ROUND) — THE ABORT RULE DIED.
+            // The field: "it bypasses the captcha and the timer but then says
+            // the captcha was wrong and is stuck there". The old rule
+            // abort-current-inline-script(document.addEventListener,
+            // history.pushState) THREW inside the page's own inline script
+            // at the first addEventListener call, so every registration
+            // AFTER that line never ran — the captcha widget and the form's
+            // submit handler were part of the same inline block. The page
+            // then posted an empty/garbled challenge answer and the server
+            // answered "captcha wrong" forever. THE LAW: a site fix may
+            // never abort the page's own wiring. The ad-detection half is
+            // already covered by set-constant (the vhit trap) and the
+            // scoped fetch fake; the countdown half by fast-forward below.
+            // The wall now unlocks by the page's own state machine, with a
+            // working captcha — the annoyance goes, the site keeps working.
+            + "upfilesgo.com,upfiles.com,upfiles.app,falpus.com,fooak.com##+js(fast-forward)\n"
+            // v1.4.37-beta74 — UpFiles' whole family runs the same vhit
+            // detector; keep generic ad-box hiding off their baits and
+            // give the ladder countdown a zero (the file-gate reads
+            // data-countdown from the ladder root).
+            + "upfiles.com,upfiles.app,falpus.com,fooak.com##+js(unhold-download)\n"
+            // v1.4.37-beta73 — ZincDrive/zdrive: the /file gateway runs a
+            // 40 s countdown and a fetch probe to adsbygoogle.js (a blocked
+            // fetch shows the "Adblock detected!" alert). Fake the probe
+            // success and release the countdown/button.
+            + "zdrive.to,zincdrive.com##+js(unhold-download)\n"
+            // v1.4.37-beta75 — THE TIME-WARP LEG: the countdown is the
+            // page's OWN setTimeout/setInterval chain; running that chain
+            // 60x faster reaches the site's own unlocked state in one frame
+            // without stripping its attributes or killing its timers. The
+            // honest bypass: the page believes the wait completed.
+            + "zdrive.to,zincdrive.com##+js(fast-forward)\n"
+            + "zdrive.to,zincdrive.com##+js(prevent-fetch, pagead2.googlesyndication.com)\n"
+            // v1.4.37-beta74 — zdrive's adb-check.obf.js first measures an
+            // offscreen `.adsbox` bait (generic hiding made it 0x0 -> the
+            // "blocked" flag) then probes pub.clickadu.com no-cors. Keep
+            // generic hiding off (bait keeps its size) and fake the probe
+            // success so the gateway arrives clean and the /file page's
+            // downloadConfig.adb is 0.
+            + "zdrive.to,zincdrive.com##+js(prevent-fetch, clickadu.com)\n"
+            + "@@||zdrive.to^$generichide\n"
+            + "@@||zincdrive.com^$generichide\n"
+            // v1.4.37-beta74 — Rapidgator's /file slow-download button runs a
+            // client-side 45 s `secs` countdown before AjaxGetDownloadLink.
+            // Pin window.secs to 0 (the inline `var secs=45` assignment is
+            // ignored) so the site's own tick calls its own link endpoint at
+            // once; unhold-download zeroes the visible timer text too.
+            + "rapidgator.net,rg.to##+js(set-constant, secs, 0)\n"
+            + "rapidgator.net,rg.to##+js(unhold-download)\n"
+            + "rapidgator.net,rg.to##+js(fast-forward)\n"
+            // v1.4.37-beta74 — Katfile's anti-adblock check (`adblock`) and its
+            // held wait button; set the flag false and release any holds.
+            + "katfile.com,katfile.cloud,katfile.online,katfile.ws##+js(set-constant, adblock, false)\n"
+            + "katfile.com,katfile.cloud,katfile.online,katfile.ws##+js(unhold-download)\n"
+            + "katfile.com,katfile.cloud,katfile.online,katfile.ws##+js(fast-forward)\n"
+            // The UpFiles detector plants ad-shaped baits and checks whether
+            // generic cosmetic rules hid them; keep generic hiding off there
+            // (AdGuard Base carries the same generichide exception).
+            + "@@||upfilesgo.com^$generichide\n"
+            + "@@||upfiles.com^$generichide\n"
+            + "@@||upfiles.app^$generichide\n"
+            + "@@||falpus.com^$generichide\n"
+            + "@@||fooak.com^$generichide\n"
+            // v1.4.37-beta80 — THE LADDER'S OWN HOSTS (the field: "does not
+            // let me do the captcha and does nothing when I click the click
+            // here to continue", with tunnel refusals for sads.adsboosters.xyz
+            // and orbsdiacle.com in the same log). The UpFiles download
+            // ladder is driven by those two third-party scripts: they report
+            // the ad step, the page then advances to its captcha and its
+            // download button. Refusing them made the click inert and the
+            // captcha never appear. AdGuard ships the same site-scoped
+            // exceptions for upfilesgo.com (BaseFilter antiadblock.txt) —
+            // the exception is scoped to this ONE site and touched nothing
+            // else. No type option: the tunnel asks with Type.OTHER, so a
+            // $script rule would not reach it.
+            + "@@||orbsdiacle.com^$domain=upfilesgo.com\n"
+            + "@@||adsboosters.xyz^$domain=upfilesgo.com\n";
+;
 
     /** the eight preset-derived built-in keys (the snapshot + the
      *  effective reads' key set — catalog + custom lists ride beside,
@@ -834,6 +1594,29 @@ public class FilterEngine {
         return instance;
     }
 
+    /** v1.4.37-beta97 — THE FIRST-DOCUMENT READY WAIT (the field: "the ad
+     *  loads before the blocker can load"). The first main-frame request of
+     *  a cold process can beat the async list parse; it waits here up to a
+     *  bounded time so the page's own subresources face a ready engine
+     *  instead of failing open. Never throws; returns the ready bit. */
+    private static final Object READY_MON = new Object();
+
+    public boolean awaitReady(long maxMs) {
+        if (ready) return true;
+        long end = System.nanoTime() + Math.max(0L, maxMs) * 1_000_000L;
+        synchronized (READY_MON) {
+            while (!ready) {
+                long left = (end - System.nanoTime()) / 1_000_000L;
+                if (left <= 0L) break;
+                try { READY_MON.wait(left); } catch (InterruptedException ie) {
+                    Thread.currentThread().interrupt();
+                    break;
+                }
+            }
+        }
+        return ready;
+    }
+
     /** Build lists on a background thread. v1.4.37-beta22 (P1) — also
      *  kicks THE FIRST-RUN FETCH (the on-demand built-ins): the six big
      *  lists left the APK (the size round — the APK is back under 3 MB),
@@ -887,6 +1670,14 @@ public class FilterEngine {
                 return;   // wave 2 is already scheduled — the full parse is coming
             }
         }
+        // v1.4.37-beta72 (uBlock round) — THE FULL-TIER FIRST WAVE: the
+        // ublock tier parses its WHOLE set in the first load (no light
+        // stage, no firstPaint-gated wave 2 — the field log's test-page
+        // race: probes ran while only the light lists were live). Low and
+        // Balanced keep the staged warm byte-identical.
+        try {
+            if (stage && "ublock".equals(Prefs.get(app).filterPreset())) stage = false;
+        } catch (Throwable ignored) {}
         if (stage) {
             new Thread(() -> get().loadLight(app), "filters").start();
         } else {
@@ -1125,6 +1916,12 @@ public class FilterEngine {
                 if (p.filterListOn(key)
                         && !builtinUpdateFile(p, key).exists()) { missing = true; break; }
             }
+            // v1.4.37-beta72 (uBlock round) — the ublock tier's catalog legs
+            // (uBlock Origin + AdGuard Base + HaGeZi Ultimate) ride the
+            // same first-run missing check.
+            if (!missing && "ublock".equals(p.filterPreset()))
+                for (String[] cat : DOWNLOAD_CATALOG)
+                    if (!builtinUpdateFile(p, cat[0]).exists()) { missing = true; break; }
         } catch (Throwable ignored) {}
         if (!missing) return;
         long now = android.os.SystemClock.elapsedRealtime();
@@ -1165,6 +1962,33 @@ public class FilterEngine {
                         }
                     } catch (Throwable ignored) {}
                 }
+                // v1.4.37-beta72 (uBlock round) — the catalog legs (ublock
+                // tier only): same guard, same atomic write, same landing
+                // re-warm law as the built-ins above.
+                try {
+                    if ("ublock".equals(p.filterPreset())) {
+                        for (String[] cat : DOWNLOAD_CATALOG) {
+                            try {
+                                File f = builtinUpdateFile(p, cat[0]);
+                                if (f.exists()) continue;
+                                String txt = downloadListText(cat[2]);
+                                if (txt != null && txt.length() > Long.parseLong(cat[3])) {
+                                    Fx.writeText(f, txt);
+                                    p.set("listTs_" + cat[0], System.currentTimeMillis());
+                                    anyLanded = true;
+                                    if (firstLanding) {
+                                        firstLanding = false;
+                                        new Thread(() -> get().load(app), "filters").start();
+                                    } else {
+                                        requestReload(app, "first-run");
+                                    }
+                                } else {
+                                    anyFailed = true;
+                                }
+                            } catch (Throwable ignored) {}
+                        }
+                    }
+                } catch (Throwable ignored) {}
             } finally {
                 fetchInFlight = false;
                 if (anyFailed) lastFetchFailAt = android.os.SystemClock.elapsedRealtime();
@@ -1328,6 +2152,9 @@ public class FilterEngine {
             acBuild = null;
             publish(done);
             ready = ruleCount > 0;
+            // v1.4.37-beta97 — wake any main-frame request waiting on the
+            // first warm (the first-document ready wait, awaitReady).
+            synchronized (READY_MON) { READY_MON.notifyAll(); }
             // v1.4.37-beta37 (P8) — the unchanged-skip's memory records
             // only SUCCESSFUL FULL parses (the crash-floor publish never
             // records — the next request re-tries the full list set).
@@ -1459,6 +2286,8 @@ public class FilterEngine {
      * same fields. */
     private void publish(Build b) {
         block = b.block; allow = b.allow; popups = b.popups;
+        popupsAllow = b.popupsAllow;
+        scriptExcGlobal = b.scriptExcGlobal; scriptExcHost = b.scriptExcHost;
         importantBlocks = b.importantBlocks; redirects = b.redirects;
         globalSelectors = b.globalSelectors; hostSelectors = b.hostSelectors;
         negSelectors = b.negSelectors;
@@ -1500,6 +2329,15 @@ public class FilterEngine {
         acBuild = new AhoCorasick();
         Prefs p = Prefs.get(c);
 
+        // v1.4.37-beta72 (uBlock round) — THE $badfilter PRE-SCAN: the
+        // badfilter keys must exist before ANY rule parses (a badfilter
+        // line can sit after its twin in the file), so the user rules +
+        // site fixes are scanned here and the list jobs right below.
+        try {
+            collectBadfilters(p.s("customRules", ""));
+            collectBadfilters(BOLT_SITE_FIXES);
+        } catch (Throwable ignored) {}
+
         // v1.3.80 — the user's own global custom rules (the "Custom rules"
         // editor in Filter Lists) were WRITTEN but never READ: the pref fed
         // nothing. They now ride the same parser (network + cosmetic).
@@ -1521,6 +2359,15 @@ public class FilterEngine {
         // offline floor; duplicate parses dedupe in the hostSelectors
         // set). Future field-verified site fixes ride here, dated.
         parse(BOLT_SITE_FIXES, "Bolt site fixes");
+
+        // v1.4.37-beta72 (uBlock round) — THE uBLOCK HOST COVER: the
+        // dedicated third-party tracker hosts whose listed rules are only
+        // path-shaped; parsed by the same parser, only under ublock.
+        if ("ublock".equals(sPreset)) {
+            parse(UBLOCK_HOST_COVER, "uBlock host cover");
+            parse(UBLOCK_GENERIC_COVER, "uBlock generic cover");
+            parse(UBLOCK_SCRIPTLET_COVER, "uBlock scriptlet cover");
+        }
 
         {
             // v1.4.37-beta31 (P5) — THE PARSE-ORDER LAW: antiafk parses
@@ -1593,7 +2440,7 @@ public class FilterEngine {
             // them again.
             if (!lightStage && presetHeavyWave(sPreset)) {
             for (String[] cat : DOWNLOAD_CATALOG) {
-                if (p.listEnabled(cat[0], false))
+                if (p.listEnabled(cat[0], false) || presetCatalogOn(sPreset, cat[0]))
                     jobs.add(new Object[]{
                             builtinDownload(c, p, cat[0], Long.parseLong(cat[3])), cat[1]});
             }
@@ -1612,6 +2459,12 @@ public class FilterEngine {
                 // list can be any size, and the catalog legs are DEFAULT-OFF);
                 // v1.4.37-beta64: + the fast gate (no catalog/custom leg
                 // parses under fast — the fast-truth round's own law)
+            // v1.4.37-beta72 (uBlock round) — the badfilter pre-scan over the
+            // job texts (before any worker starts; the keys are copied into
+            // every scratch engine's build).
+            for (Object[] job : jobs) {
+                try { collectBadfilters((String) job[0]); } catch (Throwable ignored) {}
+            }
             int lanes = Math.max(1, Math.min(3,
                     Runtime.getRuntime().availableProcessors() / 2));
             // v1.4.37-beta33 (P7) — THE LOW-RAM LANE GUARD: the ladder's
@@ -1650,6 +2503,7 @@ public class FilterEngine {
                             try {
                                 FilterEngine sc = new FilterEngine();
                                 sc.bb = new Build();
+                                sc.bb.badfilters.addAll(bb.badfilters);
                                 sc.acBuild = new AhoCorasick();
                                 sc.parse((String) theJobs.get(jx)[0],
                                         (String) theJobs.get(jx)[1]);
@@ -1674,7 +2528,97 @@ public class FilterEngine {
                     parse((String) job[0], (String) job[1]);
                 }
             }
+            // v1.4.37-beta72 (uBlock round) — the $badfilter prune (a no-op
+            // when the pre-scan found no badfilter lines).
+            pruneBadfilters(bb);
         }
+    }
+
+    /** v1.4.37-beta72 (uBlock round) — the canonical $badfilter key of a
+     *  rule line: the @@ flag + the pattern + the option tokens sorted
+     *  (option order is not significant; the badfilter token itself is
+     *  dropped). Lowercased. */
+    private static String canonRule(String raw) {
+        try {
+            String s = raw == null ? "" : raw.trim().toLowerCase(java.util.Locale.ROOT);
+            boolean allow = s.startsWith("@@");
+            if (allow) s = s.substring(2);
+            String pat = s, opts = "";
+            int d = s.indexOf('$');
+            if (d > 0) { pat = s.substring(0, d); opts = s.substring(d + 1); }
+            java.util.TreeSet<String> toks = new java.util.TreeSet<>();
+            if (!opts.isEmpty()) {
+                for (String o : opts.split(",")) {
+                    String t = o.trim();
+                    if (!t.isEmpty() && !t.equals("badfilter")) toks.add(t);
+                }
+            }
+            return (allow ? "@@" : "") + pat + "$" + String.join(",", toks);
+        } catch (Throwable t) {
+            return "";
+        }
+    }
+
+    /** collect the badfilter keys from one list text (the pre-scan). */
+    private void collectBadfilters(String text) {
+        try {
+            if (text == null || bb == null || text.indexOf("$badfilter") < 0) return;
+            int n = text.length(), s = 0;
+            while (s < n) {
+                int e = text.indexOf('\n', s);
+                if (e < 0) e = n;
+                String line = text.substring(s, e).trim();
+                s = e + 1;
+                if (line.isEmpty() || line.charAt(0) == '!') continue;
+                if (line.indexOf("$badfilter") < 0) continue;
+                String key = canonRule(line);
+                if (!key.isEmpty()) bb.badfilters.add(key);
+            }
+        } catch (Throwable ignored) {}
+    }
+
+    /** remove every parsed rule whose canon key matches a badfilter key. */
+    private void pruneBadfilters(Build b) {
+        try {
+            if (b == null || b.badfilters.isEmpty()) return;
+            pruneBucket(b.block, b.badfilters);
+            pruneBucket(b.allow, b.badfilters);
+            pruneBucket(b.popups, b.badfilters);
+            pruneBucket(b.popupsAllow, b.badfilters);
+            try {
+                b.importantBlocks.removeIf(r -> r != null && r.canon != null
+                        && b.badfilters.contains(r.canon));
+                b.redirects.removeIf(r -> r != null && r.canon != null
+                        && b.badfilters.contains(r.canon));
+            } catch (Throwable ignored) {}
+            try {
+                acKeywords.removeIf(pr -> pr != null && pr.length > 1
+                        && pr[1] instanceof NetRule
+                        && ((NetRule) pr[1]).canon != null
+                        && b.badfilters.contains(((NetRule) pr[1]).canon));
+            } catch (Throwable ignored) {}
+        } catch (Throwable ignored) {}
+    }
+
+    private static void pruneBucket(Buckets b, Set<String> bad) {
+        try {
+            if (b == null) return;
+            int removed = 0;
+            java.util.Iterator<Map.Entry<String, List<NetRule>>> it =
+                    b.byHost.entrySet().iterator();
+            while (it.hasNext()) {
+                Map.Entry<String, List<NetRule>> e = it.next();
+                List<NetRule> l = e.getValue();
+                int before = l.size();
+                l.removeIf(r -> r != null && r.canon != null && bad.contains(r.canon));
+                removed += before - l.size();
+                if (l.isEmpty()) it.remove();
+            }
+            int before = b.catchAll.size();
+            b.catchAll.removeIf(r -> r != null && r.canon != null && bad.contains(r.canon));
+            removed += before - b.catchAll.size();
+            b.count = Math.max(0, b.count - removed);
+        } catch (Throwable ignored) {}
     }
 
     /** v1.4.37-beta62 — THE LIGHT-WAVE JOB FILTER: a built-in joins the
@@ -1697,7 +2641,8 @@ public class FilterEngine {
                 // LIGHT_WAVE_MAX split byte-identical (frozen).
                 if ("fast".equals(sPreset)) {
                     if ("easylist".equals(key)) return;
-                } else if (text.length() > LIGHT_WAVE_MAX) {
+                } else if (!"ublock".equals(sPreset)
+                        && text.length() > LIGHT_WAVE_MAX) {
                     return;
                 }
             }
@@ -1724,6 +2669,10 @@ public class FilterEngine {
             mergeBuckets(bb.block, o.block);
             mergeBuckets(bb.allow, o.allow);
             mergeBuckets(bb.popups, o.popups);
+            mergeBuckets(bb.popupsAllow, o.popupsAllow);
+            bb.badfilters.addAll(o.badfilters);
+            bb.scriptExcGlobal.addAll(o.scriptExcGlobal);
+            mergeArrLists(bb.scriptExcHost, o.scriptExcHost);
             bb.importantBlocks.addAll(o.importantBlocks);
             bb.redirects.addAll(o.redirects);
             bb.globalSelectors.addAll(o.globalSelectors);
@@ -2055,10 +3004,14 @@ public class FilterEngine {
                 int exc = line.indexOf("#@#");
                 if (exc >= 0) {
                     parseCosmeticException(line, exc);
-                } else if (line.contains("##+js(")) {
+                } else if (line.contains("##+js(") || line.contains("#%#//scriptlet(")) {
                     // v1.4.37-beta18 (P5) — uBO SCRIPTLETS route FIRST (the
                     // "+js(" body is not a selector; the cosmetic parser
-                    // would have shipped it as dead CSS)
+                    // would have shipped it as dead CSS).
+                    // v1.4.37-beta72 (uBlock round) — AdGuard's own
+                    // "#%#//scriptlet(...)" syntax (the uBlock Quick Fixes
+                    // list and AdGuard Base carry their anti-adblock fixes
+                    // in this form, e.g. upfilesgo.com) routes here too.
                     parseScriptlet(line);
                 } else if (line.contains("##")) {
                     parseCosmetic(line);
@@ -2084,6 +3037,31 @@ public class FilterEngine {
     private void parseCosmeticException(String line, int idx) {
         String domPart = line.substring(0, idx);
         String selector = line.substring(idx + 3).trim();
+        // v1.4.37-beta72 (uBlock round) — THE SCRIPTLET EXCEPTION: the
+        // #@#+js(…) form cancels matching +js rules (uBO semantics; the
+        // exception rule's args are a prefix of the cancelled rule's).
+        if (selector.startsWith("+js(")) {
+            try {
+                String body = selector.substring(4).trim();
+                if (!body.endsWith(")")) return;
+                body = body.substring(0, body.length() - 1);
+                List<String> parts = new ArrayList<>();
+                for (String sx : body.split(",")) parts.add(sx.trim());
+                if (parts.isEmpty() || parts.get(0).isEmpty() || parts.size() > 8) return;
+                String[] rule = parts.toArray(new String[0]);
+                String[] doms = domPart.split(",");
+                if (doms.length == 1 && doms[0].isEmpty()) {
+                    bb.scriptExcGlobal.add(rule);
+                    return;
+                }
+                for (String d : doms) {
+                    d = d.trim().toLowerCase();
+                    if (d.isEmpty() || d.startsWith("~")) continue;
+                    bb.scriptExcHost.computeIfAbsent(d, k -> new ArrayList<>()).add(rule);
+                }
+            } catch (Throwable ignored) {}
+            return;
+        }
         // quote-safe since v1.3.80: cssInject() embeds CSS in a SINGLE-quoted
         // JS string and escapes \, ' and \n itself — double quotes are valid
         // CSS (the old contains(\"\") check silently dropped ~10% of EasyList
@@ -2114,21 +3092,27 @@ public class FilterEngine {
     private void parseScriptlet(String line) {
         try {
             int idx = line.indexOf("##+js(");
+            int skip = 6;
+            if (idx < 0) {
+                // v1.4.37-beta72 (uBlock round) — AdGuard syntax
+                // "domain#%#//scriptlet('name', 'arg', ...)".
+                idx = line.indexOf("#%#//scriptlet(");
+                skip = 15;
+            }
             if (idx < 0) return;
             String domPart = line.substring(0, idx);
-            String body = line.substring(idx + 6).trim();
+            String body = line.substring(idx + skip).trim();
             if (body.isEmpty() || !body.endsWith(")")) return;
             body = body.substring(0, body.length() - 1);
-            // top-level comma split (args never nest commas in the
-            // supported subset; a stray comma inside an arg just splits it
-            // — the drop-bounds catch below rejects the exotic shapes)
-            List<String> parts = new ArrayList<>();
-            for (String s : body.split(",")) parts.add(s.trim());
-            if (parts.isEmpty()) return;
+            // quote-aware comma split: AdGuard scriptlet args are quoted and
+            // may carry regex backslashes; the old plain split + backslash
+            // reject dropped every AdGuard scriptlet rule.
+            List<String> parts = splitScriptletArgs(body);
+            if (parts == null || parts.isEmpty()) return;
             String name = parts.get(0).toLowerCase();
             if (name.isEmpty() || !SCRIPTLET_KNOWN.contains(name)) return;
             for (String s : parts) {
-                if (s.length() > 200 || s.contains("\\")) return;
+                if (s.length() > 200) return;
             }
             if (parts.size() > 8) parts = new ArrayList<>(parts.subList(0, 8));
             String[] rule = parts.toArray(new String[0]);
@@ -2143,6 +3127,39 @@ public class FilterEngine {
                 bb.scriptHost.computeIfAbsent(d, k -> new ArrayList<>()).add(rule);
             }
         } catch (Throwable ignored) {}
+    }
+
+    /** v1.4.37-beta72 (uBlock round) — the quote-aware scriptlet arg splitter
+     *  (AdGuard's "#%#//scriptlet('name', 'arg')” form). Keeps regex
+     *  backslashes intact for x, strips the outer quotes, unescapes \' and
+     *  \\ only. Returns null when a quote is left open. */
+    private static List<String> splitScriptletArgs(String body) {
+        List<String> parts = new ArrayList<>();
+        StringBuilder cur = new StringBuilder();
+        boolean q = false;
+        for (int i = 0; i < body.length(); i++) {
+            char c = body.charAt(i);
+            if (q) {
+                if (c == '\\' && i + 1 < body.length()) {
+                    char nx = body.charAt(i + 1);
+                    if (nx == '\'' || nx == '"' || nx == '\\') { cur.append(nx); i++; continue; }
+                    cur.append(c);
+                    continue;
+                }
+                if (c == '\'') { q = false; continue; }
+                cur.append(c);
+            } else if (c == '\'') {
+                q = true;
+            } else if (c == ',') {
+                parts.add(cur.toString().trim());
+                cur.setLength(0);
+            } else {
+                cur.append(c);
+            }
+        }
+        if (q) return null;
+        parts.add(cur.toString().trim());
+        return parts;
     }
 
     private void parseCosmetic(String line) {
@@ -2256,6 +3273,7 @@ public class FilterEngine {
     }
 
     private void parseNetwork(String line) {
+        final String origLine = line.trim();
         boolean isAllow = line.startsWith("@@");
         if (isAllow) line = line.substring(2);
 
@@ -2264,6 +3282,9 @@ public class FilterEngine {
         EnumSet<Type> negTypes = null;   // v1.4.37-beta27 (P4): $~type
         Boolean thirdParty = null;
         List<String> domAllow = null, domDeny = null;
+        // v1.4.37-beta72 (uBlock round) — $denyallow= / $to= locals
+        String[] denyAllow = null;
+        List<String> toAllow = null, toDeny = null;
         boolean skipRule = false;
         String redirectName = null;   // v1.4.37-beta18 (P5): the $redirect= resource
         boolean popupRule = false;     // v1.4.37-beta27 (P4): $popup — the popup-gate bucket
@@ -2280,6 +3301,13 @@ public class FilterEngine {
                 switch (o) {
                     case "script": case "worker": case "service-worker": case "websocket":
                         types.add(Type.SCRIPT); break;
+                    // v1.4.37-beta72 (uBlock round) — the uBO/AdGuard aliases
+                    // the strict-option law used to skip wholesale: $xhr,
+                    // $doc, $frame, $empty (a plain block — our block shape).
+                    case "xhr": types.add(Type.XHR); break;
+                    case "doc": types.add(Type.DOCUMENT); break;
+                    case "frame": types.add(Type.SUBDOC); break;
+                    case "empty": break;
                     case "image": types.add(Type.IMAGE); break;
                     case "stylesheet": types.add(Type.STYLESHEET); break;
                     case "xmlhttprequest": case "fetch": types.add(Type.XHR); break;
@@ -2348,8 +3376,9 @@ public class FilterEngine {
                     // is not supported — under-blocking stays the safe
                     // failure mode, so @@ popup rules skip.
                     case "popup":
-                        if (isAllow) { skipRule = true; }
-                        else popupRule = true;
+                        // v1.4.37-beta72 (uBlock round) — @@ $popup is a REAL
+                        // exception (popupsAllow bucket), never a skip.
+                        popupRule = true;
                         break;
                     // v1.4.37-beta27 (P4) — $all = every type + popup
                     // (uBO law; the document half stays out of the net
@@ -2408,6 +3437,26 @@ public class FilterEngine {
                         //   $badfilter — NEGATES its twin rule upstream;
                         //     keeping it would ADD the block it exists to
                         //     remove (over-blocking); skipped entirely.
+                        // v1.4.37-beta72 (uBlock round) — $denyallow= and
+                        // $to= are implemented (fields below); $badfilter is
+                        // collected by the pre-scan and pruned post-parse.
+                        if (o.startsWith("denyallow=")) {
+                            List<String> dl = new ArrayList<>();
+                            for (String d : o.substring(10).split("\\|")) {
+                                if (!d.isEmpty()) dl.add(d);
+                            }
+                            denyAllow = dl.toArray(new String[0]);
+                            break;
+                        }
+                        if (o.startsWith("to=")) {
+                            toAllow = new ArrayList<>(); toDeny = new ArrayList<>();
+                            for (String d : o.substring(3).split("\\|")) {
+                                if (d.startsWith("~")) toDeny.add(d.substring(1));
+                                else if (!d.isEmpty()) toAllow.add(d);
+                            }
+                            break;
+                        }
+                        if (o.equals("badfilter")) { skipRule = true; break; }
                         if (o.startsWith("app=") || o.startsWith("extension=")
                                 || o.equals("network") || o.startsWith("dnstype")
                                 || o.startsWith("dnsrewrite") || o.startsWith("stealth")
@@ -2528,6 +3577,15 @@ public class FilterEngine {
         r.important = importantRule && !isAllow;   // v1.4.37-beta27 (P4)
         if (domAllow != null) r.domAllow = domAllow.toArray(new String[0]);
         if (domDeny != null) r.domDeny = domDeny.toArray(new String[0]);
+        r.denyAllow = denyAllow;
+        if (toAllow != null) r.toAllow = toAllow.toArray(new String[0]);
+        if (toDeny != null) r.toDeny = toDeny.toArray(new String[0]);
+        // v1.4.37-beta72 (uBlock round) — the $badfilter canonical key: only
+        // computed when the pre-scan found badfilter lines (zero cost in
+        // the common no-badfilter case).
+        try {
+            if (bb != null && !bb.badfilters.isEmpty()) r.canon = canonRule(origLine);
+        } catch (Throwable ignored) {}
 
         String hostKey = null;
         int hostLen = 0;               // v1.4.9: raw chars the host token spans in p
@@ -2624,15 +3682,18 @@ public class FilterEngine {
         // a request; the popup gate (popupBlocked) is its only consumer.
         // $all joins BOTH (every type + the popup shape, uBO law).
         if (popupRule && !allTypes) {
-            bb.popups.count++;
+            // v1.4.37-beta72 (uBlock round) — @@ $popup rules ride their own
+            // allow bucket (popupBlocked consults it first).
+            Buckets pbd = isAllow ? bb.popupsAllow : bb.popups;
+            pbd.count++;
             if (hostKey != null) {
-                bb.popups.byHost.computeIfAbsent(hostKey, k -> new ArrayList<>()).add(r);
+                pbd.byHost.computeIfAbsent(hostKey, k -> new ArrayList<>()).add(r);
             } else if (r.plainKind != PLAIN_NONE) {
                 acKeywords.add(new Object[]{r.plain, r});
             } else {
                 String token = firstLiteralToken(p);
                 if (token != null) acKeywords.add(new Object[]{token, r});
-                else bb.popups.catchAll.add(r);
+                else pbd.catchAll.add(r);
             }
             return;
         }
@@ -2672,6 +3733,12 @@ public class FilterEngine {
 
     private static boolean isHostChar(char c) {
         return Character.isLetterOrDigit(c) || c == '.' || c == '-';
+    }
+
+    /** v1.4.37-beta72 (uBlock round) — host equals [d] or a subdomain of it. */
+    private static boolean hostInDomain(String host, String d) {
+        if (host == null || d == null || host.isEmpty() || d.isEmpty()) return false;
+        return host.equals(d) || host.endsWith("." + d);
     }
 
     /** v1.3.80 — the host of a "||host^" pattern (for $elemhide-family
@@ -2754,6 +3821,38 @@ public class FilterEngine {
     }
 
     /** Main entry: should this request be blocked? */
+    /**
+     * v1.4.37-beta87 — THE CAPTCHA PASSTHROUGH (the field: "the captcha
+     * still does not load even with the ad block off" on upfilesgo.com).
+     *
+     * THE MECHANISM (read from the live download pages, 2026-12-26): the
+     * captcha step is Cloudflare Turnstile. EasyList/AdGuard carry an
+     * `@@||challenges.cloudflare.com/turnstile/$script` exception and a
+     * `@@||challenges.cloudflare.com^$generichide` one — exceptions exist
+     * BECAUSE the lists also carry blocking rules for that host. The
+     * tunnel asks the engine with Type.OTHER (it sees a CONNECT, not a
+     * resource type), so a `$script` exception can never save it there:
+     * the whole host is refused and the widget can never load. A captcha
+     * host is infrastructure, not an ad: it is never blocked, whatever
+     * list or type asks.
+     */
+    private static final String[] CAPTCHA_HOSTS = {
+            "challenges.cloudflare.com", "hcaptcha.com", "recaptcha.net",
+            // v1.4.37-beta90 — the other challenge providers
+            "arkoselabs.com", "funcaptcha.com", "geetest.com", "geevisit.com",
+            "captcha-delivery.com", "friendlycaptcha.com", "friendlycaptcha.eu",
+            "mtcaptcha.com", "awswaf.com", "px-cdn.net", "perimeterx.net" };
+
+    /** true for a captcha provider host (the wrapper and every child). */
+    public static boolean isCaptchaHost(String host) {
+        if (host == null || host.isEmpty()) return false;
+        String h = host.toLowerCase(java.util.Locale.US);
+        for (String c : CAPTCHA_HOSTS) {
+            if (h.equals(c) || h.endsWith("." + c)) return true;
+        }
+        return false;
+    }
+
     public boolean blocked(String url, String pageHost, Type type, List<String> extraSiteRules) {
         if (!ready || url == null) return false;
         String u = url.toLowerCase();
@@ -2771,6 +3870,10 @@ public class FilterEngine {
         }
 
         String reqHost = Fx.hostOf(u);
+        // v1.4.37-beta87 — a captcha host is never blocked (see isCaptchaHost).
+        if (isCaptchaHost(reqHost)) return false;
+        // v1.4.37-beta90 — reCAPTCHA / Cloudflare challenge paths
+        if (ShieldCompat.isCaptchaPath(u)) return false;
         boolean third = pageHost != null && !pageHost.isEmpty()
                 && !Fx.baseDomain(reqHost).equals(Fx.baseDomain(pageHost));
 
@@ -2916,6 +4019,8 @@ public class FilterEngine {
             String reqHost = Fx.hostOf(u);
             boolean third = openerHost != null && !openerHost.isEmpty()
                     && !Fx.baseDomain(reqHost).equals(Fx.baseDomain(openerHost));
+            // v1.4.37-beta72 (uBlock round) — an @@ $popup exception wins.
+            if (matchBucket(popupsAllow, u, reqHost, openerHost, Type.OTHER, third)) return false;
             return matchBucket(popups, u, reqHost, openerHost, Type.OTHER, third);
         } catch (Throwable t) {
             return false;
@@ -3032,6 +4137,24 @@ public class FilterEngine {
         // type never matches ("$~script" = everything but scripts)
         if (r.negTypes != null && r.negTypes.contains(type)) return false;
         if (r.thirdParty != null && r.thirdParty != third) return false;
+        // v1.4.37-beta72 (uBlock round) — $denyallow=: a request host listed
+        // here is exempt from this block rule (uBO semantics).
+        if (r.denyAllow != null) {
+            for (String d : r.denyAllow) {
+                if (hostInDomain(reqHost, d)) return false;
+            }
+        }
+        // v1.4.37-beta72 (uBlock round) — $to=: request-host scoping.
+        if (r.toAllow != null || r.toDeny != null) {
+            boolean tok = r.toAllow == null || r.toAllow.length == 0;
+            if (r.toAllow != null) {
+                for (String d : r.toAllow) if (hostInDomain(reqHost, d)) { tok = true; break; }
+            }
+            if (tok && r.toDeny != null) {
+                for (String d : r.toDeny) if (hostInDomain(reqHost, d)) return false;
+            }
+            if (!tok) return false;
+        }
         if (r.domAllow != null || r.domDeny != null) {
             if (pageHost == null || pageHost.isEmpty()) return false;
             boolean ok = r.domAllow == null || r.domAllow.length == 0;
@@ -3148,28 +4271,57 @@ public class FilterEngine {
 
     // ------------------------------------------------------------------ cosmetic
 
+    /**
+     * v1.4.37-beta96 — old picker builds stored generated numeric IDs verbatim
+     * (for example ad-bannertop-904433). Those IDs are re-minted on reload,
+     * so the saved rule remained present but matched nothing. Preserve the
+     * stable ID prefix/suffix as attribute selectors when a long numeric
+     * segment identifies a generated ID; ordinary IDs remain exact.
+     */
+    public static String stableZapSelector(String selector) {
+        if (selector == null || selector.isEmpty()) return selector;
+        try {
+            Matcher m = Pattern.compile(
+                    "#([A-Za-z_][A-Za-z0-9_-]*?[-_])\\d{5,}([_-][A-Za-z_][A-Za-z0-9_-]*)?")
+                    .matcher(selector);
+            StringBuffer out = new StringBuffer();
+            while (m.find()) {
+                String replacement = "[id^=\"" + m.group(1) + "\"]";
+                if (m.group(2) != null)
+                    replacement += "[id$=\"" + m.group(2) + "\"]";
+                m.appendReplacement(out, Matcher.quoteReplacement(replacement));
+            }
+            m.appendTail(out);
+            return out.toString();
+        } catch (Throwable ignored) { return selector; }
+    }
+
     /** CSS to inject for the given page host. listsOn: whether LIST-derived
      *  selectors run (the adblock on/off decision — see BrowserActivity
      *  adblockListsOn; the user's own site rules + zaps always run). */
     public String cssFor(String host, List<String> siteFilters, List<String> zaps,
                          boolean listsOn) {
-        if (!ready) return "";
+        // v1.4.37-beta97 — THE USER-RULES-WHILE-COLD LAW: the user's own
+        // per-site rules and element zaps must apply even when the list
+        // engine is still warming (or carries zero list rules). Only the
+        // LIST-derived selectors wait for ready.
+        final boolean listsReady = ready;
         // v1.3.80 — the list-side cosmetic opt-outs, honored (see the $elemhide
         // family note in parseNetwork). The USER's own rules (siteFilters +
         // zaps) always survive: a site opting out of LIST cosmetic filtering
         // never overrides the user's explicit per-site rules.
-        boolean elemhideAll = listsOn && host != null && hostInSet(elemhideHosts, host);
-        boolean noGeneric = elemhideAll || (listsOn && host != null && hostInSet(generichideHosts, host));
-        boolean noSpecific = elemhideAll || (listsOn && host != null && hostInSet(specifichideHosts, host));
+        boolean elemhideAll = listsOn && listsReady && host != null && hostInSet(elemhideHosts, host);
+        boolean noGeneric = elemhideAll || (listsOn && listsReady && host != null && hostInSet(generichideHosts, host));
+        boolean noSpecific = elemhideAll || (listsOn && listsReady && host != null && hostInSet(specifichideHosts, host));
         StringBuilder sb = new StringBuilder();
         Set<String> all = new HashSet<>();
-        if (!noSpecific && listsOn && host != null && !host.isEmpty()) {
+        if (!noSpecific && listsOn && listsReady && host != null && !host.isEmpty()) {
             collect(hostSelectors, host, all);
             Set<String> negs = new HashSet<>();
             collect(negSelectors, host, negs);
             all.removeAll(negs);
         }
-        if (!noGeneric && listsOn) {
+        if (!noGeneric && listsOn && listsReady) {
             // v1.4.37-beta31 (P5) — THE GENERIC-SHEET BUDGET (the speed
             // law): the fixed parse now admits ~14k generic selectors
             // (~340 KB of CSS) — the whole set would ride EVERY page's
@@ -3221,7 +4373,8 @@ public class FilterEngine {
                 }
             }
         }
-        if (zaps != null) for (String z : zaps) if (z != null && !z.isEmpty()) all.add(z);
+        if (zaps != null) for (String z : zaps) if (z != null && !z.isEmpty())
+            all.add(stableZapSelector(z));
         // v1.4.37-beta62 — THE SHEET GROUPING (the cosmetic diet's big
         // lever): the SAME admitted selector set (the budget walk above is
         // byte-identical — no selector added, none dropped) now emits as
@@ -3238,19 +4391,38 @@ public class FilterEngine {
         // selector is valid alone AND inside a comma group (CSS grammar:
         // the selector-list splits outside quotes/brackets, which the
         // sanity walk guarantees balanced).
+        // v1.4.37-beta82 — THE GROUP-KILL GUARD (the field: "adblock scores
+        // dropped"): a comma group dies WHOLE in CSS when one selector is
+        // invalid, and the sanity walk above only checks balance — a
+        // selector carrying a pseudo the renderer does not know
+        // (`:matches(`, `:contains(`, an unpinned vendor pseudo) still
+        // passed and silently took 31 good selectors with it. Every
+        // selector whose pseudo names are ALL on the known-valid list may
+        // group; anything else rides ALONE (its own rule can only kill
+        // itself — the pre-grouping behaviour, now restored for exactly
+        // the selectors that caused the loss).
         java.util.List<String> chunk = new ArrayList<>();
+        int alone = 0, grouped = 0;
         for (String s : all) {
-            if (!selectorSane(s)) {
+            if (!selectorSane(s) || !pseudoGroupSafe(s)) {
                 sb.append(s).append(RULE_BODY);
+                alone++;
                 continue;
             }
             chunk.add(s);
+            grouped++;
             if (chunk.size() >= GROUP_CHUNK) {
                 emitGroup(sb, chunk);
                 chunk.clear();
             }
         }
         if (!chunk.isEmpty()) emitGroup(sb, chunk);
+        // v1.4.37-beta82 — THE SHEET CENSUS (the score's read-back): the
+        // next cosmetic docstart line names how many selectors grouped and
+        // how many had to ride alone, so a hidden-element loss is visible
+        // in the same log slice as the score.
+        try { LAST_SHEET_STATS = new int[]{grouped, alone, sb.length()}; }
+        catch (Throwable ignored) {}
         return sb.toString();
     }
 
@@ -3264,6 +4436,9 @@ public class FilterEngine {
      *  past the sanity walk). */
     private static final int GROUP_CHUNK = 32;
 
+    /** v1.4.37-beta82 — the last cssFor() census: {grouped, alone, bytes}. */
+    public static volatile int[] LAST_SHEET_STATS = new int[]{0, 0, 0};
+
     /** v1.4.37-beta62 — emit one comma-grouped rule: `sel1,...,sel32` +
      *  the shared body (never throws). */
     private static void emitGroup(StringBuilder sb, java.util.List<String> chunk) {
@@ -3274,6 +4449,56 @@ public class FilterEngine {
             }
             sb.append(RULE_BODY);
         } catch (Throwable ignored) {}
+    }
+
+    /** v1.4.37-beta82 — the pseudo names a CSS engine is guaranteed to
+     *  parse (Chrome's stable set). A selector naming any other pseudo
+     *  class rides alone. */
+    private static final java.util.HashSet<String> SAFE_PSEUDO =
+            new java.util.HashSet<>(java.util.Arrays.asList(
+                    "hover", "active", "focus", "focus-within", "focus-visible",
+                    "visited", "link", "any-link", "first-child", "last-child",
+                    "first-of-type", "last-of-type", "only-child", "only-of-type",
+                    "nth-child", "nth-last-child", "nth-of-type", "nth-last-of-type",
+                    "not", "is", "where", "has", "empty", "checked", "disabled",
+                    "enabled", "required", "optional", "target", "root", "before",
+                    "after", "first-line", "first-letter", "selection", "placeholder",
+                    "marker", "backdrop", "placeholder-shown", "default",
+                    "indeterminate", "read-only", "read-write", "valid", "invalid",
+                    "in-range", "out-of-range", "autofill"));
+
+    /** v1.4.37-beta82 — true when every pseudo token in the selector is on
+     *  {@link #SAFE_PSEUDO} (so the selector cannot kill its comma group).
+     *  Cheap: one pass, no allocation; never throws. */
+    private static boolean pseudoGroupSafe(String s) {
+        try {
+            int n = s.length();
+            for (int i = 0; i < n; i++) {
+                if (s.charAt(i) != ':') continue;
+                int j = i + 1;
+                boolean elem = false;
+                if (j < n && s.charAt(j) == ':') { elem = true; j++; }
+                int start = j;
+                while (j < n) {
+                    char c = s.charAt(j);
+                    if ((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z')
+                            || (c >= '0' && c <= '9') || c == '-') j++;
+                    else break;
+                }
+                if (j == start) return false;   // a bare ':' is not a selector
+                String name = s.substring(start, j).toLowerCase(java.util.Locale.US);
+                if (!SAFE_PSEUDO.contains(name)) return false;
+                if (elem && !(name.equals("before") || name.equals("after")
+                        || name.equals("first-line") || name.equals("first-letter")
+                        || name.equals("selection") || name.equals("placeholder")
+                        || name.equals("marker") || name.equals("backdrop")))
+                    return false;
+                i = j - 1;
+            }
+            return true;
+        } catch (Throwable t) {
+            return false;
+        }
     }
 
     /** v1.4.37-beta62 — THE CHEAP SELECTOR SANITY WALK (the group-kill
@@ -3349,7 +4574,53 @@ public class FilterEngine {
                     "nowebrtc",
                     "window.open-defuser", "nopop",
                     // the noop family
-                    "noopfn", "noopfuncif" ));
+                    "noopfn", "noopfuncif",
+                    // v1.4.37-beta72 (uBlock round) — THE FULL SCRIPTLET
+                    // FAMILY: the uBO canonical names + aliases the live
+                    // lists actually carry (the parse used to drop every
+                    // rule whose name was not in the old short list).
+                    "no-window-open-if", "nowoif", "prevent-window-open",
+                    // v1.4.37-beta72 (uBlock round 2) — releases the UpFiles
+                    // wait/countdown holds that gate the Free Download button.
+                    "unhold-download",
+                    // v1.4.37-beta75 — the time-warp leg (the page's own
+                    // countdown chain runs fast; no attribute stripping).
+                    "fast-forward", "speed-up-timers", "bolt-fast-forward",
+                    "no-settimeout-if", "nostif",
+                    "no-setinterval-if", "nosiif",
+                    "no-requestanimationframe-if", "norafif",
+                    "no-xhr-if", "prevent-xhr", "no-fetch-if",
+                    // v1.4.37-beta72 (uBlock round) — AdGuard's own anti-adblock
+                    // scriptlets (the uBlock Quick Fixes list uses them, e.g.
+                    // upfilesgo.com's prevent-element-src-loading).
+                    "prevent-element-src-loading",
+                    "trusted-prevent-element-src-loading",
+                    "prevent-eval-if",
+                    "remove-cookie", "cookie-remover",
+                    "set-cookie", "set-cookie-reload", "trusted-set-cookie",
+                    "set-local-storage-item", "set-session-storage-item",
+                    "trusted-set-local-storage-item",
+                    "href-sanitizer",
+                    "json-prune", "json-prune-fetch-response",
+                    "json-prune-xhr-response", "json-edit",
+                    "json-edit-fetch-response", "json-edit-fetch-request",
+                    "json-edit-xhr-response", "jsonl-edit-xhr-response",
+                    "trusted-json-edit-fetch-response",
+                    "trusted-json-edit-fetch-request",
+                    "remove-node-text", "rmnt", "replace-node-text", "rpnt",
+                    "trusted-replace-node-text",
+                    "abort-on-stack-trace", "aost",
+                    "nano-sib", "nano-stb", "nobab", "nofab",
+                    "popads", "popads-dummy",
+                    "disable-newtab-links", "prevent-innerhtml",
+                    "refresh-defuser", "xml-prune", "xml-prune-fetch-response",
+                    "trusted-set-constant", "trusted-set",
+                    "trusted-set-attr", "trusted-prevent-dom-bypass",
+                    "trusted-replace-argument", "trusted-replace-xhr-response",
+                    "trusted-replace-outbound-text", "trusted-edit-inbound-object",
+                    "trusted-rpfr", "trusted-create-html", "trusted-prevent-fetch",
+                    "trusted-suppress-native-method",
+                    "trusted-override-element-method", "proxy-apply-config" ));
 
     /**
      * v1.4.37-beta18 (P5) — the SCRIPTLET PAYLOAD for a host: uBO's
@@ -3361,7 +4632,9 @@ public class FilterEngine {
      * Empty string when nothing applies.
      */
     public String scriptletJs(String host, List<String> siteFilters, boolean listsOn) {
-        if (!ready) return "";
+        // v1.4.37-beta97 — the user's own ##+js() rules keep running while
+        // the list engine is cold; only the LIST half waits for ready.
+        final boolean listsReady = ready;
         // v1.4.37-beta63 — THE PRESET'S SCRIPTLET GATE (the preset
         // round's own law): the LIST half of the payload is OFF under
         // fast (Via-class weight — the four light legs carry no +js()
@@ -3370,7 +4643,7 @@ public class FilterEngine {
         // adblock on/off decision always made).
         final boolean sjOn = presetScriptlets(sPreset);
         List<String[]> rules = new ArrayList<>();
-        if (listsOn && sjOn && host != null && !host.isEmpty()) collectPairs(scriptHost, host, rules);
+        if (listsOn && sjOn && listsReady && host != null && !host.isEmpty()) collectPairs(scriptHost, host, rules);
         // user site rules first (explicit intent), then globals
         if (siteFilters != null) {
             for (String f : siteFilters) {
@@ -3394,7 +4667,32 @@ public class FilterEngine {
                 } catch (Throwable ignored) {}
             }
         }
-        if (listsOn && sjOn) rules.addAll(scriptGlobal);
+        if (listsOn && sjOn && listsReady) rules.addAll(scriptGlobal);
+        // v1.4.37-beta72 (uBlock round) — the #@#+js exceptions cancel
+        // matching list (and user) scriptlets for this host family.
+        if (!rules.isEmpty()) {
+            List<String[]> exc = new ArrayList<>();
+            try {
+                if (host != null && !host.isEmpty()) collectPairs(scriptExcHost, host, exc);
+                exc.addAll(scriptExcGlobal);
+            } catch (Throwable ignored) {}
+            if (!exc.isEmpty()) {
+                List<String[]> kept = new ArrayList<>();
+                for (String[] r : rules) {
+                    boolean dead = false;
+                    for (String[] e : exc) {
+                        if (e.length == 0 || r.length < e.length) continue;
+                        boolean mm = true;
+                        for (int k = 0; k < e.length; k++) {
+                            if (!e[k].equalsIgnoreCase(r[k])) { mm = false; break; }
+                        }
+                        if (mm) { dead = true; break; }
+                    }
+                    if (!dead) kept.add(r);
+                }
+                rules = kept;
+            }
+        }
         if (rules.isEmpty()) return "";
         if (rules.size() > 40) rules = new ArrayList<>(rules.subList(0, 40));
         StringBuilder arr = new StringBuilder("[");
@@ -3441,16 +4739,65 @@ function val(v){
  return v;
 }
 function walk(o,p){var a=p.split('.');for(var i=0;i<a.length-1;i++){if(o==null)return null;o=o[a[i]];}return[a,o,a[a.length-1]];}
+function walkC(p){try{var a=String(p||'').split('.');if(a.length&&(a[0]==='window'||a[0]==='globalThis'))a.shift();var o=window;for(var i=0;i<a.length-1;i++){if(o[a[i]]==null||(typeof o[a[i]]!=='object'&&typeof o[a[i]]!=='function')){try{o[a[i]]={};}catch(e){return null;}}o=o[a[i]];}return[a,o,a[a.length-1]];}catch(e){return null;}}
+// v1.4.37-beta72 (uBlock round 2) — THE LATE-ASSIGNMENT SET-CONSTANT: a
+// page that replaces an object after document-start (upfilesgo.com's
+// /_v/s.js sets window.vhit = {...}) used to wipe the constant. The first
+// missing chain link now gets an accessor that patches the final property
+// on every assignment (uBO's own set-constant trap shape).
+function setConst(p,v){
+ try{
+  var a=String(p||'').split('.');
+  if(a.length&&(a[0]==='window'||a[0]==='globalThis'))a.shift();
+  if(!a.length)return;
+  var last=a.pop();
+  function def(o,key){try{Object.defineProperty(o,key,{get:function(){return v;},set:function(){},configurable:true,enumerable:true});}catch(e){try{o[key]=v;}catch(e2){}}}
+  // v1.4.37-beta73 — patch the FINAL key on the object that owns it. The
+  // old walk descended into the final property too, so a later
+  // window.vhit={detectAdblock:fn} left fn in place (upfilesgo wall).
+  function patch(o,rest){
+   if(!rest||!rest.length){def(o,last);return o;}
+   var fin=rest[rest.length-1];
+   for(var k=0;k<rest.length-1;k++){var q=rest[k];if(o[q]==null||(typeof o[q]!=='object'&&typeof o[q]!=='function')){try{o[q]={};}catch(e){return o;}}o=o[q];}
+   def(o,fin);return o;
+  }
+  var o=window;
+  for(var i=0;i<a.length;i++){
+   var cur=o[a[i]];
+   if(cur==null||(typeof cur!=='object'&&typeof cur!=='function')){
+    (function(parent,key,rest){
+     var stored;
+     function fix(x){if(!x||(typeof x!=='object'&&typeof x!=='function'))return x;return patch(x,rest);}
+     try{
+      Object.defineProperty(parent,key,{configurable:true,enumerable:true,
+       get:function(){if(stored===undefined){stored=fix({});}return stored;},
+       set:function(x){stored=fix(x);}
+      });
+     }catch(e){try{parent[key]=fix({});}catch(e2){}}
+    })(o,a[i],a.slice(i+1));
+    return;
+   }
+   o=cur;
+  }
+  def(o,last);
+ }catch(e){}
+}
+// v1.4.37-beta72 (uBlock round 2) — timer pattern + delay (both must match
+// when given; no args defuses every call, uBO/AdGuard semantics).
+function tmL(p,d,f,ms){try{if(!p&&!d)return true;if(p&&!hit(p,String(f)))return false;if(d&&String(d)!==''&&Number(d)!==Number(ms))return false;return true;}catch(e){return false;}}
+function rx(p){try{if(p&&p.length>1&&p.charAt(0)==='/'&&p.charAt(p.length-1)==='/')return new RegExp(p.slice(1,-1),'i');}catch(e){}return null;}
+function hit(p,s){try{if(!p)return true;p=String(p);if(p.charAt(0)==='!'){return !hit(p.slice(1),s);}var r=rx(p);if(r)return r.test(String(s));return String(s).toLowerCase().indexOf(p.toLowerCase())>=0;}catch(e){return false;}}
 var DOM=[];
 for(var i=0;i<R.length;i++){
  var n=R[i][0],a1=R[i][1]||'',a2=R[i][2]||'',a3=R[i][3]||'';
  try{
   switch(n){
-   case 'set-constant':case 'set':{
-    var w=walk(window,a1);if(!w)break;
-    try{Object.defineProperty(w[1],w[2],{get:(function(){var v=val(a2);return function(){return v;};})(),set:function(){},configurable:true});}catch(e){}
+   case 'set-constant':case 'set':case 'trusted-set-constant':case 'trusted-set':{
+    var scv=val(a2);
+    if(a2==='noopFunc'&&/detectadblock$/i.test(String(a1||'')))scv=function(){return Promise.resolve(false);};
+    setConst(a1,scv);
     break;}
-   case 'aopr':case 'abort-on-property-read':{
+   case 'aopr':case 'abort-on-property-read':case 'aost':case 'abort-on-stack-trace':case 'trusted-prevent-dom-bypass':{
     var w=walk(window,a1);if(!w)break;
     try{Object.defineProperty(w[1],w[2],{get:function(){throw new Error('[Bolt]');},set:function(){},configurable:true});}catch(e){}
     break;}
@@ -3459,6 +4806,24 @@ for(var i=0;i<R.length;i++){
     try{Object.defineProperty(w[1],w[2],{get:function(){return undefined;},set:function(){throw new Error('[Bolt]');},configurable:true});}catch(e){}
     break;}
    case 'acs':case 'abort-current-script':case 'abort-current-inline-script':case 'acis':{
+    // v1.4.37-beta72 (uBlock round) — the two-arg form (property chain +
+    // inline-script needle: abort-current-inline-script('document.addEventListener',
+    // 'history.pushState')): wrap the named function and throw while the
+    // running inline script's text carries the needle, aborting that script
+    // (uBO's own semantics — the upfilesgo.com wall defuser).
+    if(a2){
+     try{
+      var wa=walk(window,a1);
+      if(wa&&wa[1]&&typeof wa[1][wa[2]]==='function'){
+       var ofn=wa[1][wa[2]],ndl=String(a2).toLowerCase();
+       wa[1][wa[2]]=function(){
+        try{var cs=document.currentScript;var tx=(cs&&cs.text)?cs.text:'';if(tx.toLowerCase().indexOf(ndl)>=0)throw new Error('[Bolt]');}catch(e){if(e&&e.message==='[Bolt]')throw e;}
+        return ofn.apply(this,arguments);
+       };
+      }
+     }catch(e){}
+     break;
+    }
     // the pragmatic leg: neuter INLINE + injected scripts whose text
     // matches the needle, at write time + through the observer
     var nd=a1.toLowerCase();
@@ -3485,27 +4850,145 @@ for(var i=0;i<R.length;i++){
     };
     break;}
    case 'prevent-settimeout':case 'settimeout-defuser':{
-    var nd2=(a1||'').toLowerCase();
-    var ot=window.setTimeout;
+    var stp=a1,std=a2,ot=window.setTimeout;
     window.setTimeout=function(f,ms){
-     try{if(nd2&&((String(f)+'').toLowerCase().indexOf(nd2)>=0||(a2&&Number(a2)===ms)))return 0;}catch(e){}
-     return ot(f,ms);
+     try{if(tmL(stp,std,f,ms))return 0;}catch(e){}
+     return ot.apply(window,arguments);
     };
     break;}
    case 'prevent-setinterval':case 'setinterval-defuser':{
-    var nd2=(a1||'').toLowerCase();
-    var oi=window.setInterval;
+    var sip=a1,sid=a2,oi=window.setInterval;
     window.setInterval=function(f,ms){
-     try{if(nd2&&((String(f)+'').toLowerCase().indexOf(nd2)>=0||(a2&&Number(a2)===ms)))return 0;}catch(e){}
-     return oi(f,ms);
+     try{if(tmL(sip,sid,f,ms))return 0;}catch(e){}
+     return oi.apply(window,arguments);
     };
     break;}
-   case 'nofetch-if':case 'prevent-fetch':{
-    var nd2=(a1||'').toLowerCase();
-    var of=window.fetch;
-    if(of)window.fetch=function(u,o){
-     try{if(nd2&&(String(u)).toLowerCase().indexOf(nd2)>=0)return Promise.reject(new TypeError('[Bolt]'));}catch(e){}
-     return of.call(window,u,o);
+   case 'unhold-download':{
+    // v1.4.37-beta72/73 (uBlock round 2) — THE DOWNLOAD-WAIT RELEASE: the
+    // UpFiles wait/countdown library holds the download button with
+    // data-held-by / data-hold-guard / aria-disabled; a blocked ad script
+    // never releases it and the countdown holds it for seconds. The
+    // ZincDrive/zdrive gateway hides/disables its button behind a 40 s
+    // .download-file-timer countdown. Strip the holds, zero the timer
+    // text (the site's own 1 s tick then unlocks its button) and enable
+    // the download buttons at ready + after late inserts.
+    var unhold=function(){try{
+      var ht=document.documentElement;if(ht)try{ht.removeAttribute('data-hold-guard');}catch(e){}
+      var es=document.querySelectorAll('[data-wait-for],[data-countdown-seconds],[data-held-by],[data-busy-by],[data-label-by],[aria-disabled="true"]');
+      for(var k=0;k<es.length;k++){try{var el=es[k];
+        el.removeAttribute('data-held-by');el.removeAttribute('data-busy-by');el.removeAttribute('data-label-by');
+        el.removeAttribute('data-wait-for');el.removeAttribute('data-countdown-seconds');
+        try{if(el.hasAttribute('data-countdown'))el.setAttribute('data-countdown','0');}catch(e){}
+        el.removeAttribute('aria-disabled');
+        if(el.tagName==='BUTTON'||el.tagName==='INPUT')el.disabled=false;
+      }catch(e){}}
+      var bs=document.querySelectorAll('button[type="submit"][disabled],input[type="submit"][disabled]');
+      for(var k=0;k<bs.length;k++){try{bs[k].disabled=false;bs[k].removeAttribute('aria-disabled');}catch(e){}}
+      var ts=document.querySelectorAll('.download-file-timer span,.download-timer span,.countdown-timer span,[data-countdown-seconds] span');
+      for(var k=0;k<ts.length;k++){try{ts[k].textContent='0';}catch(e){}}
+      var zs=document.querySelectorAll('#down_1Form button,#down_2Form button,.download-section-box button,.download-option button,.download-option input[type="submit"]');
+      for(var k=0;k<zs.length;k++){try{var zb=zs[k];zb.disabled=false;zb.removeAttribute('disabled');zb.removeAttribute('aria-disabled');zb.removeAttribute('style');}catch(e){}}
+      var zt=document.querySelectorAll('.download-file-timer');
+      for(var k=0;k<zt.length;k++){try{zt[k].style.display='none';}catch(e){}}
+    }catch(e){}};
+    unhold();DOM.push(unhold);
+    try{setTimeout(unhold,200);setTimeout(unhold,800);setTimeout(unhold,2000);setTimeout(unhold,5000);}catch(e){}
+    break;}
+   case 'fast-forward':case 'speed-up-timers':case 'bolt-fast-forward':{
+    // v1.4.37-beta75 — THE TIME-WARP LEG (the wait wall, done natively):
+    // the download-wait countdown is the page's OWN setTimeout/setInterval
+    // chain (5 s, 40 s, 45 s...). Instead of stripping attributes or
+    // killing timers — both of which leave the page in a broken state and
+    // were the captcha wall's root cause — every long delay runs 40 ms for
+    // the first 120 s of the document. The page's own state machine ticks
+    // to its unlocked state at once, the captcha stays functional and the
+    // wait is simply gone. Short delays (<1 s) are untouched so ordinary
+    // UI, polls and animations behave exactly as before.
+    // v1.4.37-beta79 — THE CAPTCHA SAFETY BELT (the beta78 field: the
+    // captcha still did not show). Warping EVERY long timer also warps the
+    // captcha widget's own refresh/poll chain, so the challenge never
+    // paints. The warp now: (a) runs only for the first 30 s and at most
+    // 40 timers, (b) stops for good once a captcha frame/box exists,
+    // (c) never warps a callback whose source names a captcha/verify.
+    (function(){
+     var t0=Date.now(),n=0,stop=0;
+     var KEY=/captcha|recaptcha|hcaptcha|turnstile|challenge|verify|token/i;
+     function inCaptcha(){
+      try{return !!document.querySelector(
+       'iframe[src*="captcha"],iframe[src*="challenge"],iframe[src*="turnstile"],'
+       +'.g-recaptcha,.h-captcha,.cf-turnstile');}catch(e){return false;}
+     }
+     function warp(f,ms){try{
+      ms=Number(ms);
+      if(!isFinite(ms)||ms<1000)return ms;
+      if(stop||n>=40||Date.now()-t0>30000)return ms;
+      if(inCaptcha()){stop=1;return ms;}
+      if(f&&typeof f==='string'&&KEY.test(f))return ms;
+      n++;return 40;
+     }catch(e){return ms;}}
+     var ofs=window.setTimeout;
+     if(ofs)window.setTimeout=function(f,ms){try{var a=Array.prototype.slice.call(arguments);a[1]=warp(f,ms);return ofs.apply(window,a);}catch(e){return ofs.apply(window,arguments);}};
+     var ofi=window.setInterval;
+     if(ofi)window.setInterval=function(f,ms){try{var a=Array.prototype.slice.call(arguments);a[1]=warp(f,ms);return ofi.apply(window,a);}catch(e){return ofi.apply(window,arguments);}};
+    })();
+    break;}
+   case 'nofetch-if':case 'no-fetch-if':case 'prevent-fetch':case 'trusted-prevent-fetch':{
+    // v1.4.37-beta72/73 (uBlock round) — the AdGuard prevent-fetch form:
+    // a "mode:no-cors" pattern matches the fetch init's mode; a URL
+    // pattern/regex matches the URL. A hit answers a synthetic empty
+    // Response (never a rejection — a rejection is itself an adblock
+    // signal: the upfilesgo.com detector and zdrive's adsbygoogle probe,
+    // which calls fetch(new Request(url)) so the URL is u.url, not u).
+         (function(p1,raw){
+     var of=window.fetch;
+     if(!of)return;
+     window.fetch=function(u,o){
+      try{
+       var uu=(u&&typeof u==='object'&&u.url)?u.url:String(u||'');
+       var mode=p1.indexOf('mode:')===0?p1.slice(5):null;
+       var mo=(o&&o.mode)||(u&&typeof u==='object'&&u.mode)||'';
+       var mm=mode?String(mo).toLowerCase()===mode:(!p1||hit(raw,uu));
+       // v1.4.37-beta75 — THE SAME-ORIGIN TRUTH (the captcha corpse): a
+       // mode-only fake answers EVERY no-cors call, and a file host's own
+       // captcha/verify fetch is one of them — the server then never sees
+       // the answer and reports "captcha wrong" forever. A pattern that
+       // does not name a host never answers the site's own origin, and a
+       // request that carries a body (a POST/verify) is never faked.
+       if(mm&&!raw||mm&&raw.indexOf('mode:')===0){
+        try{if(o&&o.method&&String(o.method).toUpperCase()!=='GET')mm=false;}catch(e){}
+        try{var au=new URL(uu,location.href);if(au.origin===location.origin)mm=false;}catch(e){}
+        // v1.4.37-beta79 — never fake a verification/captcha call and
+        // never fake anything while a captcha widget is on the page.
+        try{if(/captcha|recaptcha|hcaptcha|turnstile|challenge|verify|token/i.test(uu))mm=false;}catch(e){}
+        try{if(document.querySelector('iframe[src*="captcha"],iframe[src*="challenge"],iframe[src*="turnstile"],.g-recaptcha,.h-captcha,.cf-turnstile'))mm=false;}catch(e){}
+       }
+       if(mm){
+        try{return Promise.resolve(new Response('',{status:200,headers:{'Content-Type':'text/plain'}}));}catch(e){}
+        return Promise.resolve({ok:true,status:200,type:'opaque',text:function(){return Promise.resolve('');},json:function(){return Promise.reject(new Error('x'));},arrayBuffer:function(){return Promise.resolve(new ArrayBuffer(0));}});
+       }
+      }catch(e){}
+      return of.call(window,u,o);
+     };
+    })((a1||'').toLowerCase(),a1);
+    break;}
+   case 'prevent-element-src-loading':case 'trusted-prevent-element-src-loading':{
+    // v1.4.37-beta72 (uBlock round) — AdGuard's element-src block: a
+    // matching tag whose src matches the pattern/regex never gets the src.
+    // Covers scripts created through createElement + the live DOM pass.
+    var tg=(a1||'').slice(0,7).toLowerCase();
+    try{
+     var oct=document.createElement;
+     document.createElement=function(t){var el=oct.apply(document,arguments);try{if(String(t).toLowerCase()===tg){var osa=el.setAttribute;el.setAttribute=function(nm,vu){try{if(String(nm).toLowerCase()==='src'&&hit(a2,String(vu)))return;}catch(e){}return osa.apply(this,arguments);};}}catch(e){}return el;};
+    }catch(e){}
+    try{
+     if(tg==='script'&&window.HTMLScriptElement){var dsc=Object.getOwnPropertyDescriptor(HTMLScriptElement.prototype,'src');if(dsc&&dsc.set){Object.defineProperty(HTMLScriptElement.prototype,'src',{get:dsc.get,set:function(v){try{if(hit(a2,String(v)))return;}catch(e){}dsc.set.call(this,v);},configurable:true});}}
+    }catch(e){}
+    DOM.push(function(){try{var es=document.querySelectorAll(tg+'[src]');for(var k=0;k<es.length;k++){try{if(hit(a2,es[k].getAttribute('src')||''))es[k].removeAttribute('src');}catch(e){}}}catch(e){}});
+    break;}
+   case 'prevent-eval-if':{
+    var nd2=(a1||'').toLowerCase(),oe2=window.eval;
+    window.eval=function(s){try{if(nd2&&hit(a1,String(s)))throw new Error('[Bolt]');}catch(e){if(e&&e.message==='[Bolt]')throw e;}
+     if(!oe2)return undefined;return oe2.call(window,s);
     };
     break;}
    case 'noeval':{
@@ -3525,10 +5008,10 @@ for(var i=0;i<R.length;i++){
     window.open=function(){return null;};
     break;}
    case 'noopfn':case 'noopfuncif':{
-    var w=a1?walk(window,a1):null;
+    var w=a1?walkC(a1):null;
     if(w)try{w[1][w[2]]=function(){};}catch(e){}
     break;}
-   case 'set-attr':{
+   case 'set-attr':case 'trusted-set-attr':{
     DOM.push(function(){try{var es=document.querySelectorAll(a1);for(var k=0;k<es.length;k++)try{es[k].setAttribute(a2,a3);}catch(e){}}catch(e){}});
     break;}
    case 'remove-attr':{
@@ -3539,6 +5022,91 @@ for(var i=0;i<R.length;i++){
     var cls=a1.indexOf(' ')>0?a1.split(' '):[a1];
     var add=n==='add-class';
     DOM.push(function(){try{var es=document.querySelectorAll(a2);for(var k=0;k<es.length;k++)for(var q=0;q<cls.length;q++)try{if(add)es[k].classList.add(cls[q]);else if(n==='toggle-class')es[k].classList.toggle(cls[q]);else es[k].classList.remove(cls[q]);}catch(e){}}catch(e){}});
+    break;}
+   case 'no-window-open-if':case 'nowoif':case 'prevent-window-open':{
+    var ow=window.open;
+    if(!a1||a1==='*'){window.open=function(){return null;};break;}
+    window.open=function(u){try{if(hit(a1,String(u||'')))return null;}catch(e){}return ow?ow.apply(window,arguments):null;};
+    break;}
+   case 'no-settimeout-if':case 'nostif':{
+    var nstp=a1,nstd=a2,ost=window.setTimeout;
+    window.setTimeout=function(f,ms){try{if(tmL(nstp,nstd,f,ms))return 0;}catch(e){}return ost.apply(window,arguments);};
+    break;}
+   case 'no-setinterval-if':case 'nosiif':{
+    var nsip=a1,nsid=a2,osi=window.setInterval;
+    window.setInterval=function(f,ms){try{if(tmL(nsip,nsid,f,ms))return 0;}catch(e){}return osi.apply(window,arguments);};
+    break;}
+   case 'no-requestanimationframe-if':case 'norafif':{
+    var orf=window.requestAnimationFrame;
+    if(orf)window.requestAnimationFrame=function(f){try{if(a1&&hit(a1,String(f)))return 0;}catch(e){}return orf.call(window,f);};
+    break;}
+   case 'no-xhr-if':case 'prevent-xhr':{
+    try{
+     var xo=XMLHttpRequest.prototype.open;
+     XMLHttpRequest.prototype.open=function(m,u){try{this.__boltX=(a1&&hit(a1,String(u||'')));}catch(e){}return xo.apply(this,arguments);};
+     var xs=XMLHttpRequest.prototype.send;
+     XMLHttpRequest.prototype.send=function(){try{if(this.__boltX){var self=this;setTimeout(function(){try{self.readyState=4;self.status=0;self.responseText='';self.response='';if(typeof self.onerror==='function')self.onerror();if(typeof self.onreadystatechange==='function')self.onreadystatechange();}catch(e){}},0);return;}}catch(e){}return xs.apply(this,arguments);};
+    }catch(e){}
+    break;}
+   case 'remove-cookie':case 'cookie-remover':{
+    var clrc=function(){try{
+      var cs=document.cookie?document.cookie.split(';'):[];
+      for(var k=0;k<cs.length;k++){
+        var nm=cs[k].split('=')[0].trim();
+        if(!a1||hit(a1,nm)){
+          var ps=location.pathname.split('/');
+          for(var q=0;q<ps.length;q++){
+            var pth=ps.slice(0,q+1).join('/')||'/';
+            document.cookie=nm+'=; expires=Thu, 01 Jan 1970 00:00:00 GMT; path='+pth;
+          }
+        }
+      }
+    }catch(e){}};
+    clrc();DOM.push(clrc);setTimeout(clrc,1500);setTimeout(clrc,5000);
+    break;}
+   case 'set-cookie':case 'trusted-set-cookie':{
+    try{document.cookie=a1;}catch(e){}
+    break;}
+   case 'set-cookie-reload':{
+    try{document.cookie=a1;}catch(e){}
+    DOM.push(function(){try{if(!window.__boltCr){window.__boltCr=1;location.reload();}}catch(e){}});
+    break;}
+   case 'set-local-storage-item':case 'trusted-set-local-storage-item':case 'set-session-storage-item':{
+    try{var st=n.indexOf('session')>=0?window.sessionStorage:window.localStorage;if(st){if(a2==='remove')st.removeItem(a1);else st.setItem(a1,a2);}}catch(e){}
+    break;}
+   case 'href-sanitizer':{
+    DOM.push(function(){try{var es=document.querySelectorAll(a1||'a[href]');for(var k=0;k<es.length;k++){try{var h=es[k].getAttribute('href')||'';var m=h.match(/[?&](?:url|u|to|target|redirect|r)=([^&]+)/i);if(m){var d=decodeURIComponent(m[1]);if(/^https?:/i.test(d))es[k].setAttribute('href',d);}}catch(e){}}}catch(e){}});
+    break;}
+   case 'json-prune':case 'json-edit':case 'json-prune-fetch-response':case 'json-prune-xhr-response':case 'json-edit-fetch-response':case 'json-edit-fetch-request':case 'json-edit-xhr-response':case 'jsonl-edit-xhr-response':case 'trusted-json-edit-fetch-response':case 'trusted-json-edit-fetch-request':{
+    try{
+     var oj=JSON.parse;var props=(a1||'').split(' ');
+     var prune=function(o){try{if(o&&typeof o==='object'&&props.length){for(var kk in o){try{if(o.hasOwnProperty(kk)&&hit(props.join(' '),kk)){try{delete o[kk];}catch(e){}continue;}}catch(e){}if(o[kk]&&typeof o[kk]==='object')prune(o[kk]);}}}catch(e){}};
+     JSON.parse=function(){var r=oj.apply(JSON,arguments);try{prune(r);}catch(e){}return r;};
+    }catch(e){}
+    break;}
+   case 'remove-node-text':case 'rmnt':{
+    DOM.push(function(){try{if(!document.body||!document.createTreeWalker)return;var w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);var nn;while((nn=w.nextNode())){try{if(a1&&hit(a1,nn.nodeValue)&&(!a2||(nn.parentElement&&nn.parentElement.matches&&nn.parentElement.matches(a2))))nn.nodeValue='';}catch(e){}}}catch(e){}});
+    break;}
+   case 'replace-node-text':case 'rpnt':case 'trusted-replace-node-text':{
+    DOM.push(function(){try{if(!document.body||!document.createTreeWalker)return;var w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);var nn;while((nn=w.nextNode())){try{if(a1&&hit(a1,nn.nodeValue))nn.nodeValue=(a2||'');}catch(e){}}}catch(e){}});
+    break;}
+   case 'nano-sib':case 'nano-stb':{
+    try{if(!window.nano){window.nano={};}try{window.nano.emit=function(){};window.nano.on=function(){};}catch(e){}}catch(e){}
+    break;}
+   case 'nobab':case 'nofab':{
+    try{var objs=['blockAdBlock','fuckAdBlock'];for(var oi=0;oi<objs.length;oi++){var ob=window[objs[oi]];if(ob){try{ob.onDetected=function(){};ob.onNotDetected=function(){};ob.on=function(){};ob.setOption=function(){};ob.check=function(){};ob.emitEvent=function(){};}catch(e){}}}}catch(e){}
+    break;}
+   case 'popads':case 'popads-dummy':{
+    try{if(!window.PopAds){window.PopAds=function(){};}try{window.PopAds.prototype={};}catch(e){}}catch(e){}
+    break;}
+   case 'disable-newtab-links':{
+    try{document.addEventListener('click',function(ev){try{var el=ev.target;while(el&&el.tagName!=='A')el=el.parentElement;if(el)el.removeAttribute('target');}catch(e){}},true);}catch(e){}
+    break;}
+   case 'refresh-defuser':{
+    DOM.push(function(){try{var ms=document.querySelectorAll('meta[http-equiv="refresh" i]');for(var k=0;k<ms.length;k++)ms[k].remove();}catch(e){}});
+    break;}
+   case 'prevent-innerhtml':{
+    try{var dsc=Object.getOwnPropertyDescriptor(Element.prototype,'innerHTML');if(dsc&&dsc.set){Object.defineProperty(Element.prototype,'innerHTML',{get:dsc.get,set:function(v){try{if(a1&&hit(a1,String(v)))return;}catch(e){}return dsc.set.call(this,v);},configurable:true});}}catch(e){}
     break;}
   }
  }catch(e){}
@@ -3577,7 +5145,9 @@ try{
      *  listsOn: LIST-derived rules only when the adblock is on; the user's
      *  own site rules always run. */
     public String proceduralJs(String host, List<String> siteFilters, boolean listsOn) {
-        if (!ready) return "";
+        // v1.4.37-beta97 — the user's own :has-text() rules keep running
+        // while the list engine is cold; only the LIST half waits for ready.
+        final boolean listsReady = ready;
         // v1.4.37-beta63 — THE PRESET'S PROCEDURAL GATE (same split as
         // the scriptlet gate): the LIST half of the :has-text() runtime
         // is ON only under strong/ultra/custom (the balanced default
@@ -3585,7 +5155,7 @@ try{
         // it off); the USER's own per-site rules always ride.
         final boolean procOn = presetProc(sPreset);
         List<String[]> rules = new ArrayList<>();
-        if (listsOn && procOn && host != null && !host.isEmpty()) collectPairs(procHost, host, rules);
+        if (listsOn && procOn && listsReady && host != null && !host.isEmpty()) collectPairs(procHost, host, rules);
         // user site rules first (explicit intent), then globals
         if (siteFilters != null) {
             for (String f : siteFilters) {
@@ -3607,7 +5177,7 @@ try{
                 rules.add(new String[]{ base, arg });
             }
         }
-        if (listsOn && procOn) rules.addAll(procGlobal);
+        if (listsOn && procOn && listsReady) rules.addAll(procGlobal);
         if (rules.isEmpty()) return "";
         if (rules.size() > 80) rules = new ArrayList<>(rules.subList(0, 80));
         StringBuilder arr = new StringBuilder("[");

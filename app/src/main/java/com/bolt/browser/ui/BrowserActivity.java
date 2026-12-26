@@ -5963,8 +5963,15 @@ public class BrowserActivity extends AppCompatActivity {
     private void darkSheetWalkReassert(final WebView w, final String host) {
         try {
             noteUxDark(w, true);   // v1.4.37-beta68 (T1): the walk-reassert APPLY (covers every caller)
-            w.evaluateJavascript(MediaHook.cssInjectOnce(
-                    "bolt-darkcss", MediaHook.darkFallbackCss()), null);
+            if (prefs.darkReaderStyle()) {
+                try { w.evaluateJavascript(
+                        "(function(){try{var s=document.getElementById('bolt-darkcss');if(s)s.remove();}catch(e){}})()", null); } catch (Throwable ignored) {}
+                w.evaluateJavascript(MediaHook.cssInjectOnce(
+                        "bolt-darkreader", MediaHook.darkReaderCss()), null);
+            } else {
+                w.evaluateJavascript(MediaHook.cssInjectOnce(
+                        "bolt-darkcss", MediaHook.darkFallbackCss()), null);
+            }
             try {
                 String fixDir = prefs.siteStr(host, "darkfix", "");
                 String fixCss = MediaHook.darkFixCss(fixDir);
@@ -6168,8 +6175,16 @@ public class BrowserActivity extends AppCompatActivity {
             // owns the paint and NOTHING of E1 lands).
             if (prefs.darkEngineE2()) return;
             noteUxDark(w, true);   // v1.4.37-beta68 (T1): the FORCE APPLY (darkInvertNow's own)
-            w.evaluateJavascript(MediaHook.cssInjectOnce(
-                    "bolt-darkcss", MediaHook.darkFallbackCss()), null);
+            if (prefs.darkReaderStyle()) {
+                // remove any classic sheet first, then land the Dark Reader sheet
+                try { w.evaluateJavascript(
+                        "(function(){try{var s=document.getElementById('bolt-darkcss');if(s)s.remove();}catch(e){}})()", null); } catch (Throwable ignored) {}
+                w.evaluateJavascript(MediaHook.cssInjectOnce(
+                        "bolt-darkreader", MediaHook.darkReaderCss()), null);
+            } else {
+                w.evaluateJavascript(MediaHook.cssInjectOnce(
+                        "bolt-darkcss", MediaHook.darkFallbackCss()), null);
+            }
             // v1.4.37-beta31 (P2) — the site's MANUAL DARK FIXES ride
             // beside the engine sheet: the user's +/x directives are the
             // hand on the verdict the engine alone cannot reach (the
@@ -9544,17 +9559,7 @@ public class BrowserActivity extends AppCompatActivity {
                 Fx.toast(this, "This WebView build can't isolate tabs");
                 return;
             }
-            // the next free container id (never collide with a live one)
-            boolean[] used = new boolean[6];
-            synchronized (tm.tabs) {
-                for (int i = 0; i < tm.tabs.size(); i++) {
-                    Tab o = tm.tabs.get(i);
-                    if (o != null && o.profileId >= 1 && o.profileId <= 5) used[o.profileId] = true;
-                }
-            }
-            int n = -1;
-            for (int i = 1; i <= 5; i++) if (!used[i]) { n = i; break; }
-            if (n < 0) n = 1;
+            final int n = nextFreeContainerId();
             int idx = tm.tabs.indexOf(t);
             if (idx < 0) return;
             // close the keyboard before the view swap (the InputConnection
@@ -9567,8 +9572,14 @@ public class BrowserActivity extends AppCompatActivity {
                     imm.hideSoftInputFromWindow(t.web.getWindowToken(), 0);
             } catch (Throwable ignored) {}
             hidePwChip();
-            String keepUrl = t.url;
+            final String keepUrl = t.url;
+            final int fIdx = idx;
             t.profileId = n;
+            synchronized (containerWantsCopy) { containerWantsCopy.remove(n); }
+            synchronized (containerCookieInject) { containerCookieInject.remove(n); }
+            synchronized (containerInjectedHosts) {
+                containerInjectedHosts.removeIf(k -> k.startsWith(n + "|"));
+            }
             if (t.web != null) {
                 try { ((ViewGroup) t.web.getParent()).removeView(t.web); } catch (Throwable ignored) {}
                 try { t.web.destroy(); } catch (Throwable ignored) {}
@@ -9578,18 +9589,18 @@ public class BrowserActivity extends AppCompatActivity {
             t.sleepState = null;
             t.histBlob = null;
             try { tm.scheduleSave(); } catch (Throwable ignored) {}
-            showTab(idx);
-            try {
-                if (t.web != null && keepUrl != null && keepUrl.startsWith("http")
-                        && (t.web.getUrl() == null)) {
-                    t.web.loadUrl(keepUrl);
-                }
-            } catch (Throwable ignored) {}
-            Fx.toast(this, "Container " + n + " — this tab keeps its own cookies now");
-            try {
-                com.bolt.browser.util.Diag.log(this, "iso isolate n=" + n
-                        + " host=" + Fx.baseDomain(host == null ? keepUrl : host));
-            } catch (Throwable ignored) {}
+            com.bolt.browser.core.Tab.clearContainerProfile(this, n, () -> ui.post(() -> {
+                try {
+                    showTab(fIdx);
+                    if (t.web != null && keepUrl != null && keepUrl.startsWith("http")
+                            && (t.web.getUrl() == null)) {
+                        t.web.loadUrl(keepUrl);
+                    }
+                    Fx.toast(this, "Container " + n + " — this tab keeps its own cookies now");
+                    com.bolt.browser.util.Diag.log(this, "iso isolate n=" + n
+                            + " host=" + Fx.baseDomain(Fx.hostOf(host == null ? keepUrl : host)));
+                } catch (Throwable ignored) {}
+            }));
         } catch (Throwable t) {
             try { Fx.toast(this, "Couldn't isolate this tab"); } catch (Throwable ignored) {}
         }
@@ -9640,8 +9651,9 @@ public class BrowserActivity extends AppCompatActivity {
             afm.requestAutofill(t.web);
             try {
                 com.bolt.browser.util.Diag.log(this,
-                        "af request fired=1 why=" + why + " svc="
-                                + (afm.hasEnabledAutofillServices() ? 1 : 0));
+                        "af request fired=1 why=" + why
+                                + " en=" + (afm.isEnabled() ? 1 : 0)
+                                + " svc=" + (afm.hasEnabledAutofillServices() ? 1 : 0));
             } catch (Throwable ignored) {}
         } catch (Throwable t) {
             try {
@@ -10290,7 +10302,13 @@ public class BrowserActivity extends AppCompatActivity {
             // the manager probe; the verdict line names which leg won
             // (container clone=manager|db|inject).
             if (t.profileId > 0) {
-                try { retryContainerManagerClone(t.profileId); } catch (Throwable ignored) {}
+                boolean wantsCopy;
+                synchronized (containerWantsCopy) {
+                    wantsCopy = containerWantsCopy.remove(t.profileId);
+                }
+                if (wantsCopy) {
+                    try { retryContainerManagerClone(t.profileId); } catch (Throwable ignored) {}
+                }
             }
             if (w.getContext() != this) {
                 try { w.setWebViewClient(new BoltClient()); } catch (Throwable ignored) {}
@@ -10683,16 +10701,23 @@ public class BrowserActivity extends AppCompatActivity {
      *  ISOLATION is the profile's own: whatever the user does in the
      *  container NEVER writes the main jar (the isolation the field
      *  asked for by name). */
+    /** v1.4.37-beta83 — Lowest unused container id across live tabs (1..20),
+     *  so opening a new container never collides with an active container. */
+    protected int nextFreeContainerId() {
+        boolean[] used = new boolean[21];
+        synchronized (tm.tabs) {
+            for (int i = 0; i < tm.tabs.size(); i++) {
+                Tab o = tm.tabs.get(i);
+                if (o != null && o.profileId >= 1 && o.profileId <= 20) used[o.profileId] = true;
+            }
+        }
+        for (int i = 1; i <= 20; i++) if (!used[i]) return i;
+        return 21;
+    }
+
     protected void openNextContainerTab() {
         try {
-            int maxLive = 0;
-            synchronized (tm.tabs) {
-                for (int i = 0; i < tm.tabs.size(); i++) {
-                    Tab t = tm.tabs.get(i);
-                    if (t != null && t.profileId > maxLive) maxLive = t.profileId;
-                }
-            }
-            final int next = maxLive >= 5 ? 1 : maxLive + 1;
+            final int next = nextFreeContainerId();
             // v1.4.37-beta38 (P3) — THE HONEST DOOR (the brain's
             // feature-detect ask, verified against the field log's
             // verdict=no-profile-cookie-manager): when this WebView build
@@ -10709,11 +10734,11 @@ public class BrowserActivity extends AppCompatActivity {
                     + (mp ? "" : " — this WebView can't isolate (same cookies)");
             com.bolt.browser.util.Ui.choiceSheet(this, title,
                     new String[]{
-                            "Fresh — an empty cookie jar",
-                            "Copy of main — your logins carried over"
+                            "Copy of main — keep your logins, isolated from main",
+                            "Fresh — an empty cookie jar (log into another account)"
                     }, -1, pick -> {
                         if (pick < 0) return;
-                        openContainerTab(next, pick == 1);
+                        openContainerTab(next, pick == 0);
                     });
         } catch (Throwable t) {
             try { Fx.toast(this, "Couldn't open a container tab"); } catch (Throwable ignored) {}
@@ -10730,6 +10755,26 @@ public class BrowserActivity extends AppCompatActivity {
             if (t == null) return;
             t.profileId = n;
             t.isHome = true;
+            // Always clear stale injection flags for this slot first.
+            synchronized (containerCookieInject) { containerCookieInject.remove(n); }
+            synchronized (containerInjectedHosts) {
+                containerInjectedHosts.removeIf(k -> k.startsWith(n + "|"));
+            }
+            if (copyMain) {
+                synchronized (containerWantsCopy) { containerWantsCopy.add(n); }
+            } else {
+                synchronized (containerWantsCopy) { containerWantsCopy.remove(n); }
+                // Clear any leftover cookies/storage on this container id (only
+                // when no sibling tab shares it) so Fresh truly starts empty.
+                boolean shared = false;
+                synchronized (tm.tabs) {
+                    for (int i = 0; i < tm.tabs.size(); i++) {
+                        Tab o = tm.tabs.get(i);
+                        if (o != null && o != t && o.profileId == n) { shared = true; break; }
+                    }
+                }
+                if (!shared) Tab.clearContainerProfile(this, n, null);
+            }
             tm.scheduleSave();
             showTab(at + 1);
             // v1.4.37-beta38 (P3) — THE FEATURE-BIT LINE (the brain's diag
@@ -10741,8 +10786,8 @@ public class BrowserActivity extends AppCompatActivity {
             final boolean mp = Tab.containerProfilesSupported(this);
             if (mp) {
                 Fx.toast(this, "Container " + n
-                        + (copyMain ? " — main logins copied, isolated from now on"
-                                    : " — its own cookies; log into a different account here"));
+                        + (copyMain ? " — copying logins, isolated from main"
+                                    : " — empty cookie jar; log into a different account here"));
             } else {
                 Fx.toast(this, "Container " + n
                         + " can't isolate on this WebView — same cookies;"
@@ -10759,105 +10804,49 @@ public class BrowserActivity extends AppCompatActivity {
         }
     }
 
-    /** v1.4.37-beta36 (P9) — THE COPY-MAIN COOKIE CLONE: reads the DEFAULT
-     *  jar's cookie lines for every host the user actually visited (the
-     *  live tabs + their back-forward histories — the honest set) and
-     *  writes them into the CONTAINER profile's own CookieManager. Privacy
-     *  law: host names never ride the diag (the count does). Degrades
-     *  honestly (a diag line names the reason) when the profile cookie
-     *  manager is unavailable on the device's WebView build. */
-    protected void cloneMainCookiesIntoContainer(int n) {
-        final String profileName = "bolt-container-" + n;
-        new Thread(() -> {
-            int copied = 0;
-            String verdict = "ok";
-            try {
-                // v1.4.37-beta40 (P6) — the visited-host walk lives in the
-                // SHARED copy loop (copyCookiesToJar) now: the open-time
-                // clone and the construction-time retry walk the same
-                // honest set — one loop, one truth.
-                // 1. the container's OWN cookie manager (the per-profile
-                //    API the vendored androidx.webkit 1.14 carries).
-                //    getOrCreate: a container tab opened on HOME has not
-                //    built its WebView yet (no setProfile run) — the
-                //    clone itself creates the named profile; the later
-                //    container WebView attaches to the SAME one by name.
-                //    v1.4.37-beta40 (P6): the construction-time RETRY
-                //    (retryContainerManagerClone) now exists for the
-                //    materialization hypothesis; this open-time probe
-                //    stays as the FIRST attempt.
-                android.webkit.CookieManager dst = null;
-                try {
-                    androidx.webkit.ProfileStore ps =
-                            androidx.webkit.ProfileStore.getInstance();
-                    androidx.webkit.Profile prof = ps == null
-                            ? null : ps.getOrCreateProfile(profileName);
-                    dst = prof == null ? null : prof.getCookieManager();
-                } catch (Throwable t) { dst = null; }
-                if (dst == null) {
-                    // v1.4.37-beta38 (P3) — THE MANAGER-NULL FALLBACK (the
-                    // field's own wall: verdict=no-profile-cookie-manager,
-                    // cookies=0 on the device's WebView — the per-profile
-                    // CookieManager API is ABSENT even where MULTI_PROFILE
-                    // itself is supported, so the jar IS separate but the
-                    // clone cannot WRITE it). The brain's fallback leg:
-                    // the DEFAULT jar's cookie lines get injected into the
-                    // container's own pages at page-finish through
-                    // document.cookie (injectContainerCookies at the
-                    // finish idle pass) — SESSION-ONLY and honest about its
-                    // own limit: HttpOnly cookies (most login session
-                    // cookies) cannot ride a document.cookie write, so the
-                    // logins that matter may still ask for a re-login; the
-                    // verdict line names the class so the field decides.
-                    verdict = "no-profile-cookie-manager";
-                    synchronized (containerCookieInject) {
-                        containerCookieInject.add(n);
-                    }
-                }
-                else {
-                    // 3. the clone: the shared copy loop (the visited-host
-                    //    set against the default jar, written into the
-                    //    container's own jar)
-                    copied = copyCookiesToJar(dst);
-                    verdict = "ok";
-                }
-            } catch (Throwable t) { verdict = "threw"; }
-            final int n2 = copied;
-            final String v2 = verdict;
-            ui.post(() -> {
-                try {
-                    com.bolt.browser.util.Diag.log(this, "container mode=copy"
-                            + " cookies=" + n2 + " isolated=1 verdict=" + v2);
-                    if ("ok".equals(v2) && n2 > 0) {
-                        Fx.toast(this, "Carried " + n2
-                                + " cookies into container " + n);
-                    }
-                    // v1.4.37-beta38 (P3) — the manager-null verdict's own
-                    // honest toast: the per-page injection fallback is armed
-                    // (session-only; HttpOnly logins can't ride it).
-                    if ("no-profile-cookie-manager".equals(v2)) {
-                        Fx.toast(this, "This WebView has no per-profile cookie"
-                                + " API — logins carry per-page (session-only);");
-                    }
-                } catch (Throwable ignored) {}
-            });
-        }, "bolt-cookie-clone").start();
+    /** v1.4.37-beta85 — MUST run on the UI thread: androidx.webkit
+     *  ProfileStore.getInstance(), getOrCreateProfile(), getProfile(), and
+     *  Profile.getCookieManager() are @UiThread APIs. Calling them from a
+     *  background thread threw and produced the false
+     *  verdict=no-profile-cookie-manager and container clone=threw lines. */
+    protected android.webkit.CookieManager resolveContainerCookieManager(
+            String profileName, boolean create, String[] errOut) {
+        try {
+            androidx.webkit.ProfileStore ps =
+                    androidx.webkit.ProfileStore.getInstance();
+            if (ps == null) {
+                if (errOut != null && errOut.length > 0) errOut[0] = "no-store";
+                return null;
+            }
+            androidx.webkit.Profile prof = create
+                    ? ps.getOrCreateProfile(profileName)
+                    : ps.getProfile(profileName);
+            if (prof == null) {
+                if (errOut != null && errOut.length > 0) errOut[0] = "no-profile";
+                return null;
+            }
+            android.webkit.CookieManager cm = prof.getCookieManager();
+            if (cm == null && errOut != null && errOut.length > 0) errOut[0] = "null-cm";
+            return cm;
+        } catch (Throwable t) {
+            if (errOut != null && errOut.length > 0) {
+                errOut[0] = t.getClass().getSimpleName();
+            }
+            return null;
+        }
     }
 
-    /** v1.4.37-beta40 (P6) — THE SHARED COPY LOOP: the visited-host set
-     *  (every live tab's url + back-forward base domains) walked against
-     *  the default jar, each cookie line written into [dst]. Returns the
-     *  copied count. Used by the open-time clone AND the
-     *  construction-retry — one loop, one truth. */
-    protected int copyCookiesToJar(android.webkit.CookieManager dst) {
-        int copied = 0;
+    /** v1.4.37-beta85 — MUST run on the UI thread: WebView.copyBackForwardList()
+     *  is a UI-thread-only WebView method. Collects visited hosts across live
+     *  tabs and their histories (privacy law: never logged). */
+    protected java.util.HashSet<String> collectVisitedHostsUi() {
         java.util.HashSet<String> hosts = new java.util.HashSet<>();
         try {
             synchronized (tm.tabs) {
                 for (int i = 0; i < tm.tabs.size(); i++) {
                     Tab t = tm.tabs.get(i);
-                    if (t == null || t.url == null) continue;
-                    hosts.add(Fx.hostOf(t.url));
+                    if (t == null || t.profileId > 0) continue;
+                    if (t.url != null) hosts.add(Fx.hostOf(t.url));
                     if (t.web != null) {
                         try {
                             android.webkit.WebBackForwardList hl =
@@ -10872,20 +10861,119 @@ public class BrowserActivity extends AppCompatActivity {
                 }
             }
         } catch (Throwable ignored) {}
-        hosts.remove(null); hosts.remove("");
+        hosts.remove(null);
+        hosts.remove("");
+        // Include Google Sign-In host if the user has any google.com tab/history
+        // so OAuth cookies (__Host-GAPS, __Secure-*, SID, etc.) carry over too.
+        boolean hasGoogle = false;
+        for (String h : hosts) {
+            String base = Fx.baseDomain(h);
+            if ("google.com".equalsIgnoreCase(base)) { hasGoogle = true; break; }
+        }
+        if (hasGoogle) {
+            hosts.add("accounts.google.com");
+            hosts.add("google.com");
+        }
+        return hosts;
+    }
+
+    /** v1.4.37-beta36 (P9) / beta85 — THE COPY-MAIN COOKIE CLONE: resolves
+     *  the container profile's CookieManager AND collects visited hosts on
+     *  the UI thread, then copies all cookies (including HttpOnly and
+     *  __Secure-/__Host- cookies with required attributes) on a background
+     *  thread. */
+    protected void cloneMainCookiesIntoContainer(int n) {
+        final String profileName = "bolt-container-" + n;
+        final Runnable onUi = () -> {
+            final String[] err = new String[1];
+            final android.webkit.CookieManager dst =
+                    resolveContainerCookieManager(profileName, true, err);
+            final java.util.HashSet<String> hosts = collectVisitedHostsUi();
+            if (dst == null) {
+                final boolean threw = err[0] != null && !err[0].equals("null-cm")
+                        && !err[0].equals("no-profile") && !err[0].equals("no-store");
+                final String verdict = threw ? "threw" : "no-profile-cookie-manager";
+                if (!threw) {
+                    synchronized (containerCookieInject) {
+                        containerCookieInject.add(n);
+                    }
+                }
+                try {
+                    com.bolt.browser.util.Diag.log(this, "container mode=copy"
+                            + " cookies=0 isolated=1 verdict=" + verdict
+                            + " err=" + (err[0] == null ? "-" : err[0]));
+                    if (!threw) {
+                        Fx.toast(this, "This WebView has no per-profile cookie"
+                                + " API — logins carry per-page (session-only)");
+                    }
+                } catch (Throwable ignored) {}
+                return;
+            }
+            // Working per-profile CookieManager: never use document.cookie injection.
+            synchronized (containerCookieInject) { containerCookieInject.remove(n); }
+            synchronized (containerInjectedHosts) {
+                containerInjectedHosts.removeIf(k -> k.startsWith(n + "|"));
+            }
+            try {
+                dst.setAcceptCookie(true);
+            } catch (Throwable ignored) {}
+            new Thread(() -> {
+                int copied = 0;
+                String verdict = "ok";
+                String cloneErr = null;
+                try {
+                    copied = copyCookiesToJar(dst, hosts);
+                } catch (Throwable t) {
+                    verdict = "threw";
+                    cloneErr = t.getClass().getSimpleName();
+                }
+                final int n2 = copied;
+                final String v2 = verdict;
+                final String e2 = cloneErr;
+                ui.post(() -> {
+                    try {
+                        com.bolt.browser.util.Diag.log(this, "container mode=copy"
+                                + " cookies=" + n2 + " hosts=" + hosts.size()
+                                + " isolated=1 verdict=" + v2
+                                + (e2 != null ? " err=" + e2 : ""));
+                        if ("ok".equals(v2) && n2 > 0) {
+                            Fx.toast(this, "Carried " + n2
+                                    + " cookies into container " + n);
+                        }
+                    } catch (Throwable ignored) {}
+                });
+            }, "bolt-cookie-clone").start();
+        };
+        if (android.os.Looper.myLooper() == android.os.Looper.getMainLooper()) onUi.run();
+        else ui.post(onUi);
+    }
+
+    /** v1.4.37-beta40 (P6) / beta85 — THE SHARED COPY LOOP: copies cookies for
+     *  the pre-collected [hosts] set from the default CookieManager into [dst],
+     *  preserving Secure and Path=/ attributes required by Chromium for
+     *  __Secure- and __Host- cookies (e.g. Google Sign-In sessions). */
+    protected int copyCookiesToJar(android.webkit.CookieManager dst,
+            java.util.HashSet<String> hosts) {
+        int copied = 0;
+        if (dst == null || hosts == null || hosts.isEmpty()) return 0;
         android.webkit.CookieManager src = android.webkit.CookieManager.getInstance();
+        java.util.HashSet<String> seenTargets = new java.util.HashSet<>();
         for (String h : hosts) {
             try {
                 if (h == null || h.isEmpty()) continue;
                 String base = Fx.baseDomain(h);
                 for (String hh : new String[]{h, base}) {
                     if (hh == null || hh.isEmpty()) continue;
-                    String cookies = src.getCookie("https://" + hh + "/");
+                    String targetUrl = "https://" + hh + "/";
+                    if (!seenTargets.add(targetUrl)) continue;
+                    String cookies = src.getCookie(targetUrl);
                     if (cookies == null || cookies.isEmpty()) continue;
                     for (String c : cookies.split(";")) {
                         String one = c.trim();
                         if (one.isEmpty()) continue;
-                        dst.setCookie("https://" + hh + "/", one);
+                        // Preserve Path=/ and Secure so Chromium accepts
+                        // __Host- and __Secure- cookies (e.g. Google Sign-In).
+                        dst.setCookie(targetUrl, one + "; Path=/; Secure");
                         copied++;
                     }
                 }
@@ -10895,6 +10983,10 @@ public class BrowserActivity extends AppCompatActivity {
         return copied;
     }
 
+    // v1.4.37-beta83 — containers whose user explicitly chose "Copy of main".
+    // Fresh and isolateLoginNow containers are NEVER added here.
+    protected final java.util.HashSet<Integer> containerWantsCopy =
+            new java.util.HashSet<>();
     // v1.4.37-beta38 (P3) — containers whose per-profile CookieManager was
     // null (verdict=no-profile-cookie-manager): their pages get the default
     // jar's cookies injected at page-finish (document.cookie, session-only).
@@ -11004,32 +11096,53 @@ public class BrowserActivity extends AppCompatActivity {
      *  inject fallback stays armed. */
     protected void retryContainerManagerClone(final int n) {
         final String profileName = "bolt-container-" + n;
-        new Thread(() -> {
-            int copied = 0;
-            String verdict;
-            try {
-                androidx.webkit.ProfileStore ps =
-                        androidx.webkit.ProfileStore.getInstance();
-                androidx.webkit.Profile prof = ps == null
-                        ? null : ps.getProfile(profileName);
-                android.webkit.CookieManager dst =
-                        prof == null ? null : prof.getCookieManager();
-                if (dst == null) {
-                    verdict = "no-profile-cookie-manager";
-                } else {
-                    copied = copyCookiesToJar(dst);
-                    verdict = "manager";
-                }
-            } catch (Throwable t) { verdict = "threw"; }
-            final int n2 = copied;
-            final String v2 = verdict;
-            ui.post(() -> {
+        final Runnable onUi = () -> {
+            final String[] err = new String[1];
+            final android.webkit.CookieManager dst =
+                    resolveContainerCookieManager(profileName, false, err);
+            final java.util.HashSet<String> hosts = collectVisitedHostsUi();
+            if (dst == null) {
+                final boolean threw = err[0] != null && !err[0].equals("null-cm")
+                        && !err[0].equals("no-profile") && !err[0].equals("no-store");
+                final String verdict = threw ? "threw" : "no-profile-cookie-manager";
                 try {
-                    com.bolt.browser.util.Diag.log(this, "container clone=" + v2
-                            + " cookies=" + n2 + " httponly=- retry=1");
+                    com.bolt.browser.util.Diag.log(this, "container clone=" + verdict
+                            + " cookies=0 httponly=- retry=1"
+                            + " err=" + (err[0] == null ? "-" : err[0]));
                 } catch (Throwable ignored) {}
-            });
-        }, "bolt-clone-retry").start();
+                return;
+            }
+            // Working per-profile CookieManager: cancel any document.cookie fallback.
+            synchronized (containerCookieInject) { containerCookieInject.remove(n); }
+            synchronized (containerInjectedHosts) {
+                containerInjectedHosts.removeIf(k -> k.startsWith(n + "|"));
+            }
+            try { dst.setAcceptCookie(true); } catch (Throwable ignored) {}
+            new Thread(() -> {
+                int copied = 0;
+                String verdict = "manager";
+                String cloneErr = null;
+                try {
+                    copied = copyCookiesToJar(dst, hosts);
+                } catch (Throwable t) {
+                    verdict = "threw";
+                    cloneErr = t.getClass().getSimpleName();
+                }
+                final int n2 = copied;
+                final String v2 = verdict;
+                final String e2 = cloneErr;
+                ui.post(() -> {
+                    try {
+                        com.bolt.browser.util.Diag.log(this, "container clone=" + v2
+                                + " cookies=" + n2 + " hosts=" + hosts.size()
+                                + " httponly=- retry=1"
+                                + (e2 != null ? " err=" + e2 : ""));
+                    } catch (Throwable ignored) {}
+                });
+            }, "bolt-clone-retry").start();
+        };
+        if (android.os.Looper.myLooper() == android.os.Looper.getMainLooper()) onUi.run();
+        else ui.post(onUi);
     }
 
 
@@ -12847,22 +12960,37 @@ public class BrowserActivity extends AppCompatActivity {
             // 150 ms against pure duplicates.
             boolean imeHolds = false;
             try { imeHolds = keyboardOpen() && customView == null; } catch (Throwable t) {}
+            // Allow the one-shot bottom inset drop when the keyboard-bar law
+            // hides the bottom-edge bar; otherwise flContent keeps its old
+            // colorBg padding strip right above the keyboard. Keep curT so
+            // scroll toggles remain held mid-IME.
+            boolean kbBarRelease = kbBarHidden && curB > 0 && bp == 0;
             if (imeHolds) {
                 // v1.3.89 exception: the fullscreen IME pad is the composer's
                 // own lifeline (blind typing) — it rides even mid-IME (the
                 // fullscreen window never resizes for the IME; this pad is
                 // not a resize competitor).
                 if (fsKbBottom <= 0) {
-                    imeInsetHold = true;
-                    statAdd("imeInsetChg", 1);
-                    long nowMs = android.os.SystemClock.uptimeMillis();
-                    if (nowMs - lastImeInsetChgAt > 150L) {
-                        lastImeInsetChgAt = nowMs;
-                        com.bolt.browser.util.Diag.log(this, "ime inset-hold "
-                                + curT + "/" + curB + "->" + tp + "/" + bp
-                                + " kbBar=" + kbBarHidden + " bars=" + barsShown);
+                    if (kbBarRelease) {
+                        tp = curT;
+                        statAdd("imeInsetChg", 1);
+                        try {
+                            com.bolt.browser.util.Diag.log(this, "ime inset-kb-release "
+                                    + curT + "/" + curB + "->" + tp + "/" + bp
+                                    + " kbBar=" + kbBarHidden + " bars=" + barsShown);
+                        } catch (Throwable ignored) {}
+                    } else {
+                        imeInsetHold = true;
+                        statAdd("imeInsetChg", 1);
+                        long nowMs = android.os.SystemClock.uptimeMillis();
+                        if (nowMs - lastImeInsetChgAt > 150L) {
+                            lastImeInsetChgAt = nowMs;
+                            com.bolt.browser.util.Diag.log(this, "ime inset-hold "
+                                    + curT + "/" + curB + "->" + tp + "/" + bp
+                                    + " kbBar=" + kbBarHidden + " bars=" + barsShown);
+                        }
+                        return;   // the padding change lands when the IME leaves
                     }
-                    return;   // the padding change lands when the IME leaves
                 }
             } else {
                 // the IME is gone: a held change releases NOW (this same
@@ -13013,6 +13141,7 @@ public class BrowserActivity extends AppCompatActivity {
             blurBottom.setLayoutParams(lpb);
             blurTop.setAlpha(barsShown ? 1f : 0f);
             blurBottom.setAlpha(barsShown ? 1f : 0f);
+            syncKbBarBlurVisibility();
             updateBlurSnapshots();
         } catch (Throwable ignored) {}
     }
@@ -13054,8 +13183,9 @@ public class BrowserActivity extends AppCompatActivity {
             if (now - lastBlurSnap < gap) return;
             lastBlurSnap = now;
             // v1.3.36: the snapshot side follows the bar's actual placement
-            snapBlur(blurTop, !urlBarAtBottom());
-            snapBlur(blurBottom, urlBarAtBottom());
+            boolean flip = urlBarAtBottom();
+            if (!kbBarHidden || !flip) snapBlur(blurTop, !flip);
+            if (!kbBarHidden || flip) snapBlur(blurBottom, flip);
         } catch (Throwable ignored) {}
     }
 
@@ -13376,6 +13506,7 @@ public class BrowserActivity extends AppCompatActivity {
                                     urlBarAtBottom() ? R.id.topbar : R.id.bottombar);
                             if (bottomEdgeBar != null)
                                 bottomEdgeBar.setVisibility(kb ? View.GONE : View.VISIBLE);
+                            syncKbBarBlurVisibility();
                             applyContentInsets(false);
                         }
                         // v1.4.37-beta35 (P9) — THE HIDDEN-BAR REBASE: while
@@ -13411,6 +13542,7 @@ public class BrowserActivity extends AppCompatActivity {
                                 urlBarAtBottom() ? R.id.topbar : R.id.bottombar);
                         if (bottomEdgeBar != null)
                             bottomEdgeBar.setVisibility(View.VISIBLE);
+                        syncKbBarBlurVisibility();
                         applyContentInsets(false);
                     }
                     // v1.3.78 — THE KEYBOARD TRUCE: the bars STAY while the
@@ -13439,14 +13571,26 @@ public class BrowserActivity extends AppCompatActivity {
      *  (see THE HIDDEN-BAR REBASE at the call site). */
     protected void reassertKbBarState(boolean kb) {
         try {
-            if (kb && !kbBarHidden && prefs.kbHideBar()
+            boolean hideNow = kb && prefs.kbHideBar()
                     && !com.bolt.browser.util.Fullscreen.on(this)
-                    && customView == null) {
+                    && customView == null;
+            if (hideNow && !kbBarHidden) {
                 kbBarHidden = true;
                 View bottomEdgeBar = findViewById(
                         urlBarAtBottom() ? R.id.topbar : R.id.bottombar);
                 if (bottomEdgeBar != null)
                     bottomEdgeBar.setVisibility(View.GONE);
+                syncKbBarBlurVisibility();
+                applyContentInsets(false);
+            } else if (!hideNow && kbBarHidden) {
+                // the symmetric reassert: a missed close transition (or a
+                // pref flip mid-IME) never leaves the bar hidden with bp=0.
+                kbBarHidden = false;
+                View bottomEdgeBar = findViewById(
+                        urlBarAtBottom() ? R.id.topbar : R.id.bottombar);
+                if (bottomEdgeBar != null)
+                    bottomEdgeBar.setVisibility(View.VISIBLE);
+                syncKbBarBlurVisibility();
                 applyContentInsets(false);
             }
             // THE HIDDEN-BAR REBASE (the same law the transition site rides):
@@ -13468,6 +13612,19 @@ public class BrowserActivity extends AppCompatActivity {
                     bbx.setTranslationY(flipx ? -off : off);
                 }
             }
+        } catch (Throwable ignored) {}
+    }
+
+    /** Keep the bottom-edge glass backdrop hidden whenever kbBarHidden hides
+     *  the docked bottom bar, so no dark rectangle stays above the keyboard. */
+    protected void syncKbBarBlurVisibility() {
+        try {
+            boolean flip = urlBarAtBottom();
+            ImageView topEdgeBlur = flip ? blurBottom : blurTop;
+            ImageView botEdgeBlur = flip ? blurTop : blurBottom;
+            if (topEdgeBlur != null) topEdgeBlur.setVisibility(View.VISIBLE);
+            if (botEdgeBlur != null)
+                botEdgeBlur.setVisibility(kbBarHidden ? View.GONE : View.VISIBLE);
         } catch (Throwable ignored) {}
     }
 
@@ -14405,6 +14562,20 @@ public class BrowserActivity extends AppCompatActivity {
         }
     };
 
+    /** v1.4.37-beta82 — THE PART CACHE (the field: "adblock made the
+     *  browsing experience slower"): the CSS sheet was cached, but the
+     *  procedural and scriptlet halves were re-collected and re-rendered
+     *  as JS text on the UI thread at EVERY document start of every tab
+     *  (large lists → thousands of string appends per load). Both halves
+     *  are pure functions of the same key the css cache already uses, so
+     *  they cache the same way ("p|" procedural, "s|" scriptlet). */
+    private final java.util.LinkedHashMap<String, String> cosmeticPartCache =
+            new java.util.LinkedHashMap<String, String>(32, 0.75f, true) {
+        protected boolean removeEldestEntry(java.util.Map.Entry<String, String> e) {
+            return size() > 32;
+        }
+    };
+
     // v1.4.37-beta18 (P5) — THE PER-PAGE BLOCK LOG (the mini logger):
     // the newest blocked requests of the CURRENT page (host + type + the
     // resource kind a $redirect= rule served — HOSTS ONLY, the
@@ -14412,6 +14583,13 @@ public class BrowserActivity extends AppCompatActivity {
     // onPageStarted. shouldInterceptRequest runs on the IO thread: every
     // touch rides the monitor.
     private final java.util.ArrayDeque<String> pageBlockLog =
+            new java.util.ArrayDeque<>();
+
+    // v1.4.38-beta89 — THE UPFILES NET-BLOCK WITNESS: at most 12 rows per
+    // page, only on the UpFiles family, so the next field log names which
+    // subrequests the ublock tier refuses on the captcha step. Cleared with
+    // the block log at every document start. Diagnostics only.
+    private final java.util.ArrayDeque<String> upfilesBlockLog =
             new java.util.ArrayDeque<>();
 
     // v1.4.37-beta66 — THE NET TALLY (the ad-blocking PROOF line, the
@@ -14916,7 +15094,7 @@ public class BrowserActivity extends AppCompatActivity {
         String z = "";
         try {
             f = String.valueOf(prefs.siteFilters(base));
-            z = String.valueOf(prefs.siteZaps(base));
+            z = String.valueOf(zapsFor(host, base));
         } catch (Throwable ignored) {}
         // v1.4.37-beta63 — THE PRESET RIDES THE CACHE KEY: a tier switch
         // can leave the parse set (and the generation) IDENTICAL while
@@ -14933,7 +15111,8 @@ public class BrowserActivity extends AppCompatActivity {
      *  v1.4.37-beta20 (P6): the SITE BOOST CSS appends (the no-code
      *  per-site CSS editor) and its hash rides the cache key. */
     protected String adblockCssFor(String host, String base) {
-        boolean on = adblockListsOn(base);
+        boolean on = adblockListsOn(base)
+                && !com.bolt.browser.util.TunnelBlock.stealthPage(this, host);
         String boost = siteBoostCss(host, base);
         String key = cssCacheKey(host, base, on) + "|b" + boost.hashCode();
         synchronized (cssCache) {
@@ -14941,10 +15120,92 @@ public class BrowserActivity extends AppCompatActivity {
             if (hit != null) return hit;
         }
         String css = FilterEngine.get().cssFor(host,
-                prefs.siteFilters(base), prefs.siteZaps(base), on);
+                prefs.siteFilters(base), zapsFor(host, base), on);
         if (!boost.isEmpty()) css = css + boost + "\n";
         synchronized (cssCache) { cssCache.put(key, css); }
         return css;
+    }
+
+    /** v1.4.37-beta98 — saved element zaps for a page: exact-host zaps and
+     *  base-domain zaps merged without duplicates (the picker stores under
+     *  the base, DevTools stores under the exact host; either must ride). */
+    protected java.util.List<String> zapsFor(String host, String base) {
+        java.util.ArrayList<String> out = new java.util.ArrayList<>();
+        java.util.HashSet<String> seen = new java.util.HashSet<>();
+        try {
+            for (String z : prefs.siteZaps(host)) {
+                if (z != null && !z.isEmpty() && seen.add(z)) out.add(z);
+            }
+        } catch (Throwable ignored) {}
+        try {
+            if (base != null && !base.equals(host)) {
+                for (String z : prefs.siteZaps(base)) {
+                    if (z != null && !z.isEmpty() && seen.add(z)) out.add(z);
+                }
+            }
+        } catch (Throwable ignored) {}
+        return out;
+    }
+
+    /** v1.4.37-beta98 — the saved-zap CSS sheet (stable generated-ID
+     *  normalization, same body the live pick injects). */
+    protected String userZapsCss(String host, String base) {
+        try {
+            java.util.List<String> zaps = zapsFor(host, base);
+            if (zaps.isEmpty()) return "";
+            StringBuilder sb = new StringBuilder();
+            java.util.HashSet<String> added = new java.util.HashSet<>();
+            for (String z : zaps) {
+                if (z == null || z.isEmpty() || z.length() > 400) continue;
+                String nz = com.bolt.browser.adblock.FilterEngine
+                        .stableZapSelector(z);
+                if (nz == null || nz.isEmpty() || nz.length() > 400
+                        || nz.indexOf('\\') >= 0) continue;
+                if (!added.add(nz)) continue;
+                sb.append(nz).append(
+                        "{display:none!important;visibility:hidden!important;}\n");
+            }
+            return sb.toString();
+        } catch (Throwable ignored) {
+            return "";
+        }
+    }
+
+    /** v1.4.37-beta98 — THE ZAP BACKSTOP: injects the saved zaps into the
+     *  live document through the bolt-user-zaps style at commit and finish.
+     *  Once per document per WebView (zapInjectSeen resets at onPageStarted).
+     *  This is what makes saved element blocks survive a reload even when
+     *  the swapped document-start registration misses the in-flight page. */
+    protected void injectUserZaps(WebView view, String url, String src) {
+        try {
+            if (view == null) return;
+            String u = url;
+            if (u == null || !u.startsWith("http")) {
+                Tab t = tabOf(view);
+                u = t == null ? null : t.url;
+            }
+            if (u == null || !u.startsWith("http")) return;
+            String host = Fx.hostOf(u);
+            if (host == null || host.isEmpty()) return;
+            String base = Fx.baseDomain(host);
+            String css = userZapsCss(host, base);
+            if (css.isEmpty()) return;
+            String key = u + "|" + css.hashCode();
+            synchronized (zapInjectSeen) {
+                if (key.equals(zapInjectSeen.get(view))) return;
+                zapInjectSeen.put(view, key);
+            }
+            String js = com.bolt.browser.media.MediaHook.cssInjectOnce(
+                    "bolt-user-zaps", css);
+            if (js.isEmpty()) return;
+            view.evaluateJavascript(js, null);
+            try {
+                com.bolt.browser.util.Diag.log(BrowserActivity.this,
+                        "element zap backstop host=" + base
+                                + " bytes=" + css.length()
+                                + " src=" + (src == null ? "?" : src));
+            } catch (Throwable ignored) {}
+        } catch (Throwable ignored) {}
     }
 
     /** v1.4.37-beta20 (P6) — THE SITE BOOST payload (the QoL pick: "site
@@ -14985,10 +15246,40 @@ public class BrowserActivity extends AppCompatActivity {
      *  DOCUMENT guard now lives IN THE PAGE (the marker the payload
      *  itself sets), consulted FIRST through CosmeticGuard. */
 
+    /** v1.4.37-beta82 — the cached procedural/scriptlet render (see
+     *  cosmeticPartCache). The key is the css cache key (host, list
+     *  generation, on/off, the user's own rules, the preset), so a rule
+     *  edit, a list update or a tier switch rebuilds honestly. */
+    protected String cosmeticPartCached(String prefix, String host, String base) {
+        try {
+            String key = prefix + cssCacheKey(host, base, scriptListsOn(host, base));
+            synchronized (cosmeticPartCache) {
+                String hit = cosmeticPartCache.get(key);
+                if (hit != null) return hit;
+            }
+            String v = "p|".equals(prefix) ? adblockProcFor(host, base)
+                    : adblockScriptletFor(host, base);
+            synchronized (cosmeticPartCache) { cosmeticPartCache.put(key, v); }
+            return v;
+        } catch (Throwable t) {
+            return "p|".equals(prefix) ? adblockProcFor(host, base)
+                    : adblockScriptletFor(host, base);
+        }
+    }
+
+    /** v1.4.37-beta90 — LIST procedural/scriptlet rules stand down on
+     *  stealth sites and on sites that showed a captcha this session. The
+     *  user's own per-site rules still ride. */
+    protected boolean scriptListsOn(String host, String base) {
+        return adblockListsOn(base)
+                && !com.bolt.browser.util.TunnelBlock.stealthPage(this, host)
+                && !com.bolt.browser.adblock.ShieldCompat.captchaSeen(base);
+    }
+
     /** the procedural :has-text() payload for a host (same rule). */
     protected String adblockProcFor(String host, String base) {
         return FilterEngine.get().proceduralJs(host,
-                prefs.siteFilters(base), adblockListsOn(base));
+                prefs.siteFilters(base), scriptListsOn(host, base));
     }
 
     /** v1.4.37-beta18 (P5) — the uBO SCRIPTLET payload for a host (the
@@ -14996,7 +15287,7 @@ public class BrowserActivity extends AppCompatActivity {
      *  the adblock is on, the user's own per-site rules always). */
     protected String adblockScriptletFor(String host, String base) {
         return FilterEngine.get().scriptletJs(host,
-                prefs.siteFilters(base), adblockListsOn(base));
+                prefs.siteFilters(base), scriptListsOn(host, base));
     }
 
     /** v1.4.37 wip5 (P3) — THE COSMETIC DOCUMENT-START REGISTRATION
@@ -15031,8 +15322,16 @@ public class BrowserActivity extends AppCompatActivity {
         try {
             if (host == null) return;
             String base = Fx.baseDomain(host);
+            // v1.4.37-beta87 — the engine-verdict census widened to the
+            // other score testers the owner uses (the field: "the adblock
+            // scores on multiple test sites are still not 100%"): the
+            // next log names WHICH probes this device lets through on each
+            // of them, instead of a number with no rows. Pure diagnostics.
             boolean testerFamily = "adblock-tester.com".equals(base)
-                    || "turtlecute.org".equals(base);
+                    || "turtlecute.org".equals(base)
+                    || "superadblocktest.com".equals(base)
+                    || "canyoublockit.com".equals(base)
+                    || (host != null && host.endsWith("d3ward.github.io"));
             if (!testerFamily) return;
             if (!testerTruthLogged.add(base)) return;
             FilterEngine eng = FilterEngine.get();
@@ -15193,8 +15492,16 @@ final java.util.function.BiConsumer<WebView, Long> probe =
                         } catch (Throwable ignored) {}
                     };
 
-                    ui.postDelayed(() -> probe.accept(tw, 6000L), 6000L);
-                    ui.postDelayed(() -> probe.accept(tw, 21000L), 21000L);
+                    // v1.4.37-beta87 — the page DOM read-back is
+                    // adblock-tester's own row shape; the other tester
+                    // families get the engine census only, so a log never
+                    // carries empty score rows.
+                    boolean pageDom = "adblock-tester.com".equals(base)
+                            || "turtlecute.org".equals(base);
+                    if (pageDom) {
+                        ui.postDelayed(() -> probe.accept(tw, 6000L), 6000L);
+                        ui.postDelayed(() -> probe.accept(tw, 21000L), 21000L);
+                    }
                 }
             } catch (Throwable ignored) {}
         } catch (Throwable ignored) {}
@@ -15214,6 +15521,15 @@ final java.util.function.BiConsumer<WebView, Long> probe =
     private final java.util.WeakHashMap<WebView, String> cosmeticWarmMiss =
             new java.util.WeakHashMap<>();
 
+    /** v1.4.37-beta98 — SAVED ZAPS ON THE LIVE DOCUMENT: the doc-start
+     *  registration a reload swaps in can miss the document that is already
+     *  loading, and the onPageStarted evaluate can land in the old
+     *  document. The saved zaps therefore also ride the same tiny
+     *  bolt-user-zaps style a fresh pick uses, injected at commit (and at
+     *  finish as a backstop) from Java once per document per WebView. */
+    private final java.util.WeakHashMap<WebView, String> zapInjectSeen =
+            new java.util.WeakHashMap<>();
+
     /** v1.4.37-beta62 — THE COMPOSITION MEASURE (the cosmetic diet's proof
      *  instrument): the LAST buildCosmeticPayload's parts, {css, proc, sj,
      *  riders} — set on the UI thread inside the build, read by the arm
@@ -15221,6 +15537,10 @@ final java.util.function.BiConsumer<WebView, Long> probe =
      *  weighs: the css sheet is the budgeted dominant, the proc/sj are the
      *  runtimes, the riders are the dark-preseed/boost/defuser legs). */
     private volatile int[] lastCosmeticParts = new int[4];
+
+    /** v1.4.37-beta82 — the last payload build's cost (ms), the speed
+     *  read-back on the same diag row as its bytes. */
+    private volatile long lastCosmeticBuildMs = 0L;
 
     /** v1.4.37-beta62 — the last armed cosmetic payload's total bytes (the
      *  session summary's cKB reads it — the one-line resource census). */
@@ -15245,6 +15565,13 @@ final java.util.function.BiConsumer<WebView, Long> probe =
     // v1.4.37-beta70 (T3) — the e2 diag's per-host dedupe (once per host
     // per session, the darkInstantLogged family).
     private final java.util.HashSet<String> darkE2Logged = new java.util.HashSet<>();
+    /** v1.4.37-beta97 — hosts whose first-document ready wait was logged. */
+    private final java.util.HashSet<String> readyWaitLogged = new java.util.HashSet<>();
+    /** v1.4.37-beta98 — hosts whose first-frame CSS bridge answered. */
+    private final java.util.HashSet<String> earlyCssLogged = new java.util.HashSet<>();
+    /** v1.4.37-beta97 — the latest main-frame request URL (the pageCss bridge
+     *  gate: only the page being loaded may read its own sheet). */
+    private volatile String mainFrameReqUrl = "";
     private volatile long uxLastDownAt = 0L;
     private volatile long uxTrigAt = 0L;
     private volatile int uxTrigSrc = 0;      // 0 none, 1 tap, 2 link, 3 typed, 4 restore
@@ -15257,13 +15584,27 @@ final java.util.function.BiConsumer<WebView, Long> probe =
      *  when nothing applies. Also records the warm-up miss (see the ledger
      *  above) when the engine is still cold — the sweep's evidence source. */
     protected String buildCosmeticPayload(WebView view, String url, String host, String base) {
+        long t0 = System.nanoTime();
         try {
             String css = adblockCssFor(host, base);
-            String proc = adblockProcFor(host, base);
+            String proc = cosmeticPartCached("p|", host, base);
             // v1.4.37-beta18 (P5) — the scriptlets ride the SAME
             // document-start script (one registration, one payload:
             // CSS + :has-text() + uBO's +js() runtime)
-            String sj = adblockScriptletFor(host, base);
+            // v1.4.38-beta89 — THE NATIVE-HOST SCRIPTLET STAND-DOWN (the
+            // field: at preset=ublock the upfilesgo.com captcha stays on
+            // loading, tb=0 scr=0, and sj spoof leg=vhit never fires; the
+            // same page loads the captcha with the lighter level). The
+            // ublock tier alone loads AdGuard Base, whose site-scoped
+            // scriptlets for this family abort the page's own inline
+            // wiring and close its popup door (abort-current-inline-script,
+            // prevent-window-open) — the site's own Turnstile loader never
+            // starts. The family carries NATIVE fixes (the wall patch and
+            // the captcha takeover), so the external scriptlets stand down
+            // for these hosts only. Network blocking, the CSS sheet and
+            // the popup gate stay exactly as they are.
+            String sj = com.bolt.browser.util.CosmeticDocStart.upfilesFamily(base)
+                    ? "" : cosmeticPartCached("s|", host, base);
             // v1.4.37-beta20 (P6) — the SITE BOOST JS joins the same one
             // registration (its own guard-bubble so a boost error can
             // never kill the cosmetic pass after it)
@@ -15403,21 +15744,27 @@ final java.util.function.BiConsumer<WebView, Long> probe =
                 // host's truth (a warm engine with no rules for the family
                 // builds empty honestly — no ledger entry, the sweep's
                 // re-build would be empty too).
-                try {
-                    if (!com.bolt.browser.adblock.FilterEngine.get().ready) {
-                        synchronized (cosmeticWarmMiss) {
-                            cosmeticWarmMiss.put(view, url);
-                        }
-                    }
-                } catch (Throwable ignored) {}
                 return "";
             }
+            // v1.4.37-beta97 — THE COLD-ENGINE MISS RIDES EVEN WHEN A USER
+            // ZAP ALREADY BUILT A NON-EMPTY SHEET: the list half is still
+            // missing until the warm lands, so the sweep must still re-arm
+            // and evaluate the full payload into this live document.
+            try {
+                if (!com.bolt.browser.adblock.FilterEngine.get().ready) {
+                    synchronized (cosmeticWarmMiss) {
+                        cosmeticWarmMiss.put(view, url);
+                    }
+                }
+            } catch (Throwable ignored) {}
             // v1.4.37-beta62 — the composition record (the diet's measure):
             // {css, proc, sj, riders} lengths at build time.
             lastCosmeticParts = new int[]{css.length(), proc.length(),
                     sj.length(), bj.length()};
-            return com.bolt.browser.util.CosmeticDocStart
+            String out = com.bolt.browser.util.CosmeticDocStart
                     .buildPayload(css, proc, sj + (bj.isEmpty() ? "" : bj));
+            lastCosmeticBuildMs = (System.nanoTime() - t0) / 1_000_000L;
+            return out;
         } catch (Throwable t) {
             return "";
         }
@@ -15498,7 +15845,33 @@ final java.util.function.BiConsumer<WebView, Long> probe =
                         payload = com.bolt.browser.util.CosmeticDocStart
                                 .transferAdDefuserJs() + payload;
                     }
+                    // v1.4.37-beta81 — the receive page's own anchor hook
+                    // rides the late leg too, and it is NOT an adblock fix:
+                    // it arms on the family whatever the shield says.
+                    if (com.bolt.browser.util.CosmeticDocStart.transferAdFamily(base)) {
+                        payload = com.bolt.browser.util.CosmeticDocStart
+                                .transferFastClickJs() + payload;
+                    }
+                    // v1.4.37-beta80 — the UpFiles wall rides the late leg
+                    // too (a document that committed before the arm landed).
+                    if (com.bolt.browser.util.CosmeticDocStart.upfilesFamily(base)
+                            && adblockListsOn(base)) {
+                        payload = com.bolt.browser.util.CosmeticDocStart
+                                .upfilesWallJs() + payload;
+                    }
+                    // v1.4.37-beta87 — the captcha probe rides the late leg
+                    // too, and in BOTH shield states (it is page evidence).
+                    if (com.bolt.browser.util.CosmeticDocStart.upfilesFamily(base)) {
+                        payload = com.bolt.browser.util.CosmeticDocStart
+                                .upfilesCaptchaJs() + payload;
+                    }
                     if (payload.isEmpty()) continue;
+                    // v1.4.37-beta97 — THE LATE LEG MUST REPLACE, NOT SKIP:
+                    // a cold doc-start payload (user zaps/boost/dark) already
+                    // set the armed marker; strip this one guard so the list
+                    // CSS and scriptlets still apply to the live document.
+                    payload = payload.replace(
+                            "if(window.__boltCosmeticArmed)return;", "");
                     t.web.evaluateJavascript(payload, null);
                     try {
                         com.bolt.browser.util.Diag.log(this, "cosmetic late-arm host="
@@ -15509,12 +15882,20 @@ final java.util.function.BiConsumer<WebView, Long> probe =
         } catch (Throwable ignored) {}
     }
 
-    protected void armCosmeticDocStart(WebView view, String url) {
+    protected String armCosmeticDocStart(WebView view, String url) {
         try {
-            if (view == null || url == null || !url.startsWith("http")) return;
+            if (view == null || url == null || !url.startsWith("http")) return "";
             String host = Fx.hostOf(url);
-            if (host == null || host.isEmpty()) return;
+            if (host == null || host.isEmpty()) return "";
             String base = Fx.baseDomain(host);
+            // v1.4.37-beta79 — THE SPONSORBLOCK WIRE (the beta78 field:
+            // "still no sign of sponsorblock"): the native skipper existed
+            // but NOTHING ever called it, so no diag line and no skip ever
+            // happened. This one door sees every load + SPA commit, so arm
+            // here (idempotent per WebView + video id, never in incognito).
+            try {
+                com.bolt.browser.util.SponsorBlock.arm(view, url, this, incognito);
+            } catch (Throwable ignored) {}
             // v1.4.37-beta43 (P1) — THE DOC-START SCHEME DOOR (the pre-paint
             // half of the live tracking): a WebView whose BORN scheme
             // disagrees with this host's resolved scheme (a day-born pool
@@ -15559,7 +15940,71 @@ final java.util.function.BiConsumer<WebView, Long> probe =
                             "sj defuser skip shield=0 host=" + base);
                 } catch (Throwable ignored) {}
             }
+            // v1.4.37-beta80 — THE UPFILES WALL (the field: the adblock
+            // still breaks upfilesgo.com — no captcha, dead continue
+            // button). Engine-independent and armed only when the lists are
+            // ON for this base, exactly like the transfer defuser. It
+            // patches the site's OWN ad-detection verdict, nothing else, so
+            // the page's captcha and ladder keep working.
+            if (com.bolt.browser.util.CosmeticDocStart.upfilesFamily(base)) {
+                if (shield) com.bolt.browser.util.CosmeticDocStart.armWallBootstrap(view);
+                else com.bolt.browser.util.CosmeticDocStart.disarmWallBootstrap(view);
+            }
+            String upwall = (com.bolt.browser.util.CosmeticDocStart.upfilesFamily(base)
+                    && shield)
+                    ? com.bolt.browser.util.CosmeticDocStart.upfilesWallJs() : "";
+            // v1.4.37-beta82 — THE POPUP DOOR (the field: "upfilesgo.com
+            // downloads still cannot continue, the click here to continue
+            // does nothing"): the download ladder opens its verification
+            // window from a script step, not from the click itself, and the
+            // main WebView is born with script popups DISABLED — Chromium
+            // dropped that window in silence, so nothing happened. The
+            // family gets the automatic-popup door; every other site keeps
+            // the standing block (restored the moment the tab leaves the
+            // family). Bolt's own gate still classifies what opens.
+            try { applyUpfilesPopupDoor(view, base); } catch (Throwable ignored) {}
+            // v1.4.37-beta87 — THE CAPTCHA PROBE (the field: "the captcha
+            // still does not load even with the ad block off"): the UpFiles
+            // captcha step is Cloudflare Turnstile and its button is held
+            // DISABLED until the widget reads solved (the label still says
+            // "Click here to continue"). This payload is page evidence, not
+            // an adblock fix, so it arms in BOTH shield states.
+            String upcap = com.bolt.browser.util.CosmeticDocStart.upfilesFamily(base)
+                    ? com.bolt.browser.util.CosmeticDocStart.upfilesCaptchaJs() : "";
             String payload = buildCosmeticPayload(view, url, host, base);
+            if (!upcap.isEmpty()) {
+                payload = upcap + payload;
+                try {
+                    com.bolt.browser.util.Diag.log(BrowserActivity.this,
+                            "sj captcha probe host=" + base + " shield=" + (shield ? 1 : 0));
+                } catch (Throwable ignored) {}
+            }
+            if (!upwall.isEmpty()) {
+                payload = upwall + payload;
+                try {
+                    com.bolt.browser.util.Diag.log(BrowserActivity.this,
+                            "sj upfiles wall host=" + base);
+                } catch (Throwable ignored) {}
+            } else if (com.bolt.browser.util.CosmeticDocStart.upfilesFamily(base)) {
+                // v1.4.37-beta88 — the negative probe: shield-OFF arms no
+                // wall patch, so the next log proves the shield really is off
+                try {
+                    com.bolt.browser.util.Diag.log(BrowserActivity.this,
+                            "sj upfiles wall skip shield=0 host=" + base);
+                } catch (Throwable ignored) {}
+            }
+            // v1.4.37-beta81 — THE FAST-CLICK ARM: the receive page's anchor
+            // hook, armed on the family in BOTH shield states (the field's
+            // 404 corpse is a timing race, not an ad). It prepends like the
+            // other site fixes and carries its own __boltFc guard.
+            if (fam) {
+                payload = com.bolt.browser.util.CosmeticDocStart
+                        .transferFastClickJs() + payload;
+                try {
+                    com.bolt.browser.util.Diag.log(BrowserActivity.this,
+                            "sj fastdl host=" + base);
+                } catch (Throwable ignored) {}
+            }
             if (defuser != null && !defuser.isEmpty()) {
                 payload = defuser + payload;
                 try {
@@ -15568,7 +16013,10 @@ final java.util.function.BiConsumer<WebView, Long> probe =
                 } catch (Throwable ignored) {}
                 probeScriptletPresence(view, base);
             }
-            if (payload.isEmpty()) return;
+            if (payload.isEmpty()) {
+                com.bolt.browser.util.CosmeticDocStart.disarm(view, base);
+                return "";
+            }
             // v1.4.37-beta32 (P8) — THE TESTER-PROBE TRUTH (the vaguer-
             // description law, the score's device-side read-back): when
             // the tester family loads, the ENGINE's verdict for the
@@ -15590,11 +16038,15 @@ final java.util.function.BiConsumer<WebView, Long> probe =
                     // others hold — the next field log reads the diet).
                     int[] cp = lastCosmeticParts;
                     lastCosmeticBytes = payload.length();
+                    int[] ss = com.bolt.browser.adblock.FilterEngine.LAST_SHEET_STATS;
                     com.bolt.browser.util.Diag.log(BrowserActivity.this,
                             "cosmetic docstart host=" + base
                                     + " bytes=" + payload.length()
                                     + " css=" + cp[0] + " proc=" + cp[1]
-                                    + " sj=" + cp[2] + " riders=" + cp[3]);
+                                    + " sj=" + cp[2] + " riders=" + cp[3]
+                                    + " ms=" + lastCosmeticBuildMs
+                                    + " sheet="
+                                    + (ss == null ? "?" : ss[0] + "/" + ss[1]));
                 } catch (Throwable ignored) {}
             } else if (!com.bolt.browser.util.CosmeticDocStart
                     .featureSupported()) {
@@ -15604,7 +16056,9 @@ final java.util.function.BiConsumer<WebView, Long> probe =
                                     + base);
                 } catch (Throwable ignored) {}
             }
+            return payload;
         } catch (Throwable ignored) {}
+        return "";
     }
 
     /** v1.4.37-beta28 (P1b) - THE USERSCRIPT DOC-START DOOR (the field:
@@ -15651,6 +16105,32 @@ final java.util.function.BiConsumer<WebView, Long> probe =
                     });
                 } catch (Throwable ignored) {}
             }, 3000L);
+        } catch (Throwable ignored) {}
+    }
+
+    /** v1.4.37-beta82 — the UpFiles family's automatic-popup door (see
+     *  armCosmeticDocStart). One setting flip per state change, one diag
+     *  row per flip, never throws. */
+    private final java.util.WeakHashMap<WebView, String> upfilesPopupDoor =
+            new java.util.WeakHashMap<>();
+
+    private void applyUpfilesPopupDoor(WebView view, String base) {
+        try {
+            if (view == null) return;
+            boolean want = com.bolt.browser.util.CosmeticDocStart.upfilesFamily(base);
+            String prev = upfilesPopupDoor.get(view);
+            if (want) {
+                if (!"auto".equals(prev)) {
+                    view.getSettings().setJavaScriptCanOpenWindowsAutomatically(true);
+                    upfilesPopupDoor.put(view, "auto");
+                    com.bolt.browser.util.Diag.log(this,
+                            "sj upfiles popup=auto host=" + base);
+                }
+            } else if ("auto".equals(prev)) {
+                view.getSettings().setJavaScriptCanOpenWindowsAutomatically(false);
+                upfilesPopupDoor.put(view, "blocked");
+                com.bolt.browser.util.Diag.log(this, "sj upfiles popup=blocked");
+            }
         } catch (Throwable ignored) {}
     }
 
@@ -16031,6 +16511,14 @@ final java.util.function.BiConsumer<WebView, Long> probe =
             // target (the omnibox shows where the tap actually goes; the
             // load leg below loads the same one).
             navTab.url = navUrl;
+            // v1.4.37-beta97 (feat) — the pageCss bridge gate reads this
+            // main-frame target for the document-start sheet (a link tap's
+            // new host); v1.4.37-beta85 (the merge): it rides the
+            // TRANSFORMED target so the gate matches the host the load
+            // leg below actually opens (the same host armCosmeticDocStart
+            // arms — feat's untransformed `url` never saw the beta77
+            // collapse).
+            mainFrameReqUrl = navUrl;
             try {
                 // v1.4.36 — the exact-host key (Prefs resolves exact-first
                 // with the base fallback; bd (the base) was the corpse key)
@@ -16114,6 +16602,53 @@ final java.util.function.BiConsumer<WebView, Long> probe =
                 Uri u = request.getUrl();
                 String url = u.toString();
                 if (!url.startsWith("http")) return null;
+                // v1.4.37-beta74 — THE EARLY-ARM DOOR: the main-frame request
+                // reaches this interceptor before its response/document starts
+                // (redirect targets, form POSTs and JS navigations included),
+                // so its host family's document-start payload is registered
+                // here — before the new document begins loading — instead of
+                // only at onPageStarted (too late for that contract).
+                try {
+                    if (request.isForMainFrame()) {
+                        mainFrameReqUrl = url;
+                        // v1.4.37-beta97 — THE FIRST-DOCUMENT READY WAIT:
+                        // a cold process's first main-frame request can race
+                        // the async list parse and every subresource then
+                        // failed open (the field: "the ad loads before the
+                        // blocker can load"). Hold the first document up to
+                        // 1.2 s for the engine's ready bit; the wait ends the
+                        // moment the parse lands. After the wait the cosmetic
+                        // arm below also builds from the warm engine.
+                        try {
+                            if (prefs.adblockEnabled()
+                                    && !FilterEngine.get().ready) {
+                                long wt0 = android.os.SystemClock.uptimeMillis();
+                                boolean nowReady = FilterEngine.get()
+                                        .awaitReady(1200L);
+                                if (nowReady) {
+                                    String wh = Fx.baseDomain(Fx.hostOf(url));
+                                    boolean fire = false;
+                                    synchronized (readyWaitLogged) {
+                                        if (readyWaitLogged.size() < 64
+                                                && readyWaitLogged.add(wh)) {
+                                            fire = true;
+                                        }
+                                    }
+                                    if (fire) {
+                                        com.bolt.browser.util.Diag.log(
+                                                getApplicationContext(),
+                                                "filters ready-wait host=" + wh
+                                                        + " ms="
+                                                        + (android.os.SystemClock
+                                                                .uptimeMillis()
+                                                                - wt0));
+                                    }
+                                }
+                            }
+                        } catch (Throwable ignored) {}
+                        armCosmeticDocStart(view, url);
+                    }
+                } catch (Throwable ignored) {}
                 // v1.4.20 — the v1.4.19 visual-search intercept door is
                 // RETIRED with the Bing SBI upload path it served (see
                 // VisualSearch's header): every engine rides Google's
@@ -16172,6 +16707,13 @@ final java.util.function.BiConsumer<WebView, Long> probe =
                         ? consultTab.url : url);
                 String reqHost = u.getHost();
                 if (reqHost == null) return null;
+                // v1.4.37-beta90 — remember sites that show a captcha
+                if (com.bolt.browser.adblock.ShieldCompat.noteRequest(
+                        Fx.baseDomain(pageHost), url)) {
+                    com.bolt.browser.util.Diag.log(getApplicationContext(),
+                            "captcha seen host=" + Fx.baseDomain(pageHost)
+                                    + " list-sj=off");
+                }
 
                 // adult block for subresources too — v1.4.37-beta19
                 // (P3): the FAILED-REQUEST LAW rides every block surface
@@ -16219,6 +16761,21 @@ final java.util.function.BiConsumer<WebView, Long> probe =
                 // interceptor's own state).
                 final long fp0 = android.os.SystemClock.elapsedRealtimeNanos();
                 List<String> siteRules = prefs.siteFilters(pageHost);   // v1.4.36 exact-host
+                // v1.4.37-beta90 (feat) — what an anti-adblock ladder needs
+                // for real. v1.4.37-beta85 (the merge, the keep-list law):
+                // FEAT's early intercept rides FIRST (the captcha learning
+                // above + this stealth/UpFiles leg), THEN wip's beta79
+                // consult fast-path — the fastAllow pre-check only ever
+                // answers requests provably NO rule can block, but a
+                // stealth page's must-not-stub answers are a PRECEDENCE
+                // law the fast path must never short-circuit.
+                boolean stealth = com.bolt.browser.util.TunnelBlock
+                        .stealthPage(getApplicationContext(), pageHost);
+                if (stealth && com.bolt.browser.adblock.ShieldCompat
+                        .upfilesNeedsReal(reqHost)) {
+                    devAllow(request);
+                    return null;
+                }
                 // v1.4.37-beta79 (T3) — THE CONSULT FAST-PATH (the
                 // per-request overhead diet): a request whose host is
                 // PROVABLY rule-free — the engine's own probe legs found
@@ -16233,7 +16790,9 @@ final java.util.function.BiConsumer<WebView, Long> probe =
                 // host, so the fast check runs the engine's own cheap
                 // probes instead of trusting the host set alone). The
                 // owner's own per-site custom rules always fall through
-                // — they ride their own priority surface.
+                // — they ride their own priority surface. v1.4.37-beta85:
+                // on a stealth page the fast path stays TOO (the stealth
+                // leg above only pre-empts the UpFiles must-be-real set).
                 if ((siteRules == null || siteRules.isEmpty())
                         && FilterEngine.get().fastAllow(url, reqHost,
                                 pageHost, type)) {
@@ -16286,6 +16845,43 @@ final java.util.function.BiConsumer<WebView, Long> probe =
                     // answers it or the tunnel's refusal is the block)
                     noteNetTally(view, true, Fx.baseDomain(u.getHost()),
                             request.isForMainFrame());
+                    // v1.4.38-beta89 (feat) — THE UPFILES NET-BLOCK WITNESS
+                    // (the field: at preset=ublock the captcha step refuses
+                    // 13-16 subresources and the widget never starts).
+                    // Family only, 12 rows per page, base host + path (no
+                    // query).
+                    try {
+                        String ub = com.bolt.browser.util.Fx.baseDomain(pageHost);
+                        if (com.bolt.browser.util.CosmeticDocStart.upfilesFamily(ub)) {
+                            String row = (reqHost == null ? "?" : reqHost)
+                                    + " type=" + type.name().toLowerCase()
+                                    + " rule=" + (rd.isEmpty() ? "stub"
+                                            : "redirect:" + rd)
+                                    + " path=" + (u.getPath() == null ? "" : u.getPath());
+                            boolean fire = false;
+                            synchronized (upfilesBlockLog) {
+                                if (upfilesBlockLog.size() < 12
+                                        && !upfilesBlockLog.contains(row)) {
+                                    upfilesBlockLog.addLast(row);
+                                    fire = true;
+                                }
+                            }
+                            if (fire) com.bolt.browser.util.Diag.log(
+                                    BrowserActivity.this,
+                                    "upfiles net block page=" + ub + " " + row);
+                        }
+                    } catch (Throwable ignored) {}
+                    // v1.4.37-beta90 (feat) — THE STEALTH ANSWER: a plain
+                    // block on a stealth page SUCCEEDS with nothing in it
+                    // (v1.4.37-beta85 placement law: BEFORE the beta24
+                    // tunnel-defer — a stealth page must never read the
+                    // connection-level refusal signal the tunnel hands the
+                    // page's fetch()).
+                    if (stealth && rd.isEmpty()) {
+                        com.bolt.browser.util.VoltStats.noteBlocked(BrowserActivity.this);
+                        notePageBlock(reqHost, type, rd);
+                        return stubResponse(request, type);
+                    }
                     // v1.4.37-beta24 (P1) — THE TUNNEL DEFER LAW (the
                     // "as strong as uBlock" round): a PLAIN block whose
                     // verdict is HOST-ROOT-STABLE (the engine still says
@@ -16451,10 +17047,20 @@ final java.util.function.BiConsumer<WebView, Long> probe =
             // moved BELOW (after the attribution ladder computes this
             // nav's own src — only a tap-triggered nav answers a pending
             // tap; the view match still filters background-tab loads).
+            // v1.4.37-beta98 (feat) — the page URL feeds the early pageCss
+            // gate on every navigation (main-frame interception is not
+            // called on every load: the field log read mainframe=0), and
+            // the zap backstop's once-per-document key resets for the new
+            // document.
+            try {
+                if (url != null && url.startsWith("http")) mainFrameReqUrl = url;
+                synchronized (zapInjectSeen) { zapInjectSeen.remove(view); }
+            } catch (Throwable ignored) {}
             // v1.4.37-beta18 (P5) — the per-page block log belongs to the
             // document that is starting; the ring clears for the new page
             try { synchronized (pageBlockLog) {
                 pageBlockLog.clear();
+                synchronized (upfilesBlockLog) { upfilesBlockLog.clear(); }
                 // v1.4.37-beta67 (T3) — the tally resets on THIS VIEW's OWN
                 // tab (the per-tab law: a concurrent tab's start can never
                 // zero another tab's counts — the 0/0 race the globals died
@@ -16800,7 +17406,21 @@ final java.util.function.BiConsumer<WebView, Long> probe =
             // navigation fires; a same-family re-arm is the signature
             // cache's cheap no-op (an unchanged payload length refuses
             // the re-registration — no back-forward-cache flush risk).
-            try { armCosmeticDocStart(view, url); } catch (Throwable ignored) {}
+            // v1.4.37-beta74 — THE DELIVERY BELT: a family first reached by
+            // a redirect, a form POST or a JS navigation registers here at
+            // onPageStarted, AFTER its document already began loading — the
+            // doc-start contract only covers frames that begin loading after
+            // the registration returns. So the same payload is also evaluated
+            // now (the in-page __boltCosmeticArmed guard makes it a no-op
+            // when the doc-start script did run) so the first document of
+            // that family still gets its scriptlets before the page's own
+            // late scripts run.
+            try {
+                String cp = armCosmeticDocStart(view, url);
+                if (cp != null && !cp.isEmpty() && view != null) {
+                    view.evaluateJavascript(cp, null);
+                }
+            } catch (Throwable ignored) {}
             // v1.4.37-beta23 (P1) — the net-guard's document-start
             // wrapper is RETIRED (the z.ai corpse + the honest-score
             // ask); this site used to carry its fallback eval — nothing
@@ -16830,6 +17450,8 @@ final java.util.function.BiConsumer<WebView, Long> probe =
         @Override
         public void onPageCommitVisible(WebView view, String url) {
             super.onPageCommitVisible(view, url);
+            // v1.4.37-beta98 — saved element zaps ride the committed document.
+            try { injectUserZaps(view, url, "commit"); } catch (Throwable ignored) {}
             // v1.4.37-beta67 (T4) — THE FIRST-PAINT FIRE (the heavy parse's
             // own door): the first real document's content commits -> the
             // pending EasyList/heavy wave fires NOW (background-priority
@@ -17032,6 +17654,13 @@ final java.util.function.BiConsumer<WebView, Long> probe =
             }
             t.url = url;
             t.isHome = false;
+            // v1.4.37-beta79 — the SPA half of the SponsorBlock wire: a
+            // YouTube home -> watch transition never fires a load door, so
+            // re-arm on the route change (a new video id injects once).
+            try {
+                com.bolt.browser.util.SponsorBlock.arm(
+                        view, url, BrowserActivity.this, incognito);
+            } catch (Throwable ignored) {}
             // v1.3.88 — THE DOWNLOAD-COMMIT HOOK: an armed dlUrl arriving
             // here is the blank download page LANDING (the field case the
             // v1.3.87 synchronous check missed — the commit happens after
@@ -17103,6 +17732,8 @@ final java.util.function.BiConsumer<WebView, Long> probe =
         @Override
         public void onPageFinished(WebView view, String url) {
             super.onPageFinished(view, url);
+            // v1.4.37-beta98 — finish backstop for the saved-zap sheet.
+            try { injectUserZaps(view, url, "finish"); } catch (Throwable ignored) {}
             // v1.4.37-beta70 (T1) — THE INSTANT-LOAD LAW at the finish
             // boundary: the visual indicator completed at the USABLE
             // point already (commit + dark + ~400 ms — see uxPollBar);
@@ -18592,6 +19223,33 @@ final java.util.function.BiConsumer<WebView, Long> probe =
      *  the window outright is strictly better.
      *  Both layers honor the opener site's adblock prefs (noAds / site
      *  adblock off) — the same gates every other block consults. */
+    /** v1.4.37-beta72 (uBlock port round) — THE HARD POPUP ASK: the last
+     *  URL the popup-ad gate stopped to ask about. */
+    private String popupAdAskUrl = null;
+
+    /** v1.4.37-beta72 (uBlock port round) — THE HARD POPUP: when the
+     *  popup-ad gate would kill a popup, ask the user instead. "Not open"
+     *  closes the child (the kill); "Open" keeps the popup alive. */
+    private void askPopupAdOpen(String url) {
+        try {
+            popupAdAskUrl = url;
+            new android.app.AlertDialog.Builder(this)
+                    .setTitle("Open this popup?")
+                    .setMessage("Bolt's adblock rules block this popup.\n"
+                            + "Do you want to open it?")
+                    .setPositiveButton("Open", (d, w) -> {
+                        d.dismiss();
+                        popupAdAskUrl = null;
+                    })
+                    .setNegativeButton("Not open", (d, w) -> {
+                        d.dismiss();
+                        popupAdAskUrl = null;
+                        try { closePopupChild(); } catch (Throwable ignored) {}
+                    })
+                    .show();
+        } catch (Throwable ignored) {}
+    }
+
     private boolean popupAdBlocked(String url) {
         try {
             if (url == null || !(url.startsWith("http://")
@@ -18615,6 +19273,35 @@ final java.util.function.BiConsumer<WebView, Long> probe =
                         this, targetHost, openerHost)) return true;
             }
             return false;
+        } catch (Throwable t) {
+            return false;
+        }
+    }
+
+    /** v1.4.37-beta82 — the ladder-window ledger: how many popups the
+     *  current UpFiles page has been allowed to open (2), and which page
+     *  it was. See PopupChildClient.shouldOverrideUrlLoading. */
+    private String upfilesLadderUrl = null;
+    private int upfilesLadderCount = 0;
+
+    private boolean upfilesLadderPopupAllowed() {
+        try {
+            String opener = popupOpenerUrl;
+            String ob = Fx.baseDomain(Fx.hostOf(opener == null ? "" : opener));
+            if (!com.bolt.browser.util.CosmeticDocStart.upfilesFamily(ob)) return false;
+            String page = activeTab() != null ? activeTab().url : null;
+            if (page == null || !page.equals(upfilesLadderUrl)) {
+                upfilesLadderUrl = page;
+                upfilesLadderCount = 0;
+            }
+            if (upfilesLadderCount >= 2) {
+                try {
+                    Diag.log(this, "popup ladder cap host=" + ob);
+                } catch (Throwable ignored) {}
+                return false;
+            }
+            upfilesLadderCount++;
+            return true;
         } catch (Throwable t) {
             return false;
         }
@@ -18742,6 +19429,14 @@ final java.util.function.BiConsumer<WebView, Long> probe =
             s.setJavaScriptCanOpenWindowsAutomatically(false);
             s.setMediaPlaybackRequiresUserGesture(true);
             s.setMixedContentMode(WebSettings.MIXED_CONTENT_COMPATIBILITY_MODE);
+            // v1.4.37-beta79 — THE AUTOFILL OPT-IN FOR POPUPS TOO: a sign-in
+            // popup had no autofill structure, so Bitwarden/Google/Proton
+            // offered nothing on the child that actually holds the form.
+            try {
+                if (android.os.Build.VERSION.SDK_INT >= 26)
+                    w.setImportantForAutofill(android.view.View.IMPORTANT_FOR_AUTOFILL_YES);
+                s.setSaveFormData(true);
+            } catch (Throwable ignored) {}
             // carry the opener's identity: the UA string + the matching
             // client-hints metadata (the identity-agreement law)
             try {
@@ -18782,6 +19477,8 @@ final java.util.function.BiConsumer<WebView, Long> probe =
                 try { closePopupChild(); } catch (Throwable ignored) {}
             });
         } catch (Throwable ignored) {}
+        if (prefs.adblockEnabled())
+            com.bolt.browser.util.CosmeticDocStart.armWallBootstrap(w);
         w.setWebViewClient(new PopupChildClient());
         w.setWebChromeClient(new PopupChildChrome());
         return w;
@@ -18904,6 +19601,21 @@ final java.util.function.BiConsumer<WebView, Long> probe =
             // corpse: same-base and ad-network popups rode the visible
             // child / newtab paths because the blocker only ever asked
             // "is this OAuth?" — nobody ever asked "is this an AD?".
+            // v1.4.37-beta82 — THE LADDER WINDOW (the field: "the click
+            // here to continue does nothing"): the UpFiles download ladder
+            // must open its own verification window, and a popup killed or
+            // held back leaves the page waiting forever. The first TWO
+            // popups a family page opens ride as the visible related child
+            // (window.opener and postMessage keep working); every later one
+            // faces the standing gate, so an ad popup still dies or asks.
+            if (upfilesLadderPopupAllowed()) {
+                try {
+                    Diag.log(BrowserActivity.this, "popup kind=ladder host="
+                            + Fx.diagHost(url));
+                } catch (Throwable ignored) {}
+                ensurePopupChildVisible();
+                return false;
+            }
             if (popupAdBlocked(url)) {
                 try {
                     Diag.log(BrowserActivity.this, "popup kind=ad"
@@ -18913,8 +19625,11 @@ final java.util.function.BiConsumer<WebView, Long> probe =
                     com.bolt.browser.util.VoltStats.noteBlocked(
                             BrowserActivity.this);
                 } catch (Throwable ignored) {}
-                closePopupChild();
-                return true;
+                // v1.4.37-beta72 (uBlock port round) — THE HARD POPUP ASK:
+                // no silent kill; ask, and let the popup ride until the
+                // answer ("Not open" closes the child).
+                askPopupAdOpen(url);
+                return false;
             }
             // the classification point (the popup's first real navigation)
             if (isPopupOAuthUrl(popupOpenerUrl, url)) {
@@ -18993,7 +19708,8 @@ final java.util.function.BiConsumer<WebView, Long> probe =
                             com.bolt.browser.util.VoltStats.noteBlocked(
                                     BrowserActivity.this);
                         } catch (Throwable ignored) {}
-                        closePopupChild();
+                        // v1.4.37-beta72 (uBlock port round) — the hard popup ask
+                        askPopupAdOpen(url);
                         return;
                     }
                     popupNavigated = true;
@@ -19077,6 +19793,13 @@ final java.util.function.BiConsumer<WebView, Long> probe =
                     // tunnel itself uses for the foreground tab.
                     String reqHost;
                     try { reqHost = u.getHost(); } catch (Throwable t) { reqHost = null; }
+                    // v1.4.37-beta90 — the stealth answer in the popup too
+                    if (com.bolt.browser.util.TunnelBlock.stealthPage(
+                            getApplicationContext(), pageHost)) {
+                        return com.bolt.browser.adblock.ShieldCompat
+                                .upfilesNeedsReal(reqHost) ? null
+                                : stubResponse(request, inferType(request));
+                    }
                     if (reqHost != null && com.bolt.browser.util.TunnelBlock
                             .wouldRefuse(BrowserActivity.this, reqHost, pageHost)) {
                         return null;   // the tunnel's refusal is the block
@@ -19457,6 +20180,20 @@ final java.util.function.BiConsumer<WebView, Long> probe =
                         com.bolt.browser.util.Fx.diagHost(url)
                         + " mime=" + (mimetype == null ? "-" : mimetype));
             } catch (Throwable ignored) {}
+            // v1.4.37-beta81 — THE RACE WE CAN WIN (the beta80 field: `dl
+            // offer` at .174, `dl prewarm` at .360 — 186 ms of our OWN work
+            // between the click and the socket — then `dl result failed
+            // status=404`). The receive page retires its one-time URL about
+            // 100 ms after the click, so the fetch must start inside that
+            // window. The prewarm therefore runs HERE, before every other
+            // door in this listener, and the page-side anchor hook
+            // (transferFastClickJs) starts it even earlier on the family.
+            // A userscript link never prewarms (it installs, it does not
+            // download) and the ask route still decides the dialog.
+            final long prewarmId = (url != null && url.startsWith("http")
+                    && !url.endsWith(".user.js")
+                    && DownloadEngine.dlDialogRoute(prefs.downloadAsk(), url))
+                    ? fastPrewarmFor(url, userAgent, contentDisposition, mimetype) : -1;
             // data: downloads (some pages hand these to the listener directly)
             if (url != null && url.startsWith("data:")) {
                 String dname = downloadAnchorName(url);
@@ -19534,31 +20271,10 @@ final java.util.function.BiConsumer<WebView, Long> probe =
             // the .part while the dialog is open; the confirm adopts the
             // running item, a cancel/outside-tap cancels it. The Direct
             // route enqueues immediately as before.
-            long pwid = -1;
-            if (url != null && url.startsWith("http")
-                    && DownloadEngine.dlDialogRoute(prefs.downloadAsk(), url)) {
-                try {
-                    String pwName = downloadAnchorName(url);
-                    if (pwName == null) {
-                        pwName = DownloadEngine.humanName(url,
-                                android.webkit.URLUtil.guessFileName(url, contentDisposition, mimetype));
-                    }
-                    String wua = userAgent;
-                    try {
-                        if ((wua == null || wua.isEmpty()) && activeTab() != null
-                                && activeTab().web != null)
-                            wua = activeTab().web.getSettings().getUserAgentString();
-                    } catch (Throwable ignored) {}
-                    String pageUrl = activeTab() == null ? "" : activeTab().url;
-                    String pref = pageUrl != null && pageUrl.startsWith("http") ? pageUrl : "";
-                    pwid = DownloadEngine.get(BrowserActivity.this).prewarm(url, pwName, mimetype, wua, pref);
-                    try {
-                        com.bolt.browser.util.Diag.log(BrowserActivity.this,
-                                "dl prewarm id=" + pwid + " " + Fx.diagHost(url));
-                    } catch (Throwable ignored) {}
-                } catch (Throwable ignored) {}
-            }
-            final long prewarmId = pwid;
+            // v1.4.37-beta81 — the prewarm now runs at the TOP of this
+            // listener (prewarmId above): on the send-anywhere family the
+            // one-time link lives ~100 ms, and the old position sat behind
+            // the userscript check, the page repair and the name work.
             // v1.4.20 — the ask-every-time router: Direct skips the
             // confirm and enqueues with the honest guessed name (the
             // engine refines mime/extension on the response anyway);
@@ -19574,6 +20290,67 @@ final java.util.function.BiConsumer<WebView, Long> probe =
             }
         }
     };
+
+    /** v1.4.37-beta81 — THE FAST PREWARM (one body, two doors): the
+     *  listener calls it at the top of onDownloadStart, and the page-side
+     *  anchor hook (Bolt.dlFast) calls it before the anchor's own click
+     *  handler. The engine dedupes by URL, so the second call adopts the
+     *  first item instead of opening a second connection to a one-time
+     *  link. Never throws; -1 means no fetch started. */
+    protected long fastPrewarmFor(final String url, String userAgent,
+            String contentDisposition, String mimetype) {
+        try {
+            if (url == null || !url.startsWith("http")) return -1;
+            String pwName = downloadAnchorName(url);
+            if (pwName == null) {
+                pwName = DownloadEngine.humanName(url,
+                        android.webkit.URLUtil.guessFileName(url, contentDisposition, mimetype));
+            }
+            String wua = userAgent;
+            Tab at = activeTab();
+            try {
+                if ((wua == null || wua.isEmpty()) && at != null && at.web != null)
+                    wua = at.web.getSettings().getUserAgentString();
+            } catch (Throwable ignored) {}
+            String pref = at != null && at.url != null && at.url.startsWith("http")
+                    ? at.url : "";
+            long pwid = DownloadEngine.get(BrowserActivity.this)
+                    .prewarm(url, pwName, mimetype, wua, pref);
+            try {
+                com.bolt.browser.util.Diag.log(BrowserActivity.this,
+                        "dl prewarm id=" + pwid + " " + Fx.diagHost(url));
+            } catch (Throwable ignored) {}
+            return pwid;
+        } catch (Throwable t) {
+            return -1;
+        }
+    }
+
+    /** v1.4.37-beta81 — the fast-click orphan guard: a hook-fired prewarm
+     *  whose click turned out to be a plain navigation parks in ST_PAUSED
+     *  and is never adopted. After 90 s such an item is dropped (its .part
+     *  file goes with it). A live prewarm or a real download is untouched. */
+    protected void reapFastPrewarm(long id) {
+        try {
+            DownloadEngine e = DownloadEngine.get(this);
+            DownloadEngine.Item it = e.byId(id);
+            if (it == null || !it.prewarming) return;
+            if (it.status != DownloadEngine.ST_PAUSED) return;
+            e.cancel(id);
+            try {
+                com.bolt.browser.util.Diag.log(this, "dl fast-click reap id=" + id);
+            } catch (Throwable ignored) {}
+        } catch (Throwable ignored) {}
+    }
+
+    /** v1.4.37-beta81 — the re-request gate's own evidence: every silent
+     *  early return used to leave NO trace in the field log (the beta80
+     *  corpse: a 404 with no `dl re-request` line beside it). */
+    private void dlGateSkip(String reason) {
+        try {
+            com.bolt.browser.util.Diag.log(this, "dl fail gate=skip reason=" + reason);
+        } catch (Throwable ignored) {}
+    }
 
     /** v1.3.87 — THE DOWNLOAD-PAGE REPAIR, v1.3.88 ROUND 2 (the field
      *  report: "after downloading and closing the browser, the download link
@@ -20554,6 +21331,27 @@ final java.util.function.BiConsumer<WebView, Long> probe =
      *  SCRIPT (over-blocking JSON APIs would break sites); an extension in
      *  the path still wins over the header, keeping every shipped extension
      *  decision identical. */
+    /** v1.4.37-beta90 — an empty SUCCESS with CORS headers (ShieldCompat). */
+    protected static WebResourceResponse stubResponse(WebResourceRequest req,
+            FilterEngine.Type type) {
+        java.util.Map<String, String> hs = new java.util.HashMap<>();
+        String origin = null;
+        java.util.Map<String, String> rq = req.getRequestHeaders();
+        if (rq != null) {
+            for (java.util.Map.Entry<String, String> e : rq.entrySet()) {
+                if ("origin".equalsIgnoreCase(e.getKey())) origin = e.getValue();
+            }
+        }
+        hs.put("Access-Control-Allow-Origin", origin == null ? "*" : origin);
+        if (origin != null) hs.put("Access-Control-Allow-Credentials", "true");
+        String name = type == null ? "OTHER" : type.name();
+        return new WebResourceResponse(
+                com.bolt.browser.adblock.ShieldCompat.stubMime(name), "utf-8",
+                200, "OK", hs, new java.io.ByteArrayInputStream(
+                        com.bolt.browser.adblock.ShieldCompat.stubBody(
+                                name, req.getUrl().toString())));
+    }
+
     protected static FilterEngine.Type inferType(WebResourceRequest req) {
         if (req.isForMainFrame()) return FilterEngine.Type.DOCUMENT;
         String path = req.getUrl().getPath();
@@ -20573,15 +21371,43 @@ final java.util.function.BiConsumer<WebView, Long> probe =
                 || p.endsWith(".mov")) return FilterEngine.Type.MEDIA;
         // v1.4.11: no extension signal — the Accept header's preferred MIME
         // says what the fetcher is (see the blindspot note above)
+        // v1.4.37-beta97 — THE FETCH-METADATA TYPING: modern WebView sends
+        // Sec-Fetch-Dest, which names the real destination even when the
+        // URL has no extension (script / style / image / iframe / fetch).
+        // Typed rules ($script, $xhr, $subdocument...) now match those
+        // extension-less requests instead of landing in OTHER and slipping
+        // past every typed rule.
         String accept = null;
+        String dest = null;
         try {
             java.util.Map<String, String> hs = req.getRequestHeaders();
             if (hs != null) {
                 for (java.util.Map.Entry<String, String> e : hs.entrySet()) {
-                    if ("accept".equalsIgnoreCase(e.getKey())) { accept = e.getValue(); break; }
+                    if ("accept".equalsIgnoreCase(e.getKey())) {
+                        accept = e.getValue();
+                    } else if ("sec-fetch-dest".equalsIgnoreCase(e.getKey())) {
+                        dest = e.getValue();
+                    }
                 }
             }
         } catch (Throwable ignored) {}
+        if (dest != null) {
+            String d = dest.trim().toLowerCase();
+            if ("script".equals(d) || "worker".equals(d)
+                    || "sharedworker".equals(d) || "serviceworker".equals(d)) {
+                return FilterEngine.Type.SCRIPT;
+            }
+            if ("style".equals(d)) return FilterEngine.Type.STYLESHEET;
+            if ("image".equals(d)) return FilterEngine.Type.IMAGE;
+            if ("font".equals(d)) return FilterEngine.Type.FONT;
+            if ("video".equals(d) || "audio".equals(d)
+                    || "track".equals(d)) return FilterEngine.Type.MEDIA;
+            if ("iframe".equals(d) || "frame".equals(d) || "embed".equals(d)
+                    || "object".equals(d) || "fencedframe".equals(d)) {
+                return FilterEngine.Type.SUBDOC;
+            }
+            if ("empty".equals(d)) return FilterEngine.Type.XHR;
+        }
         if (accept != null && !accept.isEmpty()) {
             String first = accept.split(",", 2)[0].split(";", 2)[0]
                     .trim().toLowerCase();
@@ -20634,6 +21460,71 @@ final java.util.function.BiConsumer<WebView, Long> probe =
             } catch (Throwable ignored) {}
         }
 
+        /** v1.4.37-beta81 — THE FAST-CLICK DOOR (see
+         *  CosmeticDocStart.transferFastClickJs): the receive page's own
+         *  anchor click hands the one-time URL here BEFORE its ~100 ms
+         *  complete beat retires it. Gated to the TransferAd family so a
+         *  stray page can never start a download; the engine's URL dedupe
+         *  makes this and the native listener one item, never two. */
+        @android.webkit.JavascriptInterface
+        public void dlFast(final String url, final String name) {
+            try {
+                if (url == null || !url.startsWith("http")) return;
+                ui.post(() -> {
+                    try {
+                        Tab t = activeTab();
+                        String base = t == null || t.url == null ? ""
+                                : com.bolt.browser.util.Fx.baseDomain(
+                                        com.bolt.browser.util.Fx.hostOf(t.url));
+                        String urlBase = com.bolt.browser.util.Fx.baseDomain(
+                                com.bolt.browser.util.Fx.hostOf(url));
+                        boolean isRelay = url.contains("/webfile/");
+                        if (!com.bolt.browser.util.CosmeticDocStart
+                                .transferAdFamily(base)
+                                && !(isRelay && com.bolt.browser.util.CosmeticDocStart
+                                        .transferAdFamily(urlBase))) return;
+                        String n = name == null ? "" : name.trim();
+                        if (n.isEmpty()) {
+                            n = DownloadEngine.humanName(url,
+                                    android.webkit.URLUtil.guessFileName(url, "", ""));
+                        }
+                        String wua = "";
+                        try {
+                            if (t != null && t.web != null)
+                                wua = t.web.getSettings().getUserAgentString();
+                        } catch (Throwable ignored) {}
+                        String ref = t == null || t.url == null ? "" : t.url;
+                        DownloadEngine eng = DownloadEngine.get(BrowserActivity.this);
+                        long id = eng.prewarm(
+                                url, n, "application/octet-stream", wua, ref);
+                        if (id <= 0) return;
+                        if (isRelay) {
+                            try {
+                                com.bolt.browser.util.Diag.log(BrowserActivity.this,
+                                        "dl relay id=" + id + " "
+                                                + com.bolt.browser.util.Fx.diagHost(url));
+                            } catch (Throwable ignored) {}
+                            if (DownloadEngine.dlDialogRoute(prefs.downloadAsk(), url)) {
+                                showDownloadDialog(url, wua, null,
+                                        "application/octet-stream", -1L, null, id);
+                            } else if (eng.adoptPrewarm(id, n)) {
+                                ensureDlShelfListener();
+                                Fx.toast(BrowserActivity.this,
+                                        getString(R.string.download_started) + ": " + n);
+                            }
+                            return;
+                        }
+                        try {
+                            com.bolt.browser.util.Diag.log(BrowserActivity.this,
+                                    "dl fast-click id=" + id + " "
+                                            + com.bolt.browser.util.Fx.diagHost(url));
+                        } catch (Throwable ignored) {}
+                        ui.postDelayed(() -> reapFastPrewarm(id), 90000L);
+                    } catch (Throwable ignored) {}
+                });
+            } catch (Throwable ignored) {}
+        }
+
         private void eval(String js) {
             WebView w = attached;
             if (w == null) {
@@ -20649,6 +21540,55 @@ final java.util.function.BiConsumer<WebView, Long> probe =
         @JavascriptInterface
         public String getMedia() {
             return MediaHook.mediaSettingsJson(prefs);
+        }
+
+        /** v1.4.37-beta97 — THE FIRST-FRAME COSMETIC SHEET: called
+         *  synchronously from MediaHook's document-start core (main frame)
+         *  before any page script runs. Returns the cached sheet for the
+         *  page URL (list CSS + site filters + zaps + site boost) or ""
+         *  when the lists are not ready. Never throws. */
+        @JavascriptInterface
+        public String pageCss(String url) {
+            try {
+                if (url == null || !url.startsWith("http")) return "";
+                String host = Fx.hostOf(url);
+                if (host == null || host.isEmpty()) return "";
+                String base = Fx.baseDomain(host);
+                // only the page that is actually loading may read its sheet
+                boolean mine = false;
+                String mf = mainFrameReqUrl;
+                if (mf != null && !mf.isEmpty()) {
+                    String mh = Fx.hostOf(mf);
+                    if (mh != null && !mh.isEmpty()
+                            && base.equals(Fx.baseDomain(mh))) mine = true;
+                }
+                if (!mine) {
+                    WebView aw = attached;
+                    Tab at = aw == null ? null : tabOf(aw);
+                    if (at != null && at.url != null) {
+                        String ah = Fx.hostOf(at.url);
+                        if (ah != null && !ah.isEmpty()
+                                && base.equals(Fx.baseDomain(ah))) mine = true;
+                    }
+                }
+                if (!mine) return "";
+                String css = adblockCssFor(host, base);
+                if (css == null || css.isEmpty()) return "";
+                try {
+                    boolean logIt = false;
+                    synchronized (earlyCssLogged) {
+                        if (earlyCssLogged.size() < 64
+                                && earlyCssLogged.add(base)) logIt = true;
+                    }
+                    if (logIt) com.bolt.browser.util.Diag.log(
+                            getApplicationContext(),
+                            "cosmetic pageCss host=" + base
+                                    + " bytes=" + css.length());
+                } catch (Throwable ignored) {}
+                return css;
+            } catch (Throwable ignored) {
+                return "";
+            }
         }
 
         /**
@@ -21134,16 +22074,26 @@ final java.util.function.BiConsumer<WebView, Long> probe =
                         // isolated, the sibling tabs keep the first session).
                         try { maybeOfferIsolation(host); } catch (Throwable ignored) {}
                         boolean filled = maybeAutoFillPw(host);
-                        // v1.4.37-beta36 (P3) — THE PICKER RIDES EVERY FOCUS
-                        // (Chrome's own shape): the system autofill is asked
-                        // the moment a login field gains focus, EVEN when
-                        // Bolt's own vault just filled (the filled field and
-                        // the picker coexist — the user can override; the
-                        // beta35 gate kept the ask OFF whenever the vault's
-                        // single login filled, and a vault-miss then left
-                        // NOTHING on screen — "the fill does not even show
-                        // up anymore").
-                        requestSystemAutofill("pwfocus");
+                        // v1.4.37-beta86 — DO NOT call 1-arg
+                        // afm.requestAutofill(t.web) automatically on pwfocus.
+                        // Chromium WebView uses VIRTUAL autofill nodes
+                        // (notifyVirtualViewEntered with a virtual child ID).
+                        // Calling 1-arg requestAutofill(webView) asks Android
+                        // to autofill the top-level WebView container itself
+                        // (af structure kind=top), clobbering Chromium's active
+                        // virtual node and causing Google/Bitwarden/Proton to
+                        // report "Content cannot autofill" on Android 8–13.
+                        try {
+                            if (android.os.Build.VERSION.SDK_INT >= 26) {
+                                android.view.autofill.AutofillManager afm =
+                                        getSystemService(android.view.autofill.AutofillManager.class);
+                                int en = (afm != null && afm.isEnabled()) ? 1 : 0;
+                                int svc = (afm != null && afm.hasEnabledAutofillServices()) ? 1 : 0;
+                                com.bolt.browser.util.Diag.log(BrowserActivity.this,
+                                        "af request skip=webview-native why=pwfocus en="
+                                                + en + " svc=" + svc);
+                            }
+                        } catch (Throwable ignored) {}
                         if (!filled) showPwChip(host);
                     } else {
                         hidePwChip();
@@ -21482,18 +22432,57 @@ final java.util.function.BiConsumer<WebView, Long> probe =
         try {
             if (it == null || it.status != DownloadEngine.ST_FAILED) return;
             boolean garbage = it.ct != null && "text/html".equals(it.ct);
-            boolean linkClass = garbage
+            // v1.4.37-beta75 — THE ERROR-TEXT BELT: the engine now records
+            // the status the moment it is known (the beta74 log's `status=0`
+            // corpse), and this leg also reads the error text, so an item
+            // that reached the listener before that fix can still classify.
+            boolean errClass = it.error != null
+                    && it.error.matches(".*HTTP [45][0-9][0-9].*");
+            boolean linkClass = garbage || errClass
                     || (it.httpStatus >= 400 && it.httpStatus < 600);
-            if (!linkClass) return;
-            if (dlReRequested.contains(it.id)) return;
+            if (!linkClass) { dlGateSkip("class"); return; }
+            if (dlReRequested.contains(it.id)) { dlGateSkip("done"); return; }
             String refBase = it.referer == null ? ""
-                    : com.bolt.browser.util.Fx.baseDomain(it.referer);
-            if (refBase.isEmpty()) return;
+                    : com.bolt.browser.util.Fx.baseDomain(
+                            com.bolt.browser.util.Fx.hostOf(it.referer));
             Tab at = activeTab();
             String tabBase = at == null || at.url == null ? ""
-                    : com.bolt.browser.util.Fx.baseDomain(at.url);
-            if (!refBase.equals(tabBase)) return;
-            if (!com.bolt.browser.util.CosmeticDocStart.transferAdFamily(refBase)) return;
+                    : com.bolt.browser.util.Fx.baseDomain(
+                            com.bolt.browser.util.Fx.hostOf(at.url));
+            // v1.4.37-beta75 — THE MISSING-REFERER FALLBACK: a download
+            // offered from a frame whose referer the listener never saw left
+            // refBase empty and the gate refused silently (no `dl re-request`
+            // line in the field log). When the ACTIVE tab is on the transfer
+            // family, that page IS the flow — the re-click still runs the
+            // page's own fresh mint.
+            if (refBase.isEmpty()
+                    && com.bolt.browser.util.CosmeticDocStart.transferAdFamily(tabBase)) {
+                refBase = tabBase;
+            }
+            if (refBase.isEmpty()) { dlGateSkip("noref"); return; }
+            if (!com.bolt.browser.util.CosmeticDocStart.transferAdFamily(refBase)) {
+                dlGateSkip("nofam");
+                return;
+            }
+            // v1.4.37-beta81 — THE FLOW-TAB LAW (the beta80 corpse: the 404
+            // arrived with NO `dl re-request` line while the send-anywhere
+            // page was still open in another tab — the old gate demanded the
+            // flow page be the tab ON SCREEN and returned silently). The
+            // re-click runs in the tab that OWNS the transfer: the active tab
+            // when it matches, else the first live tab whose base does.
+            if (!refBase.equals(tabBase)) {
+                Tab flow = null;
+                try {
+                    for (Tab t : tm.tabs) {
+                        if (t == null || t.url == null) continue;
+                        if (refBase.equals(
+                                com.bolt.browser.util.Fx.baseDomain(
+                                        com.bolt.browser.util.Fx.hostOf(t.url)))) { flow = t; break; }
+                    }
+                } catch (Throwable ignored) {}
+                if (flow == null) { dlGateSkip("offpage"); return; }
+                at = flow;
+            }
             dlReRequested.add(it.id);
             if (dlReRequested.size() > 24) {   // bounded LRU-style
                 dlReRequested.remove(dlReRequested.iterator().next());
@@ -24752,8 +25741,13 @@ final java.util.function.BiConsumer<WebView, Long> probe =
                         prefs.siteStr(host, "darkfix", ""));
             } catch (Throwable ignored) {}
             noteUxDark(w, true);   // v1.4.37-beta68 (T1): the fs RESTORE (an APPLY)
-            w.evaluateJavascript(
-                    MediaHook.darkFsRestoreJs(fixCss), null);
+            if (prefs.darkReaderStyle()) {
+                w.evaluateJavascript(
+                        MediaHook.darkFsRestoreDarkReaderJs(fixCss), null);
+            } else {
+                w.evaluateJavascript(
+                        MediaHook.darkFsRestoreJs(fixCss), null);
+            }
             w.evaluateJavascript(MediaHook.darkSmartJs(), null);
             com.bolt.browser.util.Diag.log(this, "fs dark restore " + host);
         } catch (Throwable ignored) {}
@@ -27059,9 +28053,9 @@ final java.util.function.BiConsumer<WebView, Long> probe =
         // lacks MULTI_PROFILE (Chromium 135+).
         if (!incognito && Tab.containerProfilesSupported(this)) {
             rows.add(row(R.drawable.ic_desktop, getString(R.string.new_container_tab),
-                    "Open a tab with its OWN cookie jar — log into account A here, "
-                    + "account B in another container tab; the two never mix. "
-                    + "Each tap rotates to the next container (1–5).",
+                    "Open a tab with its own empty cookie jar — log into account A in "
+                    + "one tab and account B in another; the two never mix. "
+                    + "Picks the next free container slot (1–20).",
                     v -> menuAction(this::openNextContainerTab)));
         }
 
@@ -29009,7 +30003,7 @@ final java.util.function.BiConsumer<WebView, Long> probe =
             if (f.exists()) f.delete();
             vsearchCapture = f;
             Uri uri = androidx.core.content.FileProvider.getUriForFile(this,
-                    "com.bolt.browser.fileprovider", f);
+                    getPackageName() + ".fileprovider", f);
             Intent ci = new Intent(MediaStore.ACTION_IMAGE_CAPTURE);
             ci.putExtra(MediaStore.EXTRA_OUTPUT, uri);
             ci.addFlags(Intent.FLAG_GRANT_WRITE_URI_PERMISSION
@@ -30070,8 +31064,18 @@ final java.util.function.BiConsumer<WebView, Long> probe =
             Fx.toast(this, "Open a website first");
             return;
         }
-        Fx.toast(this, "Drag to highlight, then tap to pick");
+        // v1.4.37-beta72 (uBlock port round) — THE ELEMENT BLOCKER GATE:
+        // selecting elements stays OFF until the user turns the element
+        // blocker on (the "selecting after turning element blocker on" law).
+        if (!prefs.elementBlockerEnabled()) {
+            Fx.toast(this, "Turn on the element blocker first");
+            return;
+        }
+        Fx.toast(this, "Tap an element to outline it, then choose Block");
         try {
+            // v1.4.37-beta97 — the core fallback stays idempotent (no-op on
+            // an armed WebView) and covers old WebViews without doc-start.
+            com.bolt.browser.media.MediaHook.injectCore(t.web, prefs);
             t.web.evaluateJavascript("window.__boltZap&&window.__boltZap(true)", null);
         } catch (Throwable ignored) {}
     }
@@ -30084,19 +31088,122 @@ final java.util.function.BiConsumer<WebView, Long> probe =
     protected void applyZapPick(String sel, String count) {
         try {
             if (sel == null || sel.isEmpty()) return;
-            final String base = curDomain();
-            if (base.isEmpty()) return;
-            prefs.addZap(base, sel);
             Tab t = activeTab();
-            if (t != null && t.web != null) {
-                String s = sel.replace("'", "\\'").replace("\"", "\\\"");
-                t.web.evaluateJavascript("(function(){try{var e=document.querySelectorAll('"
-                        + s + "');e.forEach(function(x){x.remove();});}catch(x){}})()", null);
+            if (t == null || t.url == null || !t.url.startsWith("http")) {
+                Fx.toast(this, "Open a website first");
+                return;
             }
+            String host = Fx.hostOf(t.url);
+            if (host == null || host.isEmpty()) return;
+            String base = Fx.baseDomain(host);
+            prefs.addZap(base, sel);
+            // Persist before acknowledging the pick; the coalesced writer
+            // alone leaves a short window in which process death loses it.
+            prefs.flush();
+            // v1.4.37-beta99 — merged exact-host + base zaps ride the live
+            // refresh too (DevTools adds under the exact host).
+            java.util.List<String> savedZaps = zapsFor(host, base);
+            if (t != null && t.web != null) {
+                // CSS keeps the slot hidden even if the page re-renders its ad
+                // creative; removing a framework-owned node is only temporary.
+                StringBuilder zapCss = new StringBuilder();
+                for (String z : savedZaps) {
+                    if (z != null && !z.isEmpty() && z.length() <= 400
+                            && z.indexOf('\\') < 0) {
+                        // v1.4.37-beta97 — normalize legacy generated-ID zaps
+                        // here too, so the live page matches the next load.
+                        String nz = com.bolt.browser.adblock.FilterEngine
+                                .stableZapSelector(z);
+                        if (nz.length() > 400 || nz.indexOf('\\') >= 0) continue;
+                        zapCss.append(nz).append(
+                                "{display:none!important;visibility:hidden!important;}");
+                    }
+                }
+                String js = com.bolt.browser.media.MediaHook.cssInjectOnce(
+                        "bolt-user-zaps", zapCss.toString());
+                if (!js.isEmpty()) t.web.evaluateJavascript(js, null);
+            }
+            try {
+                com.bolt.browser.util.Diag.log(this, "element zap saved host="
+                        + base + " count=" + savedZaps.size()
+                        + " selector=" + sel);
+            } catch (Throwable ignored) {}
             int n = 0;
             try { n = Integer.parseInt(count == null ? "1" : count); } catch (Throwable ignored) {}
             Fx.toast(this, n <= 1 ? "Hidden on this site"
                     : n + " elements hidden on this site");
+        } catch (Throwable ignored) {}
+    }
+
+    /** v1.4.37-beta99 — remove one saved zap from wherever it was stored
+     *  (exact host or base domain), flush to disk and report whether a
+     *  rule actually went away. */
+    protected boolean removeBlockedElement(String host, String base, String selector) {
+        boolean changed = false;
+        try {
+            if (host != null && !host.isEmpty()
+                    && prefs.removeZap(host, selector)) changed = true;
+        } catch (Throwable ignored) {}
+        try {
+            if (base != null && !base.isEmpty() && !base.equals(host)
+                    && prefs.removeZap(base, selector)) changed = true;
+        } catch (Throwable ignored) {}
+        if (changed) {
+            try { prefs.flush(); } catch (Throwable ignored) {}
+        }
+        return changed;
+    }
+
+    /** v1.4.37-beta99 — THE BLOCKED ELEMENTS MANAGER: lists this site's saved
+     *  element blocks (exact host + base merged) and lets the user remove a
+     *  wrong pick or clear them all. The live page reloads after a change so
+     *  the removed rule leaves the document too (the doc-start sheet may
+     *  still hold it until the next document). */
+    protected void showBlockedElements() {
+        try {
+            final String host = curHost();
+            if (host == null || host.isEmpty()) {
+                Fx.toast(this, "Open a website first");
+                return;
+            }
+            final String base = Fx.baseDomain(host);
+            final java.util.List<String> zaps = zapsFor(host, base);
+            if (zaps.isEmpty()) {
+                Fx.toast(this, "No blocked elements on this site");
+                return;
+            }
+            List<MenuRow> rows = new ArrayList<>();
+            rows.add(headerRow("Blocked elements — " + base));
+            for (final String z : zaps) {
+                String shown = z;
+                if (shown != null && shown.length() > 90) {
+                    shown = shown.substring(0, 87) + "...";
+                }
+                rows.add(row(R.drawable.ic_delete, shown == null ? "?" : shown,
+                        "Tap to remove this rule — the element comes back after the site reloads.",
+                        v -> menuAction(() -> {
+                            boolean changed = removeBlockedElement(host, base, z);
+                            Fx.toast(this, changed
+                                    ? "Blocked element removed"
+                                    : "Rule was already gone");
+                            if (changed) reloadIfLive();
+                            showBlockedElements();
+                        })));
+            }
+            rows.add(row(R.drawable.ic_delete, "Remove all",
+                    "Remove every blocked element rule for " + base + ".",
+                    v -> menuAction(() -> {
+                        boolean changed = false;
+                        for (String z : zaps) {
+                            if (removeBlockedElement(host, base, z)) changed = true;
+                        }
+                        Fx.toast(this, changed
+                                ? "All blocked elements removed"
+                                : "No rules to remove");
+                        if (changed) reloadIfLive();
+                        showBlockedElements();
+                    })));
+            showSheetMenu("Blocked elements", rows);
         } catch (Throwable ignored) {}
     }
 
@@ -30148,10 +31255,41 @@ final java.util.function.BiConsumer<WebView, Long> probe =
                         + "enable, update, or add your own list by URL.",
                 v -> menuAction(() -> startActivity(new Intent(this,
                         com.bolt.browser.ui.FilterListsActivity.class)))));
+        rows.add(switchRow(R.drawable.ic_edit,
+                "Element blocker",
+                "Turn on to select and block elements on a page (banner ads, "
+                        + "links, blank/ad blocks) — stays on until you turn it off.",
+                prefs.elementBlockerEnabled(), (b, on) -> {
+                    prefs.setElementBlockerEnabled(on);
+                    Fx.toast(this, on ? "Element blocker on — tap Block elements to pick"
+                            : "Element blocker off");
+                }));
         rows.add(row(R.drawable.ic_edit, "Block elements",
                 "Pick anything on this page and hide it forever on this site — "
-                        + "drag to highlight, tap to pick.",
+                        + "Tap an element to see its outline, then confirm with Block. Use Wider to select its parent, or Cancel to stop.",
                 v -> menuAction(this::startZapPicker)));
+        // v1.4.37-beta99 (feat) + v1.4.37-beta85 (the merge, dec 2/6): the
+        // blocked-elements MANAGER row rides BESIDE the 5-stop pill.
+        // FEAT's manager is KEPT whole (the count + the one-by-one remove
+        // + Remove all); FEAT's three protection-level CARDS retire
+        // behind the pill — the five stops ARE Bolt's own presets
+        // (Off/Fast/Balanced/Strong/Ultra; Strong = feat strong, Ultra =
+        // the feat uBlock FULL set + EXTRA), so the cards are a second
+        // level UI on one engine (the dated re-point on the feat gates
+        // records the retirement).
+        String host = curHost();
+        {
+            int bzN = host.isEmpty() ? 0
+                    : zapsFor(host, Fx.baseDomain(host)).size();
+            MenuRow bz = row(R.drawable.ic_delete, "Blocked elements",
+                    host.isEmpty()
+                            ? "Open a site first to manage its saved element blocks."
+                            : "Saved element blocks on " + host
+                                    + " — tap one to remove it, or clear them all.",
+                    v -> menuAction(this::showBlockedElements));
+            bz.value = bzN == 0 ? "None" : String.valueOf(bzN);
+            rows.add(bz);
+        }
         showSheetMenu("Shield", shieldPillHeader(all, saved), null, rows);
     }
 
@@ -30350,7 +31488,12 @@ final java.util.function.BiConsumer<WebView, Long> probe =
             // fuzzier name
             com.bolt.browser.util.Ui.noticeSheet(this, getString(R.string.dev_tools),
                     msg, "Block element", () -> {
-                        prefs.addZap(base, fSel);
+                        // v1.4.37-beta99 — the DevTools pick commits through
+                        // the same persistent path as the element picker
+                        // (flush, stable generated-ID normalization, merged
+                        // zaps, live bolt-user-zaps CSS) instead of a one-off
+                        // addZap that was never flushed.
+                        applyZapPick(fSel, "1");
                         evalMedia("(function(){try{document.querySelectorAll('"
                                 + fSel.replace("'", "\\'") + "').forEach(function(e){e.remove();});}catch(e){}})()");
                         Fx.toast(this, "Hidden. It will stay hidden on this site.");

@@ -301,6 +301,20 @@ public final class TunnelBlock {
         }
     }
 
+    /** v1.4.37-beta90 — stealth pages (ShieldCompat): a refused CONNECT is
+     *  exactly what their detector looks for. NOT folded into wouldRefuse:
+     *  the popup gate calls that and must keep killing ad popups here. */
+    public static boolean stealthPage(Context c, String pageHost) {
+        try {
+            if (pageHost == null || pageHost.isEmpty()) return false;
+            return CosmeticDocStart.upfilesFamily(Fx.baseDomain(pageHost))
+                    || com.bolt.browser.adblock.ShieldCompat.hasStealthRule(
+                            Prefs.get(c).siteFilters(pageHost));
+        } catch (Throwable t) {
+            return false;
+        }
+    }
+
     /**
      * THE DECISION CORE (package-private — the Robolectric gate drives
      * it over the REAL seeded engine): the shield + site scoping + the
@@ -320,6 +334,11 @@ public final class TunnelBlock {
                 if (p.siteBool(fg, "noAds", false)) return false;
                 if (p.siteAdblock(fg) == 0) return false;
             }
+            // v1.4.37-beta87 — THE CAPTCHA PASSTHROUGH: a CONNECT has no
+            // resource type, so the lists' `$script` captcha exceptions can
+            // never apply here; the captcha host is never refused (the
+            // engine's own blocked() carries the same law).
+            if (FilterEngine.isCaptchaHost(host)) return false;
             if (p.blockAdult() && eng.isAdultHost(host)) return true;
             String rd = eng.verdict("https://" + host + "/?tunnel=1",
                     (fg == null || fg.isEmpty()) ? null : fg,
@@ -683,6 +702,7 @@ public final class TunnelBlock {
         /** the CONNECT verdict (host-root semantics; Type.OTHER; the
          *  foreground site scoping rides wouldRefuse). */
         private boolean refuseHttps(String host) {
+            if (stealthPage(appCtx, sForegroundHost)) return false;
             return wouldRefuse(appCtx, host, sForegroundHost);
         }
 
@@ -692,6 +712,7 @@ public final class TunnelBlock {
             try {
                 Prefs p = Prefs.get(appCtx);
                 if (!p.adblockEnabled()) return false;
+                if (stealthPage(appCtx, sForegroundHost)) return false;
                 FilterEngine eng = FilterEngine.get();
                 if (!eng.ready) return false;
                 String fg = sForegroundHost;

@@ -359,6 +359,12 @@ public class Prefs {
      *  switch; per-site overrides live in sites.json under "clean". */
     public boolean cleanTrackers() { return b("cleanTrackers", true); }
     public void setAdblock(boolean v) { set("adblock", v); }
+    // v1.4.37-beta72 (uBlock port round) — THE ELEMENT BLOCKER master
+    // switch: the in-page element picker (Block elements) stays OFF
+    // until the user turns it on (the "selecting after turning on"
+    // law).
+    public boolean elementBlockerEnabled() { return b("adblockElementBlocker", false); }
+    public void setElementBlockerEnabled(boolean v) { set("adblockElementBlocker", v); }
     public boolean popupBlock() { return b("popupBlock", true); }
     public boolean blockAdult() { return b("blockAdult", false); }
 
@@ -453,6 +459,13 @@ public class Prefs {
      *  engine-choice row (the 2-tap law); a flip bumps the webGen
      *  live-sweep channel. */
     public boolean darkEngineE2() { return b("darkEngineE2", true); }
+
+    /** v1.4.37-beta72 — THE DARK READER STYLE PORT: opt into the Dark
+     *  Reader filter-mode style sheet (the @media screen wrapper, the
+     *  leading/reverse rules, the fullscreen fix, the page background)
+     *  instead of Bolt's classic inversion sheet. Default OFF — the
+     *  classic engine stays the frozen fallback. */
+    public boolean darkReaderStyle() { return b("darkReaderStyle", false); }
 
     /** v1.4.37-beta39 (P1) — THE EXPLICIT-CHOICE MARKER: every EXPLICIT
      *  web-dark toggle (the Appearance "Darken websites" switch, the quick
@@ -985,14 +998,51 @@ public class Prefs {
 
     public void addZap(String domain, String selector) {
         try {
+            if (domain == null || domain.isEmpty()
+                    || selector == null || selector.isEmpty()) return;
             JSONObject o = site(domain, true);
             JSONArray a = o.optJSONArray("zaps");
             if (a == null) a = new JSONArray();
+            // v1.4.37-beta97 — no duplicate zaps: a repeated pick of the
+            // same element used to append the same selector again (and the
+            // CSS sheet grew every time).
+            for (int i = 0; i < a.length(); i++) {
+                if (selector.equals(a.optString(i))) return;
+            }
             a.put(selector);
             o.put("zaps", a);
             sites.put(domain, o);
             scheduleWrite(); // v1.3.79: sites.json rides the coalesced writer
         } catch (Throwable ignored) {}
+    }
+
+    /** v1.4.37-beta99 — remove ONE saved element zap for a domain.
+     *  An exact-host entry whose list becomes empty drops its "zaps" key,
+     *  so the exact-first lookup falls back to the base again instead of
+     *  masking the base rules with an empty array. */
+    public boolean removeZap(String domain, String selector) {
+        try {
+            if (domain == null || domain.isEmpty()
+                    || selector == null || selector.isEmpty()) return false;
+            JSONObject o = site(domain, false);
+            JSONArray a = o == null ? null : o.optJSONArray("zaps");
+            if (a == null) return false;
+            JSONArray keep = new JSONArray();
+            boolean changed = false;
+            for (int i = 0; i < a.length(); i++) {
+                String s = a.optString(i);
+                if (selector.equals(s)) { changed = true; continue; }
+                keep.put(s);
+            }
+            if (!changed) return false;
+            if (keep.length() == 0) o.remove("zaps");
+            else o.put("zaps", keep);
+            sites.put(domain, o);
+            scheduleWrite(); // v1.3.79: sites.json rides the coalesced writer
+            return true;
+        } catch (Throwable ignored) {
+            return false;
+        }
     }
 
     /** v1.3.40 — AUTO-DARK EXCEPTIONS MANAGER (round-4 #12): every domain

@@ -92,6 +92,18 @@ public class DownloadEngine {
          *  one-time-link windows (see prewarm()); cleared on adoption; never
          *  persisted (a restored item is an ordinary paused one). */
         public volatile boolean prewarming = false;
+        /** v1.4.37-beta72-side: the prewarm body finished into [id].part
+         *  while the rename dialog is open. The worker parks the item here
+         *  (ST_PAUSED) and does NOT create the destination file until the
+         *  user confirms; adoptPrewarm() queues the local save path. */
+        public volatile boolean prewarmReady = false;
+        /** v1.4.37-beta81 — ONE-SHOT LINK (the beta80 field: the adopted
+         *  prewarm answered `dl result failed status=404` and then burned
+         *  ~26 s on three more attempts against the SAME retired URL). Set
+         *  on adoption: a 403/404 from the server then fails the item at
+         *  once, so the page's own fresh-mint re-click can run while the
+         *  flow is still live. */
+        public volatile boolean oneShot = false;
 
         JSONObject toJson() {
             try {
@@ -256,7 +268,7 @@ public class DownloadEngine {
 
     /** Storage hygiene, called at app start (v1.3.12): delete .part files in
      *  the cache staging dir that no longer belong to any tracked item —
-     *  orphans from a killed process or from items aged out of the 200-entry
+     *  orphans from a killed process or from items removed from the download
      *  history — plus any part older than 7 days. Failed-download residue must
      *  never accumulate. v1.4.37-beta39 (P6): the parts dir is filesDir
      *  (persistent - the resume state outlives the process by design; the
@@ -365,15 +377,15 @@ public class DownloadEngine {
             // leave a torn file behind.
             synchronized (lock) {
                 JSONArray a = new JSONArray();
-                for (Item it : items) a.put(it.toJson());
-                // v1.4.37-beta83 (P2) — THE HISTORY CAP RETIRED: the old
-                // 200-entry trim dropped the OLDEST tail on every persist
-                // (the registry is newest-first — remove(a.length()-1) —
-                // so nothing ever hid a NEWER download; the owner's
-                // complaint named a cap that could not do what it was
-                // blamed for, recorded honestly in the round's gates).
-                // The registry now persists WHOLE; the 7-day orphan .part
-                // sweep below is untouched.
+                // v1.4.37-beta85 (the merge, dec: BOTH sides retired the
+                // 200-entry cap — wip beta83 with the honest record that the
+                // trim only ever dropped the OLDEST tail; the registry
+                // persists WHOLE, one copy of the law). FEAT's prewarm law
+                // rides it: an unconfirmed prewarm is NOT persisted — it
+                // exists only while the rename dialog is open and dies with
+                // a cancel/dismiss. The 7-day orphan .part sweep is
+                // untouched.
+                for (Item it : items) if (!it.prewarming) a.put(it.toJson());
                 Fx.writeJsonArray(queueFile(), a);
             }
         } catch (Throwable ignored) {}
@@ -431,6 +443,13 @@ public class DownloadEngine {
 
     /** Enqueue an http/https download. Returns the item id. */
     public long enqueue(String url, String name, String mime, String ua, String referer) {
+        return enqueueInternal(url, name, mime, ua, referer, false);
+    }
+
+    /** Shared enqueue path; [prewarm] marks the item BEFORE the worker can
+     *  claim it so a fast transfer can never save before the confirm. */
+    private long enqueueInternal(String url, String name, String mime,
+            String ua, String referer, boolean prewarm) {
         if (url == null) return -1;
         Item it = new Item();
         it.id = nextId();
@@ -447,6 +466,7 @@ public class DownloadEngine {
         // from the mime when we have one; the real Content-Type (and magic-byte
         // sniffing) refines it again before the file is written.
         it.name = ensureExt(it.name, it.mime);
+        if (prewarm) it.prewarming = true;
         synchronized (lock) { items.add(0, it); }
         persist();
         notifyUi(true);
@@ -492,15 +512,13 @@ public class DownloadEngine {
             synchronized (lock) {
                 for (Item it : items) {
                     if (it.prewarming && url.equals(it.url)
-                            && (it.status == ST_RUNNING || it.status == ST_QUEUED)) {
+                            && (it.status == ST_RUNNING || it.status == ST_QUEUED
+                            || it.status == ST_PAUSED)) {
                         return it.id;   // the dedupe law above
                     }
                 }
             }
-            long id = enqueue(url, name, mime, ua, referer);
-            Item it = byId(id);
-            if (it != null) it.prewarming = true;
-            return id;
+            return enqueueInternal(url, name, mime, ua, referer, true);
         } catch (Throwable t) {
             return -1;
         }
@@ -518,14 +536,26 @@ public class DownloadEngine {
         try {
             Item it = byId(id);
             if (it == null || !it.prewarming) return false;
-            it.prewarming = false;
             if (it.status != ST_RUNNING && it.status != ST_QUEUED
                     && it.status != ST_PAUSED) return false;
             if (name != null && !name.trim().isEmpty()) {
                 String n = safeName(name.trim());
                 if (!n.isEmpty()) it.name = ensureExt(n, it.mime);
             }
+            it.prewarming = false;
+            it.oneShot = true;
+            // A finished prewarm parked in ST_PAUSED: queue the local save
+            // leg (the bytes are already in the .part; no second fetch).
+            if (it.status == ST_PAUSED && it.prewarmReady) {
+                it.pauseReq = false;
+                it.cancelReq = false;
+                it.status = ST_QUEUED;
+            } else if (it.status == ST_RUNNING) {
+                ui.post(this::startDlService);
+            }
             persist();
+            notifyUi(true);
+            pump();
             return true;
         } catch (Throwable t) {
             return false;
@@ -608,11 +638,27 @@ public class DownloadEngine {
      *  partial + THE STORED FILE (the old single delete left the
      *  finished file on disk forever — the batch sweep takes the file
      *  with it: a SAF uri through the resolver, a file:// path straight
-     *  to the disk). */
+     *  to the disk).
+     *  v1.4.37-beta85 (the merge, ALSO-FIX): a RUNNING item CANCELS
+     *  then REMOVES (the old corpse: cancelReq + return left a zombie
+     *  row the user could not dismiss — the worker's own post-cancel
+     *  leg never came back to a row the batch sweep already claimed);
+     *  a QUEUED item cancels the same way (the v1.4.37-beta21 snapshot
+     *  law keeps the caller's loop safe); a SAF delete that THROWS
+     *  (a revoked grant, a dead tree uri) now NAMES itself with the
+     *  bounded toast — the entry still leaves the registry (the
+     *  honest split: the row is gone, the byte-eater the toast names). */
     public void deleteWithFile(long id) {
         Item it = byId(id);
         if (it == null) return;
-        if (it.status == ST_RUNNING) { it.cancelReq = true; return; }
+        if (it.status == ST_RUNNING || it.status == ST_QUEUED) {
+            // cancel-then-remove: the flag ends the in-flight worker's
+            // loop (a QUEUED row never gets claimed — it is already out of
+            // the registry the claim scans); removeItem takes the row NOW.
+            it.cancelReq = true;
+            removeItem(it);
+            return;
+        }
         if (it.finalUri != null && !it.finalUri.isEmpty()) {
             try {
                 Uri u = Uri.parse(it.finalUri);
@@ -622,7 +668,13 @@ public class DownloadEngine {
                     String p = u.getPath() != null ? u.getPath() : it.finalUri;
                     if (p.startsWith("/")) new File(p).delete();
                 }
-            } catch (Throwable ignored) {}
+            } catch (Throwable safEx) {
+                // v1.4.37-beta85 — the SAF-failure toast (bounded, no path
+                // text: the row still goes; only the disk byte-eater stays)
+                try { Fx.toast(ctx, "Removed the download; could not delete "
+                        + "its stored file (the picker's grant is gone)"); }
+                catch (Throwable ignored) {}
+            }
         }
         removeItem(it);
     }
@@ -657,14 +709,22 @@ public class DownloadEngine {
         return null;
     }
 
-    /** snapshot, newest first */
+    /** snapshot, newest first; unconfirmed prewarms stay private to the
+     *  dialog until the user confirms or cancels them. */
     public List<Item> list() {
-        synchronized (lock) { return new ArrayList<>(items); }
+        synchronized (lock) {
+            List<Item> out = new ArrayList<>(items.size());
+            for (Item it : items) if (!it.prewarming) out.add(it);
+            return out;
+        }
     }
 
     public boolean anyActive() {
         synchronized (lock) {
-            for (Item it : items) if (it.status == ST_RUNNING || it.status == ST_QUEUED) return true;
+            for (Item it : items) {
+                if (!it.prewarming
+                        && (it.status == ST_RUNNING || it.status == ST_QUEUED)) return true;
+            }
         }
         return false;
     }
@@ -725,9 +785,13 @@ public class DownloadEngine {
         it.speed = 0;
         persist();
         notifyUi(true);
-        ui.post(this::startDlService);
+        if (!it.prewarming) ui.post(this::startDlService);
         File part = partFile(it); // partFile() guarantees the parent dir exists
-        boolean paused = false, cancelled = false;
+        boolean paused = false, cancelled = false, parked = false;
+        // v1.4.37-beta80 — THE ONE-SHOT LAW: true while the bytes came from a
+        // confirmed prewarm (already on disk). The link that produced them is
+        // spent, so a retry must never fetch it again.
+        boolean localBody = false;
         try {
             if (it.url.startsWith("data:")) {
                 byte[] bytes = decodeDataUrl(it.url);
@@ -776,9 +840,27 @@ public class DownloadEngine {
                 for (int attempt = 0; attempt < 4; attempt++) {
                     if (it.cancelReq) break;
                     try {
-                        downloadHttp(it, part);
-                        if (it.pauseReq) { paused = true; break; }
-                        if (it.cancelReq) { cancelled = true; break; }
+                        if (it.prewarmReady) {
+                            // Confirmed prewarm: the body is already in the
+                            // .part; skip the network and run the save leg.
+                            it.prewarmReady = false;
+                            localBody = true;
+                        } else {
+                            downloadHttp(it, part);
+                            if (it.pauseReq) { paused = true; break; }
+                            if (it.cancelReq) { cancelled = true; break; }
+                            // THE HOLD-UNTIL-CONFIRM LAW: the rename dialog is
+                            // still open — keep the finished bytes in the
+                            // .part and do not create the destination file or
+                            // fire the completion popup yet.
+                            if (it.prewarming) {
+                                it.prewarmReady = true;
+                                it.status = ST_PAUSED;
+                                it.speed = 0;
+                                parked = true;
+                                break;
+                            }
+                        }
                         // v1.3.90 — THE HTML-GARBAGE GUARD: an expired token
                         // or a session-loss redirect lands the ENGINE's
                         // re-request on a 200 HTML page (the WebView saw the
@@ -823,7 +905,14 @@ public class DownloadEngine {
                         refineFile(it, part);
                         // finished: move part to final destination
                         Uri u = savePart(it, part);
-                        it.finalUri = u == null ? "" : u.toString();
+                        // v1.4.37-beta80 — THE SAVE TRUTH: a null destination
+                        // was marked DONE with an empty uri (a green row for a
+                        // file that never landed). Fail it honestly instead.
+                        if (u == null) {
+                            throw new IOException(
+                                    "save returned no destination (SAF/MediaStore write failed)");
+                        }
+                        it.finalUri = u.toString();
                         it.status = ST_DONE;
                         try { part.delete(); } catch (Throwable ignored) {}
                         break;
@@ -840,6 +929,26 @@ public class DownloadEngine {
                         break;
                     } catch (IOException e) {
                         if (it.cancelReq) { cancelled = true; break; }
+                        // v1.4.37-beta81 — THE ONE-SHOT DEATH: an adopted
+                        // prewarm's URL is spent the moment the server says
+                        // 403/404. Retrying it can never succeed (the beta80
+                        // field spent 26 s on three dead attempts) and delays
+                        // the page's own fresh-mint re-click. Fail at once.
+                        if (it.oneShot && (it.httpStatus == 403 || it.httpStatus == 404)) {
+                            it.error = String.valueOf(e.getMessage() == null ? e : e.getMessage());
+                            it.status = ST_FAILED;
+                            break;
+                        }
+                        // v1.4.37-beta80 — THE ONE-SHOT LAW (see localBody):
+                        // the prewarm body is on disk and its link is spent.
+                        // Re-requesting it turns a local save problem into a
+                        // dead-link "HTTP 403" and hides the real cause.
+                        if (localBody) {
+                            it.error = "save failed after prewarm: "
+                                    + (e.getMessage() == null ? String.valueOf(e) : e.getMessage());
+                            it.status = ST_FAILED;
+                            break;
+                        }
                         if (attempt >= 3) {
                             it.error = String.valueOf(e.getMessage() == null ? e : e.getMessage());
                             it.status = ST_FAILED;
@@ -852,6 +961,7 @@ public class DownloadEngine {
             }
             if (paused) { it.status = ST_PAUSED; }
             else if (cancelled) { removeItem(it); return; }
+            else if (parked) { it.status = ST_PAUSED; }   // waiting for confirm
             else if (it.status != ST_DONE && it.status != ST_FAILED) {
                 it.status = it.cancelReq ? ST_FAILED : ST_PAUSED;
             }
@@ -862,8 +972,8 @@ public class DownloadEngine {
         persist();
         notifyUi(true);
         it.speed = 0; // stale speeds must never leak into paused/done/failed rows
-        if (it.status == ST_DONE) { notifyDone(it); fireComplete(it); }
-        else if (it.status == ST_FAILED) { notifyDone(it); fireFailed(it); }
+        if (!it.prewarming && it.status == ST_DONE) { notifyDone(it); fireComplete(it); }
+        else if (!it.prewarming && it.status == ST_FAILED) { notifyDone(it); fireFailed(it); }
         // v1.4.37-beta37 (P1) — THE OUTCOME LINE (the brief's own first ask:
         // "add dl result at the run-loop outcome — 3 betas blind without
         // it"). EVERY terminal state logs once, with the final HTTP code,
@@ -938,6 +1048,28 @@ public class DownloadEngine {
                     conn.setRequestProperty("If-Range", it.etag);
             }
             int code = conn.getResponseCode();
+            // v1.4.37-beta75 — THE STATUS TRUTH (the send-anywhere re-request
+            // corpse): the 4xx/5xx branch below THROWS before the old
+            // `it.httpStatus = code` assignment on the success path, so a
+            // dead one-time link reached the failure listener with
+            // status=0 — the re-request leg's linkClass test read FALSE and
+            // NO fresh mint ever ran (the field log: `dl result failed
+            // status=0 err=HTTP 404` and no `dl re-request` line beside it).
+            // The code is recorded the moment it is known now, and the
+            // error response's content type is captured too, so the
+            // outcome line and the re-request gate both see the truth.
+            try {
+                it.httpStatus = code;
+                if (code >= 400) {
+                    String ect = conn.getContentType();
+                    if (ect != null) {
+                        ect = ect.trim().toLowerCase();
+                        int sc2 = ect.indexOf(';');
+                        if (sc2 > 0) ect = ect.substring(0, sc2).trim();
+                        if (!ect.isEmpty()) it.ct = ect;
+                    }
+                }
+            } catch (Throwable ignored) {}
             // v1.4.37-beta39 (P6) — THE RESUME DIAG (the brief's exact
             // ask): a resumed leg names the part bytes it carried + the
             // status the server answered (206 append / 200 changed-file

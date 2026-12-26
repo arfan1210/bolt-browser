@@ -97,7 +97,7 @@ def dated_repoints(s):
         # 3. the profile switch retired into the picker (the FULL
         #    three-line pin, re-pointed as the picker pin)
         ('need(\'b("filterPerfProfile", false)\' in FLA and "profileRow()" in FLA\n     and "Performance profile" in FLA,',
-         'need(\'presetRow(preset, "fast", "Fast"\' in FLA and \'"balanced", "Balanced"\' in FLA,'),
+         'need(\'presetRow(preset, "fast", "Low"\' in FLA and \'"balanced", "Balanced"\' in FLA,'),
         # 4. the profile state word became the preset tag
         ('need("profile=1" in FE and FE.count("profile=1") >= 2,',
          'need("preset=" in FE and FE.count("preset=") >= 3,'),

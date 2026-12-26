@@ -1,6 +1,5 @@
 # HANDBACK.md — v1.4.37-beta84 (the media-notification fix + the #3
 hygiene round + the #5 open items — the brain's review channel)
-
 THE ROUND (the task book of 2026-12-27, GitHub CI LIVE): the owner's
 beta82 field report named the headline (blank media-notification action
 icons + no logo in the shade); the hygiene + open-items asks rode the

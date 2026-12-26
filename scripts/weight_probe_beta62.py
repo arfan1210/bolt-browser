@@ -258,7 +258,7 @@ if is62:
          '4 GREEN: the performance profile — the owner\'s switch, default OFF')
     need('if (p.filterListOn("hzpro"))' in FE,
          '4 GREEN: the profile\'s hzpro skip is keyed to the pref (never a silent cut)')
-    need('presetRow(preset, "fast", "Fast"' in FLA and '"balanced", "Balanced"' in FLA,
+    need('presetRow(preset, "fast", "Low"' in FLA and '"balanced", "Balanced"' in FLA,
          '4 GREEN: the profile row names its own trade at the switch')
     need('listWeightText' in FE and 'filters weight' in FE and 'LIST_WEIGHTS' in FE,
          '4 GREEN: the per-list weight table + its line (the owner\'s decision data)')

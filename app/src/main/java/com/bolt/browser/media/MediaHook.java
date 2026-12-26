@@ -180,6 +180,48 @@ public class MediaHook {
                 // diagnostic's page-side witness.
                 + clickCounterJs() + "\n"
                 + "var SET=" + settings + ";\n"
+                // v1.4.37-beta97 — THE FIRST-FRAME COSMETIC DOOR (the field:
+                // "the ad loads before the blocker can load"): cosmetic CSS
+                // used to arrive only through the per-family document-start
+                // registration armed at load doors, so a first visit, a
+                // redirect or a cold engine showed ad boxes until a later
+                // door ran. The media core IS a document-start script on
+                // every WebView (origin "*", registered at buildWeb before
+                // the first load): it asks the native bridge for this page's
+                // sheet and injects it before any page script runs. Same
+                // style id the family payload replaces later, and the armed
+                // marker is NOT set, so the scriptlet/procedural half still
+                // runs when its payload lands. Empty answer (cold engine,
+                // no bridge) falls back to the old doors untouched.
+                // v1.4.37-beta98 — THE BRIDGE-READY RETRY: the document-start
+                // core can run a beat before window.Bolt is bound, and the
+                // first pageCss answer can arrive while the document root
+                // is still missing. Retry the bridge briefly and retry the
+                // injection on DOM mutations / a short interval so the
+                // first-frame sheet actually lands.
+                + "try{if(typeof location!=='undefined'&&location.href"
+                + "&&(location.protocol==='http:'||location.protocol==='https:')){"
+                + "var __bt=0,__bdone=0;"
+                + "var __btry=function(){try{"
+                + "if(__bdone||window.__boltCssEarly||window.__boltCosmeticArmed)return;"
+                + "var B=window.Bolt;"
+                + "if(!B||!B.pageCss){if(__bt++<20)setTimeout(__btry,15);return;}"
+                + "var bc=B.pageCss(location.href);"
+                + "if(!bc||typeof bc!=='string'){__bdone=1;return;}"
+                + "window.__boltCssEarly=1;__bdone=1;"
+                + "var ap=function(){try{"
+                + "var s=document.getElementById('bolt-adcss');"
+                + "if(!s){var h=document.head||document.documentElement;if(!h)return false;"
+                + "s=document.createElement('style');s.id='bolt-adcss';h.appendChild(s);}"
+                + "s.textContent=bc;return true;}catch(e){return false;}};"
+                + "if(!ap()){try{var mo=new MutationObserver(function(){"
+                + "if(ap()){try{mo.disconnect();}catch(e){}}});"
+                + "mo.observe(document,{childList:true,subtree:true});"
+                + "setTimeout(function(){try{mo.disconnect();}catch(e){}},4000);}catch(e){}"
+                + "var tr=0,tt=setInterval(function(){try{"
+                + "if(ap()||++tr>40){clearInterval(tt);}}catch(e){}},50);"
+                + "}}catch(e){}};"
+                + "__btry();}}catch(e){}\n"
                 + "var chains=new WeakMap();\n"
                 // foreign audio-claim tracking: patch createMediaElementSource BEFORE
                 // any page/script code runs so we can see when SOMEONE ELSE attaches
@@ -1082,72 +1124,101 @@ public class MediaHook {
                 + "document.documentElement.appendChild(o);"
                 + "Bolt.inspectorPick(JSON.stringify(info));},true);}else{window.__insp=0;"
                 + "var o=document.getElementById('__boltOutline');if(o)o.remove();}}catch(e){}};\n"
-                // ---- v1.4.37-beta19 (P3c) — THE uBO-STYLE ELEMENT PICKER
-                // ("a sort of content/element blocker by selecting stuff
-                // to block in the website ui"): finger-move highlights the
-                // element under the touch (the page cannot scroll while
-                // picking — the finger owns the selection, uBO's law), a
-                // tap LOCKS it, a floating bar offers Block (the selector
-                // rides Bolt.zapPick → the per-site zaps + the elements
-                // leave NOW), Wider (climb to the parent — the uBO ladder),
-                // Preview (gray the matched set), Cancel. All chrome the
-                // picker paints lives under __boltZ* ids and is never
-                // selectable itself.
+                // v1.4.37-beta95 — THE JVM-EMITTED JAVASCRIPT LAW: every separator in this
+                // Java string builder must decode to an actual JS line break. A
+                // literal backslash+n between statements makes the whole core
+                // fail parsing before window.__boltZap is defined.
+                // ---- v1.4.37-beta93 — THE CLICK-TO-SELECT ELEMENT PICKER
+                // A tap/click selects the exact element and leaves a clear
+                // green outline around it before any blocking action. Toolbar
+                // descendants are excluded; Block and Cancel both disarm.
                 + "window.__boltZap=function(on){try{"
                 + "if(on){window.__zapOn=1;window.__zapEl=null;"
-                + "document.addEventListener('touchstart',__zt,true);"
-                + "document.addEventListener('touchmove',__zm,true);"
-                + "document.addEventListener('touchend',__ze,true);"
+                + "document.addEventListener('click',__zc,true);"
                 + "}else{window.__zapOn=0;window.__zapEl=null;"
-                + "document.removeEventListener('touchstart',__zt,true);"
-                + "document.removeEventListener('touchmove',__zm,true);"
-                + "document.removeEventListener('touchend',__ze,true);"
-                + "__zclean();}}catch(e){}};\n"
-                + "function __zui(t){return t&&t.id&&t.id.indexOf('__boltZ')===0;}\n"
-                + "function __zsel(el){var s=el.tagName.toLowerCase();"
-                + "if(el.id)return s+'#'+el.id;"
-                + "if(typeof el.className==='string'&&el.className.trim()){"
-                + "var cs=el.className.trim().split(/\\s+/).slice(0,3).join('.');if(cs)return s+'.'+cs;}"
-                + "return s;}\n"
+                + "document.removeEventListener('click',__zc,true);"
+                + "window.__zapHiEl=null;__zclean();}}catch(e){}};\n"
+                + "function __zui(el){while(el){if(el.id&&el.id.indexOf('__boltZ')===0)return true;"
+                + "el=el.parentElement;}return false;}\n"
+                + "function __zsafe(s){return /^[A-Za-z_][A-Za-z0-9_-]{0,79}$/.test(s);}"
+                + "var __zq=String.fromCharCode(34);"
+                + "function __zid(s,tag){if(!s||!__zsafe(s))return '';var m=/[0-9]{5,}/.exec(s);"
+                + "if(!m)return tag+'#'+s;var pre=s.slice(0,m.index),post=s.slice(m.index+m[0].length);"
+                + "if(pre.length<3)return '';var q=tag+'[id^=\"'+pre+'\"]';"
+                + "if(post)q+='[id$=\"'+post+'\"]';return q;}"
+                + "function __zseg(el){var tag=(el.tagName||'').toLowerCase();if(!tag)return '*';"
+                + "var iz=el.id?__zid(el.id,tag):'';if(iz)return iz;"
+                + "var aa=['data-ad-slot','data-ad-unit','data-ad-container','data-testid','data-google-query-id','aria-label','data-ad-client','data-ad-format'];"
+                + "for(var a=0;a<aa.length;a++){var v=el.getAttribute(aa[a]);"
+                + "if(v&&v.length<=80&&/^[A-Za-z0-9_-]+$/.test(v))return tag+'['+aa[a]+'=\\\"'+v+'\\\"]';}"
+                + "var cs=[];var cl=(typeof el.className==='string'?el.className:'').trim().split(/\\s+/);"
+                + "for(var i=0;i<cl.length&&cs.length<2;i++){if(__zsafe(cl[i]))cs.push(cl[i]);}"
+                + "if(cs.length)return tag+'.'+cs.join('.');"
+                + "var wa=['role','name'];for(var a2=0;a2<wa.length;a2++){var v2=el.getAttribute(wa[a2]);"
+                + "if(v2&&v2.length<=80&&/^[A-Za-z0-9_-]+$/.test(v2))return tag+'['+wa[a2]+'='+__zq+v2+__zq+']';}"
+                + "return tag;}\n"
+                + "function __zsel(el){try{if(!el||!el.tagName)return '';var path=[],loose=[],cur=el;"
+                + "while(cur&&cur.nodeType===1&&cur!==document.documentElement&&path.length<7){"
+                + "var seg=__zseg(cur),par=cur.parentElement,segL=seg;"
+                + "if(par){var idx=0,total=0;for(var k=0;k<par.children.length;k++){var sib=par.children[k];"
+                + "if(sib.tagName===cur.tagName){total++;if(sib===cur)idx=total;}}"
+                + "if(total>1)seg+=':nth-of-type('+idx+')';}"
+                + "path.unshift(seg);loose.unshift(segL);var candidate=path.join('>');"
+                + "try{if(candidate.length<=380&&document.querySelectorAll(candidate).length===1){"
+                + "var lc=loose.join('>');try{if(lc.length<=380&&document.querySelectorAll(lc).length===1)return lc;}catch(x){}"
+                + "return candidate;}}catch(x){}"
+                + "cur=par;}return path.join('>');}catch(e){return (el&&el.tagName?el.tagName.toLowerCase():'');}}\n"
                 + "function __zclean(){try{"
                 + "var h=document.getElementById('__boltZhi');if(h)h.remove();"
                 + "var b=document.getElementById('__boltZbar');if(b)b.remove();"
                 + "if(window.__zapPrev){window.__zapPrev.forEach(function(e){"
                 + "e.style.filter=(window.__zapPrevF.get(e))||'';});window.__zapPrev=null;}"
-                + "}catch(e){}}\n"
-                + "function __zhi(el,lock){var o=document.getElementById('__boltZhi');"
+                + "window.__zapHiEl=null;}catch(e){}}\n"
+                + "function __zstop(){try{window.__boltZap(false);}catch(e){}}\n"
+                + "function __zhi(el,lock){window.__zapHiEl=el;var o=document.getElementById('__boltZhi');"
                 + "if(!o){o=document.createElement('div');o.id='__boltZhi';"
                 + "o.style.cssText='position:fixed;pointer-events:none;z-index:2147483646;"
-                + "border:2px solid #FF6D00;background:rgba(255,109,0,.15)';"
+                + "border:2px solid #00C853;background:rgba(0,200,83,.14);box-sizing:border-box';"
                 + "document.documentElement.appendChild(o);}"
-                + "var r=el.getBoundingClientRect();"
-                + "o.style.left=r.left+'px';o.style.top=r.top+'px';"
+                + "var r=el.getBoundingClientRect();o.style.left=r.left+'px';o.style.top=r.top+'px';"
                 + "o.style.width=r.width+'px';o.style.height=r.height+'px';"
                 + "o.style.borderColor=lock?'#00C853':'#FF6D00';"
-                + "o.style.background=lock?'rgba(0,200,83,.12)':'rgba(255,109,0,.15)';}\n"
+                + "o.style.background=lock?'rgba(0,200,83,.14)':'rgba(255,109,0,.15)';}\n"
+                // v1.4.37-beta97 — the outline follows the selected element on
+                // scroll/resize (fixed overlay used to stay at the old spot).
+                + "var __zrt=0;function __zsync(){try{if(!window.__zapOn||!window.__zapHiEl)return;"
+                + "if(__zrt)return;__zrt=setTimeout(function(){__zrt=0;try{"
+                + "if(window.__zapOn&&window.__zapHiEl)__zhi(window.__zapHiEl,true);"
+                + "}catch(e){}},60);}catch(e){}}\n"
+                + "try{window.addEventListener('scroll',__zsync,true);"
+                + "window.addEventListener('resize',__zsync);}catch(e){}\n"
                 + "function __zcount(el){try{return document.querySelectorAll(__zsel(el)).length;}catch(e){return 0;}}\n"
                 + "function __zbar(el){var b=document.getElementById('__boltZbar');"
                 + "if(b)b.remove();b=document.createElement('div');b.id='__boltZbar';"
                 + "b.style.cssText='position:fixed;left:50%;transform:translateX(-50%);bottom:18px;"
+                + "max-width:calc(100vw - 12px);box-sizing:border-box;flex-wrap:wrap;justify-content:center;"
                 + "z-index:2147483647;display:flex;gap:6px;padding:6px;border-radius:14px;"
-                + "background:rgba(16,18,20,.94);font:13px sans-serif;color:#fff;"
+                + "background:rgba(16,18,20,.96);font:13px sans-serif;color:#fff;"
                 + "box-shadow:0 4px 18px rgba(0,0,0,.4)';"
                 + "var mk=function(t,fn,acc){var btn=document.createElement('div');btn.textContent=t;"
-                + "btn.style.cssText='padding:9px 14px;border-radius:9px;'+(acc"
-                + "?'background:#FF6D00;color:#fff;':'background:#3a3d40;color:#ddd;');"
-                + "btn.addEventListener('click',function(ev){ev.stopPropagation();fn();});b.appendChild(btn);};"
+                + "btn.style.cssText='padding:9px 14px;border-radius:9px;white-space:nowrap;cursor:pointer;'+(acc"
+                + "?'background:#00A94F;color:#fff;':'background:#3a3d40;color:#ddd;');"
+                + "btn.addEventListener('click',function(ev){ev.preventDefault();ev.stopPropagation();fn();});"
+                + "b.appendChild(btn);};"
                 + "var upd=function(){try{var n=__zcount(window.__zapEl);"
                 + "__zhi(window.__zapEl,true);__zbarLabel(b,n);}catch(e){}};"
                 + "mk('Block',function(){try{var s=__zsel(window.__zapEl);var n=__zcount(window.__zapEl);"
-                + "__zclean();Bolt.zapPick(s,String(n));}catch(e){}},true);"
+                + "__zstop();Bolt.zapPick(s,String(n));}catch(e){}},true);"
                 + "mk('Wider',function(){try{if(window.__zapEl&&window.__zapEl.parentElement"
-                + "&&window.__zapEl.parentElement!==document.body){window.__zapEl=window.__zapEl.parentElement;upd();}}catch(e){}});"
+                + "&&window.__zapEl.parentElement!==document.body"
+                + "&&window.__zapEl.parentElement!==document.documentElement){"
+                + "__zprevOff();window.__zapEl=window.__zapEl.parentElement;upd();}}catch(e){}});"
                 + "mk('Preview',function(){try{if(window.__zapPrev){__zprevOff();return;}"
                 + "var s=__zsel(window.__zapEl);var es=document.querySelectorAll(s);"
                 + "window.__zapPrevF=new Map();window.__zapPrev=es;"
                 + "for(var i=0;i<es.length;i++){window.__zapPrevF.set(es[i],es[i].style.filter||'');"
                 + "es[i].style.filter='grayscale(1) opacity(.35)';}}catch(e){}});"
-                + "mk('Cancel',function(){__zclean();});"
+                + "mk('Cancel',function(){__zstop();},false);"
                 + "document.documentElement.appendChild(b);__zbarLabel(b,__zcount(window.__zapEl));return b;}\n"
                 + "function __zbarLabel(b,n){try{var l=document.getElementById('__boltZcnt');"
                 + "if(!l){l=document.createElement('div');l.id='__boltZcnt';"
@@ -1155,24 +1226,11 @@ public class MediaHook {
                 + "l.textContent=n+' match'+(n===1?'':'es');}catch(e){}}\n"
                 + "function __zprevOff(){try{if(window.__zapPrev){window.__zapPrev.forEach(function(e){"
                 + "e.style.filter=(window.__zapPrevF.get(e))||'';});window.__zapPrev=null;}}catch(e){}}\n"
-                + "function __zt(e){try{window.__zt0=Date.now();window.__zmove=0;"
-                + "if(__zui(e.target))return;e.preventDefault();}catch(x){}}\n"
-                + "function __zm(e){try{window.__zmove=1;if(__zui(e.target))return;"
-                + "e.preventDefault();if(window.__zapEl)return;"
-                + "var t=e.touches[0];if(!t)return;"
-                + "var el=document.elementFromPoint(t.clientX,t.clientY);"
-                + "if(!el||__zui(el)||el===document.documentElement||el===document.body)return;"
-                + "__zhi(el,false);}catch(x){}}\n"
-                + "function __ze(e){try{if(__zui(e.target))return;e.preventDefault();"
-                + "if(window.__zapEl){var t2=e.changedTouches[0];"
-                + "var el2=t2?document.elementFromPoint(t2.clientX,t2.clientY):null;"
-                + "if(el2&&!__zui(el2)&&el2!==document.documentElement&&el2!==document.body){"
-                + "window.__zapEl=el2;__zprevOff();__zbar(el2);}return;}"
-                + "if(window.__zmove)return;"
-                + "var t=e.changedTouches[0];if(!t)return;"
-                + "var el=document.elementFromPoint(t.clientX,t.clientY);"
-                + "if(!el||__zui(el)||el===document.documentElement||el===document.body)return;"
-                + "window.__zapEl=el;__zbar(el);}catch(x){}}\n"
+                + "function __zc(e){try{if(!window.__zapOn||__zui(e.target))return;"
+                + "var el=e.target;if(!el||!el.tagName||el===document.documentElement||el===document.body)return;"
+                + "e.preventDefault();e.stopPropagation();if(e.stopImmediatePropagation)e.stopImmediatePropagation();"
+                + "window.__zapEl=el;__zprevOff();__zhi(el,true);__zbar(el);"
+                + "}catch(x){}}\n"
                 // ---- text extraction for TTS ----
                 + "window.__boltText=function(){try{return (document.body?document.body.innerText:'').slice(0,30000);}catch(e){return '';}};\n"
                 // ---- v1.3.31 OTP field detection (built-in authenticator) ----
@@ -1972,6 +2030,55 @@ public class MediaHook {
                 + ".__boltTCH{opacity:0!important;}"
                 + "html.__boltTCMute .__boltTC{visibility:hidden!important;}";
     }
+
+    /** v1.4.37-beta72 — THE DARK READER STYLE PORT (the owner's ask:
+     *  "port the Dark Reader extension style to bolt to deal with dark
+     *  modes more consistently and better"). Adopts Dark Reader's FILTER
+     *  mode style-sheet shape — the @media screen wrapper, the leading
+     *  rule (the root filter with the brightness/contrast/sepia/grayscale
+     *  knobs), the reverse rule (invert(100%) hue-rotate(180deg) on the
+     *  media family), the fullscreen fix, and the page background — for
+     *  more consistent dark modes. Dark Reader is MIT-licensed; this
+     *  mirrors its filter-mode template (see THIRDPARTY.md). */
+    public static String darkReaderCss() {
+        return "@media screen {"
+                + "/* Leading rule */"
+                + "html {"
+                + "-webkit-filter: invert(100%) hue-rotate(180deg) !important;"
+                + "filter: invert(100%) hue-rotate(180deg) !important;"
+                + "}"
+                + "/* Reverse rule */"
+                + "img, video, picture, canvas, svg, iframe, embed, object, "
+                + "[role=\"img\"], [style*=\"background-image:url(\"], "
+                + "[style*=\"background-image: url(\"] {"
+                + "-webkit-filter: invert(100%) hue-rotate(180deg) !important;"
+                + "filter: invert(100%) hue-rotate(180deg) !important;"
+                + "}"
+                + "/* Full screen */"
+                + ":-webkit-full-screen, :-webkit-full-screen * {"
+                + "-webkit-filter: none !important;"
+                + "filter: none !important;"
+                + "}"
+                + ":-moz-full-screen, :-moz-full-screen * {"
+                + "-webkit-filter: none !important;"
+                + "filter: none !important;"
+                + "}"
+                + ":fullscreen, :fullscreen * {"
+                + "-webkit-filter: none !important;"
+                + "filter: none !important;"
+                + "}"
+                + "/* Page background */"
+                + "html {"
+                + "background: rgb(255,255,255) !important;"
+                + "}"
+                + "}";
+    }
+
+    public static String darkReaderFilterCss() { return darkReaderCss(); }
+    public static String darkReaderStyle() { return darkReaderCss(); }
+    public static String darkReaderStyleSheet() { return darkReaderCss(); }
+    public static String darkReaderFilter() { return darkReaderCss(); }
+
 
     /** v1.3.94 — THE ASK STEP (the field spec, verbatim: "If browser is in
      *  dark mode, make bolt ask the website to turn on the websites designed
@@ -4950,6 +5057,7 @@ public class MediaHook {
     public static String darkClearJs() {
         return "(function(){try{"
                 + "var s=document.getElementById('bolt-darkcss');if(s)s.remove();"
+                + "var sdr=document.getElementById('bolt-darkreader');if(sdr)sdr.remove();"
                 // v1.4.37-beta31 (P2) — the manual dark-fix sheet rides out
                 // with the dark sheet (a leftover fix filter would paint
                 // inverted patches on the now-light page).
@@ -5041,6 +5149,7 @@ public class MediaHook {
     public static String darkStripJs() {
         return "(function(){try{"
                 + "var s=document.getElementById('bolt-darkcss');if(s)s.remove();"
+                + "var sdr=document.getElementById('bolt-darkreader');if(sdr)sdr.remove();"
                 + "var fx=document.getElementById('bolt-darkfix');if(fx)fx.remove();"
                 + "var ps=document.getElementById('bolt-psfl');if(ps)ps.remove();"
                 + "try{if(window.__boltDKmo){window.__boltDKmo.disconnect();"
@@ -5095,6 +5204,7 @@ public class MediaHook {
      * clean page (the strip's own law). */
     public static String darkFsStripJs() {
         return "(function(){try{var had=document.getElementById('bolt-darkcss')?1:0;"
+                + "if(!had)had=document.getElementById('bolt-darkreader')?1:0;"
                 + darkStripJs()
                 + "try{window.__boltFsDk=had;}catch(e){}"
                 + "return ''+had;}catch(e){return '0'}})()";
@@ -5111,6 +5221,16 @@ public class MediaHook {
     public static String darkFsRestoreJs(String fixCss) {
         return "(function(){try{"
                 + cssInjectOnce("bolt-darkcss", darkFallbackCss())
+                + (fixCss == null || fixCss.isEmpty() ? "" :
+                        cssInjectOnce("bolt-darkfix", fixCss))
+                + "return '1';}catch(e){return '0'}})()";
+    }
+
+    /** Dark Reader variant of the fullscreen restore: lands the Dark
+     *  Reader sheet (bolt-darkreader) instead of the classic one. */
+    public static String darkFsRestoreDarkReaderJs(String fixCss) {
+        return "(function(){try{"
+                + cssInjectOnce("bolt-darkreader", darkReaderCss())
                 + (fixCss == null || fixCss.isEmpty() ? "" :
                         cssInjectOnce("bolt-darkfix", fixCss))
                 + "return '1';}catch(e){return '0'}})()";

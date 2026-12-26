@@ -302,38 +302,22 @@ class DlAdapter(
         fun onPrimary(it: Item)
         /** long-press — the action sheet */
         fun onOptions(it: Item)
+        /** true while the screen is in batch-selection mode */
+        fun isSelecting(): Boolean
+        /** true when this download is part of the batch selection */
+        fun isSelected(id: Long): Boolean
+        /** tap in selection mode — toggle this download */
+        fun onToggleSelect(it: Item)
     }
 
     var cards: Boolean = false
         set(v) { field = v; notifyDataSetChanged() }
 
-    // ---- v1.4.37-beta83 (P1) — THE BATCH LAW on the downloads grid ----
-    /** selection mode (the activity's header Select action enters; the
-     *  rows' long-press keeps the DlSheet options sheet — the entry
-     *  never rides the row here). Selected rows read at full alpha;
-     *  unselected dim to 0.45. THE JAVA INTEROP LAW: the activity is
-     *  Java — it rides the generated accessors (setSelMode/getSelIds)
-     *  and the callback rides java.util.function.IntConsumer (a Java
-     *  lambda can target it; a Kotlin function type cannot). */
-    var selMode = false
-        set(v) { field = v; if (!v) selIds.clear(); notifyDataSetChanged() }
-    /** the selected download ids (insertion order — the bar's count). */
-    val selIds = java.util.LinkedHashSet<Long>()
-    /** live-count hook — the activity's BatchBar updates through it. */
-    var onSelChange: java.util.function.IntConsumer? = null
-
-    fun toggleSel(id: Long) {
-        if (!selIds.remove(id)) selIds.add(id)
-        if (selIds.isEmpty()) selMode = false   // the last deselection exits
-        onSelChange?.accept(selIds.size)
-        notifyDataSetChanged()
-    }
-
-    fun selectAllVisible() {
-        for (o in rows) if (o is Item) selIds.add(o.id)
-        onSelChange?.accept(selIds.size)
-        notifyDataSetChanged()
-    }
+    // ---- v1.4.37-beta85 (the merge, dec 3): the adapter's selection rides
+    // FEAT's Host machine alone (isSelecting/isSelected/onToggleSelect —
+    // the check circles + the hidden row action). wip beta83's own selMode
+    // half-machine is RETIRED with its activity counterpart (ONE state;
+    // the Host callbacks are the single law).
 
     private val rows = ArrayList<Any>()
     private val fmtTime = SimpleDateFormat("HH:mm", Locale.getDefault())
@@ -521,47 +505,36 @@ class DlAdapter(
     // ---------------------------------------------------------------- list row
 
     private fun bindRow(h: RowV, d: Item) {
-        // v1.4.37-beta83 (P1) — the selection shape: selected rows at full
-        // alpha, the rest dimmed to 0.45; the tap toggles; the single-tap
-        // primary + the long-press DlSheet are untouched whenever NOT selecting
-        if (selMode) {
-            h.itemView.alpha = if (selIds.contains(d.id)) 1f else 0.45f
-            h.itemView.setOnClickListener { _ -> toggleSel(d.id) }
-            h.itemView.setOnLongClickListener { _ -> true }
-            bindTile(h.frame, h.thumb, h.glyph, d, 46)
-            h.title.text = d.name ?: ""
-            h.sub.text = statusLine(d)
-            h.sub.setTextColor(if (d.status == ST_FAILED) errColor() else Fx.dim(act))
-            bindProgress(h.bar, d)
-            bindAction(h.actBtn, d)
-            return
-        }
+        // v1.4.37-beta85 (the merge, dec 3): ONE selection law — FEAT's
+        // Host machine (the beta83 alpha-dim half-machine is retired with
+        // its activity counterpart). While selecting: the row's own
+        // primary action HIDES (check-circle + toggle own the row);
+        // whenever NOT selecting the single-tap primary + the long-press
+        // DlSheet are untouched.
         h.itemView.alpha = 1f
         bindTile(h.frame, h.thumb, h.glyph, d, 46)
         h.title.text = d.name ?: ""
         h.sub.text = statusLine(d)
         h.sub.setTextColor(if (d.status == ST_FAILED) errColor() else Fx.dim(act))
         bindProgress(h.bar, d)
-        bindAction(h.actBtn, d)
-        h.itemView.setOnClickListener { _ -> host.onPrimary(d) }
-        h.itemView.setOnLongClickListener { _ -> host.onOptions(d); true }
+        val selecting = host.isSelecting()
+        h.actBtn.visibility = if (selecting) View.GONE else View.VISIBLE
+        bindCheck(h.check, d, selecting)
+        if (selecting) {
+            h.itemView.setOnClickListener { _ -> host.onToggleSelect(d) }
+            h.itemView.setOnLongClickListener { _ -> host.onToggleSelect(d); true }
+        } else {
+            bindAction(h.actBtn, d)
+            h.itemView.setOnClickListener { _ -> host.onPrimary(d) }
+            h.itemView.setOnLongClickListener { _ -> host.onOptions(d); true }
+        }
     }
 
     // ---------------------------------------------------------------- card
 
     private fun bindCard(h: CardV, d: Item) {
-        // v1.4.37-beta83 (P1) — the selection shape (the card variant)
-        if (selMode) {
-            h.itemView.alpha = if (selIds.contains(d.id)) 1f else 0.45f
-            h.itemView.setOnClickListener { _ -> toggleSel(d.id) }
-            h.itemView.setOnLongClickListener { _ -> true }
-            bindTile(h.media, h.thumb, h.glyph, d, 140)
-            h.title.text = d.name ?: ""
-            h.sub.text = statusLine(d)
-            h.sub.setTextColor(if (d.status == ST_FAILED) errColor() else Fx.dim(act))
-            bindProgress(h.bar, d)
-            return
-        }
+        // v1.4.37-beta85 (the merge, dec 3): ONE selection law — the beta83
+        // alpha-dim half-machine is retired (the card variant).
         h.itemView.alpha = 1f
         // the media frame rounds only its TOP corners (the card's own bg
         // carries the bottom pair)
@@ -579,8 +552,30 @@ class DlAdapter(
         h.sub.text = statusLine(d)
         h.sub.setTextColor(if (d.status == ST_FAILED) errColor() else Fx.dim(act))
         bindProgress(h.bar, d)
-        h.itemView.setOnClickListener { _ -> host.onPrimary(d) }
-        h.itemView.setOnLongClickListener { _ -> host.onOptions(d); true }
+        val selecting = host.isSelecting()
+        bindCheck(h.check, d, selecting)
+        if (selecting) {
+            h.itemView.setOnClickListener { _ -> host.onToggleSelect(d) }
+            h.itemView.setOnLongClickListener { _ -> host.onToggleSelect(d); true }
+        } else {
+            h.itemView.setOnClickListener { _ -> host.onPrimary(d) }
+            h.itemView.setOnLongClickListener { _ -> host.onOptions(d); true }
+        }
+    }
+
+    /** the batch-selection check circle: hidden outside selection mode,
+     *  an empty track when unselected, an accent check when selected. */
+    private fun bindCheck(check: ImageView, d: Item, selecting: Boolean) {
+        if (!selecting) {
+            check.visibility = View.GONE
+            return
+        }
+        val on = host.isSelected(d.id)
+        check.visibility = View.VISIBLE
+        check.setBackgroundResource(if (on) R.drawable.bg_chip_active else R.drawable.bg_chip)
+        check.setImageResource(if (on) R.drawable.ic_check else 0)
+        check.colorFilter = if (on)
+            PorterDuffColorFilter(Fx.accent(act), PorterDuff.Mode.SRC_IN) else null
     }
 
     // ---------------------------------------------------------------- shared pieces
@@ -694,6 +689,7 @@ class DlAdapter(
         val title: TextView = v.findViewById(R.id.tv_dl_title)
         val sub: TextView = v.findViewById(R.id.tv_dl_sub)
         val actBtn: ImageButton = v.findViewById(R.id.btn_dl_act)
+        val check: ImageView = v.findViewById(R.id.iv_dl_check)
         val bar: ProgressBar = v.findViewById(R.id.pb_dl)
     }
 
@@ -703,6 +699,7 @@ class DlAdapter(
         val glyph: ImageView = v.findViewById(R.id.iv_dl_icon)
         val title: TextView = v.findViewById(R.id.tv_dl_title)
         val sub: TextView = v.findViewById(R.id.tv_dl_sub)
+        val check: ImageView = v.findViewById(R.id.iv_dl_check)
         val bar: ProgressBar = v.findViewById(R.id.pb_dl)
     }
 

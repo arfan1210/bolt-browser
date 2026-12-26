@@ -1261,7 +1261,6 @@ picker; the diagnostics round.
 - The batch-selection feature ask (downloads + settings multi-select,
   per-site desktop/darken batch) -> QUEUED beta73+ (the roadmap; the
   touch fix first).
-
 ## [1.4.37-beta71] — 2026-12-24 (THE LOAD-INDICATOR ROBUSTNESS ROUND —
 the loading indicator can never strand again; the first-usable clamp;
 the dark-engine hot-path software draw retired)

@@ -2030,6 +2030,7 @@ python3 scripts/test_v1491.py || { echo "ERROR: beta70 gate failed"; exit 1; }
 # the E2-trap catch honored (darkEngineE2 default NOT flipped); 162 live
 # before this round)
 python3 scripts/test_v1492.py || { echo "ERROR: beta71 gate failed"; exit 1; }
+<<<<<<< HEAD
 # v1.4.37-beta72 — rung #164 (THE NATIVE-DARK PROMOTION + THE
 # TOUCH-DROP DIAGNOSTIC ROUND: the owner's E2 device read validated the
 # native paint — Bolt 33.13 s vs Via 29.87 s, near parity, cricinfo
@@ -2270,6 +2271,21 @@ python3 scripts/test_v1502.py || { echo "ERROR: beta81 gate failed"; exit 1; }
 python3 scripts/test_v1503.py || { echo "ERROR: beta82 gate failed"; exit 1; }
 python3 scripts/test_v1504.py || { echo "ERROR: beta83 gate failed"; exit 1; }
 python3 scripts/test_v1505.py || { echo "ERROR: beta84 gate failed"; exit 1; }
+
+# v1.4.37-beta85 (the feat/features-fixes -> wip/v1437 merge, 2026-12-27)
+# — THE FEAT GATE FAMILY WIRES THE MERGED TREE: the beta97/98/99 round
+# gates (each dated-re-pointed onto 232/beta85 + the stable-only About
+# law this round) + the beta90 shield-compat javac probe + the two side
+# identity gates (the downloads machine rides the merged tree; the
+# side-build identity pins the KEPT side-release.yml). beta99 chains
+# 98+97+element-picker-beta93+check_js itself; all three ride the ladder
+# per the task book's letter.
+python3 scripts/test_beta97_round.py || { echo "ERROR: beta97 gate failed"; exit 1; }
+python3 scripts/test_beta98_round.py || { echo "ERROR: beta98 gate failed"; exit 1; }
+python3 scripts/test_beta99_round.py || { echo "ERROR: beta99 gate failed"; exit 1; }
+python3 scripts/test_shield_compat.py || { echo "ERROR: shield-compat gate failed"; exit 1; }
+python3 scripts/test_side_downloads_fix.py || { echo "ERROR: side downloads gate failed"; exit 1; }
+python3 scripts/test_side_dropdown_fix.py || { echo "ERROR: side dropdown gate failed"; exit 1; }
 mark gates
 fi
 

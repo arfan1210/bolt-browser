@@ -308,6 +308,18 @@ android {
         // bounded live window, the particle diet, the tester fail-row
         // labels, the fresh-or-copy containers with the Profile cookie
         // clone, the session-health summary + the diag coverage map.
+        // v1.4.37-beta75 (THE WALL-TRUTH + RECEIVE-TRUTH ROUND): the captcha
+        // wall's root cause retired (the UpFiles family fix aborted the page's
+        // own inline script, so the captcha wiring never registered and the
+        // server answered "captcha wrong" forever); the time-warp countdown
+        // leg (fast-forward: the page's own timer chain runs 40 ms, no
+        // attribute stripping); the same-origin fetch guard (a mode-only
+        // prevent-fetch no longer answers the site's own verify call); the
+        // download status truth (it.httpStatus is recorded the instant the
+        // response code is known, so a 404 reaches the failure listener with
+        // status=404 and the page re-request leg actually runs); the
+        // missing-referer fallback on the re-request gate; native SponsorBlock
+        // (one API fetch per watch page + one injected timeupdate skipper).
         // v1.4.37-beta37 (THE OUTCOME + COALESCE ROUND): the dl result
         // outcome line (3 betas blind — the run loop never logged done/
         // failed, its HTTP status or its content-type), the anchor-
@@ -397,17 +409,25 @@ android {
         // persistent download parts (filesDir + the resume diag); the
         // popup kind= lines + the download-popup door; the svc=0 vault
         // door on the Google-fill chip.
-        // v1.4.37-beta84 (231) — THE HYGIENE + MEDIA-NOTIFICATION ROUND: the
-        // notification monochrome set (ic_notif_* — the beta57 merge had
-        // clobbered the v1.3.39 white law back to ?attr), the About
-        // nine-line law + THE 28,783 B scattered changelog-array diet (the
-        // arsc diet),
-        // the MAINTAINER compression (the archive split), the version-stamp
-        // agreement, the headroom + Robolectric-tally build lines, the
-        // tap-registration closure record. Full mechanics: scripts/
-        // test_v1505.py (the 177th rung).
-        versionCode 231
-        versionName "1.4.37-beta84"
+        // v1.4.37-beta85 (232) — THE feat/features-fixes -> wip/v1437 MERGE
+        // (the true 3-way: base b2d13b9e beta71, ours beta84, theirs
+        // beta99/vc244): the GPT/feat branch's engine round rides the wip
+        // tree — the uBlock preset family + the captcha/stealth/UpFiles
+        // ladder (fastAllow AFTER feat's early intercept), the
+        // click-to-select element picker + the blocked-elements manager +
+        // the DevTools zap persistence, the first-frame cosmetic sheet +
+        // the cold-engine ready wait + Sec-Fetch-Dest typing, SponsorBlock,
+        // the password-vault/autofill round, the download prewarm/
+        // one-shot/status-truth + the ONE richer-but-clean batch bar, the
+        // manifest ${applicationId} set. THE WIP LAWS KEPT WHOLE: the
+        // arena visual layer, the 5-stop shield pill (Ultra = the uBlock
+        // full set + extra; tactile + stay-open), the notif monochrome
+        // set, the batch/base machine + the download deleteWithFile, the
+        // About STABLE-ONLY array (the beta entries ride CHANGELOG.md).
+        // Full mechanics: scripts/test_v1506.py (the 178th rung) +
+        // scripts/instant_load_probe_beta85.py.
+        versionCode 232
+        versionName "1.4.37-beta85"
         // v1.3.73 — THE SIZE LAW (user-set): the base APK must stay super
         // light (≤ 5-6 MB). v1.3.72 shipped ML Kit's bundled OCR models and
         // hit 23.4 MB — that is out of budget. OCR is now on-demand
