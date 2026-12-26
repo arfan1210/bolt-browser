@@ -1,5 +1,58 @@
 # Changelog
 
+## [1.4.37-beta80] — 2026-12-26 (THE ARENA VISUAL MERGE — the perf saga closed; the owner's arena visual rework merged onto the beta79 engine)
+
+versionCode 227 / "1.4.37-beta80". ONE beta (the arena visual-merge round;
+the MAINTAINER audit at 99b13e4). THE PERF SAGA IS CLOSED (the owner's
+read: speeds good — Dhakatribune 14.23 / YouTube 8.14 / cricinfo 12.24,
+cricinfo beats Via, YouTube near parity; the double-load is GONE — the
+beta79 completed-bar guard worked; Speedometer 3.20 is the Helio G70
+WebView's own floor, not our instrumentation). This round merges the
+owner's major visual rework from the arena branch
+(arena/92905aa3-bolt-browser, cloned at beta68) into the live beta79
+tree — the 210-file rework: ~100 redrawn in-app icons, the five
+selectable launcher identities (Bolt / Pika / Wizard / Frost / Neon)
+with their adaptive artwork + the side-by-side icon gallery, the
+settings restructure (a SettingsHome landing with search + shortcut
+cards; the deep settings tree behind the gear; the full settings
+menu on the 3-bar sheet), the icon-matched progress runner companions
+(the selected identity's animated mark that rides the loading bar),
+the typed-search animation, the JetBrains Mono + Plus Jakarta
+typefaces, and the lightning-fx / StudioFx opening animations.
+
+THE MERGE LAW: a true 3-way merge (base=beta68, ours=beta79, theirs=
+arena) — every file our beta69-79 work touched kept OUR functional
+code with the arena's visual hunks extracted onto it (BrowserActivity,
+Appearance, Prefs, the manifest registration); every visual-only file
+came wholesale; the arena's build identity (the .arena applicationId
+suffix, the separate arena flavor/workflow/docs) was SKIPPED — this
+release stays com.bolt.browser and updates over the installed app.
+The preservation list (the ten beta69-79 features the arena branch
+lacks) rode the merge untouched: the Native/Classic dark-engine
+choice, the Field diagnostics toggle, the E2 default verdict-gated
+dark, the instant-load bar at usable + the completed-bar guard, the
+consult fast-path, the adblock content-integrity (the cricinfo
+stories), the YouTube mobile rewrite, the SERP preconnect, the
+edge-tap fix, and the diet-gated diagnostics. The progress-runner
+visual COEXISTS with the beta75/77/79 bar laws — the runner rides the
+same completed-bar guard (a completed page never re-lights the runner
+either; the double-load fix is preserved inside the new visual).
+
+FIELD-RECONCILIATION (the beta79 read): the double bar is GONE as
+reported; the Speedometer diet verdict stands — the score did not
+move and the floor is the device's WebView; the head-to-head stands
+(cricinfo 12.24 vs Via — beats Via with content intact).
+
+THE ASKS (the visual read, the owner's own rework): the new settings
+home (the 3-bar sheet's search + identity card; the gear's categorized
+tree), the five launcher identities (Appearance — app icon: the
+side-by-side gallery; the launcher refresh after a switch), the
+redrawn icons everywhere (menu, sheets, dialogs), the progress
+runner (which identity's companion do you see on a slow load?), the
+new typefaces, and the opening animation on app start / new tab /
+typed search. Report how it looks — the visual round's own
+acceptance is your eye.
+
 ## [1.4.37-beta79] — 2026-12-25 (THE FINAL PERF ROUND: THE DOUBLE-BAR uxBarAt GUARD + THE DIAGNOSTIC DIET + THE CONSULT FAST-PATH — the last performance round, give-your-all)
 
 versionCode 226 / "1.4.37-beta79". ONE beta (the brain's beta79 brief at
