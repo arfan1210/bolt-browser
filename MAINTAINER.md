@@ -7877,3 +7877,7 @@ the overlay. beta92's auto wait skips and Send Anywhere defuser are
 preserved. CI now runs a focused structural regression gate plus the
 MediaHook JavaScript syntax check before assembling the side APK. Field
 verification on-device remains the next step.
+
+
+**v1.4.37-beta95 (2026-12-26, side line `feat/features-fixes`) — ELEMENT PICKER SCRIPT PARSE FIX.**
+The beta94 field log showed the picker entry door was reached, but no picker UI or selected-element response followed. The root cause was in the beta93 picker source embedded in `MediaHook.core()`: ten Java string chunks used a double-escaped newline, so the JVM emitted the literal two-character sequence `\\n` between JavaScript statements. That is not a JavaScript line break and makes the injected core fail to parse before `window.__boltZap` is defined. Those ten separators now use the correct Java newline escape. The whitespace selector regex was already correctly escaped and was left unchanged. The old `check_js.py` incorrectly normalized the malformed sequence and could mask this class of defect; it now decodes Java string-literal escapes exactly before running `node --check`. The focused picker gate also asserts the emitted newline and selector-regex source forms. beta94 stable selectors, immediate CSS hiding, synchronous zap persistence, and content-hash document-start registration remain intact. Field verification is still required on the device.
