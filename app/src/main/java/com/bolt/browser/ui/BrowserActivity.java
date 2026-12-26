@@ -13539,6 +13539,13 @@ public class BrowserActivity extends AppCompatActivity {
     private final java.util.ArrayDeque<String> pageBlockLog =
             new java.util.ArrayDeque<>();
 
+    // v1.4.38-beta89 — THE UPFILES NET-BLOCK WITNESS: at most 12 rows per
+    // page, only on the UpFiles family, so the next field log names which
+    // subrequests the ublock tier refuses on the captcha step. Cleared with
+    // the block log at every document start. Diagnostics only.
+    private final java.util.ArrayDeque<String> upfilesBlockLog =
+            new java.util.ArrayDeque<>();
+
     // v1.4.37-beta66 — THE NET TALLY (the ad-blocking PROOF line, the
     // brief's own ask: "blocked= allowed= bytesBlocked= per page"): the
     // CURRENT page's request verdict counters, reset at every
@@ -14380,7 +14387,20 @@ final java.util.function.BiConsumer<WebView, Long> probe =
             // v1.4.37-beta18 (P5) — the scriptlets ride the SAME
             // document-start script (one registration, one payload:
             // CSS + :has-text() + uBO's +js() runtime)
-            String sj = cosmeticPartCached("s|", host, base);
+            // v1.4.38-beta89 — THE NATIVE-HOST SCRIPTLET STAND-DOWN (the
+            // field: at preset=ublock the upfilesgo.com captcha stays on
+            // loading, tb=0 scr=0, and sj spoof leg=vhit never fires; the
+            // same page loads the captcha with the lighter level). The
+            // ublock tier alone loads AdGuard Base, whose site-scoped
+            // scriptlets for this family abort the page's own inline
+            // wiring and close its popup door (abort-current-inline-script,
+            // prevent-window-open) — the site's own Turnstile loader never
+            // starts. The family carries NATIVE fixes (the wall patch and
+            // the captcha takeover), so the external scriptlets stand down
+            // for these hosts only. Network blocking, the CSS sheet and
+            // the popup gate stay exactly as they are.
+            String sj = com.bolt.browser.util.CosmeticDocStart.upfilesFamily(base)
+                    ? "" : cosmeticPartCached("s|", host, base);
             // v1.4.37-beta20 (P6) — the SITE BOOST JS joins the same one
             // registration (its own guard-bubble so a boost error can
             // never kill the cosmetic pass after it)
@@ -15396,6 +15416,31 @@ final java.util.function.BiConsumer<WebView, Long> probe =
                     // from here (a refused request, whether the interceptor
                     // answers it or the tunnel's refusal is the block)
                     noteNetTally(view, true);
+                    // v1.4.38-beta89 — THE UPFILES NET-BLOCK WITNESS (the
+                    // field: at preset=ublock the captcha step refuses 13-16
+                    // subresources and the widget never starts). Family
+                    // only, 12 rows per page, base host + path (no query).
+                    try {
+                        String ub = com.bolt.browser.util.Fx.baseDomain(pageHost);
+                        if (com.bolt.browser.util.CosmeticDocStart.upfilesFamily(ub)) {
+                            String row = (reqHost == null ? "?" : reqHost)
+                                    + " type=" + type.name().toLowerCase()
+                                    + " rule=" + (rd.isEmpty() ? "host-root"
+                                            : "redirect:" + rd)
+                                    + " path=" + (u.getPath() == null ? "" : u.getPath());
+                            boolean fire = false;
+                            synchronized (upfilesBlockLog) {
+                                if (upfilesBlockLog.size() < 12
+                                        && !upfilesBlockLog.contains(row)) {
+                                    upfilesBlockLog.addLast(row);
+                                    fire = true;
+                                }
+                            }
+                            if (fire) com.bolt.browser.util.Diag.log(
+                                    BrowserActivity.this,
+                                    "upfiles net block page=" + ub + " " + row);
+                        }
+                    } catch (Throwable ignored) {}
                     // v1.4.37-beta24 (P1) — THE TUNNEL DEFER LAW (the
                     // "as strong as uBlock" round): a PLAIN block whose
                     // verdict is HOST-ROOT-STABLE (the engine still says
@@ -15561,6 +15606,7 @@ final java.util.function.BiConsumer<WebView, Long> probe =
             // document that is starting; the ring clears for the new page
             try { synchronized (pageBlockLog) {
                 pageBlockLog.clear();
+                synchronized (upfilesBlockLog) { upfilesBlockLog.clear(); }
                 // v1.4.37-beta67 (T3) — the tally resets on THIS VIEW's OWN
                 // tab (the per-tab law: a concurrent tab's start can never
                 // zero another tab's counts — the 0/0 race the globals died

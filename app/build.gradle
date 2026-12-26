@@ -413,8 +413,13 @@ android {
         // is built by Bolt itself when the site never starts it, and the
         // solved widget releases the captcha hold on the button; the
         // Shield sheet opens with the three protection-level cards.
-        versionCode 233
-        versionName "1.4.37-beta88"
+        // v1.4.38-beta89 — the native-host scriptlet stand-down: at
+        // preset=ublock the UpFiles family no longer receives the external
+        // filter-list scriptlets (AdGuard Base aborts the page's own inline
+        // wiring there, which stopped the captcha loader), and a bounded
+        // upfiles net block row names what the shield still refuses.
+        versionCode 234
+        versionName "1.4.37-beta89"
         // v1.3.73 — THE SIZE LAW (user-set): the base APK must stay super
         // light (≤ 5-6 MB). v1.3.72 shipped ML Kit's bundled OCR models and
         // hit 23.4 MB — that is out of budget. OCR is now on-demand

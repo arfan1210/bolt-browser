@@ -1,6 +1,46 @@
-# HANDBACK.md — v1.4.37-beta88 (continue-anywhere notes)
+# HANDBACK.md — v1.4.37-beta89 (continue-anywhere notes)
 
 State for the next session or another AI: read this section first.
+
+## Round beta89 (2026-12-26) — the native-host scriptlet stand-down
+
+FIELD INPUT (owner, beta88 log): "The ublock setting specifically seems to
+be blocking the captcha in upfilesgo.com and not letting me progress."
+
+WHAT THE LOG PROVED: on the same upfilesgo.com session, before the ublock
+level landed, `cosmetic docstart host=upfilesgo.com ... sj=0` and the
+captcha worked (`captcha t=2 st=unsolved tb=1 scr=1 by=centratag captcha`,
+then `ladder=released`). After `shield level=ublock` and
+`cosmetic docstart host=upfilesgo.com ... sj=25472`, the captcha step read
+`captcha t=2/6/11 st=loading tb=0 scr=0 btn=0 by=-` and the button never
+enabled. `pss=566.8MB preset=ublock rules=693517` in the same slice shows
+the full catalog was live.
+
+ROOT CAUSE: only the ublock tier parses AdGuard Base (`presetCatalogOn`).
+That list carries site-scoped scriptlets for this family
+(`adguardbase.txt` lines 5790-5794 and 17572-17574):
+`abort-current-inline-script document.addEventListener history.pushState`,
+`prevent-window-open`, `prevent-fetch mode:no-cors`, `set-constant
+shouldOpenPopUp false`. The abort rule throws inside the page's own inline
+block, so every registration after that line dies and the site never
+creates the Turnstile script tag (`scr=0`).
+
+FIX THIS ROUND:
+1. `BrowserActivity.buildCosmeticPayload` — `sj` is EMPTY on the UpFiles
+   family (`CosmeticDocStart.upfilesFamily(base)`). The family's fixes are
+   native, so the external scriptlets are not needed there. Network
+   blocking, the CSS sheet, `applyUpfilesPopupDoor`, `upfilesWallJs()`,
+   `upfilesCaptchaJs()` and the late-sweep leg are unchanged.
+2. New diagnostic: `upfiles net block page=<base> host=.. type=.. rule=..
+   path=..` — family pages only, 12 rows per page, cleared at each
+   document start.
+
+WHAT TO CHECK IN THE NEXT FIELD LOG: `cosmetic docstart
+host=upfilesgo.com ... sj=0`; `sj upfiles wall host=upfilesgo.com` and
+`sj captcha probe host=upfilesgo.com shield=1` still fire; `sj spoof
+leg=vhit` returns; the captcha census reads `tb=1 scr=1` and then
+`st=solved btn=0`; and `upfiles net block` rows name any remaining refused
+subrequest. Nothing here is device-verified yet.
 
 ## Round beta88 (2026-12-26) — the captcha takeover + the shield cards
 

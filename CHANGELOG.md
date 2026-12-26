@@ -2,6 +2,36 @@
 
 # Changelog
 
+## [1.4.37-beta89] — 2026-12-26 (THE NATIVE-HOST SCRIPTLET ROUND)
+
+versionCode 234 / "1.4.37-beta89".
+
+- THE FIELD: at `preset=ublock` the upfilesgo.com captcha stays on
+  `st=loading` with `tb=0 scr=0 by=-`, the continue button never enables,
+  and `sj spoof leg=vhit` never fires. The same page works on the lighter
+  levels. The log's own split names the cause: before the switch
+  `cosmetic docstart host=upfilesgo.com ... sj=0` and the captcha loads
+  (`tb=1 scr=1 by=centratag captcha`); after the switch
+  `cosmetic docstart host=upfilesgo.com ... sj=25472` and the captcha
+  never starts.
+- ROOT CAUSE: the ublock tier alone parses AdGuard Base
+  (`FilterEngine.presetCatalogOn`), and that list carries site-scoped
+  scriptlets for this family: `abort-current-inline-script
+  document.addEventListener history.pushState` and `prevent-window-open`.
+  The abort rule throws inside the page's own inline block, so the site's
+  Turnstile loader (and the rest of that block's wiring) never runs.
+- FIX: `BrowserActivity.buildCosmeticPayload` gives the UpFiles family an
+  empty external-scriptlet part (`sj=0`). The family carries native fixes
+  (the vhit wall patch and the captcha takeover), so nothing is lost.
+  Network blocking, the CSS sheet, the popup gate and the native
+  `sj upfiles wall` / `sj captcha probe` / `sj spoof` payloads are
+  unchanged. Every other host keeps its full scriptlet set.
+- New log line, family only, at most 12 rows per page:
+  `upfiles net block page=<base> host=.. type=.. rule=host-root|redirect:..
+  path=..`. It names what the shield still refuses on the captcha step.
+- Checked: `javalang` parses `BrowserActivity.java`. No device or compile
+  run was possible here; the next field log proves it.
+
 ## [1.4.37-beta88] — 2026-12-26 (THE CAPTCHA TAKEOVER ROUND)
 
 versionCode 233 / "1.4.37-beta88".
