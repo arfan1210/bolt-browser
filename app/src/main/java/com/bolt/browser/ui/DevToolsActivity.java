@@ -263,7 +263,7 @@ public class DevToolsActivity extends Activity {
         final EditText et = new EditText(this);
         et.setHint("document.title");
         et.setSingleLine();
-        et.setTypeface(android.graphics.Typeface.MONOSPACE);
+        et.setTypeface(com.bolt.browser.util.Ui.mono());
         et.setTextSize(13.5f);
         et.setTextColor(Fx.txt(this));
         et.setHintTextColor(Fx.dim(this));
@@ -341,7 +341,7 @@ public class DevToolsActivity extends Activity {
         TextView msg = new TextView(this);
         msg.setText(e.msg);
         msg.setTextSize(13f);
-        msg.setTypeface(android.graphics.Typeface.MONOSPACE);
+        msg.setTypeface(com.bolt.browser.util.Ui.mono());
         msg.setTextColor(e.level == DevLog.ERROR ? 0xFFEC7A80
                 : e.level == DevLog.WARNING ? 0xFFE9B34D : Fx.txt(this));
         msg.setPadding(Fx.dp(this, 26), Fx.dp(this, 3), 0, 0);
@@ -440,7 +440,7 @@ public class DevToolsActivity extends Activity {
         } catch (Throwable ignored) {}
         line.setText(host + "  " + path);
         line.setTextSize(13f);
-        line.setTypeface(android.graphics.Typeface.MONOSPACE);
+        line.setTypeface(com.bolt.browser.util.Ui.mono());
         line.setTextColor(e.blocked() ? 0xFFEC7A80 : Fx.txt(this));
         line.setMaxLines(1);
         line.setEllipsize(android.text.TextUtils.TruncateAt.MIDDLE);
@@ -500,7 +500,7 @@ public class DevToolsActivity extends Activity {
             TextView sel = new TextView(this);
             sel.setText(p[0]);
             sel.setTextSize(13f);
-            sel.setTypeface(android.graphics.Typeface.MONOSPACE);
+            sel.setTypeface(com.bolt.browser.util.Ui.mono());
             sel.setTextColor(Fx.accent(this));
             r.addView(sel, new LinearLayout.LayoutParams(-1, -2));
             TextView meta = new TextView(this);
@@ -572,7 +572,7 @@ public class DevToolsActivity extends Activity {
 
         final EditText css = new EditText(this);
         css.setHint("inline CSS (e.g. color: red; border: 1px solid)");
-        css.setTypeface(android.graphics.Typeface.MONOSPACE);
+        css.setTypeface(com.bolt.browser.util.Ui.mono());
         css.setTextSize(12.5f);
         css.setTextColor(Fx.txt(this));
         css.setHintTextColor(Fx.dim(this));
@@ -586,7 +586,7 @@ public class DevToolsActivity extends Activity {
 
         final EditText html = new EditText(this);
         html.setHint("outerHTML — replace the element wholesale");
-        html.setTypeface(android.graphics.Typeface.MONOSPACE);
+        html.setTypeface(com.bolt.browser.util.Ui.mono());
         html.setTextSize(12.5f);
         html.setTextColor(Fx.txt(this));
         html.setHintTextColor(Fx.dim(this));
@@ -600,7 +600,7 @@ public class DevToolsActivity extends Activity {
 
         final EditText js = new EditText(this);
         js.setHint("run JS — the element is $0 (e.g. $0.click())");
-        js.setTypeface(android.graphics.Typeface.MONOSPACE);
+        js.setTypeface(com.bolt.browser.util.Ui.mono());
         js.setTextSize(12.5f);
         js.setTextColor(Fx.txt(this));
         js.setHintTextColor(Fx.dim(this));
@@ -790,7 +790,7 @@ public class DevToolsActivity extends Activity {
         TextView val = new TextView(this);
         val.setText(v == null || v.isEmpty() ? "—" : v);
         val.setTextSize(13.5f);
-        val.setTypeface(android.graphics.Typeface.MONOSPACE);
+        val.setTypeface(com.bolt.browser.util.Ui.mono());
         val.setTextColor(Fx.txt(this));
         val.setTextIsSelectable(true);
         r.addView(val, new LinearLayout.LayoutParams(-1, -2));

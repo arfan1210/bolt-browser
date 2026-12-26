@@ -322,7 +322,7 @@ class PasswordVaultActivity : AppCompatActivity() {
             val reset = TextView(this)
             reset.text = "Reset vault (delete the unreadable file)"
             reset.textSize = 14f
-            reset.typeface = android.graphics.Typeface.DEFAULT_BOLD
+            reset.typeface = com.bolt.browser.util.Ui.bold()
             reset.setTextColor(Fx.accentText(this))
             reset.setPadding(0, Fx.dp(this, 6), 0, Fx.dp(this, 6))
             reset.setOnClickListener {
@@ -438,7 +438,7 @@ class PasswordVaultActivity : AppCompatActivity() {
         val tv = TextView(this)
         tv.text = pass
         tv.textSize = 16f
-        tv.typeface = android.graphics.Typeface.MONOSPACE
+        tv.typeface = com.bolt.browser.util.Ui.mono()
         tv.setTextColor(Fx.txt(this))
         val pad = Fx.dp(this, 22)
         tv.setPadding(pad, pad / 2, pad, 0)

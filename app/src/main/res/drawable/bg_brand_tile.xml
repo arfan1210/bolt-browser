@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- v1.4.37-beta46 — rounded-square tile behind the brand mark (the
+     reference image's launcher-style logo tile). -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <solid android:color="?attr/colorSurface2"/>
+    <corners android:radius="12dp"/>
+</shape>

@@ -578,7 +578,7 @@ public class FilterListsActivity extends BaseListActivity {
         final EditText et = new EditText(this);
         et.setText(prefs.s("customRules", ""));
         et.setMinLines(8);
-        et.setTypeface(android.graphics.Typeface.MONOSPACE);
+        et.setTypeface(com.bolt.browser.util.Ui.mono());
         et.setTextSize(14);
         et.setBackground(com.bolt.browser.util.ZenTokens.pillBg(this));
         et.setPadding(Fx.dp(this, 16), Fx.dp(this, 12), Fx.dp(this, 16), Fx.dp(this, 12));

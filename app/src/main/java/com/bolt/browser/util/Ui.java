@@ -47,7 +47,7 @@ import com.bolt.browser.R;
  *     ({@link #valueChip}).
  *  4. Choice dialogs = default AppCompat radio lists → now bottom sheets
  *     with grab handles and accent radio dots ({@link #choiceSheet}).
- *  5. Bold-everything typography → Google-style: sans-serif-medium titles,
+ *  5. Bold-everything typography → Plus Jakarta Sans: semibold titles,
  *     regular body, 22sp screen headers ({@link #medium()}).
  *
  * Everything resolves the SAME theme attrs the XML uses (via Fx), so all six
@@ -58,13 +58,45 @@ public class Ui {
 
     private Ui() {}
 
-    private static Typeface sMedium;
+    private static volatile Typeface sMedium;
+    private static volatile Typeface sBold;
+    private static volatile Typeface sMono;
 
-    /** The Google-apps look without bundling a font: the platform's
-     *  medium-weight family (Roboto Medium / OEM equivalent). */
+    /** Load the AI Studio typography once, before activities create views. */
+    public static void init(Context context) {
+        if (sMedium == null) {
+            try { sMedium = androidx.core.content.res.ResourcesCompat.getFont(
+                    context.getApplicationContext(), R.font.plus_jakarta_sans_600); }
+            catch (Throwable ignored) { /* use the platform fallback below */ }
+        }
+        if (sBold == null) {
+            try { sBold = androidx.core.content.res.ResourcesCompat.getFont(
+                    context.getApplicationContext(), R.font.plus_jakarta_sans_700); }
+            catch (Throwable ignored) { /* use the platform fallback below */ }
+        }
+        if (sMono == null) {
+            try { sMono = androidx.core.content.res.ResourcesCompat.getFont(
+                    context.getApplicationContext(), R.font.jetbrains_mono_400); }
+            catch (Throwable ignored) { /* use the platform fallback below */ }
+        }
+    }
+
+    /** Plus Jakarta Sans semibold, matching the AI Studio UI headings. */
     public static Typeface medium() {
-        if (sMedium == null) sMedium = Typeface.create("sans-serif-medium", Typeface.NORMAL);
-        return sMedium;
+        Typeface typeface = sMedium;
+        return typeface != null ? typeface : Typeface.create("sans-serif-medium", Typeface.NORMAL);
+    }
+
+    /** Plus Jakarta Sans bold, for the few labels that intentionally use a heavy weight. */
+    public static Typeface bold() {
+        Typeface typeface = sBold;
+        return typeface != null ? typeface : Typeface.DEFAULT_BOLD;
+    }
+
+    /** JetBrains Mono for code, tokens, and other monospaced data. */
+    public static Typeface mono() {
+        Typeface typeface = sMono;
+        return typeface != null ? typeface : Typeface.MONOSPACE;
     }
 
     /** Light skins get elevation shadows (they read on light backgrounds);
@@ -275,8 +307,17 @@ public class Ui {
     }
 
     /** restyle an XML-declared ImageView in place as an icon container
-     *  (bg + padding + tint), keeping the layout around it untouched. */
+     *  (bg + padding + tint), keeping the layout around it untouched.
+     *  v1.4.37-beta50 — the pad SCALES to the view's real size (the old
+     *  fixed (42−22)/2 = 10dp pad crushed a 32dp container to a 12dp
+     *  glyph — the QS Workspaces "tiny icon inside the colour" field).
+     *  Default glyph stays 22dp; pass [glyphDp] for a fatter mark. */
     public static void iconify(ImageView iv, boolean accentStyle) {
+        iconify(iv, accentStyle, 22);
+    }
+
+    /** size-aware iconify — [glyphDp] is the desired mark inside the box. */
+    public static void iconify(ImageView iv, boolean accentStyle, int glyphDp) {
         Context c = iv.getContext();
         GradientDrawable g = new GradientDrawable();
         g.setCornerRadius(Fx.dp(c, Fx.iconRadius(c)));
@@ -285,7 +326,12 @@ public class Ui {
             g.setStroke(Math.max(1, Fx.dp(c, 1)),
                     com.bolt.browser.util.Prefs.get(c).isDark() ? 0x40FFFFFF : 0x291B1B2E);
         iv.setBackground(g);
-        int pad = (int) ((Fx.dp(c, 42) - Fx.dp(c, 22)) / 2f);
+        int size = iv.getWidth();
+        if (size <= 0 && iv.getLayoutParams() != null && iv.getLayoutParams().width > 0)
+            size = iv.getLayoutParams().width;
+        if (size <= 0) size = Fx.dp(c, 42);
+        int glyph = Fx.dp(c, glyphDp);
+        int pad = Math.max(Fx.dp(c, 2), (size - glyph) / 2);
         iv.setPadding(pad, pad, pad, pad);
         iv.setColorFilter(accentStyle ? Fx.accentText(c) : Fx.tint(c));
         if (Fx.isFlat(c)) embolden(iv);
@@ -395,7 +441,9 @@ public class Ui {
         v.setText(text);
         v.setTextSize(14);
         v.setTypeface(medium());
-        v.setTextColor(Fx.dim(c));
+        // beta52 — section headers ride the theme accent (the field: menus
+        // like site settings and the 3-dot were "colour deaf").
+        v.setTextColor(Fx.accentText(c));
         // v1.4.37-beta17 (P2) — THE ONE-RHYTHM LIST LAW (the maintainer's
         // field ask: "make the line spaces between the lists a bit more
         // consistent in the deep settings"). THE CORPSE: the label carried
@@ -730,7 +778,8 @@ public class Ui {
         View v = new View(c);
         GradientDrawable g = new GradientDrawable();
         g.setCornerRadius(Fx.dp(c, 2));
-        g.setColor((Fx.dim(c) & 0x00FFFFFF) | 0x55000000);
+        // beta52 — the grab handle picks up the runtime accent
+        g.setColor((Fx.accent(c) & 0x00FFFFFF) | 0x66000000);
         v.setBackground(g);
         return v;
     }
@@ -1148,7 +1197,7 @@ public class Ui {
         try {
             Window w = d != null ? d.getWindow() : null;
             if (w != null) w.setDimAmount(0.55f);
-            long ms = Motion.ms(content.getContext(), 340L);
+            long ms = Motion.ms(content.getContext(), 400L);
             if (ms <= 0L) {          // the Off tier: instant
                 content.setTranslationY(0f);
                 content.setAlpha(1f);
@@ -1198,7 +1247,7 @@ public class Ui {
         // the ENTER spring (runs after the window attaches) — the Motion
         // tier scales it (v1.4.37-beta8 P3: base 340ms; Off lands directly)
         try {
-            long ms = Motion.ms(a, 340L);
+            long ms = Motion.ms(a, 400L);
             if (ms <= 0L) {
                 body.setAlpha(1f);
                 body.setScaleX(1f);
@@ -1235,7 +1284,7 @@ public class Ui {
             View c = d.getWindow() != null
                     ? d.getWindow().getDecorView() : null;
             if (c == null) { d.dismiss(); return; }
-            long ms = Motion.ms(c.getContext(), 260L);
+            long ms = Motion.ms(c.getContext(), 320L);
             if (ms <= 0L) { d.dismiss(); return; }
             c.animate().alpha(0f).translationY(c.getHeight() / 4f)
                     .setDuration(ms)

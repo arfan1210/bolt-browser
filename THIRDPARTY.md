@@ -3,6 +3,15 @@
 Bolt's own code is original work. The following third-party components are
 bundled or used:
 
+## Lightning FX reference renderer
+
+`app/src/main/assets/lightning-fx.bundle.js` and `lightning-fx.css` bundle
+React, React DOM, Scheduler and Tailwind CSS to render the local AI Studio
+Lightning FX artwork and keyframes. React/React DOM/Scheduler are Copyright
+Meta Platforms, Inc. and affiliates; Tailwind CSS is Copyright Tailwind Labs,
+Inc. All are MIT-licensed; the notice is in
+`app/src/main/assets/LICENSE-lightning-fx.txt`.
+
 ## Bundled filter list (the offline floor)
 
 v1.4.37-beta22 (2026-12-12, the size round): of the seven lists that rode
@@ -94,6 +103,22 @@ The engine logo drawables for DuckDuckGo, Brave and Startpage are rendered
 from the [simple-icons](https://simpleicons.org/) CC0 outlines with each
 brand's table color; Bing's mark is bing.com's own Fluent icon shape.
 Trademark rights in those marks belong to their respective owners.
+
+## AI Studio visual assets
+
+The Android visual refresh follows the public [Bolt-Browser-AI-Studio](https://github.com/arfan1210/Bolt-Browser-AI-Studio)
+project (`cda1cd2`, 1.4.37-beta57): its `public/bolt-icon.png` supplies the
+Bolt app/start-page mark, and its UI's Lucide outline style is used for the
+matching Android toolbar and common-action vector drawables. The Lucide paths
+are generated from `lucide-static` 1.94.0; the ISC license is bundled at
+`app/src/main/assets/icons/LUCIDE-LICENSE.txt`.
+
+The AI Studio UI specifies **Plus Jakarta Sans** and **JetBrains Mono**.
+Their static weight instances are bundled for offline use under
+`app/src/main/res/font/`; both families are under the SIL Open Font License
+1.1, with copyright and license texts in `app/src/main/assets/fonts/`.
+Upstream: [Plus Jakarta Sans](https://github.com/google/fonts/tree/main/ofl/plusjakartasans)
+and [JetBrains Mono](https://github.com/google/fonts/tree/main/ofl/jetbrainsmono).
 
 ## Downloaded at runtime (not bundled)
 

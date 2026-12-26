@@ -122,6 +122,7 @@ public class BoltApp extends Application {
     @Override
     public void onCreate() {
         super.onCreate();
+        com.bolt.browser.util.Ui.init(this);
         String pn = processName();
         // v1.4.19 — THE SUFFIX-FIRST LAW (the incognito crash-loop corpse,
         // root-caused from the user's diag.log: "Using WebView from more

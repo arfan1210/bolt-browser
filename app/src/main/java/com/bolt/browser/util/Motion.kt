@@ -56,13 +56,14 @@ object Motion {
     /**
      * scale a NORMAL-tier base duration into the current tier
      * (v1.4.37-beta15 — the responsiveness round):
-     * Off -> 0 (the caller must snap, never animate), Fast -> 0.65x,
-     * Normal -> 1.0x, Slow -> 1.5x.
+     * Off -> 0 (the caller must snap, never animate), Fast -> 0.75x
+     * (beta53 — the field: transitions felt too fast), Normal -> 1.0x,
+     * Slow -> 1.5x.
      */
     @JvmStatic
     fun ms(c: Context, baseNormalMs: Long): Long = when (speed(c)) {
         OFF -> 0L
-        FAST -> (baseNormalMs * 0.65f).toLong()
+        FAST -> (baseNormalMs * 0.75f).toLong()
         SLOW -> (baseNormalMs * 1.5f).toLong()
         else -> baseNormalMs
     }

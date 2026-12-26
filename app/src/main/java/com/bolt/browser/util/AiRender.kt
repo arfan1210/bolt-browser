@@ -1290,7 +1290,7 @@ object AiRender {
     private fun tableFallback(c: Context, rows: List<List<String>>): android.widget.TextView {
         val t = android.widget.TextView(c)
         t.text = renderTable(rows)
-        t.typeface = Typeface.MONOSPACE
+        t.typeface = com.bolt.browser.util.Ui.mono()
         t.textSize = 12.5f
         t.setTextColor(Fx.txt(c))
         return t
@@ -1608,7 +1608,7 @@ object AiRender {
                 body.textSize = textSize
                 val head = Paint(body)
                 head.color = headerColor
-                head.typeface = Typeface.DEFAULT_BOLD
+                head.typeface = com.bolt.browser.util.Ui.bold()
                 val line = Paint(Paint.ANTI_ALIAS_FLAG)
                 line.color = lineColor
                 line.strokeWidth = maxOf(1f, textSize * 0.045f)

@@ -7,6 +7,8 @@
     <color name="accent_pink">#EC4899</color>
     <color name="accent_orange">#F97316</color>
     <color name="accent_mono">#9E9E9E</color>
+    <!-- AI Studio Bolt mark: kept brand-purple regardless of the selected UI skin. -->
+    <color name="bolt_ai_purple">#7C4DFF</color>
 
     <color name="light_bg">#FAFAFD</color>
     <color name="light_surface">#FFFFFF</color>
@@ -189,6 +191,10 @@
     <color name="translucent_scrim">#B3000000</color>
     <!-- v1.3.81 themed launcher aliases (see AppIconSwitch; the solid
          backgrounds — Volt/Neon gradients live in their bg drawables) -->
-    <color name="launcher_pika">#FFCB05</color>
-    <color name="launcher_wiz">#101A38</color>
+    <color name="launcher_pika">#FCDF53</color>
+    <color name="launcher_wiz">#2B1935</color>
+    <color name="launcher_default">#4598F2</color>
+    <color name="launcher_neon">#5A282E</color>
+    <color name="launcher_frost">#1B2637</color>
+    <color name="launcher_volt">#D4644A</color>
 </resources>

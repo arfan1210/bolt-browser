@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- v1.4.37-beta60 — VALID adaptive foreground: a single <inset> root.
+     A <layer-list> may only contain <item> children; a bare <inset> child
+     made the launcher's icon inflater throw (missing icon + launcher crash).
+     The solid themed background is the adaptive-icon's own <background>
+     layer (@color/launcher_wiz), not this drawable. 10dp keeps top-edge
+     brand details (Pikachu ears) inside the launcher mask. -->
+<inset xmlns:android="http://schemas.android.com/apk/res/android"
+    android:drawable="@drawable/ic_brand_wizard"
+    android:insetLeft="10dp"
+    android:insetTop="10dp"
+    android:insetRight="10dp"
+    android:insetBottom="10dp" />

@@ -1994,7 +1994,7 @@ object ScreenTranslate {
             val t = TextView(a)
             t.text = label
             t.textSize = sizeDp.toFloat()
-            t.typeface = if (bold) Typeface.DEFAULT_BOLD else Typeface.DEFAULT
+            t.typeface = if (bold) com.bolt.browser.util.Ui.bold() else Typeface.DEFAULT
             t.setTextColor(Color.WHITE)
             t.setPadding(Fx.dp(a, 12).toInt(), Fx.dp(a, 7).toInt(), Fx.dp(a, 12).toInt(), Fx.dp(a, 7).toInt())
             try { t.setBackgroundResource(com.bolt.browser.R.drawable.bg_chip) } catch (_: Throwable) {}
@@ -2652,7 +2652,7 @@ object ScreenTranslate {
             if (ex != null && b.layoutRev == rev && b.layoutW == wpx && b.layoutH == hpx) return ex
             val tp = TextPaint(TextPaint.ANTI_ALIAS_FLAG)
             tp.color = color
-            tp.typeface = Typeface.DEFAULT_BOLD
+            tp.typeface = com.bolt.browser.util.Ui.bold()
             val cap = maxOf(minPx, minOf(maxPx * 1.6f, hpx.toFloat()))
             var size = (if (b.thPx > 0f) (b.thPx * scaleHint()) else (wpx / 6f))
                 .coerceIn(minPx, cap)
@@ -2782,7 +2782,7 @@ object ScreenTranslate {
                         minSize: Float): StaticLayout {
             val tp = TextPaint(TextPaint.ANTI_ALIAS_FLAG)
             tp.color = color
-            tp.typeface = Typeface.DEFAULT_BOLD
+            tp.typeface = com.bolt.browser.util.Ui.bold()
             // bitmap space: thPx is already in bitmap pixels (scale 1);
             // the start is capped by the card height like the live overlay
             val cap = maxOf(minSize, minOf(42f, hpx.toFloat()))

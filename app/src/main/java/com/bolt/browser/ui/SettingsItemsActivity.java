@@ -766,7 +766,7 @@ public class SettingsItemsActivity extends BaseListActivity {
                         }
                         android.net.Uri uri =
                                 androidx.core.content.FileProvider.getUriForFile(
-                                        this, "com.bolt.browser.fileprovider", f);
+                                        this, getPackageName() + ".fileprovider", f);
                         android.content.Intent it = new android.content.Intent(
                                 android.content.Intent.ACTION_SEND);
                         it.setType("text/plain");

@@ -22,6 +22,8 @@
          textColorAlertDialogListItem (plus android:colorControl* for the
          radio/checkbox tint) explicitly per lightness. -->
     <style name="Theme.Bolt" parent="Theme.AppCompat.NoActionBar">
+        <!-- AI Studio visual refresh: Plus Jakarta Sans is the app-wide UI face. -->
+        <item name="android:fontFamily">@font/font_plus_jakarta_sans</item>
         <item name="alertDialogTheme">@style/BoltDialog.Light</item>
         <!-- v1.3.36 — the modern slide transitions (settings screens slide in
              from the right, back mirrors it) applied once here so all ten
@@ -333,19 +335,19 @@
     <style name="BoltText" parent="@android:style/TextAppearance.Material">
         <item name="android:textColor">?attr/colorText</item>
         <item name="android:textSize">15sp</item>
-        <item name="android:fontFamily">sans-serif</item>
+        <item name="android:fontFamily">@font/font_plus_jakarta_sans</item>
     </style>
 
     <style name="BoltTextDim" parent="@android:style/TextAppearance.Material">
         <item name="android:textColor">?attr/colorTextDim</item>
         <item name="android:textSize">13sp</item>
-        <item name="android:fontFamily">sans-serif</item>
+        <item name="android:fontFamily">@font/font_plus_jakarta_sans</item>
     </style>
 
     <style name="BoltTitle" parent="@android:style/TextAppearance.Material">
         <item name="android:textColor">?attr/colorText</item>
         <item name="android:textSize">22sp</item>
-        <item name="android:fontFamily">sans-serif-medium</item>
+        <item name="android:fontFamily">@font/plus_jakarta_sans_600</item>
         <item name="android:textStyle">normal</item>
     </style>
 
@@ -371,7 +373,7 @@
         <item name="android:textAllCaps">false</item>
         <item name="android:textSize">14sp</item>
         <item name="android:textStyle">normal</item>
-        <item name="android:fontFamily">sans-serif-medium</item>
+        <item name="android:fontFamily">@font/plus_jakarta_sans_600</item>
         <item name="android:minWidth">0dp</item>
         <item name="android:paddingLeft">16dp</item>
         <item name="android:paddingRight">16dp</item>

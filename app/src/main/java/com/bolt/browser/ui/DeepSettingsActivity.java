@@ -44,8 +44,7 @@ public class DeepSettingsActivity extends BaseListActivity {
 
     private LinearLayout results;
     private EditText search;
-    /** v1.3.40 — the quick-destination card strip (hidden while searching). */
-    private View quickStrip;
+    // v1.4.37-beta42 — quick destinations live on the surface settings home.
 
     @Override
     protected String title() { return getString(R.string.settings); }
@@ -245,45 +244,11 @@ public class DeepSettingsActivity extends BaseListActivity {
             root.addView(res, 2, rlp);
             results = res;
 
-            // v1.3.40 — THE CARD TIER on the deep surface (field task 11:
-            // "use this approach anywhere there is a lot of options"): a
-            // horizontally scrolling strip of the most-used destinations
-            // above the category LIST. Hidden while searching so results
-            // own the screen.
-            List<com.bolt.browser.util.MenuCards.Card> cards = new ArrayList<>();
-            cards.add(com.bolt.browser.util.MenuCards.card(R.drawable.ic_droplet,
-                    getString(R.string.appearance),
-                    "Theme, accent color, dark mode, fonts and interaction switches.",
-                    () -> startActivity(new Intent(this, AppearanceActivity.class))));
-            cards.add(com.bolt.browser.util.MenuCards.card(R.drawable.ic_person,
-                    getString(R.string.workspaces),
-                    "Named spaces with their own tab sets — Study, Entertainment, Work.",
-                    () -> startActivity(new Intent(this, WorkspacesActivity.class))));
-            cards.add(com.bolt.browser.util.MenuCards.card(R.drawable.ic_backup,
-                    getString(R.string.backup_export),
-                    "Export, import and choose exactly what rides along.",
-                    () -> startActivity(new Intent(this, BackupActivity.class))));
-            cards.add(com.bolt.browser.util.MenuCards.card(R.drawable.ic_lock,
-                    "Passwords",
-                    "The encrypted login vault, behind the device credential.",
-                    () -> startActivity(new Intent(this, PasswordVaultActivity.class))));
-            cards.add(com.bolt.browser.util.MenuCards.card(R.drawable.ic_script,
-                    getString(R.string.filter_lists),
-                    "Which blocklists the adblock engine loads.",
-                    () -> startActivity(new Intent(this, FilterListsActivity.class))));
-            com.bolt.browser.util.MenuCards.Card[] cardArr =
-                    cards.toArray(new com.bolt.browser.util.MenuCards.Card[0]);
-            // v1.4.37-beta16 (P2) — THE NO-CUTOFF STRIP LAW: the deep
-            // home's five destinations measure first — the cards shrink to
-            // the largest square that fits the real content width (the
-            // root's 6dp screen pad + the strip's 14dp margins) instead
-            // of rendering the last card half off-screen
-            View strip = com.bolt.browser.util.MenuCards.cardStrip(this,
-                    java.util.Arrays.asList(cardArr), 20);
-            LinearLayout.LayoutParams slp = new LinearLayout.LayoutParams(-1, -2);
-            slp.setMargins(Fx.dp(this, 14), 0, Fx.dp(this, 14), Fx.dp(this, 10));
-            root.addView(strip, 3, slp);
-            quickStrip = strip;
+            // v1.4.37-beta42 — THE QUICK DESTINATIONS MOVED TO THE SURFACE
+            // (the field ask: "move the menu … from the deep settings to the
+            // surface settings"). The five cards (Appearance, Workspaces,
+            // Backup, Passwords, Filter lists) now ride SettingsHome's
+            // landing strip; deep keeps only the category LIST + search.
 
             // search takes the space the list would use; typing swaps them
             findViewById(R.id.rv_g).setVisibility(View.VISIBLE);
@@ -541,7 +506,6 @@ public class DeepSettingsActivity extends BaseListActivity {
             results.setVisibility(empty ? View.GONE : View.VISIBLE);
             findViewById(R.id.rv_g).setVisibility(empty ? View.VISIBLE : View.GONE);
             // v1.3.40: results own the screen — the quick strip steps aside
-            if (quickStrip != null) quickStrip.setVisibility(empty ? View.VISIBLE : View.GONE);
             if (empty) return;
             for (Entry e : deepIndex()) {
                 if (!e.title.toLowerCase().contains(qq)

@@ -659,7 +659,14 @@ public class Prefs {
      *  2 = Sunrise, 3 = Forest, 4 = Mono. API 26+ only — the alias icons are
      *  adaptive XML; older devices keep the default launcher PNG. */
     public int appIcon() { return i("appIcon", 0); }
-    public void setAppIcon(int v) { set("appIcon", v); }
+    public void setAppIcon(int v) {
+        int old = i("appIcon", 0);
+        set("appIcon", v);
+        if (old != v) {
+            // allow the next STARTUP strike to show the NEW theme's animation
+            try { com.bolt.browser.util.LightningFx.onAppIconChanged(); } catch (Throwable ignored) {}
+        }
+    }
 
     // exit checklist
     public boolean clearExit(String what) { return b("exit_" + what, false); }

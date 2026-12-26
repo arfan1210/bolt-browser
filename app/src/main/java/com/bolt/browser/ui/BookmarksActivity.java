@@ -327,7 +327,7 @@ public class BookmarksActivity extends BaseListActivity {
         fname.setText(chosen[0].isEmpty() ? getString(R.string.root_folder) : chosen[0]);
         fname.setTextColor(Fx.accentText(this));
         fname.setTextSize(14);
-        fname.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+        fname.setTypeface(com.bolt.browser.util.Ui.bold());
         fname.setPadding(Fx.dp(this, 8), 0, Fx.dp(this, 8), 0);
         frow.addView(fname, new LinearLayout.LayoutParams(0, -2, 1f));
         frow.setOnClickListener(v -> {

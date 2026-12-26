@@ -14,10 +14,10 @@ import android.content.pm.PackageManager
  * are very bad, keep the default one, then add a few different style ones
  * following themes like popular franchises but with the bolt lighting").
  * The default (black-background bolt) stays; the alternatives are now
- * themed bolts: PIKA (Pokémon — chunky bolt whose base turns brown, on
- * Pikachu yellow), WIZARD (Harry-Potter-style gold scar bolt on night
- * navy), VOLT (the default bolt on a blue→violet gradient) and NEON
- * (synthwave cyan→magenta glow bolt on midnight).
+ * themed bolts: PIKA (Pikachu-yellow tail bolt), WIZARD (wizard gold
+ * treatment), VOLT and NEON. The current AI Studio artwork replaces the
+ * old VOLT face with FROST; the manifest alias suffix IconVolt remains
+ * reserved to preserve component identity.
  *
  * v1.3.82 — THE UPDATE TRAP, LEARNED THE HARD WAY. The v1.3.81 release
  * removed the colorway aliases; the REMOVED alias's setting was dropped
@@ -88,24 +88,53 @@ object AppIconSwitch {
     /** The real activity behind every face — NEVER a launch component
      *  itself again (see the v1.3.83 laws above). */
     private const val REAL_ACTIVITY = "com.bolt.browser.ui.BrowserActivity"
+    // The appId may be suffixed for the Arena flavor; activity class names
+    // remain in the shared source namespace, com.bolt.browser.
+    private const val COMPONENT_CLASS_PACKAGE = "com.bolt.browser"
 
     /** pref index -> component suffix */
     private val COMPONENTS = arrayOf(
-            ".ui.IconDefault",         // 0: Bolt (default — the black-bg bolt)
-            ".ui.IconPika",            // 1: Pokémon-style tail bolt
-            ".ui.IconWizard",          // 2: gold scar bolt, night navy
-            ".ui.IconVolt",            // 3: white bolt, blue→violet gradient
-            ".ui.IconNeon")            // 4: synthwave glow bolt
+            ".ui.IconDefault",         // 0: Bolt (default)
+            ".ui.IconPika",            // 1: Pika yellow tail treatment
+            ".ui.IconWizard",          // 2: wizard gold treatment
+            ".ui.IconVolt",            // 3: legacy component, now Frost artwork
+            ".ui.IconNeon")            // 4: Neon prism glow
 
     @JvmField val NAMES = arrayOf(
             "Bolt (default)",
             "Pika",
             "Wizard",
-            "Volt",
+            "Frost",
             "Neon")
 
     /** how many faces exist — [LauncherGuard] walks these */
     @JvmField val COUNT = COMPONENTS.size
+
+    /** One source of truth for the selected brand mark across browser UI. */
+    private val BRAND_DRAWABLES = intArrayOf(
+            com.bolt.browser.R.drawable.ic_brand_bolt,
+            com.bolt.browser.R.drawable.ic_brand_pika,
+            com.bolt.browser.R.drawable.ic_brand_wizard,
+            com.bolt.browser.R.drawable.ic_brand_frost,
+            com.bolt.browser.R.drawable.ic_brand_neon)
+
+    @JvmStatic
+    fun iconResource(idx: Int): Int = BRAND_DRAWABLES.getOrElse(idx) { BRAND_DRAWABLES[0] }
+
+    /** AI Studio's matching progress companions, keyed by the selected launcher icon. */
+    private val RUNNER_DRAWABLES = intArrayOf(
+            com.bolt.browser.R.drawable.ic_runner_bolt,
+            com.bolt.browser.R.drawable.ic_runner_pika,
+            com.bolt.browser.R.drawable.ic_runner_wizard,
+            com.bolt.browser.R.drawable.ic_runner_frost,
+            com.bolt.browser.R.drawable.ic_runner_neon)
+
+    @JvmStatic
+    fun progressRunnerResource(idx: Int): Int =
+            RUNNER_DRAWABLES.getOrElse(idx) { RUNNER_DRAWABLES[0] }
+
+    @JvmStatic
+    fun selectedIconResource(ctx: Context): Int = iconResource(Prefs.get(ctx).appIcon())
 
     /** pref index -> the launcher ComponentName (out-of-range index =
      *  null). v1.3.83: index 0 is the IconDefault ALIAS, not the real
@@ -113,7 +142,7 @@ object AppIconSwitch {
     @JvmStatic
     fun component(ctx: Context, idx: Int): ComponentName? {
         if (idx < 0 || idx >= COMPONENTS.size) return null
-        return ComponentName(ctx.packageName, ctx.packageName + COMPONENTS[idx])
+        return ComponentName(ctx.packageName, COMPONENT_CLASS_PACKAGE + COMPONENTS[idx])
     }
 
     /** flip the launcher face: enable exactly the chosen alias and

@@ -193,7 +193,7 @@ public class AuthenticatorActivity extends BaseListActivity {
 
         final EditText etSecret = new EditText(this);
         etSecret.setHint(R.string.auth_secret);
-        etSecret.setTypeface(android.graphics.Typeface.MONOSPACE);
+        etSecret.setTypeface(com.bolt.browser.util.Ui.mono());
         if (secretArg != null) etSecret.setText(secretArg);
         wrap.addView(etSecret, new LinearLayout.LayoutParams(-1, -2));
 

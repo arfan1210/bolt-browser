@@ -33,13 +33,17 @@ import static org.junit.Assert.assertTrue;
 @Config(sdk = 34)
 public class ViewResolutionTest {
 
-    private static final String PKG = "com.bolt.browser";
+    private static final String CLASS_BASE = "com.bolt.browser";
+
+    private String packageName() {
+        return RuntimeEnvironment.application.getPackageName();
+    }
 
     private android.content.pm.ResolveInfo viewResolve() {
         Intent i = new Intent(Intent.ACTION_VIEW);
         i.setData(Uri.parse("https://example.edu/page"));
         i.addCategory(Intent.CATEGORY_BROWSABLE);
-        i.setPackage(PKG);
+        i.setPackage(packageName());
         return RuntimeEnvironment.application.getPackageManager()
                 .resolveActivity(i, android.content.pm.PackageManager.MATCH_DEFAULT_ONLY);
     }
@@ -53,7 +57,7 @@ public class ViewResolutionTest {
                 ri.activityInfo == null ? "?"
                         : (ri.activityInfo.targetActivity != null
                                 ? "(alias) " + ri.activityInfo.name
-                                : ri.activityInfo.name.replace(PKG, "")));
+                                : ri.activityInfo.name.replace(CLASS_BASE, "")));
     }
 
     @Test
@@ -64,7 +68,7 @@ public class ViewResolutionTest {
                 RuntimeEnvironment.application.getPackageManager();
         try {
             pm.setComponentEnabledSetting(
-                    new android.content.ComponentName(PKG, PKG + ".ui.IconDefault"),
+                    new android.content.ComponentName(packageName(), CLASS_BASE + ".ui.IconDefault"),
                     android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_DISABLED,
                     android.content.pm.PackageManager.DONT_KILL_APP);
             assertNotNull("the VIEW door survives a zero-alias moment "
@@ -72,7 +76,7 @@ public class ViewResolutionTest {
                     viewResolve());
         } finally {
             pm.setComponentEnabledSetting(
-                    new android.content.ComponentName(PKG, PKG + ".ui.IconDefault"),
+                    new android.content.ComponentName(packageName(), CLASS_BASE + ".ui.IconDefault"),
                     android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_DEFAULT,
                     android.content.pm.PackageManager.DONT_KILL_APP);
         }
@@ -86,7 +90,7 @@ public class ViewResolutionTest {
         // from the runtime resolver; the QUERY is the honest contract)
         Intent main = new Intent(Intent.ACTION_MAIN);
         main.addCategory(Intent.CATEGORY_LAUNCHER);
-        main.setPackage(PKG);
+        main.setPackage(packageName());
         // flags=0: the LAUNCHER category never carries CATEGORY_DEFAULT, and
         // the framework's MATCH_DEFAULT_ONLY launcher special-case is not
         // modeled by Robolectric's shadow — flags=0 is the honest contract
@@ -96,7 +100,7 @@ public class ViewResolutionTest {
         assertTrue("a launcher face exists (the alias answers MAIN/LAUNCHER)",
                 !list.isEmpty());
         assertEquals("the launcher face is the IconDefault alias",
-                PKG + ".ui.IconDefault", list.get(0).activityInfo.name);
+                CLASS_BASE + ".ui.IconDefault", list.get(0).activityInfo.name);
     }
 
     @Test
@@ -105,7 +109,7 @@ public class ViewResolutionTest {
         // PROCESS_TEXT row (the text-selection toolbar) still resolves
         Intent pt = new Intent(Intent.ACTION_PROCESS_TEXT);
         pt.setType("text/plain");
-        pt.setPackage(PKG);
+        pt.setPackage(packageName());
         android.content.pm.ResolveInfo ri = RuntimeEnvironment.application
                 .getPackageManager().resolveActivity(pt, 0);
         assertNotNull("PROCESS_TEXT resolves (the Search in Bolt row)", ri);

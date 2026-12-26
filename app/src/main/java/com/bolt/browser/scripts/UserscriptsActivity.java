@@ -218,7 +218,7 @@ public class UserscriptsActivity extends BaseListActivity {
         body.addView(t, new android.widget.LinearLayout.LayoutParams(-1, -2));
         final EditText et = new EditText(this);
         et.setText(code);
-        et.setTypeface(android.graphics.Typeface.MONOSPACE);
+        et.setTypeface(com.bolt.browser.util.Ui.mono());
         et.setTextSize(13);
         et.setMinLines(12);
         et.setGravity(android.view.Gravity.TOP);

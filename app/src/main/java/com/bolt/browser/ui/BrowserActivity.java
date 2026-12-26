@@ -114,6 +114,11 @@ public class BrowserActivity extends AppCompatActivity {
     protected TextView tvUrl, tvTabCount, tvFindCount, tvTtsStatus;
     protected ImageView ivLock;
     protected View vProgress;
+    // v1.4.37-beta80 (arena merge) — the icon-matched progress runner
+    // companions: one for the classic strip, one for the capsule pill.
+    protected android.widget.ImageView ivProgressRunner, ivCapsuleRunner;
+    private int lastProgressRunnerIcon = -1;
+    private int lastProgressRunnerStep = -1;
     /** v1.4.37-beta6 (WIP 6 P2) — THE BOLT CAPSULE (the Volt skin's
      *  floating omnibox): the glass pill row, its host frame (the height +
      *  inset morph target), the arc trigger + its glyph, and the 2.5dp
@@ -2662,6 +2667,7 @@ public class BrowserActivity extends AppCompatActivity {
         });
         ivLock = findViewById(R.id.iv_lock);
         vProgress = findViewById(R.id.v_progress);
+        ivProgressRunner = findViewById(R.id.iv_progress_runner);
         // v1.4.37-beta6 (WIP 7 P2) / beta8 (P1) — THE DE-DUPLICATED CAPSULE:
         // the omnibox pill IS the chrome — shield, domain, overflow. The
         // old tune/reload/more top-bar buttons retired; the tab count moved
@@ -2672,6 +2678,7 @@ public class BrowserActivity extends AppCompatActivity {
         boltArc = findViewById(R.id.bolt_arc);
         ivBolt = findViewById(R.id.iv_bolt);
         vSpark = findViewById(R.id.v_spark);
+        ivCapsuleRunner = findViewById(R.id.iv_capsule_runner);
         if (boltArc != null) {
             // element 3 — THE single overflow trigger: the merged menu/more
             // slot, opening the Zen Quick Sheet (the calm bottom sheet that
@@ -9008,7 +9015,7 @@ public class BrowserActivity extends AppCompatActivity {
                     gbg.setCornerRadius(Fx.dp(this, 18));
                     gv.setBackground(gbg);
                     gv.setTextColor(0xFFFFFFFF);
-                    gv.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+                    gv.setTypeface(com.bolt.browser.util.Ui.bold());
                     gv.setTextSize(15);
                     gv.setPadding(Fx.dp(this, 16), Fx.dp(this, 10),
                             Fx.dp(this, 16), Fx.dp(this, 10));
@@ -9138,7 +9145,7 @@ public class BrowserActivity extends AppCompatActivity {
             chipBg.setCornerRadius(Fx.dp(this, 18));
             tv.setBackground(chipBg);
             tv.setTextColor(0xFFFFFFFF);
-            tv.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+            tv.setTypeface(com.bolt.browser.util.Ui.bold());
             tv.setTextSize(15);
             int ph = Fx.dp(this, 16), pv = Fx.dp(this, 10);
             tv.setPadding(ph, pv, ph, pv);
@@ -9398,7 +9405,7 @@ public class BrowserActivity extends AppCompatActivity {
             row.setPadding(Fx.dp(this, 14), Fx.dp(this, 8), Fx.dp(this, 8), Fx.dp(this, 8));
             TextView tv = new TextView(this);
             tv.setTextColor(0xFFFFFFFF);
-            tv.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+            tv.setTypeface(com.bolt.browser.util.Ui.bold());
             tv.setTextSize(14);
             tv.setText("Different account? Isolate this tab");
             row.addView(tv, new LinearLayout.LayoutParams(0, -2, 1f));
@@ -9826,7 +9833,7 @@ public class BrowserActivity extends AppCompatActivity {
             chipBg.setCornerRadius(Fx.dp(this, 18));
             tv.setBackground(chipBg);
             tv.setTextColor(0xFFFFFFFF);
-            tv.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+            tv.setTypeface(com.bolt.browser.util.Ui.bold());
             tv.setTextSize(15);
             tv.setPadding(Fx.dp(this, 16), Fx.dp(this, 10), Fx.dp(this, 16), Fx.dp(this, 10));
             tv.setText("Fill profile · " + (ps.get(0).getLabel().isEmpty() ? "default" : ps.get(0).getLabel()));
@@ -11654,7 +11661,7 @@ public class BrowserActivity extends AppCompatActivity {
                         t == null ? null : Fx.hostOf(t.url == null ? "" : t.url));
             } catch (Throwable ignored) {}
             if (fb != null && !fb.isRecycled()) fav.setImageBitmap(fb);
-            else fav.setImageResource(R.mipmap.ic_launcher);
+            else fav.setImageResource(com.bolt.browser.util.AppIconSwitch.selectedIconResource(this));
             fav.setScaleType(ImageView.ScaleType.FIT_CENTER);
             sk.addView(fav, new android.widget.LinearLayout.LayoutParams(
                     Fx.dp(this, 56), Fx.dp(this, 56)));
@@ -12485,6 +12492,7 @@ public class BrowserActivity extends AppCompatActivity {
         if (vSpark == null || !com.bolt.browser.util.Volt.isVolt(this)) return;
         if (percent >= 100) {
             vSpark.setVisibility(View.GONE);
+            if (ivCapsuleRunner != null) ivCapsuleRunner.setVisibility(View.GONE);
             return;
         }
         vSpark.setVisibility(View.VISIBLE);
@@ -12493,6 +12501,64 @@ public class BrowserActivity extends AppCompatActivity {
         int w = (int) (base * percent / 100f);
         vSpark.getLayoutParams().width = Math.max(Fx.dp(this, 6), w);
         vSpark.requestLayout();
+        updateThemedProgressRunner(ivCapsuleRunner, vSpark, percent);
+    }
+
+    /**
+     * AI Studio's icon-matched progress companion. It follows the moving
+     * progress head and uses short bounded theme-specific motion beats.
+     */
+    protected void updateThemedProgressRunner(android.widget.ImageView runner, View track, int percent) {
+        if (runner == null || track == null || percent >= 100) {
+            if (runner != null) runner.setVisibility(View.GONE);
+            return;
+        }
+        try {
+            int icon = Math.max(0, Math.min(4, prefs.appIcon()));
+            runner.setImageResource(com.bolt.browser.util.AppIconSwitch.progressRunnerResource(icon));
+            int width = track.getLayoutParams() != null && track.getLayoutParams().width >= 0
+                    ? track.getLayoutParams().width : track.getWidth();
+            int size = Fx.dp(this, 20);
+            runner.setTranslationX(Math.max(0f, width - size / 2f));
+            runner.setVisibility(View.VISIBLE);
+            int step = percent / 5;
+            if (icon == lastProgressRunnerIcon && step == lastProgressRunnerStep) return;
+            lastProgressRunnerIcon = icon;
+            lastProgressRunnerStep = step;
+            runner.animate().cancel();
+            runner.setRotation(0f);
+            runner.setScaleX(1f);
+            runner.setScaleY(1f);
+            runner.setTranslationY(0f);
+            switch (icon) {
+                case 1: // Pika: squash-stretch hop
+                    runner.setScaleX(1.08f);
+                    runner.setScaleY(0.92f);
+                    runner.animate().scaleX(0.96f).scaleY(1.06f).setDuration(110L)
+                            .withEndAction(() -> runner.animate().scaleX(1f).scaleY(1f)
+                                    .setDuration(110L).start()).start();
+                    break;
+                case 2: // Wizard: wand-star spin
+                    runner.animate().rotationBy(90f).setDuration(180L).start();
+                    break;
+                case 3: // Frost: snowflake turn
+                    runner.animate().rotationBy(60f).setDuration(220L).start();
+                    break;
+                case 4: // Neon: prism pulse
+                    runner.setScaleX(0.88f);
+                    runner.setScaleY(0.88f);
+                    runner.animate().scaleX(1.12f).scaleY(1.12f).setDuration(150L)
+                            .withEndAction(() -> runner.animate().scaleX(1f).scaleY(1f)
+                                    .setDuration(110L).start()).start();
+                    break;
+                default: // Bolt: electric lift
+                    runner.setTranslationY(-Fx.dp(this, 2));
+                    runner.animate().translationY(0f).setDuration(150L).start();
+                    break;
+            }
+        } catch (Throwable ignored) {
+            runner.setVisibility(View.GONE);
+        }
     }
 
     /** v1.3.46 — glyph color for a glass bar by its adaptive verdict. Dark
@@ -17889,6 +17955,11 @@ final java.util.function.BiConsumer<WebView, Long> probe =
         public void onProgressChanged(WebView view, int newProgress) {
             super.onProgressChanged(view, newProgress);
             if (newProgress >= 100) {
+                // v1.4.37-beta80 (arena merge) — both runner companions
+                // retire at the all-resources instant, whichever skin owns
+                // the bar (updateThemedProgressRunner self-hides at 100).
+                if (ivProgressRunner != null) ivProgressRunner.setVisibility(View.GONE);
+                if (ivCapsuleRunner != null) ivCapsuleRunner.setVisibility(View.GONE);
                 // v1.4.37-beta70 (T1) — THE INSTANT-LOAD LAW: the
                 // indicator's VISUAL completion moved to the USABLE
                 // point (onPageCommitVisible + dark settled + ~400 ms
@@ -17975,6 +18046,9 @@ final java.util.function.BiConsumer<WebView, Long> probe =
                         if (pct < fl) pct = fl;
                     }
                     setCapsuleProgress(pct);
+                    if (ivProgressRunner != null) ivProgressRunner.setVisibility(View.GONE);
+                } else {
+                    if (ivCapsuleRunner != null) ivCapsuleRunner.setVisibility(View.GONE);
                 }
                 // v1.4.37-beta15 (P8) — THE LOAD-PATH DIET (the responsiveness
                 // round: "the browser feels a bit sluggish when loading
@@ -17999,6 +18073,13 @@ final java.util.function.BiConsumer<WebView, Long> probe =
                     vProgress.getLayoutParams().width = want;
                     vProgress.requestLayout();
                 }
+                // v1.4.37-beta80 (arena merge) — the classic strip's themed
+                // runner follows the progress head (icon-matched). It rides
+                // INSIDE the completed-bar guard: a bar that completed for
+                // this document never re-lights its companion either (the
+                // beta79 guard law preserved through the visual merge).
+                if (!com.bolt.browser.util.Volt.isVolt(BrowserActivity.this))
+                    updateThemedProgressRunner(ivProgressRunner, vProgress, newProgress);
                 }
             }
         }
@@ -19617,7 +19698,7 @@ final java.util.function.BiConsumer<WebView, Long> probe =
         dlDestLabel = new TextView(this);
         dlDestLabel.setTextColor(Fx.accentText(this));
         dlDestLabel.setTextSize(14);
-        dlDestLabel.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+        dlDestLabel.setTypeface(com.bolt.browser.util.Ui.bold());
         dlDestLabel.setSingleLine(true);
         dlDestLabel.setPadding(Fx.dp(this, 8), 0, Fx.dp(this, 8), 0);
         String cur = prefs.downloadDir();
@@ -20219,7 +20300,7 @@ final java.util.function.BiConsumer<WebView, Long> probe =
             try { fbm = com.bolt.browser.util.FaviconStore.load(this, chipHost); }
             catch (Throwable ignored) {}
             if (fbm != null && !fbm.isRecycled()) fav.setImageBitmap(fbm);
-            else fav.setImageResource(R.mipmap.ic_launcher);
+            else fav.setImageResource(com.bolt.browser.util.AppIconSwitch.selectedIconResource(this));
             fav.setScaleType(ImageView.ScaleType.FIT_CENTER);
             chip.addView(fav, new android.widget.LinearLayout.LayoutParams(
                     Fx.dp(this, 22), Fx.dp(this, 22)));
@@ -20277,7 +20358,7 @@ final java.util.function.BiConsumer<WebView, Long> probe =
                 row.setPadding(pad, Fx.dp(this, 14), pad, Fx.dp(this, 14));
                 ImageView riv = new ImageView(this);
                 riv.setImageResource(icons[i][0]);
-                int tint = Fx.txt(this);
+                int tint = Fx.accentText(this);
                 riv.setColorFilter(tint);
                 riv.setScaleType(ImageView.ScaleType.FIT_CENTER);
                 row.addView(riv, new android.widget.LinearLayout.LayoutParams(
@@ -21740,7 +21821,7 @@ final java.util.function.BiConsumer<WebView, Long> probe =
                 logo.setImageBitmap(custom);
                 logo.setScaleType(android.widget.ImageView.ScaleType.FIT_CENTER);
             } else {
-                logo.setImageResource(R.mipmap.ic_launcher);
+                logo.setImageResource(com.bolt.browser.util.AppIconSwitch.selectedIconResource(this));
             }
             LinearLayout.LayoutParams llp = new LinearLayout.LayoutParams(Fx.dp(this, 52), Fx.dp(this, 52));
             llp.gravity = Gravity.CENTER_HORIZONTAL;
@@ -21766,7 +21847,7 @@ final java.util.function.BiConsumer<WebView, Long> probe =
                 name.setTextColor(Fx.accentText(this));
                 name.setTextSize(24);
             }
-            name.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+            name.setTypeface(com.bolt.browser.util.Ui.bold());
             name.setGravity(Gravity.CENTER);
             content.addView(name, new LinearLayout.LayoutParams(-1, -2));
         }
@@ -25318,7 +25399,9 @@ final java.util.function.BiConsumer<WebView, Long> probe =
         sc.addView(list);
         sc.setBackground(com.bolt.browser.util.Ui.sheetBg(this));
         sc.setOverScrollMode(View.OVER_SCROLL_NEVER);
-        int tint = Fx.tint(this);
+        // beta52 — sheet chrome leans on the runtime accent (3-dot + site
+        // settings shared this renderer and read flat grey before)
+        int tint = Fx.accentText(this);
         TextView tv = new TextView(this);
         tv.setText(title);
         tv.setTextSize(18);
@@ -25379,7 +25462,9 @@ final java.util.function.BiConsumer<WebView, Long> probe =
                     new android.widget.FrameLayout.LayoutParams(-1, -1);
             ic.setLayoutParams(clp);
             ic.setImageResource(r.icon);
-            com.bolt.browser.util.Ui.iconify(ic, false);
+            // beta52 — accent-soft container + accent glyph (was neutral
+            // surface2 + grey tint — the "colour deaf" menu field)
+            com.bolt.browser.util.Ui.iconify(ic, true);
             TextView t = row.findViewById(R.id.tv_menu_title);
             t.setText(r.title);
             if (r.sub != null) {
@@ -25962,7 +26047,7 @@ final java.util.function.BiConsumer<WebView, Long> probe =
             // ---- the dock's stock tiles as registry members
             case "allsettings":
                 closeQuickSettings();
-                Ui.launchSatellite(BrowserActivity.this, DeepSettingsActivity.class);
+                Ui.launchSatellite(BrowserActivity.this, SettingsHomeActivity.class);
                 break;
             case "poweroff":
                 closeQuickSettings();
@@ -26219,6 +26304,131 @@ final java.util.function.BiConsumer<WebView, Long> probe =
             }
             root.addView(top, new LinearLayout.LayoutParams(-1, -2));
 
+            // ---- v1.4.37-beta45 — THE FULL SETTINGS MENU ON THE 3-BAR SHEET
+            // (field: "I want all the options I have in this image … in the
+            // 3 bar menu" — the deep-settings category list). All nine
+            // categories ride THIS sheet under a Settings label, same
+            // destinations as DeepSettings/SettingsHome. Own try/catch.
+            if (!qsEditing) {
+                try {
+                    // ---- v1.4.37-beta51 — ONE identity card (beta50's two rows
+                    // merged per field): Bolt · workspace, tabs · sign-in,
+                    // chevron → Workspaces. 3-dot strips stay scrollable
+                    // but the default view never slices an icon.
+                    // (1) SEARCH field
+                    LinearLayout shSearch = new LinearLayout(this);
+                    shSearch.setOrientation(LinearLayout.HORIZONTAL);
+                    shSearch.setGravity(android.view.Gravity.CENTER_VERTICAL);
+                    shSearch.setBackgroundResource(R.drawable.bg_settings_search);
+                    shSearch.setPadding(Fx.dp(this, 14), 0, Fx.dp(this, 6), 0);
+                    LinearLayout.LayoutParams shSlp = new LinearLayout.LayoutParams(
+                            -1, Fx.dp(this, 44));
+                    shSlp.leftMargin = Fx.dp(this, 16);
+                    shSlp.rightMargin = Fx.dp(this, 16);
+                    shSlp.topMargin = Fx.dp(this, 4);
+                    shSlp.bottomMargin = Fx.dp(this, 14);
+                    ImageView shSi = new ImageView(this);
+                    shSi.setImageResource(R.drawable.ic_search);
+                    shSi.setColorFilter(Fx.dim(this));
+                    shSearch.addView(shSi, new LinearLayout.LayoutParams(
+                            Fx.dp(this, 22), Fx.dp(this, 22)));
+                    TextView shSt = new TextView(this);
+                    shSt.setText(getString(R.string.settings_search_hint));
+                    shSt.setTextSize(16f);
+                    shSt.setTextColor(Fx.dim(this));
+                    shSt.setSingleLine(true);
+                    LinearLayout.LayoutParams shStlp = new LinearLayout.LayoutParams(
+                            0, -2, 1f);
+                    shStlp.leftMargin = Fx.dp(this, 10);
+                    shSearch.addView(shSt, shStlp);
+                    // tap the field → the real settings search (SettingsHome)
+                    shSearch.setOnClickListener(v -> {
+                        com.bolt.browser.util.Ui.tap(v);
+                        closeQuickSettings();
+                        Ui.launchSatellite(BrowserActivity.this,
+                                SettingsHomeActivity.class);
+                    });
+                    root.addView(shSearch, shSlp);
+
+                    // (2) BOLT × WORKSPACES — ONE card (beta51 field: "Merge the bolt
+                    // and workspace into one in the quick settings"). Logo +
+                    // "Bolt · <space>" + "N tabs · <sign-in>" + chevron,
+                    // rounded surface, tap → Workspaces (the 1:1 image).
+                    LinearLayout shCard = new LinearLayout(this);
+                    shCard.setOrientation(LinearLayout.HORIZONTAL);
+                    shCard.setGravity(android.view.Gravity.CENTER_VERTICAL);
+                    shCard.setBackgroundResource(R.drawable.bg_card);
+                    int shPad = Fx.dp(this, 14);
+                    shCard.setPadding(shPad, Fx.dp(this, 12), shPad, Fx.dp(this, 12));
+                    ImageView shLogo = new ImageView(this);
+                    shLogo.setImageResource(com.bolt.browser.util.AppIconSwitch
+                            .selectedIconResource(this));
+                    shLogo.setBackgroundResource(R.drawable.bg_brand_tile);
+                    shLogo.setPadding(Fx.dp(this, 6), Fx.dp(this, 6),
+                            Fx.dp(this, 6), Fx.dp(this, 6));
+                    shLogo.setScaleType(ImageView.ScaleType.FIT_CENTER);
+                    shCard.addView(shLogo, new LinearLayout.LayoutParams(
+                            Fx.dp(this, 48), Fx.dp(this, 48)));
+                    LinearLayout shCol = new LinearLayout(this);
+                    shCol.setOrientation(LinearLayout.VERTICAL);
+                    TextView shTitle = new TextView(this);
+                    String shAct;
+                    int shTabs;
+                    try {
+                        shAct = com.bolt.browser.util.Workspaces.active(this);
+                        shTabs = com.bolt.browser.util.Workspaces.liveTabs(this).size();
+                    } catch (Throwable ignored) {
+                        shAct = "Personal";
+                        shTabs = 0;
+                    }
+                    // image copy: "Bolt · Personal workspace" for the default
+                    // space; other spaces ride their own name after ·
+                    String shSpaceLabel = "Personal".equalsIgnoreCase(shAct)
+                            ? "Personal workspace" : shAct;
+                    shTitle.setText("Bolt · " + shSpaceLabel);
+                    shTitle.setTextSize(16f);
+                    shTitle.setTypeface(com.bolt.browser.util.Ui.medium());
+                    shTitle.setTextColor(Fx.txt(this));
+                    shTitle.setMaxLines(1);
+                    shTitle.setEllipsize(android.text.TextUtils.TruncateAt.END);
+                    shCol.addView(shTitle, new LinearLayout.LayoutParams(-2, -2));
+                    TextView shSub = new TextView(this);
+                    String shProf = com.bolt.browser.util.Prefs.get(this).profileName();
+                    String shSign = shProf.isEmpty() ? "Not signed in" : shProf;
+                    shSub.setText(shTabs + " tabs · " + shSign);
+                    shSub.setTextSize(13f);
+                    shSub.setTextColor(Fx.dim(this));
+                    shSub.setMaxLines(1);
+                    shSub.setEllipsize(android.text.TextUtils.TruncateAt.END);
+                    shCol.addView(shSub, new LinearLayout.LayoutParams(-2, -2));
+                    LinearLayout.LayoutParams shColLp = new LinearLayout.LayoutParams(
+                            0, -2, 1f);
+                    shColLp.leftMargin = Fx.dp(this, 14);
+                    shCard.addView(shCol, shColLp);
+                    ImageView shCh = new ImageView(this);
+                    shCh.setImageResource(R.drawable.ic_chevron);
+                    shCh.setColorFilter(Fx.dim(this));
+                    shCard.addView(shCh, new LinearLayout.LayoutParams(
+                            Fx.dp(this, 18), Fx.dp(this, 18)));
+                    shCard.setOnClickListener(v -> {
+                        com.bolt.browser.util.Ui.tap(v);
+                        closeQuickSettings();
+                        launchStamped(new Intent(this, WorkspacesActivity.class));
+                    });
+                    LinearLayout.LayoutParams shCardLp = new LinearLayout.LayoutParams(
+                            -1, -2);
+                    shCardLp.leftMargin = Fx.dp(this, 16);
+                    shCardLp.rightMargin = Fx.dp(this, 16);
+                    shCardLp.bottomMargin = Fx.dp(this, 8);
+                    root.addView(shCard, shCardLp);
+
+                    // ---- v1.4.37-beta47 — the Settings label + 9-row menu
+                    // under the header is REMOVED (field: red X over that
+                    // portion). Header (search/id/workspaces) stays; full
+                    // categories live on SettingsHome via the dock tile.
+
+                } catch (Throwable ignored) {}
+            }
             // ---- THE BODY: the GRID EDITOR (edit mode — P3) or the paged
             // 4x4 MATRIX (normal). Both own their own scrolling; the rows
             // stay weighted so the matrix tiles scale to the available area
@@ -26362,7 +26572,12 @@ final java.util.function.BiConsumer<WebView, Long> probe =
             int sH = getResources().getDisplayMetrics().heightPixels;
             int want = Fx.dp(this, 117) + 3 * (qsTileH + qsCellGapV)
                     + Fx.dp(this, 12) + Fx.dp(this, 64);
-            int cap = Math.max(Math.min(want, (int) (sH * 0.62f)), (int) (sH * 0.48f));
+            // beta47: header only (menu removed) + TALLER rise window —
+            // field: "make the surface setting taller to increase more space"
+            // while the matrix keeps the pre-beta40 tile law (beta17/18
+            // square side + capped gap; never retuned here).
+            if (!qsEditing) want += Fx.dp(this, 230);  // search + identity + thin Workspaces
+            int cap = Math.max(Math.min(want, (int) (sH * 0.74f)), (int) (sH * 0.56f));
             cap = Math.max(cap, Fx.dp(this, 360));
             quickSheet = com.bolt.browser.util.Ui.showSheetRise(this, root, cap);
             try {
@@ -26522,27 +26737,73 @@ final java.util.function.BiConsumer<WebView, Long> probe =
     private View quickActionStrip(List<com.bolt.browser.util.CompactMenuGrid.Action> acts) {
         android.widget.HorizontalScrollView hs = new android.widget.HorizontalScrollView(this);
         hs.setHorizontalScrollBarEnabled(false);
+        // beta50 — CENTERED FIELD (same law as MenuCards.cardStrip): the
+        // side is re-fit against the REAL rendered gap so a five-tile row
+        // lands inside the sheet, leftover centers it, and a measure-pass
+        // re-centers against the live width — no mid-icon cut at rest.
+        hs.setClipToPadding(false);
+        hs.setOverScrollMode(View.OVER_SCROLL_NEVER);
         LinearLayout strip = new LinearLayout(this);
         strip.setOrientation(LinearLayout.HORIZONTAL);
-        // THE NO-CUTOFF LAW: the largest square that fits the host's real
-        // content width (the sheet body's 18dp inset), never more
-        final int side = com.bolt.browser.util.Ui.stripSide(this, acts.size(), 18, 4);
         final int gap = Math.min(com.bolt.browser.util.Ui.gridGap(this), Fx.dp(this, 8));
-        // the leftover after n tiles + (n−1) gaps centers the row — a
-        // fitting strip never reads as a cut-off scroller
-        int need = acts.size() * side + (acts.size() - 1) * gap;
-        int content = getResources().getDisplayMetrics().widthPixels - Fx.dp(this, 18) * 2;
-        int edge = Math.max(0, (content - need) / 2);
+        final int gapDp = Math.max(4, Math.round(gap / getResources().getDisplayMetrics().density));
+        int side = com.bolt.browser.util.Ui.stripSide(this, acts.size(), 18, gapDp);
+        final int avail = getResources().getDisplayMetrics().widthPixels - Fx.dp(this, 18) * 2;
+        final int minSide = Fx.dp(this, 40);
+        if (!acts.isEmpty()) {
+            int fit = (avail - (acts.size() - 1) * gap) / acts.size();
+            // beta51: ALWAYS take the fit when it clears the floor — a
+            // five-tile row must land whole in the default view
+            if (fit >= minSide) side = Math.min(side, fit);
+            else side = Math.max(minSide, Math.min(side, fit));
+        }
+        final int sideF = side;
+        final int content = acts.isEmpty() ? 0
+                : acts.size() * sideF + (acts.size() - 1) * gap;
+        int edge = Math.max(0, (avail - content) / 2);
         strip.setPadding(edge, Fx.dp(this, 2), edge, Fx.dp(this, 2));
         for (com.bolt.browser.util.CompactMenuGrid.Action act : acts) {
             LinearLayout pill = com.bolt.browser.util.Ui.zenTile(this,
                     act.iconRes, act.label, null, false, act.description,
                     act.onClick);
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(side, side);
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(sideF, sideF);
             lp.setMarginStart(gap / 2);
             lp.setMarginEnd(gap / 2);
             strip.addView(pill, lp);
         }
+        // beta51 — DEFAULT VIEW NEVER SLICES AN ICON: re-measure the real
+        // scroller width and, when the five tiles overflow, shrink side
+        // until the WHOLE row fits (still scrollable only if even the
+        // floor cannot hold them — then rest at scroll 0 with whole
+        // leading tiles; the cut stays in a gap, never on a glyph).
+        hs.post(() -> {
+            int w = hs.getWidth() - hs.getPaddingLeft() - hs.getPaddingRight();
+            if (w <= 0 || acts.isEmpty()) return;
+            int n = acts.size();
+            int sideNow = sideF;
+            int fitSide = (w - (n - 1) * gap) / n;
+            if (fitSide >= minSide && fitSide < sideNow) {
+                sideNow = fitSide;
+                for (int i = 0; i < strip.getChildCount(); i++) {
+                    View child = strip.getChildAt(i);
+                    LinearLayout.LayoutParams clp =
+                            (LinearLayout.LayoutParams) child.getLayoutParams();
+                    clp.width = sideNow;
+                    clp.height = sideNow;
+                    child.setLayoutParams(clp);
+                }
+            }
+            int contentNow = n * sideNow + (n - 1) * gap;
+            if (contentNow <= w) {
+                int e = (w - contentNow) / 2;
+                strip.setPadding(e, strip.getPaddingTop(), e, strip.getPaddingBottom());
+                hs.scrollTo(0, 0);
+            } else {
+                // even the floor overflows: whole leading tiles at rest
+                strip.setPadding(0, strip.getPaddingTop(), 0, strip.getPaddingBottom());
+                hs.scrollTo(0, 0);
+            }
+        });
         hs.addView(strip);
         return hs;
     }
@@ -27191,7 +27452,7 @@ final java.util.function.BiConsumer<WebView, Long> probe =
         et.setText(sb.toString());
         et.setMinLines(6);
         et.setGravity(Gravity.TOP);
-        et.setTypeface(android.graphics.Typeface.MONOSPACE);
+        et.setTypeface(com.bolt.browser.util.Ui.mono());
         et.setTextSize(14);
         // v1.4.37-beta8 (P6): the stock filters editor -> the ZEN form
         // sheet (the monospace field IS the form)
@@ -27247,7 +27508,7 @@ final java.util.function.BiConsumer<WebView, Long> probe =
         edits.setHint("+ .site-wordmark\n- .brand-photo-card\nx .promo-strip");
         edits.setMinLines(6);
         edits.setGravity(Gravity.TOP);
-        edits.setTypeface(android.graphics.Typeface.MONOSPACE);
+        edits.setTypeface(com.bolt.browser.util.Ui.mono());
         edits.setTextSize(13);
         edits.setTextColor(Fx.txt(this));
         edits.setHintTextColor(Fx.dim(this));
@@ -27310,7 +27571,7 @@ final java.util.function.BiConsumer<WebView, Long> probe =
             TextView selRow = new TextView(this);
             selRow.setText(sel);
             selRow.setTextSize(12.5f);
-            selRow.setTypeface(android.graphics.Typeface.MONOSPACE);
+            selRow.setTypeface(com.bolt.browser.util.Ui.mono());
             selRow.setTextColor(Fx.dim(this));
             selRow.setPadding(Fx.dp(this, 6), Fx.dp(this, 8), Fx.dp(this, 6), Fx.dp(this, 10));
             body.addView(selRow, new LinearLayout.LayoutParams(-1, -2));
@@ -27350,7 +27611,7 @@ final java.util.function.BiConsumer<WebView, Long> probe =
                 TextView t2 = new TextView(this);
                 t2.setText(directive);
                 t2.setTextSize(11.5f);
-                t2.setTypeface(android.graphics.Typeface.MONOSPACE);
+                t2.setTypeface(com.bolt.browser.util.Ui.mono());
                 t2.setTextColor(Fx.dim(this));
                 col.addView(t2, new LinearLayout.LayoutParams(-1, -2));
                 row.addView(col, clp);
@@ -27451,7 +27712,7 @@ final java.util.function.BiConsumer<WebView, Long> probe =
         css.setHint("body{font-size:16px}\n.side-ads{display:none}");
         css.setMinLines(4);
         css.setGravity(Gravity.TOP);
-        css.setTypeface(android.graphics.Typeface.MONOSPACE);
+        css.setTypeface(com.bolt.browser.util.Ui.mono());
         css.setTextSize(13);
         css.setTextColor(Fx.txt(this));
         css.setHintTextColor(Fx.dim(this));
@@ -27472,7 +27733,7 @@ final java.util.function.BiConsumer<WebView, Long> probe =
         js.setHint("document.title = document.title.replace(/\\s*\\|.*/, '')");
         js.setMinLines(4);
         js.setGravity(Gravity.TOP);
-        js.setTypeface(android.graphics.Typeface.MONOSPACE);
+        js.setTypeface(com.bolt.browser.util.Ui.mono());
         js.setTextSize(13);
         js.setTextColor(Fx.txt(this));
         js.setHintTextColor(Fx.dim(this));
@@ -28544,7 +28805,20 @@ final java.util.function.BiConsumer<WebView, Long> probe =
         syncOmniIcons.run();
         et.setOnEditorActionListener((v, actionId, ev) -> {
             if (actionId == EditorInfo.IME_ACTION_GO) {
-                loadInTab(et.getText().toString());
+                String target = et.getText().toString().trim();
+                // AI Studio's typed_search trigger: animate queries, not URLs
+                // or internal Bolt destinations.
+                boolean looksLikeUrl = target.startsWith("bolt:")
+                        || target.matches("(?i)^https?://.*")
+                        || (!target.contains(" ")
+                        && target.matches("(?i)^[a-z0-9.-]+\\.[a-z]{2,}([/:?#].*)?$"));
+                if (!looksLikeUrl) {
+                    try {
+                        com.bolt.browser.util.LightningFx.play(this,
+                                com.bolt.browser.util.LightningFx.Mode.TYPED_SEARCH, incognito);
+                    } catch (Throwable ignored) {}
+                }
+                loadInTab(target);
                 omniboxDismiss(lay);
                 return true;
             }
@@ -29231,7 +29505,7 @@ final java.util.function.BiConsumer<WebView, Long> probe =
         fname.setText(R.string.root_folder);
         fname.setTextColor(Fx.accentText(this));
         fname.setTextSize(14);
-        fname.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+        fname.setTypeface(com.bolt.browser.util.Ui.bold());
         fname.setPadding(Fx.dp(this, 8), 0, Fx.dp(this, 8), 0);
         frow.addView(fname, new LinearLayout.LayoutParams(0, -2, 1f));
         frow.setOnClickListener(v -> {
@@ -29310,7 +29584,7 @@ final java.util.function.BiConsumer<WebView, Long> probe =
         dlDestLabel = new TextView(this);
         dlDestLabel.setTextColor(Fx.accentText(this));
         dlDestLabel.setTextSize(14);
-        dlDestLabel.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+        dlDestLabel.setTypeface(com.bolt.browser.util.Ui.bold());
         dlDestLabel.setSingleLine(true);
         dlDestLabel.setPadding(Fx.dp(this, 8), 0, Fx.dp(this, 8), 0);
         // v1.3.9: saved pages use their OWN folder (independent from downloads)
