@@ -3945,27 +3945,52 @@ public class BrowserActivity extends AppCompatActivity {
      *  derived walk only before the switcher has ever opened this process,
      *  or when the current tab is foldered (not a tile — the fallback walks
      *  its own folder's members).
+     *
+     * v1.4.37-beta82 (P2) — THE FLATTENED-DISPLAY WALK (the tab-swipe
+     * list-order round): the renderedWalk snapshot kept only the LOOSE
+     * tiles, so a foldered tab could never swipe through the board's own
+     * order — the walk is now the FLATTENED DISPLAYED list, reconstructed
+     * from the SAME model TabsActivity.rebuildItems renders from (the
+     * v1.4.3 ONE-MEMORY-TWO-VIEWS law: both views derive from tm.tabs +
+     * the groups — the reconstruction IS the display): groups-on-top ->
+     * the folders first (first-member order) + the loose tiles in the
+     * sort; in-order -> followRowOrder; then every folder row INLINES its
+     * members CONTIGUOUSLY at the folder's displayed position (tm.tabs
+     * order; an empty folder contributes nothing). Left/right now moves
+     * through exactly what the tab board SHOWS, folders contiguous — not
+     * creation/recency order. The direction (the v1.3.47 lesson-32
+     * ViewPager semantics) and the NO-WRAP edge clamp are byte-untouched;
+     * scoped to the swipe gesture only (the pill, the peek and the commit
+     * all route through this one chokepoint).
      */
     private List<Tab> tabSwipeOrder() {
         try {
-            Tab cur = tm.tabs.get(Math.max(0, Math.min(tm.active, tm.tabs.size() - 1)));
-            if (cur != null) {
-                List<Tab> snap = com.bolt.browser.ui.TabsActivity.renderedWalk();
-                if (snap != null && snap.size() > 1) {
-                    // keep only live tabs (the snapshot may outlive closes)
-                    List<Tab> live = new ArrayList<>();
-                    for (Tab t : snap) if (tm.tabs.contains(t)) live.add(t);
-                    if (live.contains(cur) && live.size() > 1) return live;
+            // the displayed rows, exactly as TabsActivity.rebuildItems
+            // builds them (both placements, the one-memory-two-views law)
+            List<Object> rows = new ArrayList<>();
+            if (prefs.groupsOnTop()) {
+                for (org.json.JSONObject g : tm.groupsInFirstMemberOrder()) rows.add(g);
+                for (Tab t : tm.sortedForDisplay(prefs.tabsSort())) {
+                    if (t.groupId == 0) rows.add(t);
                 }
+            } else {
+                rows.addAll(tm.followRowOrder());
             }
+            // THE FLATTENING: a folder row inlines its members contiguously
+            // at its displayed position; a loose tile rides as-is
+            List<Tab> walk = new ArrayList<>();
+            for (Object o : rows) {
+                if (o instanceof Tab) { walk.add((Tab) o); continue; }
+                long gid = ((org.json.JSONObject) o).optLong("id", 0L);
+                if (gid == 0L) continue;   // an empty folder: no members to inline
+                for (Tab t : tm.tabs) if (t.groupId == gid) walk.add(t);
+            }
+            if (walk.size() > 1) return walk;
+            // the degenerate fallback (a single visible tile): the sorted
+            // walk, then the raw list — never a crash, never a wrap
             List<Tab> order = tm.sortedForDisplay(prefs.tabsSort());
-            long curGid = cur == null ? 0 : cur.groupId;
-            List<Tab> visible = new ArrayList<>();
-            for (Tab t : order)
-                if (t.groupId == 0 || (curGid != 0 && t.groupId == curGid))
-                    visible.add(t);
-            if (visible.size() > 1) return visible;
-            return order;
+            if (order.size() > 1) return order;
+            return tm.tabs;
         } catch (Throwable t) {
             return tm.tabs;
         }
