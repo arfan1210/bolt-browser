@@ -1,6 +1,67 @@
-# HANDBACK.md — v1.4.37-beta84 (continue-anywhere notes)
+# HANDBACK.md — v1.4.37-beta85 (continue-anywhere notes)
 
 State for the next session or another AI: read this section first.
+
+## Round beta85 (2026-12-26) — the captcha truth
+
+FIELD INPUT (owner, beta84 log): "The captcha still does not load even with
+the ad block off"; "the adblock scores on multiple test sites are still not
+100%". The log proved the ladder door works: `sj upfiles popup=auto`,
+`sj spoof leg=ladder=open`, `click t=Click here to continue st=open` twelve
+times with no navigation, and NO `open w=` line at all.
+
+ROOT CAUSE — read from the live upfilesgo.com pages (2026-12-26, fetched with
+curl: the download page, its `file-gate-B3b7MWIS.js` deobfuscated with node,
+and the captcha step's POST/redirect page), NOT guessed:
+1. The captcha step is Cloudflare Turnstile
+   (`challenges.cloudflare.com/turnstile/v0/api.js?render=explicit`, sitekey
+   0x4AAAAAACOs2qXUfX8e7LFB, `div.cf-turnstile[data-captcha]`).
+2. Its submit control carries `data-busy-by="ladder centratag captcha"`, so
+   it stays DISABLED until the widget's `data-captcha` reads "solved" (the
+   hold module releases only on solved).
+3. The button label is the ladder's "released" label, which already reads
+   "Click here to continue". So a disabled, dead button looks ready.
+   THAT is the dead click. No adblock rule is involved: the ladder itself
+   installs, runs its `detectAdblock` check, releases its own hold and sets
+   `data-ladder-state` — the captcha hold is the only one left.
+4. `file-gate.js` also treats a missing `window.vhit.detectAdblock` as
+   BLOCKED, and its adblock promise race times out to false; the beta80
+   wall patch handles the shield-ON half.
+
+FIXES THIS ROUND:
+1. `CosmeticDocStart.upfilesCaptchaJs()` — page evidence + one rescue, armed
+   on the UpFiles family in BOTH shield states (it is not an adblock fix).
+   Logs `captcha st=`, a 2/6/12/20 s census `captcha t=.. st=.. tb=.. ifr=..
+   btn=..`, any Cloudflare error (`captcha err=`), and when the site's own
+   loader has given up ("unavailable") loads the Turnstile script once
+   itself with the page nonce and renders the widget (`captcha own=`).
+2. `FilterEngine.isCaptchaHost()` — `challenges.cloudflare.com`,
+   `hcaptcha.com`, `recaptcha.net` are NEVER blocked, in `blocked()` and in
+   `TunnelBlock.refuseFor()`. The lists' own captcha exceptions are
+   `$script`-typed and the tunnel asks with Type.OTHER, so no exception could
+   ever apply to a CONNECT.
+3. SPEED: `presetSheetBudget("ublock")` was Integer.MAX_VALUE; the beta84
+   log read `css=275104 sheet=14488/342` on mobilism.me — 275 KB of CSS
+   applied per new document. The uBlock level now admits 128 KB of selector
+   text. Scores come from the network pass; CSS bytes only cost frames.
+4. SCORE: the tester census also covers superadblocktest.com,
+   canyoublockit.com and d3ward.github.io; the DOM read-back stays on
+   adblock-tester/turtlecute.
+
+NEXT FIELD CHECK (upfilesgo.com, captcha step): look for
+`sj captcha probe host=upfilesgo.com`, then `captcha st=loading` and the
+census rows. Read `tb=`, `ifr=` and `btn=` on the 12 s row:
+- `tb=0 ifr=0` after 12 s = the Turnstile script never loaded (network or a
+  blocker — read `captcha own=load-fail` and the `tunnel refuse` lines);
+- `tb=1 ifr=1 st=loading` = the challenge iframe exists but never solves
+  (Cloudflare-side; read `captcha err=`);
+- `st=solved btn=0` = the captcha works and the button is live.
+Report the exact rows either way.
+
+NOT DONE / OPEN: the score question stays open until a tester log carries
+`tester page score= fail[i]=` (adblock-tester) or `tester-probe` rows (the
+other three). 100% is often not reachable on these pages (their own
+measurement, not our verdicts); the rows name the lost points.
 
 ## Round beta84 (2026-12-26) — the file-host door + speed
 

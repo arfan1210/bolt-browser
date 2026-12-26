@@ -2,6 +2,42 @@
 
 # Changelog
 
+## [1.4.37-beta85] — 2026-12-26 (THE CAPTCHA ROUND)
+
+versionCode 230 / "1.4.37-beta85".
+
+- upfilesgo.com "the captcha still does not load even with the ad block off"
+  — root cause read from the live download pages (2026-12-26), not guessed:
+  the captcha step is Cloudflare Turnstile. Its submit control is held
+  disabled by three holds (`data-busy-by="ladder centratag captcha"`), and
+  the captcha hold releases only when the widget's `data-captcha` reads
+  "solved". The button label already reads "Click here to continue", so the
+  tap looks live and does nothing. No adblock rule is involved.
+- New `CosmeticDocStart.upfilesCaptchaJs()` on the UpFiles family, armed in
+  BOTH shield states (page evidence, not an adblock fix). It logs the widget
+  state, the Turnstile global, the challenge iframe and the button's disabled
+  flag; logs any Cloudflare error; and, when the site's own loader has given
+  up ("unavailable"), loads the Turnstile script once itself with the page's
+  CSP nonce and renders the widget.
+- Captcha hosts are never blocked: `FilterEngine.blocked()` and
+  `TunnelBlock.refuseFor()` pass `challenges.cloudflare.com` (plus
+  hcaptcha.com and recaptcha.net) whatever the list or type. The lists'
+  captcha exceptions are `$script`-typed and the tunnel asks with
+  Type.OTHER, so that exception could never apply to a CONNECT.
+- Speed: `presetSheetBudget("ublock")` was uncapped, and the beta84 field
+  log read `cosmetic docstart host=mobilism.me css=275104 sheet=14488/342`
+  — 14,488 selectors and 275 KB of CSS applied per new document, on the
+  renderer main thread. The uBlock level now admits 128 KB of selector text
+  (parse order; host rules stay un-budgeted; ultra stays the explicit
+  uncapped tier). Scores come from the network pass, not from CSS bytes.
+- Score diagnostics: the tester census now also covers
+  superadblocktest.com, canyoublockit.com and d3ward.github.io (the engine
+  verdict per probe). The page DOM read-back stays on adblock-tester /
+  turtlecute, whose row shape it parses.
+- New log lines: `sj captcha probe host=`, `captcha st=`, `captcha t=..
+  tb=.. ifr=.. btn=..`, `captcha err=`, `captcha own=load|render|throw|
+  load-fail`, `tester-probe` on the extra test families.
+
 ## [1.4.37-beta84] — 2026-12-26 (THE FILE-HOST DOOR + SPEED ROUND)
 
 versionCode 229 / "1.4.37-beta84".

@@ -314,7 +314,17 @@ public class FilterEngine {
             case "fast": return 0;
             case "balanced": return 32_000;
             case "ultra": return Integer.MAX_VALUE;
-            case "ublock": return Integer.MAX_VALUE;   // the uBlock level: uncapped (the everything tier)
+            // v1.4.37-beta85 — THE FIELD SHEET CAP (the field: "adblock made
+            // the browsing experience slower"). The beta84 log read
+            // `cosmetic docstart host=mobilism.me css=275104 sheet=14488/342`
+            // at preset=ublock: 14,488 selectors, 275 KB of CSS parsed and
+            // applied on the renderer main thread for EVERY new document.
+            // Scores are earned by the network pass; cosmetic bytes only
+            // cost frames. The uBlock level now admits 128 KB of selector
+            // text (parse order, host rules still un-budgeted) — the head of
+            // EasyList's generic section carries the common shapes. Ultra
+            // stays the explicit uncapped tier.
+            case "ublock": return 128_000;
             default: return 96_000;   // strong + custom (beta62 parity)
         }
     }
@@ -3785,6 +3795,34 @@ public class FilterEngine {
     }
 
     /** Main entry: should this request be blocked? */
+    /**
+     * v1.4.37-beta85 — THE CAPTCHA PASSTHROUGH (the field: "the captcha
+     * still does not load even with the ad block off" on upfilesgo.com).
+     *
+     * THE MECHANISM (read from the live download pages, 2026-12-26): the
+     * captcha step is Cloudflare Turnstile. EasyList/AdGuard carry an
+     * `@@||challenges.cloudflare.com/turnstile/$script` exception and a
+     * `@@||challenges.cloudflare.com^$generichide` one — exceptions exist
+     * BECAUSE the lists also carry blocking rules for that host. The
+     * tunnel asks the engine with Type.OTHER (it sees a CONNECT, not a
+     * resource type), so a `$script` exception can never save it there:
+     * the whole host is refused and the widget can never load. A captcha
+     * host is infrastructure, not an ad: it is never blocked, whatever
+     * list or type asks.
+     */
+    private static final String[] CAPTCHA_HOSTS = {
+            "challenges.cloudflare.com", "hcaptcha.com", "recaptcha.net" };
+
+    /** true for a captcha provider host (the wrapper and every child). */
+    public static boolean isCaptchaHost(String host) {
+        if (host == null || host.isEmpty()) return false;
+        String h = host.toLowerCase(java.util.Locale.US);
+        for (String c : CAPTCHA_HOSTS) {
+            if (h.equals(c) || h.endsWith("." + c)) return true;
+        }
+        return false;
+    }
+
     public boolean blocked(String url, String pageHost, Type type, List<String> extraSiteRules) {
         if (!ready || url == null) return false;
         String u = url.toLowerCase();
@@ -3802,6 +3840,8 @@ public class FilterEngine {
         }
 
         String reqHost = Fx.hostOf(u);
+        // v1.4.37-beta85 — a captcha host is never blocked (see isCaptchaHost).
+        if (isCaptchaHost(reqHost)) return false;
         boolean third = pageHost != null && !pageHost.isEmpty()
                 && !Fx.baseDomain(reqHost).equals(Fx.baseDomain(pageHost));
 

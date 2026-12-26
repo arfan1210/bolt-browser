@@ -304,6 +304,82 @@ public final class CosmeticDocStart {
                 + "}catch(e){}})();";
     }
 
+    // ------------------------------------------------------------ v1.4.37-beta85
+    // THE CAPTCHA TRUTH (the field: "the captcha still does not load even
+    // with the ad block off", and the Continue control below it dead).
+    //
+    // THE MECHANISM (read from the live upfilesgo.com download pages,
+    // 2026-12-26): the captcha step is Cloudflare Turnstile
+    // (`challenges.cloudflare.com/turnstile/v0/api.js?render=explicit`).
+    // The step's submit control is held by THREE holds —
+    // `data-busy-by="ladder centratag captcha"` — and the captcha hold
+    // releases only when the widget's [data-captcha] reads "solved".
+    // While it reads "loading" or "unavailable" the button stays
+    // DISABLED, yet its label already reads "Click here to continue", so
+    // the tap looks live and does nothing. That is the whole corpse; no
+    // adblock rule is involved.
+    //
+    // This payload is NOT an adblock fix: the UpFiles family gets it in
+    // BOTH shield states. It names the widget state, the Turnstile global
+    // and the challenge iframe, logs any Cloudflare error, and — when the
+    // site's own loader gives up ("unavailable", its own 10 s timeout) —
+    // loads the Turnstile script once itself (same nonce, same URL) and
+    // renders the widget. Nothing here touches an ad or a filter.
+    public static String upfilesCaptchaJs() {
+        return "(function(){try{\n"
+                + "if(window.__boltCap)return;window.__boltCap=1;\n"
+                + "var lg=function(l){try{window.Bolt&&Bolt.sjSpoof&&Bolt.sjSpoof(l);}catch(e){}};\n"
+                + "var CB=0,cs='',cr=0;\n"
+                + "function cap(l){try{if(CB>=14)return;CB++;lg(l);}catch(e){}}\n"
+                + "function st(){try{var e=document.querySelector('[data-captcha]');\n"
+                + "  return e?String(e.getAttribute('data-captcha')||''):'';}catch(e){return '';}}\n"
+                + "function census(t){try{\n"
+                + "  var e=document.querySelector('[data-captcha]');\n"
+                + "  if(!e)return;\n"
+                + "  var b=document.querySelector('#link-button,#link-button-free');\n"
+                + "  var ifr=0;\n"
+                + "  try{ifr=document.querySelectorAll('iframe[src*=\"challenges.cloudflare.com\"]').length;}catch(x){}\n"
+                + "  cap('captcha t='+t+' st='+(st()||'-')+' tb='+(window.turnstile?1:0)\n"
+                + "      +' ifr='+ifr+' btn='+(b&&b.disabled?1:0));\n"
+                + "}catch(e){}}\n"
+                + "function rescue(t){try{\n"
+                + "  if(cr>=1||window.turnstile)return;\n"
+                + "  var e=document.querySelector('[data-captcha]');\n"
+                + "  if(!e||st()!=='unavailable')return;\n"
+                + "  cr=1;\n"
+                + "  var s=document.createElement('script');\n"
+                + "  try{var m=document.querySelector('meta[property=\"csp-nonce\"]');\n"
+                + "    var n=m?(m.getAttribute('content')||m.getAttribute('nonce')):'';\n"
+                + "    if(n)s.nonce=n;}catch(x){}\n"
+                + "  window.__boltTs=function(){try{window.turnstile.render(e);cap('captcha own=render');}\n"
+                + "    catch(x){cap('captcha own=throw');}};\n"
+                + "  s.src='https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit&onload=__boltTs';\n"
+                + "  s.onerror=function(){cap('captcha own=load-fail');};\n"
+                + "  document.head.appendChild(s);\n"
+                + "  cap('captcha own=load t='+t);\n"
+                + "}catch(e){}}\n"
+                + "try{window.addEventListener('error',function(ev){\n"
+                + "  try{\n"
+                + "    var f=String(ev&&ev.filename||'').toLowerCase();\n"
+                + "    var m=String(ev&&ev.message||'');\n"
+                + "    if(f.indexOf('cloudflare')<0&&f.indexOf('turnstile')<0\n"
+                + "       &&m.toLowerCase().indexOf('turnstile')<0)return;\n"
+                + "    var h='';try{h=f.split('/')[2]||'';}catch(x){}\n"
+                + "    cap('captcha err='+m.slice(0,40)+' f='+h);\n"
+                + "  }catch(e){}\n"
+                + "},true);}catch(e){}\n"
+                + "var n=0;\n"
+                + "var iv=setInterval(function(){try{\n"
+                + "  var s2=st();\n"
+                + "  if(s2!==cs){cs=s2;cap('captcha st='+(s2||'-'));}\n"
+                + "  n++;\n"
+                + "  if(n===2||n===6)census(n);\n"
+                + "  if(n===12){census(12);rescue(12);}\n"
+                + "  if(n===20){census(20);rescue(20);clearInterval(iv);}\n"
+                + "}catch(e){}},1000);\n"
+                + "}catch(e){}})();";
+    }
+
     // ------------------------------------------------------------ v1.4.37-beta81
     // THE FAST-CLICK DOOR (the field: `dl offer` 09:01:37.174, `dl prewarm`
     // 09:01:37.360 — 186 ms later — then `dl result failed status=404`).

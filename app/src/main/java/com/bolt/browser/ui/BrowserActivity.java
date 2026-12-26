@@ -14061,8 +14061,16 @@ public class BrowserActivity extends AppCompatActivity {
         try {
             if (host == null) return;
             String base = Fx.baseDomain(host);
+            // v1.4.37-beta85 — the engine-verdict census widened to the
+            // other score testers the owner uses (the field: "the adblock
+            // scores on multiple test sites are still not 100%"): the
+            // next log names WHICH probes this device lets through on each
+            // of them, instead of a number with no rows. Pure diagnostics.
             boolean testerFamily = "adblock-tester.com".equals(base)
-                    || "turtlecute.org".equals(base);
+                    || "turtlecute.org".equals(base)
+                    || "superadblocktest.com".equals(base)
+                    || "canyoublockit.com".equals(base)
+                    || (host != null && host.endsWith("d3ward.github.io"));
             if (!testerFamily) return;
             if (!testerTruthLogged.add(base)) return;
             FilterEngine eng = FilterEngine.get();
@@ -14223,8 +14231,16 @@ final java.util.function.BiConsumer<WebView, Long> probe =
                         } catch (Throwable ignored) {}
                     };
 
-                    ui.postDelayed(() -> probe.accept(tw, 6000L), 6000L);
-                    ui.postDelayed(() -> probe.accept(tw, 21000L), 21000L);
+                    // v1.4.37-beta85 — the page DOM read-back is
+                    // adblock-tester's own row shape; the other tester
+                    // families get the engine census only, so a log never
+                    // carries empty score rows.
+                    boolean pageDom = "adblock-tester.com".equals(base)
+                            || "turtlecute.org".equals(base);
+                    if (pageDom) {
+                        ui.postDelayed(() -> probe.accept(tw, 6000L), 6000L);
+                        ui.postDelayed(() -> probe.accept(tw, 21000L), 21000L);
+                    }
                 }
             } catch (Throwable ignored) {}
         } catch (Throwable ignored) {}
@@ -14549,6 +14565,12 @@ final java.util.function.BiConsumer<WebView, Long> probe =
                         payload = com.bolt.browser.util.CosmeticDocStart
                                 .upfilesWallJs() + payload;
                     }
+                    // v1.4.37-beta85 — the captcha probe rides the late leg
+                    // too, and in BOTH shield states (it is page evidence).
+                    if (com.bolt.browser.util.CosmeticDocStart.upfilesFamily(base)) {
+                        payload = com.bolt.browser.util.CosmeticDocStart
+                                .upfilesCaptchaJs() + payload;
+                    }
                     if (payload.isEmpty()) continue;
                     t.web.evaluateJavascript(payload, null);
                     try {
@@ -14637,7 +14659,22 @@ final java.util.function.BiConsumer<WebView, Long> probe =
             // the standing block (restored the moment the tab leaves the
             // family). Bolt's own gate still classifies what opens.
             try { applyUpfilesPopupDoor(view, base); } catch (Throwable ignored) {}
+            // v1.4.37-beta85 — THE CAPTCHA PROBE (the field: "the captcha
+            // still does not load even with the ad block off"): the UpFiles
+            // captcha step is Cloudflare Turnstile and its button is held
+            // DISABLED until the widget reads solved (the label still says
+            // "Click here to continue"). This payload is page evidence, not
+            // an adblock fix, so it arms in BOTH shield states.
+            String upcap = com.bolt.browser.util.CosmeticDocStart.upfilesFamily(base)
+                    ? com.bolt.browser.util.CosmeticDocStart.upfilesCaptchaJs() : "";
             String payload = buildCosmeticPayload(view, url, host, base);
+            if (!upcap.isEmpty()) {
+                payload = upcap + payload;
+                try {
+                    com.bolt.browser.util.Diag.log(BrowserActivity.this,
+                            "sj captcha probe host=" + base);
+                } catch (Throwable ignored) {}
+            }
             if (!upwall.isEmpty()) {
                 payload = upwall + payload;
                 try {
