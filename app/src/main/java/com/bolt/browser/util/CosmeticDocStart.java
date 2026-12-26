@@ -301,7 +301,7 @@ public final class CosmeticDocStart {
                 + "  lad();\n"
                 + "  if(++n>=40)clearInterval(iv);\n"
                 + "}catch(e){}},1000);\n"
-                + "}catch(e){}})();"
+                + "}catch(e){}})();";
     }
 
     // ------------------------------------------------------------ v1.4.37-beta81
