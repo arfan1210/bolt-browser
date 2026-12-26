@@ -2,9 +2,9 @@
 
 # Changelog
 
-## [1.4.37-beta85] — 2026-12-26 (THE CAPTCHA ROUND)
+## [1.4.37-beta87] — 2026-12-26 (THE CAPTCHA ROUND)
 
-versionCode 230 / "1.4.37-beta85".
+versionCode 232 / "1.4.37-beta87".
 
 - upfilesgo.com "the captcha still does not load even with the ad block off"
   — root cause read from the live download pages (2026-12-26), not guessed:
@@ -37,6 +37,59 @@ versionCode 230 / "1.4.37-beta85".
 - New log lines: `sj captcha probe host=`, `captcha st=`, `captcha t=..
   tb=.. ifr=.. btn=..`, `captcha err=`, `captcha own=load|render|throw|
   load-fail`, `tester-probe` on the extra test families.
+## [1.4.37-beta86] — 2026-12-26 (AUTOFILL CLOBBER FIX + AUTHENTICATOR SHORTCUTS)
+
+versionCode 231 / "1.4.37-beta86".
+
+- Container tab cookie copying is **verified working** in beta85 (`container mode=copy cookies=63 hosts=5 isolated=1 verdict=ok`, `container clone=manager cookies=63 hosts=5 httponly=- retry=1`, zero `container inject` lines). Case closed.
+- Third-party autofill fix ("Content cannot autofill" on Android 10): stopped
+  calling 1-arg `AutofillManager.requestAutofill(t.web)` automatically on
+  `pwfocus` in `BrowserActivity.java`. Chromium WebView manages its own virtual
+  autofill node (`notifyVirtualViewEntered`); the 1-arg overload asked Android
+  to autofill the top-level `WebView` container (`af structure kind=top`),
+  clobbering the active virtual session. Now logs
+  `af request skip=webview-native why=pwfocus en=0|1 svc=0|1`.
+- Added built-in **Authenticator** (2FA TOTP) shortcut under both **Saved
+  passwords / Password manager autofill** and **Passkey status / Stored
+  passkeys** in `SettingsItemsActivity.java`.
+- Documented uBlock findings and optimization suggestions from the beta85 log
+  in `HANDBACK.md` (276 KB generic CSS on `z.ai`/`zx.ai`, 470 MB PSS & 10.5 s
+  startup in `ublock` preset on a 2.7 GB RAM device).
+
+## [1.4.37-beta85] — 2026-12-26 (CONTAINER COOKIE COPY FIX + PASSWORD MANAGER UPGRADE)
+
+versionCode 230 / "1.4.37-beta85".
+
+- Container tab cookie copy fix (real root cause from the field log):
+  `cloneMainCookiesIntoContainer` and `retryContainerManagerClone` called
+  `ProfileStore.getInstance()`, `getOrCreateProfile()`, `getProfile()`,
+  `Profile.getCookieManager()`, and `WebView.copyBackForwardList()` on a
+  background thread. Those APIs are `@UiThread` in Chromium WebView, so they
+  threw — swallowed as `verdict=no-profile-cookie-manager` and
+  `container clone=threw`. That armed the `document.cookie` fallback, which
+  dropped all HttpOnly Google session cookies (`cookies=13 httponly=26`) and
+  caused Google to fail with a cookies error.
+- Both helpers (`resolveContainerCookieManager` and `collectVisitedHostsUi`)
+  now run on the UI thread, cancel the `document.cookie` fallback whenever a
+  real profile `CookieManager` exists, and log the actual exception class
+  (`err=<cls>`) instead of hiding failures.
+- `copyCookiesToJar` now writes cookies with `; Path=/; Secure` so Chromium
+  accepts `__Host-` and `__Secure-` Google auth cookies, deduplicates target
+  URLs, and includes `accounts.google.com` whenever a `google.com` tab/history
+  is present.
+- `openNextContainerTab` puts **Copy of main — keep your logins, isolated from
+  main** first and keeps **Fresh — an empty cookie jar** second (preserving
+  beta83's Fresh isolation and slot collision fixes).
+- `Tab.createContainerWeb` now instantiates `BoltWeb` instead of plain
+  `WebView`, restoring autofill virtual-structure diagnostics and selection
+  actions in container tabs.
+- `requestSystemAutofill` logs `en=0|1` (`AutofillManager.isEnabled()`) beside
+  `svc=0|1` (`hasEnabledAutofillServices()`).
+- Password Vault upgrade: `PasswordVaultActivity` now includes a live
+  **Password manager autofill** selector (opens Android's system picker for
+  Google Password Manager, Bitwarden, Proton Pass, etc.) and a native **Import
+  from Google / Bitwarden / Proton** CSV importer (`PasswordVault.importCsv`)
+  with RFC-4180 quote handling, alongside Bolt's built-in encrypted vault.
 
 ## [1.4.37-beta84] — 2026-12-26 (THE FILE-HOST DOOR + SPEED ROUND)
 

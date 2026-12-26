@@ -85,6 +85,11 @@ class PasswordVaultActivity : AppCompatActivity() {
                 "Ask for device unlock before filling or picking saved passwords",
                 prefs.b("pwGate", true)) { on -> prefs.set("pwGate", on) })
 
+        // ---- v1.4.37-beta85 — EXTERNAL PASSWORD MANAGERS (Bitwarden,
+        // Google Password Manager, Proton Pass, etc.) + CSV IMPORT ----
+        autofillSub = addExternalManagerRow(root)
+        root.addView(importCsvRow())
+
         // ---- v1.4.19 — THE ADD-ENTRY DOOR (the manually-add/edit ask):
         // the vault had save/delete backend (saveEx upserts) but NO way to
         // create or edit an entry by hand — only the site-driven save
@@ -122,8 +127,11 @@ class PasswordVaultActivity : AppCompatActivity() {
         rebuild()
     }
 
+    private var autofillSub: TextView? = null
+
     override fun onResume() {
         super.onResume()
+        autofillSub?.text = autofillManagerState()
         if (!gateShown) showGate()
     }
 
@@ -142,7 +150,153 @@ class PasswordVaultActivity : AppCompatActivity() {
                 try { list?.removeAllViews() } catch (_: Throwable) {}
                 finish()
             }
+        } else if (requestCode == 1014 && resultCode == Activity.RESULT_OK) {
+            val uri = data?.data ?: return
+            importCsvFromUri(uri)
         }
+    }
+
+    private fun autofillManagerState(): String {
+        return try {
+            if (android.os.Build.VERSION.SDK_INT < 26) "Android 8 or newer needed"
+            else {
+                val am = getSystemService(android.view.autofill.AutofillManager::class.java)
+                when {
+                    am == null -> "Autofill service unavailable"
+                    am.hasEnabledAutofillServices() ->
+                        "Active · tap to switch (Google, Bitwarden, Proton Pass)"
+                    else ->
+                        "Off · tap to choose Google, Bitwarden, Proton Pass, etc."
+                }
+            }
+        } catch (_: Throwable) {
+            "Tap to choose your password manager"
+        }
+    }
+
+    private fun openAutofillPicker() {
+        try {
+            val i = if (android.os.Build.VERSION.SDK_INT >= 26) {
+                android.content.Intent(android.provider.Settings.ACTION_REQUEST_SET_AUTOFILL_SERVICE).apply {
+                    data = android.net.Uri.parse("package:$packageName")
+                }
+            } else {
+                android.content.Intent(android.provider.Settings.ACTION_SETTINGS)
+            }
+            startActivity(i)
+        } catch (_: Throwable) {
+            try {
+                startActivity(android.content.Intent(android.provider.Settings.ACTION_SETTINGS))
+            } catch (_: Throwable) {
+                Fx.toast(this, "Open Android Settings → Autofill service")
+            }
+        }
+    }
+
+    private fun addExternalManagerRow(root: LinearLayout): TextView {
+        val row = LinearLayout(this)
+        row.orientation = LinearLayout.HORIZONTAL
+        row.gravity = Gravity.CENTER_VERTICAL
+        row.background = Fx.cardBg(this, 0)
+        row.setPadding(Fx.dp(this, 16), Fx.dp(this, 14), Fx.dp(this, 16), Fx.dp(this, 14))
+        val lp = LinearLayout.LayoutParams(-1, -2)
+        lp.topMargin = Fx.dp(this, 10)
+        row.layoutParams = lp
+        val col = LinearLayout(this)
+        col.orientation = LinearLayout.VERTICAL
+        val t = TextView(this)
+        t.text = "Password manager autofill"
+        t.textSize = 16f
+        t.setTextColor(Fx.txt(this))
+        col.addView(t, LinearLayout.LayoutParams(-1, -2))
+        val s = TextView(this)
+        s.text = autofillManagerState()
+        s.textSize = 13f
+        s.setTextColor(Fx.dim(this))
+        col.addView(s, LinearLayout.LayoutParams(-1, -2))
+        row.addView(col, LinearLayout.LayoutParams(0, -2, 1f))
+        val chev = android.widget.ImageView(this)
+        chev.setImageResource(R.drawable.ic_chevron)
+        chev.setColorFilter(Fx.dim(this))
+        row.addView(chev, LinearLayout.LayoutParams(Fx.dp(this, 18), Fx.dp(this, 18)))
+        row.setOnClickListener { v ->
+            Ui.tap(v)
+            openAutofillPicker()
+        }
+        root.addView(row)
+        return s
+    }
+
+    private fun importCsvRow(): View {
+        val row = LinearLayout(this)
+        row.orientation = LinearLayout.HORIZONTAL
+        row.gravity = Gravity.CENTER_VERTICAL
+        row.background = Fx.cardBg(this, 0)
+        row.setPadding(Fx.dp(this, 16), Fx.dp(this, 14), Fx.dp(this, 16), Fx.dp(this, 14))
+        val lp = LinearLayout.LayoutParams(-1, -2)
+        lp.topMargin = Fx.dp(this, 4)
+        row.layoutParams = lp
+        val col = LinearLayout(this)
+        col.orientation = LinearLayout.VERTICAL
+        val t = TextView(this)
+        t.text = "Import from Google / Bitwarden / Proton"
+        t.textSize = 15f
+        t.setTextColor(Fx.txt(this))
+        col.addView(t, LinearLayout.LayoutParams(-1, -2))
+        val s = TextView(this)
+        s.text = "Import a CSV export into Bolt's encrypted vault"
+        s.textSize = 13f
+        s.setTextColor(Fx.dim(this))
+        col.addView(s, LinearLayout.LayoutParams(-1, -2))
+        row.addView(col, LinearLayout.LayoutParams(0, -2, 1f))
+        val chev = android.widget.ImageView(this)
+        chev.setImageResource(R.drawable.ic_chevron)
+        chev.setColorFilter(Fx.dim(this))
+        row.addView(chev, LinearLayout.LayoutParams(Fx.dp(this, 18), Fx.dp(this, 18)))
+        row.setOnClickListener { v ->
+            Ui.tap(v)
+            if (!gatePassed) {
+                Fx.toast(this, "Unlock the vault first")
+                return@setOnClickListener
+            }
+            try {
+                val intent = android.content.Intent(android.content.Intent.ACTION_OPEN_DOCUMENT).apply {
+                    addCategory(android.content.Intent.CATEGORY_OPENABLE)
+                    type = "*/*"
+                    putExtra(android.content.Intent.EXTRA_MIME_TYPES,
+                            arrayOf("text/csv", "text/comma-separated-values", "text/plain", "application/octet-stream"))
+                }
+                startActivityForResult(intent, 1014)
+            } catch (_: Throwable) {
+                Fx.toast(this, "Couldn't open file picker")
+            }
+        }
+        return row
+    }
+
+    private fun importCsvFromUri(uri: android.net.Uri) {
+        Fx.toast(this, "Importing passwords…")
+        Thread({
+            val res = try {
+                val text = contentResolver.openInputStream(uri)?.use {
+                    it.bufferedReader(Charsets.UTF_8).readText()
+                } ?: ""
+                PasswordVault.importCsv(this, text)
+            } catch (_: Throwable) {
+                null
+            }
+            runOnUiThread {
+                if (res == null) {
+                    Fx.toast(this, "Couldn't read CSV file")
+                } else if (res.imported == 0) {
+                    Fx.toast(this, "No logins found in CSV (${res.skipped} skipped)")
+                } else {
+                    Fx.toast(this, "Imported ${res.imported} passwords"
+                            + if (res.skipped > 0) " (${res.skipped} skipped)" else "")
+                    rebuild()
+                }
+            }
+        }, "bolt-pw-csv-import").start()
     }
 
     /** device-credential gate (once per visit; the fill chip in the browser

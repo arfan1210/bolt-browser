@@ -1,8 +1,8 @@
-# HANDBACK.md — v1.4.37-beta85 (continue-anywhere notes)
+# HANDBACK.md — v1.4.37-beta87 (continue-anywhere notes)
 
 State for the next session or another AI: read this section first.
 
-## Round beta85 (2026-12-26) — the captcha truth
+## Round beta87 (2026-12-26) — the captcha truth
 
 FIELD INPUT (owner, beta84 log): "The captcha still does not load even with
 the ad block off"; "the adblock scores on multiple test sites are still not
@@ -62,6 +62,157 @@ NOT DONE / OPEN: the score question stays open until a tester log carries
 `tester page score= fail[i]=` (adblock-tester) or `tester-probe` rows (the
 other three). 100% is often not reachable on these pages (their own
 measurement, not our verdicts); the rows name the lost points.
+## Round beta86 (2026-12-26) — autofill clobber fix + Authenticator shortcuts + uBlock audit
+
+CONTAINER TABS (CLOSED ✅):
+- Confirmed working on device in beta85:
+  - `12-26 13:15:47.849 container open n=1 mode=copy multiprofile=1`
+  - `12-26 13:15:47.986 container mode=copy cookies=63 hosts=5 isolated=1 verdict=ok`
+  - `12-26 13:15:54.250 webview= door=container name=bolt-container-1 active=bolt-container-1`
+  - `12-26 13:15:54.461 container clone=manager cookies=63 hosts=5 httponly=- retry=1`
+  - Zero `container inject` lines. Case closed.
+
+AUTOFILL FIX ("Content cannot autofill" on Android 10 / sdk29 RMX2020):
+- Log showed `12-26 13:15:10.099 af structure kind=top` (NOT `kind=virt`).
+- Root cause: `BrowserActivity.pwfocus` called 1-arg
+  `afm.requestAutofill(t.web)`. On Android 8–13, Chromium WebView uses VIRTUAL
+  autofill nodes (`notifyVirtualViewEntered(view, virtualId, bounds)`). The
+  1-arg overload tells Android Autofill to inspect the top-level `WebView`
+  container instead of the focused HTML `<input>` virtual child, clobbering
+  Chromium's active autofill session and making Google/Bitwarden/Proton show
+  "Content cannot autofill".
+- Fix: Removed the automatic `requestSystemAutofill("pwfocus")` call in
+  `BrowserActivity.java` and logged
+  `af request skip=webview-native why=pwfocus en=<0|1> svc=<0|1>`. Chromium now
+  owns its virtual autofill session cleanly.
+
+SETTINGS:
+- `SettingsItemsActivity.java`: Added **Authenticator** (`AuthenticatorActivity`)
+  shortcut directly under both:
+  1. Privacy/Passwords (**Saved passwords** / **Password manager autofill**)
+  2. Advanced/Passkeys (**Passkey status** / **Stored passkeys**)
+
+UBLOCK FINDINGS & SUGGESTIONS (from beta85 log, `os=10/sdk29 total=2788MB`):
+1. **Heavy generic CSS on `z.ai` / `zx.ai`:**
+   - `cosmetic docstart host=zx.ai bytes=276310 css=275250 ms=25 sheet=14486/345`
+   - `cosmetic docstart host=z.ai bytes=276310 css=275250 ms=11 sheet=14486/345`
+   - Suggestion: Inject only site-specific cosmetic rules at `docstart`, and
+     either defer the 14k generic selectors until after first paint or skip
+     them on SPA chat apps / `fast` preset.
+2. **High memory & slow startup in `ublock` preset:**
+   - `filters ready rules=687338 ms=10488 gen=1 pss=470.0MB preset=ublock`
+   - `cat=321257/10290KB` + `hz=241079/5439KB` drive PSS to 470 MB (~17% of
+     2.7 GB device RAM) and trigger frequent `trimMemory level=15`.
+   - Suggestion: Recommend/default to `fast` or `balanced` on devices with
+     ≤ 3 GB RAM, or make `cat` / `hz` opt-in even inside the `ublock` preset.
+3. **Minor note:** `12-26 13:15:56.464 perf nav commit=341 finish=54146` was
+   the `zx.ai` typo domain timing out (54 s), not a Bolt bug.
+
+NEXT FIELD CHECK:
+- Install `beta86` (uninstall old `Bolt Side` first due to random side-build
+  signing key). Tap a login field with Google/Bitwarden/Proton enabled:
+  check `af request skip=webview-native why=pwfocus en=1 svc=1` and whether
+  "Content cannot autofill" is gone.
+- Open **Settings** and confirm **Authenticator** appears under both
+  Passwords and Passkeys.
+
+## Round beta85 (2026-12-26) — container cookie copy fix + password manager upgrade
+
+FIELD INPUT (owner, 12-26 12:08–12:11 log):
+- Container tab (both modes) failed to retain Google/z.ai logins and Google
+  complained about cookies; user wants **Copy of main** to retain main
+  logins while staying isolated from other tabs.
+- Google autofill passwords did not fill after picking an account.
+- Upgrade Password Vault to support external password managers (Bitwarden,
+  Google, Proton Pass, etc.) natively while keeping Bolt's built-in vault.
+
+LOG EVIDENCE:
+- `12-26 12:09:31.495 container open n=1 mode=copy multiprofile=1`
+- `12-26 12:09:31.552 container mode=copy cookies=0 isolated=1 verdict=no-profile-cookie-manager`
+- `12-26 12:09:41.608 webview= door=container name=bolt-container-1 active=bolt-container-1`
+- `12-26 12:09:41.722 container clone=threw cookies=0 httponly=- retry=1`
+- `12-26 12:09:47.862 container inject n=1 cookies=0 httponly=4 src=session`
+- `12-26 12:09:57.800 container inject n=1 cookies=13 httponly=26 src=session`
+- `12-26 12:09:55.772 af pwfocus host=accounts.google.com on=1 vault=0`
+- `12-26 12:09:55.802 af request fired=1 why=pwfocus svc=0`
+- `12-26 12:09:55.803 af chip svc=0 door=vault host=accounts.google.com`
+- Zero `af structure kind=...` lines in the entire log.
+
+ROOT CAUSES FOUND:
+1. **Off-UI-thread `ProfileStore` / `CookieManager` / `copyBackForwardList` calls:**
+   - `cloneMainCookiesIntoContainer` and `retryContainerManagerClone` ran inside
+     `new Thread(...)`. In `androidx.webkit`, `ProfileStore.getInstance()`,
+     `getOrCreateProfile()`, `getProfile()`, and `Profile.getCookieManager()`
+     are `@UiThread` APIs; `WebView.copyBackForwardList()` is also UI-thread
+     only. Calling them on a background thread threw, and the inner `catch`
+     misreported `verdict=no-profile-cookie-manager` while the outer `catch`
+     logged `container clone=threw`.
+   - That falsely armed `containerCookieInject` (`document.cookie`), which
+     dropped all 26 HttpOnly Google cookies and broke Google login.
+2. **Missing `Path=/; Secure` on cloned cookies:**
+   - `copyCookiesToJar` wrote bare `name=value` without `; Path=/; Secure`, so
+     Chromium silently rejects `__Host-` and `__Secure-` Google auth cookies.
+3. **Plain `WebView` in container tabs:**
+   - `Tab.createContainerWeb` constructed `new WebView(wctx)` instead of
+     `new BoltWeb(wctx)`, missing `onProvideAutofillVirtualStructure` diag
+     and `SelectionActions`.
+4. **Device autofill service reported `svc=0`:**
+   - `afm.hasEnabledAutofillServices()` was `false` on the user's device, and
+     `PasswordVaultActivity` had no direct autofill manager picker or CSV
+     import door for external managers.
+
+FIXES THIS ROUND:
+1. `BrowserActivity.java`: Added UI-thread `resolveContainerCookieManager(...)`
+   and `collectVisitedHostsUi(...)` (includes `accounts.google.com` when a
+   `google.com` tab/history exists). Updated both
+   `cloneMainCookiesIntoContainer` and `retryContainerManagerClone` to resolve
+   the profile manager and hosts on the UI thread, cancel `containerCookieInject`
+   when a real `CookieManager` exists, and log `err=<SimpleName>` on failure.
+2. `BrowserActivity.java`: `copyCookiesToJar(dst, hosts)` deduplicates targets
+   and writes `; Path=/; Secure` so `__Host-`/`__Secure-` cookies survive.
+3. `BrowserActivity.java`: `openNextContainerTab()` lists **Copy of main**
+   first and **Fresh** second; beta83's Fresh isolation, slot clearing, and
+   `nextFreeContainerId()` (1..20) remain intact.
+4. `Tab.java`: `createContainerWeb` now instantiates `BoltWeb`.
+5. `BrowserActivity.java`: `requestSystemAutofill` now logs `en=0|1` beside
+   `svc=0|1`.
+6. `PasswordVault.kt` & `PasswordVaultActivity.kt`: Added native
+   **Password manager autofill** selector (opens Android's system autofill
+   picker for Google, Bitwarden, Proton Pass, etc.) and RFC-4180 **Import from
+   Google / Bitwarden / Proton** CSV importer (`PasswordVault.importCsv`) into
+   Bolt's encrypted vault while keeping all built-in vault features.
+
+NEXT FIELD CHECK:
+- Open a container tab -> **Copy of main**. Log should show:
+  `container mode=copy cookies=<N> hosts=<H> isolated=1 verdict=ok` (and NO
+  `container inject` line). Verify z.ai / Google stays signed in, then switch
+  account in the container tab and confirm Tab 1 stays on the original account.
+- Open **Saved passwords** -> verify **Password manager autofill** opens the
+  system picker and **Import from Google / Bitwarden / Proton** imports CSVs.
+- On a login field, check `af request fired=1 why=pwfocus en=0|1 svc=0|1` and
+  `af structure kind=virt` (now including container tabs).
+
+NOT DONE / OPEN:
+- Native cloud API sync (Bitwarden/Proton OAuth vault APIs) is not yet built;
+  system Android Autofill service + native CSV import cover Google, Bitwarden,
+  Proton Pass, and 1Password today with zero third-party SDK bloat.
+
+### Post-release verification (2026-12-26 06:57 UTC)
+- The owner's 12:49–12:53 (UTC+6) log was still running **beta84**, NOT beta85:
+  - Log showed `af request fired=1 why=pwfocus svc=0` (missing beta85's `en=`).
+  - Log showed `container mode=copy cookies=0 isolated=1 verdict=no-profile-cookie-manager` (missing beta85's `hosts=` and `err=`).
+  - Log showed `container clone=threw cookies=0 httponly=- retry=1` (missing beta85's `err=`).
+- Likely cause: `side-release.yml` signs every side build with a fresh random
+  keystore, so Android cannot update-in-place over beta84 — the old **Bolt Side**
+  must be uninstalled before installing `Bolt-Side-1.4.37-beta85-side-run31.apk`.
+- Verified directly inside the published `side-20261226-run31` APK DEX bytes:
+  `Import from Google / Bitwarden / Proton`, `resolveContainerCookieManager`,
+  `collectVisitedHostsUi`, `Copy of main — keep your logins, isolated from main`,
+  ` en=`, ` hosts=`, and `importCsv` are all present (`True`).
+- Also note from the beta84 log: `af structure kind=top` IS firing on
+  `accounts.google.com` in normal tabs, and `vault=0` (Bolt's vault is empty).
+  Wait for a fresh log from **beta85** (look for `en=`, `hosts=`, and `err=` in
+  the diag) before making any further code changes.
 
 ## Round beta84 (2026-12-26) — the file-host door + speed
 

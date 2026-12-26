@@ -320,7 +320,7 @@ public final class TunnelBlock {
                 if (p.siteBool(fg, "noAds", false)) return false;
                 if (p.siteAdblock(fg) == 0) return false;
             }
-            // v1.4.37-beta85 — THE CAPTCHA PASSTHROUGH: a CONNECT has no
+            // v1.4.37-beta87 — THE CAPTCHA PASSTHROUGH: a CONNECT has no
             // resource type, so the lists' `$script` captcha exceptions can
             // never apply here; the captcha host is never refused (the
             // engine's own blocked() carries the same law).

@@ -314,7 +314,7 @@ public class FilterEngine {
             case "fast": return 0;
             case "balanced": return 32_000;
             case "ultra": return Integer.MAX_VALUE;
-            // v1.4.37-beta85 — THE FIELD SHEET CAP (the field: "adblock made
+            // v1.4.37-beta87 — THE FIELD SHEET CAP (the field: "adblock made
             // the browsing experience slower"). The beta84 log read
             // `cosmetic docstart host=mobilism.me css=275104 sheet=14488/342`
             // at preset=ublock: 14,488 selectors, 275 KB of CSS parsed and
@@ -3796,7 +3796,7 @@ public class FilterEngine {
 
     /** Main entry: should this request be blocked? */
     /**
-     * v1.4.37-beta85 — THE CAPTCHA PASSTHROUGH (the field: "the captcha
+     * v1.4.37-beta87 — THE CAPTCHA PASSTHROUGH (the field: "the captcha
      * still does not load even with the ad block off" on upfilesgo.com).
      *
      * THE MECHANISM (read from the live download pages, 2026-12-26): the
@@ -3840,7 +3840,7 @@ public class FilterEngine {
         }
 
         String reqHost = Fx.hostOf(u);
-        // v1.4.37-beta85 — a captcha host is never blocked (see isCaptchaHost).
+        // v1.4.37-beta87 — a captcha host is never blocked (see isCaptchaHost).
         if (isCaptchaHost(reqHost)) return false;
         boolean third = pageHost != null && !pageHost.isEmpty()
                 && !Fx.baseDomain(reqHost).equals(Fx.baseDomain(pageHost));

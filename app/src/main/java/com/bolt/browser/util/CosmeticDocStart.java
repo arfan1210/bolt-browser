@@ -304,7 +304,7 @@ public final class CosmeticDocStart {
                 + "}catch(e){}})();";
     }
 
-    // ------------------------------------------------------------ v1.4.37-beta85
+    // ------------------------------------------------------------ v1.4.37-beta87
     // THE CAPTCHA TRUTH (the field: "the captcha still does not load even
     // with the ad block off", and the Continue control below it dead).
     //
