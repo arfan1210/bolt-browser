@@ -3983,7 +3983,12 @@ public class BrowserActivity extends AppCompatActivity {
                 if (o instanceof Tab) { walk.add((Tab) o); continue; }
                 long gid = ((org.json.JSONObject) o).optLong("id", 0L);
                 if (gid == 0L) continue;   // an empty folder: no members to inline
-                for (Tab t : tm.tabs) if (t.groupId == gid) walk.add(t);
+                // v1.4.37-beta82 (P4c) — the member inline rides the monitor
+                // (the v1.4.11 thread law: every tm.tabs iteration holds it;
+                // the runner's ladder named this corpse — run 51944921759)
+                synchronized (tm.tabs) {
+                    for (Tab t : tm.tabs) if (t.groupId == gid) walk.add(t);
+                }
             }
             if (walk.size() > 1) return walk;
             // the degenerate fallback (a single visible tile): the sorted
