@@ -1037,6 +1037,10 @@ public class MediaHook {
                 + "document.documentElement.appendChild(o);"
                 + "Bolt.inspectorPick(JSON.stringify(info));},true);}else{window.__insp=0;"
                 + "var o=document.getElementById('__boltOutline');if(o)o.remove();}}catch(e){}};\n"
+                // v1.4.37-beta95 — THE JVM-EMITTED JAVASCRIPT LAW: every separator in this
+                // Java string builder must decode to an actual JS line break. A
+                // literal backslash+n between statements makes the whole core
+                // fail parsing before window.__boltZap is defined.
                 // ---- v1.4.37-beta93 — THE CLICK-TO-SELECT ELEMENT PICKER
                 // A tap/click selects the exact element and leaves a clear
                 // green outline around it before any blocking action. Toolbar
