@@ -29,6 +29,11 @@ RELEASE PATH: work on a `wip/*` branch (no release), then fast-forward
 `feat/features-fixes` (side-release.yml builds and publishes), then mirror the
 APK to bolt-browser-releases.
 
+RELEASED: side-20261226-run36 (Bolt-Side-1.4.37-beta90-side-run36.apk, sha256
+021c11db699649ff994ae0d6287cba182a0e44c971354c9986caf8ad7783ef12), source repo
+only, CI compile green. NOT mirrored to bolt-browser-releases (that session
+could not create releases); earlier side builds were not mirrored either.
+
 NEXT IF THE WALL REMAINS: export the log from one upfilesgo.com attempt;
 read `upfiles net block ... rule=stub`, `ladder=`, `open w=`, `captcha t=`.
 If no `rule=stub` rows appear and it still walls, the check is not a blocked
