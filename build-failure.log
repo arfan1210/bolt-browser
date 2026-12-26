@@ -1,34 +1,46 @@
-116:/home/runner/work/bolt-browser/bolt-browser/app/src/main/java/com/bolt/browser/util/CosmeticDocStart.java:304: error: ';' expected
-117-                + "}catch(e){}})();"
-118-                                    ^
-119-1 error
-120-
-121-> Task :app:compileDebugJavaWithJavac FAILED
-122-gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/__run_5-1798265942589.json
---
-124:FAILURE: Build failed with an exception.
-125-
-126:* What went wrong:
-127:Execution failed for task ':app:compileDebugJavaWithJavac'.
-128-> Compilation failed; see the compiler error output for details.
-129-
-130-* Try:
-131-> Run with --info option to get more log output.
-132-> Run with --scan to get full insights.
+117:/home/runner/work/bolt-browser/bolt-browser/app/src/main/java/com/bolt/browser/ui/BrowserActivity.java:28985: error: unclosed character literal
+118-                            && z.indexOf('\\\\') < 0) {
+119-                                         ^
+120:/home/runner/work/bolt-browser/bolt-browser/app/src/main/java/com/bolt/browser/ui/BrowserActivity.java:28985: error: illegal character: '\'
+121-                            && z.indexOf('\\\\') < 0) {
+122-                                            ^
+123:/home/runner/work/bolt-browser/bolt-browser/app/src/main/java/com/bolt/browser/ui/BrowserActivity.java:28985: error: illegal character: '\'
+124-                            && z.indexOf('\\\\') < 0) {
+125-                                             ^
+126:/home/runner/work/bolt-browser/bolt-browser/app/src/main/java/com/bolt/browser/ui/BrowserActivity.java:28985: error: unclosed character literal
+127-                            && z.indexOf('\\\\') < 0) {
+128-                                              ^
+129:/home/runner/work/bolt-browser/bolt-browser/app/src/main/java/com/bolt/browser/ui/BrowserActivity.java:28985: error: illegal start of type
+130-                            && z.indexOf('\\\\') < 0) {
+131-                                                   ^
+132-5 errors
 133-
+134-> Task :app:compileDebugJavaWithJavac FAILED
+135-gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/__run_6-1798286009718.json
 --
-135:org.gradle.api.tasks.TaskExecutionException: Execution failed for task ':app:compileDebugJavaWithJavac'.
-136-	at org.gradle.api.internal.tasks.execution.ExecuteActionsTaskExecuter.lambda$executeIfValid$1(ExecuteActionsTaskExecuter.java:130)
-137-	at org.gradle.internal.Try$Failure.ifSuccessfulOrElse(Try.java:293)
-138-	at org.gradle.api.internal.tasks.execution.ExecuteActionsTaskExecuter.executeIfValid(ExecuteActionsTaskExecuter.java:128)
-139-	at org.gradle.api.internal.tasks.execution.ExecuteActionsTaskExecuter.execute(ExecuteActionsTaskExecuter.java:116)
-140-	at org.gradle.api.internal.tasks.execution.FinalizePropertiesTaskExecuter.execute(FinalizePropertiesTaskExecuter.java:46)
-141-	at org.gradle.api.internal.tasks.execution.ResolveTaskExecutionModeExecuter.execute(ResolveTaskExecutionModeExecuter.java:51)
+137:FAILURE: Build failed with an exception.
+138-
+139:* What went wrong:
+140:Execution failed for task ':app:compileDebugJavaWithJavac'.
+141-> Compilation failed; see the compiler error output for details.
+142-
+143-* Try:
+144-> Run with --info option to get more log output.
+145-> Run with --scan to get full insights.
+146-
 --
-196:Caused by: org.gradle.api.internal.tasks.compile.CompilationFailedException: Compilation failed; see the compiler error output for details.
-197-	at org.gradle.api.internal.tasks.compile.JdkJavaCompiler.execute(JdkJavaCompiler.java:79)
-198-	at org.gradle.api.internal.tasks.compile.JdkJavaCompiler.execute(JdkJavaCompiler.java:46)
-199-	at org.gradle.api.internal.tasks.compile.NormalizingJavaCompiler.delegateAndHandleErrors(NormalizingJavaCompiler.java:98)
-200-	at org.gradle.api.internal.tasks.compile.NormalizingJavaCompiler.execute(NormalizingJavaCompiler.java:52)
-201-	at org.gradle.api.internal.tasks.compile.NormalizingJavaCompiler.execute(NormalizingJavaCompiler.java:38)
-202-	at org.gradle.api.internal.tasks.compile.AnnotationProcessorDiscoveringCompiler.execute(AnnotationProcessorDiscoveringCompiler.java:52)
+148:org.gradle.api.tasks.TaskExecutionException: Execution failed for task ':app:compileDebugJavaWithJavac'.
+149-	at org.gradle.api.internal.tasks.execution.ExecuteActionsTaskExecuter.lambda$executeIfValid$1(ExecuteActionsTaskExecuter.java:130)
+150-	at org.gradle.internal.Try$Failure.ifSuccessfulOrElse(Try.java:293)
+151-	at org.gradle.api.internal.tasks.execution.ExecuteActionsTaskExecuter.executeIfValid(ExecuteActionsTaskExecuter.java:128)
+152-	at org.gradle.api.internal.tasks.execution.ExecuteActionsTaskExecuter.execute(ExecuteActionsTaskExecuter.java:116)
+153-	at org.gradle.api.internal.tasks.execution.FinalizePropertiesTaskExecuter.execute(FinalizePropertiesTaskExecuter.java:46)
+154-	at org.gradle.api.internal.tasks.execution.ResolveTaskExecutionModeExecuter.execute(ResolveTaskExecutionModeExecuter.java:51)
+--
+209:Caused by: org.gradle.api.internal.tasks.compile.CompilationFailedException: Compilation failed; see the compiler error output for details.
+210-	at org.gradle.api.internal.tasks.compile.JdkJavaCompiler.execute(JdkJavaCompiler.java:79)
+211-	at org.gradle.api.internal.tasks.compile.JdkJavaCompiler.execute(JdkJavaCompiler.java:46)
+212-	at org.gradle.api.internal.tasks.compile.NormalizingJavaCompiler.delegateAndHandleErrors(NormalizingJavaCompiler.java:98)
+213-	at org.gradle.api.internal.tasks.compile.NormalizingJavaCompiler.execute(NormalizingJavaCompiler.java:52)
+214-	at org.gradle.api.internal.tasks.compile.NormalizingJavaCompiler.execute(NormalizingJavaCompiler.java:38)
+215-	at org.gradle.api.internal.tasks.compile.AnnotationProcessorDiscoveringCompiler.execute(AnnotationProcessorDiscoveringCompiler.java:52)
