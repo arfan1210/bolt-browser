@@ -7851,3 +7851,16 @@ NATIVE SPONSORBLOCK: util/SponsorBlock.kt, one API fetch per watch page,
 one injected timeupdate skipper, never in incognito. The uncapped
 cosmetic payload (google 259 KB CSS) and the filter parse cost are the
 next perf candidates; this round adds no new per-request work.
+
+**v1.4.37-beta90 (2026-12-26, side line feat/features-fixes) — THE QUIET SHIELD.**
+LEARNINGS: (1) a FAILED request is itself the detector's signal; on a walled
+site the blocker must answer an empty SUCCESS (ShieldCompat / stealth pages),
+and the tunnel must not refuse there. The popup gate must keep using
+wouldRefuse, so the stealth test sits in the tunnel legs, not inside it.
+(2) Full-list scriptlets can break a page's own wiring (beta89) — captcha
+pages now run without them. (3) java.util.Base64 is API 26; minSdk is 24.
+(4) The sj-empty rule of beta89 also dropped Bolt's OWN UpFiles scriptlets;
+the stub answers cover what they did at the network level.
+PLANS: device log verification of the wall; a site-sheet toggle for
+`!stealth`; implement or de-list the no-op scriptlet names; repair the stale
+gate ladder on this branch (132/163 red before this round).

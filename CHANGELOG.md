@@ -2,6 +2,25 @@
 
 # Changelog
 
+## [1.4.37-beta90] — 2026-12-26 (THE QUIET SHIELD ROUND)
+
+versionCode 235 / "1.4.37-beta90".
+
+- UpFiles wall: a blocked request used to FAIL (refused CONNECT or a broken
+  stream), which a detector reads at once. On the UpFiles family a blocked
+  request now succeeds with an empty body (1x1 GIF, empty script/CSS/HTML),
+  the tunnel pipes instead of refusing, and list cosmetic rules stay off so
+  bait elements keep their size. `vhit.io`, `orbsdiacle.com` and
+  `adsboosters.xyz` load for real there (the ladder needs them).
+- Any other site with a wall: add `!stealth` on its own line in that site's
+  Custom filters.
+- Captchas: more providers are never blocked, plus Google `/recaptcha/` and
+  Cloudflare `/cdn-cgi/challenge-platform/` paths. A site that shows a
+  challenge gets no list scriptlets / `:has-text` rules for the rest of the
+  session (log: `captcha seen host=`). Reload once if the first try fails.
+- Checked: `scripts/test_shield_compat.py`. NOT yet verified on a device or
+  against the live site.
+
 ## [1.4.37-beta89] — 2026-12-26 (THE NATIVE-HOST SCRIPTLET ROUND)
 
 versionCode 234 / "1.4.37-beta89".

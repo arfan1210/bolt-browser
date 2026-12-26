@@ -1,3 +1,41 @@
+# HANDBACK.md — v1.4.37-beta90 (continue-anywhere notes)
+
+State for the next session or another AI: read this section first.
+
+## Round beta90 (2026-12-26) — the quiet shield
+
+ASK (owner): review the native uBlock port; upfilesgo.com still detects the
+blocker; uBlock sometimes breaks captchas.
+
+REVIEW: keep the port, do not rewrite. It is a Java reimplementation of part
+of the filter syntax, not uBO itself (a WebView cannot run the extension).
+Known gaps: (1) `trusted-create-element` (AdGuard's UpFiles fix for
+upfiles.app/falpus/fooak) is unimplemented and silently dropped; (2) these
+names are in SCRIPTLET_KNOWN with no runtime case, so they are silent no-ops:
+xml-prune*, trusted-replace-argument/-xhr-response/-outbound-text,
+trusted-edit-inbound-object, trusted-rpfr, trusted-create-html,
+trusted-suppress-native-method, trusted-override-element-method,
+proxy-apply-config; (3) request types are guessed from extension + Accept.
+
+CHANGED: `adblock/ShieldCompat.java` (new), `TunnelBlock.stealthPage`,
+`BrowserActivity` (stub answers, scriptListsOn), `FilterEngine` captcha list.
+Gate: `python3 scripts/test_shield_compat.py`.
+
+STALE GATES: `scripts/run_gates.py` already fails 132/163 on untouched
+beta89 on this branch (old version pins, sandbox-only paths, no network for
+jars). Side builds do not run it. Repair is a separate round.
+
+RELEASE PATH: work on a `wip/*` branch (no release), then fast-forward
+`feat/features-fixes` (side-release.yml builds and publishes), then mirror the
+APK to bolt-browser-releases.
+
+NEXT IF THE WALL REMAINS: export the log from one upfilesgo.com attempt;
+read `upfiles net block ... rule=stub`, `ladder=`, `open w=`, `captcha t=`.
+If no `rule=stub` rows appear and it still walls, the check is not a blocked
+request (look at popups: `popup kind=`, then at the vhit report).
+
+---
+
 # HANDBACK.md — v1.4.37-beta89 (continue-anywhere notes)
 
 State for the next session or another AI: read this section first.
