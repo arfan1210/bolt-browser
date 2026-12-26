@@ -655,7 +655,7 @@ for frag in ("overflow:hidden", ".__boltpva", "transform:none",
 #          (NEW_TASK|REORDER_TO_FRONT); the icons are the SELF-COLORED
 #          ic_ntf_* family (SystemUI inflates them against ITS theme).
 for frag in ("setActions(", "RemoteAction", "CMD_TOGGLE",
-             "ic_ntf_play", "ic_ntf_pause", "ic_ntf_expand",
+             "ic_notif_play", "ic_notif_pause", "ic_notif_expand",  # v1.4.37-beta84 re-point (2026-12-27): the notification icon law — PipVideo's RemoteActions ride the DEDICATED white alpha-only ic_notif_* set (the beta57 merge's ?attr clobber named the blank-icon corpse)
              "FLAG_ACTIVITY_REORDER_TO_FRONT", "setAutoEnterEnabled"):
     if frag not in pipv:
         failures.append("PipVideo.kt missing the window/controls piece '" +

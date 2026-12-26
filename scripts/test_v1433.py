@@ -86,7 +86,7 @@ gradle = read("app/build.gradle")
 strings = read("app/src/main/res/values/strings.xml")
 chlog = read("CHANGELOG.md")
 rels = read("scripts/release.sh")
-readme = read("MAINTAINER.md")  # v1.4.37-beta25 re-point (2026-12-12): the maintainer log moved to MAINTAINER.md (THE README SPLIT law — the front page is the short features/install one now)
+readme = read("MAINTAINER-ARCHIVE.md") + read("MAINTAINER.md")  # v1.4.37-beta25 re-point (2026-12-12): the maintainer log moved to MAINTAINER.md (THE README SPLIT law — the front page is the short features/install one now)  # v1.4.37-beta84 re-point (2026-12-27): THE MAINTAINER COMPRESSION — the maintainer log now spans MAINTAINER-ARCHIVE.md (the full pre-CI history, moved verbatim) + MAINTAINER.md (the live reference); this rung's era-narrative pins live in the archive half (the CI runner caught this leg — locally the environmental failure had masked it, the beta82 named lesson)
 manifest = read("app/src/main/AndroidManifest.xml")
 
 print("A — version pins")
