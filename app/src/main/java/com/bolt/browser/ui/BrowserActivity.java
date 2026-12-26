@@ -13418,6 +13418,20 @@ public class BrowserActivity extends AppCompatActivity {
         }
     };
 
+    /** v1.4.37-beta82 — THE PART CACHE (the field: "adblock made the
+     *  browsing experience slower"): the CSS sheet was cached, but the
+     *  procedural and scriptlet halves were re-collected and re-rendered
+     *  as JS text on the UI thread at EVERY document start of every tab
+     *  (large lists → thousands of string appends per load). Both halves
+     *  are pure functions of the same key the css cache already uses, so
+     *  they cache the same way ("p|" procedural, "s|" scriptlet). */
+    private final java.util.LinkedHashMap<String, String> cosmeticPartCache =
+            new java.util.LinkedHashMap<String, String>(32, 0.75f, true) {
+        protected boolean removeEldestEntry(java.util.Map.Entry<String, String> e) {
+            return size() > 32;
+        }
+    };
+
     // v1.4.37-beta18 (P5) — THE PER-PAGE BLOCK LOG (the mini logger):
     // the newest blocked requests of the CURRENT page (host + type + the
     // resource kind a $redirect= rule served — HOSTS ONLY, the
@@ -13948,6 +13962,27 @@ public class BrowserActivity extends AppCompatActivity {
      *  DOCUMENT guard now lives IN THE PAGE (the marker the payload
      *  itself sets), consulted FIRST through CosmeticGuard. */
 
+    /** v1.4.37-beta82 — the cached procedural/scriptlet render (see
+     *  cosmeticPartCache). The key is the css cache key (host, list
+     *  generation, on/off, the user's own rules, the preset), so a rule
+     *  edit, a list update or a tier switch rebuilds honestly. */
+    protected String cosmeticPartCached(String prefix, String host, String base) {
+        try {
+            String key = prefix + cssCacheKey(host, base, adblockListsOn(base));
+            synchronized (cosmeticPartCache) {
+                String hit = cosmeticPartCache.get(key);
+                if (hit != null) return hit;
+            }
+            String v = "p|".equals(prefix) ? adblockProcFor(host, base)
+                    : adblockScriptletFor(host, base);
+            synchronized (cosmeticPartCache) { cosmeticPartCache.put(key, v); }
+            return v;
+        } catch (Throwable t) {
+            return "p|".equals(prefix) ? adblockProcFor(host, base)
+                    : adblockScriptletFor(host, base);
+        }
+    }
+
     /** the procedural :has-text() payload for a host (same rule). */
     protected String adblockProcFor(String host, String base) {
         return FilterEngine.get().proceduralJs(host,
@@ -14185,6 +14220,10 @@ final java.util.function.BiConsumer<WebView, Long> probe =
      *  runtimes, the riders are the dark-preseed/boost/defuser legs). */
     private volatile int[] lastCosmeticParts = new int[4];
 
+    /** v1.4.37-beta82 — the last payload build's cost (ms), the speed
+     *  read-back on the same diag row as its bytes. */
+    private volatile long lastCosmeticBuildMs = 0L;
+
     /** v1.4.37-beta62 — the last armed cosmetic payload's total bytes (the
      *  session summary's cKB reads it — the one-line resource census). */
     private volatile long lastCosmeticBytes = 0L;
@@ -14220,13 +14259,14 @@ final java.util.function.BiConsumer<WebView, Long> probe =
      *  when nothing applies. Also records the warm-up miss (see the ledger
      *  above) when the engine is still cold — the sweep's evidence source. */
     protected String buildCosmeticPayload(WebView view, String url, String host, String base) {
+        long t0 = System.nanoTime();
         try {
             String css = adblockCssFor(host, base);
-            String proc = adblockProcFor(host, base);
+            String proc = cosmeticPartCached("p|", host, base);
             // v1.4.37-beta18 (P5) — the scriptlets ride the SAME
             // document-start script (one registration, one payload:
             // CSS + :has-text() + uBO's +js() runtime)
-            String sj = adblockScriptletFor(host, base);
+            String sj = cosmeticPartCached("s|", host, base);
             // v1.4.37-beta20 (P6) — the SITE BOOST JS joins the same one
             // registration (its own guard-bubble so a boost error can
             // never kill the cosmetic pass after it)
@@ -14379,8 +14419,10 @@ final java.util.function.BiConsumer<WebView, Long> probe =
             // {css, proc, sj, riders} lengths at build time.
             lastCosmeticParts = new int[]{css.length(), proc.length(),
                     sj.length(), bj.length()};
-            return com.bolt.browser.util.CosmeticDocStart
+            String out = com.bolt.browser.util.CosmeticDocStart
                     .buildPayload(css, proc, sj + (bj.isEmpty() ? "" : bj));
+            lastCosmeticBuildMs = (System.nanoTime() - t0) / 1_000_000L;
+            return out;
         } catch (Throwable t) {
             return "";
         }
@@ -14553,6 +14595,16 @@ final java.util.function.BiConsumer<WebView, Long> probe =
             String upwall = (com.bolt.browser.util.CosmeticDocStart.upfilesFamily(base)
                     && shield)
                     ? com.bolt.browser.util.CosmeticDocStart.upfilesWallJs() : "";
+            // v1.4.37-beta82 — THE POPUP DOOR (the field: "upfilesgo.com
+            // downloads still cannot continue, the click here to continue
+            // does nothing"): the download ladder opens its verification
+            // window from a script step, not from the click itself, and the
+            // main WebView is born with script popups DISABLED — Chromium
+            // dropped that window in silence, so nothing happened. The
+            // family gets the automatic-popup door; every other site keeps
+            // the standing block (restored the moment the tab leaves the
+            // family). Bolt's own gate still classifies what opens.
+            try { applyUpfilesPopupDoor(view, base); } catch (Throwable ignored) {}
             String payload = buildCosmeticPayload(view, url, host, base);
             if (!upwall.isEmpty()) {
                 payload = upwall + payload;
@@ -14603,11 +14655,15 @@ final java.util.function.BiConsumer<WebView, Long> probe =
                     // others hold — the next field log reads the diet).
                     int[] cp = lastCosmeticParts;
                     lastCosmeticBytes = payload.length();
+                    int[] ss = com.bolt.browser.adblock.FilterEngine.LAST_SHEET_STATS;
                     com.bolt.browser.util.Diag.log(BrowserActivity.this,
                             "cosmetic docstart host=" + base
                                     + " bytes=" + payload.length()
                                     + " css=" + cp[0] + " proc=" + cp[1]
-                                    + " sj=" + cp[2] + " riders=" + cp[3]);
+                                    + " sj=" + cp[2] + " riders=" + cp[3]
+                                    + " ms=" + lastCosmeticBuildMs
+                                    + " sheet="
+                                    + (ss == null ? "?" : ss[0] + "/" + ss[1]));
                 } catch (Throwable ignored) {}
             } else if (!com.bolt.browser.util.CosmeticDocStart
                     .featureSupported()) {
@@ -14666,6 +14722,32 @@ final java.util.function.BiConsumer<WebView, Long> probe =
                     });
                 } catch (Throwable ignored) {}
             }, 3000L);
+        } catch (Throwable ignored) {}
+    }
+
+    /** v1.4.37-beta82 — the UpFiles family's automatic-popup door (see
+     *  armCosmeticDocStart). One setting flip per state change, one diag
+     *  row per flip, never throws. */
+    private final java.util.WeakHashMap<WebView, String> upfilesPopupDoor =
+            new java.util.WeakHashMap<>();
+
+    private void applyUpfilesPopupDoor(WebView view, String base) {
+        try {
+            if (view == null) return;
+            boolean want = com.bolt.browser.util.CosmeticDocStart.upfilesFamily(base);
+            String prev = upfilesPopupDoor.get(view);
+            if (want) {
+                if (!"auto".equals(prev)) {
+                    view.getSettings().setJavaScriptCanOpenWindowsAutomatically(true);
+                    upfilesPopupDoor.put(view, "auto");
+                    com.bolt.browser.util.Diag.log(this,
+                            "sj upfiles popup=auto host=" + base);
+                }
+            } else if ("auto".equals(prev)) {
+                view.getSettings().setJavaScriptCanOpenWindowsAutomatically(false);
+                upfilesPopupDoor.put(view, "blocked");
+                com.bolt.browser.util.Diag.log(this, "sj upfiles popup=blocked");
+            }
         } catch (Throwable ignored) {}
     }
 
@@ -17258,6 +17340,35 @@ final java.util.function.BiConsumer<WebView, Long> probe =
         }
     }
 
+    /** v1.4.37-beta82 — the ladder-window ledger: how many popups the
+     *  current UpFiles page has been allowed to open (2), and which page
+     *  it was. See PopupChildClient.shouldOverrideUrlLoading. */
+    private String upfilesLadderUrl = null;
+    private int upfilesLadderCount = 0;
+
+    private boolean upfilesLadderPopupAllowed() {
+        try {
+            String opener = popupOpenerUrl;
+            String ob = Fx.baseDomain(Fx.hostOf(opener == null ? "" : opener));
+            if (!com.bolt.browser.util.CosmeticDocStart.upfilesFamily(ob)) return false;
+            String page = activeTab() != null ? activeTab().url : null;
+            if (page == null || !page.equals(upfilesLadderUrl)) {
+                upfilesLadderUrl = page;
+                upfilesLadderCount = 0;
+            }
+            if (upfilesLadderCount >= 2) {
+                try {
+                    Diag.log(this, "popup ladder cap host=" + ob);
+                } catch (Throwable ignored) {}
+                return false;
+            }
+            upfilesLadderCount++;
+            return true;
+        } catch (Throwable t) {
+            return false;
+        }
+    }
+
     /** the recognized-OAuth popup allow-shape: authorization/redirect
      *  chains ride the related child EVEN under the blocker. Three laws:
      *  (a) the OAuth URL SHAPE (Tab.isAuthRequestUrl / isAuthResponseUrl —
@@ -17550,6 +17661,21 @@ final java.util.function.BiConsumer<WebView, Long> probe =
             // corpse: same-base and ad-network popups rode the visible
             // child / newtab paths because the blocker only ever asked
             // "is this OAuth?" — nobody ever asked "is this an AD?".
+            // v1.4.37-beta82 — THE LADDER WINDOW (the field: "the click
+            // here to continue does nothing"): the UpFiles download ladder
+            // must open its own verification window, and a popup killed or
+            // held back leaves the page waiting forever. The first TWO
+            // popups a family page opens ride as the visible related child
+            // (window.opener and postMessage keep working); every later one
+            // faces the standing gate, so an ad popup still dies or asks.
+            if (upfilesLadderPopupAllowed()) {
+                try {
+                    Diag.log(BrowserActivity.this, "popup kind=ladder host="
+                            + Fx.diagHost(url));
+                } catch (Throwable ignored) {}
+                ensurePopupChildVisible();
+                return false;
+            }
             if (popupAdBlocked(url)) {
                 try {
                     Diag.log(BrowserActivity.this, "popup kind=ad"

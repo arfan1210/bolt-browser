@@ -1,8 +1,43 @@
-# HANDBACK.md — v1.4.37-beta81 (continue-anywhere notes)
+# HANDBACK.md — v1.4.37-beta82 (continue-anywhere notes)
 
 State for the next session or another AI: read this section first.
 
-## Round beta81 (2026-12-26) — the receive race
+## Round beta82 (2026-12-26) — the file-host door + speed
+
+FIELD INPUT (owner, no log this round): "upfilesgo.com downloads still
+cannot continue, click here to continue does nothing"; "adblock scores
+dropped"; "adblock made the browsing experience slower". Send Anywhere was
+handed to another agent and is NOT touched here.
+
+READING AND FIXES:
+1. The ladder popup. Tab.buildWeb sets
+   `setJavaScriptCanOpenWindowsAutomatically(false)`; the UpFiles ladder opens
+   its verification window from a script step, not from the click, so
+   Chromium dropped it and the Continue control looked dead. The family now
+   gets the automatic-popup door (restored when the tab leaves the family),
+   and the first two popups from a family page open as the visible related
+   child so `window.opener` survives. Later popups face the standing ad gate.
+2. Score. `cssFor` groups 32 selectors per rule; CSS drops the WHOLE rule on
+   one invalid selector. `selectorSane` only checked balance, so unknown
+   pseudo names (`:matches(`, `:contains(`, vendor pseudos) still killed 31
+   good selectors. New `pseudoGroupSafe()` keeps such selectors out of
+   groups. Diag: `sheet=grouped/alone` on the cosmetic docstart row.
+3. Speed. (a) the procedural and scriptlet payload halves are now cached
+   (cosmeticPartCache, keyed by cssCacheKey); (b) CosmeticDocStart.ARMED is a
+   12-family LRU and the evicted handle is removed (it used to grow with every
+   site family the WebView ever visited).
+4. Log capture: `sj upfiles popup=auto|blocked`, `open w=.. host=..`,
+   `click t=.. st=..`, `ladder=..`, `cosmetic docstart ... ms= sheet=`.
+
+NEXT FIELD CHECK: on upfilesgo.com, look for `sj upfiles popup=auto`, then
+`click t=... st=walled|...`, `open w=0|1 host=...`, `ladder=<new state>` and
+a working captcha/Continue. For the score, read `sheet=g/a` and the tester
+page score/fail rows. For speed, read `ms=` on the cosmetic rows.
+
+NOT DONE / OPEN: the ad-popup ask dialog still appears for later family
+popups; the tunnel and preset budgets were not changed.
+
+## Round beta81 (2026-12-26) — the receive race (handed to another agent)
 
 FIELD INPUT (owner, beta80 log, Send Anywhere only this round): the received
 file still fails at download. The log now names the class:

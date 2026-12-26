@@ -2,6 +2,37 @@
 
 # Changelog
 
+## [1.4.37-beta82] — 2026-12-26 (THE FILE-HOST DOOR + SPEED ROUND)
+
+versionCode 227 / "1.4.37-beta82".
+
+- upfilesgo.com "click here to continue" did nothing because the download
+  ladder opens its verification window from a script step, not from the
+  click itself, and the tab was born with script popups disabled. Chromium
+  dropped that window in silence. The UpFiles family now allows automatic
+  popups; every other site keeps the block, which returns the moment the tab
+  leaves the family. The first two popups a family page opens ride as the
+  visible related child, so the ladder keeps `window.opener`; later popups
+  face the normal ad gate.
+- New ladder diagnostics on the family: `sj upfiles popup=auto|blocked`,
+  `open w=1|0 host=<popup target>`, `click t=<label> st=<ladder state>` and
+  `ladder=<state>`. The next log names the step that stops instead of
+  "nothing happened".
+- Adblock score: one invalid selector killed its whole 32-selector comma
+  group, so a handful of unknown pseudo names could silently remove many
+  good hiding rules on every site. A selector whose pseudo names are not all
+  known-valid now rides alone, where it can only hide itself. The cosmetic
+  docstart row carries the census (`sheet=grouped/alone`).
+- Speed: the procedural and scriptlet halves of the cosmetic payload are now
+  cached like the CSS sheet, so they are not re-collected and re-rendered as
+  JS text on the UI thread at every document start.
+- Speed: a WebView could carry one document-start registration for every site
+  family it had ever visited, and Chromium asks each registration about every
+  new document. The set is now a 12-family LRU; the oldest registration is
+  removed when the cap is passed and re-registers on its next visit.
+- Diagnostics: the cosmetic docstart row now carries the payload build cost
+  (`ms=`) beside its bytes, so slow loads can be attributed.
+
 ## [1.4.37-beta81] — 2026-12-26 (THE RECEIVE RACE ROUND)
 
 versionCode 226 / "1.4.37-beta81".

@@ -4225,19 +4225,38 @@ public class FilterEngine {
         // selector is valid alone AND inside a comma group (CSS grammar:
         // the selector-list splits outside quotes/brackets, which the
         // sanity walk guarantees balanced).
+        // v1.4.37-beta82 — THE GROUP-KILL GUARD (the field: "adblock scores
+        // dropped"): a comma group dies WHOLE in CSS when one selector is
+        // invalid, and the sanity walk above only checks balance — a
+        // selector carrying a pseudo the renderer does not know
+        // (`:matches(`, `:contains(`, an unpinned vendor pseudo) still
+        // passed and silently took 31 good selectors with it. Every
+        // selector whose pseudo names are ALL on the known-valid list may
+        // group; anything else rides ALONE (its own rule can only kill
+        // itself — the pre-grouping behaviour, now restored for exactly
+        // the selectors that caused the loss).
         java.util.List<String> chunk = new ArrayList<>();
+        int alone = 0, grouped = 0;
         for (String s : all) {
-            if (!selectorSane(s)) {
+            if (!selectorSane(s) || !pseudoGroupSafe(s)) {
                 sb.append(s).append(RULE_BODY);
+                alone++;
                 continue;
             }
             chunk.add(s);
+            grouped++;
             if (chunk.size() >= GROUP_CHUNK) {
                 emitGroup(sb, chunk);
                 chunk.clear();
             }
         }
         if (!chunk.isEmpty()) emitGroup(sb, chunk);
+        // v1.4.37-beta82 — THE SHEET CENSUS (the score's read-back): the
+        // next cosmetic docstart line names how many selectors grouped and
+        // how many had to ride alone, so a hidden-element loss is visible
+        // in the same log slice as the score.
+        try { LAST_SHEET_STATS = new int[]{grouped, alone, sb.length()}; }
+        catch (Throwable ignored) {}
         return sb.toString();
     }
 
@@ -4251,6 +4270,9 @@ public class FilterEngine {
      *  past the sanity walk). */
     private static final int GROUP_CHUNK = 32;
 
+    /** v1.4.37-beta82 — the last cssFor() census: {grouped, alone, bytes}. */
+    public static volatile int[] LAST_SHEET_STATS = new int[]{0, 0, 0};
+
     /** v1.4.37-beta62 — emit one comma-grouped rule: `sel1,...,sel32` +
      *  the shared body (never throws). */
     private static void emitGroup(StringBuilder sb, java.util.List<String> chunk) {
@@ -4261,6 +4283,56 @@ public class FilterEngine {
             }
             sb.append(RULE_BODY);
         } catch (Throwable ignored) {}
+    }
+
+    /** v1.4.37-beta82 — the pseudo names a CSS engine is guaranteed to
+     *  parse (Chrome's stable set). A selector naming any other pseudo
+     *  class rides alone. */
+    private static final java.util.HashSet<String> SAFE_PSEUDO =
+            new java.util.HashSet<>(java.util.Arrays.asList(
+                    "hover", "active", "focus", "focus-within", "focus-visible",
+                    "visited", "link", "any-link", "first-child", "last-child",
+                    "first-of-type", "last-of-type", "only-child", "only-of-type",
+                    "nth-child", "nth-last-child", "nth-of-type", "nth-last-of-type",
+                    "not", "is", "where", "has", "empty", "checked", "disabled",
+                    "enabled", "required", "optional", "target", "root", "before",
+                    "after", "first-line", "first-letter", "selection", "placeholder",
+                    "marker", "backdrop", "placeholder-shown", "default",
+                    "indeterminate", "read-only", "read-write", "valid", "invalid",
+                    "in-range", "out-of-range", "autofill"));
+
+    /** v1.4.37-beta82 — true when every pseudo token in the selector is on
+     *  {@link #SAFE_PSEUDO} (so the selector cannot kill its comma group).
+     *  Cheap: one pass, no allocation; never throws. */
+    private static boolean pseudoGroupSafe(String s) {
+        try {
+            int n = s.length();
+            for (int i = 0; i < n; i++) {
+                if (s.charAt(i) != ':') continue;
+                int j = i + 1;
+                boolean elem = false;
+                if (j < n && s.charAt(j) == ':') { elem = true; j++; }
+                int start = j;
+                while (j < n) {
+                    char c = s.charAt(j);
+                    if ((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z')
+                            || (c >= '0' && c <= '9') || c == '-') j++;
+                    else break;
+                }
+                if (j == start) return false;   // a bare ':' is not a selector
+                String name = s.substring(start, j).toLowerCase(java.util.Locale.US);
+                if (!SAFE_PSEUDO.contains(name)) return false;
+                if (elem && !(name.equals("before") || name.equals("after")
+                        || name.equals("first-line") || name.equals("first-letter")
+                        || name.equals("selection") || name.equals("placeholder")
+                        || name.equals("marker") || name.equals("backdrop")))
+                    return false;
+                i = j - 1;
+            }
+            return true;
+        } catch (Throwable t) {
+            return false;
+        }
     }
 
     /** v1.4.37-beta62 — THE CHEAP SELECTOR SANITY WALK (the group-kill

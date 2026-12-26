@@ -5,6 +5,7 @@ import android.webkit.WebView;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.Set;
 import java.util.WeakHashMap;
 
@@ -54,9 +55,21 @@ public final class CosmeticDocStart {
      *  HANDLE + the payload length it carries (a re-registration only
      *  when the base or the payload changes; the handle owns the
      *  removal of the registration it replaced — the beta32 stale-script
-     *  law). */
-    private static final WeakHashMap<WebView, HashMap<String, ScriptHandle>>
+     *  law).
+     *  v1.4.37-beta82 — THE REGISTRATION CAP (the field: "adblock made the
+     *  browsing experience slower"): the map is per WebView and grew with
+     *  EVERY site family the tab ever visited — a tab's WebView could carry
+     *  a hundred document-start registrations, and Chromium asks every one
+     *  of them about every new document. The map is now an access-ordered
+     *  LRU of {@link #ARM_CAP} families; the eldest registration is
+     *  REMOVED when the cap is passed (the handle's own remove()), so a
+     *  long-lived tab keeps the families it really uses and nothing else.
+     *  Re-visiting an evicted family re-registers it on its next load. */
+    private static final WeakHashMap<WebView, LinkedHashMap<String, ScriptHandle>>
             ARMED = new WeakHashMap<>();
+
+    /** the per-WebView registration cap (see ARMED). */
+    private static final int ARM_CAP = 12;
 
     /** v1.4.37-beta32 (P2) — one registration's identity: the handle +
      *  the payload length it was armed with. */
@@ -232,11 +245,63 @@ public final class CosmeticDocStart {
                 + "  }catch(e){}return oj.apply(JSON,arguments);};\n"
                 + "  ns.__boltUp=1;JSON.stringify=ns;}\n"
                 + "}catch(e){}\n"
+                // v1.4.37-beta82 — THE LADDER'S OWN EVIDENCE (the field:
+                // "the click here to continue does nothing" with no line
+                // naming WHY). Three bounded probes ride the same IIFE:
+                // (a) every window.open call and whether a window came
+                // back (a null answer is the site's own "popup blocked"
+                // verdict); (b) every click that lands on a link, button
+                // or role=button, with the ladder state it saw; (c) every
+                // change of [data-ladder-state]. At most 16 diag lines and
+                // 12 click lines per document, so the capture stays small.
+                + "var LO=0,LC=0,LL='';\n"
+                + "function diag(l){try{if(LO>=16)return;LO++;lg(l);}catch(e){}}\n"
+                + "function clk(l){try{if(LC>=12)return;LC++;lg(l);}catch(e){}}\n"
+                + "try{\n"
+                + "  if(!window.__boltOpen){\n"
+                + "    var oo=window.open;window.__boltOpen=1;\n"
+                + "    window.open=function(u){\n"
+                + "      var w=null;try{w=oo.apply(window,arguments);}catch(e){}\n"
+                + "      try{var h='';try{h=new URL(String(u||''),location.href).hostname;}\n"
+                + "        catch(e){}\n"
+                + "        diag('open w='+(w?1:0)+' host='+h);}catch(e){}\n"
+                + "      return w;\n"
+                + "    };\n"
+                + "  }\n"
+                + "}catch(e){}\n"
+                + "try{\n"
+                + "  document.addEventListener('click',function(e){\n"
+                + "    try{\n"
+                + "      var t=e.target;\n"
+                + "      while(t&&t.nodeType===1&&t!==document.body){\n"
+                + "        var tg=String(t.tagName||'');\n"
+                + "        if(tg==='A'||tg==='BUTTON'||t.getAttribute\n"
+                + "           &&t.getAttribute('role')==='button')break;\n"
+                + "        t=t.parentNode;\n"
+                + "      }\n"
+                + "      if(!t||t===document.body)return;\n"
+                + "      var tx=String(t.innerText||t.textContent||'')\n"
+                + "          .replace(/\\s+/g,' ').slice(0,24);\n"
+                + "      var st='';\n"
+                + "      try{var r=document.querySelector('[data-ladder-state]');\n"
+                + "        if(r)st=String(r.getAttribute('data-ladder-state')||'');}catch(e){}\n"
+                + "      clk('click t='+tx+' st='+st);\n"
+                + "    }catch(e){}\n"
+                + "  },true);\n"
+                + "}catch(e){}\n"
+                + "function lad(){\n"
+                + "  try{\n"
+                + "    var r=document.querySelector('[data-ladder-state]');\n"
+                + "    var s=r?String(r.getAttribute('data-ladder-state')||''):'';\n"
+                + "    if(s!==LL){LL=s;diag('ladder='+(s||'?'));}\n"
+                + "  }catch(e){}\n"
+                + "}\n"
                 + "var n=0;var iv=setInterval(function(){try{\n"
                 + "  if(window.vhit)patch(window.vhit);\n"
-                + "  if(++n>=20)clearInterval(iv);\n"
+                + "  lad();\n"
+                + "  if(++n>=40)clearInterval(iv);\n"
                 + "}catch(e){}},1000);\n"
-                + "}catch(e){}})();";
+                + "}catch(e){}})();"
     }
 
     // ------------------------------------------------------------ v1.4.37-beta81
@@ -333,9 +398,9 @@ public final class CosmeticDocStart {
         String sig = base == null ? host : base;
         androidx.webkit.ScriptHandler toRemove = null;
         synchronized (ARMED) {
-            HashMap<String, ScriptHandle> sigs = ARMED.get(w);
+            LinkedHashMap<String, ScriptHandle> sigs = ARMED.get(w);
             if (sigs == null) {
-                sigs = new HashMap<>();
+                sigs = new LinkedHashMap<String, ScriptHandle>(16, 0.75f, true);
                 ARMED.put(w, sigs);
             }
             ScriptHandle prev = sigs.get(sig);
@@ -359,9 +424,23 @@ public final class CosmeticDocStart {
                     androidx.webkit.WebViewCompat.addDocumentStartJavaScript(
                             w, payload, rules);
             if (h == null) return false;
+            ScriptHandle evicted = null;
             synchronized (ARMED) {
-                HashMap<String, ScriptHandle> sigs = ARMED.get(w);
-                if (sigs != null) sigs.put(sig, new ScriptHandle(h, payload.length()));
+                LinkedHashMap<String, ScriptHandle> sigs = ARMED.get(w);
+                if (sigs != null) {
+                    if (!sigs.containsKey(sig) && sigs.size() >= ARM_CAP) {
+                        java.util.Iterator<java.util.Map.Entry<String, ScriptHandle>> it =
+                                sigs.entrySet().iterator();
+                        if (it.hasNext()) {
+                            evicted = it.next().getValue();
+                            it.remove();
+                        }
+                    }
+                    sigs.put(sig, new ScriptHandle(h, payload.length()));
+                }
+            }
+            if (evicted != null) {
+                try { evicted.handle.remove(); } catch (Throwable ignored) {}
             }
             return true;
         } catch (Throwable ignored) {
