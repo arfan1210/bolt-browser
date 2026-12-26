@@ -253,24 +253,69 @@ public final class CosmeticDocStart {
     // listener's own prewarm then dedupes onto the same item by URL. Only an
     // anchor that carries a download attribute on the transfer family calls
     // it — a navigation click costs one attribute test and nothing else.
-    /** the fast-click hook (own IIFE + own __boltFc guard). */
+    // ------------------------------------------------------------ v1.4.37-beta82
+    // THE RELAY IFRAME DOOR (the beta81 field log: `dl offer send-anywhere.com
+    // p29ea3886` with NO `dl fast-click`, then `HTTP 404`, `text/html`, 0 bytes,
+    // plus `dl fail gate=skip reason=nofam`).
+    //
+    // Read from the live FloatingMenu bundle: Send Anywhere's 6-digit relay
+    // transfer does NOT click <a download>. It creates a hidden <iframe> with
+    // src="${server}webfile/${key}?device_key=...&timezone=..." and appends it
+    // to document.body. WebView opens that GET first, fires onDownloadStart,
+    // and cancels its own request — so Bolt's DownloadEngine second GET arrives
+    // at an already-consumed relay stream and gets 404. Intercepting the iframe
+    // src setter (and setAttribute) BEFORE WebView loads it hands the URL to
+    // Bolt.dlFast and leaves the iframe blank, giving DownloadEngine the FIRST
+    // and ONLY connection.
+    /** the fast-click + relay-iframe hook (own IIFE + own __boltFc guard). */
     public static String transferFastClickJs() {
         return "(function(){try{\n"
                 + "if(window.__boltFc)return;window.__boltFc=1;\n"
                 + "var A=window.HTMLAnchorElement&&window.HTMLAnchorElement.prototype;\n"
-                + "if(!A||!A.click)return;\n"
-                + "var oc=A.click;\n"
-                + "A.click=function(){\n"
+                + "if(A&&A.click){\n"
+                + "  var oc=A.click;\n"
+                + "  A.click=function(){\n"
+                + "    try{\n"
+                + "      var h=this.href||'';\n"
+                + "      if(h.indexOf('http')===0&&this.hasAttribute\n"
+                + "         &&this.hasAttribute('download')){\n"
+                + "        var n=this.getAttribute('download')||'';\n"
+                + "        try{if(window.Bolt&&Bolt.dlFast)Bolt.dlFast(h,n);}catch(e){}\n"
+                + "      }\n"
+                + "    }catch(e){}\n"
+                + "    return oc.apply(this,arguments);\n"
+                + "  };\n"
+                + "}\n"
+                + "var seen=window.__boltFcR||(window.__boltFcR={});\n"
+                + "function catchRelay(u){\n"
                 + "  try{\n"
-                + "    var h=this.href||'';\n"
-                + "    if(h.indexOf('http')===0&&this.hasAttribute\n"
-                + "       &&this.hasAttribute('download')){\n"
-                + "      var n=this.getAttribute('download')||'';\n"
-                + "      try{if(window.Bolt&&Bolt.dlFast)Bolt.dlFast(h,n);}catch(e){}\n"
-                + "    }\n"
-                + "  }catch(e){}\n"
-                + "  return oc.apply(this,arguments);\n"
-                + "};\n"
+                + "    var s=u==null?'':String(u);\n"
+                + "    if(s.indexOf('http')!==0||s.indexOf('/webfile/')===-1)return false;\n"
+                + "    if(!(window.Bolt&&Bolt.dlFast))return false;\n"
+                + "    if(!seen[s]){seen[s]=1;Bolt.dlFast(s,'');}\n"
+                + "    return true;\n"
+                + "  }catch(e){return false;}\n"
+                + "}\n"
+                + "var IP=window.HTMLIFrameElement&&window.HTMLIFrameElement.prototype;\n"
+                + "var sd=IP&&Object.getOwnPropertyDescriptor(IP,'src');\n"
+                + "if(sd&&sd.set){\n"
+                + "  Object.defineProperty(IP,'src',{\n"
+                + "    configurable:true,enumerable:sd.enumerable,\n"
+                + "    get:sd.get,\n"
+                + "    set:function(v){if(catchRelay(v))return;return sd.set.call(this,v);}\n"
+                + "  });\n"
+                + "}\n"
+                + "var EP=window.Element&&window.Element.prototype;\n"
+                + "if(EP&&EP.setAttribute){\n"
+                + "  var oa=EP.setAttribute;\n"
+                + "  EP.setAttribute=function(k,v){\n"
+                + "    try{\n"
+                + "      if(this&&this.tagName==='IFRAME'&&k&&String(k).toLowerCase()==='src'\n"
+                + "         &&catchRelay(v))return;\n"
+                + "    }catch(e){}\n"
+                + "    return oa.apply(this,arguments);\n"
+                + "  };\n"
+                + "}\n"
                 + "}catch(e){}})();";
     }
 

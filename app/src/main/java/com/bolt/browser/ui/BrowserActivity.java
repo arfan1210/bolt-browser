@@ -19354,8 +19354,13 @@ final java.util.function.BiConsumer<WebView, Long> probe =
                         String base = t == null || t.url == null ? ""
                                 : com.bolt.browser.util.Fx.baseDomain(
                                         com.bolt.browser.util.Fx.hostOf(t.url));
+                        String urlBase = com.bolt.browser.util.Fx.baseDomain(
+                                com.bolt.browser.util.Fx.hostOf(url));
+                        boolean isRelay = url.contains("/webfile/");
                         if (!com.bolt.browser.util.CosmeticDocStart
-                                .transferAdFamily(base)) return;
+                                .transferAdFamily(base)
+                                && !(isRelay && com.bolt.browser.util.CosmeticDocStart
+                                        .transferAdFamily(urlBase))) return;
                         String n = name == null ? "" : name.trim();
                         if (n.isEmpty()) {
                             n = DownloadEngine.humanName(url,
@@ -19366,10 +19371,27 @@ final java.util.function.BiConsumer<WebView, Long> probe =
                             if (t != null && t.web != null)
                                 wua = t.web.getSettings().getUserAgentString();
                         } catch (Throwable ignored) {}
-                        long id = DownloadEngine.get(BrowserActivity.this).prewarm(
-                                url, n, "application/octet-stream", wua,
-                                t == null || t.url == null ? "" : t.url);
+                        String ref = t == null || t.url == null ? "" : t.url;
+                        DownloadEngine eng = DownloadEngine.get(BrowserActivity.this);
+                        long id = eng.prewarm(
+                                url, n, "application/octet-stream", wua, ref);
                         if (id <= 0) return;
+                        if (isRelay) {
+                            try {
+                                com.bolt.browser.util.Diag.log(BrowserActivity.this,
+                                        "dl relay id=" + id + " "
+                                                + com.bolt.browser.util.Fx.diagHost(url));
+                            } catch (Throwable ignored) {}
+                            if (DownloadEngine.dlDialogRoute(prefs.downloadAsk(), url)) {
+                                showDownloadDialog(url, wua, null,
+                                        "application/octet-stream", -1L, null, id);
+                            } else if (eng.adoptPrewarm(id, n)) {
+                                ensureDlShelfListener();
+                                Fx.toast(BrowserActivity.this,
+                                        getString(R.string.download_started) + ": " + n);
+                            }
+                            return;
+                        }
                         try {
                             com.bolt.browser.util.Diag.log(BrowserActivity.this,
                                     "dl fast-click id=" + id + " "
@@ -20240,10 +20262,12 @@ final java.util.function.BiConsumer<WebView, Long> probe =
             if (!linkClass) { dlGateSkip("class"); return; }
             if (dlReRequested.contains(it.id)) { dlGateSkip("done"); return; }
             String refBase = it.referer == null ? ""
-                    : com.bolt.browser.util.Fx.baseDomain(it.referer);
+                    : com.bolt.browser.util.Fx.baseDomain(
+                            com.bolt.browser.util.Fx.hostOf(it.referer));
             Tab at = activeTab();
             String tabBase = at == null || at.url == null ? ""
-                    : com.bolt.browser.util.Fx.baseDomain(at.url);
+                    : com.bolt.browser.util.Fx.baseDomain(
+                            com.bolt.browser.util.Fx.hostOf(at.url));
             // v1.4.37-beta75 — THE MISSING-REFERER FALLBACK: a download
             // offered from a frame whose referer the listener never saw left
             // refBase empty and the gate refused silently (no `dl re-request`
@@ -20271,7 +20295,8 @@ final java.util.function.BiConsumer<WebView, Long> probe =
                     for (Tab t : tm.tabs) {
                         if (t == null || t.url == null) continue;
                         if (refBase.equals(
-                                com.bolt.browser.util.Fx.baseDomain(t.url))) { flow = t; break; }
+                                com.bolt.browser.util.Fx.baseDomain(
+                                        com.bolt.browser.util.Fx.hostOf(t.url)))) { flow = t; break; }
                     }
                 } catch (Throwable ignored) {}
                 if (flow == null) { dlGateSkip("offpage"); return; }
