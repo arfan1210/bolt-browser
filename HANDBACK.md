@@ -1,248 +1,266 @@
-# HANDBACK.md — v1.4.37-beta83 (the batch selection + per-site manage +
-download caps + universal press restore round — the brain's review channel)
+# HANDBACK.md — v1.4.37-beta84 (the media-notification fix + the #3
+hygiene round + the #5 open items — the brain's review channel)
 
-THE ROUND (the task book of 2026-12-26, GitHub CI LIVE): FIVE asks, one
-beta, built+signed+published by the GitHub pipeline (the third
-GitHub-built beta; release.sh stays the local fallback). THE LOOP LAW ran
-its full course (plan from the live tree + MAINTAINER + HANDBACK ->
-produce -> review -> re-review -> the local full-gate differential ZERO
-DRIFT -> the runner's own compile-corpse run, caught BEFORE anything
-published -> the green run 51957914345).
+THE ROUND (the task book of 2026-12-27, GitHub CI LIVE): the owner's
+beta82 field report named the headline (blank media-notification action
+icons + no logo in the shade); the hygiene + open-items asks rode the
+same beta. THE LOOP LAW ran its full course — and this round the LOOP's
+own differential REFUTED the planned 85 KB diet mid-flight (the array is
+a pinned history structure) before any push, then the runner named two
+more corpse classes across two corpse runs, NOTHING published on either,
+and the third run went green end-to-end.
 
 ## (1) THE STATE / IDs
 
-- versionCode 230 / "1.4.37-beta83" — THE THIRD GITHUB-BUILT BETA. THE
-  CORPSE RUN 51957187488 (died at Build, NOTHING published, the pipeline
-  law held) named THREE Java/Kotlin interop corpses — (a)
-  DownloadEngine.deleteWithFile called getContentResolver() on the ENGINE
-  (it HOLDS a Context field) -> ctx.getContentResolver(); (b)
-  DownloadsActivity (Java) touched the Kotlin DlAdapter properties with
-  field syntax ("has private access" x4) -> the generated accessors
-  setSelMode/getSelIds/setOnSelChange; (c) the live-count lambda rode a
-  Kotlin function type ("bad return type in lambda" — a Java lambda
-  cannot target the Unit-returning Function1) ->
-  java.util.function.IntConsumer. THE GREEN RUN 51957914345: GATE SLICE
-  [1..176] ALL GREEN (rung #176 = test_v1504, the count from the run_gates
-  extraction — 175 live before), the Robolectric XML tally 98/0/0/3 (the
-  exact local baseline), the live-version guard OK (live v1.4.36 <
-  releasing v1.4.37-beta83), the signer cert PINNED on the final APK, the
-  APK 2,936,103 B under the 3,000,000 B law (63,897 B of headroom LEFT —
-  named for roadmap #5's size-headroom item), the secret gate CLEAN.
-- THE PUBLISH: SOURCE 498483796 (14:10:55Z) then RELEASES 498483834
-  (14:11:02Z) — the order held; prerelease=true BOTH; md5
-  a03cecb3f807032a690f6dc12f520fd4 matched on the runner's download-backs
-  AND zai's independent ANONYMOUS download-back (the chain of custody);
-  /latest keeps v1.4.36 on BOTH (the runner's checker legs); main UNMOVED
-  at 3db4439. THE HONEST LIMIT (named, as the last two rounds did): the
-  versionCode int read-back has no local aapt2 — it rides the workflow's
-  own versionName equality guard (a real tag asserts it before building)
-  + the tagged tree's build.gradle pin (230).
-- THE CHAIN on wip/v1437: 31bc04b1 (P0-P8 the code + the gates) ->
-  35fb23d5 (P8b the 148 sweep-re-pointed files) -> 61384287 (P8c the
-  compile fixes; THE TAG v1.4.37-beta83 sits here — the failed tag at
-  35fb23d5 was DELETED, 204-verified, then re-created) -> this P5
-  handback commit.
+- versionCode 231 / "1.4.37-beta84" — THE FOURTH GITHUB-BUILT BETA. THE
+  GREEN RUN 51988026870: GATE SLICE [1..177] ALL GREEN (rung #177 =
+  test_v1505, the count from the run_gates extraction), the ROBOLECTRIC
+  TALLY line tests=98 failures=0 errors=0 skipped=3 (the exact baseline;
+  the committed transcript scripts/v1437b84/robolectric_tally.txt), the
+  live-version guard OK, the signer cert PINNED, the APK 2,906,743 B
+  under the 3,000,000 B law, THE HEADROOM LINE 93,257 B (the beta83 APK
+  was 2,936,103 B — the scattered array diet's −29,360 B is visible in
+  the shipped bytes), the secret gate CLEAN.
+- THE TWO CORPSE RUNS (the pipeline law held a fourth and fifth round):
+  (1) run 51985411222 died at the ladder — FOUR rungs: test_fs (pinned
+  PipVideo's RemoteAction set by the OLD ic_ntf_play/pause names) +
+  test_v1430/1431/1433 (the era narratives the MAINTAINER compression
+  moved to the archive). ROOT CAUSE OF THE LOCAL MASK: the v1.3.x-era
+  gate family reads the HARDCODED canonical checkout path
+  (/home/z/my-project/bolt-browser — the v1.4.10 re-point), so a
+  pristine-worktree differential is BLIND for them (both runs read the
+  feature tree; the CI's symlink staging keeps them correct there). The
+  honest local differential for that family sets BOLT_TEST_BASE. (2) run
+  51986897390 — the ladder ALL GREEN 177/177 but the Robolectric step
+  died: the tally-line comment carried an APOSTROPHE ("the round's")
+  inside the single-quoted python3 -c '...' shell string -> bash ended
+  the string early -> a syntax error at the print line. Fixed
+  apostrophe-free; the -c blocks audited (zero).
+- THE PUBLISH: SOURCE 498721574 then RELEASES 498721663 (the order
+  held), prerelease=true BOTH; md5 ed0c3caedd0cf5e499180f3a040a57f4
+  matched on the runner's download-backs AND zai's independent
+  download-back (the ANONYMOUS leg hit this sandbox IP's unauthenticated
+  rate limit — the PAT-class back closed the chain of custody, honestly
+  recorded); /latest keeps v1.4.36 on BOTH; main UNMOVED at 3db4439. The
+  honest limit (named, as always): the versionCode int read-back has no
+  local aapt2 — it rides the workflow's own versionName equality guard
+  + the tagged tree's build.gradle pin (231).
+- THE CHAIN on wip/v1437: ac9d16bc (P0-P2 the code + the gates) ->
+  129d5817 (P2b the 149 sweep-re-pointed files) -> c456b78f (P2c the
+  run-1 four: test_fs + the three narrative rungs) -> ca1366ba (P2d the
+  apostrophe corpse; THE TAG v1.4.37-beta84 sits here — the two failed
+  tags were DELETED, 204-verified, then re-created) -> this P5 handback
+  commit.
 
 ## (2) THE WORKING EVIDENCE
 
-- THE RED INSTRUMENT: instant_load_probe_beta83 — RED 41 failures on the
-  pristine beta82 worktree (the tag v1.4.37-beta82's code tree 73af327;
-  the transcript scripts/v1437b83/red_press_batch_probe.txt — the count
-  from the transcript, never prose) / GREEN on the feature tree.
-- THE LADDER: the local full-gate differential ZERO DRIFT — every rung
-  run on BOTH the pristine beta82 tree (47 failures) and the feature tree
-  (the IDENTICAL 47 — the environmental subset the sandbox lacks
-  javac/gradle-cache for; the CI runner covers them 176/176 GREEN).
-- THE SWEEP: repin_gates_1504 — 148 files re-pointed 229/1.4.37-beta82 ->
-  230/1.4.37-beta83, idempotent (the second run repins 0); the dated
-  family re-pointed BOTH live F-run rungs (test_v1503 AND test_v1502)
-  onto instant_load_probe_beta83 (the retired-probe law extended — the
-  beta82 probe RETIRES; see the loop catch #3 below); the 230s band
-  joined test_v1390's versionCode pin with its dated note.
-- THE REVIEWS: three consecutive clean passes (the task-book checklist;
-  the full-file re-reads of every new file + every edited region; the
-  whole-diff scan + the secret scan) — the catches each one landed are
-  in section (6).
+- THE RED INSTRUMENT: instant_load_probe_beta84 — RED 28 failures on the
+  pristine beta83 tree (the tag's code tree 61384287 / the head
+  4ffb5a03; the transcript scripts/v1437b84/red_notif_hygiene_probe.txt
+  — the count from the transcript, never prose) / GREEN on the feature
+  tree.
+- THE DIFFERENTIAL, WITH ITS HONEST BLIND SPOT NAMED: the cwd-relative
+  rung family ran ZERO DRIFT on both trees (47 identical environmental
+  failures); the v1.3.x BASE-hardcoded family is blind to a worktree
+  differential (both runs read the canonical checkout) — the CI run is
+  the authoritative differential, and its run-1 catch set (4 rungs) was
+  exactly the masked class. THE LOOP'S BIGGEST CATCH OF THE ROUND came
+  before any push: the planned contiguous array trim (~85 KB) drifted
+  50 era rungs PASS->FAIL in the local ladder — the about_changelog
+  array is a PINNED HISTORY STRUCTURE (73/107 entries content-pinned);
+  the shipped diet became the 18-entry scattered unpinned set
+  (28,783 B) with the era pins re-pointed [80..90] -> [63..73]
+  content-identical.
+- THE SWEEP: repin_gates_1505 — 149 files re-pointed 230/beta83 ->
+  231/beta84, idempotent (the second run repins 0 — after fixing the
+  idempotence corpse: the trim note must contain the slide-guard
+  sentence, else the second run slides the re-pointed pins +1); the F-
+  run family re-points test_v1502+1503+1504 onto instant_load_probe_
+  beta84 (every live F-run rung rides the current probe); the old
+  sweeps (1503/1504) gained truthful superseded status notes (the
+  stale-docstring cleanup).
+- THE REVIEWS: three consecutive clean passes before the first push (the
+  task-book checklist, the full-file re-reads, the whole-diff scan, the
+  secret scan, the YAML/XML/bash syntax validation) — each pass's
+  catches are in section (6).
 
 ## (3) THE FEATURE'S VERBATIM CODE (anchor-sliced from the live files — never hand-typed)
 
-### PressFx.kt — the observe-only press helper (P0)
+### ic_notif_bolt.xml — the white Bolt silhouette (the status-bar small icon)
 
-```kotlin
-{s_pressfx}```
+```xml
+{s_bolt_icon}```
 
-### BatchBar.kt — the shared bottom action bar (P1)
-
-```kotlin
-{s_batchbar}```
-
-### BaseListActivity — the batch law (the machine every list rides)
+### MediaControlService — the notification builder (the icon law + the accent + the logo fallback)
 
 ```java
-{s_batchlaw}```
+{s_builder}```
 
-### BaseListActivity — the selection shape in the bind
-
-```java
-{s_selshape}```
-
-### DlAdapter — the downloads grid selection (the Java-interop law documented in place)
-
-```kotlin
-{s_dlsel}```
-
-### DownloadEngine — the cap retirement + deleteWithFile (P2)
+### MediaControlService — boltLogo() (the full-color brand fallback, fresh per post)
 
 ```java
-{s_cap}
+{s_boltlogo}```
 
-{s_delwf}```
-
-### Prefs — removeSiteKey (the per-row return-to-default door, P3/P4)
+### DownloadEngine — the download notifications (progress + the pause/cancel actions)
 
 ```java
-{s_rsk}```
+{s_dlenotif}
 
-### SiteDesktopActivity — the NEW per-site desktop manager (P3)
+{s_dlnotifydone}```
 
-```kotlin
-{s_sdx}```
-
-### TabTrash — the one-cycle batch delete door (P5)
+### PipVideo — the RemoteAction control set (SystemUI renders these against ITS theme)
 
 ```kotlin
-{s_tts}```
+{s_pipactions}```
+
+### AboutActivity — THE NINE-LINE LAW (the v1.4.1 design restored)
+
+```kotlin
+{s_nineline}```
+
+### strings.xml — the scattered array diet's own law (the banner + the beta84 entry)
+
+```xml
+{s_arraydiet}...
+
+### The workflow's three inserted lines (the deps + the tally + the headroom)
+
+```yaml
+{s_wfdeps}
+
+{s_wftally}
+
+{s_wfheadroom}```
+
+### test_v1505 section A — the gate pin (only ic_notif_* feeds any notification)
+
+```python
+{s_rungA}```
 
 ## (4) THE PROOF INSTRUMENT
 
-- rung #176 test_v1504 (the count from the run_gates extraction — 175
-  live before): A the press helper (the util package, the Motion-scaled
-  durations, the haptics gate, the observe-only return-false, the
-  WeakHashMap guards, the reserve door, the EditText skip); B the wiring
-  + THE CLOBBER LAW (the house press listeners WIN — pinned on both
-  sides: MenuCards.press + pressFxBar still present, the reservations +
-  attachTree counted); C the shared batch law (the machine, the
-  check-mark shape, the long-press entry only where no menu lived, the
-  clean exit, THE SINGLE-TAP LAW — the normal wiring never overwrites the
-  toggle listener); D the downloads (the cap gone, deleteWithFile, the
-  adapter selection, the header Select, the grid shape, the honest
-  no-per-day-cap record); E the per-site lists (the NEW desktop manager +
-  the manifest + the Appearance row + removeSiteKey; the dark batch with
-  the switch rows byte-identical); F the other lists; G the preservation
-  list (the beta69-82 laws, fourteen pinned, none reverted); H the
-  version pins 230/beta83 + the About slide + the rung wiring + the sweep
-  pins + the RED transcript (41, the count from the transcript) + the
-  probe GREEN.
-- instant_load_probe_beta83 (the F-run instrument): the same sections at
-  probe fidelity — RED 41 on pristine beta82 / GREEN here.
+- rung #177 test_v1505: A the notification monochrome set (nine white
+  alpha-only drawables — no ?attr, no stroke, no gradient; the five
+  builder sites reference ONLY ic_notif_*; the accent; the logo
+  fallback; the MediaStyle indices); B the version-stamp agreement
+  (build.gradle 231/beta84 == CHANGELOG top == the About array's [0];
+  the chip + the app-start diag derive from PackageManager/BuildConfig);
+  C the MAINTAINER compression (the live file under 60 KB + the archive
+  carries the verbatim history + the pinned headings + no secret
+  literals); D the array diet (the 90-item shape, the era pin zone
+  [63..73], the 18 removed absent, the nine-line law); E the
+  sweep/chain state (no pre-diet pins, the [63..73] zone, the one-note
+  law); F the workflow lines (the deps + the tally + the headroom + the
+  byte-identity + release.sh's mirror); G the preservation list (the
+  beta69-83 laws, none reverted); H the version pins + the wiring + the
+  RED transcript + the probe GREEN.
+- instant_load_probe_beta84 (the F-run instrument): the same sections at
+  probe fidelity — RED 28 on pristine beta83 / GREEN here.
 
 ## (5) THE OWNER STEPS (the acceptance reads)
 
-1. Install beta83 OVER beta82 in place (the same com.bolt.browser + the
+1. Install beta84 OVER beta83 in place (the same com.bolt.browser + the
    same cert — the runner machine-verified the cert pin; the update is
    the physical proof).
-2. THE PRESS READ: tap-and-hold the refresh button, a quick-settings
-   tile, a bookmark row, a downloads row, an Appearance row — every one
-   should visibly depress (scale + slight fade) and spring back, with
-   the tick if haptics are on; clicks and long-presses must still fire
-   exactly as before (the observe-only law).
-3. THE BATCH READ: Downloads — the new check-mark header button -> tap
-   rows -> Select all -> Delete (confirm) — the entries AND the stored
-   files leave; Bookmarks/History — long-press a row (or the header
-   button) -> check marks -> Delete; Watch later + Recently closed ->
-   "Select items" -> Delete. Single taps when NOT selecting must be
-   unchanged.
-4. THE PER-SITE READ: Appearance -> "Desktop sites" (the new row beside
-   Per-site dark) — the host list, the batch delete returns sites to the
-   global default; the same batch on Per-site dark.
-5. THE CAP READ: downloads no longer trim at 200 entries (the registry
-   persists whole — the honest record: nothing ever hid NEWER downloads
-   via that cap; if the field still sees missing newer items the next
-   corpse is named elsewhere — persist timing / display grouping, NOT a
-   per-day limit, which does not exist in the live tree).
+2. THE NOTIFICATION READ: play any media, open the shade — the
+   play/pause/prev/next buttons must show their icons, the status icon
+   is the white Bolt mark, and when the video has no artwork the
+   full-colour Bolt logo shows beside the title (artwork still shows
+   first when allowed). The seekbar, title and every tap must be
+   unchanged. A download's notification (and a userscript toast) should
+   show their icons too.
+3. THE ABOUT READ: Settings -> About Bolt — "Recent updates" shows the
+   NINE newest lines (not a hundred-row wall).
+4. THE DIAG READ: the exported field log's app-start line stamps
+   v1.4.37-beta84 vc=231 (the version-stamp agreement).
+5. Report whether the media notification reads right (icons + logo +
+   taps) — this round's headline fix.
 
 ## (6) THE DISAGREEMENTS WITH THE TASK BOOK + THE LOOP'S CATCHES
 
 THE DISAGREEMENTS (with evidence):
-1. THE CAP EVIDENCE vs the premise: the task book's "~201 cap hiding
-   NEWER downloads" — the live cap is the bare literal 200 in
-   DownloadEngine.persist() dropping the OLDEST tail (the registry is
-   newest-first; remove(a.length()-1)); nothing ever hid a NEWER
-   download through it. NO per-day/per-session limit exists (the greps
-   name MAX_PARALLEL=3 as concurrent workers, not a count cap). Removed
-   anyway per the ask; the field complaint's next corpse is named
-   honestly (persist timing / display grouping).
-2. THE PRESS-WIRING DEVIATION (the clobber law): the book said wire
-   attachTree at Ui.showSheetView / showSheetRise / springAnimatedSheet +
-   the zenTile funnel + every sheet builder — but those surfaces
-   ALREADY carry house press listeners (MenuCards.press on
-   zenTile/zenBarTile/actionSheet rows; BrowserActivity.pressFx on every
-   showSheetMenu row — the site/3-dot/shield sheets; the quick-settings
-   tiles ride zenTile) — a blanket attachTree would REPLACE them (the
-   codebase's own twice-documented corpse: "the second
-   setOnTouchListener SILENTLY REPLACED the first"). The wiring went to
-   the listener-less surfaces (the five Ui sheet builders, iconify, the
-   BaseListActivity/DlAdapter row holders, zenRowCard, the Appearance
-   column, the reserved attachTree(flRoot) + the omnibox) — the named
-   four sheets keep their OWN (richer) house feedback. THE PREMISE ITSELF
-   was half-refuted by this evidence: the bar buttons and the sheet-menu
-   rows already visibly press; the actual gap was the LISTS, rows, chips
-   and the arena surfaces — exactly what this round covers.
-3. THE ENTRY SEMANTICS: "long-press or Select action" — implemented
-   per-list with evidence: long-press enters selection ONLY where the
-   rows had no long-press menu (History, SiteDark, SiteDesktop); the
-   lists whose rows carry their own menus (Bookmarks' options sheet,
-   Downloads' DlSheet) enter via the header Select button — nothing is
-   lost, and the menus stay reachable even while a selection is live.
-4. Motion.scale does not exist — the live API is Motion.ms (the book's
-   own caveat honored; the durations 110/160ms base as specified).
-5. OfflinePages deliberately NOT wired (its soft-delete + capture/undo
-   machine deserves its own round; the named lists are all covered);
-   PasswordVault/FilterLists judged settings, not user-managed content
-   lists. The downloads "clear-all": select-all + delete IS the asked
-   clear-all (asked, confirmed); the scope-matched clear-finished kept
-   byte-identical.
+1. THE ROOT-CAUSE PREMISE: the book suspected "the beta80 arena merge
+   overwrote those [icons] ... or repointed setSmallIcon at an adaptive
+   mipmap" — the live evidence: the beta57 "port AI Studio visual
+   assets" merge (2870ec39) is the overwrite (git history: the only
+   commits touching ic_ntf_*/ic_notify_* are 389e9a91 initial + that
+   merge; beta80's merge never touched them); no mipmap repoint existed
+   (the smallIcon was ic_notify_media all along — a ?attr corpse).
+2. THE LOGO DEVIATION (bounded): the book said "setLargeIcon = full
+   -color Bolt logo Bitmap" unconditionally — that would delete the
+   artwork feature (the shipped v1.4.21 THREE-CHANNEL LAW + the
+   v1.3.22 hardening; artwork shows on API>=30 + opt-in). The fix is a
+   FALLBACK: artwork first when allowed, else the logo — which covers
+   exactly the owner's observed no-art case (API-29's suppressed-art
+   default) while keeping the documented feature. The shade ALWAYS shows
+   an icon now.
+3. THE CONTIGUOUS DIET REFUTED (the loop's own catch): the ~85 KB
+   mid-region trim broke ~50 era rungs — the array is a pinned history
+   structure. The shipped diet: the 18 unpinned entries (28,783 B), the
+   pin zone re-pointed content-identical. The remaining ~76 KB is
+   PINNED; "the array retirement" (every era pin onto CHANGELOG.md,
+   then the full trim) is the named future diet round.
+4. THE HEADROOM HONESTY: 93,257 B < the book's ~100 KB diet bar — the
+   measured audit says NO other safe diet exists on this tree (the
+   .so 4-ABI set is the one lever, fenced by the v1.3.73 universal-APK
+   law — an OWNER decision point, recorded beside the purge decision
+   like the book itself directed for #5).
+5. THE TAP-REGISTRATION CLOSURE (no blind fix, as the book ordered):
+   the named residual classes (kb-open el.click; the YT chain
+   mobile-rewrite) are repaired + pinned by their live rungs
+   (test_v1495/test_v1498), and the owner's latest report names no new
+   tap residual — CLOSURE recorded in MAINTAINER; a fresh field tap
+   corpse after beta84 is a NEW class with its own probe first.
 
 THE LOOP'S CATCHES (the full paper trail):
-1. THE MULTIEDIT SEQUENTIAL-APPLICATION CORPSE AGAIN (the beta41/82
-   class): the Ui.java batch aborted mid-sequence — edits 1-2 landed,
-   3-5 did not; completed with single Edits + verified by rg.
-2. THE SWEEP PAIR-TAIL MANGLE: the generator's quoting bug broke
-   test_v1503's syntax (an extra paren) — the ladder's #175 FAIL named
-   it; repaired + the pairs block rewritten cleanly.
-3. THE RETIRED-PROBE CHAIN: test_v1502's F-run still rode the beta82
-   probe (pins 229 — stale on the 230 tree) — the sweep's dated family
-   now re-points EVERY live F-run rung onto the current probe (both
-   test_v1502 and test_v1503), a convention extension recorded in the
-   sweep's own docstring.
-4. THE 230s BAND JOIN: the ladder's local differential named rung #40
-   (test_v1390's versionCode band) — the 230s band joined with its dated
-   note, restoring ZERO DRIFT.
-5. THE COMPILE CORPSES (run 51957187488, the runner's own catch): the
-   three Java/Kotlin interop classes in section (1) — fixed, run #2
-   green, NOTHING had published on the corpse.
-6. The plural-bug self-catch in the Appearance row ((dxN == 1) would
-   have printed "true" — caught on re-read before any push).
-7. The DlSheet attachTree placement bug (attached before the rows
-   existed — relocated after the row loop).
-8. The click-wiring overwrite bug in BaseListActivity's bind (the
-   existing listener block would have overwritten the toggle listener —
-   pinned by the rung's C8 and fixed before the ladder).
-9. The WatchLater early-return bug (the selection row would have shown
-   ONLY a check mark — restructured to keep the title column).
+1. THE CONTIGUOUS-DIET REFUTATION (pre-push): the local full-gate
+   differential showed 50 rungs PASS->FAIL — the diet was re-scoped to
+   the unpinned 18 before any push (the loop law's biggest catch of the
+   round).
+2. THE TRIM-ZONE OFF-BY-ONE: the era-pin map was computed N-70 first;
+   the pin-zone truth check (old[80..90] == new[11+i]?) caught N-69 —
+   fixed before the sweep ever ran.
+3. THE SWEEP IDEMPOTENCE CORPSE: the second sweep run slid the
+   re-pointed pins +1 (the trim note lacked the slide-guard sentence
+   the slide functions look for) — the files were restored from git,
+   the note rewritten to OPEN with the slide sentence, re-run clean
+   (0 files on the second run).
+4. THE TOO-BROAD RESTORE: a mid-round `git checkout` restore list
+   (git-diff based) accidentally ate the release.sh + scripts/ci/
+   release.yml edits — caught by the rung's F4/F5 pins, re-applied +
+   the workflow copies re-synced byte-identical.
+5. THE MISSED ACTION SITES: PipVideo's play/pause RemoteActions +
+   DownloadEngine's pause/cancel/pause-all notification actions still
+   rode ic_ntf_* — the rung's A7 pin ("no code references the clobbered
+   family") caught both; fixed + the rung then enforced the class.
+6. THE MASKED-DIFFERENTIAL ROOT CAUSE (run 1's four rungs): the
+   v1.3.x-era gate family reads the hardcoded canonical checkout path —
+   a worktree differential is blind for them; BOLT_TEST_BASE is the
+   honest tool; the CI is the authoritative differential (the beta82
+   environmental-mask lesson now has its mechanism).
+7. THE COMPRESSION'S NARRATIVE PINS: 13 rungs read MAINTAINER.md for
+   era narratives (the v1.4.25 split re-point) — re-pointed onto the
+   archive+live concatenation with dated notes (10 pre-push + 3 from
+   run 1).
+8. THE APOSTROPHE CORPSE (run 2): a comment apostrophe inside the
+   single-quoted python3 -c string — the runner named it at the exact
+   print line; the lesson written into the workflow comment itself.
+9. THE GATE-COMMENT FALSE POSITIVES: the rung's own A1 checks tripped
+   on "?attr"/"strokeColor" tokens inside my drawable COMMENT text —
+   the checks now strip comments before asserting (the probe too).
 
 ## (7) THE ROADMAP
 
-- THE BETA83 FIELD READ (section 5's five reads) + its follow-ups.
-- NEXT per MAINTAINER: roadmap #3 (the diagnostics/hygiene round — the
-  version-stamp, the MAINTAINER compression, the sweep-docstring chain,
-  the chain-debt doubles, the aliyun-retry candidate the beta82 502
-  transient named) + #5 (THE TAP-REGISTRATION FIX, the history-purge
-  decision, THE SIZE HEADROOM — 63,897 B left under the 3,000,000 B law
-  at 2,936,103 B, the tightest yet; the next size-bearing round must
-  diet first).
+- THE BETA84 FIELD READ (section 5's reads — the notification read is
+  the headline) + its follow-ups.
+- THE TWO OWNER DECISIONS AWAITED (both recorded in MAINTAINER's
+  standing audit section): the .so ABI set (81,572 B reclaimable under
+  the universal-APK law) + the git-history purge at c8cf8a0.
+- "THE ARRAY RETIREMENT" (the ~76 KB future diet: every era pin onto
+  CHANGELOG.md, then the full trim) — owner-scoped, its own round.
 - The element picker rides GPT/feat (untouched); the visual layer is
-  done/merged (untouched).
-- The OfflinePages batch (the soft-delete/undo machine) + a possible
-  downloads-display diagnosis (the newer-items field read) are the
-  named candidates.
+  done/merged (untouched); the OfflinePages batch is the next feature
+  candidate.
+- The MAINTAINER-ARCHIVE split is the standing shape now (the live file
+  stays lean; a round that grows it past ~60 KB moves its oldest live
+  record to the archive — the beta81 record moved this round).

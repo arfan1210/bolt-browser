@@ -1,0 +1,6 @@
+# THE ROBOLECTRIC COUNTS LINE — the committed transcript (beta84, #3 hygiene)
+# run 51988026870 (the green run, 2026-12-26T18:22:29Z), parsed from the
+# workflow's own XML tally step (tests/failures/errors/skipped):
+ROBOLECTRIC TALLY: tests=98 failures=0 errors=0 skipped=3
+# the local baseline held exactly (98/0/0/3) — the suite size is
+# repo-verifiable via this line, never prose.
