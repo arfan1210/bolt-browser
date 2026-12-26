@@ -110,7 +110,7 @@ jobs:
           cp "$RUNNER_TEMP/fail.txt" "$RUNNER_TEMP/diag/build-failure.log"
           cd "$RUNNER_TEMP/diag"
           git add build-failure.log
-          git -c user.name="bolt-ci" -c user.email="ci@bolt.browser" commit -m "ci: beta82 failure log"
+          git -c user.name="bolt-ci" -c user.email="ci@bolt.browser" commit -m "ci: beta83 failure log"
           git push origin HEAD:ci-diag
 
       - name: Verify and stage APK
@@ -143,7 +143,7 @@ jobs:
           set -euo pipefail
           ASSET="${{ steps.stage.outputs.asset }}"
           TAG="side-$(date -u +%Y%m%d)-run${{ github.run_number }}"
-          NOTES='Side build from branch feat/features-fixes (1.4.37-beta82). Installs alongside the main Bolt app (package com.bolt.browser.side). Signed with a fresh random key for this run (no update-on-top). This round fixes Send Anywhere 6-digit relay receives: the live bundle uses a hidden iframe pointing at a one-time /webfile/ URL rather than an anchor click, so WebView fetched it first and left Bolt with a 404 on the second request. Bolt now intercepts that iframe URL before WebView loads it, starts the single real download immediately, and opens the save dialog (or saves directly). The failure gate also now extracts the hostname before calling baseDomain, fixing the dl fail gate=skip reason=nofam bug.'
+          NOTES='Side build from branch feat/features-fixes (1.4.37-beta83). Installs alongside the main Bolt app (package com.bolt.browser.side). Signed with a fresh random key for this run (no update-on-top). This round fixes container tab isolation so two tabs can stay logged into different Google accounts independently. Previously, Bolt unconditionally cloned the default cookie DB and ran retryContainerManagerClone into every container (even Fresh and Isolate). Fresh/isolated containers now never clone main cookies, clear leftover cookies and WebStorage on unused slots, configure cookies and third-party cookies on the container profile own CookieManager instead of the default one, pick the lowest free slot (1-20) instead of colliding at 5, and log the active WebView profile name.'
           gh release create "$TAG" "$ASSET" \
             --target "${{ github.sha }}" \
             --title "Bolt Side - uBlock adblock levels ($ASSET)" \

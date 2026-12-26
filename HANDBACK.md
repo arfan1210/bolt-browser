@@ -1,3 +1,42 @@
+# HANDBACK.md — v1.4.37-beta83 (continue-anywhere notes)
+
+State for the next session or another AI: read this section first.
+
+## Round beta83 (2026-12-26) — container tab isolation
+
+USER REPORT: opening Google in Tab 1 (Account A), then opening a second container tab and logging into Account B should NOT switch Tab 1. Currently container tabs do not isolate properly.
+
+ROOT CAUSES FOUND:
+1. **Unconditional cookie cloning poisoned EVERY container (even Fresh & Isolate):**
+   - `Tab.createContainerWeb` unconditionally called `cloneDefaultCookieDb(c, name)` before creating every container WebView.
+   - `BrowserActivity` line ~9327 unconditionally called `retryContainerManagerClone(t.profileId)` on every container WebView construction.
+   - Result: Fresh containers and `isolateLoginNow` tabs silently received Account A's cookies from the main profile.
+2. **Wrong `CookieManager` in `Tab.buildWeb`:**
+   - `Tab.buildWeb` always called `CookieManager.getInstance()` (the default profile's manager) instead of the container profile's own `CookieManager`, so `setAcceptCookie(true)` and `setAcceptThirdPartyCookies(w, true)` were never applied to container profiles.
+3. **Previously poisoned `bolt-container-N` profiles persisted old main cookies:**
+   - Opening a Fresh container on a reused slot never cleared leftover cookies/WebStorage.
+4. **Container slot wrap-around collisions:**
+   - `openNextContainerTab()` and `isolateLoginNow()` capped at 5 and wrapped to `1`, colliding with live Container 1 tabs.
+
+FIXES THIS ROUND:
+1. Removed unconditional `cloneDefaultCookieDb` call from `Tab.createContainerWeb`; logged `active=<WebViewCompat.getProfile(w).getName()>` on the `webview= door=container` diag line to prove isolation on device.
+2. Added `Tab.cookieManagerFor(int n)` and used it in `Tab.buildWeb` so container WebViews enable first- and third-party cookies on their own `Profile.getCookieManager()`.
+3. Added `Tab.clearContainerProfile(Context c, int n, Runnable onDone)` to wipe cookies + `WebStorage` on unused Fresh / `isolateLoginNow` slots (clearing `containerInjectedHosts` too).
+4. Added `containerWantsCopy` in `BrowserActivity`: `retryContainerManagerClone` now runs ONLY when the user explicitly picked "Copy of main".
+5. Added `nextFreeContainerId()` (lowest free slot 1..20) used by both `openNextContainerTab()` and `isolateLoginNow()`.
+
+NEXT FIELD CHECK:
+- Open Tab 1 on Google (Account A), open **New container tab → Fresh**, confirm log shows `webview= door=container name=bolt-container-1 active=bolt-container-1`, `container clear n=1 ok=1`, and NO `container clone=` line.
+- Log into Google Account B in Container 1; refresh Tab 1 — Tab 1 must stay on Account A.
+- If `active=Default` or `container clear n=1 ok=0`, the device's WebView build is silently ignoring `setProfile` or `Profile.getCookieManager()`.
+
+## Round beta82 (2026-12-26) — Send Anywhere relay iframe fix
+
+- Live `FloatingMenu` bundle showed 6-digit relay receives use a hidden `<iframe src="...webfile/...">`, not `<a download>`.
+- Intercepted iframe `src` setter + `setAttribute('src', ...)` in `CosmeticDocStart.transferFastClickJs()` and drove the single prewarm fetch + dialog directly from `Bolt.dlFast`.
+- Fixed missing `Fx.hostOf(...)` calls in `BrowserActivity.onDownloadFailedItem` (`dl fail gate=skip reason=nofam`).
+- Published as `side-20261226-run27` (`Bolt-Side-1.4.37-beta82-side-run27.apk`, commit `efce793`).
+
 # HANDBACK.md — v1.4.37-beta81 (continue-anywhere notes)
 
 State for the next session or another AI: read this section first.

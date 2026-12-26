@@ -8579,17 +8579,7 @@ public class BrowserActivity extends AppCompatActivity {
                 Fx.toast(this, "This WebView build can't isolate tabs");
                 return;
             }
-            // the next free container id (never collide with a live one)
-            boolean[] used = new boolean[6];
-            synchronized (tm.tabs) {
-                for (int i = 0; i < tm.tabs.size(); i++) {
-                    Tab o = tm.tabs.get(i);
-                    if (o != null && o.profileId >= 1 && o.profileId <= 5) used[o.profileId] = true;
-                }
-            }
-            int n = -1;
-            for (int i = 1; i <= 5; i++) if (!used[i]) { n = i; break; }
-            if (n < 0) n = 1;
+            final int n = nextFreeContainerId();
             int idx = tm.tabs.indexOf(t);
             if (idx < 0) return;
             // close the keyboard before the view swap (the InputConnection
@@ -8602,8 +8592,14 @@ public class BrowserActivity extends AppCompatActivity {
                     imm.hideSoftInputFromWindow(t.web.getWindowToken(), 0);
             } catch (Throwable ignored) {}
             hidePwChip();
-            String keepUrl = t.url;
+            final String keepUrl = t.url;
+            final int fIdx = idx;
             t.profileId = n;
+            synchronized (containerWantsCopy) { containerWantsCopy.remove(n); }
+            synchronized (containerCookieInject) { containerCookieInject.remove(n); }
+            synchronized (containerInjectedHosts) {
+                containerInjectedHosts.removeIf(k -> k.startsWith(n + "|"));
+            }
             if (t.web != null) {
                 try { ((ViewGroup) t.web.getParent()).removeView(t.web); } catch (Throwable ignored) {}
                 try { t.web.destroy(); } catch (Throwable ignored) {}
@@ -8613,18 +8609,18 @@ public class BrowserActivity extends AppCompatActivity {
             t.sleepState = null;
             t.histBlob = null;
             try { tm.scheduleSave(); } catch (Throwable ignored) {}
-            showTab(idx);
-            try {
-                if (t.web != null && keepUrl != null && keepUrl.startsWith("http")
-                        && (t.web.getUrl() == null)) {
-                    t.web.loadUrl(keepUrl);
-                }
-            } catch (Throwable ignored) {}
-            Fx.toast(this, "Container " + n + " — this tab keeps its own cookies now");
-            try {
-                com.bolt.browser.util.Diag.log(this, "iso isolate n=" + n
-                        + " host=" + Fx.baseDomain(host == null ? keepUrl : host));
-            } catch (Throwable ignored) {}
+            com.bolt.browser.core.Tab.clearContainerProfile(this, n, () -> ui.post(() -> {
+                try {
+                    showTab(fIdx);
+                    if (t.web != null && keepUrl != null && keepUrl.startsWith("http")
+                            && (t.web.getUrl() == null)) {
+                        t.web.loadUrl(keepUrl);
+                    }
+                    Fx.toast(this, "Container " + n + " — this tab keeps its own cookies now");
+                    com.bolt.browser.util.Diag.log(this, "iso isolate n=" + n
+                            + " host=" + Fx.baseDomain(Fx.hostOf(host == null ? keepUrl : host)));
+                } catch (Throwable ignored) {}
+            }));
         } catch (Throwable t) {
             try { Fx.toast(this, "Couldn't isolate this tab"); } catch (Throwable ignored) {}
         }
@@ -9325,7 +9321,13 @@ public class BrowserActivity extends AppCompatActivity {
             // the manager probe; the verdict line names which leg won
             // (container clone=manager|db|inject).
             if (t.profileId > 0) {
-                try { retryContainerManagerClone(t.profileId); } catch (Throwable ignored) {}
+                boolean wantsCopy;
+                synchronized (containerWantsCopy) {
+                    wantsCopy = containerWantsCopy.remove(t.profileId);
+                }
+                if (wantsCopy) {
+                    try { retryContainerManagerClone(t.profileId); } catch (Throwable ignored) {}
+                }
             }
             if (w.getContext() != this) {
                 try { w.setWebViewClient(new BoltClient()); } catch (Throwable ignored) {}
@@ -9718,16 +9720,23 @@ public class BrowserActivity extends AppCompatActivity {
      *  ISOLATION is the profile's own: whatever the user does in the
      *  container NEVER writes the main jar (the isolation the field
      *  asked for by name). */
+    /** v1.4.37-beta83 — Lowest unused container id across live tabs (1..20),
+     *  so opening a new container never collides with an active container. */
+    protected int nextFreeContainerId() {
+        boolean[] used = new boolean[21];
+        synchronized (tm.tabs) {
+            for (int i = 0; i < tm.tabs.size(); i++) {
+                Tab o = tm.tabs.get(i);
+                if (o != null && o.profileId >= 1 && o.profileId <= 20) used[o.profileId] = true;
+            }
+        }
+        for (int i = 1; i <= 20; i++) if (!used[i]) return i;
+        return 21;
+    }
+
     protected void openNextContainerTab() {
         try {
-            int maxLive = 0;
-            synchronized (tm.tabs) {
-                for (int i = 0; i < tm.tabs.size(); i++) {
-                    Tab t = tm.tabs.get(i);
-                    if (t != null && t.profileId > maxLive) maxLive = t.profileId;
-                }
-            }
-            final int next = maxLive >= 5 ? 1 : maxLive + 1;
+            final int next = nextFreeContainerId();
             // v1.4.37-beta38 (P3) — THE HONEST DOOR (the brain's
             // feature-detect ask, verified against the field log's
             // verdict=no-profile-cookie-manager): when this WebView build
@@ -9744,8 +9753,8 @@ public class BrowserActivity extends AppCompatActivity {
                     + (mp ? "" : " — this WebView can't isolate (same cookies)");
             com.bolt.browser.util.Ui.choiceSheet(this, title,
                     new String[]{
-                            "Fresh — an empty cookie jar",
-                            "Copy of main — your logins carried over"
+                            "Fresh — an empty cookie jar (log into another account)",
+                            "Copy of main — non-HttpOnly cookies carried over"
                     }, -1, pick -> {
                         if (pick < 0) return;
                         openContainerTab(next, pick == 1);
@@ -9765,6 +9774,25 @@ public class BrowserActivity extends AppCompatActivity {
             if (t == null) return;
             t.profileId = n;
             t.isHome = true;
+            if (copyMain) {
+                synchronized (containerWantsCopy) { containerWantsCopy.add(n); }
+            } else {
+                synchronized (containerWantsCopy) { containerWantsCopy.remove(n); }
+                synchronized (containerCookieInject) { containerCookieInject.remove(n); }
+                synchronized (containerInjectedHosts) {
+                    containerInjectedHosts.removeIf(k -> k.startsWith(n + "|"));
+                }
+                // Clear any leftover cookies/storage on this container id (only
+                // when no sibling tab shares it) so Fresh truly starts empty.
+                boolean shared = false;
+                synchronized (tm.tabs) {
+                    for (int i = 0; i < tm.tabs.size(); i++) {
+                        Tab o = tm.tabs.get(i);
+                        if (o != null && o != t && o.profileId == n) { shared = true; break; }
+                    }
+                }
+                if (!shared) Tab.clearContainerProfile(this, n, null);
+            }
             tm.scheduleSave();
             showTab(at + 1);
             // v1.4.37-beta38 (P3) — THE FEATURE-BIT LINE (the brain's diag
@@ -9776,8 +9804,8 @@ public class BrowserActivity extends AppCompatActivity {
             final boolean mp = Tab.containerProfilesSupported(this);
             if (mp) {
                 Fx.toast(this, "Container " + n
-                        + (copyMain ? " — main logins copied, isolated from now on"
-                                    : " — its own cookies; log into a different account here"));
+                        + (copyMain ? " — copy requested, isolated from main"
+                                    : " — empty cookie jar; log into a different account here"));
             } else {
                 Fx.toast(this, "Container " + n
                         + " can't isolate on this WebView — same cookies;"
@@ -9930,6 +9958,10 @@ public class BrowserActivity extends AppCompatActivity {
         return copied;
     }
 
+    // v1.4.37-beta83 — containers whose user explicitly chose "Copy of main".
+    // Fresh and isolateLoginNow containers are NEVER added here.
+    protected final java.util.HashSet<Integer> containerWantsCopy =
+            new java.util.HashSet<>();
     // v1.4.37-beta38 (P3) — containers whose per-profile CookieManager was
     // null (verdict=no-profile-cookie-manager): their pages get the default
     // jar's cookies injected at page-finish (document.cookie, session-only).
@@ -25692,9 +25724,9 @@ final java.util.function.BiConsumer<WebView, Long> probe =
         // lacks MULTI_PROFILE (Chromium 135+).
         if (!incognito && Tab.containerProfilesSupported(this)) {
             rows.add(row(R.drawable.ic_desktop, getString(R.string.new_container_tab),
-                    "Open a tab with its OWN cookie jar — log into account A here, "
-                    + "account B in another container tab; the two never mix. "
-                    + "Each tap rotates to the next container (1–5).",
+                    "Open a tab with its own empty cookie jar — log into account A in "
+                    + "one tab and account B in another; the two never mix. "
+                    + "Picks the next free container slot (1–20).",
                     v -> menuAction(this::openNextContainerTab)));
         }
 
