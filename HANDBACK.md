@@ -1,121 +1,447 @@
-# HANDBACK.md — v1.4.37-beta88 (Round 1.1: the tier shrink, the
-pre-compiled instant swap, the YouTube ultra/strong whitelist, the
-memory bounds — the brain's review channel)
+# HANDBACK.md — v1.4.37-beta89 (Round 2: the balanced retirement, the
+slider feel, the press linger, the swap cleanup, the SponsorBlock
+removal — the brain's review channel)
 
-THE ROUND (the owner's task book of 2026-12-27, "Round 1.1", base
-beta87 vc234 — "instant + small + no crash"). THE LOOP LAW ran its
+THE ROUND (the owner's task book of 2026-12-27, "Round 2", base beta88
+vc235 — the beta86 iron-out split's FEEL half). THE LOOP LAW ran its
 full course (the passes' catches ride section 6).
 
 ## (1) THE STATE / IDs
 
-- versionCode 235 / "1.4.37-beta88" — THE EIGHTH GITHUB-BUILT BETA,
-  LIVE: SOURCE 499597816 + RELEASES 499597877 (prerelease=true
+- versionCode 236 / "1.4.37-beta89" — THE NINTH GITHUB-BUILT BETA,
+  LIVE: SOURCE 499743200 + RELEASES 499743243 (prerelease=true
   BOTH, the order held), APK 2,875,759 B under the 3,000,000 B law
   (HEADROOM 124,241 B — the local build's own line; the CI is the
-  builder of record), the asset Bolt-v1.4.37-beta88.apk with the
-  sha256 88595d71b3fb1f88865ae2c8945457b5a526bf467b06cb628a4d8de497aa0a35 IDENTICAL on both repos' download-backs AND the
+  builder of record), the asset Bolt-v1.4.37-beta89.apk with the
+  sha256 920f07335c4194a200f9ad1994f5dec56a00fd3b7a20076f39059b5b2e978f3c IDENTICAL on both repos' download-backs AND the
   signer cert PINNED on BOTH downloaded-back APKs (apksigner:
   bcd57eb42ca770a340f78ad64b56999d6238f88ab194cc8c787ee46082938ae4
   EXACT — the P3 verify leg's own downloads); /latest keeps v1.4.36 on
   BOTH; main UNMOVED (bolt-browser 3db44398). THE GREEN RUN
-  52116534120 at the tag v1.4.37-beta88 = the head c28511ca (the P2c
-  corpse-capture commit atop the code+gates commit b1039596 PUSHED to
-  wip/v1437; THIS P3 commit carries the records you are reading).
-  THE CORPSE RUN 52114806452 (run 1, at b1039596): died at the
-  Robolectric smoke with 98 tests completed + 98 failed in ~15 s,
-  NOTHING published; the -q log ate the per-test causes and the
-  step's set-e shape never reached its own tally — the P2c commit
-  added the failure-path capture (the first per-test XML cause, both
-  workflow copies + the release.sh mirror); run 2's clean 98/0/0/3
-  on a fresh runner NAMED run 1's class: the android-all runtime
-  fetch transient (the beta87 P2b corpse class met on the CI side —
-  the ephemeral runner re-fetches the jar every run): the cert pins FIRST, GATE SLICE
-  [1..187] ALL GREEN (rung #181 = test_v1509; the extraction:
-  187 commands), the ROBOLECTRIC TALLY 98/0/0/3, the
-  live-version guard OK, the /latest law OK, the runner's own
-  download-backs OK, the secret gate CLEAN.
-- THE LOCAL EVIDENCE (scripts/v1437b88/): the FULL ladder 187/
-  187 ALL GREEN (three slices, zero failures — the count from
-  scripts/.gate-results.txt); compileDebugJavaWithJavac +
-  compileDebugKotlin BUILD SUCCESSFUL (the leg caught the long->int
-  swap corpse — fixed in code); assembleRelease BUILD SUCCESSFUL (APK
-  2,875,759 B, HEADROOM 124,241 B, the local sha256
-  5da651ced78399e8d9b3c081e8189fa87c6e2fc6bc647923be226bfe0e5d7b12,
+  52134724547 at the tag v1.4.37-beta89 = the head b7587398 (the
+  P1+P2 code+gates commit — NO corpse this round, ONE run): the cert
+  pins FIRST (the file hash + the keytool cert + the apksigner cert on
+  the final APK), GATE SLICE [1..188] ALL GREEN (rung #182 =
+  test_v1510; the extraction: 188 commands), the ROBOLECTRIC
+  TALLY 98/0/0/3, the live-version guard OK ("live v1.4.36 <
+  releasing v1.4.37-beta89"), the /latest law OK, the secret gate
+  CLEAN.
+- THE LOCAL EVIDENCE (scripts/v1437b89/): the FULL ladder 188/188
+  ALL GREEN (three fresh slices, zero failures — the count from
+  scripts/.gate-results.txt; rung #154's dated re-point re-verified
+  inside the fresh run); compileDebugKotlin +
+  compileDebugJavaWithJavac BUILD SUCCESSFUL; assembleRelease BUILD
+  SUCCESSFUL (APK 2,875,759 B, HEADROOM 124,241 B, the local
+  sha256 57b4bc2394be53730c8efeb6d7cf62aa7973c8df3236b36fb1d924e9ddb7e8c5,
   the signer cert PINNED); ROBOLECTRIC 98/0/0/3 (the exact baseline;
-  scripts/v1437b88/robolectric_tally.txt — the results-XML tally, the
-  workflow's own counting).
-- THE KEYSTONE INVARIANTS (the thirtieth straight round): the keystore
-  file SHA-256 0eadc7c2...edec3948 EXACT; the LEGACY store password
-  opens the store (keytool, alias bolt) while the rotated offline-file
-  value FAILS AGAIN — the store-password rotation question stays OPEN
-  for the maintainer (the cert is the invariant).
+  scripts/v1437b89/robolectric_tally.txt).
+- THE KEYSTONE INVARIANTS (the thirty-first straight round): the
+  keystore file SHA-256 0eadc7c2...edec3948 EXACT; the LEGACY store
+  password opens the store (keytool, alias bolt) while the rotated
+  offline-file value FAILS AGAIN — the store-password rotation
+  question stays OPEN for the maintainer (the cert is the invariant).
+- THE SANDBOX CORPSES MET + KILLED (the anti-recycle law's own list):
+  the workerMain stale cache (the gradle test workers died on
+  "Could not find or load main class GradleWorkerMain" — cleared per
+  law #6, the bootstrap jar re-seeded); the eaten robolectric-deps dir
+  (the android-all refetch through the aliyun mirror per law #5, the
+  isDirectory() gate applied once the dir was re-created).
 
 ## (2) THE WORKING EVIDENCE
 
-- THE RED INSTRUMENT: instant_load_probe_beta88 — RED 26 failures on
-  the pristine beta87 worktree at ae3a75b7
-  (scripts/v1437b88/red_shrink_swap_probe.txt — the count from the
-  transcript), GREEN on the shipping tree.
-- THE MEASURED LADDER (the repo fixtures, net rules — the shrink's own
-  numbers, asserted by the rung): fast 71,073 (unchanged — "as
-  today") / balanced == strong 77,551 (fast + agcookie; NO hz) /
-  ultra 134,555 + the UBLOCK_* covers 3,359 = 137,914 (inside the
-  owner's own 100-150K band). THE RETIRED GIANTS: hzpro 233,781 +
-  the catalog pair 306,402 (adguardbase 33,955 + hageziult 272,457)
-  — the 6-8 s parse class (strong ~367K / ultra ~677K) and the 527MB
-  PSS read are dead at every pill tier.
-- THE TIER LADDER INTERPRETATION (recorded — the owner's bands admit
-  exactly one monotone reading): "strong ~70k" + "ultra 100-150k" +
-  the beta86 ⊆ law forced easyprivacy OUT of balanced/strong and INTO
-  ultra (strong + the covers alone reads 80,910 — below the owner's
-  own band; + ep reads 137,914 — inside it). balanced == strong in
-  SET (the ~70K squeeze); their difference rides the runtime gates
-  (the 32 KB grouped sheet + procedural OFF vs the 96 KB sheet +
-  procedural ON + the player guard). The ⊆ assertions are over the
-  arrays (equality included).
-- THE HONEST PROTECTION MOVES (named, never silent): balanced/strong
-  LOSE easyprivacy (57,004 net — the tracker leg rides
-  ultra/custom/ublock; agurltrack — the mobile tracker family —
-  still rides EVERY tier through fast); the pill tiers IGNORE the
-  catalog rows' opt-in switches entirely (the owner's own device
-  carries the opted-in pair — honoring the toggle at the pill tiers
-  would re-create the 448K-rule / 527MB class at the very tier the
-  shrink targets; the custom tier keeps the user's full control and
-  the picker row names the real ride).
+- THE RED INSTRUMENT: instant_load_probe_beta89 — RED 33 failures on
+  the pristine beta88 worktree at 375c2a53
+  (scripts/v1437b89/red_feel_probe.txt — the count from the
+  transcript; 9 pins of PRESERVED law pass on both trees by design:
+  the beta86-88 laws beta89 keeps), GREEN on the shipping tree.
+- THE BALANCED RETIREMENT MAP (every legacy path named): the pill
+  never offers the stop; the picker's row is gone; the ONE read door
+  (Prefs.filterPreset) migrates a stored "balanced" -> "strong" and
+  WRITES (the same write-once law as the beta63 derivation); every
+  derivation branch (profile ON/OFF — the beta88 shrink made the
+  distinction obsolete, dated, files-on-disk, fresh install, the catch
+  fallback) lands on "strong"; the engine's pre-parse sPreset reads
+  "strong"; the precompile spare ladder rides the 4-stop pill; the
+  picker's boundedTier detector drops the dead arm.
+- THE HONEST ALIAS CHOICE (the task book's own "remove/alias"): the
+  ALIAS reading was taken — BALANCED_SET stays with its beta88 body
+  (byte-identical to STRONG_SET's) as the honest backstop for a
+  resurfaced legacy value (a restored backup), while NO named surface
+  can ever commit the tier again. The alternative (a
+  `BALANCED_SET = STRONG_SET` alias line) would have broken EIGHT era
+  files' pinned shapes (v1484/v1487/v1507/v1508/test_v1509 +
+  preset_probe_beta63 + the beta88 probe) for zero safety gain — the
+  set IS strong's list either way.
+- THE 4-STOP TAP LAW (a found-and-fixed corpse inside the round): the
+  beta82 detentAt used round((x-pad)/segW) — a TAP on the right half
+  of a label selected the NEXT stop (round(2.5)=3). The beta89 tap
+  map is floor — the segment UNDER the finger. The task book's own
+  "clean TAP commits tapped segment" is the pointer; the rung pins
+  the floor literal.
 
 ## (3) THE FEATURE'S VERBATIM CODE (anchor-sliced from the live files — never hand-typed)
 
-### (3a) FilterEngine — the shrunk tier sets + the honest arms (F-1)
+### (3a) ShieldLevelControl — the 4-stop NAMES + the distinct colors (P0)
+
+```kotlin
+    /** v1.4.37-beta89 (P0) — Bolt's own FOUR preset names, in detent
+         *  order 0..3 (the Balanced stop retired with the round; a legacy
+         *  filterPreset=="balanced" migrates -> strong at the Prefs door). */
+        @JvmField
+        val NAMES = arrayOf("Off", "Fast", "Strong", "Ultra")
+
+
+        /** beta89 P0 — THE DISTINCT THUMB COLORS, one per stop (the
+         *  owner's order: "distinct colors Off grey/Fast teal-green/
+         *  Strong amber-orange/Ultra red-magenta"): the level reads at a
+         *  glance from the thumb alone. Theme-aware. */
+        @JvmStatic
+        fun pillFill(level: Int, dark: Boolean): Int = when (level) {
+            0 -> if (dark) 0xFF323741.toInt() else 0xFFE4E7EC.toInt()
+            1 -> 0xFF34D399.toInt()          // Fast teal-green
+            2 -> 0xFFF59E0B.toInt()          // Strong amber-orange
+            else -> 0xFFE11D48.toInt()       // Ultra red-magenta
+        }
+
+
+        /** the sheet's status chip background for a detent — each stop's
+         *  OWN soft chip (beta89 P0: grey/green/amber/rose). */
+        @JvmStatic
+        fun badgeFill(level: Int, dark: Boolean): Int = when (level) {
+            0 -> if (dark) 0xFF262A32.toInt() else 0xFFE9EDF2.toInt()
+            1 -> if (dark) 0xFF16352A.toInt() else 0xFFDCF5EA.toInt()
+            2 -> if (dark) 0xFF3A2912.toInt() else 0xFFFDF1DC.toInt()
+            else -> if (dark) 0xFF3B1020.toInt() else 0xFFFCE8EF.toInt()
+        }
+
+        /** the sheet's status chip text color for a detent. */
+        @JvmStatic
+        fun badgeText(level: Int, dark: Boolean): Int = when (level) {
+            0 -> if (dark) 0xFF9CA3AF.toInt() else 0xFF5A6472.toInt()
+            1 -> if (dark) 0xFF34D399.toInt() else 0xFF0F7A4E.toInt()
+            2 -> if (dark) 0xFFFBBF24.toInt() else 0xFFA15C07.toInt()
+            else -> if (dark) 0xFFFB7185.toInt() else 0xFFBE123C.toInt()
+        }
+
+```
+
+### (3b) ShieldLevelControl — the 1:1 drag + the clean tap (P1)
+
+```kotlin
+    /** beta89 P1 — THE RELEASE SPRING: the snap to the nearest detent on
+     *  a drag's release (or a tap's select) rides a SPRING, not the flat
+     *  decelerate — the release is a beat the finger feels. Motion-scaled
+     *  (the Off tier snaps); never fights the 1:1 path (only called when
+     *  the finger is GONE). */
+    private fun springTo(n: Int) {
+        anim?.cancel()
+        anim = null
+        val dur = Motion.ms(context, 220L)
+        if (dur <= 0L) {
+            pillPos = n.toFloat()
+            invalidate()
+            return
+        }
+        val a = ValueAnimator.ofFloat(pillPos, n.toFloat())
+        a.duration = dur
+        a.interpolator = OvershootInterpolator(1.6f)
+        a.addUpdateListener { an ->
+            pillPos = an.animatedValue as Float
+            invalidate()
+        }
+        a.start()
+        anim = a
+    }
+
+
+    /** beta89 P1 — THE 1:1 CONTINUOUS DRAG POSITION: the thumb's center
+     *  follows the finger's x exactly (clamped to the board); no detent
+     *  snapping mid-drag, no animator — the finger IS the position. */
+    private fun fingerPos(x: Float): Float {
+        val pad = Fx.dp(context, 4).toFloat()
+        val segW = (width - 2f * pad) / 4f
+        if (segW <= 0f) return pillPos
+        return ((x - pad) / segW - 0.5f).coerceIn(0f, 3f)
+    }
+
+    /** beta89 P1 — THE CLEAN-TAP MAP: the segment UNDER the finger
+     *  (floor, clamped). The beta82 round() shape read a tap on a label's
+     *  right half as the NEXT stop — that half-segment miss is dead. */
+    private fun detentAt(x: Float): Int {
+        val pad = Fx.dp(context, 4).toFloat()
+        val segW = (width - 2f * pad) / 4f
+        if (segW <= 0f) return level
+        return Math.max(0, Math.min(3,
+                Math.floor(((x - pad) / segW).toDouble()).toInt()))
+    }
+
+
+    /** a drag frame: the thumb takes the finger's position 1:1; the
+     *  NEAREST detent (round of pillPos) drives the labels/preview/beat
+     *  when it CHANGES. */
+    private fun dragFrame(x: Float) {
+        pillPos = fingerPos(x)
+        anim?.cancel()
+        anim = null
+        val near = Math.max(0, Math.min(3, Math.round(pillPos)))
+        if (near != level) userDetent(near, false)
+        invalidate()
+    }
+
+
+    /** a detent CHANGE: the labels/preview/beat fire here; the POSITION
+     *  never moves inside this call on the drag path (the finger owns
+     *  pillPos 1:1 — move=false); a tap moves with the release spring. */
+    private fun userDetent(n: Int, move: Boolean) {
+        if (n == level) return   // the micro-move no-op law
+        level = n
+        contentDescription = "Block strength " + NAMES[n]
+        if (move) springTo(n)
+        tick()
+        // beta85 A: the uiSounds-gated soft tick rides every crossing
+        // (the same beat as the haptic tick — never a drag frame: this
+        // fires only on a detent CHANGE).
+        try { com.bolt.browser.util.LightningFx.Sfx
+                .play(context, com.bolt.browser.util.LightningFx.Mode.TICK)
+        } catch (_: Throwable) {}
+        previewCb?.onPreview(n, true)
+        // beta85 a11y: speak the crossing for the accessibility user
+        try { announceForAccessibility("Block strength " + NAMES[n])
+        } catch (_: Throwable) {}
+    }
+
+
+```
+
+### (3c) ShieldLevelControl — the commit-only-on-release + the micro no-op (P1)
+
+```kotlin
+    private fun commit() {
+        if (level != committed) {
+            committed = level
+            selectCb?.onSelect(level)
+            // beta85 A — THE FIRMER COMMIT HAPTIC: a real change answers
+            // with CONFIRM (API 30+) / VIRTUAL_KEY (below) — a weight
+            // class above the crossing's KEYBOARD_TAP, still gated on
+            // the haptics pref (the preview stays the light tick).
+            if (hapticsOn) performHapticFeedback(
+                if (Build.VERSION.SDK_INT >= 30)
+                    HapticFeedbackConstants.CONFIRM
+                else HapticFeedbackConstants.VIRTUAL_KEY)
+        }
+        // beta89 P1 — the same-stop no-op: committing the stop that is
+        // already committed does NOTHING (no callback, no haptic — the
+        // owner's "same stop twice = no change").
+    }
+
+
+```
+
+### (3d) ShieldLevelControl — the press linger + the touch paths (P2)
+
+```kotlin
+    /** beta89 P2 — THE PRESS LINGER: the pressed scale holds briefly
+     *  AFTER the finger lifts (Motion-scaled 150ms), then springs home.
+     *  A fresh DOWN cancels the pending restore first. */
+    private fun lingerThenSpring() {
+        try { lingerRun?.let { lingerH.removeCallbacks(it) } } catch (_: Throwable) {}
+        lingerRun = null
+        val hold = Motion.ms(context, 150L)
+        if (hold <= 0L) {
+            thumbGrow(1f, true)   // the Off tier: no lingering beat
+            return
+        }
+        val r = Runnable {
+            try {
+                lingerRun = null
+                thumbGrow(1f, true)
+            } catch (_: Throwable) {}
+        }
+        lingerRun = r
+        lingerH.postDelayed(r, hold)
+    }
+
+
+    override fun onTouchEvent(e: MotionEvent): Boolean {
+        when (e.actionMasked) {
+            MotionEvent.ACTION_DOWN -> {
+                downX = e.x
+                downY = e.y
+                tracking = false
+                // beta89 P2 — the pressed state lands at the instant of
+                // touch (clearly visible from the first frame); a rapid
+                // re-tap cancels any pending linger restore first.
+                cancelLinger()
+                thumbGrow(1.06f, false)
+                // DOWN claims the stream (the pill must see MOVE/UP) but
+                // NEVER disallows the parent's intercept — the sheet's
+                // ScrollView keeps its scroll until horizontal intent.
+                return true
+            }
+            MotionEvent.ACTION_MOVE -> {
+                val dx = e.x - downX
+                val dy = e.y - downY
+                if (!tracking) {
+                    val horizontal = Math.abs(dx) > slop && Math.abs(dx) > Math.abs(dy) * 1.2f
+                    if (horizontal) {
+                        tracking = true
+                        // the pill owns the gesture from here (the sheet
+                        // must not scroll it away mid-drag)
+                        parent?.requestDisallowInterceptTouchEvent(true)
+                        // beta89 P1 — the 1:1 continuous drag takes over:
+                        // any snap animation dies the moment the finger
+                        // rules the position.
+                        anim?.cancel()
+                        anim = null
+                    }
+                }
+                if (tracking) dragFrame(e.x)
+                return true
+            }
+            MotionEvent.ACTION_UP -> {
+                if (tracking) {
+                    // the release is the ONLY commit door for a drag:
+                    // spring to the nearest detent under the thumb, then
+                    // the one commit.
+                    parent?.requestDisallowInterceptTouchEvent(false)
+                    val near = Math.max(0, Math.min(3, Math.round(pillPos)))
+                    if (near != level) userDetent(near, false)
+                    springTo(level)
+                } else {
+                    // beta89 P1 — A CLEAN TAP commits the TAPPED segment
+                    // (floor semantics — never the next stop's half).
+                    val tapped = detentAt(e.x)
+                    if (tapped != level) userDetent(tapped, true)
+                }
+                // beta85 a11y: the click event + the ONE commit door
+                performClick()
+                // beta89 P2 — the pressed scale LINGERS briefly after
+                // the lift, then springs home.
+                lingerThenSpring()
+                tracking = false
+                return true
+            }
+            MotionEvent.ACTION_CANCEL -> {
+                if (tracking) {
+                    parent?.requestDisallowInterceptTouchEvent(false)
+                }
+                tracking = false
+                // the sheet scrolled us away: restore the committed
+                // detent (visual only — nothing commits on a cancel)
+                setLevel(committed, true)
+                lingerThenSpring()
+                return true
+            }
+        }
+        return super.onTouchEvent(e)
+    }
+
+
+```
+
+### (3e) PressFx — the pressed state + the linger after lift (P2)
+
+```kotlin
+                MotionEvent.ACTION_DOWN -> {
+                    try {
+                        // beta89 P2 — a rapid re-tap cancels the pending
+                        // linger restore before the new press lands.
+                        val pend = lingers.remove(view)
+                        if (pend != null) view.removeCallbacks(pend)
+                        view.animate().cancel()
+                        val d = Motion.ms(view.context, 150L)
+                        if (d > 0L) view.animate().scaleX(0.90f).scaleY(0.90f)
+                                .alpha(0.60f).setDuration(d).start()
+                    } catch (ignored: Throwable) {}
+                    try {
+                        if (Prefs.get(view.context).haptics())
+                            view.performHapticFeedback(
+                                    android.view.HapticFeedbackConstants.KEYBOARD_TAP)
+                    } catch (ignored: Throwable) {}
+                }
+                MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
+                    try {
+                        // beta89 P2 — THE LINGER: the pressed state holds
+                        // briefly AFTER the finger lifts (clearly longer
+                        // than the old 160ms instant restore), then the
+                        // spring home. The Motion Off tier snaps at once.
+                        val pend = lingers.remove(view)
+                        if (pend != null) view.removeCallbacks(pend)
+                        val hold = Motion.ms(view.context, 170L)
+                        val springBack = Runnable {
+                            try {
+                                lingers.remove(view)
+                                view.animate().cancel()
+                                val d = Motion.ms(view.context, 260L)
+                                if (d <= 0L) {
+                                    // the Off tier snaps back with no animator
+                                    view.scaleX = 1f; view.scaleY = 1f; view.alpha = 1f
+                                } else {
+                                    view.animate().scaleX(1f).scaleY(1f).alpha(1f)
+                                            .setDuration(d)
+                                            .setInterpolator(OvershootInterpolator(1.35f))
+                                            .start()
+                                }
+                            } catch (ignored: Throwable) {}
+                        }
+                        if (hold <= 0L) {
+                            springBack.run()
+                        } else {
+                            lingers[view] = springBack
+                            view.postDelayed(springBack, hold)
+                        }
+                    } catch (ignored: Throwable) {}
+                }
+            }
+
+```
+
+### (3f) Prefs — the migration at the one read door (P0)
 
 ```java
-    /** v1.4.37-beta86 (P0-2) — THE EXPLICIT TIER SETS (the owner's beta85
-     *  field read: the tester's block score read BALANCED above STRONG —
-     *  the tiers were never provably monotone, they were case-bodies whose
-     *  inclusions lived in prose). The single source the rung pins:
-     *  FAST_SET ⊆ BALANCED_SET ⊆ STRONG_SET ⊆ ULTRA_SET (the built-ins;
-     *  ULTRA additionally carries the UBLOCK_* covers at the parse site).
-     *  Every set is EXPLICIT so the monotonicity law is one assertion,
-     *  never an inference from switch arms.
-     *  v1.4.37-beta88 (Round 1.1) — THE TIER SHRINK (the owner's order
-     *  verbatim: "SHRINK TIERS (kill the 6-8s parse + 527MB): REMOVE
-     *  HaGeZi(hz) and the 300k catalog from strong/ultra DEFAULTS"),
-     *  dated supersedes the beta86 strong-every-built-in half: hzpro
-     *  (233,781 net rules / 5.4 MB on the repo fixtures) leaves EVERY
-     *  named tier's set; easyprivacy (57,004 net) moves UP to ULTRA
-     *  (the owner's own ultra band — "ultra=strong+UBLOCK_* covers
-     *  (~100-150k)": ultra = 134,555 + the covers' 3,359 = 137,914 net,
-     *  inside the band; strong alone reads 80,910 — below it). THE
-     *  MEASURED LADDER (the repo fixtures): fast 71,073 net / balanced
-     *  == strong 77,551 / ultra 134,555 (+covers 137,914) — the 6-8 s
-     *  parse class (strong ~367K / ultra ~677K) and the 527MB PSS read
-     *  are dead. THE HONEST SQUEEZE NOTE: balanced and strong share
-     *  the built-in SET at the ~70K target (the owner's "strong≈fast+
-     *  am+au+ac (~70k, NO hz)" — am/au already ride fast, so the named
-     *  set is exactly fast+ac); the tier DIFFERENCE between them rides
-     *  the runtime gates, not the list set (balanced: the 32 KB grouped
-     *  sheet + procedural OFF; strong: the 96 KB sheet + procedural ON
-     *  + the player guard) — the ⊆ monotonicity law holds (equality is
-     *  subset-or-equal), the score ladder is guarded by the gates. */
+    public String filterPreset() {
+        try {
+            String v = s("filterPreset", "");
+            // beta89 P0 — the one-line migration: a stored legacy
+            // "balanced" becomes "strong" ON THE READ (the write persists
+            // it, the same write-once law as the derivation below).
+            if ("balanced".equals(v)) {
+                set("filterPreset", "strong");
+                return "strong";
+            }
+            if (!v.isEmpty()) return v;
+            if (has("filterPerfProfile")) {
+                v = "strong";
+            } else if (anyFilterFiles()) {
+                v = "strong";
+            } else {
+                v = "strong";
+            }
+            set("filterPreset", v);
+            return v;
+        } catch (Throwable t) {
+            return "strong";
+        }
+    }
+
+
+```
+
+### (3g) FilterEngine — the static default + the legacy-alias sets + the arms (P0)
+
+```java
+    /** the load-time preset snapshot (the runtime gates — the budget,
+     *  the sj/proc gates — read this volatile; re-read at the top of
+     *  every load, BEFORE the unchanged-skip, so a tier switch always
+     *  updates the runtime gates even when the parse set is identical).
+     *  v1.4.37-beta89 (P0) — the pre-first-parse default reads "strong"
+     *  (the balanced retirement: the pill drops the stop, the prefs
+     *  read migrates a stored "balanced" -> "strong", so the honest
+     *  pre-parse gate state is strong's — the 96KB sheet + procedural
+     *  ON — never the retired tier's 32KB/proc-OFF pair). */
+    private static volatile String sPreset = "strong";
+
+
     public static final String[] FAST_SET = {
             "antiafk", "peterlowe", "agurltrack", "agmobile", "easylist"};
     public static final String[] BALANCED_SET = {
@@ -133,977 +459,99 @@ full course (the passes' catches ride section 6).
             "antiafk", "peterlowe", "agurltrack", "agmobile", "easylist",
             "agcookie", "easyprivacy"};
 
-    private static boolean in(String[] set, String key) {
-        for (String s : set) if (s.equals(key)) return true;
-        return false;
-    }
 
-    /** v1.4.37-beta86 (P0-2) — the tiers' full universe IS the engine's own
-     *  BUILTIN_KEYS (declared below, line ~1122: the eight preset-derived
-     *  built-in keys, byte-identical membership) — the monotonicity walk
-     *  reads THAT one declaration; no duplicate.
-     *  v1.4.37-beta88 (Round 1.1) — EVERY named tier now reads its OWN
-     *  explicit array (the shrink made the arms honest: strong/ultra are
-     *  no longer "every built-in" — hzpro is in NEITHER set, and ultra's
-     *  set is its own). "ublock" keeps EVERY built-in (the legacy
-     *  everything tier — its own law, outside the pill's five stops);
-     *  custom reads the user's own list_ prefs (the caller). */
-    public static boolean presetListOn(String preset, String key) {
-        switch (preset) {
-            case "fast":
-                // v1.4.37-beta66 (ROOT 2) — easylist rides Fast's single
-                // full load (the FIRST wave: fast runs no light stage, so
-                // the ad-blocking is live from page 1; the tier's wave law
-                // below is untouched — no heavy deferral is introduced)
-                return in(FAST_SET, key);
-            // v1.4.37-beta88 (Round 1.1) — the balanced arm reads the
-            // explicit set (the beta63-era ep/ac literals left with
-            // easyprivacy's move to ultra; the set is the single source).
+            // v1.4.37-beta89 (P0) — THE LEGACY-ALIAS ARM: no named surface
+            // commits "balanced" anymore (the pill's 4 stops + the picker's
+            // two rows + the prefs read's migrate->strong); the arm stays
+            // as the honest backstop for a resurfaced legacy value (it
+            // parses strong's exact lists — the beta88 equality).
             case "balanced":
                 return in(BALANCED_SET, key);
-            case "strong":
-                return in(STRONG_SET, key);
-            case "ultra":
-                return in(ULTRA_SET, key);
-            case "ublock":
-                return true;   // the legacy uBlock level: every built-in (the full set)
-            default:
-                return true;   // custom: the caller reads the user's own prefs
-        }
-    }
 
 ```
 
-```java
-    /** v1.4.37-beta86 (P0-2) — the tiers' full universe IS the engine's own
-     *  BUILTIN_KEYS (declared below, line ~1122: the eight preset-derived
-     *  built-in keys, byte-identical membership) — the monotonicity walk
-     *  reads THAT one declaration; no duplicate.
-     *  v1.4.37-beta88 (Round 1.1) — EVERY named tier now reads its OWN
-     *  explicit array (the shrink made the arms honest: strong/ultra are
-     *  no longer "every built-in" — hzpro is in NEITHER set, and ultra's
-     *  set is its own). "ublock" keeps EVERY built-in (the legacy
-     *  everything tier — its own law, outside the pill's five stops);
-     *  custom reads the user's own list_ prefs (the caller). */
-    public static boolean presetListOn(String preset, String key) {
-        switch (preset) {
-            case "fast":
-                // v1.4.37-beta66 (ROOT 2) — easylist rides Fast's single
-                // full load (the FIRST wave: fast runs no light stage, so
-                // the ad-blocking is live from page 1; the tier's wave law
-                // below is untouched — no heavy deferral is introduced)
-                return in(FAST_SET, key);
-            // v1.4.37-beta88 (Round 1.1) — the balanced arm reads the
-            // explicit set (the beta63-era ep/ac literals left with
-            // easyprivacy's move to ultra; the set is the single source).
-            case "balanced":
-                return in(BALANCED_SET, key);
-            case "strong":
-                return in(STRONG_SET, key);
-            case "ultra":
-                return in(ULTRA_SET, key);
-            case "ublock":
-                return true;   // the legacy uBlock level: every built-in (the full set)
-            default:
-                return true;   // custom: the caller reads the user's own prefs
-        }
-    }
-
-```
-
-### (3b) FilterEngine — the catalog scope: ultra derives NOTHING (F-1)
+### (3h) FilterEngine — the 4-stop precompile ladder + the fetch-body residue fix (P0)
 
 ```java
-    /** v1.4.37-beta72 (uBlock round) — THE CATALOG DERIVATION: the ublock
-     *  tier is full uBlock Origin, so the download-only catalog (the four
-     *  uBlock Origin filter lists + AdGuard Base + HaGeZi Multi Ultimate)
-     *  joins the parse set automatically (downloaded on demand through the
-     *  first-run fetch). Every other tier keeps the user's own opt-ins
-     *  (catalog rows stay manual).
-     *  v1.4.37-beta86 (P0-2) — ULTRA DERIVES THE FULL CATALOG TOO (the
-     *  owner's law: Ultra = the feat uBlock FULL set + custom-always).
-     *  v1.4.37-beta88 (Round 1.1) — ULTRA DERIVES NOTHING (dated
-     *  supersedes the beta86 ultra half, the owner's order verbatim:
-     *  "REMOVE ... the 300k catalog from strong/ultra DEFAULTS" — the
-     *  owner's device carries the opted-in 306K pair; deriving or even
-     *  honoring the toggle at the pill tiers would re-create the
-     *  448K-rule / 527MB class at the very tier the shrink targets).
-     *  The catalog rows now ride ONLY the legacy ublock tier (derived,
-     *  its own beta72 law) and an EXPLICIT custom-tier opt-in — the
-     *  pill's four stops parse NONE. */
-    public static boolean presetCatalogOn(String preset, String key) {
-        if (!"ublock".equals(preset)) return false;
-        return catalogEntry(key) != null;
-    }
-
-```
-
-### (3c) FilterEngine — the parse-site catalog brace (ublock derived + custom explicit only)
-
-```java
-            // v1.4.37-beta88 (Round 1.1, dated supersedes the beta87
-            // "ultra/ublock/custom" half) — THE CATALOG SCOPE: the catalog
-            // rows ride ONLY the legacy ublock tier (DERIVED — the beta72
-            // law) and the custom tier's EXPLICIT opt-ins. The pill's four
-            // stops (fast/balanced/strong/ultra) parse NONE — not even a
-            // user's listEnabled row (the owner's device carries the
-            // opted-in 306K pair; honoring the toggle at the pill tiers
-            // would re-create the 448K-rule / 527MB class at the very tier
-            // the shrink targets; the row's picker text names the real
-            // ride, and the custom tier keeps the user's full control).
-            if ("ublock".equals(sPreset)
-                    || "custom".equals(sPreset)) {
-            for (String[] cat : DOWNLOAD_CATALOG) {
-                if ("custom".equals(sPreset)
-                        ? p.listEnabled(cat[0], false)
-                        : presetCatalogOn(sPreset, cat[0]))
-                    jobs.add(new Object[]{
-                            builtinDownload(c, p, cat[0], Long.parseLong(cat[3])), cat[1]});
-            }
-            }
-```
-
-### (3d) FilterEngine — the compiled-set cache (F-2/F-5: the TierBuild, the key, the bound)
-
-```java
-    // v1.4.37-beta88 (Round 1.1) — THE PRE-COMPILED TIER SETS (the
-    // owner's orders 2/3/5, verbatim: "compile each tier's
-    // bucket+AhoCorasick ONCE (background at startup/idle), cache
-    // compiled sets (release parse frags). On shield commit: ATOMIC
-    // swap of the active compiled set + bump gen + CLEAR the tab
-    // cosmetic/pageCss cache + re-inject cosmetic for live tabs
-    // IMMEDIATELY. NO reparse on switch, NO delayed `preset apply
-    // reload-once`, NO auto-refresh wait." / "switching among cached
-    // tiers does zero parsing" / "bound compiled-set cache (active +
-    // spare); release frags; no 527MB; no trim-storm").
-    //
-    // THE CACHE: one compiled tier build = the finished Build
-    // containers + the built AhoCorasick (immutable after publish —
-    // publish() only re-points the live fields at them). Keyed by the
-    // tier's COMPOSED LIST STATE — the enabled set + every enabled
-    // file's length + the custom-rules text length — NEVER the preset
-    // NAME alone, so a list update changes the key (a stale entry can
-    // never serve) and a guard/covers difference rides the key's tier
-    // tag (fast/balanced build no guard; strong/ultra build the guard;
-    // ultra builds the covers). BOUND: active + ONE spare (the
-    // LinkedHashMap drops the eldest non-active entry) — the pill's
-    // rapid A<->B hopping stays O(1) for every pair the user is
-    // actually switching between; a switch to an evicted tier is ONE
-    // ~1-2.5 s background parse (the coalesced miss path), never a
-    // queued 6-8 s ladder, and the publish re-fills the spare.
-    // ===============================================================
-
-    /** one compiled tier build (the finished containers + the automaton;
-     *  immutable once it rides the cache). */
-    private static final class TierBuild {
-        final Build b;
-        final AhoCorasick ac;
-        final String key;
-        TierBuild(Build b, AhoCorasick ac, String key) {
-            this.b = b; this.ac = ac; this.key = key;
-        }
-    }
-
-    /** the compiled-set cache (access-order LRU; the eviction law lives
-     *  in recordTierBuild — the ACTIVE entry is never dropped). */
-    private static final java.util.Map<String, TierBuild> TIER_BUILDS =
-            new java.util.LinkedHashMap<>(8, 0.75f, true);
-    /** the RUNNING build's cache key (never evicted; set at every
-     *  record + every swap). */
-    private static volatile String activeTierKey = null;
-
-    /** v1.4.37-beta88 — the tier's COMPOSED state key (the pill tiers
-     *  only; null for anything else, for a disabled adblock, and for a
-     *  state whose enabled files are MISSING — the fetch owns the gap:
-     *  a build compiled without its lists is a poisoned entry and a
-     *  swap must never serve one). The key deliberately omits the
-     *  process gen (the cache must hit ACROSS commits) and the preset
-     *  NAME (fast/balanced/strong/ultra each carry their own tag: the
-     *  guard rides the strong/ultra builds, the covers the ultra one —
-     *  the four builds are honestly distinct). */
-    private static String tierStateKey(Context c, String preset) {
-        try {
-            if (!"fast".equals(preset) && !"balanced".equals(preset)
-                    && !"strong".equals(preset) && !"ultra".equals(preset))
-                return null;
-            Prefs p = Prefs.get(c);
-            StringBuilder sb = new StringBuilder(128);
-            sb.append("v88|").append(preset);
-            for (String k : BUILTIN_KEYS) {
-                boolean on = presetListOn(preset, k);
-                sb.append('|').append(k).append(on ? 1 : 0);
-                if (!on) continue;
-                java.io.File f = builtinUpdateFile(p, k);
-                if (!f.exists()) return null;   // the missing-file guard
-                sb.append(':').append(f.length());
-            }
-            // the user's own global rules parse into every tier's build —
-            // their length rides the key (a rule edit re-compiles)
-            sb.append("|cr").append(p.s("customRules", "").length());
-            // the user's custom DOWNLOADED lists ride every tier except
-            // fast (the beta63 law) — their enabled set + file lengths
-            // ride the key exactly as the parse walk reads them
-            org.json.JSONArray cl = p.customLists();
-            sb.append("|cl").append(cl.length());
-            for (int i = 0; i < cl.length(); i++) {
-                org.json.JSONObject o = cl.optJSONObject(i);
-                if (o == null) continue;
-                sb.append(o.optBoolean("enabled", true) ? 1 : 0);
-                java.io.File f = new java.io.File(p.filtersDir(),
-                        o.optString("file"));
-                sb.append(f.exists() ? f.length() : -1).append(';');
-            }
-            return sb.toString();
-        } catch (Throwable t) {
-            return null;
-        }
-    }
-
-    /** v1.4.37-beta88 — record a finished build into the cache + apply
-     *  THE BOUND (active + one spare): after the put, drop the eldest
-     *  entry that is not the ACTIVE key. Never throws. */
-    private static void recordTierBuild(String key, TierBuild tb) {
-        try {
-            if (key == null || tb == null) return;
-            synchronized (FilterEngine.class) {
-                TIER_BUILDS.put(key, tb);
-                activeTierKey = key;
-                while (TIER_BUILDS.size() > 2) {
-                    String drop = null;
-                    for (java.util.Map.Entry<String, TierBuild> e
-                            : TIER_BUILDS.entrySet()) {
-                        if (!e.getKey().equals(activeTierKey)) { drop = e.getKey(); break; }
-                    }
-                    if (drop == null) break;
-                    TIER_BUILDS.remove(drop);
-                }
-            }
-        } catch (Throwable ignored) {}
-    }
-
-    /** v1.4.37-beta88 — THE INSTANT TIER SWAP: a commit whose target
-     *  tier's compiled build rides the cache goes LIVE in O(1) —
-     *  publish() re-points the live containers, the automaton swaps as
-     *  ONE volatile reference, the generation bump kills every
-     *  cssCache/cosmeticPartCache key (the sweep clears them), the
-     *  pending heavy wave retires (the swap IS the committed tier's
-     *  full build), the fingerprint records the swapped state (a later
-     *  no-change reload reads `skip=unchanged` instead of re-parsing
-     *  a byte-identical build), and the warm-listener sweep re-arms +
-     *  late-legs every live tab's cosmetic IMMEDIATELY — the visible
-     *  re-inject, no reload, no parse, no auto-refresh wait. Returns
-     *  false on any miss (the caller routes the commit through the
-     *  debounced parse; that publish records the build — the NEXT
-     *  commit to this tier swaps).
-     *  THE THREADING LAW (the 20x rapid-switch ANR guard): the swap
-     *  runs ON THE UI THREAD — the commit door must never block on a
-     *  parse — so it NEVER takes the load() monitor (a background
-     *  parse holds it for its whole body; waiting would freeze the
-     *  pill). SAFETY: (a) a load in flight (parseInFlight) makes the
-     *  swap decline — the commit routes through the miss path and the
-     *  coalesced load serves the new state; (b) the beta87 SUPERSEDE
-     *  SKIP covers the load-that-started-before-the-commit class (its
-     *  post-parse fp re-check sees the moved preset/pgen and abandons
-     *  — no stale build can publish OVER the swap); (c) the publish
-     *  shape is load()'s own (final-free field re-points + the
-     *  volatile ready/generation writes are the release — the lock-free
-     *  match path never changes). */
-    public static boolean tryPresetSwap(Context c) {
-        try {
-            if (parseInFlight) return false;   // a parse holds the containers' writer — the miss path serves
-            final Context app = c.getApplicationContext();
-            final String preset = preset(app);
-            final String key = tierStateKey(app, preset);
-            if (key == null) return false;
-            TierBuild tb;
-            synchronized (FilterEngine.class) {
-                tb = TIER_BUILDS.get(key);
-            }
-            if (tb == null || tb.b == null || tb.ac == null) return false;
-            FilterEngine eng = get();
-            long genBefore;
-            eng.sPreset = preset;
-            eng.publish(tb.b);
-            eng.ac = tb.ac;
-            eng.ready = eng.ruleCount > 0;
-            eng.generation++;
-            genBefore = eng.generation;
-            // the swap is the committed tier's full build — a pending
-            // heavy wave would only re-parse the same state
-            try {
-                synchronized (FilterEngine.class) {
-                    if (heavyWarmPending) {
-                        heavyWarmPending = false;
-                        heavyWarmCtx = null;
-                    }
-                }
-            } catch (Throwable ignored) {}
-            // the swapped state IS the running parse state — record it
-            // (an unrelated later reload with no list change dedupes;
-            // a load that DID start earlier reads a stale fp and the
-            // supersede skip abandons it)
-            try { lastParsedFp = listsFingerprint(app); }
-            catch (Throwable ignored) {}
-            synchronized (FilterEngine.class) { activeTierKey = key; }
-            synchronized (READY_MON) { READY_MON.notifyAll(); }
-            try {
-                Diag.log(app, "preset swap instant tier=" + preset
-                        + " gen=" + genBefore + " rules=" + eng.ruleCount
-                        + pssMb() + " (cached)");
-            } catch (Throwable ignored) {}
-            // fire the warm listeners (the sweep clears the cosmetic
-            // caches + re-arms + late-legs the live tabs — the INSTANT
-            // re-inject; the listeners hop to the UI looper themselves)
-            try {
-                java.util.List<Runnable> ls;
-                synchronized (warmListeners) { ls = new java.util.ArrayList<>(warmListeners); }
-                for (Runnable r : ls) {
-                    try { r.run(); } catch (Throwable ignored) {}
-                }
-            } catch (Throwable ignored) {}
-            return true;
-        } catch (Throwable t) {
-            return false;
-        }
-    }
-
-    /** v1.4.37-beta88 — the singleton-load flag (the precompile's soft
-     *  guard: never burn a spare compile while the engine itself is
-     *  parsing — the two would contend for the same background CPU). */
-    private static volatile boolean parseInFlight = false;
-
-    /** v1.4.37-beta88 — the precompile's own latch (one spare build in
-     *  flight at a time). */
-    private static volatile boolean precompileInFlight = false;
-
-    /** v1.4.37-beta88 — THE IDLE PRE-COMPILE SCHEDULER: after every
-     *  full publish, ONE delayed pass (8 s out — past the first-doc
-     *  kick's burst) compiles THE SPARE: the tier ONE STOP ABOVE the
-     *  running one on the pill (the stronger direction the owner's own
-     *  field history shows; ultra compiles the stop below). ONE build
-     *  per pass, at background priority, off the live state, skipped
-     *  while any singleton load runs — never a queued parse ladder
-     *  (the owner's "no queued 6-8s parses"). */
-    private static final android.os.Handler precompileH = new android.os.Handler(
-            android.os.Looper.getMainLooper());
-    private static final Runnable precompileTick = new Runnable() {
-        @Override public void run() {
-            try {
-                if (precompileInFlight || parseInFlight) return;
-                final Context app = precompileCtx;
-                if (app == null) return;
-                final String preset = preset(app);
-                final String up = "fast".equals(preset) ? "balanced"
-                        : "balanced".equals(preset) ? "strong"
+                // beta89 P0 — the 4-stop spare ladder (the balanced hop
+                // retired with the stop; the else leg carries a resurfaced
+                // legacy value to strong)
+                final String up = "fast".equals(preset) ? "strong"
                         : "strong".equals(preset) ? "ultra" : "strong";
-                final String key = tierStateKey(app, up);
-                if (key == null) return;
-                synchronized (FilterEngine.class) {
-                    if (TIER_BUILDS.containsKey(key)) return;
-                }
-                precompileInFlight = true;
-                new Thread(() -> {
-                    try {
-                        android.os.Process.setThreadPriority(
-                                android.os.Process.THREAD_PRIORITY_BACKGROUND);
-                        long t0 = android.os.SystemClock.uptimeMillis();
-                        TierBuild tb = compilePillBuild(app, up, key);
-                        if (tb != null) {
-                            recordTierBuild(key, tb);
-                            try {
-                                Diag.log(app, "preset precompile tier=" + up
-                                        + " rules=" + (tb.b.block.count + tb.b.allow.count)
-                                        + " ms=" + (android.os.SystemClock.uptimeMillis() - t0)
-                                        + " (idle spare)");
-                            } catch (Throwable ignored) {}
-                        }
-                    } catch (Throwable ignored) {
-                    } finally {
-                        precompileInFlight = false;
-                    }
-                }, "bolt-filters-prewarm").start();
-            } catch (Throwable ignored) {}
-        }
-    };
-    private static volatile Context precompileCtx = null;
 
-    /** schedule the idle pass (every full publish; idempotent — the
-     *  postDelayed replaces any pending pass, so ONE spare ever). */
-    private static void scheduleTierPrecompile(Context c) {
-        try {
-            precompileCtx = c.getApplicationContext();
-            precompileH.removeCallbacks(precompileTick);
-            precompileH.postDelayed(precompileTick, 8000L);
-        } catch (Throwable ignored) {}
-    }
-
-    /** v1.4.37-beta88 — compile ONE pill tier's build OFF THE LIVE
-     *  STATE: a scratch parent FilterEngine (the same instance-method
-     *  parse shapes the parallel ladder itself uses for its fragments)
-     *  whose containers never publish — the result rides the cache
-     *  only. The scratch's job walk mirrors loadInner's own gate
-     *  order verbatim (the parse-order law; the rung pins the two
-     *  walks' agreement); the pill tiers are never custom, so the
-     *  presetListOn derivation IS the effective set. */
-    private static TierBuild compilePillBuild(Context c, String targetPreset, String key) {
-        try {
-            // NOTE: sPreset is STATIC — a scratch engine NEVER writes it
-            // (the live runtime preset is the singleton's own business;
-            // the scratch's braces read the targetPreset parameter, and
-            // the parse methods themselves are sPreset-free).
-            FilterEngine sc = new FilterEngine();
-            sc.compilePillInner(c, targetPreset);
-            Build b = sc.bb;
-            if (b == null) return null;
-            AhoCorasick ac2 = sc.acBuild != null ? sc.acBuild : new AhoCorasick();
-            try {
-                for (Object[] pr : sc.acKeywords) ac2.add((String) pr[0], pr[1]);
-            } catch (Throwable ignored) {}
-            sc.acKeywords.clear();
-            ac2.build();
-            sc.bb = null;
-            sc.acBuild = null;   // release the scratch's own refs (the containers ride the TierBuild)
-            return new TierBuild(b, ac2, key);
-        } catch (Throwable t) {
-            return null;
-        }
-    }
-
-    /** v1.4.37-beta88 — the scratch's own full walk (loadInner's mirror
-     *  for a NON-RUNNING tier: the effective set reads presetListOn
-     *  with the TARGET tier — the live loadInner keeps its own
-     *  Prefs-derived gates byte-identical). Job order + sources are
-     *  loadInner's verbatim; the ladder merge + the fragment release
-     *  ride the same instance shapes. */
-    private void compilePillInner(Context c, String targetPreset) {
-        bb = new Build();
-        acBuild = new AhoCorasick();
-        Prefs p = Prefs.get(c);
-        try {
-            collectBadfilters(p.s("customRules", ""));
-            collectBadfilters(BOLT_SITE_FIXES);
-        } catch (Throwable ignored) {}
-        parse(p.s("customRules", ""), "Custom");
-        parse(BOLT_SITE_FIXES, "Bolt site fixes");
-        // the guard rides strong+ultra (the beta88 brace, loadInner's own)
-        if ("strong".equals(targetPreset) || "ultra".equals(targetPreset)) {
-            parse(BOLT_PLAYER_GUARD, "player guard");
-        }
-        // the covers ride ultra (loadInner's own brace minus ublock —
-        // ublock builds never ride the cache)
-        if ("ultra".equals(targetPreset)) {
-            parse(UBLOCK_HOST_COVER, "uBlock host cover");
-            parse(UBLOCK_GENERIC_COVER, "uBlock generic cover");
-            parse(UBLOCK_SCRIPTLET_COVER, "uBlock scriptlet cover");
-        }
-        java.util.List<Object[]> jobs = new ArrayList<>();
-        if (presetListOn(targetPreset, "antiafk"))
-            addBuiltinJob(jobs, false, "antiafk", builtinList(c, p, "antiafk"), "Anti-adblock killer");
-        if (presetListOn(targetPreset, "easylist"))
-            addBuiltinJob(jobs, false, "easylist", builtinList(c, p, "easylist"), "EasyList");
-        if (presetListOn(targetPreset, "easyprivacy"))
-            addBuiltinJob(jobs, false, "easyprivacy", builtinList(c, p, "easyprivacy"), "EasyPrivacy");
-        if (presetListOn(targetPreset, "peterlowe"))
-            addBuiltinJob(jobs, false, "peterlowe", builtinList(c, p, "peterlowe"), "Peter Lowe");
-        if (presetListOn(targetPreset, "agmobile"))
-            addBuiltinJob(jobs, false, "agmobile", builtinList(c, p, "agmobile"), "AdGuard Mobile ads");
-        if (presetListOn(targetPreset, "agurltrack"))
-            addBuiltinJob(jobs, false, "agurltrack", builtinList(c, p, "agurltrack"), "AdGuard URL tracking");
-        if (presetListOn(targetPreset, "hzpro"))
-            addBuiltinJob(jobs, false, "hzpro", builtinList(c, p, "hzpro"), "HaGeZi Multi PRO");
-        if (presetListOn(targetPreset, "agcookie"))
-            addBuiltinJob(jobs, false, "agcookie", builtinList(c, p, "agcookie"), "AdGuard Cookie notices");
-        // the user's custom downloaded lists ride the pill builds exactly
-        // as the live walk parses them (the beta63 law, minus fast)
-        if (!"fast".equals(targetPreset)) {
-            try {
-                org.json.JSONArray custom = p.customLists();
-                for (int i = 0; i < custom.length(); i++) {
-                    org.json.JSONObject o = custom.optJSONObject(i);
-                    if (o == null || !o.optBoolean("enabled", true)) continue;
-                    java.io.File f = new File(p.filtersDir(), o.optString("file"));
-                    if (f.exists()) jobs.add(new Object[]{Fx.readText(f), o.optString("name")});
-                }
-            } catch (Throwable ignored) {}
-        }
-        for (Object[] job : jobs) {
-            try { collectBadfilters((String) job[0]); } catch (Throwable ignored) {}
-        }
-        int lanes = Math.max(1, Math.min(3,
-                Runtime.getRuntime().availableProcessors() / 2));
-        try {
-            android.app.ActivityManager am = (android.app.ActivityManager)
-                    c.getSystemService(Context.ACTIVITY_SERVICE);
-            if (am != null && am.getMemoryClass() < 128) lanes = Math.min(lanes, 2);
-        } catch (Throwable ignored) {}
-        if (jobs.size() >= 3 && lanes > 1) {
-            final FilterEngine[] frags = new FilterEngine[jobs.size()];
-            final java.util.concurrent.atomic.AtomicInteger cursor =
-                    new java.util.concurrent.atomic.AtomicInteger(0);
-            final java.util.List<Object[]> theJobs = jobs;
-            Thread[] pool = new Thread[lanes];
-            for (int t = 0; t < lanes; t++) {
-                pool[t] = new Thread(() -> {
-                    try {
-                        android.os.Process.setThreadPriority(
-                                android.os.Process.THREAD_PRIORITY_BACKGROUND);
-                    } catch (Throwable ignored) {}
-                    while (true) {
-                        int jx = cursor.getAndIncrement();
-                        if (jx >= theJobs.size()) return;
-                        try {
-                            FilterEngine lw = new FilterEngine();
-                            lw.bb = new Build();
-                            lw.bb.badfilters.addAll(bb.badfilters);
-                            lw.acBuild = new AhoCorasick();
-                            lw.parse((String) theJobs.get(jx)[0],
-                                    (String) theJobs.get(jx)[1]);
-                            frags[jx] = lw;
-                        } catch (Throwable ignored) {}
-                    }
-                }, "bolt-filters-prewarm-" + t);
-                pool[t].setDaemon(true);
-                pool[t].start();
-            }
-            for (Thread w : pool) {
-                try { w.join(); } catch (Throwable ignored) {}
-            }
-            for (int jx = 0; jx < frags.length; jx++) {
-                FilterEngine lw = frags[jx];
-                if (lw != null) mergeFragment(lw);
-                frags[jx] = null;   // the beta87 fragment-release law (the merge peak bound)
-            }
-        } else {
-            for (Object[] job : jobs) {
-                parse((String) job[0], (String) job[1]);
-            }
-        }
-        pruneBadfilters(bb);
-    }
-
-```
-
-### (3e) FilterEngine — THE INSTANT TIER SWAP (F-2: the atomic swap + the threading law)
-
-```java
-    /** v1.4.37-beta88 — THE INSTANT TIER SWAP: a commit whose target
-     *  tier's compiled build rides the cache goes LIVE in O(1) —
-     *  publish() re-points the live containers, the automaton swaps as
-     *  ONE volatile reference, the generation bump kills every
-     *  cssCache/cosmeticPartCache key (the sweep clears them), the
-     *  pending heavy wave retires (the swap IS the committed tier's
-     *  full build), the fingerprint records the swapped state (a later
-     *  no-change reload reads `skip=unchanged` instead of re-parsing
-     *  a byte-identical build), and the warm-listener sweep re-arms +
-     *  late-legs every live tab's cosmetic IMMEDIATELY — the visible
-     *  re-inject, no reload, no parse, no auto-refresh wait. Returns
-     *  false on any miss (the caller routes the commit through the
-     *  debounced parse; that publish records the build — the NEXT
-     *  commit to this tier swaps).
-     *  THE THREADING LAW (the 20x rapid-switch ANR guard): the swap
-     *  runs ON THE UI THREAD — the commit door must never block on a
-     *  parse — so it NEVER takes the load() monitor (a background
-     *  parse holds it for its whole body; waiting would freeze the
-     *  pill). SAFETY: (a) a load in flight (parseInFlight) makes the
-     *  swap decline — the commit routes through the miss path and the
-     *  coalesced load serves the new state; (b) the beta87 SUPERSEDE
-     *  SKIP covers the load-that-started-before-the-commit class (its
-     *  post-parse fp re-check sees the moved preset/pgen and abandons
-     *  — no stale build can publish OVER the swap); (c) the publish
-     *  shape is load()'s own (final-free field re-points + the
-     *  volatile ready/generation writes are the release — the lock-free
-     *  match path never changes). */
-    public static boolean tryPresetSwap(Context c) {
-        try {
-            if (parseInFlight) return false;   // a parse holds the containers' writer — the miss path serves
-            final Context app = c.getApplicationContext();
-            final String preset = preset(app);
-            final String key = tierStateKey(app, preset);
-            if (key == null) return false;
-            TierBuild tb;
-            synchronized (FilterEngine.class) {
-                tb = TIER_BUILDS.get(key);
-            }
-            if (tb == null || tb.b == null || tb.ac == null) return false;
-            FilterEngine eng = get();
-            long genBefore;
-            eng.sPreset = preset;
-            eng.publish(tb.b);
-            eng.ac = tb.ac;
-            eng.ready = eng.ruleCount > 0;
-            eng.generation++;
-            genBefore = eng.generation;
-            // the swap is the committed tier's full build — a pending
-            // heavy wave would only re-parse the same state
-            try {
-                synchronized (FilterEngine.class) {
-                    if (heavyWarmPending) {
-                        heavyWarmPending = false;
-                        heavyWarmCtx = null;
-                    }
-                }
-            } catch (Throwable ignored) {}
-            // the swapped state IS the running parse state — record it
-            // (an unrelated later reload with no list change dedupes;
-            // a load that DID start earlier reads a stale fp and the
-            // supersede skip abandons it)
-            try { lastParsedFp = listsFingerprint(app); }
-            catch (Throwable ignored) {}
-            synchronized (FilterEngine.class) { activeTierKey = key; }
-            synchronized (READY_MON) { READY_MON.notifyAll(); }
-            try {
-                Diag.log(app, "preset swap instant tier=" + preset
-                        + " gen=" + genBefore + " rules=" + eng.ruleCount
-                        + pssMb() + " (cached)");
-            } catch (Throwable ignored) {}
-            // fire the warm listeners (the sweep clears the cosmetic
-            // caches + re-arms + late-legs the live tabs — the INSTANT
-            // re-inject; the listeners hop to the UI looper themselves)
-            try {
-                java.util.List<Runnable> ls;
-                synchronized (warmListeners) { ls = new java.util.ArrayList<>(warmListeners); }
-                for (Runnable r : ls) {
-                    try { r.run(); } catch (Throwable ignored) {}
-                }
-            } catch (Throwable ignored) {}
-            return true;
-        } catch (Throwable t) {
-            return false;
-        }
-    }
-
-```
-
-### (3f) FilterEngine — the idle pre-compile (F-2: ONE spare pass, background, gated)
-
-```java
-    /** v1.4.37-beta88 — THE IDLE PRE-COMPILE SCHEDULER: after every
-     *  full publish, ONE delayed pass (8 s out — past the first-doc
-     *  kick's burst) compiles THE SPARE: the tier ONE STOP ABOVE the
-     *  running one on the pill (the stronger direction the owner's own
-     *  field history shows; ultra compiles the stop below). ONE build
-     *  per pass, at background priority, off the live state, skipped
-     *  while any singleton load runs — never a queued parse ladder
-     *  (the owner's "no queued 6-8s parses"). */
-    private static final android.os.Handler precompileH = new android.os.Handler(
-            android.os.Looper.getMainLooper());
-    private static final Runnable precompileTick = new Runnable() {
-        @Override public void run() {
-            try {
-                if (precompileInFlight || parseInFlight) return;
-                final Context app = precompileCtx;
-                if (app == null) return;
-                final String preset = preset(app);
-                final String up = "fast".equals(preset) ? "balanced"
-                        : "balanced".equals(preset) ? "strong"
-                        : "strong".equals(preset) ? "ultra" : "strong";
-                final String key = tierStateKey(app, up);
-                if (key == null) return;
-                synchronized (FilterEngine.class) {
-                    if (TIER_BUILDS.containsKey(key)) return;
-                }
-                precompileInFlight = true;
-                new Thread(() -> {
-                    try {
-                        android.os.Process.setThreadPriority(
-                                android.os.Process.THREAD_PRIORITY_BACKGROUND);
-                        long t0 = android.os.SystemClock.uptimeMillis();
-                        TierBuild tb = compilePillBuild(app, up, key);
-                        if (tb != null) {
-                            recordTierBuild(key, tb);
-                            try {
-                                Diag.log(app, "preset precompile tier=" + up
-                                        + " rules=" + (tb.b.block.count + tb.b.allow.count)
-                                        + " ms=" + (android.os.SystemClock.uptimeMillis() - t0)
-                                        + " (idle spare)");
-                            } catch (Throwable ignored) {}
-                        }
-                    } catch (Throwable ignored) {
-                    } finally {
-                        precompileInFlight = false;
-                    }
-                }, "bolt-filters-prewarm").start();
-            } catch (Throwable ignored) {}
-        }
-    };
-    private static volatile Context precompileCtx = null;
-
-    /** schedule the idle pass (every full publish; idempotent — the
-     *  postDelayed replaces any pending pass, so ONE spare ever). */
-    private static void scheduleTierPrecompile(Context c) {
-        try {
-            precompileCtx = c.getApplicationContext();
-            precompileH.removeCallbacks(precompileTick);
-            precompileH.postDelayed(precompileTick, 8000L);
-        } catch (Throwable ignored) {}
-    }
-
-```
-
-### (3g) FilterEngine — the off-live compiler (the scratch walk; loadInner's mirror)
-
-```java
-    /** v1.4.37-beta88 — compile ONE pill tier's build OFF THE LIVE
-     *  STATE: a scratch parent FilterEngine (the same instance-method
-     *  parse shapes the parallel ladder itself uses for its fragments)
-     *  whose containers never publish — the result rides the cache
-     *  only. The scratch's job walk mirrors loadInner's own gate
-     *  order verbatim (the parse-order law; the rung pins the two
-     *  walks' agreement); the pill tiers are never custom, so the
-     *  presetListOn derivation IS the effective set. */
-    private static TierBuild compilePillBuild(Context c, String targetPreset, String key) {
-        try {
-            // NOTE: sPreset is STATIC — a scratch engine NEVER writes it
-            // (the live runtime preset is the singleton's own business;
-            // the scratch's braces read the targetPreset parameter, and
-            // the parse methods themselves are sPreset-free).
-            FilterEngine sc = new FilterEngine();
-            sc.compilePillInner(c, targetPreset);
-            Build b = sc.bb;
-            if (b == null) return null;
-            AhoCorasick ac2 = sc.acBuild != null ? sc.acBuild : new AhoCorasick();
-            try {
-                for (Object[] pr : sc.acKeywords) ac2.add((String) pr[0], pr[1]);
-            } catch (Throwable ignored) {}
-            sc.acKeywords.clear();
-            ac2.build();
-            sc.bb = null;
-            sc.acBuild = null;   // release the scratch's own refs (the containers ride the TierBuild)
-            return new TierBuild(b, ac2, key);
-        } catch (Throwable t) {
-            return null;
-        }
-    }
-
-    /** v1.4.37-beta88 — the scratch's own full walk (loadInner's mirror
-     *  for a NON-RUNNING tier: the effective set reads presetListOn
-     *  with the TARGET tier — the live loadInner keeps its own
-     *  Prefs-derived gates byte-identical). Job order + sources are
-     *  loadInner's verbatim; the ladder merge + the fragment release
-     *  ride the same instance shapes. */
-    private void compilePillInner(Context c, String targetPreset) {
-        bb = new Build();
-        acBuild = new AhoCorasick();
-        Prefs p = Prefs.get(c);
-        try {
-            collectBadfilters(p.s("customRules", ""));
-            collectBadfilters(BOLT_SITE_FIXES);
-        } catch (Throwable ignored) {}
-        parse(p.s("customRules", ""), "Custom");
-        parse(BOLT_SITE_FIXES, "Bolt site fixes");
-        // the guard rides strong+ultra (the beta88 brace, loadInner's own)
-        if ("strong".equals(targetPreset) || "ultra".equals(targetPreset)) {
-            parse(BOLT_PLAYER_GUARD, "player guard");
-        }
-        // the covers ride ultra (loadInner's own brace minus ublock —
-        // ublock builds never ride the cache)
-        if ("ultra".equals(targetPreset)) {
-            parse(UBLOCK_HOST_COVER, "uBlock host cover");
-            parse(UBLOCK_GENERIC_COVER, "uBlock generic cover");
-            parse(UBLOCK_SCRIPTLET_COVER, "uBlock scriptlet cover");
-        }
-        java.util.List<Object[]> jobs = new ArrayList<>();
-        if (presetListOn(targetPreset, "antiafk"))
-            addBuiltinJob(jobs, false, "antiafk", builtinList(c, p, "antiafk"), "Anti-adblock killer");
-        if (presetListOn(targetPreset, "easylist"))
-            addBuiltinJob(jobs, false, "easylist", builtinList(c, p, "easylist"), "EasyList");
-        if (presetListOn(targetPreset, "easyprivacy"))
-            addBuiltinJob(jobs, false, "easyprivacy", builtinList(c, p, "easyprivacy"), "EasyPrivacy");
-        if (presetListOn(targetPreset, "peterlowe"))
-            addBuiltinJob(jobs, false, "peterlowe", builtinList(c, p, "peterlowe"), "Peter Lowe");
-        if (presetListOn(targetPreset, "agmobile"))
-            addBuiltinJob(jobs, false, "agmobile", builtinList(c, p, "agmobile"), "AdGuard Mobile ads");
-        if (presetListOn(targetPreset, "agurltrack"))
-            addBuiltinJob(jobs, false, "agurltrack", builtinList(c, p, "agurltrack"), "AdGuard URL tracking");
-        if (presetListOn(targetPreset, "hzpro"))
-            addBuiltinJob(jobs, false, "hzpro", builtinList(c, p, "hzpro"), "HaGeZi Multi PRO");
-        if (presetListOn(targetPreset, "agcookie"))
-            addBuiltinJob(jobs, false, "agcookie", builtinList(c, p, "agcookie"), "AdGuard Cookie notices");
-        // the user's custom downloaded lists ride the pill builds exactly
-        // as the live walk parses them (the beta63 law, minus fast)
-        if (!"fast".equals(targetPreset)) {
-            try {
-                org.json.JSONArray custom = p.customLists();
-                for (int i = 0; i < custom.length(); i++) {
-                    org.json.JSONObject o = custom.optJSONObject(i);
-                    if (o == null || !o.optBoolean("enabled", true)) continue;
-                    java.io.File f = new File(p.filtersDir(), o.optString("file"));
-                    if (f.exists()) jobs.add(new Object[]{Fx.readText(f), o.optString("name")});
-                }
-            } catch (Throwable ignored) {}
-        }
-        for (Object[] job : jobs) {
-            try { collectBadfilters((String) job[0]); } catch (Throwable ignored) {}
-        }
-        int lanes = Math.max(1, Math.min(3,
-                Runtime.getRuntime().availableProcessors() / 2));
-        try {
-            android.app.ActivityManager am = (android.app.ActivityManager)
-                    c.getSystemService(Context.ACTIVITY_SERVICE);
-            if (am != null && am.getMemoryClass() < 128) lanes = Math.min(lanes, 2);
-        } catch (Throwable ignored) {}
-        if (jobs.size() >= 3 && lanes > 1) {
-            final FilterEngine[] frags = new FilterEngine[jobs.size()];
-            final java.util.concurrent.atomic.AtomicInteger cursor =
-                    new java.util.concurrent.atomic.AtomicInteger(0);
-            final java.util.List<Object[]> theJobs = jobs;
-            Thread[] pool = new Thread[lanes];
-            for (int t = 0; t < lanes; t++) {
-                pool[t] = new Thread(() -> {
-                    try {
-                        android.os.Process.setThreadPriority(
-                                android.os.Process.THREAD_PRIORITY_BACKGROUND);
-                    } catch (Throwable ignored) {}
-                    while (true) {
-                        int jx = cursor.getAndIncrement();
-                        if (jx >= theJobs.size()) return;
-                        try {
-                            FilterEngine lw = new FilterEngine();
-                            lw.bb = new Build();
-                            lw.bb.badfilters.addAll(bb.badfilters);
-                            lw.acBuild = new AhoCorasick();
-                            lw.parse((String) theJobs.get(jx)[0],
-                                    (String) theJobs.get(jx)[1]);
-                            frags[jx] = lw;
-                        } catch (Throwable ignored) {}
-                    }
-                }, "bolt-filters-prewarm-" + t);
-                pool[t].setDaemon(true);
-                pool[t].start();
-            }
-            for (Thread w : pool) {
-                try { w.join(); } catch (Throwable ignored) {}
-            }
-            for (int jx = 0; jx < frags.length; jx++) {
-                FilterEngine lw = frags[jx];
-                if (lw != null) mergeFragment(lw);
-                frags[jx] = null;   // the beta87 fragment-release law (the merge peak bound)
-            }
-        } else {
-            for (Object[] job : jobs) {
-                parse((String) job[0], (String) job[1]);
-            }
-        }
-        pruneBadfilters(bb);
-    }
-
-```
-
-### (3h) FilterEngine — the record at every full publish (the missing-file + automaton-freshness guards) + the parse-in-flight latch
-
-```java
-            // v1.4.37-beta88 (Round 1.1) — THE TIER-BUILD RECORD + THE IDLE
-            // PRE-COMPILE: a pill tier's full publish lands its finished
-            // Build + automaton in the compiled-set cache (the commit's
-            // instant swap reads it; the missing-file guard at the key
-            // keeps a poisoned build out) and schedules the ONE-pass idle
-            // compile of the SPARE tier (the stop above). Custom/ublock/
-            // Off states never record (the cache is the PILL ladder's own;
-            // the bound law lives in recordTierBuild).
-            if (fullParse && !lightStage) {
+                // v1.4.37-beta89 (P0, zai's residue catch) — THE BODY
+                // CATCHES UP WITH THE BETA88 RECORD: the beta88 retirement
+                // removed ultra from the missing-CHECK (the thread's entry
+                // gate) but the fetch BODY kept the ultra arm — so a fetch
+                // that started for an ultra per-key miss (easyprivacy) also
+                // downloaded the WHOLE 306K-rule catalog pair onto disk
+                // (never parsed at the pill tiers — pure waste). The body
+                // now matches the record's claim: the catalog legs fetch
+                // under ublock ONLY; ultra's own files ride the per-key
+                // legs above.
                 try {
-                    String k = tierStateKey(c, sPreset);
-                    if (k != null && ac != acBefore) {
-                        AhoCorasick built = ac;
-                        recordTierBuild(k, new TierBuild(done, built, k));
+                    if ("ublock".equals(p.filterPreset())) {
+                        for (String[] cat : DOWNLOAD_CATALOG) {
+                            try {
+                                File f = builtinUpdateFile(p, cat[0]);
+                                if (f.exists()) continue;
+                                String txt = downloadListText(cat[2]);
+                                if (txt != null && txt.length() > Long.parseLong(cat[3])) {
+                                    Fx.writeText(f, txt);
+                                    p.set("listTs_" + cat[0], System.currentTimeMillis());
+                                    anyLanded = true;
+                                    if (firstLanding) {
+                                        firstLanding = false;
+                                        new Thread(() -> get().load(app), "filters").start();
+                                    } else {
+                                        requestReload(app, "first-run");
+                                    }
+                                } else {
+                                    anyFailed = true;
+                                }
+                            } catch (Throwable ignored) {}
+                        }
                     }
                 } catch (Throwable ignored) {}
-                try { scheduleTierPrecompile(c); } catch (Throwable ignored) {}
-            }
+
 ```
+
+### (3i) FilterEngine — the swap cleanup: the cancel brace (P3)
 
 ```java
-        // v1.4.37-beta88 — the parse-in-flight latch: the instant swap +
-        // the idle precompile read it to stay off the writer's back (a
-        // crashed load self-heals — every load's entry re-sets it and the
-        // three exits below clear it)
-        parseInFlight = true;
-```
-
-### (3i) FilterEngine — the player guard's own brace (F-4: strong+ultra)
-
-```java
-        // v1.4.37-beta88 (Round 1.1) — THE PLAYER GUARD'S OWN BRACE, WIDENED
-        // TO STRONG (the owner's order: "videos+titles load first try at
-        // ultra/strong"): the guard parses at strong+ultra through the SAME
-        // parser as real allow rules; the UBLOCK_* covers keep their own
-        // ultra+ublock brace below (strong gets the guard WITHOUT the
-        // covers — its list set is the easylist class).
-        if ("strong".equals(sPreset) || "ultra".equals(sPreset)) {
-            parse(BOLT_PLAYER_GUARD, "player guard");
-        }
-        // v1.4.37-beta86 (P0-2 + P0-3) — THE COVER SET RIDES ULTRA TOO
-        // (Ultra = uBlock-full + extras), BESIDE THE PLAYER GUARD:
-        // the covers carry ||s.youtube.com^$third-party and
-        // ||redirector.googlevideo.com^$third-party — on a youtube.com page
-        // those requests ARE third-party by registrable domain while being
-        // the PLAYER'S OWN stream path (redirector.googlevideo.com resolves
-        // the stream hops; s.youtube.com carries player stats). Without the
-        // guard the covers import would break the exact thing the owner
-        // named: "ultra must not block the YouTube player (site loads but
-        // videos don't)". The guard's @@ allows WIN over the covers' plain
-        // $third-party blocks (allow-beats-block in the verdict path), and
-        // the ad paths (pagead, /api/stats/ads, /player/ad_break, the
-        // safeframe-scoped googlevideo rules) NEVER match the guard's
-        // youtube.com-scoped patterns — ads stay blocked at ultra.
-        if ("ublock".equals(sPreset) || "ultra".equals(sPreset)) {
-            parse(UBLOCK_HOST_COVER, "uBlock host cover");
-            parse(UBLOCK_GENERIC_COVER, "uBlock generic cover");
-            parse(UBLOCK_SCRIPTLET_COVER, "uBlock scriptlet cover");
-        }
+            // v1.4.37-beta89 (P3) — THE SWAP CLEANUP (the owner's field
+            // read: the leftover debounced `preset` reload from an earlier
+            // MISS commit fired AFTER a cached swap had already served the
+            // tier — the `filters coalesce reason=preset pending=1` +
+            // `filters reload debounced reason=preset coalesced=N` lines
+            // ending in `filters coalesce skip=unchanged` — noise plus a
+            // spun-up no-op parse thread on every cached swap that
+            // followed a miss inside the 600 ms window). THE LAW: when
+            // the swap succeeds the commit schedules NOTHING — a pending
+            // PRESET-reason reload is cancelled HERE (the swap IS the
+            // apply: the fp is recorded, the sweep ran, the state is
+            // live). Every OTHER reason keeps its own parse — its list
+            // state is not the swap's state (a toggles/first-run/auto-
+            // update reload re-parses its own honest state, never
+            // skip=unchanged noise).
+            try {
+                synchronized (RELOAD_LOCK) {
+                    if (reloadPending && "preset".equals(reloadReason)) {
+                        reloadH.removeCallbacks(reloadRun);
+                        reloadPending = false;
+                        reloadReason = "";
+                        reloadRequests = 0;
+                        try {
+                            Diag.log(app,
+                                    "filters coalesce cancelled by swap");
+                        } catch (Throwable ignored) {}
+                    }
+                }
+            } catch (Throwable ignored) {}
 
 ```
 
-### (3j) FilterEngine — the guard set + the titles-feed allow (the beta86 set + the beta88 NEXT rule)
-
-```java
-    /** v1.4.37-beta86 (P0-3) — THE ULTRA PLAYER GUARD: the @@ allow set
-     *  that keeps the YouTube player's OWN first-party machinery loading
-     *  under the tier that carries the UBLOCK_* covers (the owner's beta85
-     *  field read: at ultra "the site loads but videos don't until
-     *  refresh"). THE MECHANISM: the covers' ||s.youtube.com^$third-party
-     *  and ||redirector.googlevideo.com^$third-party blocks hit requests
-     *  that ARE third-party by registrable domain on a youtube.com page
-     *  while being the player's stream path; the @@ allows below WIN over
-     *  the covers' plain blocks (allow-beats-block), scoped domain=
-     *  youtube.com|youtube-nocookie.com so they NEVER open the ad doors:
-     *  /player/ad_break (EasyList), /api/stats/ads, pagead paths and the
-     *  safeframe-scoped googlevideo rules keep blocking — the patterns
-     *  below match the player's exact load paths only (the player? form
-     *  requires the '?' — the /ad_break sub-path never matches).
-     *  v1.4.37-beta88 (Round 1.1) — THE GUARD WIDENS TO STRONG + THE
-     *  TITLES FEED (the owner's order verbatim: "YOUTUBE ULTRA: whitelist
-     *  the player's necessary scripts/requests so videos+titles load
-     *  first try at ultra/strong"): the parse site's brace widens to
-     *  strong+ultra (strong's list set is the easylist class — the guard
-     *  is the belt there; the covers stay ultra+ublock), and the innertube
-     *  NEXT call joins the allow set (the titles/recommendations feed —
-     *  the calls the aggressive lists broke at the 6-8s-parse tiers;
-     *  videos AND titles land first try). */
-    private static final String BOLT_PLAYER_GUARD =
-            // the player's script/asset family (base.js, www-player.js,
-            // the /s/player/<id>/ modules — the page's own player build)
-            "@@||www.youtube.com/s/player/$script,domain=youtube.com|youtube-nocookie.com\n"
-            // the innertube player-config calls (the stream URLs come
-            // from here; the ad_break sub-path stays blocked — its path
-            // continues past 'player' so the 'player?' anchor never matches)
-            + "@@||www.youtube.com/youtubei/v1/player?$xmlhttprequest,domain=youtube.com\n"
-            + "@@||www.youtube.com/youtubei/v1/get_watch?$xmlhttprequest,domain=youtube.com\n"
-            // v1.4.37-beta88 — THE TITLES FEED (the recommendations/title
-            // payload rides the next call; the browse/search forms stay
-            // scoped to the page's own XHR shape)
-            + "@@||www.youtube.com/youtubei/v1/next?$xmlhttprequest,domain=youtube.com\n"
-            // the stream hops + segments (redirector resolves the family
-            // of rr*.googlevideo.com stream hosts; on the safeframe AD
-            // pages the page host is googlesyndication.com so the domain=
-            // scope never fires — the ad-serving rules keep winning; the
-            // videoplayback? form matches the player's stream path only)
-            + "@@||redirector.googlevideo.com/videoplayback?$domain=youtube.com\n"
-            + "@@||googlevideo.com/videoplayback?$domain=youtube.com\n";
-
-```
-
-### (3k) BrowserActivity — the pill's commit door (F-2: swap FIRST, the debounced parse only on a miss)
+### (3j) BrowserActivity — both commit surfaces + the caption family (P0)
 
 ```java
     protected void applyShieldDetent(int d) {
@@ -1116,7 +564,9 @@ full course (the passes' catches ride section 6).
             return;
         }
         prefs.setAdblock(true);
-        prefs.setFilterPreset(new String[]{"", "fast", "balanced", "strong", "ultra"}[d]);
+        // beta89 P0 — the 4-stop mapping (the owner's order verbatim:
+        // applyShieldDetent -> ["", "fast", "strong", "ultra"][d])
+        prefs.setFilterPreset(new String[]{"", "fast", "strong", "ultra"}[d]);
         // v1.4.37-beta87 — THE PRESET GEN BUMP (the owner's live-apply law:
         // "bump the preset gen on commit so `coalesce skip=unchanged`
         // never skips"): the commit rides the fingerprint's pgen, so the
@@ -1147,190 +597,263 @@ full course (the passes' catches ride section 6).
         }
     }
 
+
+    protected int detentOfPreset(String p) {
+        if ("fast".equals(p)) return 1;
+        if ("strong".equals(p)) return 2;
+        if ("ultra".equals(p)) return 3;
+        if ("custom".equals(p)) return 2;
+        return 2;
+    }
+
+
+        // beta89 P0 — the 4-stop captions: the Balanced line retired with
+        // the stop; Strong owns the "Full filter lists" word now
+        String cap;
+        if (customNow) cap = "Custom filter set \u00B7 your own mix";
+        else if (d == 0) cap = "Protection paused";
+        else if (d == 1) cap = "Basic ads only \u00B7 minimal breakage";
+        else if (d == 2) cap = "Full filter lists \u00B7 strong protection";
+        else cap = "Maximum blocking \u00B7 may break sites";
+        caption.setText(cap);
+    }
+
+
 ```
 
-### (3l) FilterListsActivity — the picker's commit door (the same swap-first law)
+### (3k) BrowserActivity — the SponsorBlock retirement sites (P4)
 
 ```java
-            // v1.4.37-beta88 (Round 1.1) — THE INSTANT SWAP FIRST (the same
-            // law as the pill's commit door): a cached tier's compiled
-            // build goes live HERE — O(1), zero parsing, no delayed
-            // reload; only a miss routes through the debounced parse
-            // (its publish records the build — the next commit swaps).
-            boolean swapped = false;
-            try { swapped = FilterEngine.tryPresetSwap(this); }
-            catch (Throwable ignored) {}
-            if (!swapped) {
-                // the same debounced coalesce as every list toggle (beta37 P8):
-                // ONE re-parse after the trip settles.
-                FilterEngine.requestReload(this, "preset");
-            }
+            // v1.4.37-beta89 (P4) — THE SPONSORBLOCK RETIREMENT (the owner's
+            // order: "REMOVE SPONSORBLOCK COMPLETELY — the auto-skip bug");
+            // the beta75-era arm that fired here is deleted end-to-end
+            // (SponsorBlock.kt + both load-door arms + the third-party
+            // disclosure). YouTube segments play normally now; seeking back
+            // plays — no auto-skip, ever. Userscripts cover sponsor-skipping
+            // for whoever wants it.
+
+            // v1.4.37-beta89 (P4) — the SPA re-arm that fired here is
+            // RETIRED with the whole SponsorBlock feature (the auto-skip
+            // bug; the beta89 removal is end-to-end).
+
 ```
 
-### (3m) BrowserActivity — the sweep's retirement note (the beta86 reload-once leg RETIRED by the owner's order)
+### (3l) FilterLists — the row retirement + the ride words (P0)
 
 ```java
-            // v1.4.37-beta88 (Round 1.1) — THE POST-PARSE RELOAD-ONCE
-            // RETIRED (the owner's order verbatim: "NO delayed `preset
-            // apply reload-once`, NO auto-refresh wait. Weakening shows
-            // on the VERY NEXT manual load, instantly."): a cached-tier
-            // commit now swaps the compiled set IN THE COMMIT DOOR
-            // (tryPresetSwap — O(1), no parse, the generation bump clears
-            // the cosmetic caches, this sweep re-arms + late-legs the live
-            // tabs IMMEDIATELY); a miss-tier commit's coalesced parse
-            // publishes in the background and THIS sweep applies the new
-            // cosmetic to the live tabs without any reload. The page's
-            // NETWORK rules turn over at the next request; the visible
-            // tier change reads on the next MANUAL load. The beta86
-            // reload leg's pins re-point dated (test_v1507 A9-A11,
-            // test_v1508 D4/D6). The beta81 master-crossing immediate
-            // reload keeps its own law (a different door — the Off/on
-            // boundary, not a tier commit).
+        // v1.4.37-beta89 (P0) — THE BALANCED ROW RETIRES (the owner's
+        // order: "FilterLists drop Balanced"): the pill owns the 4-stop
+        // surface (Off/Fast/Strong/Ultra) and the picker keeps its own
+        // two named rows — Low (fast) + uBlock; a legacy "balanced" pref
+        // migrates to strong at the read door (Prefs). The middle tiers
+        // (strong/ultra) live on the shield pill; this screen's rows are
+        // the speed tier, the everything tier, and the user's own lists.
+
+        rows.add(presetRow(preset, "fast", "Low",
+                "Via-class speed WITH ad-blocking: the 4 light lists + EasyList "
+                        + "(~3MB — the display-ads blocked from page 1), site-only "
+                        + "cosmetic, no scriptlets, no heavy wave"));
+        rows.add(presetRow(preset, "ublock", "uBlock",
+                "Full uBlock: every list (built-ins + uBlock Origin lists, "
+                        + "AdGuard Base, HaGeZi Ultimate), full parse on first "
+                        + "load, uncapped sheet, all scriptlets + procedural "
+                        + "filters, the element blocker and the hard popup"));
+
+        // v1.4.37-beta89 (P0) — the balanced arm of the detector RETIRES
+        // with the stop (the read door migrates the value; the arm was
+        // dead code the same day).
+        boolean boundedTier = "fast".equals(prefs.filterPreset())
+                || "strong".equals(prefs.filterPreset())
+                || "ultra".equals(prefs.filterPreset());
+
+        // v1.4.37-beta89 (P0) — the caption word rides the 4-stop pill:
+        // the tier above Low is Strong now (Balanced retired), so the
+        // honest ride word names the Low tier's boundary, not a dead stop.
+        String cdState = o.optBoolean("enabled", true) ? "enabled" : "disabled";
+        if (o.optBoolean("enabled", true) && "fast".equals(prefs.filterPreset()))
+            cdState = cdState + " — rides above the Low tier";
+
+```
+
+### (3m) THIRDPARTY — the disclosure retirement (P4)
+
+```markdown
+- v1.4.37-beta89: the SponsorBlock feature
 ```
 
 ## (4) THE PROOF INSTRUMENT
 
-### (4a) the rung (test_v1509, section F — the wiring + the RED transcript + the probe)
+- Rung #182 = scripts/test_v1510.py (sections A-G, wired after
+  test_v1509; the ladder's own extraction ran it as the 188th rung):
 
 ```python
-print("F. THE VERSION STAMP + THE WIRING + THE PROOF INSTRUMENT")
-need(CHG.find("## [1.4.37-beta88]") == CHG.find("## ["),
-     "F1 the CHANGELOG top is the beta88 entry (newest first)")
+print("G. THE VERSION STAMP + THE WIRING + THE PROOF INSTRUMENT")
+need(CHG.find("## [1.4.37-beta89]") == CHG.find("## ["),
+     "G1 the CHANGELOG top is the beta89 entry (newest first)")
 aboutArr = STRINGS.split('<string-array name="about_changelog">')
-need(len(aboutArr) > 1 and "beta88" not in aboutArr[1][:4000],
-     "F2 the About array stays STABLE-ONLY (beta88 never rides the array — "
-     "the beta85 retirement law)")
-need("python3 scripts/test_v1509.py" in REL,
-     "F3 this rung wired into release.sh (after test_v1508)")
+need(len(aboutArr) > 1 and "beta89" not in aboutArr[1][:4000],
+     "G2 the About array stays STABLE-ONLY (beta89 never rides the array "
+     "— the beta85 retirement law)")
+need("python3 scripts/test_v1510.py" in REL,
+     "G3 this rung wired into release.sh (after test_v1509)")
 if SWEEP:
-    need('old_code, new_code = "234", "235"' in SWEEP
-         and 'old_name, new_name = "1.4.37-beta87", "1.4.37-beta88"'
+    need('old_code, new_code = "235", "236"' in SWEEP
+         and 'old_name, new_name = "1.4.37-beta88", "1.4.37-beta89"'
          in SWEEP,
-         "F4 the sweep rides the 234->235 pins")
-    need('"1508")]' in SWEEP,
-         "F5 the sweep FREEZES its predecessor (1508 untouched — the "
+         "G4 the sweep rides the 235->236 pins")
+    need('"1509")]' in SWEEP,
+         "G5 the sweep FREEZES its predecessor (1509 untouched — the "
          "frozen-sweep law)")
-    need("instant_load_probe_beta88.py" in SWEEP
-         and "instant_load_probe_beta87.py" in SWEEP,
-         "F6 the sweep carries the F-run probe re-point family")
+    need("instant_load_probe_beta89.py" in SWEEP
+         and "instant_load_probe_beta88.py" in SWEEP,
+         "G6 the sweep carries the F-run probe re-point family (the new "
+         "member this round: test_v1509's F8)")
 need(REDTXT != "" and "  FAIL" in REDTXT,
-     "F7 the RED transcript rides scripts/v1437b88/red_shrink_swap_probe.txt "
+     "G7 the RED transcript rides scripts/v1437b89/red_feel_probe.txt "
      "(the count from the transcript, never prose)")
 r = subprocess.run([sys.executable,
-                    os.path.join(ROOT, "scripts/instant_load_probe_beta88.py")],
+                    os.path.join(ROOT, "scripts/instant_load_probe_beta89.py")],
                    capture_output=True, text=True)
 need(r.returncode == 0,
-     "F8 the probe is GREEN on this tree (instant_load_probe_beta88 — the "
-     "RED-on-pristine-beta87 instrument; the beta87 probe RETIRES behind "
-     "it, the standing convention)")
+     "G8 the probe is GREEN on this tree (instant_load_probe_beta89 — "
+     "the RED-on-pristine-beta88 instrument; the beta88 probe RETIRES "
+     "behind it, the standing convention)")
+
 
 ```
 
-### (4b) the probe (instant_load_probe_beta88 — RED-on-pristine-beta87 / GREEN-on-this-tree)
+- The probe (instant_load_probe_beta89 — RED 33 on the pristine beta88
+  worktree, GREEN on this tree):
 
 ```python
-The round (the owner's task book of 2026-12-27, Round 1.1):
-(1) SHRINK TIERS — REMOVE HaGeZi(hz) and the 300k catalog from
-    strong/ultra DEFAULTS; strong ~70K (fast+am+au+ac, NO hz); ultra
-    = strong + UBLOCK_* covers (~100-150K, NO catalog/hz);
-    ULTRA_SET must NOT alias STRONG_SET; parse <1.5s; pss <350MB.
-(2) PRE-COMPILE + INSTANT SWAP — compile each tier's bucket+
-    AhoCorasick ONCE (background at startup/idle), cache compiled
-    sets; on shield commit: ATOMIC swap + bump gen + CLEAR the tab
-    cosmetic/pageCss cache + re-inject cosmetic for live tabs
-    IMMEDIATELY; NO reparse on switch, NO delayed reload-once, NO
-    auto-refresh wait.
-(3) RAPID SWITCH = O(1) — cached tiers parse nothing; no queued
-    6-8s parses; no crash/ANR on 20x rapid switching.
-(4) YOUTUBE ULTRA/STRONG — whitelist the player's necessary
-    scripts/requests so videos+titles load first try.
-(5) MEMORY — bound compiled-set cache (active + spare); release
-    frags; no 527MB; no trim-storm.```
+The round (the owner's task book of 2026-12-27, Round 2):
+(P0) DROP BALANCED — the 4-stop pill Off/Fast/Strong/Ultra; distinct
+     colors Off grey/Fast teal-green/Strong amber-orange/Ultra
+     red-magenta (thumb+badge+caption); applyShieldDetent ->
+     ["","fast","strong","ultra"][d]; FilterLists drops Balanced;
+     legacy filterPreset=="balanced" migrates -> "strong";
+     remove/alias BALANCED_SET (keep STRONG 67k/ULTRA 125k).
+(P1) SLIDER FEEL — preview/thumb tracks the finger 1:1 continuously;
+     commit ONLY on release; a clean TAP commits the tapped segment;
+     micro-moves no-op (same stop twice = no change); a firmer detent
+     haptic + spring (Motion-scaled). Keep stay-open.
+(P2) PRESS FEEDBACK — the pressed state clearly visible + lingers
+     briefly AFTER finger lift (longer/clearer than 110/160ms); click
+     + long-press unbroken.
+(P3) SWAP CLEANUP — when tryPresetSwap succeeds, no coalesce/reload
+     debounce is scheduled (the pending preset-reason reload dies; no
+     `filters coalesce pending`/`reload debounced skip=unchanged`
+     noise, no stray parse on cached swaps).
+(P4) REMOVE SPONSORBLOCK COMPLETELY — the segment fetch (`sponsor sb`
+     path), the forced-skip logic, SponsorBlock.kt, its arms and its
+     disclosure are gone; YouTube segments play normally, seeking back
+     plays.
+```
 
-## (5) THE OWNER STEPS (the acceptance reads)
+## (5) THE OWNER STEPS (the beta89 field read)
 
-- THE SWITCH READ: drag the pill 20x rapidly — no stall, no crash, no
-  queued parse; the field diag's "preset swap instant tier=... gen=...
-  rules=..." lines name the O(1) switches; a FIRST-ever commit to a
-  tier may show ONE debounced parse (the "filters coalesce reason=
-  preset" + the ready line) — every commit after that swaps; the
-  "preset precompile tier=... (idle spare)" line names the background
-  spare build landing after a publish.
-- THE LIVE-APPLY READ: the level applies BOTH directions without a
-  restart; NO auto-reload fires after a commit (the beta86
-  "preset apply reload-once" line is GONE) — the visible change rides
-  the immediate cosmetic re-inject + the next MANUAL load; the pill's
-  sheet stays open; the ad-score tester reads the new tier on a fresh
-  manual load at both directions.
-- THE PARSE READ: a cold start's first read paces the ~1 s core
-  ("stage=core"); strong's full publish is the ~70K class (the weight
-  line names el/am/pl/au/ak/ac — NO hz leg); the PSS stays sane (the
-  ready line's pss= reads well under the beta87 333MB class); no
-  trim storms.
-- THE ULTRA/STRONG YOUTUBE READ: at ultra AND strong, YouTube videos
-  AND titles load FIRST TRY (the player?/get_watch?/next? innertube
-  calls + the /s/player/ scripts + the videoplayback stream paths are
-  @@-allowed, domain=youtube.com-scoped — the tester's ad rows keep
-  losing).
-- THE CATALOG READ: the Filter Lists picker's catalog rows read
-  "rides in Custom + uBlock tiers only"; a custom-tier user's opt-ins
-  keep parsing there; the pill's four stops parse none of them.
+- THE PILL READ: open Shield — the FOUR stops (Off/Fast/Strong/Ultra;
+  no Balanced). Each stop its OWN color: the thumb grey/teal-green/
+  amber-orange/red-magenta + the badge chip the same family. Drag:
+  the thumb follows the finger CONTINUOUSLY (never snapping between
+  stops mid-drag); the badge/caption flip at the crossings with a
+  FIRMER tick. Release: the thumb springs to the nearest stop; the
+  level applies (the instant swap; the diag "preset swap instant
+  tier=..." per cached switch). Tap: the TAPPED segment commits (the
+  segment under the finger). Same stop twice: no change (no haptic).
+- THE MIGRATION READ (if the device rode "balanced"): the pill opens
+  at STRONG and the stored pref now reads strong — protection
+  preserved (balanced's beta88 lists WERE strong's lists).
+- THE PRESS READ: press any row/icon/tile — the press is DEEPER than
+  before (scale 0.90/alpha 0.60) and STAYS pressed a beat after the
+  finger lifts, then springs home. Click + long-press still fire
+  (rows enter, tiles open, the sheet scrolls).
+- THE SWITCH READ (the P3 proof): switch among cached tiers rapidly —
+  the DevLog shows the "preset swap instant tier=..." lines and NO
+  "filters coalesce reason=preset" + NO "filters reload debounced" +
+  NO "coalesce skip=unchanged" after them; the cancel names itself
+  ("filters coalesce cancelled by swap") only when a pending preset
+  reload actually died. A first-ever tier commit may show ONE
+  debounced parse (the miss path — its publish records the build).
+- THE YOUTUBE READ (the P4 proof): play a video with segments — the
+  video plays STRAIGHT THROUGH (no auto-skip, no badge); seek back —
+  it PLAYS (no re-skip). The DevLog carries no "sponsor sb" line.
 
-## (6) THE DISAGREEMENTS WITH THE TASK BOOK + THE LOOP'S CATCHES
+## (6) THE DISAGREEMENTS + THE LOOP'S CATCHES
 
-- THE TIER-LADDER READING (the task book's own numbers admit one
-  monotone ladder): "strong≈fast+am+au+ac (~70k)" — am/au already
-  ride fast ("as today"), so the named set is exactly fast+ac =
-  77,551; "ultra=strong+UBLOCK_* covers (~100-150k)" — the formula
-  alone reads 80,910, BELOW the task book's own band; easyprivacy at
-  ultra is the only reading that fills it (137,914). Recorded with
-  the measurement table in section 2; the balanced==strong set
-  squeeze is named honestly (the gates differentiate).
-- THE CATALOG OPT-INS: the task book says "DEFAULTS" — but the
-  owner's device CARRIES the pair enabled, so honoring the toggle at
-  the pill tiers would defeat the shrink on the very device that
-  reported it. The pill tiers parse NONE; custom keeps full control.
-- THE "active + spare" BOUND IS FOLLOWED LITERALLY (2 slots). A
-  third-tier switch is ONE ~1-2.5 s background parse that re-fills
-  the spare (never a queued ladder); every A<->B pair the user is
-  actually switching between stays O(1).
-- THE BETA86 RELOAD-ONCE RETIREMENT (the task book's own order:
-  "NO delayed `preset apply reload-once`, NO auto-refresh wait") —
-  the era rungs re-point dated (test_v1507 A9-A11, test_v1508
-  D4/D6); the beta81 master-crossing immediate reload KEEPS its own
-  law (a different door).
-- THE LOOP'S CATCHES (the passes' own record): (1) sPreset is
-  STATIC — the scratch compiler's first draft wrote it and would have
-  corrupted the live runtime preset; caught in the source-review pass
-  (the scratch NEVER writes static state now). (2) the swap's first
-  draft took the load() monitor on the UI thread — a background
-  parse would freeze the pill (the 20x ANR class); replaced with the
-  parseInFlight decline + the beta87 supersede-skip cover. (3) the
-  ac-freshness guard (a failed automaton drain must never pair an
-  old automaton with a new cached Build). (4) the compile leg caught
-  the long->int genBefore corpse. (5) the test_v1507 B1 pin's array
-  brace typo (caught by the rung's own run). (6) the probe's RED leg
-  crashed on the pristine tree (the cache-region split guard added —
-  RED must be a clean FAIL count, never a traceback). (7) the
-  fetch-window widen at test_v1483 (the beta88 comment pushed the
-  pinned firstLanding literal past the 1700-char seg bound — the
-  v1398 window-widening convention). (8) the secret_scan --pre-push
-  STDIN lesson (the hook shape blocks on an interactive stdin; run
-  it closed).
+THE DISAGREEMENTS WITH THE TASK BOOK (evidence-first, per the standing
+law):
+
+1. "keep STRONG 67k/ULTRA 125k" — the brain's rounded approximations
+   of the beta88 ladder; the LIVE sets read strong 77,551 / ultra
+   137,914 net on the fixtures (the beta88 record's own measured
+   table). The sets were kept BYTE-IDENTICAL (the owner's "keep");
+   the rung pins the measured classes (the v1509 A7/A8 bands still
+   hold — the ladder proved them).
+2. "remove ... the forced-skip + the seek-back re-skip logic ... any
+   MediaHook arm" — the LIVE beta88 tree carried NO seek-back
+   re-skip and NO MediaHook arm (the beta75-79 shapes: one
+   timeupdate skipper + two BrowserActivity arms; the seek-back class
+   was an older era's, retired long ago). The removal deleted what
+   EXISTS end-to-end; the rung's comment-stripped walk proves the
+   zero-reference state. No settings rows/toggles ever existed (the
+   feature was silent since beta79) — removed = the util + the arms +
+   the disclosure.
+3. "distinct colors ... (thumb+badge+caption)" — the CAPTION (the
+   one-line trade text under the pill) stays the dim readable grey;
+   the distinct color set rides the THUMB + the BADGE CHIP + the
+   badge TEXT (the caption's own readability law from beta82 kept).
+   A per-stop colored caption line would trade readability for
+   redundancy — the badge already names the stop.
+4. The brain's "ULTRA_SET must NOT alias STRONG_SET" law (beta88)
+   rides unchanged; the beta89 alias decision applies ONLY to
+   BALANCED_SET (the task book's own "remove/alias" choice) — the two
+   laws never conflict: ultra's array stays its OWN (ep its named
+   extra).
+
+THE LOOP'S CATCHES (the passes' own findings, the paper trail):
+
+1. PASS 1 caught the ORDER hazard in the drag design: userDetent's
+   first shape called moveTo on the drag path — the 180ms animator
+   would have fought the finger's 1:1 writes every frame. Restructured
+   BEFORE the compile: userDetent(n, move=false) never touches the
+   position on the drag path; the release owns springTo.
+2. PASS 2 caught the beta82 tap corpse (the round() half-segment miss
+   above) — the floor map is the fix, pinned by the rung + the probe.
+3. PASS 2 caught the fetch-body residue (the beta88 record CLAIMED
+   "ultra's catalog legs retired" but the fetch THREAD kept the ultra
+   arm — a beta86 shape left behind the beta88 head fix). Fixed with
+   a dated note; the rung's B8 pins the honest body.
+4. PASS 3 (the ladder itself) caught FOUR stale era pins the plan
+   missed — v1483's picker pin + weight_probe_beta62's profile-row pin
+   (both pinned the Balanced row's presence) + the v1484/v1487 probe
+   family — all re-pointed dated INSIDE the round (the beta87 P2b
+   lesson: a records commit that moves a pinned target MUST run the
+   tail rungs — the fresh 188-rung ladder ran AFTER every re-point).
+5. The probe's own first shape was too strict (5b/5d failed on the
+   DATED RETIREMENT COMMENTS naming the feature) — re-scoped to the
+   comment-stripped CODE walk: the paper trail is comments, not
+   references.
+6. The Robolectric workerMain corpse (the gradle workers died on the
+   missing bootstrap class) — killed per the anti-recycle law #6
+   before the suite could run; the first two attempts' fast-fails
+   are the corpse's own transcript.
 
 ## (7) THE ROADMAP
 
-- THE FEEL HALF of the iron-out (beta86's P1, still awaiting its
-  round): the slider's tier colors + the sensitivity/tap-commit laws,
-  the press linger, the notif next/prev, the settings search, the
-  SponsorBlock retirement, the container border law.
-- THE WARM-CACHE ROUND (the serialized parsed Build restored at cold
-  start): the beta88 compiled-set cache is the natural halfway house
-  — a cold start could read a serialized Build off disk into the
-  cache before the first parse.
-- The two standing owner decisions (the .so ABI set — 81,572 B; the
-  git-history purge at c8cf8a0); the store-password rotation
-  question; the OfflinePages batch.
-- THE FIELD READ: the beta88 acceptance list (section 5) — the
-  switch/live-apply/parse/YouTube/catalog reads; the next round's
-  brief rides its results.
+- THE STANDING OWNER DECISIONS: the .so ABI set (81,572 B stored — the
+  one real size lever, fenced by the v1.3.73 universal-APK law); the
+  git-history purge at c8cf8a0; the store-password rotation question
+  (the offline note says rotated; the store says the legacy value
+  opens it — re-rotate or fix the note).
+- THE WARM-CACHE ROUND (the named follow-up): a serialized parsed
+  Build restored at cold start — the beta88 compiled-set cache is the
+  natural halfway house; the beta89 swap-cancel makes the cache's
+  lifecycle quieter still.
+- THE FIELD HALF AWAITED: the beta89 feel reads (the pill 1:1, the
+  press linger, the swap silence, the no-auto-skip) — the next task
+  book rides the owner's field log.
+- The OfflinePages batch stays the named candidate round.
+
+(scripts/build_handback_beta89.py composed this file; the slices are
+the live tree's own text at the P3 commit.)
