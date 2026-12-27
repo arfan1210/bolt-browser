@@ -201,9 +201,9 @@ need('"ux phases host="' in BA
      "the beta73 finish-phase breakdown line stays")
 
 print("D. THE VERSION PINS + THE ABOUT ORDER + THE WIRING")
-need("versionCode 234" in GRADLE
-     and 'versionName "1.4.37-beta87"' in GRADLE,
-     "build.gradle: versionCode 234 / versionName 1.4.37-beta87")
+need("versionCode 235" in GRADLE
+     and 'versionName "1.4.37-beta88"' in GRADLE,
+     "build.gradle: versionCode 235 / versionName 1.4.37-beta88")
 need(CH.find("## [1.4.37-beta74]") < CH.find("## [1.4.37-beta73]")  # v1.4.37-beta85 re-point (2026-12-27): the beta-entry pin rides CHANGELOG.md now — the About array is STABLE-ONLY (the array retirement law); the entries' ORDER lives in the full history file (newest section first)
      and CH.find("## [1.4.37-beta73]") < CH.find("## [1.4.37-beta72]"),
      "the About changelog order (beta74 at [0], beta73 slid to [1], "

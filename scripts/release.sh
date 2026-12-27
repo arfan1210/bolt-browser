@@ -2312,6 +2312,26 @@ python3 scripts/test_v1507.py || { echo "ERROR: beta86 gate failed"; exit 1; }
 # test_v1507 name the retired waits with the owner's own order.
 python3 scripts/test_v1508.py || { echo "ERROR: beta87 gate failed"; exit 1; }
 
+# v1.4.37-beta88 (Round 1.1, 2026-12-27) — rung #181: THE TIER SHRINK +
+# THE PRE-COMPILED INSTANT SWAP + THE YOUTUBE ULTRA/STRONG WHITELIST +
+# THE MEMORY BOUNDS (the owner's task book, "instant + small + no
+# crash"): SHRINK TIERS (hzpro + the 300k catalog out of strong/ultra
+# DEFAULTS; strong ~70K = fast+ac, NO hz; ultra = strong's set + ep +
+# the covers ~138K, NO catalog/hz; ULTRA_SET its own array, never the
+# alias; the catalog rows ride ublock/custom only), PRE-COMPILE +
+# INSTANT SWAP (each tier's Build+AhoCorasick compiled ONCE — recorded
+# at every full publish + ONE idle spare pass — and swapped ATOMICALLY
+# in the commit door: bump gen + the cosmetic caches die + the sweep
+# re-injects live tabs IMMEDIATELY; NO reparse on switch, NO delayed
+# `preset apply reload-once` (the beta86 flag RETIRED), NO
+# auto-refresh wait), RAPID SWITCH O(1) (cached tiers parse nothing;
+# the swap is UI-thread-safe — parseInFlight decline + the beta87
+# supersede skip), YOUTUBE (the player guard rides strong+ultra + the
+# innertube NEXT titles allow), MEMORY (active + one spare; the
+# missing-file guard; no gc/trim). The era re-points at v1483/v1484/
+# v1487/preset_probe_beta63/v1507/v1508 name the moved targets dated.
+python3 scripts/test_v1509.py || { echo "ERROR: beta88 gate failed"; exit 1; }
+
 # v1.4.37-beta85 (the feat/features-fixes -> wip/v1437 merge, 2026-12-27)
 # — THE FEAT GATE FAMILY WIRES THE MERGED TREE: the beta97/98/99 round
 # gates (each dated-re-pointed onto 232/beta85 + the stable-only About

@@ -1,5 +1,91 @@
 # Changelog
 
+## [1.4.37-beta88] — 2026-12-27 (Round 1.1: THE TIER SHRINK + THE PRE-COMPILED INSTANT SWAP + THE YOUTUBE ULTRA/STRONG WHITELIST)
+
+versionCode 235 / "1.4.37-beta88". Base: beta87 vc234. THE ROUND (the
+owner's task book, "instant + small + no crash").
+
+(1) SHRINK TIERS — kills the 6-8 s parse + the 527MB PSS class:
+HaGeZi (hzpro — 233,781 net rules / 5.4 MB on the repo fixtures) and
+the 300k catalog (adguardbase 33,955 + hageziult 272,457) are OUT of
+every named tier's DEFAULTS. THE MEASURED LADDER (the repo fixtures):
+fast = fast4 + easylist = 71,073 net rules (unchanged — "as today");
+balanced = fast + agcookie = 77,551 ("fast + small"); strong = the
+same 77,551 set, NO hz ("strong ~70k") — the balanced/strong tier
+difference rides the runtime gates (the 32 KB grouped sheet +
+procedural OFF vs the 96 KB sheet + procedural ON + the player
+guard), the ⊆ monotonicity law holds (the beta86 assertion, now over
+honest arrays); ultra = strong's set + easyprivacy + the UBLOCK_*
+covers = 137,914 net ("100-150k, NO catalog/hz") — ULTRA_SET is its
+OWN array, never an alias of STRONG_SET (the owner's law; easyprivacy
+— 57,004 net — is ultra's named extra, the only reading that fills
+the owner's own ultra band: strong + covers alone reads 80,910).
+easyprivacy LEAVES balanced (a named protection move, recorded: the
+tracker leg rides ultra/custom/ublock; agurltrack — the mobile
+tracker leg — still rides every tier through fast). THE CATALOG
+SCOPE: the catalog rows parse ONLY under the legacy ublock tier
+(derived) or an explicit custom-tier opt-in — the pill's four stops
+parse NONE, whatever the row's switch state (the owner's device
+carries the opted-in pair; honoring the toggle at the pill tiers
+would re-create the 448K-rule class at the tier the shrink targets).
+The picker's catalog row names the real ride ("rides in Custom +
+uBlock tiers only").
+
+(2) PRE-COMPILE + INSTANT SWAP: each pill tier's finished Build +
+AhoCorasick compile ONCE and ride the compiled-set cache — recorded
+at every full publish, plus ONE idle background pass (8 s after a
+publish, one build at a time, background priority, never while a
+singleton load parses) that pre-compiles the SPARE tier (the stop
+above the running one). On a shield commit (the pill + the
+FilterLists picker), tryPresetSwap answers first: a cached tier goes
+live ATOMICALLY in the commit door — O(1), zero parsing, the
+generation bump kills every cosmetic cache key, and the warm sweep
+re-arms + late-legs every live tab's cosmetic IMMEDIATELY. NO
+reparse on switch, NO delayed `preset apply reload-once` (the beta86
+flag is RETIRED by the owner's order), NO auto-refresh wait —
+weakening shows on the VERY NEXT manual load, instantly; the beta81
+master-crossing immediate reload keeps its own law. Only a cache
+miss (the tier never compiled / a list file moved / a parse in
+flight) routes through the debounced 600 ms parse — its publish
+records the build, so the NEXT commit to that tier swaps.
+
+(3) RAPID SWITCH = O(1): switching among cached tiers does zero
+parsing by construction — no coalesce/debounce reparse loop for
+cached tiers, no queued 6-8 s parses. THE ANR GUARD: the swap runs
+on the UI thread and NEVER takes the load() monitor (a background
+parse holds it for its whole body); a load in flight makes the swap
+decline to the miss path, and the beta87 SUPERSEDE SKIP covers any
+parse that started before the commit (its post-parse fingerprint
+re-check sees the moved preset/pgen and abandons). THE MEMORY BOUND:
+the cache holds the ACTIVE build + ONE spare (the owner's "active +
+spare" law; the eldest non-active entry drops) — no 527MB, no
+trim-storm (no gc/trim calls anywhere in the new paths), the
+beta87 fragment-release law rides the precompile's merge too, and
+the missing-file guard keeps a build compiled without its lists out
+of the cache (the fetch owns the gap — a poisoned entry can never
+serve).
+
+(4) YOUTUBE ULTRA/STRONG: the BOLT_PLAYER_GUARD @@ allow set rides
+strong + ultra now ("videos+titles load first try at ultra/strong")
+and grows the innertube NEXT call — the titles/recommendations feed
+(the calls the aggressive lists broke at the 6-8 s tiers). The
+UBLOCK_* covers keep their own ultra+ublock brace; the ad paths
+(/player/ad_break, pagead, the safeframe googlevideo rules) never
+match the guard — ads keep losing, videos AND titles land first
+load.
+
+THE EVIDENCE LADDER: rung #181 test_v1509 + instant_load_probe_beta88
+(RED on the pristine beta87 worktree — scripts/v1437b88/
+red_shrink_swap_probe.txt) + repin_gates_1509 (the 234->235 sweep +
+the F-run probe re-point family onto the beta88 probe) + the dated
+re-points at the era rungs whose pinned targets this round moved
+(test_v1484 / preset_probe_beta63 / test_v1487 / test_v1507 /
+test_v1508 — the strong/ultra "every built-in" arms, the ULTRA_SET
+alias, the ultra catalog derivation, the reload-once family, the
+balanced-arm literals, the MB-band sim, the guard brace).
+
+## [1.4.37-beta87] — 2026-12-27 (THE ADBLOCK ENGINE PERF + LIVE-APPLY ROUND: catalog scoped to the top tier, the core wave, the fullwait retired, the preset gen bump)
+
 ## [1.4.37-beta87] — 2026-12-27 (THE ADBLOCK ENGINE PERF + LIVE-APPLY ROUND: catalog scoped to the top tier, the core wave, the fullwait retired, the preset gen bump)
 
 versionCode 234 / "1.4.37-beta87". The owner REDIRECTED beta87 from

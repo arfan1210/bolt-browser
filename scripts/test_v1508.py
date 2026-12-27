@@ -73,11 +73,13 @@ redp = os.path.join(ROOT, "scripts/v1437b87/red_perf_probe.txt")
 if os.path.exists(redp):
     REDTXT = open(redp, encoding="utf8", errors="replace").read()
 
-print("A. CATALOG NOT EVERY TIER (the owner's perf law)")
-need('if ("ultra".equals(sPreset) || "ublock".equals(sPreset)\n'
-     '                    || "custom".equals(sPreset)) {' in FE,
-     "A1 the catalog-scope gate: the catalog rows parse ONLY under "
-     "ultra/ublock (derived) or the custom tier (explicit opt-in)")
+print("A. CATALOG NOT EVERY TIER (the owner's perf law, beta88: the pill's four stops parse NONE)")
+need('if ("ublock".equals(sPreset)\n                    || "custom".equals(sPreset)) {' in FE
+     and '"custom".equals(sPreset)\n                        ? p.listEnabled(cat[0], false)\n                        : presetCatalogOn(sPreset, cat[0])' in FE,
+     # beta88 dated re-point (Round 1.1): ULTRA left the brace (the owner's order: the 300k catalog out of strong/ultra DEFAULTS) — the catalog rows ride ublock (derived) + custom (explicit opt-in); the pill tiers parse NONE whatever the row switches
+     "A1 (beta88) the catalog-scope gate: the catalog rows parse ONLY "
+     "under ublock (derived) or the custom tier (explicit opt-in) — "
+     "ultra/balanced/strong/fast parse NONE")
 ft = FE.find("if (!lightStage && presetHeavyWave(sPreset)) {")
 gate = FE.find('|| "custom".equals(sPreset)) {')
 cat = FE.find("for (String[] cat : DOWNLOAD_CATALOG) {", gate - 400)
@@ -93,9 +95,11 @@ need("THE CATALOG SCOPE (the owner's perf law" in FE
 need("THE FAST-TRUTH GATE (the 305K-rule catalog" in FE,
      "A4 the beta64 gate's pinned name survives (the fast law "
      "unchanged — no catalog/custom leg under fast)")
-need("rides in Ultra (+ uBlock) tiers only" in FLA,
-     "A5 the catalog row names the REAL ride (the honest surface — "
-     "balanced/strong/fast parse none)")
+need("rides in Custom + uBlock tiers only" in FLA
+     and '"ultra".equals(prefs.filterPreset())' in FLA,
+     # beta88 dated re-point (Round 1.1): the row names the REAL beta88 ride — the pill's four stops (ultra included) parse NONE; ultra joined the boundedTier detector
+     "A5 (beta88) the catalog row names the REAL ride (the honest "
+     "surface — ultra joined the bounded tiers)")
 need(FLA.count("rides in Balanced+ tiers") >= 1,
      "A6 the custom-list row keeps its own TRUE ride word (the "
      "beta64-era pin rides the custom row — its law is still true "
@@ -128,9 +132,10 @@ need('" stage=core"' in FE and '" stage=light"' in FE
 need("THE CORE WAVE" in FE,
      "B6 the core-wave law is dated in the source (the owner's "
      "directive named)")
-need("presetListOn(\"fast\", key) || \"easylist\".equals(key)" in FE,
-     "B7 the beta66/86 effective-read laws untouched (the tier sets "
-     "ride the jobs walk)")
+need('case "balanced":' in FE and 'in(BALANCED_SET, key)' in FE,
+     # beta88 dated re-point (Round 1.1): the balanced arm reads the EXPLICIT set (ep moved to ultra); the beta66/86 effective-read laws ride the arrays now
+     "B7 (beta88) the beta66/86 effective-read laws ride the arrays (the "
+     "tier sets are the single source the jobs walk derives)")
 
 print("C. THE FULLWAIT RETIREMENT (readiness async — the owner's order)")
 need("public boolean awaitFullReady" not in FE
@@ -174,16 +179,24 @@ need("FilterEngine.bumpPresetGen();" in BA
      "the FilterLists picker)")
 offLeg = BA.split("protected void applyShieldDetent")[1][:900]
 need("bumpPresetGen" not in offLeg.split("prefs.setAdblock(true);")[0]
-     and "presetReloadPending = false;" in BA,
-     "D4 the Off commit never bumps, never reloads (the beta86 law)")
+     and "presetReloadPending" not in BA,
+     # beta88 dated re-point (Round 1.1): the flag is RETIRED — the Off commit keeps its own law (no bump, no parse, no reload) with nothing armed to clear
+     "D4 (beta88) the Off commit never bumps, never reloads (the beta86 "
+     "law, flag-free)")
 need("synchronized (cssCache) { cssCache.clear(); }" in BA
      and "synchronized (cosmeticPartCache) { cosmeticPartCache.clear(); }" in BA,
      "D5 THE CACHE CLEAR at every sweep fire (the dead-generation "
      "sheets — a stronger->weaker switch provably serves the weaker "
      "sheet; the LRU stops paying the old tier's memory)")
-need("presetReloadPending" in BA and '"preset apply reload-once"' in BA,
-     "D6 the beta86 post-parse reload leg rides every publish (the "
-     "level applies WITHOUT an app restart — both directions)")
+need("preset swap instant tier=" in FE
+     and "FilterEngine.tryPresetSwap(this);" in BA
+     and "FilterEngine.tryPresetSwap(this);" in FLA,
+     # beta88 dated re-point (Round 1.1): the post-parse reload leg RETIRED
+     # (the owner's order: NO delayed reload-once) — the instant swap + the
+     # sweep IS the live-apply; both commit channels ask the swap first
+     "D6 (beta88) the LIVE-APPLY is the INSTANT SWAP: both commit channels "
+     "swap the cached compiled set first (no delayed reload — the level "
+     "applies WITHOUT an app restart, both directions)")
 need('"filters parse superseded gen="' in FE,
      "D7 the abandoned-parse diag (the round's own corpse-namer)")
 
@@ -218,25 +231,34 @@ def arr(name, src):
 
 
 fast, bal, strong = arr("FAST_SET", FE), arr("BALANCED_SET", FE), arr("STRONG_SET", FE)
-need(set(fast) <= set(bal) <= set(strong) and strong
-     and "ULTRA_SET = STRONG_SET" in FE,
-     "E7 the beta86 monotone laws byte-identical (Fast ⊂ Balanced ⊂ "
-     "Strong ⊂ Ultra; ultra's extras ride the derivation, not the "
-     "array)")
+ultra = arr("ULTRA_SET", FE)
+need(set(fast) <= set(bal) <= set(strong) <= set(ultra)
+     and set(ultra) - set(strong) == {"easyprivacy"}
+     and "hzpro" not in strong and "hzpro" not in ultra
+     and "ULTRA_SET = STRONG_SET" not in FE,
+     # beta88 dated re-point (Round 1.1): the alias is DEAD (the owner's law:
+     # "ULTRA_SET must NOT alias STRONG_SET") — ultra is its own array
+     # (strong's set + easyprivacy); hzpro rides no named tier
+     "E7 (beta88) the monotone laws over the arrays: Fast ⊆ Balanced ⊆ "
+     "Strong ⊆ Ultra; ULTRA its own array (never the alias); hzpro in "
+     "none (the shrink)")
 need("BOLT_PLAYER_GUARD" in FE
-     and 'if ("ublock".equals(sPreset) || "ultra".equals(sPreset)) {' in FE,
-     "E8 the ultra player guard + the covers ride WITH the catalog "
-     "(ultra = uBlock FULL; the player plays first load)")
+     and 'if ("ublock".equals(sPreset) || "ultra".equals(sPreset)) {' in FE
+     and 'if ("strong".equals(sPreset) || "ultra".equals(sPreset)) {' in FE,
+     # beta88 dated re-point (Round 1.1): the guard rides its OWN brace widened to strong+ultra; the covers keep the pinned ultra+ublock brace (ultra = its set + ep + the covers; the player plays first load at BOTH)
+     "E8 (beta88) the player guard rides strong+ultra; the UBLOCK_* covers "
+     "keep their ultra+ublock brace (the player plays first load at "
+     "both stops)")
 need("ultraCosmeticBudget()" in BA and "prewarmCosmeticCss" in BA
      and "prewarmLateLeg" in BA,
      "E9 the beta86 ultra-cosmetic laws byte-identical (the sheet "
      "NEVER builds on a caller thread)")
 
 print("F. THE VERSION STAMP + THE WIRING + THE PROOF INSTRUMENT")
-need("versionCode 234" in GRADLE
-     and 'versionName "1.4.37-beta87"' in GRADLE,
-     "F1 the source of truth: build.gradle 234 / 1.4.37-beta87")
-need(CHG.find("## [1.4.37-beta87]") == CHG.find("## ["),
+need("versionCode 235" in GRADLE
+     and 'versionName "1.4.37-beta88"' in GRADLE,
+     "F1 the source of truth: build.gradle 234 / 1.4.37-beta88")
+need(CHG.find("## [1.4.37-beta88]") == CHG.find("## ["),
      "F2 the CHANGELOG top is the beta87 entry (newest first)")
 aboutArr = STRINGS.split('<string-array name="about_changelog">')
 need(len(aboutArr) > 1 and "beta87" not in aboutArr[1][:4000],
@@ -259,11 +281,11 @@ need(REDTXT != "" and "  FAIL" in REDTXT,
      "F8 the RED transcript rides scripts/v1437b87/red_perf_probe.txt "
      "(the count from the transcript, never prose)")
 r = subprocess.run([sys.executable,
-                    os.path.join(ROOT, "scripts/instant_load_probe_beta87.py")],
+                    os.path.join(ROOT, "scripts/instant_load_probe_beta88.py")],
                    capture_output=True, text=True)
 need(r.returncode == 0,
-     "F9 the probe is GREEN on this tree (instant_load_probe_beta87 — "
-     "the RED-on-pristine-beta86 instrument; the beta86 probe RETIRES "
+     "F9 the probe is GREEN on this tree (instant_load_probe_beta88 — "
+     "the RED-on-pristine-beta87 instrument; the beta87 probe RETIRES "
      "behind it, the standing convention)")
 
 print()

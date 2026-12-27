@@ -96,7 +96,8 @@ need('" stage=light"' in FE and "pssMb()" in FE,
 need("heavyWarmPending = false;" in FE,
      "a full load supersedes the pending wave 2 (the monitor serializes)")
 # beta86 dated re-point (2026-12-27, P0-2 the explicit tier sets): the fast tier's body now reads the EXPLICIT FAST_SET (the monotone law, one assertable place) — the pinned literals moved INTO the set; the LAW is unchanged (fast still carries EasyList from page 1) — the fetch legs gained the ultra-catalog join; the window widens.
-need("boolean firstLanding" in FE.split("public static void fetchMissingAsync")[1][:1700]
+# beta88 dated re-point (2026-12-27, Round 1.1 the tier shrink): the ultra-catalog join LEFT (the catalog rows ride ublock/custom only) and the beta88 dated note (~380 chars) rides at the method's head — the window widens 1700 -> 2100 to keep the first-landing re-warm leg in view; the LAW is unchanged (the first landing keeps its immediate re-warm).
+need("boolean firstLanding" in FE.split("public static void fetchMissingAsync")[1][:2100]
      and 'new Thread(() -> get().load(app), "filters").start();' in FE,
      "the first-run fetch's own immediate first-landing re-warm keeps the beta22 progressive law")
 
@@ -154,8 +155,8 @@ need("darkPinnedForce" in BA,
      "the beta60 force-pin family untouched (the dark engine is not this round)")
 
 print("F. THE VERSION PINS + THE PROBE")
-need("versionCode 234" in GRADLE and 'versionName "1.4.37-beta87"' in GRADLE,
-     "the version pins (219 / 1.4.37-beta87-beta72-beta71-beta70-beta69-beta68-beta65-beta64-beta63)")
+need("versionCode 235" in GRADLE and 'versionName "1.4.37-beta88"' in GRADLE,
+     "the version pins (219 / 1.4.37-beta88-beta72-beta71-beta70-beta69-beta68-beta65-beta64-beta63)")
 need('python3 scripts/test_v1483.py || { echo "ERROR: beta62 gate failed"; exit 1; }' in REL
      and REL.find("python3 scripts/test_v1483.py") > REL.find("python3 scripts/test_v1482.py"),
      "release.sh runs this gate AFTER the beta61 gate II (rung #154 — "

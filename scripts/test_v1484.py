@@ -55,11 +55,17 @@ need("public static boolean presetListOn(String preset, String key)" in FE
      and 'in(FAST_SET, key)' in FE,
      "fast = ak+pl+au+am+el (the beta66 rebalance: the 4 light legs + "
      "EasyList — the display-ad core, blocked from page 1)")
-need('"easylist".equals(key)' in FE and '"easyprivacy".equals(key)' in FE
-     and '"agcookie".equals(key)' in FE,
-     "balanced = fast + el/ep/ac (no hzpro — the default's named cut)")
-need('case "strong": case "ultra":' in FE,
-     "strong/ultra = every built-in (today's full beta62 set)")
+need('"easylist".equals(key)' in FE
+     # beta88 dated re-point (2026-12-27, Round 1.1 the tier shrink): the balanced arm reads the EXPLICIT BALANCED_SET — the ep/ac literals moved with easyprivacy's ride up to ULTRA_SET; the LAW is unchanged (the set is the single source, the ⊆ assertion reads the arrays)
+     and '"agcookie"' in FE.split('String[] BALANCED_SET')[1].split('};')[0]
+     and 'in(BALANCED_SET, key)' in FE,
+     "balanced = fast + ac (the beta88 shrink: ep moved to ultra — the "
+     "default's named cut, dated)")
+need('case "strong":' in FE and 'case "ultra":' in FE
+     and 'in(STRONG_SET, key)' in FE and 'in(ULTRA_SET, key)' in FE,
+     # beta88 dated re-point (2026-12-27, Round 1.1): strong/ultra are no longer "every built-in" — hzpro left BOTH sets (the owner's order: REMOVE HaGeZi from strong/ultra DEFAULTS); each arm reads its own explicit array
+     "strong/ultra read their own explicit arrays (the beta88 shrink — "
+     "hzpro in neither)")
 need("public static int presetSheetBudget(String preset)" in FE
      and 'case "fast": return 0;' in FE
      and 'case "balanced": return 32_000;' in FE
@@ -164,8 +170,8 @@ need("fpsFromSamples" in rd("app/src/main/java/com/bolt/browser/util/DiagSummary
      "the beta61 speed envelope (the fps derive) untouched")
 
 print("E. THE VERSION PINS + THE PROBE")
-need("versionCode 234" in GRADLE and 'versionName "1.4.37-beta87"' in GRADLE,
-     "the version pins (219 / 1.4.37-beta87-beta72-beta71-beta70-beta69-beta68-beta65-beta64)")
+need("versionCode 235" in GRADLE and 'versionName "1.4.37-beta88"' in GRADLE,
+     "the version pins (219 / 1.4.37-beta88-beta72-beta71-beta70-beta69-beta68-beta65-beta64)")
 need('python3 scripts/test_v1484.py || { echo "ERROR: beta63 gate failed"; exit 1; }' in REL
      and REL.find("python3 scripts/test_v1484.py") > REL.find("python3 scripts/test_v1483.py"),
      "release.sh runs this gate AFTER the beta62 gate (rung #155 — "

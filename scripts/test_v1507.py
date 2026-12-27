@@ -113,21 +113,34 @@ need("protected void prewarmLateLeg(String base, String key)" in BA
      "A8 the prewarm's late leg evaluates the landed sheet into the live "
      "document ONCE (the sweep's own replace-eval shape, idempotent "
      "in-page)")
-need("private volatile boolean presetReloadPending = false;" in BA
-     and "if (d > 0) presetReloadPending = true;" in BA,
-     "A9 the pill arms the ONE post-parse apply on a tier commit "
-     "(d > 0)")
-need("presetReloadPending = false;   // beta86: an Off commit never "
-     "reloads post-parse" in BA,
-     "A10 an Off commit clears the flag (no parse follows an Off — a "
-     "stale flag would reload a page the user just turned the shield "
-     "off on)")
-need("if (presetReloadPending) {" in BA
-     and "reloadIfLiveKeepSheet();" in BA
-     and '"preset apply reload-once"' in BA,
-     "A11 the warm sweep consumes the flag as ONE stay-open reload of "
-     "the active live tab — the tier-to-tier apply leg (the level "
-     "applies WITHOUT an app restart)")
+# v1.4.37-beta88 DATED RE-POINTS (2026-12-27, Round 1.1 — the owner's
+# order verbatim: "On shield commit: ATOMIC swap of the active compiled
+# set + bump gen + CLEAR the tab cosmetic/pageCss cache + re-inject
+# cosmetic for live tabs IMMEDIATELY. NO reparse on switch, NO delayed
+# `preset apply reload-once`, NO auto-refresh wait."): A9/A10/A11 (the
+# beta86 post-parse reload family) RETIRE — the commit door swaps the
+# cached compiled set instantly (FilterEngine.tryPresetSwap) and the
+# warm sweep's cache-clear + re-arm + late leg IS the live-apply; the
+# B1/B3/B4/B5 tier pins move onto the beta88 shrunk arrays (hzpro out
+# of strong/ultra, ULTRA_SET its own array, ultra derives NO catalog);
+# C2's guard parse line rides its own strong+ultra brace (the owner's
+# "videos+titles load first try at ultra/strong"). THE LAWS the pins
+# guarded — "the level applies without an app restart", "the ladder is
+# monotone", "ads keep losing while the player plays" — are KEPT by the
+# beta88 shapes the re-points name.
+need("tryPresetSwap" in FE and "preset swap instant tier=" in FE,
+     "A9 (beta88 re-point) the pill's apply now swaps the CACHED compiled "
+     "set in the commit door (the instant apply — the beta86 delayed "
+     "reload-once arm is RETIRED by the owner's order)")
+need("FilterEngine.tryPresetSwap(this);" in BA,
+     "A10 (beta88 re-point) the pill's commit door asks the swap FIRST; "
+     "only a cache miss routes through the debounced parse (the Off "
+     "commit keeps its own law — no parse follows an Off)")
+need("presetReloadPending" not in BA
+     and "THE POST-PARSE RELOAD-ONCE\n            // RETIRED" in BA,
+     "A11 (beta88 re-point) the delayed reload flag is GONE (no auto-"
+     "refresh; the sweep's cache-clear + re-arm + late leg applies the "
+     "tier to the live tabs — weakening shows on the next MANUAL load)")
 need("inflight = t.web.getProgress() < 100;" in BA
      and "if (!inflight) {" in BA,
      "A12 the sweep's IN-FLIGHT SKIP: a mid-load re-registration (the "
@@ -138,9 +151,15 @@ print("B. P0-2 MONOTONIC TIERS + ULTRA = uBlock FULL + content-integrity")
 need("public static final String[] FAST_SET = {" in FE
      and "public static final String[] BALANCED_SET = {" in FE
      and "public static final String[] STRONG_SET = {" in FE
-     and "public static final String[] ULTRA_SET = STRONG_SET;" in FE,
+     and "public static final String[] ULTRA_SET = {\n"
+     "            \"antiafk\", \"peterlowe\", \"agurltrack\", \"agmobile\", \"easylist\",\n"
+     "            \"agcookie\", \"easyprivacy\"};" in FE,
+     # beta88 dated re-point (Round 1.1): ULTRA_SET is its OWN array now (the
+     # owner's law: "ULTRA_SET must NOT alias STRONG_SET" — ultra's named
+     # extra is easyprivacy + the UBLOCK_* covers at the parse site)
      "B1 the EXPLICIT tier sets exist (the single source the ladder "
-     "asserts — never inferred from switch arms)")
+     "asserts — never inferred from switch arms; ULTRA is its own array "
+     "at beta88, never an alias)")
 
 
 def arr(name, src):
@@ -153,23 +172,32 @@ def arr(name, src):
 fast = arr("FAST_SET", FE)
 bal = arr("BALANCED_SET", FE)
 strong = arr("STRONG_SET", FE)
-need(set(fast) <= set(bal) <= set(strong),
-     "B2 THE MONOTONIC LAW: Fast ⊂ Balanced ⊂ Strong (the owner's "
-     "Balanced-scored-above-Strong corpse — every inclusion now lives "
-     "in one assertable place)")
-need(set(strong) == set(bal) | {"hzpro"} and "hzpro" not in bal,
-     "B3 the named deltas: balanced adds ep/agcookie over fast; strong "
-     "adds hzpro over balanced (the explicit ladder)")
+ultra = arr("ULTRA_SET", FE)
+need(set(fast) <= set(bal) <= set(strong) <= set(ultra)
+     and "hzpro" not in bal and "hzpro" not in strong and "hzpro" not in ultra,
+     # beta88 dated re-point (Round 1.1): the deltas moved — balanced =
+     # fast + ac (ep left for ultra); strong == balanced (the ~70K
+     # squeeze; the gates differentiate); ultra = strong + ep; hzpro
+     # rides NO named tier (the owner's shrink order)
+     "B3 THE MONOTONIC LAW + the named deltas: Fast ⊆ Balanced ⊆ Strong "
+     "⊆ Ultra over the arrays; hzpro in NONE (the beta88 shrink — the "
+     "balanced/strong tier difference rides the runtime gates)")
 need('return in(FAST_SET, key);' in FE
-     and 'return presetListOn("fast", key) || "easylist".equals(key)'
-     in FE,
-     "B4 presetListOn keeps its pinned shapes (v1487's balanced "
-     "fragment verbatim) while fast consults the explicit set")
-need('if ("ultra".equals(preset)) return true;' in FE
+     and 'case "balanced":' in FE and 'in(BALANCED_SET, key)' in FE
+     and 'case "strong":' in FE and 'in(STRONG_SET, key)' in FE
+     and 'case "ultra":' in FE and 'in(ULTRA_SET, key)' in FE,
+     # beta88 dated re-point (Round 1.1): every named arm reads its OWN
+     # array — the v1487 balanced fragment retired with ep's move to ultra
+     "B4 presetListOn reads the explicit sets in every named arm (the "
+     "single-source law; v1487's balanced fragment retired, dated)")
+need('if (!"ublock".equals(preset)) return false;' in FE
      and 'return catalogEntry(key) != null;' in FE,
-     "B5 ULTRA DERIVES THE FULL CATALOG (the uBlock-full law: the four "
-     "uBlock Origin lists + AdGuard Base + HaGeZi Multi Ultimate — "
-     "Ultra's named EXTRAS over strong)")
+     # beta88 dated re-point (Round 1.1): ULTRA DERIVES NOTHING (the
+     # owner's order: the 300k catalog out of strong/ultra DEFAULTS);
+     # the ublock tier keeps its beta72 full-catalog law
+     "B5 THE CATALOG SCOPE (beta88): ultra derives NONE — the catalog "
+     "rows ride the legacy ublock tier + custom opt-ins only (the "
+     "ublock law keeps its own beta72 derivation)")
 need('if ("ublock".equals(sPreset) || "ultra".equals(sPreset)) {' in FE,
      "B6 the UBLOCK_* covers ride ULTRA beside the guard (Ultra = "
      "uBlock-full + extras — without them Ultra blocked LESS than the "
@@ -183,9 +211,13 @@ print("C. P0-3 THE ULTRA PLAYER GUARD (videos play first load at ultra)")
 need('private static final String BOLT_PLAYER_GUARD =' in FE,
      "C1 the guard set exists as the engine's own constant (parsed "
      "under ultra, never a special-case code path)")
-need('parse(BOLT_PLAYER_GUARD, "ultra player guard");' in FE,
-     "C2 the guard parses under ultra BESIDE the covers (the same "
-     "parser, real allow rules)")
+need('if ("strong".equals(sPreset) || "ultra".equals(sPreset)) {\n'
+     '            parse(BOLT_PLAYER_GUARD, "player guard");' in FE,
+     # beta88 dated re-point (Round 1.1): the guard rides its OWN brace,
+     # widened to strong+ultra (the owner's "videos+titles load first try
+     # at ultra/strong"); the covers keep their own ultra+ublock brace
+     "C2 the guard parses at strong+ultra through its own brace (the "
+     "beta88 titles-next allow set rides with it)")
 need('@@||www.youtube.com/s/player/$script,domain=youtube.com|'
      'youtube-nocookie.com' in FE,
      "C3 the player's script family allowed (base.js / www-player.js / "
@@ -299,9 +331,9 @@ need(TM.count("healBlankHome(t);") == 2,
      "the legacy tabFromJson)")
 
 print("F. THE VERSION STAMP + THE WIRING")
-need("versionCode 234" in GRADLE
-     and 'versionName "1.4.37-beta87"' in GRADLE,
-     "F1 the source of truth: build.gradle 233 / 1.4.37-beta87")
+need("versionCode 235" in GRADLE
+     and 'versionName "1.4.37-beta88"' in GRADLE,
+     "F1 the source of truth: build.gradle 233 / 1.4.37-beta88")
 need("python3 scripts/test_v1507.py" in REL,
      "F2 this rung wired into release.sh (after test_v1506, before the "
      "feat family)")
@@ -320,11 +352,11 @@ need(REDTXT != "" and "  FAIL" in REDTXT,
      "F6 the RED transcript rides scripts/v1437b86/red_ironout_probe."
      "txt (the count from the transcript, never prose)")
 r = subprocess.run([sys.executable,
-                    os.path.join(ROOT, "scripts/instant_load_probe_beta87.py")],
+                    os.path.join(ROOT, "scripts/instant_load_probe_beta88.py")],
                    capture_output=True, text=True)
 need(r.returncode == 0,
-     "F7 the probe is GREEN on this tree (instant_load_probe_beta87 — "
-     "the RED-on-pristine-beta86 instrument; the beta86 probe RETIRES "
+     "F7 the probe is GREEN on this tree (instant_load_probe_beta88 — "
+     "the RED-on-pristine-beta87 instrument; the beta87 probe RETIRES "
      "behind it, the standing convention)")
 
 print()

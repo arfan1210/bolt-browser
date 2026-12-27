@@ -349,9 +349,9 @@ need(consult_read(9, 1, 8, 3, 6) == "HEALTHY",
 # ============================================================
 print("== 4. THE VERSION PINS ==")
 if is68:
-    need('versionCode 234' in GRADLE
-         and 'versionName "1.4.37-beta87"' in GRADLE,
-         "V GREEN: versionCode 234 / versionName 1.4.37-beta87")
+    need('versionCode 235' in GRADLE
+         and 'versionName "1.4.37-beta88"' in GRADLE,
+         "V GREEN: versionCode 235 / versionName 1.4.37-beta88")
     need('## [1.4.37-beta68]' in chg85  # v1.4.37-beta85 re-point (2026-12-27, the merge + the STABLE-ONLY array retirement)
          and chg85.find("## [1.4.37-beta68]") < chg85.find("## [1.4.37-beta67]"),
          "V GREEN: the About changelog's beta68 entry at [0]")

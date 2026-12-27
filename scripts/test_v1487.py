@@ -112,12 +112,17 @@ need('"antiafk"' in FE.split('String[] FAST_SET')[1].split('};')[0]
      and 'in(FAST_SET, key)' in FE,
      "fast = ak+pl+au+am+el (the four light legs + EasyList — the "
      "display-ad core, the named protection increase)")
-need('return presetListOn("fast", key) || "easylist".equals(key)'
-     in FE or 'presetListOn("fast", key) || "easylist"' in FE,
-     "balanced still re-derives off fast (the ladder above fast unchanged)")
-need('case "strong": case "ultra":' in FE
+need('in(BALANCED_SET, key)' in FE
+     # beta88 dated re-point (2026-12-27, Round 1.1 the tier shrink): the balanced arm reads the EXPLICIT BALANCED_SET (ep left for ultra); the ladder above fast is unchanged (fast ⊆ balanced holds by the arrays)
+     and '"agcookie"' in FE.split('String[] BALANCED_SET')[1].split('};')[0],
+     "balanced = fast + ac (the beta88 shrink — the ep/ac literals moved "
+     "into the set; the ladder above fast unchanged)")
+need('case "strong":' in FE and 'case "ultra":' in FE
+     and 'in(STRONG_SET, key)' in FE and 'in(ULTRA_SET, key)' in FE
      and 'filterListOn("hzpro")' in FE,
-     "strong = balanced + hzpro; ultra unchanged")
+     # beta88 dated re-point (2026-12-27, Round 1.1): "strong = balanced + hzpro" is RETIRED (the owner's order: hz out of strong/ultra DEFAULTS) — the arms read their own arrays; the hzpro JOB GATE survives (the custom tier's own opt-in)
+     "strong/ultra read their own arrays (the shrink); the hzpro job gate "
+     "survives (custom's own opt-in)")
 need('case "fast": return 0;' in FE,
      "the sheet budget law unchanged (fast = 0 — site-specific cosmetic "
      "only; EasyList's network rules are the lever)")
@@ -255,9 +260,9 @@ need('presetScriptlets(String preset)' in FE,
      "the scriptlet/proc gates untouched")
 
 print("F. THE VERSION PINS + THE PROBE")
-need('versionCode 234' in GRADLE
-     and 'versionName "1.4.37-beta87"' in GRADLE,
-     "versionCode 234 / versionName 1.4.37-beta87")
+need('versionCode 235' in GRADLE
+     and 'versionName "1.4.37-beta88"' in GRADLE,
+     "versionCode 235 / versionName 1.4.37-beta88")
 need(CHG.find("## [1.4.37-beta66]") != -1
      and CHG.find("## [1.4.37-beta66]") < CHG.find("## [1.4.37-beta65]"),
      "the About changelog order (beta66 at [0], beta65 slid to [1])")

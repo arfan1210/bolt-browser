@@ -63,12 +63,21 @@ def tier_mb(tier):
     return tot / 1048576.0
 
 def tier_on(tier, key):
-    # the live table, re-implemented verbatim from the source's law
+    # beta88 dated re-point (2026-12-27, Round 1.1 the tier shrink): the sim
+    # re-implements the LIVE table — fast = the beta66 rebalance (fast4 +
+    # easylist, at last), balanced = fast + agcookie, strong == balanced (the
+    # ~70K squeeze: the tier difference rides the runtime gates), ultra =
+    # strong + easyprivacy (the owner's own 100-150K band; hzpro rides NO
+    # named tier)
     if tier == 'fast':
-        return key in ('antiafk', 'peterlowe', 'agurltrack', 'agmobile')
+        return key in ('antiafk', 'peterlowe', 'agurltrack', 'agmobile', 'easylist')
     if tier == 'balanced':
-        return tier_on('fast', key) or key in ('easylist', 'easyprivacy', 'agcookie')
-    return True   # strong/ultra carry every built-in
+        return tier_on('fast', key) or key in ('agcookie',)
+    if tier == 'strong':
+        return tier_on('balanced', key)
+    if tier == 'ultra':
+        return tier_on('strong', key) or key in ('easyprivacy',)
+    return True   # ublock/custom carry every built-in
 
 if is63:
     # the live table must AGREE with the sim (the single-source law)
@@ -79,27 +88,38 @@ if is63:
          and '"agurltrack"' in fastbody and '"agmobile"' in fastbody
          and 'in(FAST_SET, key)' in src,
          '1 GREEN: fast = ak+pl+au+am (the live table names its four)')
-    need('"easylist".equals(key)' in src and '"easyprivacy".equals(key)' in src
-         and '"agcookie".equals(key)' in src,
-         '1 GREEN: balanced = fast + el+ep+ac (the live table)')
-    need('case "strong": case "ultra":' in src,
-         '1 GREEN: strong/ultra = every built-in (today\'s full beta62 set)')
+    need('"easylist"' in fastbody
+         # beta88 dated re-point (2026-12-27, Round 1.1): the balanced literals moved INTO the BALANCED_SET array (ep left for ultra — the shrink); the LAW is unchanged (the set is the single source)
+         and '"agcookie"' in FE.split('String[] BALANCED_SET')[1].split('};')[0]
+         and 'in(BALANCED_SET, key)' in src,
+         '1 GREEN: balanced = fast + ac (the live table, beta88)')
+    need('case "strong":' in src and 'case "ultra":' in src
+         and 'in(STRONG_SET, key)' in src and 'in(ULTRA_SET, key)' in src,
+         # beta88 dated re-point (2026-12-27, Round 1.1): strong/ultra read their OWN arrays (hzpro in neither — the shrink)
+         '1 GREEN: strong/ultra read their own explicit sets (beta88)')
     fast_mb, bal_mb, strong_mb = tier_mb('fast'), tier_mb('balanced'), tier_mb('strong')
-    need(0.6 < fast_mb < 1.0,
-         '1 GREEN: fast parses %.2fMB of lists (the four light legs — Via-class weight)' % fast_mb)
-    need(4.5 < bal_mb < 6.5,
-         '1 GREEN: balanced parses %.2fMB (fast + el/ep/ac — the hzpro giant is out of the box)' % bal_mb)
-    need(9.5 < strong_mb < 11.5,
-         '1 GREEN: strong parses %.2fMB (balanced + hzpro — today\'s full set, protection preserved)' % strong_mb)
-    need(bal_mb < strong_mb and fast_mb < bal_mb,
-         '1 GREEN: the tiers are materially different engines (fast < balanced < strong), not naming games')
+    ultra_mb = tier_mb('ultra')
+    need(2.5 < fast_mb < 3.5,
+         '1 GREEN: fast parses %.2fMB of lists (the four light legs + EasyList — the beta66 rebalance, reflected at last)' % fast_mb)
+    need(3.3 < bal_mb < 4.5,
+         '1 GREEN: balanced parses %.2fMB (fast + agcookie — the beta88 shrink: ep moved to ultra)' % bal_mb)
+    need(3.3 < strong_mb < 4.5,
+         '1 GREEN: strong parses %.2fMB (== balanced, the ~70K squeeze — the tier difference rides the runtime gates: the sheet budget + the procedural gate + the player guard)' % strong_mb)
+    need(4.7 < ultra_mb < 6.0,
+         '1 GREEN: ultra parses %.2fMB (strong + easyprivacy — the tracker leg is ultra\'s named extra, the owner\'s own 100-150K band)' % ultra_mb)
+    need(fast_mb < bal_mb and bal_mb < ultra_mb and abs(strong_mb - bal_mb) < 0.01,
+         '1 GREEN: the ladder is honest (fast < balanced == strong < ultra — the beta88 squeeze recorded; materially different ENGINES via the gates, not list mass)')
 else:
     need('presetListOn' not in FE and 'filterPreset' not in FE,
          '1 RED (beta62): no preset table — ONE monolithic all-on set for every user')
     need('filterPerfProfile' in FE and 'profileRow()' in FLA,
          '1 RED (beta62): the only lever was the two-state performance profile')
-    need(tier_mb('strong') > 9.5,
-         '1 RED (beta62): every beta62 user parsed %.1fMB of lists whatever they wanted' % tier_mb('strong'))
+    # beta88 dated re-point (Round 1.1): the sim's tier_on now mirrors the
+    # beta88 ladder — the RED leg's every-user weight reads the WHOLE
+    # fixture set (the beta62 truth the leg always meant: every built-in,
+    # hzpro included, for every user whatever they wanted)
+    need(sum(sizes.values()) / 1048576.0 > 9.5,
+         '1 RED (beta62): every beta62 user parsed %.1fMB of lists whatever they wanted' % (sum(sizes.values()) / 1048576.0))
 
 # ============ leg 2: the per-tier gates ============
 def budget_of(tier):
@@ -176,8 +196,8 @@ if is63:
          '3 GREEN: the cssCacheKey carries the preset (no stale sheet on an identical-parse switch)')
     need('" preset=" + sPreset' in FE or 'preset=" + sPreset' in FE,
          '3 GREEN: the ready line tags every load with its tier')
-    need('versionCode 234' in GRADLE and 'versionName "1.4.37-beta87"' in GRADLE,
-         '3 GREEN: the version pins (219 / 1.4.37-beta87-beta72-beta71-beta70-beta69-beta68-beta65-beta64)')
+    need('versionCode 235' in GRADLE and 'versionName "1.4.37-beta88"' in GRADLE,
+         '3 GREEN: the version pins (219 / 1.4.37-beta88-beta72-beta71-beta70-beta69-beta68-beta65-beta64)')
 else:
     need('filterPreset' not in PR and 'filterListOn' not in PR,
          '3 RED (beta62): no preset pref — the migration could not exist')

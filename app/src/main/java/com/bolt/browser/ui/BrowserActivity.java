@@ -15989,30 +15989,22 @@ final java.util.function.BiConsumer<WebView, Long> probe =
             try {
                 com.bolt.browser.util.TunnelBlock.syncPreset(BrowserActivity.this);
             } catch (Throwable ignored) {}
-            // v1.4.37-beta86 (P0-1) — THE ONE POST-PARSE RELOAD (the
-            // tier-to-tier apply leg): the coalesced preset parse just
-            // published; the visible tab reloads ONCE through the
-            // stay-open door so the FINAL committed level applies without
-            // an app restart (the pill set the flag at release; the Off
-            // commit clears it; a master-crossing release already reloaded
-            // immediately — the flag still applies here because the
-            // immediate reload raced the parse and served the OLD list
-            // set; ONE more reload under the NEW build is the ask's own
-            // "apply the FINAL committed level promptly").
-            if (presetReloadPending) {
-                presetReloadPending = false;
-                try {
-                    Tab at = activeTab();
-                    if (at != null && !at.isHome && at.web != null
-                            && at.url != null && at.url.startsWith("http")) {
-                        reloadIfLiveKeepSheet();
-                        try {
-                            com.bolt.browser.util.Diag.log(BrowserActivity.this,
-                                    "preset apply reload-once");
-                        } catch (Throwable ignored) {}
-                    }
-                } catch (Throwable ignored) {}
-            }
+            // v1.4.37-beta88 (Round 1.1) — THE POST-PARSE RELOAD-ONCE
+            // RETIRED (the owner's order verbatim: "NO delayed `preset
+            // apply reload-once`, NO auto-refresh wait. Weakening shows
+            // on the VERY NEXT manual load, instantly."): a cached-tier
+            // commit now swaps the compiled set IN THE COMMIT DOOR
+            // (tryPresetSwap — O(1), no parse, the generation bump clears
+            // the cosmetic caches, this sweep re-arms + late-legs the live
+            // tabs IMMEDIATELY); a miss-tier commit's coalesced parse
+            // publishes in the background and THIS sweep applies the new
+            // cosmetic to the live tabs without any reload. The page's
+            // NETWORK rules turn over at the next request; the visible
+            // tier change reads on the next MANUAL load. The beta86
+            // reload leg's pins re-point dated (test_v1507 A9-A11,
+            // test_v1508 D4/D6). The beta81 master-crossing immediate
+            // reload keeps its own law (a different door — the Off/on
+            // boundary, not a tier commit).
             java.util.List<Tab> live = new ArrayList<>();
             synchronized (tm.tabs) {
                 for (int i = 0; i < tm.tabs.size(); i++) {
@@ -31623,12 +31615,12 @@ final java.util.function.BiConsumer<WebView, Long> probe =
      * 0; else the preset's detent (custom rides the strong slot with
      * the honest Custom chip — moving off it re-derives a named tier).
      */
-    /** v1.4.37-beta86 (P0-1) — THE POST-PARSE APPLY FLAG (see the pill's
-     *  select listener): set by a tier commit, consumed by the warm sweep
-     *  as ONE reloadIfLiveKeepSheet of the active live tab, cleared by an
-     *  Off commit (no parse follows). Instance-scoped: the sweep runs on
-     *  the live activity through warmActivityRef. */
-    private volatile boolean presetReloadPending = false;
+    /** v1.4.37-beta88 (Round 1.1) — THE POST-PARSE APPLY FLAG IS RETIRED
+     *  (the beta86 P0-1 flag, dead by the owner's order: the commit door
+     *  now swaps the compiled tier set INSTANTLY — no delayed reload, no
+     *  auto-refresh; the sweep's cache-clear + re-arm + late leg IS the
+     *  live-apply). The beta86-era rungs pin the retired shape with dated
+     *  notes (test_v1507 A9-A11, test_v1508 D4/D6). */
 
     protected View shieldPillHeader(long all, String saved) {
         String preset = "balanced";
@@ -31742,16 +31734,10 @@ final java.util.function.BiConsumer<WebView, Long> probe =
             // died the instant the pill crossed the Off boundary). The
             // swipe-dismiss door + every row tap keep their own laws.
             if (prefs.adblockEnabled() != masterAtOpen) reloadIfLiveKeepSheet();
-            // v1.4.37-beta86 (P0-1) — THE POST-PARSE APPLY (the tier-to-
-            // tier leg): a tier commit (d > 0) arms ONE delayed reload of
-            // the active live tab — the coalesced re-parse lands inside the
-            // 600 ms preset window, the warm sweep fires on the publish,
-            // and THIS reload applies the FINAL committed level to the
-            // visible tab (the beta85 field read: a tier switch never
-            // visibly applied without an app restart). The Off commit
-            // clears it (no parse follows an Off — a stale flag would
-            // reload a page the user just turned the shield off on).
-            if (d > 0) presetReloadPending = true;
+            // v1.4.37-beta88 (Round 1.1) — the post-parse reload arm is
+            // RETIRED (the owner's order: NO delayed reload-once — the
+            // commit's INSTANT SWAP + the sweep's re-arm/late-leg apply
+            // the tier; the beta86 arm's rungs re-point dated).
         });
         // the initial chip + caption paint (before any callback fires)
         paintShieldBadge(badge, caption, start, customPreset, darkUi);
@@ -31813,7 +31799,9 @@ final java.util.function.BiConsumer<WebView, Long> probe =
      */
     protected void applyShieldDetent(int d) {
         if (d <= 0) {
-            presetReloadPending = false;   // beta86: an Off commit never reloads post-parse
+            // v1.4.37-beta88: the Off commit never reloads post-parse (the
+            // retired flag's beta86 law rides on — nothing armed, nothing
+            // to clear)
             prefs.setAdblock(false);
             try { com.bolt.browser.util.TunnelBlock.apply(this); } catch (Throwable ignored) {}
             return;
@@ -31824,13 +31812,30 @@ final java.util.function.BiConsumer<WebView, Long> probe =
         // "bump the preset gen on commit so `coalesce skip=unchanged`
         // never skips"): the commit rides the fingerprint's pgen, so the
         // coalesced load ALWAYS parses -> publishes -> the warm sweep
-        // fires -> the post-parse reload applies the committed level to
-        // the live tab. The Off commit (d <= 0) never bumps (the beta86
-        // law: no parse follows an Off — nothing to apply).
+        // fires -> the level applies to the live tab. The Off commit
+        // (d <= 0) never bumps (the beta86 law: no parse follows an Off —
+        // nothing to apply).
         try { com.bolt.browser.adblock.FilterEngine.bumpPresetGen(); } catch (Throwable ignored) {}
         try { com.bolt.browser.util.TunnelBlock.syncPreset(this); } catch (Throwable ignored) {}
         try { com.bolt.browser.adblock.FilterEngine.fetchMissingAsync(this); } catch (Throwable ignored) {}
-        try { com.bolt.browser.adblock.FilterEngine.requestReload(this, "preset"); } catch (Throwable ignored) {}
+        // v1.4.37-beta88 (Round 1.1) — THE INSTANT SWAP FIRST (the owner's
+        // order: "ATOMIC swap of the active compiled set ... NO reparse on
+        // switch, NO delayed reload-once, NO auto-refresh wait"): a tier
+        // whose compiled build rides the cache goes LIVE here — O(1),
+        // zero parsing, the generation bump kills the cosmetic caches,
+        // the warm-listener sweep re-arms + late-legs the live tabs
+        // IMMEDIATELY (the diag names "preset swap instant ..."). ONLY a
+        // cache miss (the tier never compiled, a list file moved, a
+        // parse in flight) routes through the debounced 600 ms parse —
+        // its publish records the build, so the NEXT commit to this tier
+        // swaps. Rapid switching among cached tiers is O(1) by
+        // construction: no queued parse ladder, no crash/ANR path.
+        boolean swapped = false;
+        try { swapped = com.bolt.browser.adblock.FilterEngine.tryPresetSwap(this); }
+        catch (Throwable ignored) {}
+        if (!swapped) {
+            try { com.bolt.browser.adblock.FilterEngine.requestReload(this, "preset"); } catch (Throwable ignored) {}
+        }
     }
 
     protected void showInspectorDialog(String json) {

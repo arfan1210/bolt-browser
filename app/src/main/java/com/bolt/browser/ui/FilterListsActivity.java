@@ -202,9 +202,19 @@ public class FilterListsActivity extends BaseListActivity {
             // the on-demand law: fetch lists the new tier needs but does
             // not have on disk (idempotent — nothing missing, no fetch).
             try { FilterEngine.fetchMissingAsync(this); } catch (Throwable ignored) {}
-            // the same debounced coalesce as every list toggle (beta37 P8):
-            // ONE re-parse after the trip settles.
-            FilterEngine.requestReload(this, "preset");
+            // v1.4.37-beta88 (Round 1.1) — THE INSTANT SWAP FIRST (the same
+            // law as the pill's commit door): a cached tier's compiled
+            // build goes live HERE — O(1), zero parsing, no delayed
+            // reload; only a miss routes through the debounced parse
+            // (its publish records the build — the next commit swaps).
+            boolean swapped = false;
+            try { swapped = FilterEngine.tryPresetSwap(this); }
+            catch (Throwable ignored) {}
+            if (!swapped) {
+                // the same debounced coalesce as every list toggle (beta37 P8):
+                // ONE re-parse after the trip settles.
+                FilterEngine.requestReload(this, "preset");
+            }
             refresh();
         };
         return r;
@@ -331,16 +341,25 @@ public class FilterListsActivity extends BaseListActivity {
         // names the REAL ride; the row's opt-in switch keeps its state and
         // the legs parse again the moment the tier moves to Ultra (or the
         // user's own Custom set).
+        // v1.4.37-beta88 (Round 1.1, dated supersedes the beta87 ultra half
+        // — the owner's order verbatim: "REMOVE ... the 300k catalog from
+        // strong/ultra DEFAULTS"): ultra joins the bounded tiers — the
+        // catalog rows ride ONLY the legacy uBlock tier (derived) and the
+        // custom tier's explicit opt-in. The pill's four stops parse
+        // NONE, whatever the row's switch state (the owner's own device
+        // carries the opted-in pair; the shrink is the point). The row
+        // names the real ride honestly.
         boolean boundedTier = "fast".equals(prefs.filterPreset())
                 || "balanced".equals(prefs.filterPreset())
-                || "strong".equals(prefs.filterPreset());
+                || "strong".equals(prefs.filterPreset())
+                || "ultra".equals(prefs.filterPreset());
         String state = on
                 ? (f.exists() ? "enabled" : "downloading…")
                 : (f.exists() ? "ready — off" : "off — downloads on enable");
         if (tierOn) state = (f.exists() ? "enabled" : "downloading…")
                 + " — part of the uBlock tier";
         if (on && boundedTier)
-            state = state + " — rides in Ultra (+ uBlock) tiers only";
+            state = state + " — rides in Custom + uBlock tiers only";
         r.title = name;
         r.sub = "Extra list (downloads on enable) — " + state;
         r.switchRow = true;

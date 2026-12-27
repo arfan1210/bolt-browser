@@ -281,28 +281,58 @@ public class FilterEngine {
      *  replaces beta62's two-state performance profile (sPerfProfile
      *  retired into the preset; the migration lives in Prefs.filterPreset:
      *  profile ON -> balanced, OFF -> strong, fresh -> balanced —
-     *  protection preserved for every existing state, never silent). */
+     *  protection preserved for every existing state, never silent).
+     *  v1.4.37-beta88 (Round 1.1) — THE SHRINK, DATED (supersedes the
+     *  sizes above): the sets moved to the explicit arrays (the
+     *  beta86/beta88 laws at the arrays) — fast 71,073 net (~3.0MB),
+     *  balanced == strong 77,551 (~4.1MB, the gates differentiate:
+     *  32KB/proc-OFF vs 96KB/proc-ON+guard), ultra 134,555 net
+     *  (+covers 137,914, ~6.3MB) — hzpro and the catalog rows ride
+     *  NO named tier (the 6-8s parse / 527MB class is dead). */
     /** v1.4.37-beta86 (P0-2) — THE EXPLICIT TIER SETS (the owner's beta85
      *  field read: the tester's block score read BALANCED above STRONG —
      *  the tiers were never provably monotone, they were case-bodies whose
      *  inclusions lived in prose). The single source the rung pins:
-     *  FAST_SET ⊂ BALANCED_SET ⊂ STRONG_SET ⊂ ULTRA_SET (the built-ins;
-     *  ULTRA additionally derives the full uBlock catalog + the UBLOCK_*
-     *  covers + the player guard — presetCatalogOn + the parse site).
+     *  FAST_SET ⊆ BALANCED_SET ⊆ STRONG_SET ⊆ ULTRA_SET (the built-ins;
+     *  ULTRA additionally carries the UBLOCK_* covers at the parse site).
      *  Every set is EXPLICIT so the monotonicity law is one assertion,
-     *  never an inference from switch arms. */
+     *  never an inference from switch arms.
+     *  v1.4.37-beta88 (Round 1.1) — THE TIER SHRINK (the owner's order
+     *  verbatim: "SHRINK TIERS (kill the 6-8s parse + 527MB): REMOVE
+     *  HaGeZi(hz) and the 300k catalog from strong/ultra DEFAULTS"),
+     *  dated supersedes the beta86 strong-every-built-in half: hzpro
+     *  (233,781 net rules / 5.4 MB on the repo fixtures) leaves EVERY
+     *  named tier's set; easyprivacy (57,004 net) moves UP to ULTRA
+     *  (the owner's own ultra band — "ultra=strong+UBLOCK_* covers
+     *  (~100-150k)": ultra = 134,555 + the covers' 3,359 = 137,914 net,
+     *  inside the band; strong alone reads 80,910 — below it). THE
+     *  MEASURED LADDER (the repo fixtures): fast 71,073 net / balanced
+     *  == strong 77,551 / ultra 134,555 (+covers 137,914) — the 6-8 s
+     *  parse class (strong ~367K / ultra ~677K) and the 527MB PSS read
+     *  are dead. THE HONEST SQUEEZE NOTE: balanced and strong share
+     *  the built-in SET at the ~70K target (the owner's "strong≈fast+
+     *  am+au+ac (~70k, NO hz)" — am/au already ride fast, so the named
+     *  set is exactly fast+ac); the tier DIFFERENCE between them rides
+     *  the runtime gates, not the list set (balanced: the 32 KB grouped
+     *  sheet + procedural OFF; strong: the 96 KB sheet + procedural ON
+     *  + the player guard) — the ⊆ monotonicity law holds (equality is
+     *  subset-or-equal), the score ladder is guarded by the gates. */
     public static final String[] FAST_SET = {
             "antiafk", "peterlowe", "agurltrack", "agmobile", "easylist"};
     public static final String[] BALANCED_SET = {
             "antiafk", "peterlowe", "agurltrack", "agmobile", "easylist",
-            "easyprivacy", "agcookie"};
+            "agcookie"};
     public static final String[] STRONG_SET = {
             "antiafk", "peterlowe", "agurltrack", "agmobile", "easylist",
-            "easyprivacy", "agcookie", "hzpro"};
-    /** v1.4.37-beta86 — ultra's built-in set == STRONG's (every built-in);
-     *  ultra's EXTRAS ride the catalog derivation + the covers parse, NOT
-     *  this array (the built-in keys are the same 8). */
-    public static final String[] ULTRA_SET = STRONG_SET;
+            "agcookie"};
+    /** v1.4.37-beta88 — ULTRA's OWN array (the owner's law: "ULTRA_SET
+     *  must NOT alias STRONG_SET"): strong's set + easyprivacy — the
+     *  tracker leg is ultra's named extra beside the UBLOCK_* covers
+     *  (the guard rides strong+ultra; the covers ride ultra+ublock at
+     *  the parse site). */
+    public static final String[] ULTRA_SET = {
+            "antiafk", "peterlowe", "agurltrack", "agmobile", "easylist",
+            "agcookie", "easyprivacy"};
 
     private static boolean in(String[] set, String key) {
         for (String s : set) if (s.equals(key)) return true;
@@ -312,7 +342,13 @@ public class FilterEngine {
     /** v1.4.37-beta86 (P0-2) — the tiers' full universe IS the engine's own
      *  BUILTIN_KEYS (declared below, line ~1122: the eight preset-derived
      *  built-in keys, byte-identical membership) — the monotonicity walk
-     *  reads THAT one declaration; no duplicate. */
+     *  reads THAT one declaration; no duplicate.
+     *  v1.4.37-beta88 (Round 1.1) — EVERY named tier now reads its OWN
+     *  explicit array (the shrink made the arms honest: strong/ultra are
+     *  no longer "every built-in" — hzpro is in NEITHER set, and ultra's
+     *  set is its own). "ublock" keeps EVERY built-in (the legacy
+     *  everything tier — its own law, outside the pill's five stops);
+     *  custom reads the user's own list_ prefs (the caller). */
     public static boolean presetListOn(String preset, String key) {
         switch (preset) {
             case "fast":
@@ -321,13 +357,17 @@ public class FilterEngine {
                 // the ad-blocking is live from page 1; the tier's wave law
                 // below is untouched — no heavy deferral is introduced)
                 return in(FAST_SET, key);
+            // v1.4.37-beta88 (Round 1.1) — the balanced arm reads the
+            // explicit set (the beta63-era ep/ac literals left with
+            // easyprivacy's move to ultra; the set is the single source).
             case "balanced":
-                return presetListOn("fast", key) || "easylist".equals(key)
-                        || "easyprivacy".equals(key) || "agcookie".equals(key);
-            case "strong": case "ultra":
-                return true;   // every built-in (today's full beta62 set)
+                return in(BALANCED_SET, key);
+            case "strong":
+                return in(STRONG_SET, key);
+            case "ultra":
+                return in(ULTRA_SET, key);
             case "ublock":
-                return true;   // the uBlock level: every built-in (the full set)
+                return true;   // the legacy uBlock level: every built-in (the full set)
             default:
                 return true;   // custom: the caller reads the user's own prefs
         }
@@ -389,11 +429,16 @@ public class FilterEngine {
      *  (catalog rows stay manual).
      *  v1.4.37-beta86 (P0-2) — ULTRA DERIVES THE FULL CATALOG TOO (the
      *  owner's law: Ultra = the feat uBlock FULL set + custom-always).
-     *  Ultra's built-ins == strong's, so the catalog + the UBLOCK_* covers
-     *  ARE ultra's named extras — without them Ultra blocked LESS than the
-     *  ublock tier (the tier ladder broken at its own top stop). */
+     *  v1.4.37-beta88 (Round 1.1) — ULTRA DERIVES NOTHING (dated
+     *  supersedes the beta86 ultra half, the owner's order verbatim:
+     *  "REMOVE ... the 300k catalog from strong/ultra DEFAULTS" — the
+     *  owner's device carries the opted-in 306K pair; deriving or even
+     *  honoring the toggle at the pill tiers would re-create the
+     *  448K-rule / 527MB class at the very tier the shrink targets).
+     *  The catalog rows now ride ONLY the legacy ublock tier (derived,
+     *  its own beta72 law) and an EXPLICIT custom-tier opt-in — the
+     *  pill's four stops parse NONE. */
     public static boolean presetCatalogOn(String preset, String key) {
-        if ("ultra".equals(preset)) return true;
         if (!"ublock".equals(preset)) return false;
         return catalogEntry(key) != null;
     }
@@ -1632,6 +1677,422 @@ public class FilterEngine {
         try { presetGen++; } catch (Throwable ignored) {}
     }
 
+    // ===============================================================
+    // v1.4.37-beta88 (Round 1.1) — THE PRE-COMPILED TIER SETS (the
+    // owner's orders 2/3/5, verbatim: "compile each tier's
+    // bucket+AhoCorasick ONCE (background at startup/idle), cache
+    // compiled sets (release parse frags). On shield commit: ATOMIC
+    // swap of the active compiled set + bump gen + CLEAR the tab
+    // cosmetic/pageCss cache + re-inject cosmetic for live tabs
+    // IMMEDIATELY. NO reparse on switch, NO delayed `preset apply
+    // reload-once`, NO auto-refresh wait." / "switching among cached
+    // tiers does zero parsing" / "bound compiled-set cache (active +
+    // spare); release frags; no 527MB; no trim-storm").
+    //
+    // THE CACHE: one compiled tier build = the finished Build
+    // containers + the built AhoCorasick (immutable after publish —
+    // publish() only re-points the live fields at them). Keyed by the
+    // tier's COMPOSED LIST STATE — the enabled set + every enabled
+    // file's length + the custom-rules text length — NEVER the preset
+    // NAME alone, so a list update changes the key (a stale entry can
+    // never serve) and a guard/covers difference rides the key's tier
+    // tag (fast/balanced build no guard; strong/ultra build the guard;
+    // ultra builds the covers). BOUND: active + ONE spare (the
+    // LinkedHashMap drops the eldest non-active entry) — the pill's
+    // rapid A<->B hopping stays O(1) for every pair the user is
+    // actually switching between; a switch to an evicted tier is ONE
+    // ~1-2.5 s background parse (the coalesced miss path), never a
+    // queued 6-8 s ladder, and the publish re-fills the spare.
+    // ===============================================================
+
+    /** one compiled tier build (the finished containers + the automaton;
+     *  immutable once it rides the cache). */
+    private static final class TierBuild {
+        final Build b;
+        final AhoCorasick ac;
+        final String key;
+        TierBuild(Build b, AhoCorasick ac, String key) {
+            this.b = b; this.ac = ac; this.key = key;
+        }
+    }
+
+    /** the compiled-set cache (access-order LRU; the eviction law lives
+     *  in recordTierBuild — the ACTIVE entry is never dropped). */
+    private static final java.util.Map<String, TierBuild> TIER_BUILDS =
+            new java.util.LinkedHashMap<>(8, 0.75f, true);
+    /** the RUNNING build's cache key (never evicted; set at every
+     *  record + every swap). */
+    private static volatile String activeTierKey = null;
+
+    /** v1.4.37-beta88 — the tier's COMPOSED state key (the pill tiers
+     *  only; null for anything else, for a disabled adblock, and for a
+     *  state whose enabled files are MISSING — the fetch owns the gap:
+     *  a build compiled without its lists is a poisoned entry and a
+     *  swap must never serve one). The key deliberately omits the
+     *  process gen (the cache must hit ACROSS commits) and the preset
+     *  NAME (fast/balanced/strong/ultra each carry their own tag: the
+     *  guard rides the strong/ultra builds, the covers the ultra one —
+     *  the four builds are honestly distinct). */
+    private static String tierStateKey(Context c, String preset) {
+        try {
+            if (!"fast".equals(preset) && !"balanced".equals(preset)
+                    && !"strong".equals(preset) && !"ultra".equals(preset))
+                return null;
+            Prefs p = Prefs.get(c);
+            StringBuilder sb = new StringBuilder(128);
+            sb.append("v88|").append(preset);
+            for (String k : BUILTIN_KEYS) {
+                boolean on = presetListOn(preset, k);
+                sb.append('|').append(k).append(on ? 1 : 0);
+                if (!on) continue;
+                java.io.File f = builtinUpdateFile(p, k);
+                if (!f.exists()) return null;   // the missing-file guard
+                sb.append(':').append(f.length());
+            }
+            // the user's own global rules parse into every tier's build —
+            // their length rides the key (a rule edit re-compiles)
+            sb.append("|cr").append(p.s("customRules", "").length());
+            // the user's custom DOWNLOADED lists ride every tier except
+            // fast (the beta63 law) — their enabled set + file lengths
+            // ride the key exactly as the parse walk reads them
+            org.json.JSONArray cl = p.customLists();
+            sb.append("|cl").append(cl.length());
+            for (int i = 0; i < cl.length(); i++) {
+                org.json.JSONObject o = cl.optJSONObject(i);
+                if (o == null) continue;
+                sb.append(o.optBoolean("enabled", true) ? 1 : 0);
+                java.io.File f = new java.io.File(p.filtersDir(),
+                        o.optString("file"));
+                sb.append(f.exists() ? f.length() : -1).append(';');
+            }
+            return sb.toString();
+        } catch (Throwable t) {
+            return null;
+        }
+    }
+
+    /** v1.4.37-beta88 — record a finished build into the cache + apply
+     *  THE BOUND (active + one spare): after the put, drop the eldest
+     *  entry that is not the ACTIVE key. Never throws. */
+    private static void recordTierBuild(String key, TierBuild tb) {
+        try {
+            if (key == null || tb == null) return;
+            synchronized (FilterEngine.class) {
+                TIER_BUILDS.put(key, tb);
+                activeTierKey = key;
+                while (TIER_BUILDS.size() > 2) {
+                    String drop = null;
+                    for (java.util.Map.Entry<String, TierBuild> e
+                            : TIER_BUILDS.entrySet()) {
+                        if (!e.getKey().equals(activeTierKey)) { drop = e.getKey(); break; }
+                    }
+                    if (drop == null) break;
+                    TIER_BUILDS.remove(drop);
+                }
+            }
+        } catch (Throwable ignored) {}
+    }
+
+    /** v1.4.37-beta88 — THE INSTANT TIER SWAP: a commit whose target
+     *  tier's compiled build rides the cache goes LIVE in O(1) —
+     *  publish() re-points the live containers, the automaton swaps as
+     *  ONE volatile reference, the generation bump kills every
+     *  cssCache/cosmeticPartCache key (the sweep clears them), the
+     *  pending heavy wave retires (the swap IS the committed tier's
+     *  full build), the fingerprint records the swapped state (a later
+     *  no-change reload reads `skip=unchanged` instead of re-parsing
+     *  a byte-identical build), and the warm-listener sweep re-arms +
+     *  late-legs every live tab's cosmetic IMMEDIATELY — the visible
+     *  re-inject, no reload, no parse, no auto-refresh wait. Returns
+     *  false on any miss (the caller routes the commit through the
+     *  debounced parse; that publish records the build — the NEXT
+     *  commit to this tier swaps).
+     *  THE THREADING LAW (the 20x rapid-switch ANR guard): the swap
+     *  runs ON THE UI THREAD — the commit door must never block on a
+     *  parse — so it NEVER takes the load() monitor (a background
+     *  parse holds it for its whole body; waiting would freeze the
+     *  pill). SAFETY: (a) a load in flight (parseInFlight) makes the
+     *  swap decline — the commit routes through the miss path and the
+     *  coalesced load serves the new state; (b) the beta87 SUPERSEDE
+     *  SKIP covers the load-that-started-before-the-commit class (its
+     *  post-parse fp re-check sees the moved preset/pgen and abandons
+     *  — no stale build can publish OVER the swap); (c) the publish
+     *  shape is load()'s own (final-free field re-points + the
+     *  volatile ready/generation writes are the release — the lock-free
+     *  match path never changes). */
+    public static boolean tryPresetSwap(Context c) {
+        try {
+            if (parseInFlight) return false;   // a parse holds the containers' writer — the miss path serves
+            final Context app = c.getApplicationContext();
+            final String preset = preset(app);
+            final String key = tierStateKey(app, preset);
+            if (key == null) return false;
+            TierBuild tb;
+            synchronized (FilterEngine.class) {
+                tb = TIER_BUILDS.get(key);
+            }
+            if (tb == null || tb.b == null || tb.ac == null) return false;
+            FilterEngine eng = get();
+            long genBefore;
+            eng.sPreset = preset;
+            eng.publish(tb.b);
+            eng.ac = tb.ac;
+            eng.ready = eng.ruleCount > 0;
+            eng.generation++;
+            genBefore = eng.generation;
+            // the swap is the committed tier's full build — a pending
+            // heavy wave would only re-parse the same state
+            try {
+                synchronized (FilterEngine.class) {
+                    if (heavyWarmPending) {
+                        heavyWarmPending = false;
+                        heavyWarmCtx = null;
+                    }
+                }
+            } catch (Throwable ignored) {}
+            // the swapped state IS the running parse state — record it
+            // (an unrelated later reload with no list change dedupes;
+            // a load that DID start earlier reads a stale fp and the
+            // supersede skip abandons it)
+            try { lastParsedFp = listsFingerprint(app); }
+            catch (Throwable ignored) {}
+            synchronized (FilterEngine.class) { activeTierKey = key; }
+            synchronized (READY_MON) { READY_MON.notifyAll(); }
+            try {
+                Diag.log(app, "preset swap instant tier=" + preset
+                        + " gen=" + genBefore + " rules=" + eng.ruleCount
+                        + pssMb() + " (cached)");
+            } catch (Throwable ignored) {}
+            // fire the warm listeners (the sweep clears the cosmetic
+            // caches + re-arms + late-legs the live tabs — the INSTANT
+            // re-inject; the listeners hop to the UI looper themselves)
+            try {
+                java.util.List<Runnable> ls;
+                synchronized (warmListeners) { ls = new java.util.ArrayList<>(warmListeners); }
+                for (Runnable r : ls) {
+                    try { r.run(); } catch (Throwable ignored) {}
+                }
+            } catch (Throwable ignored) {}
+            return true;
+        } catch (Throwable t) {
+            return false;
+        }
+    }
+
+    /** v1.4.37-beta88 — the singleton-load flag (the precompile's soft
+     *  guard: never burn a spare compile while the engine itself is
+     *  parsing — the two would contend for the same background CPU). */
+    private static volatile boolean parseInFlight = false;
+
+    /** v1.4.37-beta88 — the precompile's own latch (one spare build in
+     *  flight at a time). */
+    private static volatile boolean precompileInFlight = false;
+
+    /** v1.4.37-beta88 — THE IDLE PRE-COMPILE SCHEDULER: after every
+     *  full publish, ONE delayed pass (8 s out — past the first-doc
+     *  kick's burst) compiles THE SPARE: the tier ONE STOP ABOVE the
+     *  running one on the pill (the stronger direction the owner's own
+     *  field history shows; ultra compiles the stop below). ONE build
+     *  per pass, at background priority, off the live state, skipped
+     *  while any singleton load runs — never a queued parse ladder
+     *  (the owner's "no queued 6-8s parses"). */
+    private static final android.os.Handler precompileH = new android.os.Handler(
+            android.os.Looper.getMainLooper());
+    private static final Runnable precompileTick = new Runnable() {
+        @Override public void run() {
+            try {
+                if (precompileInFlight || parseInFlight) return;
+                final Context app = precompileCtx;
+                if (app == null) return;
+                final String preset = preset(app);
+                final String up = "fast".equals(preset) ? "balanced"
+                        : "balanced".equals(preset) ? "strong"
+                        : "strong".equals(preset) ? "ultra" : "strong";
+                final String key = tierStateKey(app, up);
+                if (key == null) return;
+                synchronized (FilterEngine.class) {
+                    if (TIER_BUILDS.containsKey(key)) return;
+                }
+                precompileInFlight = true;
+                new Thread(() -> {
+                    try {
+                        android.os.Process.setThreadPriority(
+                                android.os.Process.THREAD_PRIORITY_BACKGROUND);
+                        long t0 = android.os.SystemClock.uptimeMillis();
+                        TierBuild tb = compilePillBuild(app, up, key);
+                        if (tb != null) {
+                            recordTierBuild(key, tb);
+                            try {
+                                Diag.log(app, "preset precompile tier=" + up
+                                        + " rules=" + (tb.b.block.count + tb.b.allow.count)
+                                        + " ms=" + (android.os.SystemClock.uptimeMillis() - t0)
+                                        + " (idle spare)");
+                            } catch (Throwable ignored) {}
+                        }
+                    } catch (Throwable ignored) {
+                    } finally {
+                        precompileInFlight = false;
+                    }
+                }, "bolt-filters-prewarm").start();
+            } catch (Throwable ignored) {}
+        }
+    };
+    private static volatile Context precompileCtx = null;
+
+    /** schedule the idle pass (every full publish; idempotent — the
+     *  postDelayed replaces any pending pass, so ONE spare ever). */
+    private static void scheduleTierPrecompile(Context c) {
+        try {
+            precompileCtx = c.getApplicationContext();
+            precompileH.removeCallbacks(precompileTick);
+            precompileH.postDelayed(precompileTick, 8000L);
+        } catch (Throwable ignored) {}
+    }
+
+    /** v1.4.37-beta88 — compile ONE pill tier's build OFF THE LIVE
+     *  STATE: a scratch parent FilterEngine (the same instance-method
+     *  parse shapes the parallel ladder itself uses for its fragments)
+     *  whose containers never publish — the result rides the cache
+     *  only. The scratch's job walk mirrors loadInner's own gate
+     *  order verbatim (the parse-order law; the rung pins the two
+     *  walks' agreement); the pill tiers are never custom, so the
+     *  presetListOn derivation IS the effective set. */
+    private static TierBuild compilePillBuild(Context c, String targetPreset, String key) {
+        try {
+            // NOTE: sPreset is STATIC — a scratch engine NEVER writes it
+            // (the live runtime preset is the singleton's own business;
+            // the scratch's braces read the targetPreset parameter, and
+            // the parse methods themselves are sPreset-free).
+            FilterEngine sc = new FilterEngine();
+            sc.compilePillInner(c, targetPreset);
+            Build b = sc.bb;
+            if (b == null) return null;
+            AhoCorasick ac2 = sc.acBuild != null ? sc.acBuild : new AhoCorasick();
+            try {
+                for (Object[] pr : sc.acKeywords) ac2.add((String) pr[0], pr[1]);
+            } catch (Throwable ignored) {}
+            sc.acKeywords.clear();
+            ac2.build();
+            sc.bb = null;
+            sc.acBuild = null;   // release the scratch's own refs (the containers ride the TierBuild)
+            return new TierBuild(b, ac2, key);
+        } catch (Throwable t) {
+            return null;
+        }
+    }
+
+    /** v1.4.37-beta88 — the scratch's own full walk (loadInner's mirror
+     *  for a NON-RUNNING tier: the effective set reads presetListOn
+     *  with the TARGET tier — the live loadInner keeps its own
+     *  Prefs-derived gates byte-identical). Job order + sources are
+     *  loadInner's verbatim; the ladder merge + the fragment release
+     *  ride the same instance shapes. */
+    private void compilePillInner(Context c, String targetPreset) {
+        bb = new Build();
+        acBuild = new AhoCorasick();
+        Prefs p = Prefs.get(c);
+        try {
+            collectBadfilters(p.s("customRules", ""));
+            collectBadfilters(BOLT_SITE_FIXES);
+        } catch (Throwable ignored) {}
+        parse(p.s("customRules", ""), "Custom");
+        parse(BOLT_SITE_FIXES, "Bolt site fixes");
+        // the guard rides strong+ultra (the beta88 brace, loadInner's own)
+        if ("strong".equals(targetPreset) || "ultra".equals(targetPreset)) {
+            parse(BOLT_PLAYER_GUARD, "player guard");
+        }
+        // the covers ride ultra (loadInner's own brace minus ublock —
+        // ublock builds never ride the cache)
+        if ("ultra".equals(targetPreset)) {
+            parse(UBLOCK_HOST_COVER, "uBlock host cover");
+            parse(UBLOCK_GENERIC_COVER, "uBlock generic cover");
+            parse(UBLOCK_SCRIPTLET_COVER, "uBlock scriptlet cover");
+        }
+        java.util.List<Object[]> jobs = new ArrayList<>();
+        if (presetListOn(targetPreset, "antiafk"))
+            addBuiltinJob(jobs, false, "antiafk", builtinList(c, p, "antiafk"), "Anti-adblock killer");
+        if (presetListOn(targetPreset, "easylist"))
+            addBuiltinJob(jobs, false, "easylist", builtinList(c, p, "easylist"), "EasyList");
+        if (presetListOn(targetPreset, "easyprivacy"))
+            addBuiltinJob(jobs, false, "easyprivacy", builtinList(c, p, "easyprivacy"), "EasyPrivacy");
+        if (presetListOn(targetPreset, "peterlowe"))
+            addBuiltinJob(jobs, false, "peterlowe", builtinList(c, p, "peterlowe"), "Peter Lowe");
+        if (presetListOn(targetPreset, "agmobile"))
+            addBuiltinJob(jobs, false, "agmobile", builtinList(c, p, "agmobile"), "AdGuard Mobile ads");
+        if (presetListOn(targetPreset, "agurltrack"))
+            addBuiltinJob(jobs, false, "agurltrack", builtinList(c, p, "agurltrack"), "AdGuard URL tracking");
+        if (presetListOn(targetPreset, "hzpro"))
+            addBuiltinJob(jobs, false, "hzpro", builtinList(c, p, "hzpro"), "HaGeZi Multi PRO");
+        if (presetListOn(targetPreset, "agcookie"))
+            addBuiltinJob(jobs, false, "agcookie", builtinList(c, p, "agcookie"), "AdGuard Cookie notices");
+        // the user's custom downloaded lists ride the pill builds exactly
+        // as the live walk parses them (the beta63 law, minus fast)
+        if (!"fast".equals(targetPreset)) {
+            try {
+                org.json.JSONArray custom = p.customLists();
+                for (int i = 0; i < custom.length(); i++) {
+                    org.json.JSONObject o = custom.optJSONObject(i);
+                    if (o == null || !o.optBoolean("enabled", true)) continue;
+                    java.io.File f = new File(p.filtersDir(), o.optString("file"));
+                    if (f.exists()) jobs.add(new Object[]{Fx.readText(f), o.optString("name")});
+                }
+            } catch (Throwable ignored) {}
+        }
+        for (Object[] job : jobs) {
+            try { collectBadfilters((String) job[0]); } catch (Throwable ignored) {}
+        }
+        int lanes = Math.max(1, Math.min(3,
+                Runtime.getRuntime().availableProcessors() / 2));
+        try {
+            android.app.ActivityManager am = (android.app.ActivityManager)
+                    c.getSystemService(Context.ACTIVITY_SERVICE);
+            if (am != null && am.getMemoryClass() < 128) lanes = Math.min(lanes, 2);
+        } catch (Throwable ignored) {}
+        if (jobs.size() >= 3 && lanes > 1) {
+            final FilterEngine[] frags = new FilterEngine[jobs.size()];
+            final java.util.concurrent.atomic.AtomicInteger cursor =
+                    new java.util.concurrent.atomic.AtomicInteger(0);
+            final java.util.List<Object[]> theJobs = jobs;
+            Thread[] pool = new Thread[lanes];
+            for (int t = 0; t < lanes; t++) {
+                pool[t] = new Thread(() -> {
+                    try {
+                        android.os.Process.setThreadPriority(
+                                android.os.Process.THREAD_PRIORITY_BACKGROUND);
+                    } catch (Throwable ignored) {}
+                    while (true) {
+                        int jx = cursor.getAndIncrement();
+                        if (jx >= theJobs.size()) return;
+                        try {
+                            FilterEngine lw = new FilterEngine();
+                            lw.bb = new Build();
+                            lw.bb.badfilters.addAll(bb.badfilters);
+                            lw.acBuild = new AhoCorasick();
+                            lw.parse((String) theJobs.get(jx)[0],
+                                    (String) theJobs.get(jx)[1]);
+                            frags[jx] = lw;
+                        } catch (Throwable ignored) {}
+                    }
+                }, "bolt-filters-prewarm-" + t);
+                pool[t].setDaemon(true);
+                pool[t].start();
+            }
+            for (Thread w : pool) {
+                try { w.join(); } catch (Throwable ignored) {}
+            }
+            for (int jx = 0; jx < frags.length; jx++) {
+                FilterEngine lw = frags[jx];
+                if (lw != null) mergeFragment(lw);
+                frags[jx] = null;   // the beta87 fragment-release law (the merge peak bound)
+            }
+        } else {
+            for (Object[] job : jobs) {
+                parse((String) job[0], (String) job[1]);
+            }
+        }
+        pruneBadfilters(bb);
+    }
+
     /** v1.4.37-beta37 (P8) — the list-state fingerprint the unchanged-skip
      *  reads (the enabled set + every list file's length: a state change
      *  the engine would serve differently). */
@@ -2036,7 +2497,16 @@ public class FilterEngine {
      *  /player/ad_break (EasyList), /api/stats/ads, pagead paths and the
      *  safeframe-scoped googlevideo rules keep blocking — the patterns
      *  below match the player's exact load paths only (the player? form
-     *  requires the '?' — the /ad_break sub-path never matches). */
+     *  requires the '?' — the /ad_break sub-path never matches).
+     *  v1.4.37-beta88 (Round 1.1) — THE GUARD WIDENS TO STRONG + THE
+     *  TITLES FEED (the owner's order verbatim: "YOUTUBE ULTRA: whitelist
+     *  the player's necessary scripts/requests so videos+titles load
+     *  first try at ultra/strong"): the parse site's brace widens to
+     *  strong+ultra (strong's list set is the easylist class — the guard
+     *  is the belt there; the covers stay ultra+ublock), and the innertube
+     *  NEXT call joins the allow set (the titles/recommendations feed —
+     *  the calls the aggressive lists broke at the 6-8s-parse tiers;
+     *  videos AND titles land first try). */
     private static final String BOLT_PLAYER_GUARD =
             // the player's script/asset family (base.js, www-player.js,
             // the /s/player/<id>/ modules — the page's own player build)
@@ -2046,6 +2516,10 @@ public class FilterEngine {
             // continues past 'player' so the 'player?' anchor never matches)
             + "@@||www.youtube.com/youtubei/v1/player?$xmlhttprequest,domain=youtube.com\n"
             + "@@||www.youtube.com/youtubei/v1/get_watch?$xmlhttprequest,domain=youtube.com\n"
+            // v1.4.37-beta88 — THE TITLES FEED (the recommendations/title
+            // payload rides the next call; the browse/search forms stay
+            // scoped to the page's own XHR shape)
+            + "@@||www.youtube.com/youtubei/v1/next?$xmlhttprequest,domain=youtube.com\n"
             // the stream hops + segments (redirector resolves the family
             // of rr*.googlevideo.com stream hosts; on the safeframe AD
             // pages the page host is googlesyndication.com so the domain=
@@ -2103,8 +2577,12 @@ public class FilterEngine {
             // the same catalog, so its first switch fetches the legs too
             // (without this the parse rode empty files silently — the
             // loop's pass-1 catch).
-            if (!missing && ("ublock".equals(p.filterPreset())
-                    || "ultra".equals(p.filterPreset())))
+            // v1.4.37-beta88 (Round 1.1) — ULTRA LEAVES (the shrink: the
+            // catalog rows parse under ublock/custom only); ultra's own
+            // files ride the DOWNLOADED_DEFAULTS walk above (easyprivacy
+            // now rides ULTRA_SET, so its first switch fetches through
+            // the generic per-key leg).
+            if (!missing && "ublock".equals(p.filterPreset()))
                 for (String[] cat : DOWNLOAD_CATALOG)
                     if (!builtinUpdateFile(p, cat[0]).exists()) { missing = true; break; }
         } catch (Throwable ignored) {}
@@ -2263,6 +2741,11 @@ public class FilterEngine {
         // BEFORE the unchanged-skip so the runtime gates follow a tier
         // switch even when the parse set is identical).
         try { LIST_WEIGHTS.clear(); } catch (Throwable ignored) {}
+        // v1.4.37-beta88 — the parse-in-flight latch: the instant swap +
+        // the idle precompile read it to stay off the writer's back (a
+        // crashed load self-heals — every load's entry re-sets it and the
+        // three exits below clear it)
+        parseInFlight = true;
         sPreset = preset(c);
         if (!lightStage) {
             synchronized (FilterEngine.class) {
@@ -2274,6 +2757,12 @@ public class FilterEngine {
         }
         long t0 = System.currentTimeMillis();
         boolean hadRules = ruleCount > 0;
+        // v1.4.37-beta88 — the automaton-before marker: the tier-build
+        // record must never cache a NEW Build with an OLD automaton (the
+        // drain's catch can leave `ac` untouched on an OOM-class failure —
+        // a recorded mismatch would persist the degradation across
+        // swaps; only a freshly-built automaton records)
+        final AhoCorasick acBefore = ac;
         // v1.4.37-beta37 (P8) — THE UNCHANGED-SKIP: a reload whose list
         // state fingerprints identically to the last PARSED state serves
         // the running build (the parse would reproduce it byte for byte —
@@ -2286,6 +2775,7 @@ public class FilterEngine {
             try {
                 Diag.log(c, "filters coalesce skip=unchanged gen=" + generation);
             } catch (Throwable ignored) {}
+            parseInFlight = false;
             return;
         }
         // v1.4.37-beta62 — the LIGHT stage never serves as the fp record:
@@ -2352,6 +2842,7 @@ public class FilterEngine {
                     bb = null;
                     acBuild = null;
                     try { acKeywords.clear(); } catch (Throwable ignored) {}
+                    parseInFlight = false;
                     return;
                 }
             } catch (Throwable ignored) {}
@@ -2386,6 +2877,24 @@ public class FilterEngine {
             // records — the next request re-tries the full list set).
             // v1.4.37-beta62: and never a LIGHT parse (wave 2 must run).
             if (fullParse && !lightStage) lastParsedFp = fp;
+            // v1.4.37-beta88 (Round 1.1) — THE TIER-BUILD RECORD + THE IDLE
+            // PRE-COMPILE: a pill tier's full publish lands its finished
+            // Build + automaton in the compiled-set cache (the commit's
+            // instant swap reads it; the missing-file guard at the key
+            // keeps a poisoned build out) and schedules the ONE-pass idle
+            // compile of the SPARE tier (the stop above). Custom/ublock/
+            // Off states never record (the cache is the PILL ladder's own;
+            // the bound law lives in recordTierBuild).
+            if (fullParse && !lightStage) {
+                try {
+                    String k = tierStateKey(c, sPreset);
+                    if (k != null && ac != acBefore) {
+                        AhoCorasick built = ac;
+                        recordTierBuild(k, new TierBuild(done, built, k));
+                    }
+                } catch (Throwable ignored) {}
+                try { scheduleTierPrecompile(c); } catch (Throwable ignored) {}
+            }
             // v1.4.31 — every rebuild invalidates the cosmetic CSS cache keys
             generation++;
             // v1.4.37-beta28 (P1) — THE READY DIAG (the warm-up corpse's
@@ -2409,7 +2918,8 @@ public class FilterEngine {
                         // every PROTECTION tier's light stage now carries
                         // easylist too (the ~71K-rule display-ad core) and
                         // honestly names itself " stage=core" — the wave-2
-                        // rest (ep/ac/hzpro + ultra's catalog/covers)
+                        // rest (ac at balanced/strong; ac+ep at ultra
+                        // — the beta88 shrink; the catalog rides nothing)
                         // parses async and its own ready line carries no
                         // stage word (the full build, unchanged shape).
                         + (lightStage ? ("fast".equals(sPreset)
@@ -2503,6 +3013,7 @@ public class FilterEngine {
         if (lightStage) {
             try { scheduleHeavyWarm(c); } catch (Throwable ignored) {}
         }
+        parseInFlight = false;
     }
 
     /** v1.4.37-beta34 (P2) — the on-warm listener list (fired at the tail of
@@ -2599,8 +3110,17 @@ public class FilterEngine {
         // v1.4.37-beta72 (uBlock round) — THE uBLOCK HOST COVER: the
         // dedicated third-party tracker hosts whose listed rules are only
         // path-shaped; parsed by the same parser, only under ublock.
+        // v1.4.37-beta88 (Round 1.1) — THE PLAYER GUARD'S OWN BRACE, WIDENED
+        // TO STRONG (the owner's order: "videos+titles load first try at
+        // ultra/strong"): the guard parses at strong+ultra through the SAME
+        // parser as real allow rules; the UBLOCK_* covers keep their own
+        // ultra+ublock brace below (strong gets the guard WITHOUT the
+        // covers — its list set is the easylist class).
+        if ("strong".equals(sPreset) || "ultra".equals(sPreset)) {
+            parse(BOLT_PLAYER_GUARD, "player guard");
+        }
         // v1.4.37-beta86 (P0-2 + P0-3) — THE COVER SET RIDES ULTRA TOO
-        // (Ultra = uBlock-full + extras), BUT BESIDE THE PLAYER GUARD:
+        // (Ultra = uBlock-full + extras), BESIDE THE PLAYER GUARD:
         // the covers carry ||s.youtube.com^$third-party and
         // ||redirector.googlevideo.com^$third-party — on a youtube.com page
         // those requests ARE third-party by registrable domain while being
@@ -2614,9 +3134,6 @@ public class FilterEngine {
         // safeframe-scoped googlevideo rules) NEVER match the guard's
         // youtube.com-scoped patterns — ads stay blocked at ultra.
         if ("ublock".equals(sPreset) || "ultra".equals(sPreset)) {
-            if ("ultra".equals(sPreset)) {
-                parse(BOLT_PLAYER_GUARD, "ultra player guard");
-            }
             parse(UBLOCK_HOST_COVER, "uBlock host cover");
             parse(UBLOCK_GENERIC_COVER, "uBlock generic cover");
             parse(UBLOCK_SCRIPTLET_COVER, "uBlock scriptlet cover");
@@ -2666,7 +3183,7 @@ public class FilterEngine {
                 addBuiltinJob(jobs, lightStage, "agmobile", builtinList(c, p, "agmobile"), "AdGuard Mobile ads");
             if (p.filterListOn("agurltrack"))
                 addBuiltinJob(jobs, lightStage, "agurltrack", builtinList(c, p, "agurltrack"), "AdGuard URL tracking");
-            if (p.filterListOn("hzpro"))   // strong/ultra only — the derivation owns the cut
+            if (p.filterListOn("hzpro"))   // v1.4.37-beta88: NO named tier carries hzpro (the shrink) — the custom tier's own opt-in only (the derivation owns the cut)
                 addBuiltinJob(jobs, lightStage, "hzpro", builtinList(c, p, "hzpro"), "HaGeZi Multi PRO");
             if (p.filterListOn("agcookie"))
                 addBuiltinJob(jobs, lightStage, "agcookie", builtinList(c, p, "agcookie"), "AdGuard Cookie notices");
@@ -2700,7 +3217,7 @@ public class FilterEngine {
             // law rode them into BALANCED and STRONG too: strong parsed
             // ~673K rules (the 10 s parse / the 333MB-PSS class) while
             // its own built-ins are ~367K. THE NEW LAW: the catalog rows
-            // parse ONLY where they are DERIVED (ultra + the legacy
+            // parse ONLY where they are DERIVED (the legacy
             // ublock tier — presetCatalogOn) or EXPLICITLY opted in
             // under the custom tier (the user's own mix, the beta63
             // parity). balanced/strong/fast parse NONE — the bounded
@@ -2708,11 +3225,27 @@ public class FilterEngine {
             // The custom DOWNLOADED lists keep the beta63 law below
             // (they ride every tier except fast — a user-added list is
             // never "the catalog").
+            // v1.4.37-beta88 (Round 1.1, dated supersedes the beta87
+            // "ultra rides too" half — the owner's order verbatim: "REMOVE
+            // ... the 300k catalog from strong/ultra DEFAULTS"): ULTRA
+            // JOINS THE BOUNDED TIERS (the brace + the note below).
             if (!lightStage && presetHeavyWave(sPreset)) {
-            if ("ultra".equals(sPreset) || "ublock".equals(sPreset)
+            // v1.4.37-beta88 (Round 1.1, dated supersedes the beta87
+            // "ultra/ublock/custom" half) — THE CATALOG SCOPE: the catalog
+            // rows ride ONLY the legacy ublock tier (DERIVED — the beta72
+            // law) and the custom tier's EXPLICIT opt-ins. The pill's four
+            // stops (fast/balanced/strong/ultra) parse NONE — not even a
+            // user's listEnabled row (the owner's device carries the
+            // opted-in 306K pair; honoring the toggle at the pill tiers
+            // would re-create the 448K-rule / 527MB class at the very tier
+            // the shrink targets; the row's picker text names the real
+            // ride, and the custom tier keeps the user's full control).
+            if ("ublock".equals(sPreset)
                     || "custom".equals(sPreset)) {
             for (String[] cat : DOWNLOAD_CATALOG) {
-                if (p.listEnabled(cat[0], false) || presetCatalogOn(sPreset, cat[0]))
+                if ("custom".equals(sPreset)
+                        ? p.listEnabled(cat[0], false)
+                        : presetCatalogOn(sPreset, cat[0]))
                     jobs.add(new Object[]{
                             builtinDownload(c, p, cat[0], Long.parseLong(cat[3])), cat[1]});
             }
@@ -2934,7 +3467,8 @@ public class FilterEngine {
                 // class, live in the ~1 s-class parse). The monotonicity law
                 // makes this free: FAST_SET ⊆ every tier, so the core rides
                 // wherever the tier's effective set admits it; the tier's
-                // remaining lists (ep/ac/hzpro + ultra's catalog/covers)
+                // remaining lists (ac at balanced/strong, ac+ep at
+                // ultra — the beta88 shrink; the catalog rides nothing)
                 // stay in wave 2 — ASYNC, off the main thread, never pacing
                 // a navigation again (the beta86 5 s fullwait is RETIRED
                 // with the same owner order). fast + ublock keep their own
