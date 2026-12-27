@@ -730,31 +730,45 @@ public class Prefs {
 
     /** v1.4.37-beta63 — THE PRESET READ (self-migrating, one-time): the
      *  pref's value when set; otherwise the one-time migration derives
-     *  and WRITES it so the derivation never runs twice:
-     *  filterPerfProfile explicitly ON -> balanced (the profile era's
-     *  hzpro-skip + 32KB sheet IS the balanced tier), explicitly OFF ->
-     *  strong (beta62's full default set — protection preserved);
-     *  UNSET + filter files already on disk (an upgrading beta62-era
-     *  user whose effective state was the full default set) -> strong;
-     *  unset + a clean filters dir (a fresh install) -> balanced (the
-     *  new default — the deliberate, named change that drops the 5.3 MB
-     *  hzpro giant out of the box; the owner flips tiers in the picker).
-     *  Never throws; "balanced" on any failure. */
+     *  and WRITES it so the derivation never runs twice.
+     *  v1.4.37-beta89 (P0) — THE BALANCED RETIREMENT (the owner's order:
+     *  "DROP BALANCED ... legacy filterPreset=='balanced' migrate->
+     *  'strong'"): the pill is a 4-stop control now (Off/Fast/Strong/
+     *  Ultra) and FilterLists drops the row, so a stored "balanced" — the
+     *  ONLY value this door can still see from a pre-beta89 install —
+     *  writes and returns "strong" (its honest home: at beta88 balanced's
+     *  SET == strong's set already; only the runtime gates differed, and
+     *  the pill's stops are worth more than the 32KB/proc-OFF pair).
+     *  Dated supersedes the beta63 profile mapping: ON -> balanced (the
+     *  profile era's hzpro-skip) now reads strong TOO — the beta88 shrink
+     *  retired hzpro from strong itself, so both profile states map to
+     *  the same honest tier; explicitly OFF -> strong; UNSET + filter
+     *  files already on disk -> strong; unset + a clean filters dir (a
+     *  fresh install) -> strong (the new default — beta88's strong is
+     *  the ~78K-rule / NO-hzpro class, the light default kept).
+     *  Never throws; "strong" on any failure. */
     public String filterPreset() {
         try {
             String v = s("filterPreset", "");
+            // beta89 P0 — the one-line migration: a stored legacy
+            // "balanced" becomes "strong" ON THE READ (the write persists
+            // it, the same write-once law as the derivation below).
+            if ("balanced".equals(v)) {
+                set("filterPreset", "strong");
+                return "strong";
+            }
             if (!v.isEmpty()) return v;
             if (has("filterPerfProfile")) {
-                v = b("filterPerfProfile", false) ? "balanced" : "strong";
+                v = "strong";
             } else if (anyFilterFiles()) {
                 v = "strong";
             } else {
-                v = "balanced";
+                v = "strong";
             }
             set("filterPreset", v);
             return v;
         } catch (Throwable t) {
-            return "balanced";
+            return "strong";
         }
     }
 

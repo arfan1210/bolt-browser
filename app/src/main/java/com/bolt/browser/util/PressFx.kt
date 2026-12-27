@@ -19,11 +19,17 @@ import android.widget.EditText
  * the Appearance / Watch Later / Tab Trash rows; BrowserActivity's own
  * attachTree(flRoot) pass after the bar builds):
  *
- *  - DOWN: scale 0.92 + alpha 0.72 (theme-aware — alpha and scale read on
- *    every skin), 110ms base scaled by the Motion pref (the Off tier
+ *  - DOWN: scale 0.90 + alpha 0.60 (theme-aware — alpha and scale read on
+ *    every skin), 150ms base scaled by the Motion pref (the Off tier
  *    snaps: Motion.ms answers 0 and the press lands flat).
- *  - UP / CANCEL: the spring restore (OvershootInterpolator 1.35 — the
- *    house beta7 bar law), 160ms base, Motion-scaled.
+ *  - UP / CANCEL: v1.4.37-beta89 (P2) — THE PRESS LINGER (the owner's
+ *    order: "pressed state clearly visible + lingers briefly AFTER
+ *    finger lift (longer/clearer than 110/160ms)"): the pressed state
+ *    HOLDS Motion-scaled 170ms after the finger leaves, THEN the spring
+ *    restore (OvershootInterpolator 1.35 — the house beta7 bar law),
+ *    260ms Motion-scaled. A fresh DOWN cancels the pending restore
+ *    (rapid taps never stack animators); the Off tier snaps back with
+ *    no animator and no hold.
  *  - a KEYBOARD_TAP haptic GATED on the haptics pref (the same gate
  *    Ui.tap rides).
  *  - the listener RETURNS FALSE — OBSERVE ONLY: the view keeps its own
@@ -55,6 +61,11 @@ object PressFx {
     private val reserved: MutableSet<View> =
             java.util.Collections.newSetFromMap(java.util.WeakHashMap<View, Boolean>())
 
+    /** beta89 P2 — the pending LINGER-RESTORE per view (a fresh DOWN
+     *  removes + cancels it; a dead view collects with the map). */
+    private val lingers: MutableMap<View, Runnable> =
+            java.util.Collections.synchronizedMap(java.util.WeakHashMap<View, Runnable>())
+
     @JvmStatic
     fun reserve(v: View?) {
         if (v == null) return
@@ -77,9 +88,14 @@ object PressFx {
             when (ev.actionMasked) {
                 MotionEvent.ACTION_DOWN -> {
                     try {
-                        val d = Motion.ms(view.context, 110L)
-                        if (d > 0L) view.animate().scaleX(0.92f).scaleY(0.92f)
-                                .alpha(0.72f).setDuration(d).start()
+                        // beta89 P2 — a rapid re-tap cancels the pending
+                        // linger restore before the new press lands.
+                        val pend = lingers.remove(view)
+                        if (pend != null) view.removeCallbacks(pend)
+                        view.animate().cancel()
+                        val d = Motion.ms(view.context, 150L)
+                        if (d > 0L) view.animate().scaleX(0.90f).scaleY(0.90f)
+                                .alpha(0.60f).setDuration(d).start()
                     } catch (ignored: Throwable) {}
                     try {
                         if (Prefs.get(view.context).haptics())
@@ -89,16 +105,34 @@ object PressFx {
                 }
                 MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
                     try {
-                        view.animate().cancel()
-                        val d = Motion.ms(view.context, 160L)
-                        if (d <= 0L) {
-                            // the Off tier snaps back with no animator
-                            view.scaleX = 1f; view.scaleY = 1f; view.alpha = 1f
+                        // beta89 P2 — THE LINGER: the pressed state holds
+                        // briefly AFTER the finger lifts (clearly longer
+                        // than the old 160ms instant restore), then the
+                        // spring home. The Motion Off tier snaps at once.
+                        val pend = lingers.remove(view)
+                        if (pend != null) view.removeCallbacks(pend)
+                        val hold = Motion.ms(view.context, 170L)
+                        val springBack = Runnable {
+                            try {
+                                lingers.remove(view)
+                                view.animate().cancel()
+                                val d = Motion.ms(view.context, 260L)
+                                if (d <= 0L) {
+                                    // the Off tier snaps back with no animator
+                                    view.scaleX = 1f; view.scaleY = 1f; view.alpha = 1f
+                                } else {
+                                    view.animate().scaleX(1f).scaleY(1f).alpha(1f)
+                                            .setDuration(d)
+                                            .setInterpolator(OvershootInterpolator(1.35f))
+                                            .start()
+                                }
+                            } catch (ignored: Throwable) {}
+                        }
+                        if (hold <= 0L) {
+                            springBack.run()
                         } else {
-                            view.animate().scaleX(1f).scaleY(1f).alpha(1f)
-                                    .setDuration(d)
-                                    .setInterpolator(OvershootInterpolator(1.35f))
-                                    .start()
+                            lingers[view] = springBack
+                            view.postDelayed(springBack, hold)
                         }
                     } catch (ignored: Throwable) {}
                 }

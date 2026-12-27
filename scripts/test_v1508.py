@@ -100,12 +100,18 @@ need("rides in Custom + uBlock tiers only" in FLA
      # beta88 dated re-point (Round 1.1): the row names the REAL beta88 ride — the pill's four stops (ultra included) parse NONE; ultra joined the boundedTier detector
      "A5 (beta88) the catalog row names the REAL ride (the honest "
      "surface — ultra joined the bounded tiers)")
-need(FLA.count("rides in Balanced+ tiers") >= 1,
+# v1.4.37-beta89 re-point (2026-12-27, P0 the balanced retirement): the
+# custom row's TRUE ride word names the Low tier's boundary now; the LAW
+# (the custom row names its real ride under fast) is unchanged.
+need(FLA.count("rides above the Low tier") >= 1,
      "A6 the custom-list row keeps its own TRUE ride word (the "
      "beta64-era pin rides the custom row — its law is still true "
      "there)")
+# v1.4.37-beta89 re-point (2026-12-27, P0): the detector's balanced arm
+# retired with the stop (the read door migrates the value); fast/strong/
+# ultra carry the word.
 need("boundedTier" in FLA,
-     "A7 the picker's bounded-tier detector (fast/balanced/strong "
+     "A7 the picker's bounded-tier detector (fast/strong/ultra "
      "carry the word)")
 
 print("B. THE CORE WAVE (the ~65K class before the first subresource)")
@@ -255,10 +261,10 @@ need("ultraCosmeticBudget()" in BA and "prewarmCosmeticCss" in BA
      "NEVER builds on a caller thread)")
 
 print("F. THE VERSION STAMP + THE WIRING + THE PROOF INSTRUMENT")
-need("versionCode 235" in GRADLE
-     and 'versionName "1.4.37-beta88"' in GRADLE,
-     "F1 the source of truth: build.gradle 234 / 1.4.37-beta88")
-need(CHG.find("## [1.4.37-beta88]") == CHG.find("## ["),
+need("versionCode 236" in GRADLE
+     and 'versionName "1.4.37-beta89"' in GRADLE,
+     "F1 the source of truth: build.gradle 234 / 1.4.37-beta89")
+need(CHG.find("## [1.4.37-beta89]") == CHG.find("## ["),
      "F2 the CHANGELOG top is the beta87 entry (newest first)")
 aboutArr = STRINGS.split('<string-array name="about_changelog">')
 need(len(aboutArr) > 1 and "beta87" not in aboutArr[1][:4000],
@@ -281,11 +287,11 @@ need(REDTXT != "" and "  FAIL" in REDTXT,
      "F8 the RED transcript rides scripts/v1437b87/red_perf_probe.txt "
      "(the count from the transcript, never prose)")
 r = subprocess.run([sys.executable,
-                    os.path.join(ROOT, "scripts/instant_load_probe_beta88.py")],
+                    os.path.join(ROOT, "scripts/instant_load_probe_beta89.py")],
                    capture_output=True, text=True)
 need(r.returncode == 0,
-     "F9 the probe is GREEN on this tree (instant_load_probe_beta88 — "
-     "the RED-on-pristine-beta87 instrument; the beta87 probe RETIRES "
+     "F9 the probe is GREEN on this tree (instant_load_probe_beta89 — "
+     "the RED-on-pristine-beta88 instrument; the beta88 probe RETIRES "
      "behind it, the standing convention)")
 
 print()

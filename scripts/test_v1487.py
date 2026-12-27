@@ -138,8 +138,12 @@ need('if (!lightStage && presetHeavyWave(sPreset)) {' in FE,
 need('the 4 light lists + EasyList' in FLA
      and 'display-ads blocked from page 1' in FLA,
      "the picker's Fast row NAMES the EasyList inclusion (never silent)")
-need('Fast + EasyPrivacy + cookie list' in FLA,
-     "the Balanced row re-derives (Fast + EasyPrivacy + cookie)")
+# v1.4.37-beta89 re-point (2026-12-27, P0 the balanced retirement): the
+# Balanced row retired from the picker (the pill owns the 4-stop surface;
+# a legacy "balanced" pref migrates -> strong at the Prefs door).
+need('Fast + EasyPrivacy + cookie list' not in FLA
+     and 'presetRow(preset, "balanced"' not in FLA,
+     "the Balanced row retired (beta89 P0; the Low row's EasyList law above holds)")
 need(CHG.find("## [1.4.37-beta66]") != -1,  # v1.4.37-beta85 re-point (2026-12-27): the beta-entry pin rides CHANGELOG.md now — the About array is STABLE-ONLY (the array retirement law); the entries' ORDER lives in the full history file (newest section first)
      "the About changelog's beta66 entry at [0]")
 # the fixture arithmetic (the frozen fixtures the fast-truth round used):
@@ -260,9 +264,9 @@ need('presetScriptlets(String preset)' in FE,
      "the scriptlet/proc gates untouched")
 
 print("F. THE VERSION PINS + THE PROBE")
-need('versionCode 235' in GRADLE
-     and 'versionName "1.4.37-beta88"' in GRADLE,
-     "versionCode 235 / versionName 1.4.37-beta88")
+need('versionCode 236' in GRADLE
+     and 'versionName "1.4.37-beta89"' in GRADLE,
+     "versionCode 236 / versionName 1.4.37-beta89")
 need(CHG.find("## [1.4.37-beta66]") != -1
      and CHG.find("## [1.4.37-beta66]") < CHG.find("## [1.4.37-beta65]"),
      "the About changelog order (beta66 at [0], beta65 slid to [1])")

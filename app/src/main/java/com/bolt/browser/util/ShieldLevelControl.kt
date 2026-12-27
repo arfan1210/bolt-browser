@@ -6,6 +6,7 @@ import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.RectF
 import android.os.Build
+import android.os.Looper
 import android.util.TypedValue
 import android.view.HapticFeedbackConstants
 import android.view.MotionEvent
@@ -16,48 +17,64 @@ import android.view.animation.OvershootInterpolator
 
 /**
  * v1.4.37-beta82 (P1) — THE SHIELD LEVEL SEGMENTED PILL (the beta81
- * slider's final shape): a 44dp full-width segmented control whose five
- * stops ARE Bolt's own filter presets (0=Off, 1=Fast, 2=Balanced,
- * 3=Strong, 4=Ultra — renamed nothing; the preset/filter-reload/
- * persistence logic and the existing apply channel live in
+ * slider's final shape): a 44dp full-width segmented control whose stops
+ * ARE Bolt's own filter presets (the preset/filter-reload/persistence
+ * logic and the existing apply channel live in
  * BrowserActivity.applyShieldDetent, untouched by this view).
  *
  * THE VISUAL LAW: a track pill (fill + 1dp stroke + 14dp radius + a 4dp
- * inner pad), five equal segments, and a SLIDING ACTIVE PILL (10dp
- * radius) that carries the active segment — animated 180ms decelerate,
- * SCALED by the Motion pref (the Off tier snaps: Motion.ms returns 0).
- * The active label rides the pill (bold + the pill's own text color for
- * the strength tiers, medium for Off); the inactive labels are 11.5sp
- * medium in the muted tone. Colors are THEME-AWARE: the dark set the
- * spec drew (track #111316/#262A30, Off #323741/#F3F4F6, strength
- * #34D399/#081C15, Ultra #F59E0B/#1A1204, labels #8E95A2) plus light
- * equivalents — resolved once at construction (the sheet rebuilds per
- * open, so the skin at open time is the truth).
+ * inner pad), equal segments, and a SLIDING ACTIVE PILL (10dp radius)
+ * that carries the active segment. The active label rides the pill
+ * (bold + the pill's own text color for the strength tiers, medium for
+ * Off); the inactive labels are 11.5sp medium in the muted tone.
+ * Colors are THEME-AWARE, resolved once at construction (the sheet
+ * rebuilds per open, so the skin at open time is the truth).
  *
- * THE GESTURE LAW (tap AND drag, COMMIT ON RELEASE ONLY):
- * a DOWN never claims the stream by itself (the sheet's ScrollView keeps
- * its scroll); a horizontal MOVE past the platform slop CLAIMS the
- * gesture (requestDisallowInterceptTouchEvent) and drags the preview —
- * every detent crossing re-positions the pill, fires the CLOCK_TICK
- * haptic (gated on the haptics pref) + the SOFT TICK sound (gated on
- * the uiSounds pref — beta85 A) and PREVIEWS (the sheet's badge +
- * caption ride live); a vertical MOVE releases to the sheet's scroll and
- * CANCEL restores the committed detent. The UP after a drag, or a plain
- * TAP, snaps to the detent under the finger and COMMITS — the select
- * callback fires ONLY there (never per drag frame — the beta81
- * apply-per-frame corpse this round kills), and only when the level
- * actually moved off the last committed value.
+ * v1.4.37-beta89 (P0) — THE 4-STOP PILL (the owner's order: "DROP
+ * BALANCED (4-stop pill Off/Fast/Strong/Ultra)"): the Balanced stop
+ * retires (a legacy filterPreset=="balanced" migrates -> strong at the
+ * Prefs read door). FOUR segments; EVERY stop carries its OWN distinct
+ * color across the thumb, the sheet's badge and the caption family:
+ * Off grey / Fast teal-green / Strong amber-orange / Ultra red-magenta
+ * (the strength tiers no longer share one green — the level reads at a
+ * glance).
+ *
+ * v1.4.37-beta89 (P1) — THE SLIDER FEEL (the owner's order verbatim:
+ * "preview/thumb tracks finger 1:1 continuously; commit ONLY on
+ * release; clean TAP commits tapped segment; micro-moves no-op (same
+ * stop twice = no change); firmer detent haptic + spring
+ * (Motion-scaled)"):
+ *  - WHILE A DRAG IS LIVE the thumb's position is the finger's, 1:1 and
+ *    continuous (pillPos follows the finger's x, clamped to the board —
+ *    never a detent-snap mid-drag); the nearest detent (round of
+ *    pillPos) drives the labels + the preview + the crossing beat.
+ *  - COMMIT rides the release ONLY: the UP after a drag springs the
+ *    thumb to the nearest detent and fires the select callback through
+ *    performClick — never a drag frame; a stop equal to the committed
+ *    one is a NO-OP (no callback, no haptic — the micro-move law).
+ *  - A CLEAN TAP commits the TAPPED segment (floor semantics — the beta82
+ *    round() shape read a tap on a label's right half as the NEXT stop;
+ *    that half-segment miss is dead).
+ *  - THE FIRMER DETENT HAPTIC: a crossing answers KEYBOARD_TAP (a weight
+ *    above the old CLOCK_TICK; the commit keeps CONFIRM/VIRTUAL_KEY —
+ *    still the firmest), both gated on the haptics pref; the release
+ *    snap SPRINGS (OvershootInterpolator, Motion-scaled — the Off tier
+ *    snaps flat, Motion's own law).
  *
  * v1.4.37-beta85 (P1-A) — THE TACTILE SLIDER: the thumb GROWS to 1.06x
- * while a drag is live (the elevation read: a manual shadow round-rect
- * rides under the grown pill — never setShadowLayer, which hardware
- * rendering ignores for shapes on old APIs) and SPRINGS home on release
+ * while pressed (the elevation read: a manual shadow round-rect rides
+ * under the grown pill — never setShadowLayer, which hardware rendering
+ * ignores for shapes on old APIs) and SPRINGS home on release
  * (OvershootInterpolator 2f, Motion-scaled — the Off tier snaps flat);
- * the track's groove stroke BRIGHTENS while the thumb is up; the commit
- * haptic is FIRMER than the crossing tick (CONFIRM on API 30+,
- * VIRTUAL_KEY below — still gated on the haptics pref); performClick
- * answers accessibility activation (the beta85 a11y law: the UP path and
- * TalkBack ride ONE commit door).
+ * the track's groove stroke BRIGHTENS while the thumb is up.
+ * v1.4.37-beta89 (P2) — THE PRESS LINGER (the owner's order: "pressed
+ * state clearly visible + lingers briefly AFTER finger lift (longer/
+ * clearer than 110/160ms)"): the grow lands at DOWN (the press is
+ * visible from the instant of touch) and the restore is DELAYED — the
+ * pressed scale holds Motion-scaled 150ms after the finger leaves, then
+ * springs home. A fresh DOWN cancels the pending linger (rapid taps
+ * never stack restores). performClick answers accessibility activation
+ * (the beta85 a11y law: the UP path and TalkBack ride ONE commit door).
  *
  * The contentDescription announces the current level (the beta81 a11y
  * law, kept verbatim).
@@ -88,16 +105,22 @@ class ShieldLevelControl(
     fun setPreviewListener(l: PreviewListener?) { previewCb = l }
     fun setSelectListener(l: SelectListener?) { selectCb = l }
 
-    private var level: Int = Math.max(0, Math.min(4, initial))
+    private var level: Int = Math.max(0, Math.min(3, initial))
     private var committed: Int = level
     private var pillPos: Float = level.toFloat()
     private var anim: ValueAnimator? = null
 
     // v1.4.37-beta85 (P1-A) — THE TACTILE STATE: pillScale is the thumb
-    // grow (1f idle -> ~1.06f while a drag is live -> spring home on
+    // grow (1f idle -> ~1.06f while a press is live -> spring home on
     // release); scaleAnim is its Motion-scaled spring animator.
     private var pillScale = 1f
     private var scaleAnim: ValueAnimator? = null
+
+    // beta89 P2 — THE LINGER: the delayed spring-home after finger lift
+    // (a fresh DOWN cancels it; the Off tier springs at once — Motion's
+    // own law reads 0).
+    private val lingerH = android.os.Handler(Looper.getMainLooper())
+    private var lingerRun: Runnable? = null
 
     private val slop = ViewConfiguration.get(c).scaledTouchSlop
     private var downX = 0f
@@ -150,7 +173,7 @@ class ShieldLevelControl(
     /** programmatic reposition (the sheet's INITIAL position + any live
      *  sync): visual only — never previews, never commits. */
     fun setLevel(d: Int, animate: Boolean) {
-        val n = Math.max(0, Math.min(4, d))
+        val n = Math.max(0, Math.min(3, d))
         level = n
         contentDescription = "Block strength " + NAMES[n]
         moveTo(n, animate)
@@ -181,11 +204,72 @@ class ShieldLevelControl(
         anim = a
     }
 
-    private fun userDetent(n: Int) {
-        if (n == level) return
+    /** beta89 P1 — THE RELEASE SPRING: the snap to the nearest detent on
+     *  a drag's release (or a tap's select) rides a SPRING, not the flat
+     *  decelerate — the release is a beat the finger feels. Motion-scaled
+     *  (the Off tier snaps); never fights the 1:1 path (only called when
+     *  the finger is GONE). */
+    private fun springTo(n: Int) {
+        anim?.cancel()
+        anim = null
+        val dur = Motion.ms(context, 220L)
+        if (dur <= 0L) {
+            pillPos = n.toFloat()
+            invalidate()
+            return
+        }
+        val a = ValueAnimator.ofFloat(pillPos, n.toFloat())
+        a.duration = dur
+        a.interpolator = OvershootInterpolator(1.6f)
+        a.addUpdateListener { an ->
+            pillPos = an.animatedValue as Float
+            invalidate()
+        }
+        a.start()
+        anim = a
+    }
+
+    /** beta89 P1 — THE 1:1 CONTINUOUS DRAG POSITION: the thumb's center
+     *  follows the finger's x exactly (clamped to the board); no detent
+     *  snapping mid-drag, no animator — the finger IS the position. */
+    private fun fingerPos(x: Float): Float {
+        val pad = Fx.dp(context, 4).toFloat()
+        val segW = (width - 2f * pad) / 4f
+        if (segW <= 0f) return pillPos
+        return ((x - pad) / segW - 0.5f).coerceIn(0f, 3f)
+    }
+
+    /** beta89 P1 — THE CLEAN-TAP MAP: the segment UNDER the finger
+     *  (floor, clamped). The beta82 round() shape read a tap on a label's
+     *  right half as the NEXT stop — that half-segment miss is dead. */
+    private fun detentAt(x: Float): Int {
+        val pad = Fx.dp(context, 4).toFloat()
+        val segW = (width - 2f * pad) / 4f
+        if (segW <= 0f) return level
+        return Math.max(0, Math.min(3,
+                Math.floor(((x - pad) / segW).toDouble()).toInt()))
+    }
+
+    /** a drag frame: the thumb takes the finger's position 1:1; the
+     *  NEAREST detent (round of pillPos) drives the labels/preview/beat
+     *  when it CHANGES. */
+    private fun dragFrame(x: Float) {
+        pillPos = fingerPos(x)
+        anim?.cancel()
+        anim = null
+        val near = Math.max(0, Math.min(3, Math.round(pillPos)))
+        if (near != level) userDetent(near, false)
+        invalidate()
+    }
+
+    /** a detent CHANGE: the labels/preview/beat fire here; the POSITION
+     *  never moves inside this call on the drag path (the finger owns
+     *  pillPos 1:1 — move=false); a tap moves with the release spring. */
+    private fun userDetent(n: Int, move: Boolean) {
+        if (n == level) return   // the micro-move no-op law
         level = n
         contentDescription = "Block strength " + NAMES[n]
-        moveTo(n, true)
+        if (move) springTo(n)
         tick()
         // beta85 A: the uiSounds-gated soft tick rides every crossing
         // (the same beat as the haptic tick — never a drag frame: this
@@ -205,13 +289,16 @@ class ShieldLevelControl(
             selectCb?.onSelect(level)
             // beta85 A — THE FIRMER COMMIT HAPTIC: a real change answers
             // with CONFIRM (API 30+) / VIRTUAL_KEY (below) — a weight
-            // class above the crossing's CLOCK_TICK, still gated on the
-            // haptics pref (the preview stays the light tick).
+            // class above the crossing's KEYBOARD_TAP, still gated on
+            // the haptics pref (the preview stays the light tick).
             if (hapticsOn) performHapticFeedback(
                 if (Build.VERSION.SDK_INT >= 30)
                     HapticFeedbackConstants.CONFIRM
                 else HapticFeedbackConstants.VIRTUAL_KEY)
         }
+        // beta89 P1 — the same-stop no-op: committing the stop that is
+        // already committed does NOTHING (no callback, no haptic — the
+        // owner's "same stop twice = no change").
     }
 
     /** beta85 a11y — THE ONE COMMIT DOOR: the UP path and accessibility
@@ -249,17 +336,37 @@ class ShieldLevelControl(
         scaleAnim = a
     }
 
-    private fun tick() {
-        if (hapticsOn) performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
+    /** beta89 P2 — THE PRESS LINGER: the pressed scale holds briefly
+     *  AFTER the finger lifts (Motion-scaled 150ms), then springs home.
+     *  A fresh DOWN cancels the pending restore first. */
+    private fun lingerThenSpring() {
+        try { lingerRun?.let { lingerH.removeCallbacks(it) } } catch (_: Throwable) {}
+        lingerRun = null
+        val hold = Motion.ms(context, 150L)
+        if (hold <= 0L) {
+            thumbGrow(1f, true)   // the Off tier: no lingering beat
+            return
+        }
+        val r = Runnable {
+            try {
+                lingerRun = null
+                thumbGrow(1f, true)
+            } catch (_: Throwable) {}
+        }
+        lingerRun = r
+        lingerH.postDelayed(r, hold)
     }
 
-    private fun detentAt(x: Float): Int {
-        val pad = Fx.dp(context, 4).toFloat()
-        val segW = (width - 2f * pad) / 5f
-        if (segW <= 0f) return level
-        // snap-to-detent: the NEAREST stop (round), clamped to the board
-        val r = Math.round((x - pad) / segW)
-        return Math.max(0, Math.min(4, r))
+    private fun cancelLinger() {
+        try { lingerRun?.let { lingerH.removeCallbacks(it) } } catch (_: Throwable) {}
+        lingerRun = null
+    }
+
+    /** beta89 P1 — THE FIRMER CROSSING HAPTIC: KEYBOARD_TAP, a weight
+     *  above the beta85 CLOCK_TICK (the owner's "firmer detent haptic"),
+     *  still gated on the haptics pref. */
+    private fun tick() {
+        if (hapticsOn) performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
     }
 
     override fun onTouchEvent(e: MotionEvent): Boolean {
@@ -268,6 +375,11 @@ class ShieldLevelControl(
                 downX = e.x
                 downY = e.y
                 tracking = false
+                // beta89 P2 — the pressed state lands at the instant of
+                // touch (clearly visible from the first frame); a rapid
+                // re-tap cancels any pending linger restore first.
+                cancelLinger()
+                thumbGrow(1.06f, false)
                 // DOWN claims the stream (the pill must see MOVE/UP) but
                 // NEVER disallows the parent's intercept — the sheet's
                 // ScrollView keeps its scroll until horizontal intent.
@@ -283,38 +395,48 @@ class ShieldLevelControl(
                         // the pill owns the gesture from here (the sheet
                         // must not scroll it away mid-drag)
                         parent?.requestDisallowInterceptTouchEvent(true)
-                        // beta85 A — the thumb GROWS the moment the drag
-                        // claims the gesture (the elevation read begins)
-                        thumbGrow(1.06f, false)
+                        // beta89 P1 — the 1:1 continuous drag takes over:
+                        // any snap animation dies the moment the finger
+                        // rules the position.
+                        anim?.cancel()
+                        anim = null
                     }
                 }
-                if (tracking) userDetent(detentAt(e.x))
+                if (tracking) dragFrame(e.x)
                 return true
             }
             MotionEvent.ACTION_UP -> {
                 if (tracking) {
-                    userDetent(detentAt(e.x))
+                    // the release is the ONLY commit door for a drag:
+                    // spring to the nearest detent under the thumb, then
+                    // the one commit.
                     parent?.requestDisallowInterceptTouchEvent(false)
-                    // beta85 A — the thumb SPRINGS home (Overshoot 2f,
-                    // Motion-scaled) as the drag releases
-                    thumbGrow(1f, true)
+                    val near = Math.max(0, Math.min(3, Math.round(pillPos)))
+                    if (near != level) userDetent(near, false)
+                    springTo(level)
                 } else {
-                    // a plain TAP: select the tapped segment + commit
-                    userDetent(detentAt(e.x))
+                    // beta89 P1 — A CLEAN TAP commits the TAPPED segment
+                    // (floor semantics — never the next stop's half).
+                    val tapped = detentAt(e.x)
+                    if (tapped != level) userDetent(tapped, true)
                 }
                 // beta85 a11y: the click event + the ONE commit door
                 performClick()
+                // beta89 P2 — the pressed scale LINGERS briefly after
+                // the lift, then springs home.
+                lingerThenSpring()
                 tracking = false
                 return true
             }
             MotionEvent.ACTION_CANCEL -> {
                 if (tracking) {
                     parent?.requestDisallowInterceptTouchEvent(false)
-                    thumbGrow(1f, true)
                 }
                 tracking = false
-                // the sheet scrolled us away: restore the committed detent
+                // the sheet scrolled us away: restore the committed
+                // detent (visual only — nothing commits on a cancel)
                 setLevel(committed, true)
+                lingerThenSpring()
                 return true
             }
         }
@@ -326,7 +448,7 @@ class ShieldLevelControl(
         val h = height.toFloat()
         if (w <= 0f || h <= 0f) return
         val pad = Fx.dp(context, 4).toFloat()
-        val segW = (w - 2f * pad) / 5f
+        val segW = (w - 2f * pad) / 4f
         val up = pillScale > 1.001f   // beta85 A: the thumb is up
         // the track
         rect.set(0f, 0f, w, h)
@@ -361,9 +483,9 @@ class ShieldLevelControl(
         rect.set(cx - sw / 2f, h / 2f - sh / 2f, cx + sw / 2f, h / 2f + sh / 2f)
         pillPaint.color = pillFill(level, dark)
         canvas.drawRoundRect(rect, pillRadius, pillRadius, pillPaint)
-        // the five labels: the active one rides the pill
+        // the labels: the active one rides the pill
         textPaint.textSize = labelPx
-        for (i in 0..4) {
+        for (i in NAMES.indices) {
             val active = i == level
             textPaint.typeface = if (active && level != 0) Ui.bold() else Ui.medium()
             textPaint.color = if (active) pillText(level, dark)
@@ -376,41 +498,52 @@ class ShieldLevelControl(
     }
 
     companion object {
-        /** Bolt's own five preset names, in detent order 0..4. */
+        /** v1.4.37-beta89 (P0) — Bolt's own FOUR preset names, in detent
+         *  order 0..3 (the Balanced stop retired with the round; a legacy
+         *  filterPreset=="balanced" migrates -> strong at the Prefs door). */
         @JvmField
-        val NAMES = arrayOf("Off", "Fast", "Balanced", "Strong", "Ultra")
+        val NAMES = arrayOf("Off", "Fast", "Strong", "Ultra")
 
-        /** the sliding pill's fill for a detent (theme-aware). */
+        /** beta89 P0 — THE DISTINCT THUMB COLORS, one per stop (the
+         *  owner's order: "distinct colors Off grey/Fast teal-green/
+         *  Strong amber-orange/Ultra red-magenta"): the level reads at a
+         *  glance from the thumb alone. Theme-aware. */
         @JvmStatic
         fun pillFill(level: Int, dark: Boolean): Int = when (level) {
             0 -> if (dark) 0xFF323741.toInt() else 0xFFE4E7EC.toInt()
-            4 -> if (dark) 0xFFF59E0B.toInt() else 0xFFF59E0B.toInt()
-            else -> if (dark) 0xFF34D399.toInt() else 0xFF34D399.toInt()
+            1 -> 0xFF34D399.toInt()          // Fast teal-green
+            2 -> 0xFFF59E0B.toInt()          // Strong amber-orange
+            else -> 0xFFE11D48.toInt()       // Ultra red-magenta
         }
 
-        /** the active label's color for a detent (theme-aware; the
-         *  strength tiers ride bold dark ink on the bright pill). */
+        /** the active label's color for a detent (theme-aware; the ink
+         *  rides each stop's own fill — dark ink on the bright greens/
+         *  ambers, near-white on the rose). */
         @JvmStatic
         fun pillText(level: Int, dark: Boolean): Int = when (level) {
             0 -> if (dark) 0xFFF3F4F6.toInt() else 0xFF2E3542.toInt()
-            4 -> if (dark) 0xFF1A1204.toInt() else 0xFF1A1204.toInt()
-            else -> if (dark) 0xFF081C15.toInt() else 0xFF081C15.toInt()
+            1 -> 0xFF081C15.toInt()
+            2 -> 0xFF1A1204.toInt()
+            else -> 0xFFFFF1F2.toInt()
         }
 
-        /** the sheet's status chip background for a detent. */
+        /** the sheet's status chip background for a detent — each stop's
+         *  OWN soft chip (beta89 P0: grey/green/amber/rose). */
         @JvmStatic
         fun badgeFill(level: Int, dark: Boolean): Int = when (level) {
             0 -> if (dark) 0xFF262A32.toInt() else 0xFFE9EDF2.toInt()
-            4 -> if (dark) 0xFF3A2912.toInt() else 0xFFFDF1DC.toInt()
-            else -> if (dark) 0xFF16352A.toInt() else 0xFFDCF5EA.toInt()
+            1 -> if (dark) 0xFF16352A.toInt() else 0xFFDCF5EA.toInt()
+            2 -> if (dark) 0xFF3A2912.toInt() else 0xFFFDF1DC.toInt()
+            else -> if (dark) 0xFF3B1020.toInt() else 0xFFFCE8EF.toInt()
         }
 
         /** the sheet's status chip text color for a detent. */
         @JvmStatic
         fun badgeText(level: Int, dark: Boolean): Int = when (level) {
             0 -> if (dark) 0xFF9CA3AF.toInt() else 0xFF5A6472.toInt()
-            4 -> if (dark) 0xFFFBBF24.toInt() else 0xFFA15C07.toInt()
-            else -> if (dark) 0xFF34D399.toInt() else 0xFF0F7A4E.toInt()
+            1 -> if (dark) 0xFF34D399.toInt() else 0xFF0F7A4E.toInt()
+            2 -> if (dark) 0xFFFBBF24.toInt() else 0xFFA15C07.toInt()
+            else -> if (dark) 0xFFFB7185.toInt() else 0xFFBE123C.toInt()
         }
     }
 }

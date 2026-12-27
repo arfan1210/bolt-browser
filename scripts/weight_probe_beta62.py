@@ -258,8 +258,13 @@ if is62:
          '4 GREEN: the performance profile — the owner\'s switch, default OFF')
     need('if (p.filterListOn("hzpro"))' in FE,
          '4 GREEN: the profile\'s hzpro skip is keyed to the pref (never a silent cut)')
-    need('presetRow(preset, "fast", "Low"' in FLA and '"balanced", "Balanced"' in FLA,
-         '4 GREEN: the profile row names its own trade at the switch')
+    # v1.4.37-beta89 re-point (2026-12-27, P0 the balanced retirement): the
+    # Balanced row retired from the picker; the LAW (the named preset rows
+    # carry their own trade lines) holds over the live rows.
+    need('presetRow(preset, "fast", "Low"' in FLA
+         and '"balanced", "Balanced"' not in FLA
+         and 'presetRow(preset, "ublock", "uBlock"' in FLA,
+         '4 GREEN: the rows name their own trade at the switch (Low + uBlock since beta89)')
     need('listWeightText' in FE and 'filters weight' in FE and 'LIST_WEIGHTS' in FE,
          '4 GREEN: the per-list weight table + its line (the owner\'s decision data)')
 else:

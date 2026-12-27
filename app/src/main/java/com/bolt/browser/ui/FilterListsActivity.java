@@ -43,40 +43,42 @@ public class FilterListsActivity extends BaseListActivity {
         List<Row> rows = new ArrayList<>();
         // v1.4.37-beta63 — THE PRESET PICKER (the owner's directive: "make
         // 4 filter presets in the surface setting shield. Make it Fast,
-        // Balanced, Strong, Ultra" — the owner's own names). Four
+        // Balanced, Strong, Ultra" — the owner's own names). The
         // single-choice rows at the TOP of the screen (Shield -> Filter
         // lists, <=2 taps — the most-hunted-settings law), REPLACING
         // beta62's two-state profileRow: the perf-profile switch retires
-        // INTO the preset (ON -> balanced, OFF -> strong — the migration
-        // preserves protection exactly for both states; fresh ->
-        // balanced, the deliberate, named default). Each row names its
-        // tier's TRADE and its LIVE rules/MB from the weight table (the
-        // cut is named AT the switch, never silent). The single pref
-        // filterPreset derives the effective list set below, the
-        // cosmetic budget, the scriptlet/procedural gates and the wave
-        // law (Fast has NO heavy wave — the load IS complete). A manual
-        // list toggle moves the state to "Custom" (the row below shows
-        // it); re-selecting a preset re-derives.
+        // INTO the preset (the migration preserves protection exactly for
+        // every state). Each row names its tier's TRADE and its LIVE
+        // rules/MB from the weight table (the cut is named AT the switch,
+        // never silent). The single pref filterPreset derives the
+        // effective list set below, the cosmetic budget, the
+        // scriptlet/procedural gates and the wave law (Fast has NO heavy
+        // wave — the load IS complete). A manual list toggle moves the
+        // state to "Custom" (the row below shows it); re-selecting a
+        // preset re-derives.
+        // v1.4.37-beta89 (P0) — THE BALANCED ROW RETIRES (the owner's
+        // order: "FilterLists drop Balanced"): the pill owns the 4-stop
+        // surface (Off/Fast/Strong/Ultra) and the picker keeps its own
+        // two named rows — Low (fast) + uBlock; a legacy "balanced" pref
+        // migrates to strong at the read door (Prefs). The middle tiers
+        // (strong/ultra) live on the shield pill; this screen's rows are
+        // the speed tier, the everything tier, and the user's own lists.
         String preset = prefs.filterPreset();
         // v1.4.37-beta66 (ROOT 2) — the Fast row NAMES the EasyList
         // inclusion (a NAMED protection increase for speed, never
         // silent): Fast now blocks the display-ad workload
         // (doubleclick/googlesyndication-class) from page 1 — the tier
         // earns its name by blocking the garbage, not by skipping
-        // protection. Balanced re-derives off Fast (the easylist term
-        // moves into the Fast row; balanced = fast + EasyPrivacy +
-        // cookie list).
-        // v1.4.37-beta72 (uBlock port round) — THREE LEVELS: Low,
-        // Balanced, uBlock. The first two use the basic (light) set; the
-        // third is full-on uBlock (every list, uncapped sheet, scriptlets,
-        // procedural matchers, the element blocker and the hard popup).
+        // protection.
+        // v1.4.37-beta72 (uBlock port round) — TWO LEVELS: Low,
+        // uBlock (the beta89 retirement drops the middle row). The first
+        // uses the basic (light) set; the second is full-on uBlock (every
+        // list, uncapped sheet, scriptlets, procedural matchers, the
+        // element blocker and the hard popup).
         rows.add(presetRow(preset, "fast", "Low",
                 "Via-class speed WITH ad-blocking: the 4 light lists + EasyList "
                         + "(~3MB — the display-ads blocked from page 1), site-only "
                         + "cosmetic, no scriptlets, no heavy wave"));
-        rows.add(presetRow(preset, "balanced", "Balanced",
-                "The default: Fast + EasyPrivacy + cookie list (~5.5MB), "
-                        + "32KB sheet, scriptlets on"));
         rows.add(presetRow(preset, "ublock", "uBlock",
                 "Full uBlock: every list (built-ins + uBlock Origin lists, "
                         + "AdGuard Base, HaGeZi Ultimate), full parse on first "
@@ -172,8 +174,10 @@ public class FilterListsActivity extends BaseListActivity {
         r.section = "fast".equals(id) ? "Filter preset" : null;
         r.title = name;
         String wt = id.equals(preset) ? FilterEngine.presetWeightText(id) : "";
-        r.sub = trade + (wt.isEmpty() ? "" : " · " + wt)
-                + ("balanced".equals(id) ? " — the out-of-the-box default" : "");
+        // beta89 P0 — the balanced default note retired with the row (a
+        // legacy "balanced" pref reads as strong at the door, so no row
+        // ever needs the tag again)
+        r.sub = trade + (wt.isEmpty() ? "" : " · " + wt);
         r.radioRow = true;
         r.checked = id.equals(preset);
         r.hint = "One pref derives the list set, the cosmetic budget, the "
@@ -349,8 +353,10 @@ public class FilterListsActivity extends BaseListActivity {
         // NONE, whatever the row's switch state (the owner's own device
         // carries the opted-in pair; the shrink is the point). The row
         // names the real ride honestly.
+        // v1.4.37-beta89 (P0) — the balanced arm of the detector RETIRES
+        // with the stop (the read door migrates the value; the arm was
+        // dead code the same day).
         boolean boundedTier = "fast".equals(prefs.filterPreset())
-                || "balanced".equals(prefs.filterPreset())
                 || "strong".equals(prefs.filterPreset())
                 || "ultra".equals(prefs.filterPreset());
         String state = on
@@ -367,10 +373,10 @@ public class FilterListsActivity extends BaseListActivity {
         r.switchChange = (b, enable) -> {
             if (FilterEngine.presetCatalogOn(prefs.filterPreset(), key)) {
                 // the ublock tier owns the whole catalog: a manual off is
-                // refused with the honest word (switch to Low/Balanced for
-                // the manual opt-in mode).
+                // refused with the honest word (switch to Low for the
+                // manual opt-in mode — beta89: the Balanced row is gone).
                 if (!enable) Fx.toast(this,
-                        "Part of the uBlock tier — pick Low or Balanced to turn it off");
+                        "Part of the uBlock tier — pick Low to turn it off");
                 refresh();
                 return;
             }
@@ -427,9 +433,12 @@ public class FilterListsActivity extends BaseListActivity {
         // v1.4.37-beta64 — the custom downloaded lists ride the same
         // fast-truth law as the catalog legs (named at the row, never a
         // silent cut): they parse in every tier EXCEPT fast.
+        // v1.4.37-beta89 (P0) — the caption word rides the 4-stop pill:
+        // the tier above Low is Strong now (Balanced retired), so the
+        // honest ride word names the Low tier's boundary, not a dead stop.
         String cdState = o.optBoolean("enabled", true) ? "enabled" : "disabled";
         if (o.optBoolean("enabled", true) && "fast".equals(prefs.filterPreset()))
-            cdState = cdState + " — rides in Balanced+ tiers";
+            cdState = cdState + " — rides above the Low tier";
         r.sub = o.optString("url") + " — " + cdState;
         r.switchRow = true;
         r.checked = o.optBoolean("enabled", true);

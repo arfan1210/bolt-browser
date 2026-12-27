@@ -316,7 +316,20 @@ public class FilterEngine {
      *  the runtime gates, not the list set (balanced: the 32 KB grouped
      *  sheet + procedural OFF; strong: the 96 KB sheet + procedural ON
      *  + the player guard) — the ⊆ monotonicity law holds (equality is
-     *  subset-or-equal), the score ladder is guarded by the gates. */
+     *  subset-or-equal), the score ladder is guarded by the gates.
+     *  v1.4.37-beta89 (P0) — THE BALANCED RETIREMENT (the owner's order:
+     *  "remove/alias BALANCED_SET (keep STRONG 67k/ULTRA 125k)"): the
+     *  pill drops the stop (Off/Fast/Strong/Ultra), FilterLists drops
+     *  the row, and Prefs.filterPreset() migrates a stored "balanced"
+     *  -> "strong" at the ONE read door — no named surface can commit
+     *  this tier ever again. THE ARRAY STAYS as the LEGACY ALIAS (the
+     *  owner's "remove/alias" choice, alias half): its body is
+     *  byte-identical to beta88's balanced == strong's set, so a value
+     *  that ever resurfaces (a restored legacy backup) parses exactly
+     *  the honest strong lists; the pill never offers the stop, the
+     *  budget/proc arms below keep their legacy cases as the same
+     *  alias. STRONG_SET and ULTRA_SET ride UNCHANGED (the beta88
+     *  ladder: strong 77,551 / ultra 137,914 net on the fixtures). */
     public static final String[] FAST_SET = {
             "antiafk", "peterlowe", "agurltrack", "agmobile", "easylist"};
     public static final String[] BALANCED_SET = {
@@ -360,6 +373,11 @@ public class FilterEngine {
             // v1.4.37-beta88 (Round 1.1) — the balanced arm reads the
             // explicit set (the beta63-era ep/ac literals left with
             // easyprivacy's move to ultra; the set is the single source).
+            // v1.4.37-beta89 (P0) — THE LEGACY-ALIAS ARM: no named surface
+            // commits "balanced" anymore (the pill's 4 stops + the picker's
+            // two rows + the prefs read's migrate->strong); the arm stays
+            // as the honest backstop for a resurfaced legacy value (it
+            // parses strong's exact lists — the beta88 equality).
             case "balanced":
                 return in(BALANCED_SET, key);
             case "strong":
@@ -376,7 +394,9 @@ public class FilterEngine {
     /** the preset's generic-sheet budget (the beta31 budget law's walk,
      *  the same +48 accounting — only the bar moves): fast = 0 (the
      *  generic sheet is OFF — site-specific selectors only, the walk
-     *  breaks at once); balanced = 32 KB; strong/custom = 96 KB; ultra
+     *  breaks at once); balanced = 32 KB (the beta89 legacy-alias case —
+     *  unreachable via any named surface, kept for a resurfaced legacy
+     *  value's honest gates); strong/custom = 96 KB; ultra
      *  = uncapped (the whole generic set — the everything tier). */
     public static int presetSheetBudget(String preset) {
         switch (preset) {
@@ -1169,8 +1189,13 @@ public class FilterEngine {
     /** the load-time preset snapshot (the runtime gates — the budget,
      *  the sj/proc gates — read this volatile; re-read at the top of
      *  every load, BEFORE the unchanged-skip, so a tier switch always
-     *  updates the runtime gates even when the parse set is identical). */
-    private static volatile String sPreset = "balanced";
+     *  updates the runtime gates even when the parse set is identical).
+     *  v1.4.37-beta89 (P0) — the pre-first-parse default reads "strong"
+     *  (the balanced retirement: the pill drops the stop, the prefs
+     *  read migrates a stored "balanced" -> "strong", so the honest
+     *  pre-parse gate state is strong's — the 96KB sheet + procedural
+     *  ON — never the retired tier's 32KB/proc-OFF pair). */
+    private static volatile String sPreset = "strong";
 
     /** v1.4.37-beta63 — the preset read for a context (never throws;
      *  Prefs.filterPreset owns the migration + the write). */
@@ -1873,6 +1898,35 @@ public class FilterEngine {
                     try { r.run(); } catch (Throwable ignored) {}
                 }
             } catch (Throwable ignored) {}
+            // v1.4.37-beta89 (P3) — THE SWAP CLEANUP (the owner's field
+            // read: the leftover debounced `preset` reload from an earlier
+            // MISS commit fired AFTER a cached swap had already served the
+            // tier — the `filters coalesce reason=preset pending=1` +
+            // `filters reload debounced reason=preset coalesced=N` lines
+            // ending in `filters coalesce skip=unchanged` — noise plus a
+            // spun-up no-op parse thread on every cached swap that
+            // followed a miss inside the 600 ms window). THE LAW: when
+            // the swap succeeds the commit schedules NOTHING — a pending
+            // PRESET-reason reload is cancelled HERE (the swap IS the
+            // apply: the fp is recorded, the sweep ran, the state is
+            // live). Every OTHER reason keeps its own parse — its list
+            // state is not the swap's state (a toggles/first-run/auto-
+            // update reload re-parses its own honest state, never
+            // skip=unchanged noise).
+            try {
+                synchronized (RELOAD_LOCK) {
+                    if (reloadPending && "preset".equals(reloadReason)) {
+                        reloadH.removeCallbacks(reloadRun);
+                        reloadPending = false;
+                        reloadReason = "";
+                        reloadRequests = 0;
+                        try {
+                            Diag.log(app,
+                                    "filters coalesce cancelled by swap");
+                        } catch (Throwable ignored) {}
+                    }
+                }
+            } catch (Throwable ignored) {}
             return true;
         } catch (Throwable t) {
             return false;
@@ -1895,7 +1949,12 @@ public class FilterEngine {
      *  field history shows; ultra compiles the stop below). ONE build
      *  per pass, at background priority, off the live state, skipped
      *  while any singleton load runs — never a queued parse ladder
-     *  (the owner's "no queued 6-8s parses"). */
+     *  (the owner's "no queued 6-8s parses").
+     *  v1.4.37-beta89 (P0) — THE 4-STOP LADDER (the balanced retirement
+     *  moves the pill to Off/Fast/Strong/Ultra): fast pre-compiles
+     *  STRONG, strong pre-compiles ULTRA, ultra compiles the stop
+     *  below (STRONG); a resurfaced legacy value falls to the else —
+     *  strong. The balanced hop is retired with the stop. */
     private static final android.os.Handler precompileH = new android.os.Handler(
             android.os.Looper.getMainLooper());
     private static final Runnable precompileTick = new Runnable() {
@@ -1905,8 +1964,10 @@ public class FilterEngine {
                 final Context app = precompileCtx;
                 if (app == null) return;
                 final String preset = preset(app);
-                final String up = "fast".equals(preset) ? "balanced"
-                        : "balanced".equals(preset) ? "strong"
+                // beta89 P0 — the 4-stop spare ladder (the balanced hop
+                // retired with the stop; the else leg carries a resurfaced
+                // legacy value to strong)
+                final String up = "fast".equals(preset) ? "strong"
                         : "strong".equals(preset) ? "ultra" : "strong";
                 final String key = tierStateKey(app, up);
                 if (key == null) return;
@@ -2630,9 +2691,18 @@ public class FilterEngine {
                 // re-warm law as the built-ins above.
                 // v1.4.37-beta86 (P0-2) — ULTRA joins the same fetch law
                 // (the tier derives the catalog — the files must land).
+                // v1.4.37-beta89 (P0, zai's residue catch) — THE BODY
+                // CATCHES UP WITH THE BETA88 RECORD: the beta88 retirement
+                // removed ultra from the missing-CHECK (the thread's entry
+                // gate) but the fetch BODY kept the ultra arm — so a fetch
+                // that started for an ultra per-key miss (easyprivacy) also
+                // downloaded the WHOLE 306K-rule catalog pair onto disk
+                // (never parsed at the pill tiers — pure waste). The body
+                // now matches the record's claim: the catalog legs fetch
+                // under ublock ONLY; ultra's own files ride the per-key
+                // legs above.
                 try {
-                    if ("ublock".equals(p.filterPreset())
-                            || "ultra".equals(p.filterPreset())) {
+                    if ("ublock".equals(p.filterPreset())) {
                         for (String[] cat : DOWNLOAD_CATALOG) {
                             try {
                                 File f = builtinUpdateFile(p, cat[0]);

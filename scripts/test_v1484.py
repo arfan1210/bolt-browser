@@ -75,9 +75,14 @@ need("public static boolean presetScriptlets(String preset)" in FE
      and "public static boolean presetProc(String preset)" in FE
      and "public static boolean presetHeavyWave(String preset)" in FE,
      "the sj/proc/wave gates ride the same table")
-need('private static volatile String sPreset = "balanced";' in FE
+# v1.4.37-beta89 re-point (2026-12-27, P0 the balanced retirement): the
+# pre-first-parse default reads "strong" (the honest 4-stop default; the
+# retired tier's 32KB/proc-OFF gates never ride a cold start again). The
+# LAW (the snapshot re-reads at every load, before the unchanged-skip) is
+# unchanged.
+need('private static volatile String sPreset = "strong";' in FE
      and "sPreset = preset(c);" in FE,
-     "the load-time preset snapshot (re-read at every load)")
+     "the load-time preset snapshot (re-read at every load; strong default)")
 need("perfProfile(Context c)" not in FE
      and "private static volatile boolean sPerfProfile" not in FE,
      "sPerfProfile is retired (the field + the pref read are gone)")
@@ -88,10 +93,13 @@ need('if (p.filterListOn("hzpro"))' in FE,
      "the hzpro job keys to the derivation alone (no side gate)")
 
 print("B. THE SURFACE PICKER + THE MIGRATION + THE CUSTOM SNAPSHOT")
+# v1.4.37-beta89 re-point (2026-12-27, P0 the balanced retirement): the
+# Balanced ROW retired (the owner's order: "FilterLists drop Balanced"); the
+# LAW (the named preset rows ride the TOP of the picker) holds over Low+uBlock.
 need('presetRow(preset, "fast", "Low"' in FLA
-     and 'presetRow(preset, "balanced", "Balanced"' in FLA
-     and 'presetRow(preset, "ublock", "uBlock"' in FLA,  #   # v1.4.37-beta85 re-point (2026-12-27, the merge): the merged catalog rides feat's Low/Balanced/uBlock rows (the keep-list law; the wip Strong tier maps onto the pill's detents — the preset ids stay)
-     "the 4-tier picker rides the TOP of FilterListsActivity.build()")
+     and 'presetRow(preset, "balanced", "Balanced"' not in FLA
+     and 'presetRow(preset, "ublock", "uBlock"' in FLA,
+     "the named preset rows ride the TOP of FilterListsActivity.build() (Low + uBlock since beta89)")
 need("profileRow()" not in FLA and "Performance profile" not in FLA,
      "beta62's profileRow is REPLACED (the switch retired into the preset)")
 need("radioRow" in BLA and "R.drawable.ic_check" in BLA and "accentText" in BLA,
@@ -107,12 +115,23 @@ need("filterPreset()" in FLA and "prefs.filterListOn(key)" in FLA,
      "the list rows read the EFFECTIVE state under a named preset")
 need("fetchMissingAsync(this)" in FLA and 'requestReload(this, "preset")' in FLA,
      "a preset switch fetches missing tier lists (the on-demand law) + rides the coalesce")
-need('if (has("filterPerfProfile"))' in PR and '"balanced" : "strong"' in PR,
-     "the migration: profile ON -> balanced, OFF -> strong (protection preserved)")
+# v1.4.37-beta89 re-point (2026-12-27, P0 the balanced retirement): both
+# profile states map to strong (the beta88 shrink retired hzpro from strong
+# itself, so the profile-era distinction is obsolete); a stored "balanced"
+# migrates -> strong ON THE READ (the write persists). The LAW (the
+# migration derives + writes once, protection preserved) is unchanged.
+need('if (has("filterPerfProfile"))' in PR
+     and 'if ("balanced".equals(v))' in PR
+     and 'set("filterPreset", "strong");' in PR,
+     "the migration: every pre-beta89 state lands on strong (the balanced retirement)")
 need("anyFilterFiles()" in PR,
      "unset + files on disk -> strong (the upgrading beta62-era user)")
-need('v = "balanced";' in PR and 'set("filterPreset", v);' in PR,
-     "fresh -> balanced (the deliberate, named default) + the one-time write")
+# v1.4.37-beta89 re-point (2026-12-27, P0): a fresh install derives
+# "strong" (the beta88 strong is the ~78K-rule / NO-hzpro class — the light
+# default kept); the write-once law is unchanged.
+need('v = "strong";' in PR and 'set("filterPreset", v);' in PR
+     and 'return "strong";' in PR,
+     "fresh -> strong (the 4-stop default) + the one-time write + the strong fallback")
 
 print("C. THE PER-PRESET GATES (budget/sj/proc/wave) + THE INSTRUMENTS")
 need("final int budget = presetSheetBudget(sPreset);" in FE
@@ -170,8 +189,8 @@ need("fpsFromSamples" in rd("app/src/main/java/com/bolt/browser/util/DiagSummary
      "the beta61 speed envelope (the fps derive) untouched")
 
 print("E. THE VERSION PINS + THE PROBE")
-need("versionCode 235" in GRADLE and 'versionName "1.4.37-beta88"' in GRADLE,
-     "the version pins (219 / 1.4.37-beta88-beta72-beta71-beta70-beta69-beta68-beta65-beta64)")
+need("versionCode 236" in GRADLE and 'versionName "1.4.37-beta89"' in GRADLE,
+     "the version pins (219 / 1.4.37-beta89-beta72-beta71-beta70-beta69-beta68-beta65-beta64)")
 need('python3 scripts/test_v1484.py || { echo "ERROR: beta63 gate failed"; exit 1; }' in REL
      and REL.find("python3 scripts/test_v1484.py") > REL.find("python3 scripts/test_v1483.py"),
      "release.sh runs this gate AFTER the beta62 gate (rung #155 — "

@@ -26,7 +26,7 @@ B. THE LIVE APPLY — Off = the master off + the tunnel clear (the beta24
 C. THE THIS-SITE RETIREMENT — gone from the shield sheet; showSiteSettings
    intact (every per-site escape preserved).
 D. THE PRESERVATION LIST — the ten beta69-80 laws, none reverted.
-E. THE VERSION PINS + THE WIRING — 228 / 1.4.37-beta88, the About slide,
+E. THE VERSION PINS + THE WIRING — 228 / 1.4.37-beta89, the About slide,
    the rung wiring, the sweep, the RED transcript + the probe GREEN.
 F. THE CI CUTOVER — the workflow file + its byte-identity + the two
    runner-path corpse fixes (no setup-android; the resolved sdkmanager).
@@ -81,17 +81,30 @@ need("protected View shieldPillHeader(long all, String saved)" in BA
      "the sheet-header slot carries the SEGMENTED PILL (the beta81 slider's final shape — the SeekBar + the floating level label are GONE)")
 need("class ShieldLevelControl(" in KT and "package com.bolt.browser.util" in KT,
      "ShieldLevelControl.kt rides util (programmatic — never Compose, never menu XML)")
-need('val NAMES = arrayOf("Off", "Fast", "Balanced", "Strong", "Ultra")' in KT
-     and 'prefs.setFilterPreset(new String[]{"", "fast", "balanced", "strong", "ultra"}[d]);' in BA,
-     "the five stops ARE Bolt's own presets (0..4 — renamed nothing)")
-need("Math.round((x - pad) / segW)" in KT
-     and "Math.max(0, Math.min(4, r))" in KT,
-     "THE SNAP: the nearest detent (round), clamped to the board")
+# v1.4.37-beta89 re-point (2026-12-27, P0 the balanced retirement): the
+# pill is the 4-stop control (Off/Fast/Strong/Ultra) and the commit mapping
+# is the owner's own ["","fast","strong","ultra"][d]; a stored legacy
+# "balanced" migrates -> strong at the Prefs read door. The LAW (the stops
+# ARE the presets; the commit writes the one pref) is unchanged.
+need('val NAMES = arrayOf("Off", "Fast", "Strong", "Ultra")' in KT
+     and 'prefs.setFilterPreset(new String[]{"", "fast", "strong", "ultra"}[d]);' in BA,
+     "the stops ARE Bolt's own presets (0..3 since beta89 — the balanced stop retired)")
+# v1.4.37-beta89 re-point (2026-12-27, P1 the slider feel): the drag
+# tracks the finger 1:1 (fingerPos), the TAP reads the segment under the
+# finger (floor — the old round() read a label's right half as the NEXT
+# stop), and the RELEASE snaps to the nearest stop (round of pillPos).
+need("((x - pad) / segW - 0.5f).coerceIn(0f, 3f)" in KT
+     and "Math.floor(((x - pad) / segW).toDouble()).toInt()" in KT
+     and "Math.round(pillPos)" in KT,
+     "THE 1:1 drag + the clean floor-tap + the round-of-pillPos release (beta89 P1)")
 need("Motion.ms(context, 180L)" in KT and "DecelerateInterpolator()" in KT,
      "the 180ms decelerate pill anim SCALED by the Motion pref (the Off tier snaps)")
-need("if (hapticsOn) performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)" in KT
+# v1.4.37-beta89 re-point (2026-12-27, P1): the crossing haptic is
+# FIRMER — KEYBOARD_TAP, a weight above the old CLOCK_TICK (the commit
+# keeps CONFIRM); still gated on the haptics pref.
+need("if (hapticsOn) performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)" in KT
      and "prefs.haptics(), start);" in BA,
-     "the CLOCK_TICK haptic per detent crossing, GATED on the haptics pref (beta82)")
+     "the FIRMER KEYBOARD_TAP haptic per detent crossing, GATED on the haptics pref (beta89 P1)")
 need('contentDescription = "Block strength " + NAMES' in KT,
      "the contentDescription announces the level (the a11y law, kept)")
 need("0xFF111316.toInt()" in KT and "0xFFF1F3F6.toInt()" in KT
@@ -102,9 +115,9 @@ need(BA.count("applyShieldDetent(d);") == 1
      "THE COMMIT-ONLY LAW (beta82): the preset callback fires on release/tap — never a drag frame")
 need("final boolean masterAtOpen = prefs.adblockEnabled();" in BA
      and "final int start = masterAtOpen ? detentOfPreset(preset) : 0;" in BA
-     and 'if ("custom".equals(p)) return 3;' in BA
+     and 'if ("custom".equals(p)) return 2;' in BA  # v1.4.37-beta89 re-point (2026-12-27, P0): the 4-stop map — custom rides the strong slot (detent 2)
      and '"Custom" : names[d]' in BA,
-     "THE INITIAL POSITION: adblock off -> 0; else preset -> 1..4; custom "
+     "THE INITIAL POSITION: adblock off -> 0; else preset -> 1..3; custom "
      "rides the strong slot with the honest Custom label")
 need("blocked all time" in BA.split("protected View shieldPillHeader")[1][:3400]
      and "saved (estimate)" in BA.split("protected View shieldPillHeader")[1][:3400],
@@ -115,7 +128,8 @@ print("B. THE LIVE APPLY (the picker's own channel, live)")
 need("prefs.setAdblock(false);" in BA.split("protected void applyShieldDetent")[1][:400]
      and "com.bolt.browser.util.TunnelBlock.apply(this);" in BA.split("protected void applyShieldDetent")[1][:400],
      "Off: the master off + the tunnel clear (the beta24 P1 master law)")
-need('prefs.setFilterPreset(new String[]{"", "fast", "balanced", "strong", "ultra"}[d]);' in BA
+# v1.4.37-beta89 re-point (2026-12-27, P0): the 4-stop mapping (see above)
+need('prefs.setFilterPreset(new String[]{"", "fast", "strong", "ultra"}[d]);' in BA
      and "com.bolt.browser.util.TunnelBlock.syncPreset(this);" in BA
      and "com.bolt.browser.adblock.FilterEngine.fetchMissingAsync(this);" in BA
      and 'com.bolt.browser.adblock.FilterEngine.requestReload(this, "preset");' in BA,
@@ -164,8 +178,8 @@ need(BA.count("loadslow") + BA.count("loadSlow") >= 1,
      "10. the diet-gated loadslow diagnostics")
 
 print("E. THE VERSION PINS + THE WIRING")
-need("versionCode 235" in GRADLE and 'versionName "1.4.37-beta88"' in GRADLE,
-     "versionCode 235 / versionName 1.4.37-beta88")
+need("versionCode 236" in GRADLE and 'versionName "1.4.37-beta89"' in GRADLE,
+     "versionCode 236 / versionName 1.4.37-beta89")
 need(CHG.find("## [1.4.37-beta81]") != -1  # v1.4.37-beta85 re-point (2026-12-27): the beta-entry pin rides CHANGELOG.md now — the About array is STABLE-ONLY (the array retirement law); the entries' ORDER lives in the full history file (newest section first)
      and CHG.find("## [1.4.37-beta81]") < CHG.find("## [1.4.37-beta80]")
      < CHG.find("## [1.4.37-beta79]"),
@@ -181,11 +195,11 @@ need(REDTXT != "" and "FAILURE" in REDTXT and "exit" not in REDTXT[:60],
      "the RED transcript rides scripts/v1437b81/red_shield_slider_probe.txt "
      "(the pristine-beta80 probe failure, the count from the transcript)")
 r = subprocess.run([sys.executable,
-                    os.path.join(ROOT, "scripts/instant_load_probe_beta88.py")],
+                    os.path.join(ROOT, "scripts/instant_load_probe_beta89.py")],
                    capture_output=True, text=True)
 need(r.returncode == 0,
-     "the probe is GREEN on this tree (instant_load_probe_beta88 — the "
-     "RED-on-pristine-beta87 instrument; the beta87 probe RETIRES behind "
+     "the probe is GREEN on this tree (instant_load_probe_beta89 — the "
+     "RED-on-pristine-beta88 instrument; the beta88 probe RETIRES behind "
      "it, the standing convention)")
 
 print("F. THE CI CUTOVER (this round's infra, the first GitHub-built beta)")

@@ -163,22 +163,34 @@ else:
 if is63:
     # the migration matrix, straight from the Prefs source's law
     mig = re.search(r'public String filterPreset\(\) \{(.*?)\n    \}', PR, re.S).group(1)
-    need('has("filterPerfProfile")' in mig and '"balanced" : "strong"' in mig,
-         '3 GREEN: profile ON -> balanced, OFF -> strong (protection preserved exactly)')
+    # v1.4.37-beta89 re-point (2026-12-27, P0 the balanced retirement):
+    # both profile states land on strong + a stored "balanced" migrates on
+    # the read (the write persists) — the LAW (protection preserved exactly
+    # through the migration) is unchanged.
+    need('has("filterPerfProfile")' in mig
+         and 'if ("balanced".equals(v))' in mig
+         and 'set("filterPreset", "strong");' in mig,
+         '3 GREEN: every pre-beta89 state lands on strong (protection preserved exactly)')
     need('anyFilterFiles()' in mig and 'v = "strong"' in mig,
          '3 GREEN: unset + files on disk -> strong (the upgrading beta62-era user keeps the full set)')
-    need('else {\n                v = "balanced";' in mig or 'v = "balanced";' in mig,
-         '3 GREEN: a fresh install -> balanced (the deliberate, named default)')
+    # v1.4.37-beta89 re-point (2026-12-27, P0): a fresh install derives
+    # "strong" (the beta88 strong IS the light default now — no hzpro).
+    need('v = "strong";' in mig,
+         '3 GREEN: a fresh install -> strong (the 4-stop default)')
     need('set("filterPreset", v);' in mig,
          '3 GREEN: the migration writes once (the pref is never re-derived)')
     need('sb.append("preset=").append(p.filterPreset()).append(\';\');' in FE,
          '3 GREEN: the fingerprint carries the preset (a tier switch always re-parses)')
     need('radioRow' in BLA and 'ic_check' in BLA,
          '3 GREEN: the radio row type (the single-choice picker render)')
+    # v1.4.37-beta89 re-point (2026-12-27, P0 the balanced retirement): the
+    # Balanced ROW retired (the owner's order: "FilterLists drop Balanced");
+    # the LAW (the named preset rows ride the TOP of Filter Lists) holds over
+    # the live rows: Low + uBlock.
     need('presetRow(' in FLA and 'presetRow(preset, "fast", "Low"' in FLA
-         and 'presetRow(preset, "balanced", "Balanced"' in FLA
-         and 'presetRow(preset, "ublock", "uBlock"' in FLA,  #   # v1.4.37-beta85 re-point (2026-12-27, the merge): the merged catalog rides feat's Low/Balanced/uBlock rows (the keep-list law; the preset ids stay)
-         '3 GREEN: the 4-tier picker rides the TOP of Filter Lists (the owner\'s names)')
+         and 'presetRow(preset, "balanced", "Balanced"' not in FLA
+         and 'presetRow(preset, "ublock", "uBlock"' in FLA,
+         '3 GREEN: the named preset rows ride the TOP of Filter Lists (Low + uBlock since beta89)')
     need('profileRow()' not in FLA and 'Performance profile' not in FLA,
          '3 GREEN: the beta62 profileRow is REPLACED (the switch retired into the preset)')
     need('snapshotFilterLists()' in FLA and 'setFilterPreset("custom")' in FLA
@@ -196,8 +208,8 @@ if is63:
          '3 GREEN: the cssCacheKey carries the preset (no stale sheet on an identical-parse switch)')
     need('" preset=" + sPreset' in FE or 'preset=" + sPreset' in FE,
          '3 GREEN: the ready line tags every load with its tier')
-    need('versionCode 235' in GRADLE and 'versionName "1.4.37-beta88"' in GRADLE,
-         '3 GREEN: the version pins (219 / 1.4.37-beta88-beta72-beta71-beta70-beta69-beta68-beta65-beta64)')
+    need('versionCode 236' in GRADLE and 'versionName "1.4.37-beta89"' in GRADLE,
+         '3 GREEN: the version pins (219 / 1.4.37-beta89-beta72-beta71-beta70-beta69-beta68-beta65-beta64)')
 else:
     need('filterPreset' not in PR and 'filterListOn' not in PR,
          '3 RED (beta62): no preset pref — the migration could not exist')

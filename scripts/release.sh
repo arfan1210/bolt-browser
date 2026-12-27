@@ -2332,6 +2332,24 @@ python3 scripts/test_v1508.py || { echo "ERROR: beta87 gate failed"; exit 1; }
 # v1487/preset_probe_beta63/v1507/v1508 name the moved targets dated.
 python3 scripts/test_v1509.py || { echo "ERROR: beta88 gate failed"; exit 1; }
 
+# v1.4.37-beta89 (Round 2, 2026-12-27) — THE FEEL ROUND: THE 4-STOP PILL
+# (the balanced retirement: Off/Fast/Strong/Ultra, distinct colors grey/
+# teal-green/amber-orange/red-magenta, the legacy filterPreset=="balanced"
+# -> "strong" migration at the one read door, FilterLists drops the row,
+# BALANCED_SET the named legacy alias — strong/ultra sets ride unchanged),
+# THE SLIDER FEEL (the thumb tracks the finger 1:1 continuously, commit
+# ONLY on release, the clean floor-semantics tap, the micro-move no-op,
+# the firmer KEYBOARD_TAP crossing + the Motion-scaled release spring),
+# THE PRESS LINGER (PressFx: 150ms press-in at 0.90/0.60, a 170ms hold
+# AFTER lift, the 260ms spring home — the observer stays observe-only),
+# THE SWAP CLEANUP (a successful tryPresetSwap CANCELS the pending
+# preset-reason reload — the coalesce/skip=unchanged noise + the stray
+# parse on cached swaps die; the miss path keeps the 600ms law), and
+# THE SPONSORBLOCK REMOVAL (the feature deleted end-to-end: the util,
+# both BrowserActivity arms, the disclosure — YouTube segments play
+# normally, seeking back plays, no auto-skip ever).
+python3 scripts/test_v1510.py || { echo "ERROR: beta89 gate failed"; exit 1; }
+
 # v1.4.37-beta85 (the feat/features-fixes -> wip/v1437 merge, 2026-12-27)
 # — THE FEAT GATE FAMILY WIRES THE MERGED TREE: the beta97/98/99 round
 # gates (each dated-re-pointed onto 232/beta85 + the stable-only About

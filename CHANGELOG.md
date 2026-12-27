@@ -1,5 +1,98 @@
 # Changelog
 
+## [1.4.37-beta89] — 2026-12-27 (Round 2: THE 4-STOP PILL + THE SLIDER FEEL + THE PRESS LINGER + THE SPONSORBLOCK REMOVAL)
+
+versionCode 236 / "1.4.37-beta89". Base: beta88 vc235. THE FEEL ROUND
+(the beta86 iron-out split's second half; the owner's task book,
+"drop balanced, make the pill feel right, kill the auto-skip").
+
+(P0) DROP BALANCED — the pill is a 4-STOP control: Off / Fast /
+Strong / Ultra. Every stop carries its OWN distinct color across the
+thumb, the badge and the captions: Off grey, Fast teal-green, Strong
+amber-orange, Ultra red-magenta (the strength tiers no longer share
+one green — the level reads at a glance). applyShieldDetent maps the
+stops to the owner's own ["","fast","strong","ultra"][d]; FilterLists
+drops the Balanced row (Low + uBlock stay; the pill owns the middle
+tiers); a legacy filterPreset=="balanced" MIGRATES -> "strong" at
+the one Prefs read door (the write persists — the same write-once
+law as the beta63 derivation); every derivation branch (profile
+ON/OFF, files-on-disk, fresh install, the catch fallback) lands on
+"strong"; the engine's pre-parse sPreset default reads "strong".
+BALANCED_SET stays as the NAMED LEGACY ALIAS (the owner's
+"remove/alias" choice): its body is byte-identical to beta88's
+balanced == strong's set, so a value that ever resurfaces (a
+restored legacy backup) parses exactly the honest strong lists — and
+the strong/ultra SETS ride UNCHANGED (the beta88 ladder: strong
+77,551 / ultra 137,914 net). The precompile spare ladder rides the
+4-stop pill (fast pre-compiles strong, strong pre-compiles ultra,
+ultra compiles the stop below). THE FETCH-BODY CATCH (zai's own, the
+beta88 record's residue): fetchMissingAsync's missing-CHECK retired
+ultra's catalog leg at beta88 but the fetch BODY kept it — a fetch
+that started for an ultra per-key miss (easyprivacy) also downloaded
+the whole 306K-rule catalog pair onto disk. The body now matches the
+record's claim: the catalog legs fetch under ublock ONLY.
+
+(P1) THE SLIDER FEEL — the thumb tracks the finger 1:1 and
+CONTINUOUSLY while a drag is live (pillPos follows the finger's x,
+clamped — never a detent-snap mid-drag; the nearest detent drives the
+labels + the live preview on a CHANGE); COMMIT rides the release
+ONLY (the UP springs the thumb to the nearest detent and fires the
+select callback through the ONE commit door — never a drag frame); a
+CLEAN TAP commits the TAPPED segment (floor semantics — the beta82
+round() shape read a tap on a label's right half as the NEXT stop;
+that half-segment miss is dead); MICRO-MOVES NO-OP (committing the
+stop that is already committed does nothing — no callback, no
+haptic); the crossing haptic is FIRMER (KEYBOARD_TAP, a weight above
+the old CLOCK_TICK; the commit keeps CONFIRM — still the firmest,
+both gated on the haptics pref) and the release snap SPRINGS
+(OvershootInterpolator, Motion-scaled — the Off tier snaps flat).
+Stay-open kept: the master-crossing reload still rides
+reloadIfLiveKeepSheet and the sheet never closes under the finger.
+
+(P2) THE PRESS FEEDBACK — the pressed state is clearly visible and
+LINGERS after the lift: PressFx lands the press over 150ms at scale
+0.90 + alpha 0.60 (deeper than the beta83 0.92/0.72), holds the
+pressed state 170ms AFTER the finger leaves (Motion-scaled), then
+springs home over 260ms (the house overshoot law). A fresh DOWN
+cancels the pending restore — rapid taps never stack animators. The
+observer stays OBSERVE-ONLY (returns false — click + long-press
+unbroken). The pill gets the same beat: the thumb grow lands at
+DOWN and lingers before its spring home.
+
+(P3) THE SWAP CLEANUP — when tryPresetSwap succeeds, the commit
+schedules NOTHING: a pending PRESET-reason reload is CANCELLED inside
+the swap (the leftover debounced `preset` reload from an earlier
+miss fired after a cached swap had served the tier — the "filters
+coalesce reason=preset pending=1" + "filters reload debounced" +
+"filters coalesce skip=unchanged" noise class + the spun-up no-op
+parse thread on every cached swap that followed a miss inside the
+600 ms window). Every OTHER reason (toggles / first-run / auto-update
+/ update-all) keeps its own parse — its list state is not the swap's
+state. The cancellation names itself ("filters coalesce cancelled by
+swap"); the MISS path keeps the beta86/beta87 debounce laws
+byte-identical (the 600 ms preset window, the unchanged-skip).
+
+(P4) SPONSORBLOCK REMOVED COMPLETELY — the auto-skip bug's whole
+feature is deleted end-to-end: SponsorBlock.kt (the segment fetch +
+the injected timeupdate skipper + the on-page badge), both
+BrowserActivity arms (the doc-start wire + the SPA re-arm), and the
+third-party disclosure (Bolt talks to no sponsor API; userscripts
+cover sponsor-skipping for whoever wants it). After the removal
+YouTube segments play normally and seeking back PLAYS — no
+auto-skip, ever. No settings rows or gates ever existed for it (the
+feature was silent since beta79).
+
+GATES: rung #182 test_v1510 (sections A-G) wired after test_v1509 +
+instant_load_probe_beta89 (RED 33 on the pristine beta88 worktree,
+scripts/v1437b89/red_feel_probe.txt — the count from the transcript)
++ repin_gates_1510 (157 files 235->236, IDEMPOTENT; the F-run family —
+v1502/v1503/v1504/v1505-H5/v1506-F10/v1507-F7/v1508-F9/v1509-F8 —
+re-pointed onto the beta89 probe; the sweep FREEZES 1421..1509) +
+the era re-points (v1502/v1503/v1506 the 4-stop pill shapes;
+v1484/v1485/preset_probe_beta63 the migration + the picker rows;
+v1504 the press-linger durations; v1508 the ride words) + the About
+array stays STABLE-ONLY (beta89 rides CHANGELOG.md only).
+
 ## [1.4.37-beta88] — 2026-12-27 (Round 1.1: THE TIER SHRINK + THE PRE-COMPILED INSTANT SWAP + THE YOUTUBE ULTRA/STRONG WHITELIST)
 
 versionCode 235 / "1.4.37-beta88". Base: beta87 vc234. THE ROUND (the

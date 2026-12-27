@@ -76,7 +76,11 @@ need('LIST_WEIGHTS.entrySet()' in FE,
      "the every-source walk reads the whole weight table (not just WEIGHT_SOURCES)")
 need('THE BESIDE SOURCES' in FE and 'if (!"fast".equals(preset))' in FE,
      "presetWeightText carries the beside sources per tier (the picker's live weight is the real weight)")
-need('rides in Balanced+ tiers' in FLA,
+# v1.4.37-beta89 re-point (2026-12-27, P0 the balanced retirement): the
+# custom row's ride word names the Low tier's boundary ("rides above the
+# Low tier") — the Balanced stop no longer exists to name. The LAW (the
+# row NAMES the ride state under fast, never a silent cut) is unchanged.
+need('rides above the Low tier' in FLA,
      "the catalog + custom rows NAME the ride state under fast (never a silent cut)")
 need('keys.remove(cat[0]);' in FLA and 'if (fastTier) continue;' in FLA,
      "Update-all skips catalog + custom refreshes under fast (no multi-MB re-downloads the tier never parses)")
@@ -123,9 +127,14 @@ need('public static boolean presetListOn(String preset, String key)' in FE
      and 'case "fast": return 0;' in FE
      and 'case "balanced": return 32_000;' in FE,
      "the preset derivation table + budget (beta63 — untouched)")
+# v1.4.37-beta89 re-point (2026-12-27, P0 the balanced retirement): the
+# Balanced ROW retired (the owner's order: "FilterLists drop Balanced"); the
+# picker keeps Low + uBlock and the pill owns the middle tiers. The LAW
+# (the picker surface offers the named presets) rides the two live rows.
 need('presetRow(preset, "fast", "Low"' in FLA
-     and 'presetRow(preset, "balanced", "Balanced"' in FLA,  #   # v1.4.37-beta85 re-point (2026-12-27, the merge): the merged catalog rides feat's Low/Balanced rows (the keep-list law)
-     "the picker surface (beta63 — untouched)")
+     and 'presetRow(preset, "balanced", "Balanced"' not in FLA
+     and 'presetRow(preset, "ublock", "uBlock"' in FLA,
+     "the picker surface: Low + uBlock since beta89 (the balanced row retired)")
 need('boolean waive = !media && !visible;' in BA,
      "the beta62 waive belt untouched")
 need("LIGHT_WAVE_MAX = 400_000L" in FE
@@ -143,8 +152,8 @@ need("fpsFromSamples" in rd("app/src/main/java/com/bolt/browser/util/DiagSummary
      "the beta61 speed envelope (the fps derive) untouched")
 
 print("F. THE VERSION PINS + THE PROBE")
-need("versionCode 235" in GRADLE and 'versionName "1.4.37-beta88"' in GRADLE,
-     "the version pins (219 / 1.4.37-beta88-beta72-beta71-beta70-beta69-beta68-beta65)")
+need("versionCode 236" in GRADLE and 'versionName "1.4.37-beta89"' in GRADLE,
+     "the version pins (219 / 1.4.37-beta89-beta72-beta71-beta70-beta69-beta68-beta65)")
 need('python3 scripts/test_v1485.py || { echo "ERROR: beta64 gate failed"; exit 1; }' in REL
      and REL.find("python3 scripts/test_v1485.py") > REL.find("python3 scripts/test_v1484.py"),
      "release.sh runs this gate AFTER the beta63 gate (rung #156 — "

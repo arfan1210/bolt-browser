@@ -359,9 +359,9 @@ need('"dark e2 host=" + host + " engine=algdark"' in BA,
 
 
 print("E. THE VERSION PINS + THE WIRING")
-need("versionCode 235" in GRADLE
-     and 'versionName "1.4.37-beta88"' in GRADLE,
-     "build.gradle: versionCode 235 / versionName 1.4.37-beta88")
+need("versionCode 236" in GRADLE
+     and 'versionName "1.4.37-beta89"' in GRADLE,
+     "build.gradle: versionCode 236 / versionName 1.4.37-beta89")
 need(chg85.find("## [1.4.37-beta73]") < chg85.find("## [1.4.37-beta72]")  # v1.4.37-beta85 re-point (2026-12-27, the merge + the STABLE-ONLY array retirement)
      and chg85.find("## [1.4.37-beta72]") < chg85.find("## [1.4.37-beta71]"),
      "the About changelog order (beta73 at [0], beta72 slid to [1], "

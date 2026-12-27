@@ -174,7 +174,10 @@ if is64:
          '1 GREEN: the weight total sums EVERY parsed source (the blind spot dies)')
     need('THE BESIDE SOURCES' in FE and 'if (!"fast".equals(preset))' in FE,
          '1 GREEN: presetWeightText carries the beside sources per tier (the picker names the real weight)')
-    need('rides in Balanced+ tiers' in FLA,
+    # v1.4.37-beta89 re-point (2026-12-27, P0 the balanced retirement): the
+    # custom row's ride word names the Low tier's boundary now; the LAW (the
+    # rows NAME the ride state under fast, never a silent cut) is unchanged.
+    need('rides above the Low tier' in FLA,
          '1 GREEN: the catalog + custom rows NAME the ride state under fast (never silent)')
     need('keys.remove(cat[0]);' in FLA,
          '1 GREEN: update-all skips catalog refreshes under fast (no multi-MB downloads the tier never parses)')
@@ -269,8 +272,8 @@ else:
 
 # ============ the version pins ============
 if is64:
-    need('versionCode 235' in GRADLE and 'versionName "1.4.37-beta88"' in GRADLE,
-         '5 GREEN: the version pins (219 / 1.4.37-beta88-beta72-beta71-beta70-beta69-beta68-beta65)')
+    need('versionCode 236' in GRADLE and 'versionName "1.4.37-beta89"' in GRADLE,
+         '5 GREEN: the version pins (219 / 1.4.37-beta89-beta72-beta71-beta70-beta69-beta68-beta65)')
 else:
     need('versionCode 210' in GRADLE and 'versionName "1.4.37-beta63"' in GRADLE,
          '5 RED (beta63): the beta63 pins (the RED tree\'s own)')

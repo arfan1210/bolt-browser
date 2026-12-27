@@ -30,7 +30,7 @@ E. THE FRESH-INSTALL DEFAULTS — the twelve (Desktop site joins), the
    DEFAULT_BETA81 comparison key, the never-clobber migration, the dock
    untouched.
 F. THE PRESERVATION LIST — the beta69-81 laws, none reverted.
-G. THE VERSION PINS + THE WIRING — 229 / 1.4.37-beta88, the About slide,
+G. THE VERSION PINS + THE WIRING — 229 / 1.4.37-beta89, the About slide,
    the rung wiring, the sweep, the RED transcript + the probe GREEN.
 
 RED->GREEN: on the pristine beta81 worktree (the tag v1.4.37-beta81 =
@@ -84,9 +84,12 @@ need(KT != "" and "package com.bolt.browser.util" in KT
      and "class ShieldLevelControl(" in KT,
      "A1 the control rides com.bolt.browser.util (Bolt is Android views "
      "in code — never Compose, never menu XML)")
-need("val NAMES = arrayOf(\"Off\", \"Fast\", \"Balanced\", \"Strong\", \"Ultra\")" in KT
-     and 'prefs.setFilterPreset(new String[]{"", "fast", "balanced", "strong", "ultra"}[d]);' in BA,
-     "A2 the five stops ARE Bolt's own presets (0=Off..4=Ultra — renamed "
+# v1.4.37-beta89 re-point (2026-12-27, P0 the balanced retirement): the
+# 4-stop pill (Off/Fast/Strong/Ultra) + the owner's own commit mapping; the
+# LAW (the stops ARE the presets) is unchanged.
+need("val NAMES = arrayOf(\"Off\", \"Fast\", \"Strong\", \"Ultra\")" in KT
+     and 'prefs.setFilterPreset(new String[]{"", "fast", "strong", "ultra"}[d]);' in BA,
+     "A2 the stops ARE Bolt's own presets (0=Off..3=Ultra since beta89 — renamed "
      "nothing; the preset/filter-reload/persistence logic untouched)")
 need("protected View shieldPillHeader(long all, String saved)" in BA
      and 'showSheetMenu("Shield", shieldPillHeader(all, saved), null, rows);' in BA
@@ -108,16 +111,21 @@ need("Motion.ms(context, 180L)" in KT
      and "DecelerateInterpolator()" in KT,
      "A6 the 180ms decelerate anim SCALED by the Motion pref (the Off "
      "tier snaps by Motion's own 0-duration law)")
+# v1.4.37-beta89 re-point (2026-12-27, P1 the slider feel): the crossing
+# haptic is FIRMER — KEYBOARD_TAP above the old CLOCK_TICK; still gated.
 need("private val hapticsOn: Boolean" in KT
-     and "if (hapticsOn) performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)" in KT
+     and "if (hapticsOn) performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)" in KT
      and "prefs.haptics(), start);" in BA
      and "public boolean haptics() { return b(\"haptics\", true); }" in PR,
-     "A7 the CLOCK_TICK per detent crossing GATED on the haptics pref")
+     "A7 the FIRMER KEYBOARD_TAP per detent crossing GATED on the haptics pref")
 need('contentDescription = "Block strength " + NAMES' in KT,
      "A8 the contentDescription announces the level (the beta81 a11y law)")
-need("Math.round((x - pad) / segW)" in KT
-     and "Math.max(0, Math.min(4, r))" in KT,
-     "A9 the snap-to-detent: the nearest stop (round), clamped")
+# v1.4.37-beta89 re-point (2026-12-27, P1): the 1:1 fingerPos drag + the
+# floor-semantics tap + the round-of-pillPos release clamp (Math.min(3,...)).
+need("((x - pad) / segW - 0.5f).coerceIn(0f, 3f)" in KT
+     and "Math.floor(((x - pad) / segW).toDouble()).toInt()" in KT
+     and "Math.min(3," in KT,
+     "A9 the 1:1 drag + the clean floor-tap + the clamped 4-stop board")
 need("requestDisallowInterceptTouchEvent(true)" in KT
      and "setLevel(committed, true)" in KT,
      "A10 the gesture law: the horizontal claim + the CANCEL restore of "
@@ -149,11 +157,14 @@ need("badge.setMinHeight(Fx.dp(this, 24));" in BA
      and "badgeFill(d, darkUi)" in BA,
      "B3 the status chip: 24dp / 999dp radius / 10dp hpad / 12sp, the "
      "theme-aware palette")
+# v1.4.37-beta89 re-point (2026-12-27, P0): the caption table rides the
+# 4-stop pill — the Balanced line retired with the stop; Strong owns the
+# "Full filter lists" word now (d==2), Ultra the "Maximum" line (d==3).
 need('"Protection paused"' in BA and '"Basic ads only \\u00B7 minimal breakage"' in BA
-     and '"Balanced ad & tracker blocking"' in BA
+     and '"Balanced ad & tracker blocking"' not in BA
      and '"Full filter lists \\u00B7 strong protection"' in BA
      and '"Maximum blocking \\u00B7 may break sites"' in BA,
-     "B4 the caption table: the five one-line hints")
+     "B4 the caption table: the four one-line hints (the balanced line retired)")
 hdr = BA.split("protected View shieldPillHeader")[1].split(
     "/** v1.4.37-beta82 (P1) \\u2014 the detent for a preset id")[0] \
     if "protected View shieldPillHeader" in BA else "x"
@@ -165,8 +176,10 @@ need("if (prefs.adblockEnabled() != masterAtOpen) reloadIfLiveKeepSheet();" in B
      > BA.find("pill.setSelectListener(d -> {"),  #   # v1.4.37-beta85 re-point (2026-12-27): THE STAY-OPEN LAW — the level commit never closes the sheet (the beta8 menuAction auto-close exempts it; reloadIfLiveKeepSheet)
      "B6 the master-crossing reload law byte-identical (reload ONCE on "
      "release, inside the select listener)")
+# v1.4.37-beta89 re-point (2026-12-27, P0): the 4-stop map — custom rides
+# the strong slot (detent 2 since beta89).
 need("final int start = masterAtOpen ? detentOfPreset(preset) : 0;" in BA
-     and 'if ("custom".equals(p)) return 3;' in BA
+     and 'if ("custom".equals(p)) return 2;' in BA
      and 'badge.setText(customNow ? "Custom" : names[d]);' in BA,
      "B7 the initial position + the honest Custom chip (beta81's law "
      "carried — custom rides the strong slot)")
@@ -240,8 +253,8 @@ need(WF != "" and WF == rd("scripts/ci/release.yml"),
      "11. the CI pipeline byte-identity (the beta81 cutover law)")
 
 print("G. THE VERSION PINS + THE WIRING")
-need("versionCode 235" in GRADLE and 'versionName "1.4.37-beta88"' in GRADLE,
-     "versionCode 235 / versionName 1.4.37-beta88")
+need("versionCode 236" in GRADLE and 'versionName "1.4.37-beta89"' in GRADLE,
+     "versionCode 236 / versionName 1.4.37-beta89")
 need(CHG.find("## [1.4.37-beta82]") != -1  # v1.4.37-beta85 re-point (2026-12-27): the beta-entry pin rides CHANGELOG.md now — the About array is STABLE-ONLY (the array retirement law); the entries' ORDER lives in the full history file (newest section first)
      and CHG.find("## [1.4.37-beta82]") < CHG.find("## [1.4.37-beta81]")
      < CHG.find("## [1.4.37-beta80]"),
@@ -258,11 +271,11 @@ need(REDTXT != "" and "  FAIL" in REDTXT
      "the RED transcript rides scripts/v1437b82/red_shield_pill_probe.txt "
      "(27 failures, the count from the transcript, never prose)")
 r = subprocess.run([sys.executable,
-                    os.path.join(ROOT, "scripts/instant_load_probe_beta88.py")],
+                    os.path.join(ROOT, "scripts/instant_load_probe_beta89.py")],
                    capture_output=True, text=True)
 need(r.returncode == 0,
-     "the probe is GREEN on this tree (instant_load_probe_beta88 — the "
-     "RED-on-pristine-beta87 instrument; the beta87 probe RETIRES behind "
+     "the probe is GREEN on this tree (instant_load_probe_beta89 — the "
+     "RED-on-pristine-beta88 instrument; the beta88 probe RETIRES behind "
      "it, the standing convention)")
 
 print()

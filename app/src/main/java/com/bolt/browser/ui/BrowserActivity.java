@@ -5245,7 +5245,8 @@ public class BrowserActivity extends AppCompatActivity {
             // rest ride the waive belt). Privacy-safe counts only.
             // v1.4.37-beta63 — THE PRESET TAG (the preset round's own key:
             // the tier the session ran under — the before/after reads
-            // compare Fast vs Balanced sessions by name, not by inference).
+            // compare Fast vs Strong sessions by name, not by inference;
+            // beta89: the Balanced tier retired from the pill).
             try {
                 kv.put("preset", com.bolt.browser.adblock.FilterEngine.currentPreset());
                 long fB = com.bolt.browser.adblock.FilterEngine.weightBytes();
@@ -15984,8 +15985,9 @@ final java.util.function.BiConsumer<WebView, Long> probe =
             // beta63 law byte-identical). The preset switch in
             // FilterListsActivity calls the same sync at the tap; THIS
             // sweep is the belt that catches the process-start ordering
-            // (install() may have read the "balanced" default before the
-            // first load's preset snapshot landed).
+            // (install() may have read the pre-parse default — "strong"
+            // since beta89; the retired "balanced" era rode here — before
+            // the first load's preset snapshot landed).
             try {
                 com.bolt.browser.util.TunnelBlock.syncPreset(BrowserActivity.this);
             } catch (Throwable ignored) {}
@@ -16091,14 +16093,13 @@ final java.util.function.BiConsumer<WebView, Long> probe =
             String host = Fx.hostOf(url);
             if (host == null || host.isEmpty()) return "";
             String base = Fx.baseDomain(host);
-            // v1.4.37-beta79 — THE SPONSORBLOCK WIRE (the beta78 field:
-            // "still no sign of sponsorblock"): the native skipper existed
-            // but NOTHING ever called it, so no diag line and no skip ever
-            // happened. This one door sees every load + SPA commit, so arm
-            // here (idempotent per WebView + video id, never in incognito).
-            try {
-                com.bolt.browser.util.SponsorBlock.arm(view, url, this, incognito);
-            } catch (Throwable ignored) {}
+            // v1.4.37-beta89 (P4) — THE SPONSORBLOCK RETIREMENT (the owner's
+            // order: "REMOVE SPONSORBLOCK COMPLETELY — the auto-skip bug");
+            // the beta75-era arm that fired here is deleted end-to-end
+            // (SponsorBlock.kt + both load-door arms + the third-party
+            // disclosure). YouTube segments play normally now; seeking back
+            // plays — no auto-skip, ever. Userscripts cover sponsor-skipping
+            // for whoever wants it.
             // v1.4.37-beta43 (P1) — THE DOC-START SCHEME DOOR (the pre-paint
             // half of the live tracking): a WebView whose BORN scheme
             // disagrees with this host's resolved scheme (a day-born pool
@@ -17921,13 +17922,9 @@ final java.util.function.BiConsumer<WebView, Long> probe =
             }
             t.url = url;
             t.isHome = false;
-            // v1.4.37-beta79 — the SPA half of the SponsorBlock wire: a
-            // YouTube home -> watch transition never fires a load door, so
-            // re-arm on the route change (a new video id injects once).
-            try {
-                com.bolt.browser.util.SponsorBlock.arm(
-                        view, url, BrowserActivity.this, incognito);
-            } catch (Throwable ignored) {}
+            // v1.4.37-beta89 (P4) — the SPA re-arm that fired here is
+            // RETIRED with the whole SponsorBlock feature (the auto-skip
+            // bug; the beta89 removal is end-to-end).
             // v1.3.88 — THE DOWNLOAD-COMMIT HOOK: an armed dlUrl arriving
             // here is the blank download page LANDING (the field case the
             // v1.3.87 synchronous check missed — the commit happens after
@@ -31522,17 +31519,24 @@ final java.util.function.BiConsumer<WebView, Long> probe =
      *
      * v1.4.37-beta81 (P1) — THE QUICK-SETTINGS SHIELD SLIDER (the owner's
      * pick over cards): the binary master switch is REPLACED by a discrete
-     * 5-stop control (Off / Fast / Balanced / Strong / Ultra) riding the
-     * sheet-header slot directly under the title — the preset API in the
-     * open (one gesture = the master + the tier). The "This site" row is
-     * RETIRED from THIS sheet only (it duplicated the top-left site menu;
-     * every per-site escape still lives in showSiteSettings).
+     * control riding the sheet-header slot directly under the title —
+     * the preset API in the open (one gesture = the master + the tier).
+     * The "This site" row is RETIRED from THIS sheet only (it duplicated
+     * the top-left site menu; every per-site escape still lives in
+     * showSiteSettings).
      *
      * v1.4.37-beta82 (P1) — THE SHIELD SEGMENTED PILL: the beta81 skinny
      * SeekBar + its floating level label are REPLACED by ShieldLevelControl
      * (the segmented pill with the sliding active segment, the status chip,
      * the caption and the commit-only apply law — the header row and the
      * counter ride shieldPillHeader below).
+     *
+     * v1.4.37-beta89 (P0) — THE 4-STOP PILL: the Balanced stop RETIRES
+     * (the owner's order: "DROP BALANCED (4-stop pill Off/Fast/Strong/
+     * Ultra)"); a legacy "balanced" pref migrates -> strong at the
+     * Prefs read door. Each stop carries its OWN distinct color (thumb +
+     * badge + caption): Off grey, Fast teal-green, Strong amber-orange,
+     * Ultra red-magenta.
      */
     protected void showShieldSettings() {
         List<MenuRow> rows = new ArrayList<>();
@@ -31573,12 +31577,14 @@ final java.util.function.BiConsumer<WebView, Long> probe =
                         + "Tap an element to see its outline, then confirm with Block. Use Wider to select its parent, or Cancel to stop.",
                 v -> menuAction(this::startZapPicker)));
         // v1.4.37-beta99 (feat) + v1.4.37-beta85 (the merge, dec 2/6): the
-        // blocked-elements MANAGER row rides BESIDE the 5-stop pill.
+        // blocked-elements MANAGER row rides BESIDE the pill (4-stop
+        // since beta89).
         // FEAT's manager is KEPT whole (the count + the one-by-one remove
         // + Remove all); FEAT's three protection-level CARDS retire
-        // behind the pill — the five stops ARE Bolt's own presets
-        // (Off/Fast/Balanced/Strong/Ultra; Strong = feat strong, Ultra =
-        // the feat uBlock FULL set + EXTRA), so the cards are a second
+        // behind the pill — the pill's stops ARE Bolt's own presets
+        // (Off/Fast/Strong/Ultra since beta89 — Strong = feat strong,
+        // Ultra = the feat uBlock FULL set + EXTRA; the balanced stop
+        // retired behind the 4-stop pill), so the cards are a second
         // level UI on one engine (the dated re-point on the feat gates
         // records the retirement).
         String host = curHost();
@@ -31601,15 +31607,16 @@ final java.util.function.BiConsumer<WebView, Long> probe =
      * v1.4.37-beta82 (P1) — THE SHIELD PILL HEADER (the beta81 slider's
      * final shape): the header row carries "Ad shield" (semibold) on the
      * left and the live STATUS CHIP on the right (24dp, fully rounded,
-     * 10dp side padding, 12sp semibold — Off a neutral grey, the strength
-     * tiers a soft green, Ultra an amber set), the SEGMENTED PILL under
-     * it (ShieldLevelControl — tap or drag, snap-to-detent, the sliding
-     * active pill animated by the Motion pref, the CLOCK_TICK haptic per
-     * crossing gated on the haptics pref), the one-line CAPTION under
-     * the pill, and the beta81 counter law under it (the all-time
-     * blocked + saved estimate). THE COMMIT-ONLY LAW: the drag previews
-     * the badge + caption LIVE; applyShieldDetent (the existing preset
-     * callback, byte-identical) fires ONLY on release/tap — beta81
+     * 10dp side padding, 12sp semibold — Off a neutral grey, each stop
+     * its OWN soft chip color since beta89: Fast teal-green, Strong
+     * amber-orange, Ultra red-magenta), the SEGMENTED PILL under
+     * it (ShieldLevelControl — tap or drag, the thumb tracks the finger
+     * 1:1 while a drag is live, the FIRMER crossing haptic per detent
+     * gated on the haptics pref, the spring snap on release), the
+     * one-line CAPTION under the pill, and the beta81 counter law under
+     * it (the all-time blocked + saved estimate). THE COMMIT-ONLY LAW:
+     * the drag previews the badge + caption LIVE; applyShieldDetent (the
+     * existing preset callback) fires ONLY on release/tap — beta81
      * applied the tier on every drag frame; the master-state crossing
      * still reloads ONCE on release. INITIAL POSITION: adblock off ->
      * 0; else the preset's detent (custom rides the strong slot with
@@ -31623,7 +31630,9 @@ final java.util.function.BiConsumer<WebView, Long> probe =
      *  notes (test_v1507 A9-A11, test_v1508 D4/D6). */
 
     protected View shieldPillHeader(long all, String saved) {
-        String preset = "balanced";
+        // beta89 P0 — the fallback rides the 4-stop pill's default
+        // ("strong"; a legacy "balanced" pref migrates at the read door)
+        String preset = "strong";
         try { preset = prefs.filterPreset(); } catch (Throwable ignored) {}
         final boolean masterAtOpen = prefs.adblockEnabled();
         final boolean customPreset = masterAtOpen && "custom".equals(preset);
@@ -31655,9 +31664,9 @@ final java.util.function.BiConsumer<WebView, Long> probe =
         headRow.addView(badge, new LinearLayout.LayoutParams(-2, -2));
         box.addView(headRow);
 
-        // THE SEGMENTED PILL (44dp, full width — the 5 stops ARE the
-        // preset detents 0..4; the sliding active pill + the theme-aware
-        // palette live in ShieldLevelControl)
+        // THE SEGMENTED PILL (44dp, full width — the 4 stops ARE the
+        // preset detents 0..3 since beta89; the sliding active pill + the
+        // theme-aware palette live in ShieldLevelControl)
         final com.bolt.browser.util.ShieldLevelControl pill =
                 new com.bolt.browser.util.ShieldLevelControl(
                         this, darkUi, prefs.haptics(), start);
@@ -31746,8 +31755,9 @@ final java.util.function.BiConsumer<WebView, Long> probe =
 
     /** v1.4.37-beta82 (P1) — the live STATUS CHIP + CAPTION paint: the
      *  chip's fill/text ride the theme-aware ShieldLevelControl palette
-     *  (Off neutral, the strength tiers soft green, Ultra amber; Custom
-     *  reads the neutral chip + the accent text — beta81's honest law);
+     *  (each stop its OWN color since beta89: Off neutral grey, Fast
+     *  teal-green, Strong amber-orange, Ultra red-magenta; Custom reads
+     *  the neutral chip + the accent text — beta81's honest law);
      *  the caption names what the level does. */
     protected void paintShieldBadge(TextView badge, TextView caption, int d,
             boolean customNow, boolean darkUi) {
@@ -31767,24 +31777,28 @@ final java.util.function.BiConsumer<WebView, Long> probe =
         badge.setBackground(g);
         badge.setTextColor(fg);
         badge.setText(customNow ? "Custom" : names[d]);
+        // beta89 P0 — the 4-stop captions: the Balanced line retired with
+        // the stop; Strong owns the "Full filter lists" word now
         String cap;
         if (customNow) cap = "Custom filter set \u00B7 your own mix";
         else if (d == 0) cap = "Protection paused";
         else if (d == 1) cap = "Basic ads only \u00B7 minimal breakage";
-        else if (d == 2) cap = "Balanced ad & tracker blocking";
-        else if (d == 3) cap = "Full filter lists \u00B7 strong protection";
+        else if (d == 2) cap = "Full filter lists \u00B7 strong protection";
         else cap = "Maximum blocking \u00B7 may break sites";
         caption.setText(cap);
     }
 
     /** v1.4.37-beta81 (P1) — the detent for a preset id (custom rides the
      * strong slot; the level label alone tells the truth). v1.4.37-beta82:
-     * byte-identical — the pill's five stops ARE these detents. */
+     * the pill's stops ARE these detents. v1.4.37-beta89 (P0): the 4-stop
+     * mapping — 0 Off / 1 Fast / 2 Strong / 3 Ultra; unknown and legacy
+     * values read the STRONG slot (a stored "balanced" migrates to
+     * strong at the Prefs door before it ever reaches here). */
     protected int detentOfPreset(String p) {
         if ("fast".equals(p)) return 1;
-        if ("strong".equals(p)) return 3;
-        if ("ultra".equals(p)) return 4;
-        if ("custom".equals(p)) return 3;
+        if ("strong".equals(p)) return 2;
+        if ("ultra".equals(p)) return 3;
+        if ("custom".equals(p)) return 2;
         return 2;
     }
 
@@ -31807,7 +31821,9 @@ final java.util.function.BiConsumer<WebView, Long> probe =
             return;
         }
         prefs.setAdblock(true);
-        prefs.setFilterPreset(new String[]{"", "fast", "balanced", "strong", "ultra"}[d]);
+        // beta89 P0 — the 4-stop mapping (the owner's order verbatim:
+        // applyShieldDetent -> ["", "fast", "strong", "ultra"][d])
+        prefs.setFilterPreset(new String[]{"", "fast", "strong", "ultra"}[d]);
         // v1.4.37-beta87 — THE PRESET GEN BUMP (the owner's live-apply law:
         // "bump the preset gen on commit so `coalesce skip=unchanged`
         // never skips"): the commit rides the fingerprint's pgen, so the

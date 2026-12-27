@@ -143,12 +143,7 @@ and [JetBrains Mono](https://github.com/google/fonts/tree/main/ofl/jetbrainsmono
 - Built against the Android SDK / AndroidX, runs on the system WebView
   (Chromium). Not affiliated with Google, EasyList, or any other project
   named above.
-
-## SponsorBlock API (v1.4.37-beta75)
-
-Native SponsorBlock sends the YouTube video id of the watch page to
-`https://sponsor.ajay.app/api/skipSegments` and reads the returned segment
-list. No account, no key, no title, no watch history. The feature is never
-armed in incognito. Upstream: https://sponsor.ajay.app/ —
-https://github.com/ajayyy/SponsorBlock (LGPL-3.0). Bolt ships its own
-implementation; no SponsorBlock code is copied.
+- v1.4.37-beta89: the SponsorBlock feature (and this section's
+  third-party call) is retired end-to-end — Bolt no longer talks to any
+  sponsor-segment API. Users who want sponsor-skipping can install a
+  userscript; the browser never auto-skips.
