@@ -186,9 +186,17 @@ need("## THE PRESERVATION LIST" in MAINT
      and "THE .so ABI SET" in MAINT,
      "C5 the standing sections: the preservation list + the headroom audit "
      "+ the two OWNER decision points (the .so set; the purge)")
-need("THE CI-MIGRATION ROUND RECORD" in MAINT
+need("THE CI-MIGRATION ROUND RECORD" in (MAINT + "\n" + ARCH)
      and "THE BETA83 ROUND RECORD" in MAINT
      and "THE ROUND INDEX" in MAINT,
+     # v1.4.37-beta87 DATED RE-POINT (2026-12-27): the beta86 P3 records
+     # commit moved the CI-migration record to MAINTAINER-ARCHIVE.md per
+     # the size policy (the live file stays under 60 KB; the round index
+     # maps it). The pin reads the archive+live concatenation — the same
+     # re-point the beta84 compression gave the 10 narrative-pinned rungs
+     # (the beta86 CI run rode the tag 784c9de1, BEFORE the P3 commit
+     # moved the record — this rung never saw the move until beta87's
+     # full local ladder caught it; the honest catch, recorded).
      "C6 the live tail stays verbatim (the CI cutover + beta81-83) + the "
      "round index maps the archive")
 # v1.4.37-beta85 (the secret-scan R1 law): the literal itself never

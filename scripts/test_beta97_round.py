@@ -36,9 +36,17 @@ checks = [
      "public String pageCss(String url)" in BA
      and "adblockCssFor(host, base)" in BA
      and "mainFrameReqUrl" in BA),
+    # v1.4.37-beta87 DATED RE-POINT (2026-12-27, the owner's perf order):
+    # the first-document cold-engine wait widened 1200 -> 1800 ms — the
+    # beta87 core-wave law (wave 1 now carries easylist at every
+    # protection tier; the ~71K-rule display-ad core parses in the
+    # ~1.0-1.3 s class on the field device and the bound must cover it,
+    # ending the moment the core publishes). The LAW this pin guards —
+    # the first main-frame request publishes its URL and paces a cold
+    # engine — is unchanged; only the bound moved with the core's weight.
     ("main-frame requests publish the URL and wait for a cold engine",
      "mainFrameReqUrl = url;" in BA
-     and ".awaitReady(1200L)" in BA
+     and ".awaitReady(1800L)" in BA
      and "filters ready-wait host=" in BA),
     ("engine awaitReady wakes on publish",
      "public boolean awaitReady(long maxMs)" in FE
