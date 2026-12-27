@@ -38,7 +38,7 @@ E. THE PER-SITE LISTS — SiteDesktopActivity (NEW) + the manifest + the
 F. THE OTHER LISTS — Bookmarks / History / Watch Later / TabTrash (the
    one-cycle removeEntries door).
 G. THE PRESERVATION LIST — the beta69-82 laws, none reverted.
-H. THE VERSION PINS + THE WIRING — 230 / 1.4.37-beta89, the About slide,
+H. THE VERSION PINS + THE WIRING — 230 / 1.4.37-beta90, the About slide,
    the rung wiring, the sweep, the RED transcript + the probe GREEN.
 
 RED->GREEN: on the pristine beta82 worktree (the tag v1.4.37-beta82's
@@ -112,20 +112,20 @@ need("fun attach(v: View?)" in PFX and "fun attachTree(root: View?)" in PFX
      and "fun reserve(v: View?)" in PFX,
      "A2 the three doors: attach / attachTree / reserve (the clobber-law "
      "escape hatch)")
-# v1.4.37-beta89 re-point (2026-12-27, P2 the press linger): the press
-# lands over 150ms, HOLDS 170ms after the finger lifts, then springs home
-# over 260ms (the owner's order: "longer/clearer than 110/160ms"); the
-# Motion.ms law and the house overshoot are unchanged.
+# v1.4.37-beta90 re-point (2026-12-28, P4 the press linger-2): the
+# hold grows to 300ms (the owner's order: "increase the post-lift linger
+# to ~300ms"); the 150ms press-in + the 260ms spring keep their laws.
 need("Motion.ms(view.context, 150L)" in PFX
-     and "Motion.ms(view.context, 170L)" in PFX
+     and "Motion.ms(view.context, 300L)" in PFX
      and "Motion.ms(view.context, 260L)" in PFX
      and "OvershootInterpolator(1.35f)" in PFX,
-     "A3 the Motion-scaled durations (the beta89 press-linger shape: "
-     "150 in / 170 hold / 260 spring) + the house overshoot law")
-# v1.4.37-beta89 re-point (2026-12-27, P2): the pressed state deepens to
-# scale 0.90 + alpha 0.60 (clearly visible on both skins).
-need("scaleX(0.90f).scaleY(0.90f)" in PFX and "alpha(0.60f)" in PFX,
-     "A4 the pressed state: scale 0.90 + alpha 0.60 (theme-aware — alpha "
+     "A3 the Motion-scaled durations (the beta90 press-linger-2 shape: "
+     "150 in / 300 hold / 260 spring) + the house overshoot law")
+# v1.4.37-beta90 re-point (2026-12-28, P4): the pressed state deepens
+# to scale 0.85 + alpha 0.50 + the brief accent tint (the owner's order:
+# "deepen the pressed state (scale ~0.85 / alpha ~0.5)").
+need("scaleX(0.85f).scaleY(0.85f)" in PFX and "alpha(0.50f)" in PFX,
+     "A4 the pressed state: scale 0.85 + alpha 0.50 (theme-aware — alpha "
      "and scale read on both skins; NO tint hardcode)")
 need("HapticFeedbackConstants.KEYBOARD_TAP" in PFX
      and "if (Prefs.get(view.context).haptics())" in PFX
@@ -313,8 +313,8 @@ need('"adshield", "barpos", "desktop",' in QT,
      "14. the beta82 fresh-install twelve")
 
 print("H. THE VERSION PINS + THE WIRING")
-need("versionCode 236" in GRADLE and 'versionName "1.4.37-beta89"' in GRADLE,
-     "versionCode 236 / versionName 1.4.37-beta89")
+need("versionCode 237" in GRADLE and 'versionName "1.4.37-beta90"' in GRADLE,
+     "versionCode 237 / versionName 1.4.37-beta90")
 need(CHG.find("## [1.4.37-beta83]") != -1  # v1.4.37-beta85 re-point (2026-12-27): the beta-entry pin rides CHANGELOG.md now — the About array is STABLE-ONLY (the array retirement law); the entries' ORDER lives in the full history file (newest section first)
      and CHG.find("## [1.4.37-beta83]") < CHG.find("## [1.4.37-beta82]")
      < CHG.find("## [1.4.37-beta81]"),
@@ -331,11 +331,11 @@ need(REDTXT != "" and "  FAIL" in REDTXT
      "the RED transcript rides scripts/v1437b83/red_press_batch_probe.txt "
      "(41 failures, the count from the transcript, never prose)")
 r = subprocess.run([sys.executable,
-                    os.path.join(ROOT, "scripts/instant_load_probe_beta89.py")],
+                    os.path.join(ROOT, "scripts/instant_load_probe_beta90.py")],
                    capture_output=True, text=True)
 need(r.returncode == 0,
-     "the probe is GREEN on this tree (instant_load_probe_beta89 — the "
-     "RED-on-pristine-beta88 instrument)")
+     "the probe is GREEN on this tree (instant_load_probe_beta90 — the "
+     "RED-on-pristine-beta89 instrument)")
 
 print()
 if FAILS:

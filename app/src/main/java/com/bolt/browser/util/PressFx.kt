@@ -19,17 +19,27 @@ import android.widget.EditText
  * the Appearance / Watch Later / Tab Trash rows; BrowserActivity's own
  * attachTree(flRoot) pass after the bar builds):
  *
- *  - DOWN: scale 0.90 + alpha 0.60 (theme-aware — alpha and scale read on
+ *  - DOWN: scale 0.85 + alpha 0.50 (theme-aware — alpha and scale read on
  *    every skin), 150ms base scaled by the Motion pref (the Off tier
  *    snaps: Motion.ms answers 0 and the press lands flat).
+ *    v1.4.37-beta90 (P4) — the press is DEEPER than beta89's 0.90/0.60 and
+ *    an ImageView's glyph flashes the theme ACCENT while pressed (the
+ *    "brief accent tint": the ORIGINAL tint is captured and restored only
+ *    when the linger's spring ends — a rapid re-tap re-presses without
+ *    re-capturing, so the accent never becomes the "original").
  *  - UP / CANCEL: v1.4.37-beta89 (P2) — THE PRESS LINGER (the owner's
  *    order: "pressed state clearly visible + lingers briefly AFTER
  *    finger lift (longer/clearer than 110/160ms)"): the pressed state
- *    HOLDS Motion-scaled 170ms after the finger leaves, THEN the spring
+ *    HOLDS Motion-scaled after the finger leaves, THEN the spring
  *    restore (OvershootInterpolator 1.35 — the house beta7 bar law),
  *    260ms Motion-scaled. A fresh DOWN cancels the pending restore
  *    (rapid taps never stack animators); the Off tier snaps back with
  *    no animator and no hold.
+ *    v1.4.37-beta90 (P4) — the post-lift linger grows to ~300ms (the
+ *    owner's order: "increase the post-lift linger to ~300ms and deepen
+ *    the pressed state (scale ~0.85 / alpha ~0.5 + a brief accent tint)
+ *    so a QUICK tap is unmistakably registered") — the deepest, clearest
+ *    beat the family carries; the spring keeps the 260ms house law.
  *  - a KEYBOARD_TAP haptic GATED on the haptics pref (the same gate
  *    Ui.tap rides).
  *  - the listener RETURNS FALSE — OBSERVE ONLY: the view keeps its own
@@ -62,9 +72,18 @@ object PressFx {
             java.util.Collections.newSetFromMap(java.util.WeakHashMap<View, Boolean>())
 
     /** beta89 P2 — the pending LINGER-RESTORE per view (a fresh DOWN
-     *  removes + cancels it; a dead view collects with the map). */
+     *  removes + cancels it; a dead view collects with the map).
+     *  beta90 P4 — the restore also returns the captured glyph tint. */
     private val lingers: MutableMap<View, Runnable> =
             java.util.Collections.synchronizedMap(java.util.WeakHashMap<View, Runnable>())
+
+    /** beta90 P4 — the captured ORIGINAL color filter per tinted view
+     *  (captured at the FIRST press of a run; a re-press while a linger is
+     *  pending keeps the first capture so the accent never becomes the
+     *  "original"; cleared with the restore — a dead view collects). */
+    private val origTints: MutableMap<View, android.graphics.ColorFilter?> =
+            java.util.Collections.synchronizedMap(
+                    java.util.WeakHashMap<View, android.graphics.ColorFilter?>())
 
     @JvmStatic
     fun reserve(v: View?) {
@@ -94,8 +113,24 @@ object PressFx {
                         if (pend != null) view.removeCallbacks(pend)
                         view.animate().cancel()
                         val d = Motion.ms(view.context, 150L)
-                        if (d > 0L) view.animate().scaleX(0.90f).scaleY(0.90f)
-                                .alpha(0.60f).setDuration(d).start()
+                        // beta90 P4 — THE DEEPER PRESS (the owner's order:
+                        // "scale ~0.85 / alpha ~0.5"): unmistakable at a
+                        // glance, theme-aware on every skin.
+                        if (d > 0L) view.animate().scaleX(0.85f).scaleY(0.85f)
+                                .alpha(0.50f).setDuration(d).start()
+                        // beta90 P4 — THE BRIEF ACCENT TINT: an ImageView's
+                        // glyph flashes the theme accent while pressed. The
+                        // ORIGINAL filter is captured ONCE per press-run
+                        // (a re-press inside the linger keeps it).
+                        if (view is android.widget.ImageView) {
+                            try {
+                                if (!origTints.containsKey(view)) {
+                                    origTints[view] = view.colorFilter
+                                }
+                                view.setColorFilter(
+                                        com.bolt.browser.util.Fx.accent(view.context))
+                            } catch (ignored: Throwable) {}
+                        }
                     } catch (ignored: Throwable) {}
                     try {
                         if (Prefs.get(view.context).haptics())
@@ -108,14 +143,25 @@ object PressFx {
                         // beta89 P2 — THE LINGER: the pressed state holds
                         // briefly AFTER the finger lifts (clearly longer
                         // than the old 160ms instant restore), then the
-                        // spring home. The Motion Off tier snaps at once.
+                        // spring home. beta90 P4 — the hold grows to ~300ms
+                        // (the owner's order: a QUICK tap must register —
+                        // the tint + the deepened scale both outlive the
+                        // finger). The Motion Off tier snaps at once.
                         val pend = lingers.remove(view)
                         if (pend != null) view.removeCallbacks(pend)
-                        val hold = Motion.ms(view.context, 170L)
+                        val hold = Motion.ms(view.context, 300L)
                         val springBack = Runnable {
                             try {
                                 lingers.remove(view)
                                 view.animate().cancel()
+                                // beta90 P4 — the captured tint returns with
+                                // the spring (the brief accent tint ENDS
+                                // here, one beat after the finger).
+                                if (view is android.widget.ImageView) {
+                                    try {
+                                        view.setColorFilter(origTints.remove(view))
+                                    } catch (ignored: Throwable) {}
+                                }
                                 val d = Motion.ms(view.context, 260L)
                                 if (d <= 0L) {
                                     // the Off tier snaps back with no animator

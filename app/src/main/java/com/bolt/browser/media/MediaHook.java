@@ -815,7 +815,20 @@ public class MediaHook {
                 + "window.cancelAnimationFrame=function(id){clearTimeout(id);if(origCAF)origCAF(id);};}catch(e){}}\n"
                 + "function applySpoof(){applyGetters();}\n"
                 // ================= media tracking (event-driven) =================
-                + "var playingSet=new Set();var active=null;var lastState='none';var lastBeat=0;var lastTitle='',lastArt='',lastDur=-1;var lastMeta=0;\n"
+                + "var playingSet=new Set();var active=null;var lastState='none';var lastBeat=0;var lastTitle='',lastArt='',lastDur=-1;var lastMeta=0;"
+                // v1.4.37-beta90 (P1) — THE METADATA CHASE (the stale-title/
+                // stale-total hardening's page half): the 1 Hz/3 s race poll
+                // rides timeupdate only, and a track switch's late
+                // loadedmetadata/durationchange can lose the event race (the
+                // dedup already saw the new title). A title SWITCH now arms
+                // two bounded delayed re-reports (1.2 s + 3.5 s) so the
+                // metadata lands even when the beat clock is quiet (SPA
+                // autoplay, the background transition gap). Replaced on each
+                // switch; never stacks.
+                + "var mch1=0,mch2=0;"
+                + "function armMetaChase(){try{clearTimeout(mch1);clearTimeout(mch2);"
+                + "mch1=setTimeout(function(){try{report(true);}catch(e){}},1200);"
+                + "mch2=setTimeout(function(){try{report(true);}catch(e){}},3500);}catch(x){}}\n"
                 // v1.3.29 — concealment sentinel state: wasHidden tracks the
                 // NATIVE visibility flip (with the spoof armed, the only way a
                 // page goes really-hidden is the Java-side concealment
@@ -1005,7 +1018,11 @@ public class MediaHook {
                 // duration can land last — any of the four changing
                 // re-sends, so the notification never shows the previous
                 // video's length while the next one plays.
+                // beta90 P1 — a TITLE SWITCH arms the chase (the marker
+                // must be read BEFORE the lasts update below).
+                + "var sw=(t!==lastTitle);"
                 + "if(!force&&s===lastState&&t===lastTitle&&ar===lastArt&&d===lastDur)return;lastState=s;lastTitle=t;lastArt=ar;lastDur=d;"
+                + "if(sw)try{armMetaChase();}catch(x){}"
                 + "var obj={playing:s==='playing',dur:d,pos:v?v.currentTime:0,"
                 + "boostable:v?((SET.booster&&sameOrigin(v)&&!foreign.has(v))||!!chains.get(v)):false,"
                 + "rate:v?v.playbackRate:1,title:t,art:ar};"
@@ -1077,7 +1094,31 @@ public class MediaHook {
                 // ================= commands from Java =================
                 + "function safePlay(v){try{var pr=v.play();if(pr&&pr.catch)pr.catch(function(){});}catch(e){}}\n"
                 + "function mediaTarget(){return active||playingEl()||vids[0];}\n"
-                + "window.__boltCmd=function(cmd,arg){try{var v=mediaTarget();if(!v)return;"
+                // v1.4.37-beta90 (P1) — THE NEXT/PREVIOUS VIDEO (the owner's
+                // order: the notif prev/next + the session skip callbacks
+                // drive the page's own queue — never the ±10 s seek).
+                // LAYERED, each layer verifiable from the outcome line:
+                //   api — the YouTube player object's own nextVideo() /
+                //         previousVideo() (the documented player API; works
+                //         desktop + mobile players, the queue's own order);
+                //   dom — the desktop .ytp-next-button fallback (aria-disabled
+                //         honored); prev has no DOM control — api only;
+                //   none — the honest no-op (the outcome line names it; the
+                //         next field log tells us which layer the owner's
+                //         device needs). Never a guess: no fuzzy aria-label
+                //         walks that could click a random "Next" button on
+                //         an arbitrary site.
+                + "function skipVideo(dir){try{"
+                + "var kp=document.querySelector('#movie_player,.html5-video-player,ytm-video-player,ytd-player');"
+                + "if(kp){var f=dir==='next'?'nextVideo':'previousVideo';"
+                + "if(typeof kp[f]==='function'){kp[f]();return 'api';}}}catch(x){}"
+                + "try{if(dir==='next'){var nb=document.querySelector('.ytp-next-button');"
+                + "if(nb&&nb.getAttribute('aria-disabled')!=='true'&&!nb.hasAttribute('disabled')){nb.click();return 'dom';}}}catch(x){}"
+                + "return 'none';}\n"
+                + "window.__boltCmd=function(cmd,arg){try{"
+                + "if(cmd==='next'||cmd==='prev'){var via=skipVideo(cmd);"
+                + "try{Bolt.mediaEvent('skip',JSON.stringify({dir:cmd,via:via}));}catch(x){}return;}"
+                + "var v=mediaTarget();if(!v)return;"
                 + "if(cmd==='toggle'){if(!v.paused){v.__userPaused=true;v.pause();ytApi(v,false);}else{v.__userPaused=false;safePlay(v);ytApi(v,true);}}"
                 + "else if(cmd==='play'){v.__userPaused=false;safePlay(v);ytApi(v,true);}"
                 + "else if(cmd==='pause'){v.__userPaused=true;v.pause();ytApi(v,false);}"

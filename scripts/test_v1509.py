@@ -104,9 +104,9 @@ NET = {
 }
 
 print("A. SHRINK TIERS (the measured ladder; hz + the catalog out of the defaults)")
-need("versionCode 236" in GRADLE
-     and 'versionName "1.4.37-beta89"' in GRADLE,
-     "A1 the source of truth: build.gradle 235 / 1.4.37-beta89")
+need("versionCode 237" in GRADLE
+     and 'versionName "1.4.37-beta90"' in GRADLE,
+     "A1 the source of truth: build.gradle 235 / 1.4.37-beta90")
 fast, bal, strong, ultra = (arr("FAST_SET", FE), arr("BALANCED_SET", FE),
                             arr("STRONG_SET", FE), arr("ULTRA_SET", FE))
 need(set(fast) == {"antiafk", "peterlowe", "agurltrack", "agmobile", "easylist"},
@@ -167,9 +167,11 @@ need("THE STOP ABOVE" in cache or "one stop above" in cache.lower(),
      "B5 the spare is the stop ABOVE the running tier (the stronger "
      "direction; ultra compiles the stop below)")
 need("public static boolean tryPresetSwap(Context c) {" in FE
-     and "if (parseInFlight) return false;" in FE,
+     and "if (parseInFlight) {" in FE
+     and "if (pillTierCached(app0)) armSwapRetry(app0);" in FE,
      "B6 tryPresetSwap: the swap door (a parse in flight declines to the "
-     "miss path)")
+     "deferred swap / the miss path — the beta90 P5 shape: a CACHED tier "
+     "arms the retry, a true miss posts)")
 need("eng.publish(tb.b);" in FE and "eng.ac = tb.ac;" in FE
      and "eng.generation++;" in FE
      and "synchronized (READY_MON) { READY_MON.notifyAll(); }" in cache,
@@ -182,7 +184,7 @@ need("warmListeners" in cache,
      "B9 the swap fires the warm listeners (the sweep = the INSTANT "
      "re-inject: the cache clear + the re-arm + the late leg)")
 need("FilterEngine.tryPresetSwap(this);" in BA
-     and "if (!swapped) {" in BA.split("protected void applyShieldDetent")[1][:2600],
+     and "if (!swapped) {" in BA.split("protected void applyShieldDetent")[1][:3200],
      "B10 the pill's commit door: swap FIRST (zero parsing on a hit; the "
      "debounced parse only on a miss)")
 need("try { swapped = FilterEngine.tryPresetSwap(this); }" in FLA
@@ -239,7 +241,7 @@ need("precompileInFlight" in FE and "parseInFlight" in FE,
      "load runs, never two compiles)")
 
 print("F. THE VERSION STAMP + THE WIRING + THE PROOF INSTRUMENT")
-need(CHG.find("## [1.4.37-beta89]") == CHG.find("## ["),
+need(CHG.find("## [1.4.37-beta90]") == CHG.find("## ["),
      "F1 the CHANGELOG top is the beta88 entry (newest first)")
 aboutArr = STRINGS.split('<string-array name="about_changelog">')
 need(len(aboutArr) > 1 and "beta88" not in aboutArr[1][:4000],
@@ -262,11 +264,11 @@ need(REDTXT != "" and "  FAIL" in REDTXT,
      "F7 the RED transcript rides scripts/v1437b88/red_shrink_swap_probe.txt "
      "(the count from the transcript, never prose)")
 r = subprocess.run([sys.executable,
-                    os.path.join(ROOT, "scripts/instant_load_probe_beta89.py")],
+                    os.path.join(ROOT, "scripts/instant_load_probe_beta90.py")],
                    capture_output=True, text=True)
 need(r.returncode == 0,
-     "F8 the probe is GREEN on this tree (instant_load_probe_beta89 — the "
-     "RED-on-pristine-beta88 instrument; the beta88 probe RETIRES behind "
+     "F8 the probe is GREEN on this tree (instant_load_probe_beta90 — the "
+     "RED-on-pristine-beta89 instrument; the beta89 probe RETIRES behind "
      "it, the standing convention)")
 
 print()

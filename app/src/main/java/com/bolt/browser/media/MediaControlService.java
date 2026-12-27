@@ -108,7 +108,11 @@ public class MediaControlService extends Service {
 
     public static final String CMD = "cmd";
     public static final int CMD_TOGGLE = 1, CMD_REWIND = 2, CMD_FORWARD = 3, CMD_CLOSE = 4,
-            CMD_PLAY = 5, CMD_PAUSE = 6;
+            CMD_PLAY = 5, CMD_PAUSE = 6,
+            // v1.4.37-beta90 (P1) — THE NEXT/PREV VIDEO COMMANDS (the owner's
+            // order: the notif buttons + the session skip callbacks drive
+            // the NEXT/PREVIOUS VIDEO — never the ±10 s seek again)
+            CMD_NEXT = 7, CMD_PREV = 8;
 
     private static final String ACTION_EVENT = "com.bolt.browser.media.EVENT";
     private static final String ACTION_DISMISS = "com.bolt.browser.media.DISMISS";
@@ -466,6 +470,15 @@ public class MediaControlService extends Service {
             @Override public void onPause() { dispatch(CMD_PAUSE); }
             @Override public void onRewind() { dispatch(CMD_REWIND); }
             @Override public void onFastForward() { dispatch(CMD_FORWARD); }
+            // v1.4.37-beta90 (P1) — THE SKIP CALLBACKS (the owner's order:
+            // "override onSkipToNext/onSkipToPrevious"): the SKIP_* action
+            // bits shipped since v1.3.39 made SystemUI's own prev/next (and
+            // every BT/media-key next/prev) route HERE — but the callback
+            // never overrode them, so the buttons existed and did NOTHING.
+            // They now drive the next/previous VIDEO through the same
+            // door the notif buttons ride.
+            @Override public void onSkipToNext() { dispatch(CMD_NEXT); }
+            @Override public void onSkipToPrevious() { dispatch(CMD_PREV); }
             @Override public void onStop() { dispatch(CMD_CLOSE); stopEverything(); }
             @Override public void onSeekTo(long pos) {
                 // v1.3.63 — THE PAUSED-SEEK DESYNC FIX (part 1 of 3). The
@@ -628,7 +641,18 @@ public class MediaControlService extends Service {
                         ui.removeCallbacks(delayedStopIfIdle);
                         mediaTabIdx = tabIndex;
                         String t = o.optString("title", "");
-                        if (t.length() > 0 && !t.equals(title)) title = t;
+                        // v1.4.37-beta90 (P1) — THE TRACK-CHANGE MARKER (the
+                        // stale-total corpse: an SPA autoplay switch reports
+                        // playing→playing with the NEW title and dur=0 while
+                        // loadedmetadata races the play event; the old code
+                        // kept the PREVIOUS video's durMs — the notif seekbar
+                        // drew the old total under the new track). A switch
+                        // with an unknown duration now CLEARS durMs honestly
+                        // (0 = the live-style bar) until the real duration
+                        // lands — the late durationchange re-publishes
+                        // through the existing metaChanged (durMs != last).
+                        boolean trackChanged = t.length() > 0 && !t.equals(title);
+                        if (trackChanged) title = t;
                         // v1.3.18: artwork from the page report (MediaSession
                         // artwork / poster / og:image) — fetch + attach to the
                         // notification + session metadata.
@@ -644,6 +668,17 @@ public class MediaControlService extends Service {
                         } catch (Throwable ignored) { }
                         double dur = o.optDouble("dur", 0);
                         if (dur > 0) durMs = (long) (dur * 1000);
+                        else if (trackChanged && durMs > 0) {
+                            // beta90 P1 — THE STALE-TOTAL KILL (see the
+                            // track-change marker above): the honest unknown
+                            // beats the stale old total. Privacy-safe diag
+                            // (no title text ever).
+                            durMs = 0;
+                            try {
+                                com.bolt.browser.util.Diag.log(this,
+                                        "media track switch dur-cleared");
+                            } catch (Throwable ignored) {}
+                        }
                         posMs = (long) (o.optDouble("pos", 0) * 1000);
                         rate = (float) o.optDouble("rate", 1);
                         posAt = SystemClock.elapsedRealtime();
@@ -694,6 +729,20 @@ public class MediaControlService extends Service {
                         if (mediaTabIdx >= 0 && tabIndex != mediaTabIdx) return;
                         double dur = o.optDouble("dur", 0);
                         boolean none = o.optDouble("pos", 0) <= 0 && dur <= 0;
+                        // v1.4.37-beta90 (P1) — the PAUSED half of the
+                        // hardening: the old code only ever adopted a title
+                        // while PLAYING, so a track switch that reported
+                        // paused-first kept the previous video's title (and
+                        // its total) on the shade. A changed title adopts
+                        // here too, with the same stale-total kill.
+                        try {
+                            String t2 = o.optString("title", "");
+                            if (t2.length() > 0 && !t2.equals(title)) {
+                                title = t2;
+                                if (dur <= 0 && durMs > 0) durMs = 0;
+                                notifyUi();
+                            }
+                        } catch (Throwable ignored) {}
                         if (playing) {
                             // pause (page-reported) — stay visible, become swipeable
                             playing = false;
@@ -756,6 +805,19 @@ public class MediaControlService extends Service {
                         lastNone = none;
                         if (none && !bgTransition) maybeIdle();
                     }
+                } else if ("skip".equals(name)) {
+                    // v1.4.37-beta90 (P1) — THE NEXT/PREV OUTCOME LINE (the
+                    // proving diag: every notif/session skip names WHICH
+                    // layer served — api (the player's own nextVideo/
+                    // previousVideo) | dom (the desktop next control) |
+                    // none (the honest no-op; the next field log names the
+                    // next corpse). Privacy-safe: direction + layer only,
+                    // never a URL or title.
+                    try {
+                        com.bolt.browser.util.Diag.log(this, "media skip dir="
+                                + o.optString("dir", "?") + " via="
+                                + o.optString("via", "?"));
+                    } catch (Throwable ignored) {}
                 } else if ("concealfail".equals(name)) {
                     // v1.3.29: the in-page sentinel lost its bounded fight —
                     // Chromium or the page refuses playback from the
@@ -1080,6 +1142,12 @@ public class MediaControlService extends Service {
                 break;
             case CMD_REWIND: sendCmd("seek", -10.0); break;
             case CMD_FORWARD: sendCmd("seek", 10.0); break;
+            // v1.4.37-beta90 (P1) — the notif prev/next buttons ride the
+            // next/previous VIDEO (the page's own queue), not the ±10 s
+            // seek (the seek stays on the REWIND/FORWARD commands — the
+            // media-key/assist surfaces that always meant seek).
+            case CMD_NEXT: sendCmd("next", null); break;
+            case CMD_PREV: sendCmd("prev", null); break;
             case CMD_CLOSE:
                 userPausedSinceBg = true;
                 sendCmd("pause", null);
@@ -1290,10 +1358,10 @@ public class MediaControlService extends Service {
                 // self-colored. v1.4.37-beta84: the beta57 asset merge
                 // re-clobbered them; the actions now ride the DEDICATED white
                 // alpha-only ic_notif_* family (never reused in-app icons).
-                .addAction(R.drawable.ic_notif_prev, getString(R.string.back), pi(CMD_REWIND))
+                .addAction(R.drawable.ic_notif_prev, getString(R.string.back), pi(CMD_PREV))
                 .addAction(playing ? R.drawable.ic_notif_pause : R.drawable.ic_notif_play,
                         getString(R.string.media_controls), pi(CMD_TOGGLE))
-                .addAction(R.drawable.ic_notif_next, getString(R.string.forward), pi(CMD_FORWARD))
+                .addAction(R.drawable.ic_notif_next, getString(R.string.forward), pi(CMD_NEXT))
                 .addAction(R.drawable.ic_notif_close, getString(R.string.stop), pi(CMD_CLOSE));
         try {
             b.setStyle(new androidx.media.app.NotificationCompat.MediaStyle()

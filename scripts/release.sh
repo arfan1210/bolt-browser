@@ -2350,6 +2350,21 @@ python3 scripts/test_v1509.py || { echo "ERROR: beta88 gate failed"; exit 1; }
 # normally, seeking back plays, no auto-skip ever).
 python3 scripts/test_v1510.py || { echo "ERROR: beta89 gate failed"; exit 1; }
 
+# v1.4.37-beta90 (Round 3, 2026-12-28) — THE NOTIF NEXT/PREV + THE
+# CONTAINER-IN-GROUP BORDER + THE HOME-BLANK KILL + THE PRESS LINGER-2
+# + THE ARM SCOPING + THE STRAY-COALESCE KILL: the notif prev/next +
+# the session skip callbacks drive the NEXT/PREVIOUS VIDEO (the
+# metadata hardens on track change: the stale total clears, the paused
+# branch adopts the title, the page chases the late duration); the
+# group row + the sheet member row carry the container teal rim; the
+# about: write guards + the display-door heal kill the home-blank
+# poison; the post-lift press linger grows to ~300ms (400 on reload)
+# at scale ~0.85/alpha ~0.5 + the accent tint; the UpFiles captcha/wall
+# arm scopes to upfilesgo.com ONLY; requestReload("preset") fires only
+# on a TRUE cache-miss (the deferred swap serves the cached tiers; the
+# Off commit cancels the pending reload + the retry chain).
+python3 scripts/test_v1511.py || { echo "ERROR: beta90 gate failed"; exit 1; }
+
 # v1.4.37-beta85 (the feat/features-fixes -> wip/v1437 merge, 2026-12-27)
 # — THE FEAT GATE FAMILY WIRES THE MERGED TREE: the beta97/98/99 round
 # gates (each dated-re-pointed onto 232/beta85 + the stable-only About

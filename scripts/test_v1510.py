@@ -76,9 +76,9 @@ if os.path.exists(redp):
     REDTXT = open(redp, encoding="utf8", errors="replace").read()
 
 print("A. P0 DROP BALANCED (the 4-stop pill; distinct colors; the picker)")
-need("versionCode 236" in GRADLE
-     and 'versionName "1.4.37-beta89"' in GRADLE,
-     "A1 the source of truth: build.gradle 236 / 1.4.37-beta89")
+need("versionCode 237" in GRADLE
+     and 'versionName "1.4.37-beta90"' in GRADLE,
+     "A1 the source of truth: build.gradle 236 / 1.4.37-beta90")
 need('val NAMES = arrayOf("Off", "Fast", "Strong", "Ultra")' in SLC,
      "A2 the 4-stop NAMES (the Balanced stop retired from the pill)")
 need(SLC.count("/ 4f") >= 2 and "Math.min(3," in SLC,
@@ -192,13 +192,13 @@ need("ShieldLevelControl.NAMES" in BA,
 
 print("D. P2 THE PRESS LINGER (clearly visible + lingers after lift)")
 need("Motion.ms(view.context, 150L)" in PFX
-     and "scaleX(0.90f).scaleY(0.90f)" in PFX and "alpha(0.60f)" in PFX,
-     "D1 the pressed state: scale 0.90 + alpha 0.60 over 150ms (clearly "
-     "visible; deeper than the beta83 0.92/0.72)")
-need("Motion.ms(view.context, 170L)" in PFX
+     and "scaleX(0.85f).scaleY(0.85f)" in PFX and "alpha(0.50f)" in PFX,
+     "D1 the pressed state: scale 0.85 + alpha 0.50 over 150ms (beta90 "
+     "P4: deeper than the beta89 0.90/0.60)")
+need("Motion.ms(view.context, 300L)" in PFX
      and "view.postDelayed(springBack, hold)" in PFX,
-     "D2 the LINGER: the pressed state holds 170ms AFTER the finger "
-     "lifts (longer/clearer than the old 160ms instant restore)")
+     "D2 the LINGER: the pressed state holds 300ms AFTER the finger "
+     "lifts (beta90 P4: the owner's ~300ms ask)")
 need("Motion.ms(view.context, 260L)" in PFX
      and "OvershootInterpolator(1.35f)" in PFX,
      "D3 the restore springs home over 260ms (the house overshoot law)")
@@ -207,11 +207,17 @@ need("lingers.remove(view)" in PFX.split("ACTION_DOWN")[1].split("ACTION_UP")[0]
      and "false   // OBSERVE ONLY" in PFX,
      "D4 a fresh DOWN cancels the pending linger; the observer stays "
      "OBSERVE-ONLY (click + long-press unbroken)")
-need("lingerThenSpring()" in SLC and "Motion.ms(context, 150L)" in SLC
+need("lingerThenSpring()" in SLC and "Motion.ms(context, 300L)" in SLC
      and "cancelLinger()" in SLC and "thumbGrow(1.06f, false)" in SLC,
      "D5 the pill's own pressed state: the grow lands at DOWN and "
      "LINGERS after the lift (the pinned beta85 grow shapes kept)")
 
+# v1.4.37-beta90 re-point (2026-12-28, P5 the Off-commit cancel):
+# the Off leg gained its own cancel call + a dated comment, so the
+# applyShieldDetent window that pins `if (!swapped) {` widens
+# 2600 -> 3200 (the pinned shape itself is unchanged — beta88 kept
+# the swap-first door; beta90 adds the Off cancel + the engine-side
+# true-cache-miss gate).
 print("E. P3 THE SWAP CLEANUP (no coalesce noise on cached swaps)")
 need('if (reloadPending && "preset".equals(reloadReason)) {' in FE
      and "reloadH.removeCallbacks(reloadRun)" in FE
@@ -227,7 +233,7 @@ need('"preset".equals(reloadReason)' in FE
      "E3 only the PRESET reason cancels (toggles/first-run/auto-update "
      "keep their own parses — the reason-scoped brace)")
 need("FilterEngine.tryPresetSwap(this);" in BA
-     and "if (!swapped) {" in BA.split("protected void applyShieldDetent")[1][:2600]
+     and "if (!swapped) {" in BA.split("protected void applyShieldDetent")[1][:3200]
      and 'try { swapped = FilterEngine.tryPresetSwap(this); }' in FLA
      and "if (!swapped) {" in FLA,
      "E4 both commit doors keep the swap-first + miss-only-reload shape")
@@ -274,7 +280,7 @@ need("no auto-skip" in BA and "Userscripts cover sponsor-skipping" in BA,
      "F6 the removal is DATED at the arm's own site (the paper trail)")
 
 print("G. THE VERSION STAMP + THE WIRING + THE PROOF INSTRUMENT")
-need(CHG.find("## [1.4.37-beta89]") == CHG.find("## ["),
+need(CHG.find("## [1.4.37-beta90]") == CHG.find("## ["),
      "G1 the CHANGELOG top is the beta89 entry (newest first)")
 aboutArr = STRINGS.split('<string-array name="about_changelog">')
 need(len(aboutArr) > 1 and "beta89" not in aboutArr[1][:4000],
@@ -298,11 +304,11 @@ need(REDTXT != "" and "  FAIL" in REDTXT,
      "G7 the RED transcript rides scripts/v1437b89/red_feel_probe.txt "
      "(the count from the transcript, never prose)")
 r = subprocess.run([sys.executable,
-                    os.path.join(ROOT, "scripts/instant_load_probe_beta89.py")],
+                    os.path.join(ROOT, "scripts/instant_load_probe_beta90.py")],
                    capture_output=True, text=True)
 need(r.returncode == 0,
-     "G8 the probe is GREEN on this tree (instant_load_probe_beta89 — "
-     "the RED-on-pristine-beta88 instrument; the beta88 probe RETIRES "
+     "G8 the probe is GREEN on this tree (instant_load_probe_beta90 — "
+     "the RED-on-pristine-beta89 instrument; the beta89 probe RETIRES "
      "behind it, the standing convention)")
 
 print()

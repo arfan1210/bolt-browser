@@ -71,8 +71,9 @@ import android.view.animation.OvershootInterpolator
  * state clearly visible + lingers briefly AFTER finger lift (longer/
  * clearer than 110/160ms)"): the grow lands at DOWN (the press is
  * visible from the instant of touch) and the restore is DELAYED — the
- * pressed scale holds Motion-scaled 150ms after the finger leaves, then
- * springs home. A fresh DOWN cancels the pending linger (rapid taps
+ * pressed scale holds Motion-scaled after the finger leaves, then
+ * springs home (beta90 P4: 300ms — the same-beat law with the PressFx
+ * family). A fresh DOWN cancels the pending linger (rapid taps
  * never stack restores). performClick answers accessibility activation
  * (the beta85 a11y law: the UP path and TalkBack ride ONE commit door).
  *
@@ -337,12 +338,13 @@ class ShieldLevelControl(
     }
 
     /** beta89 P2 — THE PRESS LINGER: the pressed scale holds briefly
-     *  AFTER the finger lifts (Motion-scaled 150ms), then springs home.
+     *  AFTER the finger lifts (Motion-scaled 300ms — beta90 P4, the
+     *  same-beat law with PressFx's grown linger), then springs home.
      *  A fresh DOWN cancels the pending restore first. */
     private fun lingerThenSpring() {
         try { lingerRun?.let { lingerH.removeCallbacks(it) } } catch (_: Throwable) {}
         lingerRun = null
-        val hold = Motion.ms(context, 150L)
+        val hold = Motion.ms(context, 300L)
         if (hold <= 0L) {
             thumbGrow(1f, true)   // the Off tier: no lingering beat
             return

@@ -2765,7 +2765,9 @@ public class BrowserActivity extends AppCompatActivity {
         // seven bare bar icons use the GLASS-AWARE variant (their tint follows
         // the adaptive verdict, which can flip mid-press)
         pressFxBar(btnSiteSettings, btnSiteSettings);
-        pressFxBar(btnReload, btnReload);
+        // beta90 P4 — reload rides the STRONG door: the longest, clearest
+        // post-lift linger of the family (the round's headline read).
+        pressFxBar(btnReload, btnReload, true);
         pressFxBar(btnMore, btnMore);
         pressFxBar(btnBack, btnBack);
         pressFxBar(btnForward, btnForward);
@@ -10177,6 +10179,30 @@ public class BrowserActivity extends AppCompatActivity {
         // the switch (debounced) so a kill mid-session restores the right tab.
         tm.scheduleSave();
         Tab t = tm.tabs.get(idx);
+        // v1.4.37-beta90 (P3) — THE DISPLAY-DOOR HEAL (the beta86 parse
+        // heal's RUNTIME sibling — the owner's ask: "home tabs restore
+        // shortcuts/wallpaper after restart (not about:blank)"): a LIVE
+        // tab reading (isHome=false + url empty/about:blank) is not a real
+        // browsing tab — a real navigation always carries a page address
+        // (the beta86 heal's own law). It is a poison write that escaped
+        // (a pre-beta90 save restored into the live list, any residual
+        // writer this tree has not met yet). It goes HOME HERE — the
+        // shortcuts + the wallpaper come back — and the bounded diag
+        // names the survivor so the next field log pins any remaining
+        // writer (privacy-safe: no URL, no title — the corpse shape is
+        // already the whole story).
+        try {
+            if (t != null && !t.isHome) {
+                String tu = t.url == null ? "" : t.url.trim();
+                if (tu.isEmpty() || "about:blank".equals(tu)) {
+                    t.isHome = true;
+                    t.url = "";
+                    try {
+                        com.bolt.browser.util.Diag.log(this, "home heal live");
+                    } catch (Throwable ignored) {}
+                }
+            }
+        } catch (Throwable ignored) {}
         // v1.4.37-beta24 (P1) — THE TUNNEL'S FOREGROUND CONTEXT follows the
         // switch too (the shown tab's page host scopes the loopback tunnel's
         // CONNECT verdicts; onPageStarted keeps it fresh within a tab).
@@ -15762,7 +15788,13 @@ final java.util.function.BiConsumer<WebView, Long> probe =
             // the captcha takeover), so the external scriptlets stand down
             // for these hosts only. Network blocking, the CSS sheet and
             // the popup gate stay exactly as they are.
-            String sj = com.bolt.browser.util.CosmeticDocStart.upfilesFamily(base)
+            // v1.4.37-beta90 (P5) — THE NATIVE-HOST SCRIPTLET STAND-DOWN
+            // scopes to upfilesgo.com ONLY (the arm-scope law: the wall
+            // patch + the captcha takeover + this stand-down all read from
+            // the LIVE upfilesgo.com pages; the other family hosts ride the
+            // standard scriptlet pipeline again — a preset swap no longer
+            // re-arms their native payloads).
+            String sj = com.bolt.browser.util.CosmeticDocStart.upfilesFixHost(base)
                     ? "" : cosmeticPartCached("s|", host, base);
             // v1.4.37-beta20 (P6) — the SITE BOOST JS joins the same one
             // registration (its own guard-bubble so a boost error can
@@ -16058,15 +16090,17 @@ final java.util.function.BiConsumer<WebView, Long> probe =
                                 .transferFastClickJs() + payload;
                     }
                     // v1.4.37-beta80 — the UpFiles wall rides the late leg
-                    // too (a document that committed before the arm landed).
-                    if (com.bolt.browser.util.CosmeticDocStart.upfilesFamily(base)
+                    // too (a document that committed before the arm landed);
+                    // beta90 (P5): the arm-scope law — upfilesgo.com only.
+                    if (com.bolt.browser.util.CosmeticDocStart.upfilesFixHost(base)
                             && adblockListsOn(base)) {
                         payload = com.bolt.browser.util.CosmeticDocStart
                                 .upfilesWallJs() + payload;
                     }
                     // v1.4.37-beta87 — the captcha probe rides the late leg
-                    // too, and in BOTH shield states (it is page evidence).
-                    if (com.bolt.browser.util.CosmeticDocStart.upfilesFamily(base)) {
+                    // too, and in BOTH shield states (it is page evidence);
+                    // beta90 (P5): the arm-scope law — upfilesgo.com only.
+                    if (com.bolt.browser.util.CosmeticDocStart.upfilesFixHost(base)) {
                         payload = com.bolt.browser.util.CosmeticDocStart
                                 .upfilesCaptchaJs() + payload;
                     }
@@ -16150,11 +16184,15 @@ final java.util.function.BiConsumer<WebView, Long> probe =
             // ON for this base, exactly like the transfer defuser. It
             // patches the site's OWN ad-detection verdict, nothing else, so
             // the page's captcha and ladder keep working.
-            if (com.bolt.browser.util.CosmeticDocStart.upfilesFamily(base)) {
+            // v1.4.37-beta90 (P5) — THE ARM-SCOPE LAW: the wall + captcha arm
+            // on upfilesgo.com ONLY (the owner's order; the other family
+            // hosts stop re-arming on every preset swap — their scriptlet
+            // pipeline is the standard one again).
+            if (com.bolt.browser.util.CosmeticDocStart.upfilesFixHost(base)) {
                 if (shield) com.bolt.browser.util.CosmeticDocStart.armWallBootstrap(view);
                 else com.bolt.browser.util.CosmeticDocStart.disarmWallBootstrap(view);
             }
-            String upwall = (com.bolt.browser.util.CosmeticDocStart.upfilesFamily(base)
+            String upwall = (com.bolt.browser.util.CosmeticDocStart.upfilesFixHost(base)
                     && shield)
                     ? com.bolt.browser.util.CosmeticDocStart.upfilesWallJs() : "";
             // v1.4.37-beta82 — THE POPUP DOOR (the field: "upfilesgo.com
@@ -16173,7 +16211,7 @@ final java.util.function.BiConsumer<WebView, Long> probe =
             // DISABLED until the widget reads solved (the label still says
             // "Click here to continue"). This payload is page evidence, not
             // an adblock fix, so it arms in BOTH shield states.
-            String upcap = com.bolt.browser.util.CosmeticDocStart.upfilesFamily(base)
+            String upcap = com.bolt.browser.util.CosmeticDocStart.upfilesFixHost(base)
                     ? com.bolt.browser.util.CosmeticDocStart.upfilesCaptchaJs() : "";
             String payload = buildCosmeticPayload(view, url, host, base);
             if (!upcap.isEmpty()) {
@@ -16189,7 +16227,7 @@ final java.util.function.BiConsumer<WebView, Long> probe =
                     com.bolt.browser.util.Diag.log(BrowserActivity.this,
                             "sj upfiles wall host=" + base);
                 } catch (Throwable ignored) {}
-            } else if (com.bolt.browser.util.CosmeticDocStart.upfilesFamily(base)) {
+            } else if (com.bolt.browser.util.CosmeticDocStart.upfilesFixHost(base)) {
                 // v1.4.37-beta88 — the negative probe: shield-OFF arms no
                 // wall patch, so the next log proves the shield really is off
                 try {
@@ -17547,20 +17585,31 @@ final java.util.function.BiConsumer<WebView, Long> probe =
                 com.bolt.browser.util.TunnelBlock.install(BrowserActivity.this);
             } catch (Throwable ignored) {}
             if (t != null) {
-                // v1.4.19 — THE data: GUARD (the offline-error corpse's
-                // mechanism): a data: URL is never a tab's address — it is a
-                // loadData artifact (the render-crash notice, any legacy
-                // error page). Overwriting t.url with it would persist the
-                // ephemeral page over the tab's real address.
-                if (!(url != null && url.startsWith("data:")
+                // v1.4.37-beta90 (P3) — THE about: WRITE GUARD (the home-blank
+                // corpse's LIVE POISON, found this round): the BLANK PARK
+                // (goHomeTab) loads about:blank on the tab's KEPT web — and
+                // the async page-start landed HERE, writing url=about:blank
+                // + isHome=false onto the just-parked HOME tab, right after
+                // the park set isHome=true. scheduleSave then PERSISTED the
+                // poison (the beta86 parse heal repaired it on the next
+                // restart, but the LIVE tab had already gone blank in front
+                // of the user). The beta86 http guard protected only the
+                // phoenix client; THIS door needed its own. An about: URL
+                // is NEVER a navigation in Bolt (no door mints one): it is
+                // a park/teardown artifact — the tab keeps its real state.
+                boolean parkArtifact = url != null && url.startsWith("about:");
+                if (!parkArtifact
+                        && !(url != null && url.startsWith("data:")
                         && t.url != null && t.url.startsWith("http"))) {
                     t.url = url;
                 }
                 // v1.4.19 — a new navigation retires the offline error
                 // overlay (and its per-tab marker)
-                t.errUrl = null;
-                hideErrorOverlay();
-                t.isHome = false;
+                if (!parkArtifact) {
+                    t.errUrl = null;
+                    hideErrorOverlay();
+                    t.isHome = false;
+                }
                 // v1.4.17 — THE DARK CANVAS FOLLOWS THE NEW DOMAIN: the
                 // site-dark decision is per-base-domain, and the navigation
                 // may be crossing from a dark-engine site to a light one
@@ -17920,6 +17969,14 @@ final java.util.function.BiConsumer<WebView, Long> probe =
             if (url.startsWith("data:") && t.url != null && t.url.startsWith("http")) {
                 return;
             }
+            // v1.4.37-beta90 (P3) — THE about: WRITE GUARD (this door fired
+            // on the BLANK PARK's about:blank too — the live poison's
+            // SECOND write, and the one that PERSISTED it: the park loads
+            // about:blank on the kept web, this callback arrives with it
+            // after the park set isHome=true, and the write below flipped
+            // the parked HOME tab back into a blank web tab + saved it).
+            // An about: URL is a park/teardown artifact — never a route.
+            if (url.startsWith("about:")) return;
             t.url = url;
             t.isHome = false;
             // v1.4.37-beta89 (P4) — the SPA re-arm that fired here is
@@ -25859,15 +25916,49 @@ final java.util.function.BiConsumer<WebView, Long> probe =
                 case android.view.MotionEvent.ACTION_DOWN:
                     try {
                         com.bolt.browser.util.Ui.tap(target);
+                        // beta90 P4 — a rapid re-tap cancels the pending
+                        // restore before the new press lands.
+                        Runnable pend = barLingers.remove(target);
+                        if (pend != null) target.removeCallbacks(pend);
                         if (icon != null) icon.setColorFilter(Fx.accent(BrowserActivity.this));
-                        target.animate().scaleX(0.9f).scaleY(0.9f).setDuration(90).start();
+                        long din = com.bolt.browser.util.Motion.ms(BrowserActivity.this, 150L);
+                        if (din > 0L) target.animate().scaleX(0.85f).scaleY(0.85f)
+                                .alpha(0.50f).setDuration(din).start();
+                        else { target.setScaleX(0.85f); target.setScaleY(0.85f); target.setAlpha(0.50f); }
                     } catch (Throwable ignored) {}
                     break;
                 case android.view.MotionEvent.ACTION_UP:
                 case android.view.MotionEvent.ACTION_CANCEL:
                     try {
-                        if (icon != null) icon.setColorFilter(restoreTint);
-                        target.animate().scaleX(1f).scaleY(1f).setDuration(110).start();
+                        // beta90 P4 — THE LINGER (the owner's ~300ms ask,
+                        // one beat with the bar family): the pressed state
+                        // + the accent tint outlive the finger, then the
+                        // house spring + the captured tint restore.
+                        Runnable pend = barLingers.remove(target);
+                        if (pend != null) target.removeCallbacks(pend);
+                        long hold = com.bolt.browser.util.Motion.ms(BrowserActivity.this, 300L);
+                        Runnable restore = () -> {
+                            try {
+                                barLingers.remove(target);
+                                target.animate().cancel();
+                                if (icon != null) icon.setColorFilter(restoreTint);
+                                long d = com.bolt.browser.util.Motion.ms(BrowserActivity.this, 260L);
+                                if (d <= 0L) {
+                                    target.setScaleX(1f); target.setScaleY(1f); target.setAlpha(1f);
+                                } else {
+                                    target.animate().scaleX(1f).scaleY(1f).alpha(1f)
+                                            .setDuration(d)
+                                            .setInterpolator(new android.view.animation
+                                                    .OvershootInterpolator(1.35f)).start();
+                                }
+                            } catch (Throwable ignored) {}
+                        };
+                        if (hold <= 0L) {
+                            restore.run();
+                        } else {
+                            barLingers.put(target, restore);
+                            target.postDelayed(restore, hold);
+                        }
                     } catch (Throwable ignored) {}
                     break;
             }
@@ -25894,6 +25985,10 @@ final java.util.function.BiConsumer<WebView, Long> probe =
                 case android.view.MotionEvent.ACTION_DOWN:
                     try {
                         com.bolt.browser.util.Ui.tap(cell);
+                        // beta90 P4 — a rapid re-tap cancels the pending
+                        // restore before the new press lands.
+                        Runnable pendD = barLingers.remove(cell);
+                        if (pendD != null) cell.removeCallbacks(pendD);
                         if (square != null) {
                             square.animate().scaleX(0.78f).scaleY(0.78f).setDuration(90).start();
                             square.setTextColor(Fx.accent(BrowserActivity.this));
@@ -25903,16 +25998,34 @@ final java.util.function.BiConsumer<WebView, Long> probe =
                 case android.view.MotionEvent.ACTION_UP:
                 case android.view.MotionEvent.ACTION_CANCEL:
                     try {
-                        if (square != null) {
-                            square.animate().scaleX(1f).scaleY(1f).setDuration(130).start();
-                            // v1.3.91 — THE ONE COLOR LAW: restore through
-                            // the same live adaptive verdict applyGlassGlyphs
-                            // paints (the old hardcoded prefs-dark heuristic
-                            // disagreed with the verdict on light-page/dark
-                            // mode mixes and the number turned the color of
-                            // its own box = "the number in the tabs
-                            // disappear when I tap on it")
-                            square.setTextColor(tabCountGlyphColor());
+                        // beta90 P4 — THE LINGER rides the count square too
+                        // (one beat with the family: the pressed square +
+                        // its accent number outlive the finger ~300ms
+                        // Motion-scaled, then restore).
+                        Runnable pend = barLingers.remove(cell);
+                        if (pend != null) cell.removeCallbacks(pend);
+                        long hold = com.bolt.browser.util.Motion.ms(BrowserActivity.this, 300L);
+                        Runnable restore = () -> {
+                            try {
+                                barLingers.remove(cell);
+                                if (square != null) {
+                                    square.animate().scaleX(1f).scaleY(1f).setDuration(130).start();
+                                    // v1.3.91 — THE ONE COLOR LAW: restore through
+                                    // the same live adaptive verdict applyGlassGlyphs
+                                    // paints (the old hardcoded prefs-dark heuristic
+                                    // disagreed with the verdict on light-page/dark
+                                    // mode mixes and the number turned the color of
+                                    // its own box = "the number in the tabs
+                                    // disappear when I tap on it")
+                                    square.setTextColor(tabCountGlyphColor());
+                                }
+                            } catch (Throwable ignored) {}
+                        };
+                        if (hold <= 0L) {
+                            restore.run();
+                        } else {
+                            barLingers.put(cell, restore);
+                            cell.postDelayed(restore, hold);
                         }
                     } catch (Throwable ignored) {}
                     break;
@@ -25921,7 +26034,31 @@ final java.util.function.BiConsumer<WebView, Long> probe =
         });
     }
 
+    /** v1.4.37-beta90 (P4) — the pending bar-press restores (the house
+     *  pressFxBar/pressFx linger runnables; a fresh DOWN removes + cancels
+     *  its view's entry — rapid taps never stack). Weak: a recycled or
+     *  detached button collects. */
+    protected final java.util.Map<View, Runnable> barLingers =
+            java.util.Collections.synchronizedMap(
+                    new java.util.WeakHashMap<View, Runnable>());
+
     protected void pressFxBar(final View target, final ImageView icon) {
+        pressFxBar(target, icon, false);
+    }
+
+    /** v1.4.37-beta90 (P4) — THE PRESS LINGER-2 (the owner's order:
+     *  "increase the post-lift linger to ~300ms and deepen the pressed
+     *  state (scale ~0.85 / alpha ~0.5 + a brief accent tint) so a QUICK
+     *  tap is unmistakably registered; apply to all bar buttons, strongest
+     *  on reload"): the pressed state now DEEPENS (scale 0.85 + alpha 0.50 +
+     *  the accent glyph tint) and HOLDS Motion-scaled 300 ms AFTER the
+     *  finger lifts — 400 ms on the STRONG door (reload, the round's own
+     *  headline) — then the house 1.35-overshoot spring restores the
+     *  scale + the live glyph tint together. A fresh DOWN cancels the
+     *  pending restore (rapid taps never stack). Motion's Off tier snaps
+     *  with no hold. The listener still never consumes — click +
+     *  long-press keep firing (reload's long-press keeps hardReload). */
+    protected void pressFxBar(final View target, final ImageView icon, final boolean strong) {
         if (target == null) return;
         try {
             if (!target.isClickable() && !target.isLongClickable()) target.setClickable(true);
@@ -25931,19 +26068,50 @@ final java.util.function.BiConsumer<WebView, Long> probe =
                 case android.view.MotionEvent.ACTION_DOWN:
                     try {
                         com.bolt.browser.util.Ui.tap(target);
+                        // beta90 P4 — a rapid re-tap cancels the pending
+                        // restore before the new press lands.
+                        Runnable pend = barLingers.remove(target);
+                        if (pend != null) target.removeCallbacks(pend);
                         if (icon != null) icon.setColorFilter(Fx.accent(BrowserActivity.this));
-                        target.animate().scaleX(0.9f).scaleY(0.9f).setDuration(90).start();
+                        long din = com.bolt.browser.util.Motion.ms(BrowserActivity.this, 150L);
+                        if (din > 0L) target.animate().scaleX(0.85f).scaleY(0.85f)
+                                .alpha(0.50f).setDuration(din).start();
+                        else { target.setScaleX(0.85f); target.setScaleY(0.85f); target.setAlpha(0.50f); }
                     } catch (Throwable ignored) {}
                     break;
                 case android.view.MotionEvent.ACTION_UP:
                 case android.view.MotionEvent.ACTION_CANCEL:
                     try {
-                        if (icon != null) icon.setColorFilter(glyphTintOf(icon));
-                        // v1.4.37-beta7 (P6) — THE SPRING RELEASE (the spec
-                        // §6): the bar buttons bounce back with overshoot
-                        target.animate().scaleX(1f).scaleY(1f).setDuration(160)
-                                .setInterpolator(new android.view.animation
-                                        .OvershootInterpolator(1.35f)).start();
+                        // beta90 P4 — THE LINGER: the deep pressed state + the
+                        // accent tint OUTLIVE the finger (300 ms; 400 on the
+                        // strong/reload door), then the house spring + the
+                        // live glyph tint restore together.
+                        Runnable pend = barLingers.remove(target);
+                        if (pend != null) target.removeCallbacks(pend);
+                        long hold = com.bolt.browser.util.Motion.ms(BrowserActivity.this,
+                                strong ? 400L : 300L);
+                        Runnable restore = () -> {
+                            try {
+                                barLingers.remove(target);
+                                target.animate().cancel();
+                                if (icon != null) icon.setColorFilter(glyphTintOf(icon));
+                                long d = com.bolt.browser.util.Motion.ms(BrowserActivity.this, 260L);
+                                if (d <= 0L) {
+                                    target.setScaleX(1f); target.setScaleY(1f); target.setAlpha(1f);
+                                } else {
+                                    target.animate().scaleX(1f).scaleY(1f).alpha(1f)
+                                            .setDuration(d)
+                                            .setInterpolator(new android.view.animation
+                                                    .OvershootInterpolator(1.35f)).start();
+                                }
+                            } catch (Throwable ignored) {}
+                        };
+                        if (hold <= 0L) {
+                            restore.run();
+                        } else {
+                            barLingers.put(target, restore);
+                            target.postDelayed(restore, hold);
+                        }
                     } catch (Throwable ignored) {}
                     break;
             }
@@ -31816,8 +31984,13 @@ final java.util.function.BiConsumer<WebView, Long> probe =
             // v1.4.37-beta88: the Off commit never reloads post-parse (the
             // retired flag's beta86 law rides on — nothing armed, nothing
             // to clear)
+            // v1.4.37-beta90 (P5) — the Off commit ALSO cancels a pending
+            // preset-reason reload + the deferred swap chain (Off applies
+            // nothing; the beta86 no-parse-after-Off law completed).
             prefs.setAdblock(false);
             try { com.bolt.browser.util.TunnelBlock.apply(this); } catch (Throwable ignored) {}
+            try { com.bolt.browser.adblock.FilterEngine
+                    .cancelPendingPresetReload(this, "off"); } catch (Throwable ignored) {}
             return;
         }
         prefs.setAdblock(true);

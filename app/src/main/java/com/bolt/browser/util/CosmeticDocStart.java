@@ -220,6 +220,20 @@ public final class CosmeticDocStart {
         return false;
     }
 
+    /** v1.4.37-beta90 (P5) — THE ARM-SCOPE GATE (the owner's order: "scope
+     *  the UpFiles captcha/wall scriptlet arm to upfilesgo.com ONLY (stop
+     *  re-arming on every preset swap for other hosts)"): the wall patch,
+     *  the captcha takeover and the native-host scriptlet stand-down are
+     *  read from the LIVE upfilesgo.com pages (the AdGuard report + the
+     *  Turnstile ladder) — they arm on THAT host only. The rest of the
+     *  family keeps the popup door + the net-block witness (they are not
+     *  the scriptlet arm), and the sweep's re-arm on a preset swap no
+     *  longer re-registers the payloads for upfiles.com / upfiles.app /
+     *  falpus.com / fooak.com. */
+    public static boolean upfilesFixHost(String base) {
+        return "upfilesgo.com".equals(base);
+    }
+
     /** the wall patch (its own IIFE + its own __boltUp guard so a
      *  re-registration never skips the first run on a cold document). */
     public static String upfilesWallJs() {

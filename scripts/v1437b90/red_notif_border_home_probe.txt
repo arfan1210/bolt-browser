@@ -1,0 +1,44 @@
+RED transcript — instant_load_probe_beta90.py on the PRISTINE beta89 worktree (c61e0a47, run 2026-12-27T18:19:38Z)
+31 failures, exit 1 BY DESIGN (the count from the transcript, never prose).
+The one dual-pass pin: E8 reload's long-press keeps hardReload (a preserved law, green on both trees by design).
+
+A. the version + the wiring
+  FAIL: A1 build.gradle 237 / 1.4.37-beta90
+B. P1 THE NOTIF NEXT/PREV + THE METADATA HARDENING
+  FAIL: B1 the next/prev commands (the notif's ±10 s mapping dies)
+  FAIL: B2 the session skip callbacks overridden (SystemUI + BT keys)
+  FAIL: B3 the notif prev/next buttons -> the next/previous VIDEO
+  FAIL: B4 the dispatch legs
+  FAIL: B5 __boltCmd: next/prev never need a live media element
+  FAIL: B6 the layered skip (player API -> desktop next control -> none)
+  FAIL: B7 the outcome line (dir + via — the proving diag, privacy-safe)
+  FAIL: B8 the stale-total kill on a track change
+  FAIL: B9 the paused branch adopts the changed title + the same kill
+  FAIL: B10 the page's bounded metadata chase (1.2 s + 3.5 s)
+C. P2 THE CONTAINER-IN-GROUP BORDER
+  FAIL: C1 the group row carries the container teal rim (any member)
+  FAIL: C2 the sheet member row: rim + the title suffix
+D. P3 THE HOME-BLANK KILL
+  FAIL: D1 onPageStarted: the about: park artifact never writes the tab
+  FAIL: D2 doUpdateVisitedHistory: the about: route returns before the write
+  FAIL: D3 the display-door heal + the survivor diag
+E. P4 THE PRESS LINGER-2
+  FAIL: E1 PressFx: the 300 ms hold + the 260 ms house spring
+  FAIL: E2 PressFx: the deeper press 0.85/0.50
+  FAIL: E3 PressFx: the accent tint's capture + restore
+  FAIL: E4 pressFxBar: 300 ms / 400 ms (the strong door)
+  FAIL: E5 reload rides the strong door
+  FAIL: E6 the bar's deeper press + the pending-restore cancel
+  FAIL: E7 the pill's linger grows with the family (the same-beat law)
+  ok:   E8 reload's long-press keeps hardReload
+F. P5 THE ARM SCOPING + THE STRAY-COALESCE KILL
+  FAIL: F1 the arm-scope gate (upfilesgo.com ONLY)
+  FAIL: F2 the seven arm sites read the fix host; the popup door + the two witness gates keep the family
+  FAIL: F3 the arm door carries no family read
+  FAIL: F4 requestReload's true cache-miss gate
+  FAIL: F5 the deferred swap (arm at the decline, bound, the honest give-up)
+  FAIL: F6 the retry never applies under a master-OFF
+  FAIL: F7 the Off commit's cancel
+  FAIL: F8 the Off leg cancels (no parse follows an Off — completed)
+
+FAILURES: 31

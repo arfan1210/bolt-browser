@@ -3817,6 +3817,30 @@ public class TabsActivity extends AppCompatActivity {
                 } else {
                     detachDeckHalo(gh.itemView);
                     gh.itemView.setForeground(null);
+                    // v1.4.37-beta90 (P2) — THE CONTAINER-IN-GROUP BORDER
+                    // (the owner's order: "keep the container's distinct
+                    // border VISIBLE when the tab is inside a group — group
+                    // row rendering must carry the container indicator"):
+                    // a folder holding ANY container tab carries the
+                    // CONTAINER TEAL rim — the same inset-rim shape the
+                    // loose container card wears (applySelVisuals' own law:
+                    // never the active accent, never a group color) — so
+                    // the isolation reads at a glance even while its member
+                    // sits inside the row. The active halo keeps precedence
+                    // (the states never share the foreground slot).
+                    boolean containerInGroup = false;
+                    for (Tab ct : groupTabs) {
+                        if (ct != null && ct.profileId > 0) { containerInGroup = true; break; }
+                    }
+                    if (containerInGroup) {
+                        GradientDrawable gr = new GradientDrawable();
+                        gr.setCornerRadius(Fx.dp(TabsActivity.this, 14));
+                        int rimPx = Math.max(2, Math.round(
+                                getResources().getDisplayMetrics().density * 1.5f));
+                        gr.setStroke(rimPx, 0xFF00897B);
+                        gh.itemView.setForeground(new android.graphics.drawable.InsetDrawable(
+                                gr, Fx.dp(TabsActivity.this, 2)));
+                    }
                 }
                 // v1.4.37-beta8 (P2): the group row's bottom accent strip
                 // retired with the rim — BoltTabHighlightDrawable is the
@@ -4706,6 +4730,26 @@ public class TabsActivity extends AppCompatActivity {
                     detachDeckHalo(h.itemView);
                     h.itemView.setForeground(null);
                     h.title.setTextColor(Fx.txt(TabsActivity.this));
+                    // v1.4.37-beta90 (P2) — THE MEMBER ROW CARRIES THE
+                    // CONTAINER MARK TOO: a container tab inside a folder
+                    // keeps its rim + its title suffix (the same marks the
+                    // loose container card wears — the isolation reads
+                    // everywhere the tab renders, never only in the grid).
+                    if (tab.profileId > 0) {
+                        h.title.setText((h.title.getText() == null ? "" : h.title.getText().toString())
+                                + "  ·  container " + tab.profileId);
+                        try {
+                            android.graphics.drawable.GradientDrawable g =
+                                    new android.graphics.drawable.GradientDrawable();
+                            g.setCornerRadius(Fx.dp(TabsActivity.this, 12));
+                            int rimPx = Math.max(2, Math.round(
+                                    getResources().getDisplayMetrics().density * 1.5f));
+                            g.setStroke(rimPx, 0xFF00897B);
+                            h.itemView.setForeground(
+                                    new android.graphics.drawable.InsetDrawable(
+                                            g, Fx.dp(TabsActivity.this, 2)));
+                        } catch (Throwable ignored) {}
+                    }
                 }
             } catch (Throwable ignored) {}
             h.more.setOnClickListener(v -> {

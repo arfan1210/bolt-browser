@@ -1624,6 +1624,23 @@ public class FilterEngine {
     public static void requestReload(Context c, String reason) {
         try {
             final Context app = c.getApplicationContext();
+            // v1.4.37-beta90 (P5) — THE TRUE CACHE-MISS GATE (the owner's
+            // order: "requestReload only on a true cache-miss (no stray
+            // coalesce on cached swaps)"): a preset commit whose tier build
+            // IS in the compiled-set cache — the swap declined only because
+            // a parse holds the writer — schedules NOTHING here; the
+            // DEFERRED SWAP (armed inside tryPresetSwap) serves the tier
+            // the moment the writer clears (the in-flight parse's own
+            // supersede skip abandons it — the commit's gen bump moved the
+            // fp). A true miss (custom tier, missing files, no cached
+            // build) posts exactly as before; every other reason is
+            // untouched.
+            if ("preset".equals(reason) && pillTierCached(app)) {
+                try {
+                    Diag.log(app, "filters coalesce preset-skip cached");
+                } catch (Throwable ignored) {}
+                return;
+            }
             synchronized (RELOAD_LOCK) {
                 reloadCtx = app;
                 reloadReason = reason;
@@ -1847,7 +1864,22 @@ public class FilterEngine {
      *  match path never changes). */
     public static boolean tryPresetSwap(Context c) {
         try {
-            if (parseInFlight) return false;   // a parse holds the containers' writer — the miss path serves
+            if (parseInFlight) {
+                // v1.4.37-beta90 (P5) — a CACHED tier declined by an
+                // in-flight parse is NOT a true miss: arm the DEFERRED SWAP
+                // (the parse's own supersede skip abandons it — the commit's
+                // gen bump moved the fp — and the retry swaps the cached
+                // build the moment the writer clears). The commit door's
+                // requestReload then reads pillTierCached and skips — never
+                // a stray coalesce on a cached swap (the old shape posted a
+                // 600 ms reload whose queued load re-parsed a tier whose
+                // compiled build already sat in the cache).
+                try {
+                    Context app0 = c.getApplicationContext();
+                    if (pillTierCached(app0)) armSwapRetry(app0);
+                } catch (Throwable ignored) {}
+                return false;   // a parse holds the containers' writer — the deferred swap / the miss path serve
+            }
             final Context app = c.getApplicationContext();
             final String preset = preset(app);
             final String key = tierStateKey(app, preset);
@@ -1931,6 +1963,139 @@ public class FilterEngine {
         } catch (Throwable t) {
             return false;
         }
+    }
+
+    // ===============================================================
+    // v1.4.37-beta90 (P5) — THE DEFERRED SWAP + THE TRUE CACHE-MISS GATE
+    // (the owner's order: "requestReload only on a true cache-miss (no
+    // stray coalesce on cached swaps)"). A cached pill tier declined by an
+    // in-flight parse re-tries the swap on a bounded main-handler chain;
+    // the requestReload("preset") gate skips while that chain owns the
+    // apply; the Off commit cancels both (Off applies nothing).
+    // ===============================================================
+
+    /** beta90 P5 — TRUE when the CURRENT pill tier's compiled build rides
+     *  the cache (the same read tryPresetSwap swaps by; a null key —
+     *  custom/Off/missing files — answers false: a commit there is a true
+     *  miss). Never throws; any surprise answers false (the honest
+     *  requestReload then serves). */
+    public static boolean pillTierCached(Context c) {
+        try {
+            final Context app = c.getApplicationContext();
+            final String key = tierStateKey(app, preset(app));
+            if (key == null) return false;
+            synchronized (FilterEngine.class) {
+                return TIER_BUILDS.containsKey(key);
+            }
+        } catch (Throwable t) {
+            return false;
+        }
+    }
+
+    private static final android.os.Handler swapRetryH = new android.os.Handler(
+            android.os.Looper.getMainLooper());
+    private static int swapRetryTicks = 0;
+    private static volatile Context swapRetryCtx = null;
+
+    /** beta90 P5 — THE DEFERRED SWAP CHAIN: one pending retry at a time,
+     *  300 ms apart, bounded at 40 ticks (12 s — the shrunk tiers parse in
+     *  the 1-2.5 s class; a writer that outlives the bound is the crash
+     *  class and the give-up falls back to the honest coalesced parse).
+     *  Each tick re-reads the CURRENT preset + master switch: a newer
+     *  commit re-targets the swap, an Off commit (which cancels the
+     *  chain) or a master-off at tick time drops it silently — Off owns
+     *  the state and nothing applies under it. Never takes the load()
+     *  monitor (the ANR guard law rides). */
+    private static final Runnable swapRetry = new Runnable() {
+        @Override public void run() {
+            Context app = swapRetryCtx;
+            if (app == null) return;
+            try {
+                if (!Prefs.get(app).adblockEnabled()) return;   // Off owns the state
+            } catch (Throwable ignored) { return; }
+            if (parseInFlight) {
+                if (swapRetryTicks >= 40) {
+                    try {
+                        Diag.log(app, "preset swap retry giveup");
+                    } catch (Throwable ignored) {}
+                    postPresetReload(app);   // the honest fallback: the coalesced parse serves
+                    return;
+                }
+                swapRetryTicks++;
+                swapRetryH.postDelayed(this, 300L);
+                return;
+            }
+            swapRetryTicks = 0;
+            try { tryPresetSwap(app); } catch (Throwable ignored) {}
+            // a swap that still declines (the tier fell out of the bound
+            // cache mid-chain, the state moved off-pill) ends the chain
+            // quietly: the doors own every reload and re-arm on the next
+            // commit.
+        }
+    };
+
+    /** beta90 P5 — arm the one-shot deferred swap (replaces any pending
+     *  chain; the diag names the arm so the field read tells the story:
+     *  armed -> instant, with NO coalesce/reload line between). */
+    private static void armSwapRetry(Context app) {
+        try {
+            swapRetryCtx = app.getApplicationContext();
+            swapRetryH.removeCallbacks(swapRetry);
+            swapRetryTicks = 0;
+            swapRetryH.postDelayed(swapRetry, 300L);
+            try {
+                Diag.log(app, "preset swap retry armed");
+            } catch (Throwable ignored) {}
+        } catch (Throwable ignored) {}
+    }
+
+    /** beta90 P5 — the give-up fallback: the deferred swap outlived its
+     *  bound (a stuck writer); post the honest coalesced parse DIRECTLY
+     *  (bypasses the cached-skip — the cache demonstrably cannot serve).
+     *  Never throws. */
+    private static void postPresetReload(Context app) {
+        try {
+            synchronized (RELOAD_LOCK) {
+                reloadCtx = app;
+                reloadReason = "preset";
+                reloadRequests++;
+                reloadPending = true;
+            }
+            reloadH.removeCallbacks(reloadRun);
+            reloadH.postDelayed(reloadRun, RELOAD_PRESET_QUIET_MS);
+            try {
+                Diag.log(app, "filters coalesce reason=preset pending=1 window=short");
+            } catch (Throwable ignored) {}
+        } catch (Throwable ignored) {}
+    }
+
+    /** beta90 P5 — THE OFF COMMIT'S CANCEL (the beta86 "no parse follows
+     *  an Off" law's own completion): a pending PRESET-reason reload (an
+     *  earlier miss commit's 600 ms coalesce) must never outlive an Off
+     *  commit — the stray reload re-parsed the full tier while the master
+     *  sat OFF. The deferred swap chain dies with it (Off owns the
+     *  state). Other reasons keep their own parses. The diag names the
+     *  kill only when something actually died. */
+    public static void cancelPendingPresetReload(Context c, String by) {
+        try {
+            final Context app = c.getApplicationContext();
+            boolean killed = false;
+            synchronized (RELOAD_LOCK) {
+                if (reloadPending && "preset".equals(reloadReason)) {
+                    reloadH.removeCallbacks(reloadRun);
+                    reloadPending = false;
+                    reloadReason = "";
+                    reloadRequests = 0;
+                    killed = true;
+                }
+            }
+            try { swapRetryH.removeCallbacks(swapRetry); } catch (Throwable ignored) {}
+            if (killed) {
+                try {
+                    Diag.log(app, "filters coalesce cancelled by=" + by);
+                } catch (Throwable ignored) {}
+            }
+        } catch (Throwable ignored) {}
     }
 
     /** v1.4.37-beta88 — the singleton-load flag (the precompile's soft

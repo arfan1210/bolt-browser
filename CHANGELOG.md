@@ -1,5 +1,77 @@
 # Changelog
 
+## [1.4.37-beta90] — 2026-12-28 (Round 3: THE NOTIF NEXT/PREV + THE CONTAINER-IN-GROUP BORDER + THE HOME-BLANK KILL + THE PRESS LINGER-2 + THE ARM SCOPING + THE STRAY-COALESCE KILL)
+
+versionCode 237 / "1.4.37-beta90". Base: beta89 vc236. The media-
+notification round + the group/containers + the home restore + the feel
+completion (the owner's task book, Round 3).
+
+(P1) NOTIF NEXT/PREV — the notification's prev/next buttons and the
+media-session's own skip callbacks (onSkipToNext/onSkipToPrevious,
+which the SKIP_* action bits made SystemUI + every BT/media key route
+to — and which did NOTHING before, unoverridden) now drive the
+NEXT/PREVIOUS VIDEO through a layered page attempt: the YouTube
+player's own nextVideo()/previousVideo() API, then the desktop
+next control, then an honest no-op — every skip names its layer in
+the diag ("media skip dir=next via=api|dom|none"), never a URL. The
+±10 s seek is dead on the notification (it stays on the REWIND/
+FORWARD commands the media keys meant as seek). THE METADATA
+HARDENING on the same round: a track change whose duration has not
+loaded yet CLEARS the previous video's stale total (the notif
+seekbar never draws the old video's length under the new track); the
+paused branch adopts a changed title too (some players report the
+switch paused-first); the page arms a bounded 1.2 s + 3.5 s metadata
+chase so the late durationchange lands even when the beat clock is
+quiet (SPA autoplay, the background transition gap).
+
+(P2) CONTAINER-IN-GROUP BORDER — a folder holding ANY container tab
+carries the container TEAL rim on its group row (the same inset-rim
+shape the loose container card wears), and the folder sheet's member
+row carries the rim + the "· container N" title suffix: the
+isolation reads everywhere the tab renders, never only in the grid.
+
+(P3) THE HOME-BLANK KILL — root cause found and closed at BOTH
+doors: goHomeTab's BLANK park loads about:blank on the tab's KEPT
+web, and the async page-start wrote url=about:blank + isHome=false
+back onto the just-parked HOME tab (BrowserActivity's own
+onPageStarted + doUpdateVisitedHistory — the beta86 http guard
+protected only the phoenix client). The poison save and the live
+blank tab are dead: an about: URL is a park artifact, never a
+navigation — neither door writes it. THE DISPLAY-DOOR HEAL rides as
+the belt-and-braces: any live tab reading isHome=false +
+empty/about:blank goes HOME at showTab, with the bounded survivor
+diag ("home heal live") so the next field log pins any residual
+writer.
+
+(P4) THE PRESS LINGER-2 — the post-lift linger grows to ~300 ms
+(400 ms on the RELOAD door, the round's headline), the pressed state
+deepens to scale ~0.85 / alpha ~0.5 + a brief accent tint that
+outlives the finger, Motion-scaled, across every bar button, the
+PressFx family (rows/tiles/icons) and the pill's own beat; a fresh
+DOWN cancels the pending restore; click + long-press unbroken
+(reload's long-press keeps the hard reload).
+
+(P5) ARM SCOPING + THE STRAY-COALESCE KILL — the UpFiles
+captcha/wall scriptlet arm scopes to upfilesgo.com ONLY (the payloads
+were read from that host's live pages; the other family hosts ride
+the standard scriptlet pipeline again and stop re-arming on every
+preset swap; the popup door + the net-block witness keep the family).
+requestReload("preset") fires only on a TRUE cache-miss: a cached
+tier declined by an in-flight parse arms the DEFERRED SWAP instead
+(bounded main-handler retry, 300 ms apart; the parse's own supersede
+skip abandons it; the swap serves the moment the writer clears) —
+never a stray coalesce on a cached swap; the give-up falls back to
+the honest coalesced parse. THE OFF COMMIT'S CANCEL: a pending
+preset-reason reload + the retry chain never outlive an Off commit
+(Off applies nothing — the beta86 law completed).
+
+PRESERVED: all beta69-89 laws — the arena visuals, the instant swap,
+the 4-stop pill with its distinct colors, the tier sizes (strong
+77,551 / ultra 137,914 net), the YouTube player guard, the
+SponsorBlock removal (segments play, seeking back plays, no
+auto-skip). About stays stable-only. APK under the 3,000,000 B law.
+
+
 ## [1.4.37-beta89] — 2026-12-27 (Round 2: THE 4-STOP PILL + THE SLIDER FEEL + THE PRESS LINGER + THE SPONSORBLOCK REMOVAL)
 
 versionCode 236 / "1.4.37-beta89". Base: beta88 vc235. THE FEEL ROUND
