@@ -57,7 +57,9 @@ print("B. THE BATCH-SELECTION FEATURE")
 need("private boolean selecting = false;" in da
      and "private final java.util.LinkedHashSet<Long> selectedIds" in da,
      "the activity carries selection mode + selected ids")
-need("private void enterSelection()" in da and "private void exitSelection()" in da
+need("private void enterSelection()" in da
+     and ("private void exitSelection()" in da
+          or "protected void exitSelection()" in da)  # v1.4.37-beta85: the override visibility fixed (javac law)
      and "private void toggleSelection(DownloadEngine.Item it)" in da,
      "enter / exit / toggle selection exist")
 need("R.string.select_all, items.size()" in da and "R.string.deselect_all" in da,
