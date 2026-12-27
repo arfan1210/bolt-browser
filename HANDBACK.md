@@ -15,8 +15,18 @@ passes before the push).
 
 ## (1) THE STATE / IDs
 
-- versionCode 232 / "1.4.37-beta85" — THE FIFTH GITHUB-BUILT BETA (the
-  tag + the CI run ride the push). THE SIDE-CHAIN NUMBERING LAW: feat's
+- versionCode 232 / "1.4.37-beta85" — THE FIFTH GITHUB-BUILT BETA, LIVE:
+  SOURCE 499211631 + RELEASES 499211669 (prerelease=true BOTH; publish
+  order held 05:28:18 / 05:28:21), APK 2,875,763 B (headroom 124,237 B),
+  asset sha256 4269288a... identical on both repos' download-backs, the
+  cert PINNED on the downloaded-back APK; /latest keeps v1.4.36 on BOTH;
+  main UNMOVED at 3db4439. THE GREEN RUN 52061647866 at the tag 34bd2fec
+  (rung #178 = test_v1506; the count from the run_gates extraction: 184
+  commands; Robolectric 98/0/0/3). THE CORPSE RUN 52059917675 (run 1,
+  NOTHING published): the side gate pinned exitSelection private vs the
+  protected fix — P2b (34bd2fec) — THE NAMED LESSON: the run_gates FAILED
+  tail shows the output's LAST lines; a section-B FAIL hides behind the
+  section-C PASS lines in the truncated log. THE SIDE-CHAIN NUMBERING LAW: feat's
   vc244 belongs to com.bolt.browser.side and NEVER constrained the main
   package (the task book's own dec-4 law).
 - THE CHAIN on wip/v1437: c9a165b2 (P0b, pushed) -> THIS ROUND's
