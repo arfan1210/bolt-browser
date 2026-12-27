@@ -468,107 +468,6 @@ MAINTAINER-ARCHIVE.md; the live era below stays verbatim)
 
 ---
 
-## THE CI-MIGRATION ROUND RECORD (2026-12-26, zai — THE INFRA ROUND: GitHub becomes the builder/signer/publisher; STAGED and BLOCKED on two owner permission grants; no version bump, no APK, /latest untouched, main UNMOVED at 3db4439)
-
-THE KEYSTONE INVARIANTS, re-verified FIRST in this session (and again
-after the mid-session recycle, from upload/bolt.keystore): the file
-SHA-256 == the 0eadc7c2…edec3948 pin; the LEGACY store password opens the
-store (keytool, alias bolt — the TWENTY-SEVENTH straight round; the
-rotated offline file value stays STALE); the cert SHA-256 == the
-BC:D5:…:8A:E4 invariant.
-
-LANDED (the remote branch is the record): scripts/run_gates.py env_jdk now
-resolves from JAVA_HOME when the sandbox JDK tree is absent (commit
-c5ea752b) — the sandbox run byte-identical: the local FULL ladder re-run
-AFTER the edit — 173/173 ALL GREEN (the extraction count unchanged from
-scripts/v1437b39/ladder_173.txt); the chain-debt audit: NO test_v* pins
-run_gates.py content — no re-point needed. THE GATE-SCRIPT SANDBOX-PATH
-AUDIT (the task's CI-safety ask): the test_v files that reference /home/z
-paths were read live — every javac site is the JAVA_HOME-first fallback
-chain (CI-safe as-is); the zxing/commonmark jar readers carry ~/.gradle
-candidates + the aliyun mirror fallbacks (CI-safe once the gradle cache is
-warm); v1437d/e's android.jar is an absolute sdk path (CI-satisfied by the
-staged symlink); the real-photo legs disarm by their own dated
-environmental note. THE DESIGN THEREFORE: the workflow STAGES the sandbox
-layout on the runner as symlinks (jdk21→JAVA_HOME, sdk→ANDROID_HOME,
-.gradle-home→~/.gradle, bolt-browser→the workspace; robolectric-deps
-deliberately ABSENT so build.gradle's own conditional cache block
-self-skips and Robolectric uses its default fetch) — ZERO gate scripts
-edited, ZERO weakening.
-
-THE WORKFLOW (scripts/ci/release.yml, 24 steps, the tracked STAGED copy):
-mirrors release.sh leg by leg — the preconditions (the version-pin guard,
-ci-test-exempt by design; THE SECRET GATE over the tree + the release
-body), the live-version guard (release.sh's exact comparator), the gradle
-8.9 build with the BOLT_* env signing path (build.gradle's own
-env-or-local.properties law) + the zipalign/apksigner fallback sign, the
-FULL ladder via run_gates.py + the Robolectric suite with the XML tally
-line, the apksigner cert pin + the 3,000,000 B size law + the 256-char
-name law, gh dual-publish SOURCE-then-RELEASES with prerelease for EVERY
-non-stable version (the /latest beta law), the download-back md5 + the
-/latest law, and the hygiene step (the keystore is rm'd, if: always()).
-THE DRY-SMOKE MODE: a *-ci-test* tag with the secrets absent runs
-build+gates+Robolectric UNSIGNED and publishes NOTHING (the migration's
-own proving run); any real tag without secrets DIES at the named-corpse
-presence guard. THE LOOP LAW ran its full course before the staging push:
-3 consecutive clean reviews (the requirements-vs-task-book checklist; the
-full-file re-read; the yaml + bash -n validation — 24 steps, every run
-block bash -n clean, zero secret bodies) + the secret_scan CLEAN over the
-whole tree.
-
-THE TWO BLOCKERS (the round's own find, the differential test names the
-evidence): (1) THE PAT LACKS "Workflows: read/write" — the git-data tree
-creation carrying a .github/workflows path died 403 "Resource not
-accessible by personal access token" while the SAME PAT + the SAME API
-pushed scripts/run_gates.py clean minutes earlier (c5ea752b): the
-permission is the only variable. (2) THE PAT LACKS "Secrets: read/write" —
-GET /actions/secrets/public-key died 403 the same way, so the four
-secrets could not be set. (3) ALSO: the MCP GitHub plugin's App has NO
-access to this repo (its push died "Resource not accessible by
-integration" — the owner would need to add the repo to the App's scope in
-Settings → Applications; not a path for this round). NO secret ever rode
-any tracked file; the owner-side values ride
-download/bolt-ci-secrets-setup.txt (the chat-transfer channel only — the
-file is NEVER committed).
-
-THE STAGED ACTIVATION (this commit): scripts/ci/release.yml (the tracked
-copy — byte-identical to the reviewed workflow, awaiting the one-move
-activation) + scripts/ci/activate_ci.py (the next-session one-shot:
-re-verifies the keystone invariants, sets the FOUR Actions secrets via the
-sealed-box API, creates .github/workflows/release.yml from the staged copy
-via the git-data API force=false, self-verifies; every value reads from
-out-of-band homes per THE SECRET LAW — zero literals inside). THE RESUME
-POINT (the next zai session, AFTER the owner grants the PAT
-Workflows+Secrets write): run scripts/ci/activate_ci.py → verify the 4
-secrets + the workflow file at the ref → push the throwaway tag
-v1.4.37-ci-test1 at the wip head → watch the DRY SMOKE run green
-(trigger/checkout/JDK/SDK/gradle/staging/preconditions/SECRET GATE/unsigned
-build/the FULL ladder/Robolectric — NOTHING published) → delete the tag →
-push v1.4.37-ci-test2 for the FULL sign+publish path (verify: the cert pin
-on the download-back APK, the size law, dual prereleases, /latest stays
-v1.4.36, main UNMOVED) → delete the test tag + releases → record the
-cutover (MAINTAINER + README: GitHub is the primary
-builder/signer/publisher; release.sh the FALLBACK) → the next beta rides
-the CI pipeline.
-
-THE OWNER STEPS (the two grants, one settings screen each): Settings →
-Developer settings → Fine-grained tokens → the standing PAT → Repository
-permissions → "Workflows: Read and write" + "Secrets: Read and write" →
-Update. (The manual fallback — NO grants — rides
-download/bolt-ci-secrets-setup.txt: the four secrets pasted by hand at
-repo Settings → Secrets and variables → Actions, plus the workflow file
-pasted from download/release.yml via the web file editor.)
-
-THE ROUND'S OWN CORPSES (the paper trail): THE MID-SESSION RECYCLE — the
-sandbox lost the working clone + the local token file + the root keystore
-BETWEEN tool calls mid-round (the round's artifacts were all on the
-REMOTE: the c5ea752b push; the workflow content rebuilt from the
-transcript; the canonical clone re-created from the public remote, the
-bundle re-cut); the two yaml iterations (the colon-in-name scalars; the
-flush-left python -c blocks) — caught by the validator before any push;
-the .gh_pat loss + re-staging; the MCP-plugin access corpse.
-
-
 ## THE BETA82 ROUND RECORD (2026-12-26, zai — THE SHIELD SEGMENTED-PILL + THE TAB-SWIPE LIST-ORDER + THE FRESH-INSTALL DEFAULTS; v1.4.37-beta82 vc229 LIVE, the SECOND GitHub-built beta — the record MOVED to MAINTAINER-ARCHIVE.md per the size policy; its laws ride THE PRESERVATION LIST and the era rungs)
 
 ## THE BETA83 ROUND RECORD (2026-12-26, zai — THE UNIVERSAL PRESS RESTORE + THE SHARED BATCH/MULTI-SELECT + THE DOWNLOAD CAPS RETIRED + THE PER-SITE DESKTOP MANAGER; v1.4.37-beta83 vc230 LIVE, the THIRD GitHub-built beta)
@@ -620,3 +519,28 @@ the .gh_pat loss + re-staging; the MCP-plugin access corpse.
 **NEXT FIELD READ** (the acceptance list): install beta85 OVER beta84 in place; THE SLIDER READ (drag the shield pill: the thumb grows + springs, the firmer commit tap, the sheet STAYS OPEN crossing the Off boundary — the pre-beta85 corpse it kills); THE SOUND READ (uiSounds on: the soft detent tick; NOTE the Sfx cache fix means each mode now plays its own sound); THE MERGE READ (the element picker + Blocked elements row + the download selection circles); the field diag's app-start line stamps 1.4.37-beta85 vc232.
 
 **ROADMAP**: the beta85 field read + its follow-ups; THE TWO OWNER DECISIONS STILL AWAITED (the .so ABI set — 81,572 B; the git-history purge at c8cf8a0); the store-password rotation question (the offline file says rotated, the store says the old value opens it — the maintainer should re-rotate or fix the offline note); the element picker now MERGED (rides the main chain; the GPT/feat handoff closed); the OfflinePages batch stays the named candidate.
+
+## THE BETA86 ROUND RECORD (2026-12-27, zai — THE IRON-OUT ROUND part 1: STABILITY + CORRECTNESS — the preset live-apply, the monotonic explicit tiers + ultra=uBlock-full, the ultra player guard, the first-frame full-ready, the home-blank phoenix fix; v1.4.37-beta86 vc233, the SIXTH GitHub-built beta)
+
+**THE SPLIT** (the task book's own clause): the iron-out ask carried 11 items; beta86 ships P0 (stability/correctness, items 1-5) and beta87 will ship P1 (feel, items 6-11) — BOTH fully gated, never half. Base: beta85 vc232 (the merged tree).
+
+**P0-1 PRESET LIVE-APPLY** (the field: a tier switch felt like it needed an app restart; a ~2755 ms synchronous cosmetic rebuild on preset change): the coalesce gate grew THE REASON-AWARE WINDOW — a preset commit parses on the SHORT 600 ms window (rapid back-and-forth collapses to ONE parse of the FINAL level), every other reason keeps the 8 s law byte-identical (the pinned v1457/v1483 shapes); THE ULTRA SHEET NEVER BUILDS ON A CALLER THREAD (the uncapped cssFor walk — the arm door rode the MAIN thread, the first-frame pageCss bridge rode the JS-bridge thread; a cache MISS now kicks ONE low-priority background prewarm and answers "" honestly, the landed sheet evaluates into the live document ONCE through the late leg — the sweep's own replace-eval shape; every BOUNDED tier keeps its sub-frame sync build); THE ONE POST-PARSE RELOAD (a tier commit arms exactly one stay-open reloadIfLiveKeepSheet of the active tab when the coalesced parse publishes — the tier-to-tier apply leg that never had a door; an Off commit clears the flag); THE SWEEP'S IN-FLIGHT SKIP (a mid-load docstart swap flushes the back-forward cache — a loading tab re-arms at its own finish door).
+
+**P0-2 MONOTONIC EXPLICIT TIERS + ULTRA = uBlock-FULL** (the field: the tester's block score read BALANCED above STRONG): the explicit FAST_SET ⊂ BALANCED_SET ⊂ STRONG_SET ⊂ ULTRA_SET — the inclusions ONE assertable place; ULTRA derives the FULL CATALOG (the four uBlock Origin lists + AdGuard Base + HaGeZi Multi Ultimate) + the UBLOCK_* covers ride ultra (without them Ultra blocked LESS than the legacy ublock tier — the ladder broken at its own top stop) + fetchMissingAsync's catalog legs join ULTRA (THE LOOP'S PASS-1 CATCH: the fetch gated on ublock-only — under ultra the files would never have fetched and the parse would ride empty legs silently); content-integrity untouched.
+
+**P0-3 THE ULTRA PLAYER GUARD** (the field: at ultra "the site loads but videos don't until refresh"): BOLT_PLAYER_GUARD — the engine's own @@ allow set scoped domain=youtube.com|youtube-nocookie.com (the /s/player/ scripts, the innertube player?/get_watch? config calls, the redirector/googlevideo videoplayback? stream paths), riding BESIDE the covers import; allow-precedes-block in the verdict path; the ad paths (/player/ad_break, the safeframe googlevideo rules, pagead) never match the guard — ads keep losing at ultra, the player plays first load.
+
+**P0-4 FIRST-FRAME READINESS** (the field: the cold first read dropped <60): fullReady() == ready AND no heavy wave pending; awaitFullReady paces the FIRST main-frame request on the wave-2 publish (bounded 5 s, off the UI thread, the diag "filters fullwait host= ms= ok="); THE FIRST-DOC KICK (THE LOOP'S OTHER PASS-1 CATCH: the heavy wave by law starts only AT the first paint — a request-time wait would dead-wait its whole bound; the kick fires the pending wave at the request, the fire diag names trigger=firstDoc); THE FAST TIER NEVER WAITS (beta67's first-paint trigger byte-identical — fast keeps beating Via); the pageCss bridge's own bounded 400 ms wait. THE HONEST DISAGREEMENT: a TRUE warm cache (a serialized parsed Build restored at cold start) is the named follow-up round, not this one.
+
+**P0-5 THE HOME-BLANK CORPSE** (the field: "blank home tabs turning about:blank (no shortcuts/wallpaper) after restart — sometimes"): root cause WITH EVIDENCE — the media phoenix addressed its tab by POSITION INDEX; at a cold restart the leg-D deferred restore splices the saved list AROUND the live tab, the stale index then pointed at a HOME tab, and the headless web's own loads (the give-up path loads about:blank) wrote t.url + t.isHome=false onto it — scheduleSave PERSISTED the poison. THE FIX: the phoenix binds its tab by IDENTITY (phoenixTab + contains() liveness; PhoenixBridge binds too) + the http-only guard (about:blank never propagates) + THE RESTORE HEAL (both parse paths: isHome=false + empty/about:blank returns home — already-poisoned saves heal on the next restart).
+
+**THE GATES**: rung #179 test_v1507 wired after test_v1506 (the extraction: 185 commands) + instant_load_probe_beta86 (RED 26 on the pristine beta85 tree, re-run with the final instrument — scripts/v1437b86/red_ironout_probe.txt) + repin_gates_1507 (154 files 232->233, IDEMPOTENT, the F-run family re-pointed onto the beta86 probe — the F10 pair's first shape was WRONG (the two-line os.path.join form; the pass-1 catch), NO About-index slide (the STABLE-ONLY law), the sweep FREEZES 1421..1506) + 13 DATED RE-POINTS at the era rungs the explicit FAST_SET moved (v1483's window + v1484/v1487/v1488/v1489-1493 + preset_probe_beta63 + recovery_probe_beta66) + CHANGELOG beta86 at the top (the About array stays stable-only).
+
+**THE EVIDENCE (the local legs, all this session)**: the FULL ladder 185 commands — 183 GREEN + the 2 identical-on-pristine environmental failures (test_sitewipe/test_reloadgate, the canonical-path class, verified failing identically on the pristine beta85 worktree; the CI staging covers); compileDebug BUILD SUCCESSFUL — and it caught the BUILTIN_KEYS duplicate (fixed in code); assembleRelease BUILD SUCCESSFUL, APK 2,875,763 B under the 3,000,000 B law (headroom 124,237 B; the byte count coincides with beta85's APK — the sha256 differs), the signer cert PINNED (apksigner: bcd57eb4...8ae4 EXACT); ROBOLECTRIC TALLY tests=98 failures=0 errors=0 skipped=3 (the exact baseline; scripts/v1437b86/robolectric_tally.txt); the keystone invariants (the keystore file hash 0eadc7c2...edec3948; the LEGACY password opens the store — the rotated offline value FAILS AGAIN; the cert BC:D5:...:8A:E4); SECRET GATE CLEAN.
+
+**PUBLISHED**: SOURCE 499346681 + RELEASES 499346716 (prerelease=true BOTH, the pipeline's own PATCH legs), APK 2,875,763 B under the 3,000,000 B law (headroom 124,237 B; the byte count coincides with beta85's APK — the sha differs), the asset Bolt-v1.4.37-beta86.apk sha256 87b4b30e0c658ec4... IDENTICAL on both repos' download-backs, the signer cert PINNED on the downloaded-back APK (apksigner: bcd57eb4...8ae4); /latest keeps v1.4.36 on BOTH; main UNMOVED at 3db4439. THE GREEN RUN 52082211749 at the tag 784c9de1: the cert pins FIRST, the ladder 185 commands green (the 2 canonical-path environmental rungs green under the CI's symlink staging), the Robolectric tally 98/0/0/3, the live-version guard OK, the secret gate CLEAN.
+
+**NEXT FIELD READ** (the acceptance list): THE LIVE-APPLY READ (drag the pill: the sheet stays open, the visible page reloads once after the parse — "preset apply reload-once" — the level applies without a restart; rapid switching neither stalls nor crashes); THE ULTRA READ (the catalog fetches on the first switch; YouTube plays FIRST LOAD; the tester's ad rows keep losing); THE FULLWAIT READ (the first read after a restart rides the full build — "filters fullwait ... ok=1"); THE HOME-BLANK READ (restart with media playing: no home tab turns about:blank; pre-beta86-poisoned saves heal to home on the first beta86 restart); the app-start line stamps 1.4.37-beta86 vc233.
+
+**ROADMAP**: beta87 (the feel half: the slider's tier colors + the sensitivity/tap-commit/no-op laws, the press linger, the notif next/prev, the settings search, the SponsorBlock retirement, the container border law); THE WARM-CACHE ROUND (the serialized parsed Build — the named follow-up); the store-password rotation question (the maintainer decides); the two standing owner decisions (the .so ABI set; the history purge at c8cf8a0); the OfflinePages batch.
+

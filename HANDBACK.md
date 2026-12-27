@@ -1,534 +1,913 @@
-# HANDBACK.md — v1.4.37-beta85 (the feat->wip true 3-way merge + the
-tactile shield slider + the stay-open commit + the stable-only About
-array — the brain's review channel)
+# HANDBACK.md — v1.4.37-beta86 (the iron-out round part 1 — stability +
+correctness: preset live-apply, monotonic tiers, the ultra player
+guard, first-frame readiness, the home-blank corpse — the brain's
+review channel)
 
-THE ROUND (the task book of 2026-12-27, resumed from the pushed P0):
-the feat/features-fixes side branch (beta99, vc244, the side package)
-merged into wip/v1437 as a TRUE 3-WAY MERGE (base b2d13b9e / ours
-beta84 vc231 / theirs 97f124e0), hunk-by-hunk per the PER-FILE KEEP
-LISTS; P1-P3 rode this session: the tactile slider, the stay-open law,
-the PressFx reserve law, the a11y door, the STABLE-ONLY array
-retirement, the 232/beta85 pins, rung #178 + the beta85 probe + the
-1506 sweep, and the round's records. THE LOOP LAW ran its full course
-(the ladder's own differential named the merge corpses; three review
-passes before the push).
+THE ROUND (the task book of 2026-12-27, base beta85 vc232): THE
+IRON-OUT ROUND was split per the task book's own clause — beta86 =
+P0 stability/correctness (this round), beta87 = feel (the follow-up;
+BOTH fully gated, never half). THE LOOP LAW ran its full course (three
+consecutive clean reviews; the passes' catches ride section 6).
 
 ## (1) THE STATE / IDs
 
-- versionCode 232 / "1.4.37-beta85" — THE FIFTH GITHUB-BUILT BETA, LIVE:
-  SOURCE 499211631 + RELEASES 499211669 (prerelease=true BOTH; publish
-  order held 05:28:18 / 05:28:21), APK 2,875,763 B (headroom 124,237 B),
-  asset sha256 4269288a... identical on both repos' download-backs, the
-  cert PINNED on the downloaded-back APK; /latest keeps v1.4.36 on BOTH;
-  main UNMOVED at 3db4439. THE GREEN RUN 52061647866 at the tag 34bd2fec
-  (rung #178 = test_v1506; the count from the run_gates extraction: 184
-  commands; Robolectric 98/0/0/3). THE CORPSE RUN 52059917675 (run 1,
-  NOTHING published): the side gate pinned exitSelection private vs the
-  protected fix — P2b (34bd2fec) — THE NAMED LESSON: the run_gates FAILED
-  tail shows the output's LAST lines; a section-B FAIL hides behind the
-  section-C PASS lines in the truncated log. THE SIDE-CHAIN NUMBERING LAW: feat's
-  vc244 belongs to com.bolt.browser.side and NEVER constrained the main
-  package (the task book's own dec-4 law).
-- THE CHAIN on wip/v1437: c9a165b2 (P0b, pushed) -> THIS ROUND's
-  commits (P1+P2 the tactile + stay-open + reserves + the retirement +
-  the sweep + rung #178; P3 the CHANGELOG + MAINTAINER + this
-  handback).
+- versionCode 233 / "1.4.37-beta86" — THE SIXTH GITHUB-BUILT BETA,
+  LIVE: SOURCE 499346681 + RELEASES 499346716 (prerelease=true BOTH,
+  the order held), APK 2,875,763 B under the 3,000,000 B law (headroom
+  124,237 B), the asset Bolt-v1.4.37-beta86.apk (the 256-name law) with
+  the sha256 87b4b30e0c658ec4... IDENTICAL on both repos'
+  download-backs AND the signer cert PINNED on the downloaded-back APK
+  (apksigner: bcd57eb42ca770a340f78ad64b56999d6238f88ab194cc8c787ee460
+  82938ae4 EXACT); /latest keeps v1.4.36 on BOTH; main UNMOVED at
+  3db4439. THE GREEN RUN 52082211749 at the tag 784c9de1 (rung #179 =
+  test_v1507; the extraction: 185 commands; Robolectric 98/0/0/3 on
+  the runner — the workflow's own tally line). The code+gates commit
+  784c9de1 PUSHED to wip/v1437 (ecb9126b..784c9de1); this P3 commit
+  carries the records you are reading. NOTE: the runner's asset sha
+  (87b4b30e...) differs from zai's LOCAL build (6601c6c4...) — both
+  2,875,763 B, both cert-pinned; the CI is the builder of record (the
+  CI-migration law) and both download-backs match the CI asset
+  byte-for-byte.
 - THE LOCAL EVIDENCE (all on this tree, this session): the FULL ladder
-  186 rungs, ZERO real failures — the 7 gradle-cache environmental legs
-  fail IDENTICALLY on the pristine beta84 worktree (the honest
-  differential; the CI covers them); THE COMPILE LEG (JDK 21 +
-  SDK 34 grafted fresh): compileDebugJavaWithJavac + Kotlin BUILD
-  SUCCESSFUL — and it caught two corpses the static gates could not
-  (below); assembleRelease BUILD SUCCESSFUL, APK 2,875,763 B under the
-  3,000,000 B law (HEADROOM 124,237 B; beta84 was 2,906,743 B — the
-  array retirement's diet visible in the bytes), the signer cert
-  PINNED on the built APK (apksigner verify --print-certs:
-  bcd57eb4...8ae4, EXACT); ROBOLECTRIC TALLY tests=98 failures=0
+  185 commands, 183 GREEN + THE 2 IDENTICAL-ON-PRISTINE environmental
+  failures (test_sitewipe + test_reloadgate — the canonical-path
+  /home/z/my-project/bolt-browser class, documented since beta84;
+  verified failing identically on the pristine beta85 worktree; the
+  CI's symlink staging covers them — the BOLT_TEST_BASE differential
+  covers test_fs); THE COMPILE LEG: compileDebugJavaWithJavac + Kotlin
+  BUILD SUCCESSFUL (it caught the BUILTIN_KEYS duplicate — fixed in
+  code); assembleRelease BUILD SUCCESSFUL, APK 2,875,763 B under the
+  3,000,000 B law (HEADROOM 124,237 B; the byte count coincides with
+  beta85's APK but the sha256 DIFFERS — the added source minified
+  within the same alignment envelope), the signer cert PINNED
+  (apksigner: bcd57eb42ca770a340f78ad64b56999d6238f88ab194cc8c787ee460
+  82938ae4 EXACT), the local sha256 6601c6c4fbfe0d2fe1e5f09223f0aefc3a
+  325e722c308bbf2cdb7c067a4888fe; ROBOLECTRIC TALLY tests=98 failures=0
   errors=0 skipped=3 (the exact baseline;
-  scripts/v1437b85/robolectric_tally.txt); the changed-area checks
-  GREEN (check_js node --check, test_media_hook.js,
-  test_element_picker_beta93, beta97/98/99 chaining, the
-  test_shield_compat javac leg); the SECRET GATE CLEAN (see section 6
-  for its own catch).
-- THE PASSWORD CAVEAT RESOLVED (the evidence, not prose): the offline
-  file's rotated value FAILED keytool; the OLD value opens the store.
-  The keystore FILE SHA-256 matches the pinned 0eadc7c2...edec3948 and
-  the CERT matches the invariant BCD57EB4...8AE4 (keytool + apksigner
-  on the built APK, both). THE CERT IS THE INVARIANT; the maintainer
-  should re-rotate the store password or fix the offline note (the
-  roadmap names it).
+  scripts/v1437b86/robolectric_tally.txt); the changed-area checks GREEN
+  (check_js, test_media_hook.js, picker, beta97/98/99, shield_compat,
+  the side gates — ladder commands [180..185]); SECRET GATE CLEAN.
+- THE KEYSTONE INVARIANTS (the twenty-eighth straight round): the
+  keystore file SHA-256 0eadc7c27a60a8f72a7b4fd54fd590a49e12aeaae42b
+  658ee0f5f370edec3948 EXACT; the LEGACY store password opens the
+  store (keytool, alias bolt) while the rotated offline-file value
+  FAILS AGAIN — the store-password rotation question stays OPEN for
+  the maintainer (the cert is the invariant).
 
 ## (2) THE WORKING EVIDENCE
 
-- THE RED INSTRUMENT: instant_load_probe_beta85 — RED 41 failures on
-  the pristine beta84 tree (the tag's code tree 5a7c455b/ca1366ba; the
-  transcript scripts/v1437b85/red_merge_tactile_probe.txt — the count
-  from the transcript, never prose) / GREEN on this tree.
-- THE SWEEP: repin_gates_1506 — 150 files re-pointed 231/1.4.37-beta84
-  -> 232/1.4.37-beta85, idempotent (the second run repins 0), the
-  F-run family re-pointed onto instant_load_probe_beta85 (the beta84
-  probe RETIRES behind it), NO About-index slide (the STABLE-ONLY law:
-  beta85 never rides the array), and the sweep FREEZES its
-  predecessors (1421..1505) and its own family. THE SWEEP'S NEW SHAPE
-  LAW: the "## [NAME]")" CHANGELOG-top form (test_v1505's B2) hides
-  from the plain name families — the sweep gained the bracket family
-  (the loop caught it when the first run repinned only 149 files).
-- THE LADDER'S OWN DRIFT REPAIRS (the standing method): 41 rungs +
-  13 probes carried pins the merge + the retirement moved; every one
-  re-pointed with a dated note at the named rung (the full list rides
-  the round commit messages + MAINTAINER's record). THE MERGE CORPSES
-  THE DIFFERENTIAL CAUGHT — fixed in CODE, never by weakening a gate:
-  (1) the tm.tabs iteration without the monitor (v1411's thread law);
-  (2) the DROPPED container cookie-DB clone (v1460's HttpOnly-wall
-  ladder — restored BEFORE the BoltWeb construct); (3) the stock
-  AlertDialog popup ask (v1437i's stock-dialog retirement law — the
-  house choiceSheet); (4) the LightFx when() non-exhaustive (the
-  compile leg's own catch); (5) DownloadsActivity.exitSelection's
-  visibility (javac's law); (6) the requestSystemAutofill question —
-  the feat side kept the callerless method, so it STAYS (the pins
-  re-pointed to the beta86 skip-diag with dated notes).
+- THE RED INSTRUMENT: instant_load_probe_beta86 — RED 26 failures on
+  the pristine beta85 worktree at ecb9126b (the transcript
+  scripts/v1437b86/red_ironout_probe.txt — re-run with the FINAL
+  instrument, the count from the transcript) / GREEN on this tree.
+- THE SWEEP: repin_gates_1507 — 154 files re-pointed 232/1.4.37-beta85
+  -> 233/1.4.37-beta86, IDEMPOTENT (the second run repins 0), the F-run
+  family re-pointed onto instant_load_probe_beta86 (test_v1502 +
+  test_v1503 + test_v1504 + test_v1505's H5 + test_v1506's F10 — the F10
+  pair's FIRST SHAPE WAS WRONG (the os.path.join two-line form; the
+  pass-1 catch — the sweep was edited + re-run), NO About-index slide
+  (the STABLE-ONLY law), the sweep FREEZES 1421..1506 and its own
+  family.
+- THE DATED RE-POINTS (the standing method, 13 files): the explicit
+  FAST_SET moved the fast tier's pinned literals — v1484 + v1487 +
+  v1488 + v1489/1490/1491/1492/1493 + preset_probe_beta63 +
+  recovery_probe_beta66 re-pointed onto the set form with dated notes
+  (the LAW unchanged: fast still carries EasyList from page 1 — the
+  body reads the set); v1483's fetchMissingAsync window widened
+  [:1200] -> [:1700] (the ultra-catalog join grew the block).
 
 ## (3) THE FEATURE'S VERBATIM CODE (anchor-sliced from the live files — never hand-typed)
 
-### ShieldLevelControl — commit() + performClick + thumbGrow (the ONE commit door, the firmer haptic, the Motion-scaled spring)
+### FilterEngine — the explicit tier sets (P0-2)
 
-```kotlin
-    private fun commit() {
-        if (level != committed) {
-            committed = level
-            selectCb?.onSelect(level)
-            // beta85 A — THE FIRMER COMMIT HAPTIC: a real change answers
-            // with CONFIRM (API 30+) / VIRTUAL_KEY (below) — a weight
-            // class above the crossing's CLOCK_TICK, still gated on the
-            // haptics pref (the preview stays the light tick).
-            if (hapticsOn) performHapticFeedback(
-                if (Build.VERSION.SDK_INT >= 30)
-                    HapticFeedbackConstants.CONFIRM
-                else HapticFeedbackConstants.VIRTUAL_KEY)
-        }
+```java
+    /** v1.4.37-beta86 (P0-2) — THE EXPLICIT TIER SETS (the owner's beta85
+     *  field read: the tester's block score read BALANCED above STRONG —
+     *  the tiers were never provably monotone, they were case-bodies whose
+     *  inclusions lived in prose). The single source the rung pins:
+     *  FAST_SET ⊂ BALANCED_SET ⊂ STRONG_SET ⊂ ULTRA_SET (the built-ins;
+     *  ULTRA additionally derives the full uBlock catalog + the UBLOCK_*
+     *  covers + the player guard — presetCatalogOn + the parse site).
+     *  Every set is EXPLICIT so the monotonicity law is one assertion,
+     *  never an inference from switch arms. */
+    public static final String[] FAST_SET = {
+            "antiafk", "peterlowe", "agurltrack", "agmobile", "easylist"};
+    public static final String[] BALANCED_SET = {
+            "antiafk", "peterlowe", "agurltrack", "agmobile", "easylist",
+            "easyprivacy", "agcookie"};
+    public static final String[] STRONG_SET = {
+            "antiafk", "peterlowe", "agurltrack", "agmobile", "easylist",
+            "easyprivacy", "agcookie", "hzpro"};
+    /** v1.4.37-beta86 — ultra's built-in set == STRONG's (every built-in);
+     *  ultra's EXTRAS ride the catalog derivation + the covers parse, NOT
+     *  this array (the built-in keys are the same 8). */
+    public static final String[] ULTRA_SET = STRONG_SET;
+
+    private static boolean in(String[] set, String key) {
+        for (String s : set) if (s.equals(key)) return true;
+        return false;
     }
 
-    /** beta85 a11y — THE ONE COMMIT DOOR: the UP path and accessibility
-     *  activation (TalkBack's double-tap -> performClick) ride the same
-     *  commit; super fires TYPE_VIEW_CLICKED and the announce names the
-     *  level for the spoken verdict. */
-    override fun performClick(): Boolean {
-        super.performClick()
-        commit()
-        try { announceForAccessibility("Block strength " + NAMES[level])
-        } catch (_: Throwable) {}
-        return true
-    }
+    /** v1.4.37-beta86 (P0-2) — the tiers' full universe IS the engine's own
+     *  BUILTIN_KEYS (declared below, line ~1122: the eight preset-derived
+     *  built-in keys, byte-identical membership) — the monotonicity walk
+     *  reads THAT one declaration; no duplicate. */
+```
 
-    /** beta85 A — THE THUMB GROW: 1 -> 1.06, Motion-scaled (the Off tier
-     *  snaps — the pill still reads fine at 1.06 with no animator). */
-    private fun thumbGrow(to: Float, spring: Boolean) {
-        scaleAnim?.cancel()
-        scaleAnim = null
-        val dur = Motion.ms(context, if (spring) 200L else 120L)
-        if (dur <= 0L) {
-            pillScale = to
-            invalidate()
-            return
-        }
-        val a = ValueAnimator.ofFloat(pillScale, to)
-        a.duration = dur
-        a.interpolator = if (spring) OvershootInterpolator(2f)
-                         else DecelerateInterpolator()
-        a.addUpdateListener { an ->
-            pillScale = an.animatedValue as Float
-            invalidate()
-        }
-        a.start()
-        scaleAnim = a
-    }
+### FilterEngine — the reason-aware coalesce window (P0-1)
 
-    private fun tick() {
-        if (hapticsOn) performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
-    }
+```java
+    /** v1.4.37-beta86 (P0-1) — THE PRESET WINDOW: a shield-level commit
+     *  applies through a SHORT coalesce (600 ms after the LAST commit) —
+     *  the owner's beta85 field read: a tier switch waited the full 8 s
+     *  settle window BEFORE the re-parse even started, so the new level
+     *  felt like it needed an app restart. Rapid back-and-forth commits
+     *  still coalesce (each commit re-posts the window; ONE parse serves
+     *  the FINAL committed level — load() re-reads the preset at its
+     *  top). Every other reason (downloads settling, list toggles, "Update
+     *  all") keeps the 8 s law byte-identical. */
+    private static final long RELOAD_PRESET_QUIET_MS = 600L;
+```
 
+### FilterEngine — ultra derives the full catalog (P0-2)
+
+```java
+     *  v1.4.37-beta86 (P0-2) — ULTRA DERIVES THE FULL CATALOG TOO (the
+     *  owner's law: Ultra = the feat uBlock FULL set + custom-always).
+     *  Ultra's built-ins == strong's, so the catalog + the UBLOCK_* covers
+     *  ARE ultra's named extras — without them Ultra blocked LESS than the
+     *  ublock tier (the tier ladder broken at its own top stop). */
+    public static boolean presetCatalogOn(String preset, String key) {
+        if ("ultra".equals(preset)) return true;
+        if (!"ublock".equals(preset)) return false;
+        return catalogEntry(key) != null;
+    }
 
 ```
 
-### ShieldLevelControl — the UP path (the thumb springs home; the click + the commit door)
+### FilterEngine — the covers ride ultra beside the guard (P0-2 + P0-3)
 
-```kotlin
-            MotionEvent.ACTION_UP -> {
-                if (tracking) {
-                    userDetent(detentAt(e.x))
-                    parent?.requestDisallowInterceptTouchEvent(false)
-                    // beta85 A — the thumb SPRINGS home (Overshoot 2f,
-                    // Motion-scaled) as the drag releases
-                    thumbGrow(1f, true)
-                } else {
-                    // a plain TAP: select the tapped segment + commit
-                    userDetent(detentAt(e.x))
-                }
-                // beta85 a11y: the click event + the ONE commit door
-                performClick()
-                tracking = false
-                return true
+```java
+        // v1.4.37-beta86 (P0-2 + P0-3) — THE COVER SET RIDES ULTRA TOO
+        // (Ultra = uBlock-full + extras), BUT BESIDE THE PLAYER GUARD:
+        // the covers carry ||s.youtube.com^$third-party and
+        // ||redirector.googlevideo.com^$third-party — on a youtube.com page
+        // those requests ARE third-party by registrable domain while being
+        // the PLAYER'S OWN stream path (redirector.googlevideo.com resolves
+        // the stream hops; s.youtube.com carries player stats). Without the
+        // guard the covers import would break the exact thing the owner
+        // named: "ultra must not block the YouTube player (site loads but
+        // videos don't)". The guard's @@ allows WIN over the covers' plain
+        // $third-party blocks (allow-beats-block in the verdict path), and
+        // the ad paths (pagead, /api/stats/ads, /player/ad_break, the
+        // safeframe-scoped googlevideo rules) NEVER match the guard's
+        // youtube.com-scoped patterns — ads stay blocked at ultra.
+        if ("ublock".equals(sPreset) || "ultra".equals(sPreset)) {
+            if ("ultra".equals(sPreset)) {
+                parse(BOLT_PLAYER_GUARD, "ultra player guard");
             }
-
-```
-
-### ShieldLevelControl — the groove highlight + the manual shadow (never setShadowLayer — the HW-rendering corpse named)
-
-```kotlin
-        // beta85 A — THE GROOVE HIGHLIGHT: the stroke brightens while the
-        // thumb is up (the track reads as the groove the thumb rides)
-        strokePaint.color = if (up) {
-            if (dark) 0xFF3D444D.toInt() else 0xFFC2CAD3.toInt()
-        } else {
-            if (dark) 0xFF262A30.toInt() else 0xFFD7DBE2.toInt()
-        }
-        canvas.drawRoundRect(rect, trackRadius, trackRadius, strokePaint)
-        // the sliding active pill — beta85 A: scaled about ITS center while
-        // the thumb is up (the grow), with the MANUAL shadow under it (a
-        // translucent dark round-rect 1.5dp below — hardware-render safe
-        // on every API; never setShadowLayer, which HW canvas ignores for
-        // shapes below API 28 — the beta85 lesson)
-        val ph = h - 2f * pad
-        val sw = segW * pillScale
-        val sh = ph * pillScale
-        val cx = pad + pillPos * segW + segW / 2f
-        if (up) {
-            val lift = ((pillScale - 1f) / 0.06f).coerceIn(0f, 1f)
-            shadowPaint.color = 0xFF000000.toInt()
-            shadowPaint.alpha = (0x55 * lift).toInt().coerceAtLeast(0)
-            val dy = Fx.dp(context, 2).toFloat() * lift
-            rect2.set(cx - sw / 2f, h / 2f - sh / 2f + dy,
-                    cx + sw / 2f, h / 2f + sh / 2f + dy)
-            canvas.drawRoundRect(rect2, pillRadius, pillRadius, shadowPaint)
-        }
-        rect.set(cx - sw / 2f, h / 2f - sh / 2f, cx + sw / 2f, h / 2f + sh / 2f)
-        pillPaint.color = pillFill(level, dark)
-        canvas.drawRoundRect(rect, pillRadius, pillRadius, pillPaint)
-
-```
-
-### LightningFx.Sfx — THE PER-MODE CACHE (the first-mode-wins corpse dead) + the TICK mode
-
-```kotlin
-        private val soundIds =
-                java.util.concurrent.ConcurrentHashMap<Mode, Int>()
-        private val loading =
-                java.util.Collections.newSetFromMap(
-                        java.util.concurrent.ConcurrentHashMap<Mode, Boolean>())
-
-
-```
-
-### LightningFx.Sfx — synthTick (the clean 1180 Hz pip, no noise at detent cadence)
-
-```kotlin
-        /** v1.4.37-beta85 (P1-A) — THE SOFT DETENT TICK (the shield
-         *  slider's crossing sound): a ~45 ms pure sine pip at 1180 Hz
-         *  with a fast exponential decay and NO noise component (the
-         *  crackle family's hiss would read as static at detent cadence),
-         *  riding the same 0.10 volume + uiSounds gate + ringer law.
-         *  Same WAV header shape as the crackle writer above. */
-        private fun synthTick(c: Context): File? {
-            return try {
-                val sr = 22050
-                val n = (sr * 0.045).toInt()
-                val data = ShortArray(n)
-                for (i in 0 until n) {
-                    val t = i.toDouble() / (n - 1).toDouble()
-                    val env = Math.exp(-9.0 * t) * (1.0 - t)
-                    val sine = Math.sin(2.0 * Math.PI * 1180.0 * t * 0.045)
-                    data[i] = ((sine * env * 32767.0 * 0.5)
-                            .coerceIn(-32767.0, 32767.0)).toInt().toShort()
-                }
-                val f = File(c.cacheDir, "bolt-tick.wav")
-                FileOutputStream(f).use { out ->
-                    val total = 36 + data.size * 2
-                    val hdr = java.nio.ByteBuffer.allocate(44).order(java.nio.ByteOrder.LITTLE_ENDIAN)
-                    hdr.put("RIFF".toByteArray()); hdr.putInt(total)
-                    hdr.put("WAVE".toByteArray()); hdr.put("fmt ".toByteArray())
-                    hdr.putInt(16); hdr.putShort(1); hdr.putShort(1)
-                    hdr.putInt(sr); hdr.putInt(sr * 2); hdr.putShort(2); hdr.putShort(16)
-                    hdr.put("data".toByteArray()); hdr.putInt(data.size * 2)
-                    out.write(hdr.array())
-                    val b = java.nio.ByteBuffer.allocate(data.size * 2)
-                        .order(java.nio.ByteOrder.LITTLE_ENDIAN)
-                    for (s in data) b.putShort(s)
-                    out.write(b.array())
-                }
-                f
-            } catch (_: Throwable) { null }
+            parse(UBLOCK_HOST_COVER, "uBlock host cover");
+            parse(UBLOCK_GENERIC_COVER, "uBlock generic cover");
+            parse(UBLOCK_SCRIPTLET_COVER, "uBlock scriptlet cover");
         }
 
 ```
 
-### BrowserActivity — reloadIfLiveKeepSheet (THE STAY-OPEN LAW: byte-identical minus the dismissal)
+### FilterEngine — BOLT_PLAYER_GUARD (P0-3)
 
 ```java
-    /** v1.4.37-beta85 (P1-B) — THE STAY-OPEN RELOAD: byte-identical to
-     *  reloadIfLive MINUS the dismissAllOverlays call. The beta8
-     *  menuAction law EXEMPTS the shield pill's level commit — the sheet
-     *  must stay open while the user watches the new level land (the
-     *  master-boundary reload is the beta81 reload-to-apply law; only the
-     *  overlay dismissal is excised). The sheet's OWN doors keep their
-     *  laws: row taps still close via menuAction, the swipe-dismiss still
-     *  dismisses — only the LEVEL COMMIT never closes anything. */
-    protected void reloadIfLiveKeepSheet() {
-        Tab t = activeTab();
-        if (t.web != null && !t.isHome) t.web.reload();
+    /** v1.4.37-beta86 (P0-3) — THE ULTRA PLAYER GUARD: the @@ allow set
+     *  that keeps the YouTube player's OWN first-party machinery loading
+     *  under the tier that carries the UBLOCK_* covers (the owner's beta85
+     *  field read: at ultra "the site loads but videos don't until
+     *  refresh"). THE MECHANISM: the covers' ||s.youtube.com^$third-party
+     *  and ||redirector.googlevideo.com^$third-party blocks hit requests
+     *  that ARE third-party by registrable domain on a youtube.com page
+     *  while being the player's stream path; the @@ allows below WIN over
+     *  the covers' plain blocks (allow-beats-block), scoped domain=
+     *  youtube.com|youtube-nocookie.com so they NEVER open the ad doors:
+     *  /player/ad_break (EasyList), /api/stats/ads, pagead paths and the
+     *  safeframe-scoped googlevideo rules keep blocking — the patterns
+     *  below match the player's exact load paths only (the player? form
+     *  requires the '?' — the /ad_break sub-path never matches). */
+    private static final String BOLT_PLAYER_GUARD =
+            // the player's script/asset family (base.js, www-player.js,
+            // the /s/player/<id>/ modules — the page's own player build)
+            "@@||www.youtube.com/s/player/$script,domain=youtube.com|youtube-nocookie.com\n"
+            // the innertube player-config calls (the stream URLs come
+            // from here; the ad_break sub-path stays blocked — its path
+            // continues past 'player' so the 'player?' anchor never matches)
+            + "@@||www.youtube.com/youtubei/v1/player?$xmlhttprequest,domain=youtube.com\n"
+            + "@@||www.youtube.com/youtubei/v1/get_watch?$xmlhttprequest,domain=youtube.com\n"
+            // the stream hops + segments (redirector resolves the family
+            // of rr*.googlevideo.com stream hosts; on the safeframe AD
+            // pages the page host is googlesyndication.com so the domain=
+            // scope never fires — the ad-serving rules keep winning; the
+            // videoplayback? form matches the player's stream path only)
+            + "@@||redirector.googlevideo.com/videoplayback?$domain=youtube.com\n"
+            + "@@||googlevideo.com/videoplayback?$domain=youtube.com\n";
+
+```
+
+### FilterEngine — fullReady + awaitFullReady (P0-4)
+
+```java
+    /** v1.4.37-beta86 (P0-4) — THE FIRST-DOCUMENT FULL-READY WAIT: ready
+     *  alone names WAVE 1 (the light subset); at strong/ultra the score-
+     *  bearing lists (easylist/ep/hzpro — everything over LIGHT_WAVE_MAX)
+     *  ride wave 2, so a first paint against "ready" alone reads a PARTIAL
+     *  build and the tester's first read drops below 60 (the owner's named
+     *  cold/cache lag). fullReady() == ready AND no heavy wave pending;
+     *  awaitFullReady paces the FIRST main-frame request of a cold process
+     *  on the wave-2 publish (bounded — never an unbounded launch stall),
+     *  and every publish already notifies READY_MON (the v1.4.37-beta97
+     *  wake law), so the wait ends the MOMENT the full build lands. Never
+     *  throws; never called on the UI thread (the interceptor + the page
+     *  bridge are the only callers). */
+    public boolean fullReady() {
+        return ready && !heavyWarmPending;
     }
 
+    /** v1.4.37-beta86 (P0-4) — THE FIRST-DOC KICK: fire the pending
+     *  heavy wave NOW (the first main-frame request of a cold process
+     *  needs the full build BEFORE first paint; the wave's own trigger
+     *  latches at the paint, so without this kick the wait has nothing
+     *  to wait for). One shot, idempotent, never throws; fast never
+     *  kicks (its beta67 first-paint trigger is the speed law). */
+    public static void kickHeavyForFirstDoc() {
+        try {
+            synchronized (FilterEngine.class) {
+                if (!heavyWarmPending || firstDocKick) return;
+                firstDocKick = true;
+            }
+            heavyH.removeCallbacks(heavyWarmTick);
+            heavyH.post(heavyWarmTick);
+        } catch (Throwable ignored) {}
+    }
+
+    public boolean awaitFullReady(long maxMs) {
+        if (fullReady()) return true;
+        long end = System.nanoTime() + Math.max(0L, maxMs) * 1_000_000L;
+        synchronized (READY_MON) {
+            while (!fullReady()) {
+                long left = (end - System.nanoTime()) / 1_000_000L;
+                if (left <= 0L) break;
+                try { READY_MON.wait(left); } catch (InterruptedException ie) {
+                    Thread.currentThread().interrupt();
+                    break;
+                }
+            }
+        }
+        return fullReady();
+    }
 
 ```
 
-### BrowserActivity — the badge crossfade + scale-pop (Motion-scaled)
+### FilterEngine — the first-doc kick (P0-4; the pass-1 catch)
 
 ```java
-            // v1.4.37-beta85 (P1-A) — THE BADGE'S LIVE CROSSFADE + SCALE-POP:
-            // every user-driven detent change pops the chip (alpha from
-            // .35 + scale from 1.10 home with a decelerate, Motion-scaled
-            // — the Off tier paints instantly with no animator) and the
-            // caption crossfades beside it; the sheet's own paint (the
-            // chip fill/text + the caption line) already landed above.
-            if (fromUser) {
-                long dpop = com.bolt.browser.util.Motion.ms(
-                        BrowserActivity.this, 130L);
-                if (dpop > 0L) {
+    /** v1.4.37-beta86 (P0-4) — THE FIRST-DOC KICK: fire the pending
+     *  heavy wave NOW (the first main-frame request of a cold process
+     *  needs the full build BEFORE first paint; the wave's own trigger
+     *  latches at the paint, so without this kick the wait has nothing
+     *  to wait for). One shot, idempotent, never throws; fast never
+     *  kicks (its beta67 first-paint trigger is the speed law). */
+    public static void kickHeavyForFirstDoc() {
+        try {
+            synchronized (FilterEngine.class) {
+                if (!heavyWarmPending || firstDocKick) return;
+                firstDocKick = true;
+            }
+            heavyH.removeCallbacks(heavyWarmTick);
+            heavyH.post(heavyWarmTick);
+        } catch (Throwable ignored) {}
+    }
+
+```
+
+### BrowserActivity — the ultra sheet never builds on a caller thread (P0-1)
+
+```java
+        // v1.4.37-beta86 (P0-1) — THE ULTRA SHEET NEVER BUILDS ON THE
+        // CALLING THREAD (the owner's measured ~2755 ms synchronous
+        // cosmetic rebuild on preset change): the uncapped budget walks
+        // EVERY global selector (the 14K-selector / 275 KB class), and
+        // this method's callers are the MAIN THREAD (the arm door) and
+        // the JS-bridge thread (pageCss — blocking it stalls the page's
+        // own document-start). At ultra a cache MISS kicks the background
+        // prewarm and answers "" honestly — the first document of a family
+        // rides the network pass (ads still blocked), and the prewarm's
+        // late leg evaluates the sheet into the live document the moment
+        // it lands (the cosmeticWarmMiss machine's own shape). Every
+        // BOUNDED tier (fast/balanced/strong/custom: the 0/32/96 KB
+        // budgets) keeps the synchronous build — those walks were always
+        // sub-frame and the score's first-frame capability is untouched.
+        if (ultraCosmeticBudget()) {
+            prewarmCosmeticCss(host, base, key, on, boost);
+            return "";
+        }
+        String css = FilterEngine.get().cssFor(host,
+                prefs.siteFilters(base), zapsFor(host, base), on);
+        if (!boost.isEmpty()) css = css + boost + "\n";
+        synchronized (cssCache) { cssCache.put(key, css); }
+        return css;
+    }
+
+    /** v1.4.37-beta86 (P0-1) — true when the running tier's cosmetic
+     *  budget is UNCAPPED (ultra — the presetSheetBudget law), the only
+     *  tier whose cssFor() walk is never allowed on a caller thread. */
+    protected boolean ultraCosmeticBudget() {
+        try {
+            return "ultra".equals(
+                    com.bolt.browser.adblock.FilterEngine.currentPreset());
+        } catch (Throwable t) {
+            return false;
+        }
+    }
+
+    /** v1.4.37-beta86 (P0-1) — THE COSMETIC PREWARM: one low-priority
+     *  builder thread for the uncapped sheets (at most one build in
+     *  flight per cache key — the dedupe set holds the claim); publishes
+     *  into cssCache and runs the late leg on the UI thread so the LIVE
+     *  document gets the sheet the moment it exists (the sweep's own
+     *  replace-eval shape, guarded by the in-page idempotent marker). */
+    private static final java.util.concurrent.ExecutorService cosmeticPrewarm =
+            java.util.concurrent.Executors.newSingleThreadExecutor(r -> {
+                Thread t = new Thread(r, "bolt-cosmetic-prewarm");
+                t.setPriority(Thread.NORM_PRIORITY - 2);
+                t.setDaemon(true);
+                return t;
+            });
+    private final java.util.HashSet<String> prewarmKeys = new java.util.HashSet<>();
+
+    private void prewarmCosmeticCss(final String host, final String base,
+            final String key, final boolean on, final String boost) {
+        try {
+            synchronized (prewarmKeys) {
+                if (!prewarmKeys.add(key)) return;   // already in flight
+            }
+            final BrowserActivity a = this;
+            cosmeticPrewarm.execute(() -> {
+                try {
+                    String css = FilterEngine.get().cssFor(host,
+                            a.prefs.siteFilters(base), zapsFor(host, base), on);
+                    if (!boost.isEmpty()) css = css + boost + "\n";
+                    synchronized (cssCache) { cssCache.put(key, css); }
                     try {
-                        badge.animate().cancel();
-                        badge.setAlpha(0.35f);
-                        badge.setScaleX(1.10f);
-                        badge.setScaleY(1.10f);
-                        badge.animate().alpha(1f).scaleX(1f).scaleY(1f)
-                                .setDuration(dpop)
-                                .setInterpolator(
-                                        new android.view.animation.DecelerateInterpolator())
-                                .start();
-                        caption.animate().cancel();
-                        caption.setAlpha(0.35f);
-                        caption.animate().alpha(1f).setDuration(dpop)
-                                .setInterpolator(
-                                        new android.view.animation.DecelerateInterpolator())
-                                .start();
+                        com.bolt.browser.util.Diag.log(a,
+                                "cosmetic prewarm host=" + base
+                                        + " bytes=" + css.length());
                     } catch (Throwable ignored) {}
+                    a.ui.post(() -> {
+                        try { a.prewarmLateLeg(base, key); }
+                        catch (Throwable ignored) {}
+                    });
+                } catch (Throwable ignored) {
+                } finally {
+                    synchronized (prewarmKeys) { prewarmKeys.remove(key); }
+                }
+            });
+        } catch (Throwable ignored) {}
+    }
+
+    /** v1.4.37-beta86 (P0-1) — THE PREWARM LATE LEG: the uncapped sheet
+     *  just landed in cssCache — every live tab of the family whose
+     *  current document missed it gets the full payload evaluated ONCE
+     *  (the sweep's late-leg shape: strip the armed guard, eval, the
+     *  in-page idempotent marker keeps it single). The NEXT document of
+     *  the family re-arms from the now-warm cache and registers the full
+     *  payload natively. */
+    protected void prewarmLateLeg(String base, String key) {
+        try {
+            if (isFinishing() || isDestroyed()) return;
+            java.util.List<Tab> live = new ArrayList<>();
+            synchronized (tm.tabs) {
+                for (int i = 0; i < tm.tabs.size(); i++) {
+                    Tab t = tm.tabs.get(i);
+                    if (t != null && !t.isHome && t.web != null
+                            && t.url != null && t.url.startsWith("http")) {
+                        live.add(t);
+                    }
                 }
             }
+            for (Tab t : live) {
+                try {
+                    String u = t.url;
+                    String h = Fx.hostOf(u);
+                    if (h == null || !base.equals(Fx.baseDomain(h))) continue;
+                    String payload = buildCosmeticPayload(t.web, u, h, base);
+                    if (payload.isEmpty()) continue;
+                    payload = payload.replace(
+                            "if(window.__boltCosmeticArmed)return;", "");
+                    t.web.evaluateJavascript(payload, null);
+                    try {
+                        com.bolt.browser.util.Diag.log(this,
+                                "cosmetic prewarm late-arm host=" + base
+                                        + " bytes=" + payload.length());
+                    } catch (Throwable ignored) {}
+                } catch (Throwable ignored) {}
+            }
+        } catch (Throwable ignored) {}
+    }
 
 ```
 
-### Tab — the container cookie-DB clone RESTORED before the BoltWeb construct (the v1460 corpse)
+### BrowserActivity — the cosmetic prewarm (P0-1)
 
 ```java
-            // v1.4.37-beta85 (the merge's drift fix, named by the v1460 rung):
-            // the feat side's construction (BoltWeb — the text-selection wrap)
-            // had DROPPED the wip beta40 file-level cookie-DB clone (the
-            // HttpOnly-wall ladder's leg 2: a fresh container starts with the
-            // default profile's cookies, cloned BEFORE the WebView constructs
-            // so the profile's Chromium adopts the copied DB at startup).
-            // BOTH laws ride now: the clone first, BoltWeb after.
-            try {
-                int files = cloneDefaultCookieDb(c, name);
-                if (files > 0) {
-                    com.bolt.browser.util.Diag.log(c, "container clone=db files=" + files);
+    /** v1.4.37-beta86 (P0-1) — THE COSMETIC PREWARM: one low-priority
+     *  builder thread for the uncapped sheets (at most one build in
+     *  flight per cache key — the dedupe set holds the claim); publishes
+     *  into cssCache and runs the late leg on the UI thread so the LIVE
+     *  document gets the sheet the moment it exists (the sweep's own
+     *  replace-eval shape, guarded by the in-page idempotent marker). */
+    private static final java.util.concurrent.ExecutorService cosmeticPrewarm =
+            java.util.concurrent.Executors.newSingleThreadExecutor(r -> {
+                Thread t = new Thread(r, "bolt-cosmetic-prewarm");
+                t.setPriority(Thread.NORM_PRIORITY - 2);
+                t.setDaemon(true);
+                return t;
+            });
+    private final java.util.HashSet<String> prewarmKeys = new java.util.HashSet<>();
+
+    private void prewarmCosmeticCss(final String host, final String base,
+            final String key, final boolean on, final String boost) {
+        try {
+            synchronized (prewarmKeys) {
+                if (!prewarmKeys.add(key)) return;   // already in flight
+            }
+            final BrowserActivity a = this;
+            cosmeticPrewarm.execute(() -> {
+                try {
+                    String css = FilterEngine.get().cssFor(host,
+                            a.prefs.siteFilters(base), zapsFor(host, base), on);
+                    if (!boost.isEmpty()) css = css + boost + "\n";
+                    synchronized (cssCache) { cssCache.put(key, css); }
+                    try {
+                        com.bolt.browser.util.Diag.log(a,
+                                "cosmetic prewarm host=" + base
+                                        + " bytes=" + css.length());
+                    } catch (Throwable ignored) {}
+                    a.ui.post(() -> {
+                        try { a.prewarmLateLeg(base, key); }
+                        catch (Throwable ignored) {}
+                    });
+                } catch (Throwable ignored) {
+                } finally {
+                    synchronized (prewarmKeys) { prewarmKeys.remove(key); }
                 }
-            } catch (Throwable ignored) {}
+            });
+        } catch (Throwable ignored) {}
+    }
 
 ```
 
-### strings.xml — the STABLE-ONLY banner (the array's own law)
+### BrowserActivity — the prewarm late leg (P0-1)
 
-```xml
-    <string-array name="about_changelog"><!-- v1.4.37-beta85 — THE STABLE-ONLY ARRAY RETIREMENT (the owner's P2 law, 2026-12-27): the About array carries ONLY the stable-era history the era rungs pin. The 50 beta entries AND the 13 modern entries above the old pin zone retired to CHANGELOG.md (the full-history home; the About nine-line law renders the newest nine), so the era pin zone [63..73] lands at [0..10] content-identical and the deep tail at [11..26] (27 entries, ~46 KB of string-pool text out of the arsc on top of the beta84 diet's own cut). The About screen shows the newest nine (the nine-line law); the live version chip reads the installed package (the v1.3.95 label law); beta entries live in CHANGELOG.md only. The full history: CHANGELOG.md + the releases page + MAINTAINER-ARCHIVE.md. 
+```java
+    /** v1.4.37-beta86 (P0-1) — THE PREWARM LATE LEG: the uncapped sheet
+     *  just landed in cssCache — every live tab of the family whose
+     *  current document missed it gets the full payload evaluated ONCE
+     *  (the sweep's late-leg shape: strip the armed guard, eval, the
+     *  in-page idempotent marker keeps it single). The NEXT document of
+     *  the family re-arms from the now-warm cache and registers the full
+     *  payload natively. */
+    protected void prewarmLateLeg(String base, String key) {
+        try {
+            if (isFinishing() || isDestroyed()) return;
+            java.util.List<Tab> live = new ArrayList<>();
+            synchronized (tm.tabs) {
+                for (int i = 0; i < tm.tabs.size(); i++) {
+                    Tab t = tm.tabs.get(i);
+                    if (t != null && !t.isHome && t.web != null
+                            && t.url != null && t.url.startsWith("http")) {
+                        live.add(t);
+                    }
+                }
+            }
+            for (Tab t : live) {
+                try {
+                    String u = t.url;
+                    String h = Fx.hostOf(u);
+                    if (h == null || !base.equals(Fx.baseDomain(h))) continue;
+                    String payload = buildCosmeticPayload(t.web, u, h, base);
+                    if (payload.isEmpty()) continue;
+                    payload = payload.replace(
+                            "if(window.__boltCosmeticArmed)return;", "");
+                    t.web.evaluateJavascript(payload, null);
+                    try {
+                        com.bolt.browser.util.Diag.log(this,
+                                "cosmetic prewarm late-arm host=" + base
+                                        + " bytes=" + payload.length());
+                    } catch (Throwable ignored) {}
+                } catch (Throwable ignored) {}
+            }
+        } catch (Throwable ignored) {}
+    }
+
+```
+
+### BrowserActivity — the first-document full-ready wait, tier-scoped (P0-4)
+
+```java
+                        // v1.4.37-beta86 (P0-4) — THE FIRST-DOCUMENT
+                        // FULL-READY WAIT (the score-100 capability): the
+                        // 1.2 s ready wait above ends on WAVE 1 — at
+                        // strong/ultra the score-bearing lists ride wave 2,
+                        // so a first paint against ready-alone reads a
+                        // partial build (the tester's cold first read
+                        // dropped <60). This second wait paces the SAME first
+                        // main-frame request on the wave-2 publish, bounded
+                        // 5 s, OFF the UI thread (the interceptor thread),
+                        // ending the moment the full build lands; an expiry
+                        // degrades honestly (the page loads on the best
+                        // ready build, the diag names it ok=0). Only the
+                        // FIRST document of a cold process ever rides here.
+                        try {
+                            // v1.4.37-beta86 (P0-4) — THE TIER SCOPE: fast
+                            // NEVER waits for the full build (its easylist
+                            // rides the beta67 first-paint trigger — fast
+                            // keeps beating Via; the speed law); every
+                            // protection tier kicks the pending heavy wave
+                            // NOW and paces on its publish.
+                            boolean fastTier = false;
+                            try {
+                                fastTier = "fast".equals(
+                                        com.bolt.browser.adblock.FilterEngine
+                                                .currentPreset());
+                            } catch (Throwable ignored) {}
+                            if (prefs.adblockEnabled() && !fastTier
+                                    && !FilterEngine.get().fullReady()) {
+                                com.bolt.browser.adblock.FilterEngine
+                                        .kickHeavyForFirstDoc();
+                                long fw0 = android.os.SystemClock.uptimeMillis();
+                                boolean full = FilterEngine.get()
+                                        .awaitFullReady(5000L);
+                                String fwh = Fx.baseDomain(Fx.hostOf(url));
+                                boolean fire = false;
+                                synchronized (fullWaitLogged) {
+                                    if (fullWaitLogged.size() < 64
+                                            && fullWaitLogged.add(fwh)) {
+                                        fire = true;
+                                    }
+                                }
+                                if (fire) {
+                                    com.bolt.browser.util.Diag.log(
+                                            getApplicationContext(),
+                                            "filters fullwait host=" + fwh
+                                                    + " ms="
+                                                    + (android.os.SystemClock
+                                                            .uptimeMillis() - fw0)
+                                                    + " ok=" + (full ? 1 : 0));
+                                }
+                            }
+                        } catch (Throwable ignored) {}
+```
+
+### BrowserActivity — the pageCss bridge's bounded wait (P0-4)
+
+```java
+                // v1.4.37-beta86 (P0-4) — THE BRIDGE'S BOUNDED FULL-READY
+                // WAIT: this call rides the JS-bridge thread (never the UI
+                // thread), and a page whose sheet read races a mid-session
+                // rebuild (the preset switch's coalesced parse) gets the
+                // NEW build's sheet instead of the old one whenever the
+                // parse is ~landed — bounded 400 ms, then the honest ""
+                // (the zap backstop + the prewarm late leg cover the doc).
+                try {
+                    if (!com.bolt.browser.adblock.FilterEngine.get().fullReady()) {
+                        com.bolt.browser.adblock.FilterEngine.get()
+                                .awaitFullReady(400L);
+                    }
+                } catch (Throwable ignored) {}
+```
+
+### BrowserActivity — the one post-parse reload (P0-1)
+
+```java
+            // v1.4.37-beta86 (P0-1) — THE ONE POST-PARSE RELOAD (the
+            // tier-to-tier apply leg): the coalesced preset parse just
+            // published; the visible tab reloads ONCE through the
+            // stay-open door so the FINAL committed level applies without
+            // an app restart (the pill set the flag at release; the Off
+            // commit clears it; a master-crossing release already reloaded
+            // immediately — the flag still applies here because the
+            // immediate reload raced the parse and served the OLD list
+            // set; ONE more reload under the NEW build is the ask's own
+            // "apply the FINAL committed level promptly").
+            if (presetReloadPending) {
+                presetReloadPending = false;
+                try {
+                    Tab at = activeTab();
+                    if (at != null && !at.isHome && at.web != null
+                            && at.url != null && at.url.startsWith("http")) {
+                        reloadIfLiveKeepSheet();
+                        try {
+                            com.bolt.browser.util.Diag.log(BrowserActivity.this,
+                                    "preset apply reload-once");
+                        } catch (Throwable ignored) {}
+                    }
+                } catch (Throwable ignored) {}
+            }
+```
+
+### MediaControlService — PhoenixClient binds the tab by identity (P0-5)
+
+```java
+        /** v1.4.37-beta86 (P0-5) — THE BOUND TAB replaces the position
+         *  index. THE CORPSE (the owner's beta85 field read: "blank home
+         *  tabs turning about:blank after restart"): at a cold restart
+         *  the deferred restore can splice the saved tab list around the
+         *  live tab AFTER the phoenix binds a fixed index; the stale
+         *  index then pointed at a DIFFERENT tab — a HOME tab — and the
+         *  headless web's own loads (including the give-up path's
+         *  about:blank) copied their URL into it: t.url="about:blank",
+         *  t.isHome=false, scheduleSave — the blank home tab, PERSISTED.
+         *  Identity never reorders; a closed tab answers tabAlive=false
+         *  and the writes stop; an about:blank (or any non-http) load
+         *  never propagates to the tab at all. */
+        private final Tab bound;
+
+        PhoenixClient(Tab bound) { this.bound = bound; }
+
+        /** v1.4.37-beta86 (P0-5) — identity liveness (contains under the
+         *  tabs monitor — a closed or trashed tab is never re-touched). */
+        private boolean tabLive() {
+            try {
+                return bound != null && tabAlive(bound);
+            } catch (Throwable t) {
+                return false;
+            }
+        }
+
+```
+
+### MediaControlService — the http-only guard on onPageStarted (P0-5)
+
+```java
+            // v1.4.37-beta86 (P0-5) — the BOUND tab + the http guard: only a
+            // LIVE tab object and only a real page load ever write the tab
+            // (the give-up path's about:blank NEVER propagates — the exact
+            // write that turned home tabs blank).
+            Tab t = tabLive() ? bound : null;
+            if (t != null && url != null && (url.startsWith("http:")
+                    || url.startsWith("https:"))) {
+                t.url = url;
+                t.isHome = false;
+            }
+        }
+
+```
+
+### MediaControlService — the http-only guard on doUpdateVisitedHistory (P0-5)
+
+```java
+            // v1.4.37-beta86 (P0-5) — the BOUND tab + the http guard (this
+            // door fired on every headless SPA hop and PERSISTED the
+            // poisoned tab through scheduleSave — the write that made the
+            // corruption survive the next restart).
+            if (url == null) return;
+            if (!url.startsWith("http:") && !url.startsWith("https:")) return;
+            Tab t = tabLive() ? bound : null;
+            if (t == null || url.equals(t.url)) return;
+            t.url = url;
+            t.isHome = false;
+            try { TabManager.get(MediaControlService.this).scheduleSave(); } catch (Throwable ignored) {}
+        }
+
+```
+
+### TabManager — the blank-home restore heal (P0-5)
+
+```java
+    /** v1.4.37-beta86 (P0-5) — THE BLANK-HOME RESTORE HEAL (the owner's
+     *  beta85 field read: "blank home tabs turning about:blank after
+     *  restart"): a saved entry that claims to be a WEB tab at about:blank
+     *  (or an empty url) is not a real browsing tab — it is the phoenix
+     *  corpse (a headless media web's index went stale across the
+     *  deferred-restore splice and its about:blank page-start PERSISTED
+     *  into whatever home tab sat at that position; the write path itself
+     *  is fixed at the service this round). Tabs.json entries saved by the
+     *  pre-fix builds heal HERE: the tab returns to the home view (its
+     *  shortcuts + wallpaper + everything the owner lost), url empty —
+     *  the exact "restore the home view properly on restore/restart" ask.
+     *  A REAL web tab never holds url=about:blank (navigations always
+     *  carry a real http(s) URL; about:blank is only ever a headless
+     *  give-up load), so the heal cannot swallow a genuine page. */
+    private static void healBlankHome(Tab t) {
+        try {
+            if (t == null || t.isHome) return;
+            String u = t.url == null ? "" : t.url.trim();
+            if (u.isEmpty() || "about:blank".equals(u)) {
+                t.isHome = true;
+                t.url = "";
+            }
+        } catch (Throwable ignored) {}
+    }
+
 ```
 
 ## (4) THE PROOF INSTRUMENT
 
-- rung #178 test_v1506, wired in release.sh after test_v1505 (the
-  count from the run_gates extraction: 186 commands now), section A
-  pins the merge wiring (the interception ORDER law, the single
-  picker, the container cookie, the ONE download machine, the WIP
-  notif set, the ${applicationId} aliases), section B the tactile +
-  stay-open laws, section C the PressFx reserve law, section D the
-  STABLE-ONLY shape (27 items, [0..10] content-identical, no beta
-  entry, CHANGELOG the home), section E the also-fixes, section F the
-  version stamp + the wiring + the RED transcript + the probe.
+- rung #179 test_v1507, wired in release.sh after test_v1506 (the
+  extraction: 185 commands), section A pins the live-apply (the short
+  window + the ultra off-caller-thread law + the prewarm + the one
+  post-parse reload + the in-flight skip), B the monotone sets + the
+  ultra catalog/covers + content-integrity, C the player guard (the
+  rules + the parse site + allow-precedes-block + the ad_break
+  fixture), D the first-frame readiness (fullReady + the bounded waits
+  + the kick + the fast tier scope), E the phoenix identity binding +
+  the heal, F the stamp + the wiring + the probe:
 
 ```python
-print("A. THE MERGE WIRING (the keep-list laws)")
-si = BA.find("boolean stealth = com.bolt.browser.util.TunnelBlock")
-fi = BA.find("FilterEngine.get().fastAllow(url, reqHost,")
-need(si != -1 and fi != -1 and si < fi,
-     "A1 THE INTERCEPTION ORDER: feat's stealth/UpFiles leg rides FIRST, "
-     "then wip's fastAllow consult (the keep-list order law)")
-need("upfilesNeedsReal(reqHost)" in BA
-     and "ShieldCompat.captchaSeen(base)" in BA,
-     "A2 feat's anti-adblock ladder survives (the UpFiles set + the "
-     "captcha learning)")
-need("protected void startZapPicker()" in BA
-     and "window.__boltZap&&window.__boltZap(true)" in BA
-     and BA.count("startZapPicker") == 2,
-     "A3 THE SINGLE PICKER PATH (feat's picker, one entry, gated)")
-need("clickCounterJs() + \"\\n\"" in MH,
-     "A4 wip's clickCounterJs rides the core (the beta73 law)")
-need("s.id='bolt-adcss'" in MH and "new MutationObserver" in MH
-     and "pageCss(location.href)" in MH,
-     "A5 feat's first-frame cosmetic door rides (beta97/98)")
-need("CookieManager cm = cookieManagerFor(profileId);" in TAB,
-     "A6 the container cookie (buildWeb -> cookieManagerFor(profileId))")
-need("public boolean fastAllow(" in FE
-     and "AD-NETWORK HOST SET IS RETIRED" in FE,
-     "A7 the FEAT-start engine + wip fastAllow + the content-integrity law")
-need("public void deleteWithFile(long id)" in EN
-     and "it.cancelReq = true;" in EN
-     and "could not delete " in EN,
-     "A8 deleteWithFile + cancel-then-remove + the SAF-failure toast")
-need("isSelecting" in DLA and "selBtn + BatchBar.show" in DLJ
-     and "RETIRED here" in DLJ,
-     "A9 the ONE download selection machine (feat's circles + ONE bar)")
-need(".setSmallIcon(R.drawable.ic_notif_bolt)" in MCS
-     and ".setSmallIcon(R.drawable.ic_notif_bolt)" in MW
-     and "R.drawable.ic_notify_media" not in MCS + MW
-     and "R.drawable.ic_ntf_" not in MCS,
-     "A10 the WIP notification set (the beta84 law untouched by the merge)")
-need("private Bitmap boltLogo()" in MCS
-     and ".setLargeIcon(art != null ? art : boltLogo())" in MCS,
-     "A11 the large-icon logo fallback")
-need("${applicationId}" in MANI,
-     "A12 the manifest's ${applicationId} authorities/affinity")
-need("ShieldLevelControl.NAMES" in BA
-     and 'arrayOf("Off", "Fast", "Balanced", "Strong", "Ultra")' in SLC,
-     "A13 the five-stop pill (Off/Fast/Balanced/Strong/Ultra — the merged "
-     "preset law)")
-
+print("A. P0-1 PRESET LIVE-APPLY (no restart, no stall, no crash)")
+need("RELOAD_PRESET_QUIET_MS = 600L" in FE,
+     "A1 the preset window exists (600 ms — the tier commit coalesces "
+     "SHORT; rapid back-and-forth still collapses to ONE parse of the "
+     "FINAL committed level)")
+need('if ("preset".equals(reason)) {\n'
+     '                reloadH.postDelayed(reloadRun, RELOAD_PRESET_QUIET_MS);\n'
+     '            } else {\n'
+     '                reloadH.postDelayed(reloadRun, RELOAD_QUIET_MS);\n'
+     '            }' in FE,
+     "A2 the reason-aware window: preset rides short, EVERY other reason "
+     "keeps the 8 s law byte-identical (the pinned v1457/v1483 shapes)")
+need("RELOAD_QUIET_MS = 8000L" in FE
+     and "reloadH.postDelayed(reloadRun, RELOAD_QUIET_MS)" in FE,
+     "A3 the long window's pinned lines survive verbatim")
+need('+ " window=" + ("preset".equals(reason) ? "short" : "long")'
+     in FE,
+     "A4 the coalesce diag names which window served (the next field log "
+     "decides the leg from the log itself)")
+need("ultraCosmeticBudget()" in BA and 'return "ultra".equals(' in BA,
+     "A5 the ultra-uncapped detector exists (the only tier whose sheet "
+     "walk is banned from caller threads)")
+need("if (ultraCosmeticBudget()) {\n"
+     "            prewarmCosmeticCss(host, base, key, on, boost);\n"
+     "            return \"\";" in BA,
+     "A6 THE ULTRA SHEET NEVER BUILDS ON THE CALLING THREAD: a cache "
+     "miss kicks the background prewarm and answers \"\" (the arm door "
+     "and the pageCss bridge stall corpse killed — the ~2755 ms "
+     "synchronous cosmetic rebuild)")
+need('"bolt-cosmetic-prewarm"' in BA
+     and "java.util.concurrent.Executors.newSingleThreadExecutor" in BA
+     and "if (!prewarmKeys.add(key)) return;" in BA,
+     "A7 the prewarm: ONE low-priority builder thread, one build in "
+     "flight per key (the dedupe claim)")
+need("protected void prewarmLateLeg(String base, String key)" in BA
+     and '"cosmetic prewarm late-arm host="' in BA
+     and "if(window.__boltCosmeticArmed)return;" in BA,
+     "A8 the prewarm's late leg evaluates the landed sheet into the live "
+     "document ONCE (the sweep's own replace-eval shape, idempotent "
+     "in-page)")
+need("private volatile boolean presetReloadPending = false;" in BA
+     and "if (d > 0) presetReloadPending = true;" in BA,
+     "A9 the pill arms the ONE post-parse apply on a tier commit "
+     "(d > 0)")
+need("presetReloadPending = false;   // beta86: an Off commit never "
+     "reloads post-parse" in BA,
+     "A10 an Off commit clears the flag (no parse follows an Off — a "
+     "stale flag would reload a page the user just turned the shield "
+     "off on)")
+need("if (presetReloadPending) {" in BA
+     and "reloadIfLiveKeepSheet();" in BA
+     and '"preset apply reload-once"' in BA,
+     "A11 the warm sweep consumes the flag as ONE stay-open reload of "
+     "the active live tab — the tier-to-tier apply leg (the level "
+     "applies WITHOUT an app restart)")
+need("inflight = t.web.getProgress() < 100;" in BA
+     and "if (!inflight) {" in BA,
+     "A12 the sweep's IN-FLIGHT SKIP: a mid-load re-registration (the "
+     "back-forward flush) never disturbs a loading tab — its own "
+     "finish door re-arms")
 
 ```
 
-- instant_load_probe_beta85 (the RED-41-on-pristine-beta84 instrument),
-  the STABLE-ONLY section:
+- instant_load_probe_beta86 (the RED-26-on-pristine-beta85 instrument),
+  section A:
 
 ```python
-print("== D. THE STABLE-ONLY ARRAY RETIREMENT (P2) ==")
-m = re.search(r'<string-array name="about_changelog">(.*?)</string-array>',
-              STRS, re.S)
-arr = re.findall(r"<item>(.*?)</item>", m.group(1), re.S) if m else []
-need(len(arr) == 27 and arr[0].startswith("1.4.19|")
-     and arr[10].startswith("1.4.9|") and arr[26].startswith("1.3.94|"),
-     "D1 the 27-entry STABLE-ONLY array (the era zone [0..10] + the deep "
-     "tail [11..26])")
-need(not any("|1.4.37-beta" in e for e in arr)
-     and not any(e.startswith("1.4.37") for e in arr)
-     and not any(e.startswith("1.4.36|") for e in arr),
-     "D2 NO beta entry + NO modern entry rides the array (they live in "
-     "CHANGELOG.md)")
-need("THE STABLE-ONLY ARRAY RETIREMENT" in STRS and "[0..10]" in STRS,
-     "D3 the retirement's banner law rides the array head")
-need("for (e in entries.take(9))" in AB,
-     "D4 the nine-line law rides (the newest nine stables render)")
-need("1.4.37-beta84|" not in STRS,
-     "D5 the beta84 entry left the array (retired to CHANGELOG.md)")
-# D6: the era rungs' pins ride the new zone content-identical
-ok = 0
-for f in ("test_v141", "test_v1410", "test_v1411", "test_v1412",
-          "test_v1413", "test_v1414", "test_v1415", "test_v1416",
-          "test_v1417", "test_v1418", "test_v1419", "test_v142",
-          "test_v143", "test_v144", "test_v145", "test_v146",
-          "test_v148", "test_v149"):
-    t = rdx("scripts/%s.py" % f)
-    if re.search(r"entries\[(10|[0-9])\]", t):
-        ok += 1
-need(ok >= 14,
-     "D6 the era rungs' pins ride the [0..10] zone (14+ files, "
-     "content-identical)")
-
+print("== A. P0-1 THE PRESET LIVE-APPLY ==")
+need("versionCode 233" in GRADLE and '"1.4.37-beta86"' in GRADLE,
+     "A0 the beta86 stamp (233 / 1.4.37-beta86)")
+need("RELOAD_PRESET_QUIET_MS = 600L" in FE,
+     "A1 the 600 ms preset window (the 8 s wait was the "
+     'needs-a-restart feel)')
+need('if ("preset".equals(reason)) {' in FE,
+     "A2 the reason-aware coalesce branch")
+need("ultraCosmeticBudget()" in BA, "A3 the ultra-uncapped detector")
+need("prewarmCosmeticCss(host, base, key, on, boost);" in BA,
+     "A4 the ultra miss kicks the background prewarm (the ~2755 ms "
+     "sync rebuild dead)")
+need('"bolt-cosmetic-prewarm"' in BA,
+     "A5 the prewarm builder thread")
+need("prewarmLateLeg" in BA and '"cosmetic prewarm late-arm host="' in BA,
+     "A6 the late leg applies the landed sheet once")
+need("presetReloadPending" in BA and '"preset apply reload-once"' in BA,
+     "A7 the ONE post-parse reload (the tier-to-tier apply)")
+need("inflight = t.web.getProgress() < 100;" in BA,
+     "A8 the sweep's in-flight skip (no mid-load flush)")
 
 ```
 
 ## (5) THE OWNER STEPS (the acceptance reads)
 
-1. Install beta85 OVER beta84 in place (the same cert; the update
+1. Install beta86 OVER beta85 in place (the same cert; the update
    installs clean).
-2. THE SLIDER READ — open the Shield sheet, drag the pill: the thumb
-   GROWS under the finger with a shadow and SPRINGS home on release;
-   the crossing tick stays light, the COMMIT is a firmer tap; the
-   badge + caption pop per detent. THE HEADLINE READ: cross the Off
-   boundary — the sheet STAYS OPEN (the pre-beta85 corpse closed it);
-   the page reloads once and the sheet is still there.
-3. THE SOUND READ — turn uiSounds on (Appearance): every detent
-   crossing plays a SOFT tick (not the startup crackle — the per-mode
-   cache fix means each mode owns its sound now).
-4. THE MERGE READ — the element picker (Block elements in the Shield
-   sheet; the Blocked elements count row); the download selection
-   (long-press a download: check circles + the ONE bar; Remove takes
-   the file with the confirm); the captcha/stealth ladder on the
-   file-host family; the container tabs (a fresh container carries the
-   default profile's cookies — the restored clone).
-5. THE ABOUT READ — the About page shows the newest nine STABLE
-   entries (no beta wall); the live version chip reads the installed
-   package (1.4.37-beta85); the full beta history lives in
-   CHANGELOG.md.
+2. THE LIVE-APPLY READ — open the Shield sheet, drag the pill between
+   tiers: the sheet STAYS OPEN (the beta85 law), the visible page
+   reloads ONCE shortly after you let go ("preset apply reload-once"
+   in the DevLog) and the new level's blocking applies WITHOUT an app
+   restart; rapid back-and-forth does not stall or crash; at ULTRA a
+   page load no longer freezes while the sheet builds ("cosmetic
+   prewarm host= ..." replaces the stall).
+3. THE ULTRA READ — set Ultra: the catalog (uBlock Origin lists +
+   AdGuard Base + HaGeZi Multi Ultimate) fetches on the first switch
+   ("filters" downloads); YouTube PLAYS FIRST LOAD at ultra (the
+   player guard); ads still lose (the tester's ad rows).
+4. THE MONOTONIC READ — the tester's first read after a RESTART rides
+   the full build ("filters fullwait host= ms= ok=1"; ok=0 names an
+   expiry honestly); the block score never reads balanced above
+   strong.
+5. THE HOME-BLANK READ — restart the browser with media playing (the
+   phoenix path): no home tab turns into a blank about:blank page; a
+   tabs.json already poisoned by the pre-beta86 builds heals to the
+   home view on the FIRST restart under beta86.
 6. Export the DevLog after a day of use — the diag lines this round
-   rides: "dark engine engine=", the shield detent commits, "element
-   zap backstop", "container clone=db files=", "sj captcha probe",
-   the app-start line stamps 1.4.37-beta85 vc232.
+   rides: "filters coalesce ... window=short|long", "filters fullwait
+   host= ms= ok=", "filters heavy warm fire trigger=firstDoc",
+   "cosmetic prewarm ...", "preset apply reload-once", the app-start
+   line stamps 1.4.37-beta86 vc233.
 
 ## (6) THE DISAGREEMENTS WITH THE TASK BOOK + THE LOOP'S CATCHES
 
 DISAGREEMENTS (each with evidence):
-1. THE PASSWORD FILE IS STALE. The task book's caveat ("the rotated
-   JOqf2sIU... value") names the wrong winner: the OLD value opens
-   the store; the rotated one FAILS keytool. The cert fingerprint —
-   the true invariant — matches on keytool AND apksigner. Recorded in
-   MAINTAINER's round record; the maintainer decides the re-rotation.
-2. THE requestSystemAutofill REMOVAL, REVERSED. The first pass retired
-   the callerless method as merge drift; v1455/v1456 pin its SHAPE
-   and the feat side kept it — R8 strips the callerless body anyway,
-   so the method STAYS with the beta86 skip-diag answering at pwfocus
-   (the pins re-pointed, the note tells the truth). Removing shipped
-   code a rung pins would have been the blind fix the laws forbid.
-3. THE ARRAY-ENTRY PIN MIGRATION WAS BIGGER THAN THE BOOK NAMED. The
-   task named the 18 era pins; the ladder named 41 rungs + 13 probes
-   (the beta-ENTRY order pins, the re-point-note pins, the story
-   pins, the probes' version legs). All re-pointed onto CHANGELOG.md
-   with dated notes — the standing method, not a shortcut.
-4. THE sweep's BRACKET SHAPE. The book's sweep model had no case for
-   the "## [NAME]")" CHANGELOG-top form; the first 1506 run repinned
-   one file less than it should. The loop caught it; the family is in
-   the sweep now.
-5. THE FEAT GATES' CHANGELOG PINS, HONESTLY RETIRED. beta97/98/99's
-   About-entry pins cannot ride the main CHANGELOG (the side chain
-   never published there); the re-point pins the ABSENCE + the
-   beta85 section instead — an honest retirement, not a fake home.
+1. THE "WARM CACHE" IS A NAMED FOLLOW-UP, NOT THIS ROUND. The task
+   book offers "warm cache / awaitReady" for the cold-lag; a TRUE
+   warm cache (a serialized parsed Build restored at cold start)
+   needs its own round — the AhoCorasick payload re-linking, the
+   versioning, the integrity law. The SHIPPED half is the
+   awaitReady-family: the first-doc kick + the bounded awaitFullReady
+   + the tier scope — the cold first read never rides a partial
+   build, and the wait ENDS the moment the full build lands (the
+   publish monitor). The named follow-up rides the roadmap.
+2. THE FAST TIER OPTS OUT OF THE FIRST-FRAME WAIT (the task book says
+   "lists ready before first paint" without naming the tier): waiting
+   for easylist at fast would break the standing "fast keeps beating
+   Via" law (beta67's first-paint trigger IS the fast tier's design).
+   Fast keeps its instant first paint; every protection tier
+   (balanced/strong/ultra/custom) kicks + waits. Recorded as the
+   honest tier scope, not a silent cut.
+3. THE 2755ms SYNC REBUILD IS THE ULTRA CLASS. The bounded tiers'
+   sync builds (0/32/96 KB budgets) are sub-frame and keep building
+   synchronously (the first-frame capability's cache-hit path needs
+   them); ONLY the uncapped ultra walk moved to the background
+   prewarm. If the field still names a stall at a bounded tier, the
+   diag line ("cosmetic prewarm"/"theme arm") will name it and the
+   bounded-sync law moves next round — no blind fix now.
+4. THE ULTRA-CATALOG FETCH CORPSE (the loop's own pass-1 find, not
+   the book's): the book said "import the UBLOCK_* covers under
+   ultra" but fetchMissingAsync gated its catalog legs on
+   "ublock".equals(preset) — under ULTRA the files would NEVER fetch
+   and the parse would ride empty legs silently (ultra = strong-only,
+   the exact broken-ladder corpse the round set out to kill). BOTH
+   legs (the missing-check + the worker's fetch loop) now join ultra.
+5. THE WAVE-2 DEAD-WAIT CORPSE (pass 1): the book's "awaitReady
+   before first inject" would have dead-waited the full bound —
+   the heavy wave by LAW starts only AT the first paint, so a
+   request-time wait had nothing to wait for. The first-doc kick
+   (fires the wave at the request) is the missing half the book did
+   not name; without it the fix would have ADDED a 5s cold-start
+   delay to every protection-tier load.
 
 THE LOOP'S CATCHES (three passes; each pass's finds):
-- PASS 1 (the whole-diff review): the merged autofill note carried a
-  text splice ("maybeAutoFillPw) The method"); the retired array kept
-  27 stale slide comments (beta-era markers naming retired entries);
-  the shadow rect used the pill's unscaled height under the scaled
-  thumb (geometry fixed to the scaled bounds).
-- PASS 2 (the compile leg — the gates' blind spot named honestly):
-  the LightFx when() non-exhaustive over the grown Mode enum (TICK
-  added, the visual path never runs it -> Mode.TICK -> 0L); the
-  DownloadsActivity override visibility (private vs the base's
-  protected — javac's law).
-- PASS 3 (the secret scan's own catch): test_v1505's C7 pin carried
-  the legacy password LITERAL in a list — the R1 rule flags any
-  tracked file matching the offline value; re-pointed to the SHAPE
-  check (no store-password assignment line in either file). NO
-  tracked file carries any literal now.
-- THE LADDER'S CATCHES (before any push, the standing method): the
-  six merge corpses (section 2) + the 54-file pin migration.
+- PASS 1 (the whole-diff review): the ultra-catalog fetch corpse
+  (disagreement 4); the wave-2 dead-wait (disagreement 5); the sweep
+  F10 pair's wrong os.path.join shape; the A4 pin's window literal.
+- PASS 2 (the compile leg — the gates' blind spot): the BUILTIN_KEYS
+  duplicate (my new array collided with the engine's own
+  line-1122 declaration; the original kept, mine removed — the
+  comment now names the single source).
+- PASS 3 (the ladder + the artifact): the era-rung drift family — 13
+  dated re-points (the explicit FAST_SET moved the pinned literals);
+  the environmental pair verified IDENTICAL on the pristine tree;
+  the probe re-run RED-26 with the FINAL instrument after the D4/D5
+  additions (the first transcript's 24 retired honestly).
 
 ## (7) THE ROADMAP
 
-- THE BETA85 FIELD READ (section 5's list; the slider + stay-open
-  reads are the headline).
-- THE STORE-PASSWORD ROTATION QUESTION (the offline file vs the
-  store; the maintainer decides — the cert is the invariant).
+- THE BETA87 ROUND (the split's second half, feel, fully gated): the
+  slider's tier colors + the sensitivity/tap-commit/same-level no-op
+  laws, the press-feedback linger, the notif next/prev (next/previous
+  VIDEO, not ±10s) + the metadata refresh hardening, the settings
+  search indexing, the SponsorBlock retirement (the feature + its
+  rows + its gates), the container cookie isolation hardening + the
+  border-in-group law.
+- THE WARM-CACHE ROUND (named, disagreement 1): the serialized parsed
+  Build restored at cold start (the AhoCorasick re-link design + the
+  versioning + the integrity law).
+- THE STORE-PASSWORD ROTATION QUESTION (standing, the offline file vs
+  the store; the cert is the invariant — the maintainer decides).
 - THE TWO STANDING OWNER DECISIONS (unchanged): the .so ABI set
   (81,572 B) + the git-history purge at c8cf8a0.
-- THE ELEMENT PICKER HANDOFF CLOSED (the picker rides the main chain
-  now; the GPT/feat branch is fully merged — the side chain's own
-  gates ride the ladder with dated re-points).
-- THE NEXT SIZE LEVER (honest): the array retirement shipped; the
-  remaining named diet is the .so set (owner-scoped) — no other safe
-  diet exists on this tree.
 - The OfflinePages batch stays the named candidate round.
