@@ -1,346 +1,380 @@
-# HANDBACK.md — v1.4.37-beta89 (Round 2: the balanced retirement, the
-slider feel, the press linger, the swap cleanup, the SponsorBlock
-removal — the brain's review channel)
+# HANDBACK.md — v1.4.37-beta90 (the notif next/prev + the container-in-group border + the home-blank kill + the press linger-2 + the arm scoping + the stray-coalesce kill — the brain's review channel)
 
-THE ROUND (the owner's task book of 2026-12-27, "Round 2", base beta88
-vc235 — the beta86 iron-out split's FEEL half). THE LOOP LAW ran its
-full course (the passes' catches ride section 6).
+THE ROUND (the task book of 2026-12-28, GitHub CI LIVE, Round 3, base
+beta89 vc236). THE LOOP LAW ran its full course: pass 1 caught a live
+compile corpse (a TabsActivity variable shadow) + four window overflows
+at the era rungs; pass 2 caught the missing About-stable-only pin in the
+new gate; pass 3-5 were CLEAN — the fresh 189-rung ladder re-ran ALL
+GREEN on the final tree before the push. ONE green CI run at the tag;
+zero corpse runs this round.
 
 ## (1) THE STATE / IDs
 
-- versionCode 236 / "1.4.37-beta89" — THE NINTH GITHUB-BUILT BETA,
-  LIVE: SOURCE 499743200 + RELEASES 499743243 (prerelease=true
-  BOTH, the order held), APK 2,875,759 B under the 3,000,000 B law
-  (HEADROOM 124,241 B — the local build's own line; the CI is the
-  builder of record), the asset Bolt-v1.4.37-beta89.apk with the
-  sha256 920f07335c4194a200f9ad1994f5dec56a00fd3b7a20076f39059b5b2e978f3c IDENTICAL on both repos' download-backs AND the
-  signer cert PINNED on BOTH downloaded-back APKs (apksigner:
+- versionCode 237 / "1.4.37-beta90" — THE TENTH GITHUB-BUILT BETA. THE
+  GREEN RUN 52155107281 at the tag v1.4.37-beta90 = the head
+  37f31992: cert pins FIRST (the keystore file hash + the keytool
+  cert + the apksigner cert on the final APK), GATE SLICE [1..189] ALL
+  GREEN (rung #183 = test_v1511, the run_gates extraction count),
+  ROBOLECTRIC TALLY 98/0/0/3 (the exact baseline), the live-version
+  guard OK ("live v1.4.36 < releasing v1.4.37-beta90"), the APK
+  2,875,763 B under the 3,000,000 B law, THE HEADROOM LINE
+  124,237 B, the runner's download-backs OK (md5 237d3024db1ccb96eb05b48def1ce3ea both
+  repos), the secret gate CLEAN.
+- THE PUBLISH: SOURCE 499898260 then RELEASES 499898300 (the order
+  held), prerelease=true BOTH; the asset Bolt-v1.4.37-beta90.apk sha256
+  7fbd8a92b9db37b550be4d031c1def4f691e746de55a1e77fe8717202b864e34 IDENTICAL on both repos' download-backs (zai's
+  independent download-back — both APKs byte-identical) and the signer
+  cert PINNED on the downloaded-back APK (apksigner:
   bcd57eb42ca770a340f78ad64b56999d6238f88ab194cc8c787ee46082938ae4
-  EXACT — the P3 verify leg's own downloads); /latest keeps v1.4.36 on
-  BOTH; main UNMOVED (bolt-browser 3db44398). THE GREEN RUN
-  52134724547 at the tag v1.4.37-beta89 = the head b7587398 (the
-  P1+P2 code+gates commit — NO corpse this round, ONE run): the cert
-  pins FIRST (the file hash + the keytool cert + the apksigner cert on
-  the final APK), GATE SLICE [1..188] ALL GREEN (rung #182 =
-  test_v1510; the extraction: 188 commands), the ROBOLECTRIC
-  TALLY 98/0/0/3, the live-version guard OK ("live v1.4.36 <
-  releasing v1.4.37-beta89"), the /latest law OK, the secret gate
-  CLEAN.
-- THE LOCAL EVIDENCE (scripts/v1437b89/): the FULL ladder 188/188
-  ALL GREEN (three fresh slices, zero failures — the count from
-  scripts/.gate-results.txt; rung #154's dated re-point re-verified
-  inside the fresh run); compileDebugKotlin +
-  compileDebugJavaWithJavac BUILD SUCCESSFUL; assembleRelease BUILD
-  SUCCESSFUL (APK 2,875,759 B, HEADROOM 124,241 B, the local
-  sha256 57b4bc2394be53730c8efeb6d7cf62aa7973c8df3236b36fb1d924e9ddb7e8c5,
-  the signer cert PINNED); ROBOLECTRIC 98/0/0/3 (the exact baseline;
-  scripts/v1437b89/robolectric_tally.txt).
-- THE KEYSTONE INVARIANTS (the thirty-first straight round): the
-  keystore file SHA-256 0eadc7c2...edec3948 EXACT; the LEGACY store
-  password opens the store (keytool, alias bolt) while the rotated
-  offline-file value FAILS AGAIN — the store-password rotation
-  question stays OPEN for the maintainer (the cert is the invariant).
-- THE SANDBOX CORPSES MET + KILLED (the anti-recycle law's own list):
-  the workerMain stale cache (the gradle test workers died on
-  "Could not find or load main class GradleWorkerMain" — cleared per
-  law #6, the bootstrap jar re-seeded); the eaten robolectric-deps dir
-  (the android-all refetch through the aliyun mirror per law #5, the
-  isDirectory() gate applied once the dir was re-created).
+  EXACT); /latest keeps v1.4.36 on BOTH; main UNMOVED (bolt-browser
+  3db44398; the releases repo's own main c87a9d2a).
+- THE CHAIN on wip/v1437: c61e0a47 (the beta89 P3 base) -> 37f31992
+  (P1+P2+P3+P4+P5: the code + rung #183 + the probe + the sweep + the
+  era re-points + the CHANGELOG + the version) -> the tag. This P3
+  records commit follows.
 
 ## (2) THE WORKING EVIDENCE
 
-- THE RED INSTRUMENT: instant_load_probe_beta89 — RED 33 failures on
-  the pristine beta88 worktree at 375c2a53
-  (scripts/v1437b89/red_feel_probe.txt — the count from the
-  transcript; 9 pins of PRESERVED law pass on both trees by design:
-  the beta86-88 laws beta89 keeps), GREEN on the shipping tree.
-- THE BALANCED RETIREMENT MAP (every legacy path named): the pill
-  never offers the stop; the picker's row is gone; the ONE read door
-  (Prefs.filterPreset) migrates a stored "balanced" -> "strong" and
-  WRITES (the same write-once law as the beta63 derivation); every
-  derivation branch (profile ON/OFF — the beta88 shrink made the
-  distinction obsolete, dated, files-on-disk, fresh install, the catch
-  fallback) lands on "strong"; the engine's pre-parse sPreset reads
-  "strong"; the precompile spare ladder rides the 4-stop pill; the
-  picker's boundedTier detector drops the dead arm.
-- THE HONEST ALIAS CHOICE (the task book's own "remove/alias"): the
-  ALIAS reading was taken — BALANCED_SET stays with its beta88 body
-  (byte-identical to STRONG_SET's) as the honest backstop for a
-  resurfaced legacy value (a restored backup), while NO named surface
-  can ever commit the tier again. The alternative (a
-  `BALANCED_SET = STRONG_SET` alias line) would have broken EIGHT era
-  files' pinned shapes (v1484/v1487/v1507/v1508/test_v1509 +
-  preset_probe_beta63 + the beta88 probe) for zero safety gain — the
-  set IS strong's list either way.
-- THE 4-STOP TAP LAW (a found-and-fixed corpse inside the round): the
-  beta82 detentAt used round((x-pad)/segW) — a TAP on the right half
-  of a label selected the NEXT stop (round(2.5)=3). The beta89 tap
-  map is floor — the segment UNDER the finger. The task book's own
-  "clean TAP commits tapped segment" is the pointer; the rung pins
-  the floor literal.
+- THE RED INSTRUMENT: instant_load_probe_beta90 — 31 failures on the
+  pristine beta89 worktree (the head c61e0a47; the transcript
+  scripts/v1437b90/red_notif_border_home_probe.txt — the count from
+  the transcript, never prose) / GREEN on the feature tree. The ONE
+  dual-pass pin: reload's preserved hardReload law (a preserved law,
+  green on both trees by design).
+- THE ROOT-CAUSE MAPS:
+  (a) THE HOME-BLANK: the poison write is NOT the phoenix (beta86
+      closed that) — it is goHomeTab's own BLANK PARK: the park loads
+      about:blank on the tab's KEPT web, and the async page-start
+      landed on BrowserActivity's OWN onPageStarted +
+      doUpdateVisitedHistory (neither carried the beta86 http guard —
+      it was added only to the phoenix client) writing
+      url=about:blank + isHome=false onto the just-parked HOME tab,
+      right after the park set isHome=true. The LIVE tab went blank
+      in front of the user; scheduleSave persisted the poison; the
+      beta86 parse heal repaired the SAVE on the next restart but the
+      owner had already watched the tab die in-session. THE HONEST
+      RESIDUE: a saved (isHome=false, about:blank) entry heals at
+      restore, so the "still blank after restart" wording in the task
+      book most plausibly describes the LIVE blank + the repeat
+      occurrence; the display-door heal + the "home heal live" diag
+      now name any shape that escapes anyway.
+  (b) THE STALE TOTAL: an SPA autoplay switch reports playing->playing
+      with the NEW title and dur=0 (loadedmetadata races the play
+      event); the Java handler kept durMs (the PREVIOUS video's total)
+      because the update gated on dur>0 — the notif seekbar drew the
+      old total under the new track until the late durationchange
+      landed (or forever, backgrounded, if the beat lost the race).
+  (c) THE SKIP CALLBACKS: the PlaybackState has carried
+      ACTION_SKIP_TO_NEXT/PREVIOUS since v1.3.39 (SystemUI renders its
+      own arrows from those bits) but the MediaSession.Callback never
+      overrode onSkipToNext/onSkipToPrevious — the defaults are no-ops,
+      so the carousel arrows + every BT/media-key next/prev did
+      NOTHING. The notification's OWN buttons did ±10 s (pi(CMD_REWIND)
+      / pi(CMD_FORWARD)) — the seek the task book retires.
+  (d) THE STRAY COALESCE: the remaining shape the beta89 cancel could
+      not cover — a cached tier declined by an IN-FLIGHT parse (the
+      ANR-guard law) posted a 600 ms reload whose queued load re-parsed
+      a tier whose compiled build already sat in the cache. The
+      deferred swap now serves it; the door's requestReload skips
+      (the true-cache-miss gate). The Off-commit class: a pending
+      preset reload outlived the Off commit that should have killed
+      it (Off applies nothing) — cancelPendingPresetReload closes it.
+- THE SWEEP: repin_gates_1511 — 158 files re-pointed 236/beta89 ->
+  237/beta90, idempotent (the second run repins 0); the F-run family
+  re-points (NINE live F-run rungs onto the beta90 probe; the beta89
+  probe retires behind it); the dated era re-points (eight families,
+  every pinned LAW itself unchanged — see section 6).
+- THE REVIEWS: five passes total; the three consecutive clean ones
+  (the whole-diff re-read, the fresh 189-rung re-run + probe + secret
+  scan, the task-book audit) gate this handback's push.
 
 ## (3) THE FEATURE'S VERBATIM CODE (anchor-sliced from the live files — never hand-typed)
 
-### (3a) ShieldLevelControl — the 4-stop NAMES + the distinct colors (P0)
-
-```kotlin
-    /** v1.4.37-beta89 (P0) — Bolt's own FOUR preset names, in detent
-         *  order 0..3 (the Balanced stop retired with the round; a legacy
-         *  filterPreset=="balanced" migrates -> strong at the Prefs door). */
-        @JvmField
-        val NAMES = arrayOf("Off", "Fast", "Strong", "Ultra")
-
-
-        /** beta89 P0 — THE DISTINCT THUMB COLORS, one per stop (the
-         *  owner's order: "distinct colors Off grey/Fast teal-green/
-         *  Strong amber-orange/Ultra red-magenta"): the level reads at a
-         *  glance from the thumb alone. Theme-aware. */
-        @JvmStatic
-        fun pillFill(level: Int, dark: Boolean): Int = when (level) {
-            0 -> if (dark) 0xFF323741.toInt() else 0xFFE4E7EC.toInt()
-            1 -> 0xFF34D399.toInt()          // Fast teal-green
-            2 -> 0xFFF59E0B.toInt()          // Strong amber-orange
-            else -> 0xFFE11D48.toInt()       // Ultra red-magenta
-        }
-
-
-        /** the sheet's status chip background for a detent — each stop's
-         *  OWN soft chip (beta89 P0: grey/green/amber/rose). */
-        @JvmStatic
-        fun badgeFill(level: Int, dark: Boolean): Int = when (level) {
-            0 -> if (dark) 0xFF262A32.toInt() else 0xFFE9EDF2.toInt()
-            1 -> if (dark) 0xFF16352A.toInt() else 0xFFDCF5EA.toInt()
-            2 -> if (dark) 0xFF3A2912.toInt() else 0xFFFDF1DC.toInt()
-            else -> if (dark) 0xFF3B1020.toInt() else 0xFFFCE8EF.toInt()
-        }
-
-        /** the sheet's status chip text color for a detent. */
-        @JvmStatic
-        fun badgeText(level: Int, dark: Boolean): Int = when (level) {
-            0 -> if (dark) 0xFF9CA3AF.toInt() else 0xFF5A6472.toInt()
-            1 -> if (dark) 0xFF34D399.toInt() else 0xFF0F7A4E.toInt()
-            2 -> if (dark) 0xFFFBBF24.toInt() else 0xFFA15C07.toInt()
-            else -> if (dark) 0xFFFB7185.toInt() else 0xFFBE123C.toInt()
-        }
+### MediaControlService — the commands + the skip callbacks (P1)
+```java
+    public static final String CMD = "cmd";
+    public static final int CMD_TOGGLE = 1, CMD_REWIND = 2, CMD_FORWARD = 3, CMD_CLOSE = 4,
+            CMD_PLAY = 5, CMD_PAUSE = 6,
+            // v1.4.37-beta90 (P1) — THE NEXT/PREV VIDEO COMMANDS (the owner's
+            // order: the notif buttons + the session skip callbacks drive
+            // the NEXT/PREVIOUS VIDEO — never the ±10 s seek again)
+            CMD_NEXT = 7, CMD_PREV = 8;
 
 ```
 
-### (3b) ShieldLevelControl — the 1:1 drag + the clean tap (P1)
-
-```kotlin
-    /** beta89 P1 — THE RELEASE SPRING: the snap to the nearest detent on
-     *  a drag's release (or a tap's select) rides a SPRING, not the flat
-     *  decelerate — the release is a beat the finger feels. Motion-scaled
-     *  (the Off tier snaps); never fights the 1:1 path (only called when
-     *  the finger is GONE). */
-    private fun springTo(n: Int) {
-        anim?.cancel()
-        anim = null
-        val dur = Motion.ms(context, 220L)
-        if (dur <= 0L) {
-            pillPos = n.toFloat()
-            invalidate()
-            return
-        }
-        val a = ValueAnimator.ofFloat(pillPos, n.toFloat())
-        a.duration = dur
-        a.interpolator = OvershootInterpolator(1.6f)
-        a.addUpdateListener { an ->
-            pillPos = an.animatedValue as Float
-            invalidate()
-        }
-        a.start()
-        anim = a
-    }
-
-
-    /** beta89 P1 — THE 1:1 CONTINUOUS DRAG POSITION: the thumb's center
-     *  follows the finger's x exactly (clamped to the board); no detent
-     *  snapping mid-drag, no animator — the finger IS the position. */
-    private fun fingerPos(x: Float): Float {
-        val pad = Fx.dp(context, 4).toFloat()
-        val segW = (width - 2f * pad) / 4f
-        if (segW <= 0f) return pillPos
-        return ((x - pad) / segW - 0.5f).coerceIn(0f, 3f)
-    }
-
-    /** beta89 P1 — THE CLEAN-TAP MAP: the segment UNDER the finger
-     *  (floor, clamped). The beta82 round() shape read a tap on a label's
-     *  right half as the NEXT stop — that half-segment miss is dead. */
-    private fun detentAt(x: Float): Int {
-        val pad = Fx.dp(context, 4).toFloat()
-        val segW = (width - 2f * pad) / 4f
-        if (segW <= 0f) return level
-        return Math.max(0, Math.min(3,
-                Math.floor(((x - pad) / segW).toDouble()).toInt()))
-    }
-
-
-    /** a drag frame: the thumb takes the finger's position 1:1; the
-     *  NEAREST detent (round of pillPos) drives the labels/preview/beat
-     *  when it CHANGES. */
-    private fun dragFrame(x: Float) {
-        pillPos = fingerPos(x)
-        anim?.cancel()
-        anim = null
-        val near = Math.max(0, Math.min(3, Math.round(pillPos)))
-        if (near != level) userDetent(near, false)
-        invalidate()
-    }
-
-
-    /** a detent CHANGE: the labels/preview/beat fire here; the POSITION
-     *  never moves inside this call on the drag path (the finger owns
-     *  pillPos 1:1 — move=false); a tap moves with the release spring. */
-    private fun userDetent(n: Int, move: Boolean) {
-        if (n == level) return   // the micro-move no-op law
-        level = n
-        contentDescription = "Block strength " + NAMES[n]
-        if (move) springTo(n)
-        tick()
-        // beta85 A: the uiSounds-gated soft tick rides every crossing
-        // (the same beat as the haptic tick — never a drag frame: this
-        // fires only on a detent CHANGE).
-        try { com.bolt.browser.util.LightningFx.Sfx
-                .play(context, com.bolt.browser.util.LightningFx.Mode.TICK)
-        } catch (_: Throwable) {}
-        previewCb?.onPreview(n, true)
-        // beta85 a11y: speak the crossing for the accessibility user
-        try { announceForAccessibility("Block strength " + NAMES[n])
-        } catch (_: Throwable) {}
-    }
-
-
+```java
+            // v1.4.37-beta90 (P1) — THE SKIP CALLBACKS (the owner's order:
+            // "override onSkipToNext/onSkipToPrevious"): the SKIP_* action
+            // bits shipped since v1.3.39 made SystemUI's own prev/next (and
+            // every BT/media-key next/prev) route HERE — but the callback
+            // never overrode them, so the buttons existed and did NOTHING.
+            // They now drive the next/previous VIDEO through the same
+            // door the notif buttons ride.
+            @Override public void onSkipToNext() { dispatch(CMD_NEXT); }
+            @Override public void onSkipToPrevious() { dispatch(CMD_PREV); }
 ```
 
-### (3c) ShieldLevelControl — the commit-only-on-release + the micro no-op (P1)
-
-```kotlin
-    private fun commit() {
-        if (level != committed) {
-            committed = level
-            selectCb?.onSelect(level)
-            // beta85 A — THE FIRMER COMMIT HAPTIC: a real change answers
-            // with CONFIRM (API 30+) / VIRTUAL_KEY (below) — a weight
-            // class above the crossing's KEYBOARD_TAP, still gated on
-            // the haptics pref (the preview stays the light tick).
-            if (hapticsOn) performHapticFeedback(
-                if (Build.VERSION.SDK_INT >= 30)
-                    HapticFeedbackConstants.CONFIRM
-                else HapticFeedbackConstants.VIRTUAL_KEY)
-        }
-        // beta89 P1 — the same-stop no-op: committing the stop that is
-        // already committed does NOTHING (no callback, no haptic — the
-        // owner's "same stop twice = no change").
-    }
-
-
+### MediaControlService — dispatch + the notif buttons (P1)
+```java
+            case CMD_REWIND: sendCmd("seek", -10.0); break;
+            case CMD_FORWARD: sendCmd("seek", 10.0); break;
+            // v1.4.37-beta90 (P1) — the notif prev/next buttons ride the
+            // next/previous VIDEO (the page's own queue), not the ±10 s
+            // seek (the seek stays on the REWIND/FORWARD commands — the
+            // media-key/assist surfaces that always meant seek).
+            case CMD_NEXT: sendCmd("next", null); break;
+            case CMD_PREV: sendCmd("prev", null); break;
 ```
 
-### (3d) ShieldLevelControl — the press linger + the touch paths (P2)
+```java
+                .addAction(R.drawable.ic_notif_prev, getString(R.string.back), pi(CMD_PREV))
+                .addAction(playing ? R.drawable.ic_notif_pause : R.drawable.ic_notif_play,
+                        getString(R.string.media_controls), pi(CMD_TOGGLE))
+                .addAction(R.drawable.ic_notif_next, getString(R.string.forward), pi(CMD_NEXT))
+```
 
-```kotlin
-    /** beta89 P2 — THE PRESS LINGER: the pressed scale holds briefly
-     *  AFTER the finger lifts (Motion-scaled 150ms), then springs home.
-     *  A fresh DOWN cancels the pending restore first. */
-    private fun lingerThenSpring() {
-        try { lingerRun?.let { lingerH.removeCallbacks(it) } } catch (_: Throwable) {}
-        lingerRun = null
-        val hold = Motion.ms(context, 150L)
-        if (hold <= 0L) {
-            thumbGrow(1f, true)   // the Off tier: no lingering beat
-            return
-        }
-        val r = Runnable {
-            try {
-                lingerRun = null
-                thumbGrow(1f, true)
-            } catch (_: Throwable) {}
-        }
-        lingerRun = r
-        lingerH.postDelayed(r, hold)
-    }
+### MediaControlService — the track-change marker + the stale-total kill (P1)
+```java
+                        String t = o.optString("title", "");
+                        // v1.4.37-beta90 (P1) — THE TRACK-CHANGE MARKER (the
+                        // stale-total corpse: an SPA autoplay switch reports
+                        // playing→playing with the NEW title and dur=0 while
+                        // loadedmetadata races the play event; the old code
+                        // kept the PREVIOUS video's durMs — the notif seekbar
+                        // drew the old total under the new track). A switch
+                        // with an unknown duration now CLEARS durMs honestly
+                        // (0 = the live-style bar) until the real duration
+                        // lands — the late durationchange re-publishes
+                        // through the existing metaChanged (durMs != last).
+                        boolean trackChanged = t.length() > 0 && !t.equals(title);
+                        if (trackChanged) title = t;
+```
 
+```java
+                        double dur = o.optDouble("dur", 0);
+                        if (dur > 0) durMs = (long) (dur * 1000);
+                        else if (trackChanged && durMs > 0) {
+                            // beta90 P1 — THE STALE-TOTAL KILL (see the
+                            // track-change marker above): the honest unknown
+                            // beats the stale old total. Privacy-safe diag
+                            // (no title text ever).
+                            durMs = 0;
+                            try {
+                                com.bolt.browser.util.Diag.log(this,
+                                        "media track switch dur-cleared");
+                            } catch (Throwable ignored) {}
+                        }
+```
 
-    override fun onTouchEvent(e: MotionEvent): Boolean {
-        when (e.actionMasked) {
-            MotionEvent.ACTION_DOWN -> {
-                downX = e.x
-                downY = e.y
-                tracking = false
-                // beta89 P2 — the pressed state lands at the instant of
-                // touch (clearly visible from the first frame); a rapid
-                // re-tap cancels any pending linger restore first.
-                cancelLinger()
-                thumbGrow(1.06f, false)
-                // DOWN claims the stream (the pill must see MOVE/UP) but
-                // NEVER disallows the parent's intercept — the sheet's
-                // ScrollView keeps its scroll until horizontal intent.
-                return true
-            }
-            MotionEvent.ACTION_MOVE -> {
-                val dx = e.x - downX
-                val dy = e.y - downY
-                if (!tracking) {
-                    val horizontal = Math.abs(dx) > slop && Math.abs(dx) > Math.abs(dy) * 1.2f
-                    if (horizontal) {
-                        tracking = true
-                        // the pill owns the gesture from here (the sheet
-                        // must not scroll it away mid-drag)
-                        parent?.requestDisallowInterceptTouchEvent(true)
-                        // beta89 P1 — the 1:1 continuous drag takes over:
-                        // any snap animation dies the moment the finger
-                        // rules the position.
-                        anim?.cancel()
-                        anim = null
+### MediaControlService — the paused-half adoption + the skip outcome branch (P1)
+```java
+                        // v1.4.37-beta90 (P1) — the PAUSED half of the
+                        // hardening: the old code only ever adopted a title
+                        // while PLAYING, so a track switch that reported
+                        // paused-first kept the previous video's title (and
+                        // its total) on the shade. A changed title adopts
+                        // here too, with the same stale-total kill.
+                        try {
+                            String t2 = o.optString("title", "");
+                            if (t2.length() > 0 && !t2.equals(title)) {
+                                title = t2;
+                                if (dur <= 0 && durMs > 0) durMs = 0;
+                                notifyUi();
+                            }
+                        } catch (Throwable ignored) {}
+```
+
+```java
+                } else if ("skip".equals(name)) {
+                    // v1.4.37-beta90 (P1) — THE NEXT/PREV OUTCOME LINE (the
+                    // proving diag: every notif/session skip names WHICH
+                    // layer served — api (the player's own nextVideo/
+                    // previousVideo) | dom (the desktop next control) |
+                    // none (the honest no-op; the next field log names the
+                    // next corpse). Privacy-safe: direction + layer only,
+                    // never a URL or title.
+                    try {
+                        com.bolt.browser.util.Diag.log(this, "media skip dir="
+                                + o.optString("dir", "?") + " via="
+                                + o.optString("via", "?"));
+                    } catch (Throwable ignored) {}
+```
+
+### MediaHook — the bounded metadata chase + the switch marker (P1)
+```java
+                // v1.4.37-beta90 (P1) — THE METADATA CHASE (the stale-title/
+                // stale-total hardening's page half): the 1 Hz/3 s race poll
+                // rides timeupdate only, and a track switch's late
+                // loadedmetadata/durationchange can lose the event race (the
+                // dedup already saw the new title). A title SWITCH now arms
+                // two bounded delayed re-reports (1.2 s + 3.5 s) so the
+                // metadata lands even when the beat clock is quiet (SPA
+                // autoplay, the background transition gap). Replaced on each
+                // switch; never stacks.
+                + "var mch1=0,mch2=0;"
+                + "function armMetaChase(){try{clearTimeout(mch1);clearTimeout(mch2);"
+                + "mch1=setTimeout(function(){try{report(true);}catch(e){}},1200);"
+                + "mch2=setTimeout(function(){try{report(true);}catch(e){}},3500);}catch(x){}}\n"
+```
+
+```java
+                // beta90 P1 — a TITLE SWITCH arms the chase (the marker
+                // must be read BEFORE the lasts update below).
+                + "var sw=(t!==lastTitle);"
+                + "if(!force&&s===lastState&&t===lastTitle&&ar===lastArt&&d===lastDur)return;lastState=s;lastTitle=t;lastArt=ar;lastDur=d;"
+                + "if(sw)try{armMetaChase();}catch(x){}"
+```
+
+### MediaHook — skipVideo + __boltCmd's next/prev head (P1)
+```java
+                // v1.4.37-beta90 (P1) — THE NEXT/PREVIOUS VIDEO (the owner's
+                // order: the notif prev/next + the session skip callbacks
+                // drive the page's own queue — never the ±10 s seek).
+                // LAYERED, each layer verifiable from the outcome line:
+                //   api — the YouTube player object's own nextVideo() /
+                //         previousVideo() (the documented player API; works
+                //         desktop + mobile players, the queue's own order);
+                //   dom — the desktop .ytp-next-button fallback (aria-disabled
+                //         honored); prev has no DOM control — api only;
+                //   none — the honest no-op (the outcome line names it; the
+                //         next field log tells us which layer the owner's
+                //         device needs). Never a guess: no fuzzy aria-label
+                //         walks that could click a random "Next" button on
+                //         an arbitrary site.
+                + "function skipVideo(dir){try{"
+                + "var kp=document.querySelector('#movie_player,.html5-video-player,ytm-video-player,ytd-player');"
+                + "if(kp){var f=dir==='next'?'nextVideo':'previousVideo';"
+                + "if(typeof kp[f]==='function'){kp[f]();return 'api';}}}catch(x){}"
+                + "try{if(dir==='next'){var nb=document.querySelector('.ytp-next-button');"
+                + "if(nb&&nb.getAttribute('aria-disabled')!=='true'&&!nb.hasAttribute('disabled')){nb.click();return 'dom';}}}catch(x){}"
+                + "return 'none';}\n"
+```
+
+```java
+                + "window.__boltCmd=function(cmd,arg){try{"
+                + "if(cmd==='next'||cmd==='prev'){var via=skipVideo(cmd);"
+                + "try{Bolt.mediaEvent('skip',JSON.stringify({dir:cmd,via:via}));}catch(x){}return;}"
+```
+
+### TabsActivity — the group row rim + the member row mark (P2)
+```java
+                    // v1.4.37-beta90 (P2) — THE CONTAINER-IN-GROUP BORDER
+                    // (the owner's order: "keep the container's distinct
+                    // border VISIBLE when the tab is inside a group — group
+                    // row rendering must carry the container indicator"):
+                    // a folder holding ANY container tab carries the
+                    // CONTAINER TEAL rim — the same inset-rim shape the
+                    // loose container card wears (applySelVisuals' own law:
+                    // never the active accent, never a group color) — so
+                    // the isolation reads at a glance even while its member
+                    // sits inside the row. The active halo keeps precedence
+                    // (the states never share the foreground slot).
+                    boolean containerInGroup = false;
+                    for (Tab ct : groupTabs) {
+                        if (ct != null && ct.profileId > 0) { containerInGroup = true; break; }
                     }
-                }
-                if (tracking) dragFrame(e.x)
-                return true
-            }
-            MotionEvent.ACTION_UP -> {
-                if (tracking) {
-                    // the release is the ONLY commit door for a drag:
-                    // spring to the nearest detent under the thumb, then
-                    // the one commit.
-                    parent?.requestDisallowInterceptTouchEvent(false)
-                    val near = Math.max(0, Math.min(3, Math.round(pillPos)))
-                    if (near != level) userDetent(near, false)
-                    springTo(level)
-                } else {
-                    // beta89 P1 — A CLEAN TAP commits the TAPPED segment
-                    // (floor semantics — never the next stop's half).
-                    val tapped = detentAt(e.x)
-                    if (tapped != level) userDetent(tapped, true)
-                }
-                // beta85 a11y: the click event + the ONE commit door
-                performClick()
-                // beta89 P2 — the pressed scale LINGERS briefly after
-                // the lift, then springs home.
-                lingerThenSpring()
-                tracking = false
-                return true
-            }
-            MotionEvent.ACTION_CANCEL -> {
-                if (tracking) {
-                    parent?.requestDisallowInterceptTouchEvent(false)
-                }
-                tracking = false
-                // the sheet scrolled us away: restore the committed
-                // detent (visual only — nothing commits on a cancel)
-                setLevel(committed, true)
-                lingerThenSpring()
-                return true
-            }
-        }
-        return super.onTouchEvent(e)
-    }
-
-
+                    if (containerInGroup) {
+                        GradientDrawable gr = new GradientDrawable();
+                        gr.setCornerRadius(Fx.dp(TabsActivity.this, 14));
+                        int rimPx = Math.max(2, Math.round(
+                                getResources().getDisplayMetrics().density * 1.5f));
+                        gr.setStroke(rimPx, 0xFF00897B);
+                        gh.itemView.setForeground(new android.graphics.drawable.InsetDrawable(
+                                gr, Fx.dp(TabsActivity.this, 2)));
+                    }
 ```
 
-### (3e) PressFx — the pressed state + the linger after lift (P2)
+```java
+                    // v1.4.37-beta90 (P2) — THE MEMBER ROW CARRIES THE
+                    // CONTAINER MARK TOO: a container tab inside a folder
+                    // keeps its rim + its title suffix (the same marks the
+                    // loose container card wears — the isolation reads
+                    // everywhere the tab renders, never only in the grid).
+                    if (tab.profileId > 0) {
+                        h.title.setText((h.title.getText() == null ? "" : h.title.getText().toString())
+                                + "  ·  container " + tab.profileId);
+                        try {
+                            android.graphics.drawable.GradientDrawable g =
+                                    new android.graphics.drawable.GradientDrawable();
+                            g.setCornerRadius(Fx.dp(TabsActivity.this, 12));
+                            int rimPx = Math.max(2, Math.round(
+                                    getResources().getDisplayMetrics().density * 1.5f));
+                            g.setStroke(rimPx, 0xFF00897B);
+                            h.itemView.setForeground(
+                                    new android.graphics.drawable.InsetDrawable(
+                                            g, Fx.dp(TabsActivity.this, 2)));
+                        } catch (Throwable ignored) {}
+                    }
+```
 
+### BrowserActivity — the park guard + the visited-history guard + the display heal (P3)
+```java
+                // v1.4.37-beta90 (P3) — THE about: WRITE GUARD (the home-blank
+                // corpse's LIVE POISON, found this round): the BLANK PARK
+                // (goHomeTab) loads about:blank on the tab's KEPT web — and
+                // the async page-start landed HERE, writing url=about:blank
+                // + isHome=false onto the just-parked HOME tab, right after
+                // the park set isHome=true. scheduleSave then PERSISTED the
+                // poison (the beta86 parse heal repaired it on the next
+                // restart, but the LIVE tab had already gone blank in front
+                // of the user). The beta86 http guard protected only the
+                // phoenix client; THIS door needed its own. An about: URL
+                // is NEVER a navigation in Bolt (no door mints one): it is
+                // a park/teardown artifact — the tab keeps its real state.
+                boolean parkArtifact = url != null && url.startsWith("about:");
+                if (!parkArtifact
+                        && !(url != null && url.startsWith("data:")
+                        && t.url != null && t.url.startsWith("http"))) {
+                    t.url = url;
+                }
+                // v1.4.19 — a new navigation retires the offline error
+                // overlay (and its per-tab marker)
+                if (!parkArtifact) {
+                    t.errUrl = null;
+                    hideErrorOverlay();
+                    t.isHome = false;
+                }
+```
+
+```java
+            // v1.4.37-beta90 (P3) — THE about: WRITE GUARD (this door fired
+            // on the BLANK PARK's about:blank too — the live poison's
+            // SECOND write, and the one that PERSISTED it: the park loads
+            // about:blank on the kept web, this callback arrives with it
+            // after the park set isHome=true, and the write below flipped
+            // the parked HOME tab back into a blank web tab + saved it).
+            // An about: URL is a park/teardown artifact — never a route.
+            if (url.startsWith("about:")) return;
+```
+
+```java
+        // v1.4.37-beta90 (P3) — THE DISPLAY-DOOR HEAL (the beta86 parse
+        // heal's RUNTIME sibling — the owner's ask: "home tabs restore
+        // shortcuts/wallpaper after restart (not about:blank)"): a LIVE
+        // tab reading (isHome=false + url empty/about:blank) is not a real
+        // browsing tab — a real navigation always carries a page address
+        // (the beta86 heal's own law). It is a poison write that escaped
+        // (a pre-beta90 save restored into the live list, any residual
+        // writer this tree has not met yet). It goes HOME HERE — the
+        // shortcuts + the wallpaper come back — and the bounded diag
+        // names the survivor so the next field log pins any remaining
+        // writer (privacy-safe: no URL, no title — the corpse shape is
+        // already the whole story).
+        try {
+            if (t != null && !t.isHome) {
+                String tu = t.url == null ? "" : t.url.trim();
+                if (tu.isEmpty() || "about:blank".equals(tu)) {
+                    t.isHome = true;
+                    t.url = "";
+                    try {
+                        com.bolt.browser.util.Diag.log(this, "home heal live");
+                    } catch (Throwable ignored) {}
+                }
+            }
+        } catch (Throwable ignored) {}
+```
+
+### PressFx — the deeper DOWN + the 300 ms linger UP (P4)
 ```kotlin
                 MotionEvent.ACTION_DOWN -> {
                     try {
@@ -350,8 +384,24 @@ full course (the passes' catches ride section 6).
                         if (pend != null) view.removeCallbacks(pend)
                         view.animate().cancel()
                         val d = Motion.ms(view.context, 150L)
-                        if (d > 0L) view.animate().scaleX(0.90f).scaleY(0.90f)
-                                .alpha(0.60f).setDuration(d).start()
+                        // beta90 P4 — THE DEEPER PRESS (the owner's order:
+                        // "scale ~0.85 / alpha ~0.5"): unmistakable at a
+                        // glance, theme-aware on every skin.
+                        if (d > 0L) view.animate().scaleX(0.85f).scaleY(0.85f)
+                                .alpha(0.50f).setDuration(d).start()
+                        // beta90 P4 — THE BRIEF ACCENT TINT: an ImageView's
+                        // glyph flashes the theme accent while pressed. The
+                        // ORIGINAL filter is captured ONCE per press-run
+                        // (a re-press inside the linger keeps it).
+                        if (view is android.widget.ImageView) {
+                            try {
+                                if (!origTints.containsKey(view)) {
+                                    origTints[view] = view.colorFilter
+                                }
+                                view.setColorFilter(
+                                        com.bolt.browser.util.Fx.accent(view.context))
+                            } catch (ignored: Throwable) {}
+                        }
                     } catch (ignored: Throwable) {}
                     try {
                         if (Prefs.get(view.context).haptics())
@@ -359,19 +409,33 @@ full course (the passes' catches ride section 6).
                                     android.view.HapticFeedbackConstants.KEYBOARD_TAP)
                     } catch (ignored: Throwable) {}
                 }
+```
+
+```kotlin
                 MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
                     try {
                         // beta89 P2 — THE LINGER: the pressed state holds
                         // briefly AFTER the finger lifts (clearly longer
                         // than the old 160ms instant restore), then the
-                        // spring home. The Motion Off tier snaps at once.
+                        // spring home. beta90 P4 — the hold grows to ~300ms
+                        // (the owner's order: a QUICK tap must register —
+                        // the tint + the deepened scale both outlive the
+                        // finger). The Motion Off tier snaps at once.
                         val pend = lingers.remove(view)
                         if (pend != null) view.removeCallbacks(pend)
-                        val hold = Motion.ms(view.context, 170L)
+                        val hold = Motion.ms(view.context, 300L)
                         val springBack = Runnable {
                             try {
                                 lingers.remove(view)
                                 view.animate().cancel()
+                                // beta90 P4 — the captured tint returns with
+                                // the spring (the brief accent tint ENDS
+                                // here, one beat after the finger).
+                                if (view is android.widget.ImageView) {
+                                    try {
+                                        view.setColorFilter(origTints.remove(view))
+                                    } catch (ignored: Throwable) {}
+                                }
                                 val d = Motion.ms(view.context, 260L)
                                 if (d <= 0L) {
                                     // the Off tier snaps back with no animator
@@ -392,468 +456,316 @@ full course (the passes' catches ride section 6).
                         }
                     } catch (ignored: Throwable) {}
                 }
-            }
-
 ```
 
-### (3f) Prefs — the migration at the one read door (P0)
-
+### BrowserActivity — pressFxBar's strong door + the Off cancel (P4/P5)
 ```java
-    public String filterPreset() {
+    protected void pressFxBar(final View target, final ImageView icon, final boolean strong) {
+        if (target == null) return;
         try {
-            String v = s("filterPreset", "");
-            // beta89 P0 — the one-line migration: a stored legacy
-            // "balanced" becomes "strong" ON THE READ (the write persists
-            // it, the same write-once law as the derivation below).
-            if ("balanced".equals(v)) {
-                set("filterPreset", "strong");
-                return "strong";
-            }
-            if (!v.isEmpty()) return v;
-            if (has("filterPerfProfile")) {
-                v = "strong";
-            } else if (anyFilterFiles()) {
-                v = "strong";
-            } else {
-                v = "strong";
-            }
-            set("filterPreset", v);
-            return v;
-        } catch (Throwable t) {
-            return "strong";
-        }
-    }
-
-
-```
-
-### (3g) FilterEngine — the static default + the legacy-alias sets + the arms (P0)
-
-```java
-    /** the load-time preset snapshot (the runtime gates — the budget,
-     *  the sj/proc gates — read this volatile; re-read at the top of
-     *  every load, BEFORE the unchanged-skip, so a tier switch always
-     *  updates the runtime gates even when the parse set is identical).
-     *  v1.4.37-beta89 (P0) — the pre-first-parse default reads "strong"
-     *  (the balanced retirement: the pill drops the stop, the prefs
-     *  read migrates a stored "balanced" -> "strong", so the honest
-     *  pre-parse gate state is strong's — the 96KB sheet + procedural
-     *  ON — never the retired tier's 32KB/proc-OFF pair). */
-    private static volatile String sPreset = "strong";
-
-
-    public static final String[] FAST_SET = {
-            "antiafk", "peterlowe", "agurltrack", "agmobile", "easylist"};
-    public static final String[] BALANCED_SET = {
-            "antiafk", "peterlowe", "agurltrack", "agmobile", "easylist",
-            "agcookie"};
-    public static final String[] STRONG_SET = {
-            "antiafk", "peterlowe", "agurltrack", "agmobile", "easylist",
-            "agcookie"};
-    /** v1.4.37-beta88 — ULTRA's OWN array (the owner's law: "ULTRA_SET
-     *  must NOT alias STRONG_SET"): strong's set + easyprivacy — the
-     *  tracker leg is ultra's named extra beside the UBLOCK_* covers
-     *  (the guard rides strong+ultra; the covers ride ultra+ublock at
-     *  the parse site). */
-    public static final String[] ULTRA_SET = {
-            "antiafk", "peterlowe", "agurltrack", "agmobile", "easylist",
-            "agcookie", "easyprivacy"};
-
-
-            // v1.4.37-beta89 (P0) — THE LEGACY-ALIAS ARM: no named surface
-            // commits "balanced" anymore (the pill's 4 stops + the picker's
-            // two rows + the prefs read's migrate->strong); the arm stays
-            // as the honest backstop for a resurfaced legacy value (it
-            // parses strong's exact lists — the beta88 equality).
-            case "balanced":
-                return in(BALANCED_SET, key);
-
-```
-
-### (3h) FilterEngine — the 4-stop precompile ladder + the fetch-body residue fix (P0)
-
-```java
-                // beta89 P0 — the 4-stop spare ladder (the balanced hop
-                // retired with the stop; the else leg carries a resurfaced
-                // legacy value to strong)
-                final String up = "fast".equals(preset) ? "strong"
-                        : "strong".equals(preset) ? "ultra" : "strong";
-
-                // v1.4.37-beta89 (P0, zai's residue catch) — THE BODY
-                // CATCHES UP WITH THE BETA88 RECORD: the beta88 retirement
-                // removed ultra from the missing-CHECK (the thread's entry
-                // gate) but the fetch BODY kept the ultra arm — so a fetch
-                // that started for an ultra per-key miss (easyprivacy) also
-                // downloaded the WHOLE 306K-rule catalog pair onto disk
-                // (never parsed at the pill tiers — pure waste). The body
-                // now matches the record's claim: the catalog legs fetch
-                // under ublock ONLY; ultra's own files ride the per-key
-                // legs above.
-                try {
-                    if ("ublock".equals(p.filterPreset())) {
-                        for (String[] cat : DOWNLOAD_CATALOG) {
+            if (!target.isClickable() && !target.isLongClickable()) target.setClickable(true);
+        } catch (Throwable ignored) {}
+        target.setOnTouchListener((v, e) -> {
+            switch (e.getActionMasked()) {
+                case android.view.MotionEvent.ACTION_DOWN:
+                    try {
+                        com.bolt.browser.util.Ui.tap(target);
+                        // beta90 P4 — a rapid re-tap cancels the pending
+                        // restore before the new press lands.
+                        Runnable pend = barLingers.remove(target);
+                        if (pend != null) target.removeCallbacks(pend);
+                        if (icon != null) icon.setColorFilter(Fx.accent(BrowserActivity.this));
+                        long din = com.bolt.browser.util.Motion.ms(BrowserActivity.this, 150L);
+                        if (din > 0L) target.animate().scaleX(0.85f).scaleY(0.85f)
+                                .alpha(0.50f).setDuration(din).start();
+                        else { target.setScaleX(0.85f); target.setScaleY(0.85f); target.setAlpha(0.50f); }
+                    } catch (Throwable ignored) {}
+                    break;
+                case android.view.MotionEvent.ACTION_UP:
+                case android.view.MotionEvent.ACTION_CANCEL:
+                    try {
+                        // beta90 P4 — THE LINGER: the deep pressed state + the
+                        // accent tint OUTLIVE the finger (300 ms; 400 on the
+                        // strong/reload door), then the house spring + the
+                        // live glyph tint restore together.
+                        Runnable pend = barLingers.remove(target);
+                        if (pend != null) target.removeCallbacks(pend);
+                        long hold = com.bolt.browser.util.Motion.ms(BrowserActivity.this,
+                                strong ? 400L : 300L);
+                        Runnable restore = () -> {
                             try {
-                                File f = builtinUpdateFile(p, cat[0]);
-                                if (f.exists()) continue;
-                                String txt = downloadListText(cat[2]);
-                                if (txt != null && txt.length() > Long.parseLong(cat[3])) {
-                                    Fx.writeText(f, txt);
-                                    p.set("listTs_" + cat[0], System.currentTimeMillis());
-                                    anyLanded = true;
-                                    if (firstLanding) {
-                                        firstLanding = false;
-                                        new Thread(() -> get().load(app), "filters").start();
-                                    } else {
-                                        requestReload(app, "first-run");
-                                    }
+                                barLingers.remove(target);
+                                target.animate().cancel();
+                                if (icon != null) icon.setColorFilter(glyphTintOf(icon));
+                                long d = com.bolt.browser.util.Motion.ms(BrowserActivity.this, 260L);
+                                if (d <= 0L) {
+                                    target.setScaleX(1f); target.setScaleY(1f); target.setAlpha(1f);
                                 } else {
-                                    anyFailed = true;
+                                    target.animate().scaleX(1f).scaleY(1f).alpha(1f)
+                                            .setDuration(d)
+                                            .setInterpolator(new android.view.animation
+                                                    .OvershootInterpolator(1.35f)).start();
                                 }
                             } catch (Throwable ignored) {}
+                        };
+                        if (hold <= 0L) {
+                            restore.run();
+                        } else {
+                            barLingers.put(target, restore);
+                            target.postDelayed(restore, hold);
                         }
-                    }
-                } catch (Throwable ignored) {}
+                    } catch (Throwable ignored) {}
+                    break;
+            }
+            return false; // never swallow events; clicks still fire
+        });
+    }
 
 ```
 
-### (3i) FilterEngine — the swap cleanup: the cancel brace (P3)
-
 ```java
-            // v1.4.37-beta89 (P3) — THE SWAP CLEANUP (the owner's field
-            // read: the leftover debounced `preset` reload from an earlier
-            // MISS commit fired AFTER a cached swap had already served the
-            // tier — the `filters coalesce reason=preset pending=1` +
-            // `filters reload debounced reason=preset coalesced=N` lines
-            // ending in `filters coalesce skip=unchanged` — noise plus a
-            // spun-up no-op parse thread on every cached swap that
-            // followed a miss inside the 600 ms window). THE LAW: when
-            // the swap succeeds the commit schedules NOTHING — a pending
-            // PRESET-reason reload is cancelled HERE (the swap IS the
-            // apply: the fp is recorded, the sweep ran, the state is
-            // live). Every OTHER reason keeps its own parse — its list
-            // state is not the swap's state (a toggles/first-run/auto-
-            // update reload re-parses its own honest state, never
-            // skip=unchanged noise).
-            try {
-                synchronized (RELOAD_LOCK) {
-                    if (reloadPending && "preset".equals(reloadReason)) {
-                        reloadH.removeCallbacks(reloadRun);
-                        reloadPending = false;
-                        reloadReason = "";
-                        reloadRequests = 0;
-                        try {
-                            Diag.log(app,
-                                    "filters coalesce cancelled by swap");
-                        } catch (Throwable ignored) {}
-                    }
-                }
-            } catch (Throwable ignored) {}
-
-```
-
-### (3j) BrowserActivity — both commit surfaces + the caption family (P0)
-
-```java
-    protected void applyShieldDetent(int d) {
-        if (d <= 0) {
-            // v1.4.37-beta88: the Off commit never reloads post-parse (the
-            // retired flag's beta86 law rides on — nothing armed, nothing
-            // to clear)
+            // v1.4.37-beta90 (P5) — the Off commit ALSO cancels a pending
+            // preset-reason reload + the deferred swap chain (Off applies
+            // nothing; the beta86 no-parse-after-Off law completed).
             prefs.setAdblock(false);
             try { com.bolt.browser.util.TunnelBlock.apply(this); } catch (Throwable ignored) {}
-            return;
-        }
-        prefs.setAdblock(true);
-        // beta89 P0 — the 4-stop mapping (the owner's order verbatim:
-        // applyShieldDetent -> ["", "fast", "strong", "ultra"][d])
-        prefs.setFilterPreset(new String[]{"", "fast", "strong", "ultra"}[d]);
-        // v1.4.37-beta87 — THE PRESET GEN BUMP (the owner's live-apply law:
-        // "bump the preset gen on commit so `coalesce skip=unchanged`
-        // never skips"): the commit rides the fingerprint's pgen, so the
-        // coalesced load ALWAYS parses -> publishes -> the warm sweep
-        // fires -> the level applies to the live tab. The Off commit
-        // (d <= 0) never bumps (the beta86 law: no parse follows an Off —
-        // nothing to apply).
-        try { com.bolt.browser.adblock.FilterEngine.bumpPresetGen(); } catch (Throwable ignored) {}
-        try { com.bolt.browser.util.TunnelBlock.syncPreset(this); } catch (Throwable ignored) {}
-        try { com.bolt.browser.adblock.FilterEngine.fetchMissingAsync(this); } catch (Throwable ignored) {}
-        // v1.4.37-beta88 (Round 1.1) — THE INSTANT SWAP FIRST (the owner's
-        // order: "ATOMIC swap of the active compiled set ... NO reparse on
-        // switch, NO delayed reload-once, NO auto-refresh wait"): a tier
-        // whose compiled build rides the cache goes LIVE here — O(1),
-        // zero parsing, the generation bump kills the cosmetic caches,
-        // the warm-listener sweep re-arms + late-legs the live tabs
-        // IMMEDIATELY (the diag names "preset swap instant ..."). ONLY a
-        // cache miss (the tier never compiled, a list file moved, a
-        // parse in flight) routes through the debounced 600 ms parse —
-        // its publish records the build, so the NEXT commit to this tier
-        // swaps. Rapid switching among cached tiers is O(1) by
-        // construction: no queued parse ladder, no crash/ANR path.
-        boolean swapped = false;
-        try { swapped = com.bolt.browser.adblock.FilterEngine.tryPresetSwap(this); }
-        catch (Throwable ignored) {}
-        if (!swapped) {
-            try { com.bolt.browser.adblock.FilterEngine.requestReload(this, "preset"); } catch (Throwable ignored) {}
-        }
+            try { com.bolt.browser.adblock.FilterEngine
+                    .cancelPendingPresetReload(this, "off"); } catch (Throwable ignored) {}
+```
+
+### CosmeticDocStart — the arm-scope gate (P5)
+```java
+    /** v1.4.37-beta90 (P5) — THE ARM-SCOPE GATE (the owner's order: "scope
+     *  the UpFiles captcha/wall scriptlet arm to upfilesgo.com ONLY (stop
+     *  re-arming on every preset swap for other hosts)"): the wall patch,
+     *  the captcha takeover and the native-host scriptlet stand-down are
+     *  read from the LIVE upfilesgo.com pages (the AdGuard report + the
+     *  Turnstile ladder) — they arm on THAT host only. The rest of the
+     *  family keeps the popup door + the net-block witness (they are not
+     *  the scriptlet arm), and the sweep's re-arm on a preset swap no
+     *  longer re-registers the payloads for upfiles.com / upfiles.app /
+     *  falpus.com / fooak.com. */
+    public static boolean upfilesFixHost(String base) {
+        return "upfilesgo.com".equals(base);
     }
-
-
-    protected int detentOfPreset(String p) {
-        if ("fast".equals(p)) return 1;
-        if ("strong".equals(p)) return 2;
-        if ("ultra".equals(p)) return 3;
-        if ("custom".equals(p)) return 2;
-        return 2;
-    }
-
-
-        // beta89 P0 — the 4-stop captions: the Balanced line retired with
-        // the stop; Strong owns the "Full filter lists" word now
-        String cap;
-        if (customNow) cap = "Custom filter set \u00B7 your own mix";
-        else if (d == 0) cap = "Protection paused";
-        else if (d == 1) cap = "Basic ads only \u00B7 minimal breakage";
-        else if (d == 2) cap = "Full filter lists \u00B7 strong protection";
-        else cap = "Maximum blocking \u00B7 may break sites";
-        caption.setText(cap);
-    }
-
 
 ```
 
-### (3k) BrowserActivity — the SponsorBlock retirement sites (P4)
+### FilterEngine — the true-cache-miss gate + the deferred swap + the Off cancel (P5)
+```java
+            // v1.4.37-beta90 (P5) — THE TRUE CACHE-MISS GATE (the owner's
+            // order: "requestReload only on a true cache-miss (no stray
+            // coalesce on cached swaps)"): a preset commit whose tier build
+            // IS in the compiled-set cache — the swap declined only because
+            // a parse holds the writer — schedules NOTHING here; the
+            // DEFERRED SWAP (armed inside tryPresetSwap) serves the tier
+            // the moment the writer clears (the in-flight parse's own
+            // supersede skip abandons it — the commit's gen bump moved the
+            // fp). A true miss (custom tier, missing files, no cached
+            // build) posts exactly as before; every other reason is
+            // untouched.
+            if ("preset".equals(reason) && pillTierCached(app)) {
+                try {
+                    Diag.log(app, "filters coalesce preset-skip cached");
+                } catch (Throwable ignored) {}
+                return;
+            }
+```
 
 ```java
-            // v1.4.37-beta89 (P4) — THE SPONSORBLOCK RETIREMENT (the owner's
-            // order: "REMOVE SPONSORBLOCK COMPLETELY — the auto-skip bug");
-            // the beta75-era arm that fired here is deleted end-to-end
-            // (SponsorBlock.kt + both load-door arms + the third-party
-            // disclosure). YouTube segments play normally now; seeking back
-            // plays — no auto-skip, ever. Userscripts cover sponsor-skipping
-            // for whoever wants it.
-
-            // v1.4.37-beta89 (P4) — the SPA re-arm that fired here is
-            // RETIRED with the whole SponsorBlock feature (the auto-skip
-            // bug; the beta89 removal is end-to-end).
-
+            if (parseInFlight) {
+                // v1.4.37-beta90 (P5) — a CACHED tier declined by an
+                // in-flight parse is NOT a true miss: arm the DEFERRED SWAP
+                // (the parse's own supersede skip abandons it — the commit's
+                // gen bump moved the fp — and the retry swaps the cached
+                // build the moment the writer clears). The commit door's
+                // requestReload then reads pillTierCached and skips — never
+                // a stray coalesce on a cached swap (the old shape posted a
+                // 600 ms reload whose queued load re-parsed a tier whose
+                // compiled build already sat in the cache).
+                try {
+                    Context app0 = c.getApplicationContext();
+                    if (pillTierCached(app0)) armSwapRetry(app0);
+                } catch (Throwable ignored) {}
+                return false;   // a parse holds the containers' writer — the deferred swap / the miss path serve
+            }
 ```
-
-### (3l) FilterLists — the row retirement + the ride words (P0)
 
 ```java
-        // v1.4.37-beta89 (P0) — THE BALANCED ROW RETIRES (the owner's
-        // order: "FilterLists drop Balanced"): the pill owns the 4-stop
-        // surface (Off/Fast/Strong/Ultra) and the picker keeps its own
-        // two named rows — Low (fast) + uBlock; a legacy "balanced" pref
-        // migrates to strong at the read door (Prefs). The middle tiers
-        // (strong/ultra) live on the shield pill; this screen's rows are
-        // the speed tier, the everything tier, and the user's own lists.
-
-        rows.add(presetRow(preset, "fast", "Low",
-                "Via-class speed WITH ad-blocking: the 4 light lists + EasyList "
-                        + "(~3MB — the display-ads blocked from page 1), site-only "
-                        + "cosmetic, no scriptlets, no heavy wave"));
-        rows.add(presetRow(preset, "ublock", "uBlock",
-                "Full uBlock: every list (built-ins + uBlock Origin lists, "
-                        + "AdGuard Base, HaGeZi Ultimate), full parse on first "
-                        + "load, uncapped sheet, all scriptlets + procedural "
-                        + "filters, the element blocker and the hard popup"));
-
-        // v1.4.37-beta89 (P0) — the balanced arm of the detector RETIRES
-        // with the stop (the read door migrates the value; the arm was
-        // dead code the same day).
-        boolean boundedTier = "fast".equals(prefs.filterPreset())
-                || "strong".equals(prefs.filterPreset())
-                || "ultra".equals(prefs.filterPreset());
-
-        // v1.4.37-beta89 (P0) — the caption word rides the 4-stop pill:
-        // the tier above Low is Strong now (Balanced retired), so the
-        // honest ride word names the Low tier's boundary, not a dead stop.
-        String cdState = o.optBoolean("enabled", true) ? "enabled" : "disabled";
-        if (o.optBoolean("enabled", true) && "fast".equals(prefs.filterPreset()))
-            cdState = cdState + " — rides above the Low tier";
+    /** beta90 P5 — THE DEFERRED SWAP CHAIN: one pending retry at a time,
+     *  300 ms apart, bounded at 40 ticks (12 s — the shrunk tiers parse in
+     *  the 1-2.5 s class; a writer that outlives the bound is the crash
+     *  class and the give-up falls back to the honest coalesced parse).
+     *  Each tick re-reads the CURRENT preset + master switch: a newer
+     *  commit re-targets the swap, an Off commit (which cancels the
+     *  chain) or a master-off at tick time drops it silently — Off owns
+     *  the state and nothing applies under it. Never takes the load()
+     *  monitor (the ANR guard law rides). */
+    private static final Runnable swapRetry = new Runnable() {
+        @Override public void run() {
+            Context app = swapRetryCtx;
+            if (app == null) return;
+            try {
+                if (!Prefs.get(app).adblockEnabled()) return;   // Off owns the state
+            } catch (Throwable ignored) { return; }
+            if (parseInFlight) {
+                if (swapRetryTicks >= 40) {
+                    try {
+                        Diag.log(app, "preset swap retry giveup");
+                    } catch (Throwable ignored) {}
+                    postPresetReload(app);   // the honest fallback: the coalesced parse serves
+                    return;
+                }
+                swapRetryTicks++;
+                swapRetryH.postDelayed(this, 300L);
+                return;
+            }
+            swapRetryTicks = 0;
+            try { tryPresetSwap(app); } catch (Throwable ignored) {}
+            // a swap that still declines (the tier fell out of the bound
+            // cache mid-chain, the state moved off-pill) ends the chain
+            // quietly: the doors own every reload and re-arm on the next
+            // commit.
+        }
+    };
 
 ```
 
-### (3m) THIRDPARTY — the disclosure retirement (P4)
+```java
+    /** beta90 P5 — THE OFF COMMIT'S CANCEL (the beta86 "no parse follows
+     *  an Off" law's own completion): a pending PRESET-reason reload (an
+     *  earlier miss commit's 600 ms coalesce) must never outlive an Off
+     *  commit — the stray reload re-parsed the full tier while the master
+     *  sat OFF. The deferred swap chain dies with it (Off owns the
+     *  state). Other reasons keep their own parses. The diag names the
+     *  kill only when something actually died. */
+    public static void cancelPendingPresetReload(Context c, String by) {
+        try {
+            final Context app = c.getApplicationContext();
+            boolean killed = false;
+            synchronized (RELOAD_LOCK) {
+                if (reloadPending && "preset".equals(reloadReason)) {
+                    reloadH.removeCallbacks(reloadRun);
+                    reloadPending = false;
+                    reloadReason = "";
+                    reloadRequests = 0;
+                    killed = true;
+                }
+            }
+            try { swapRetryH.removeCallbacks(swapRetry); } catch (Throwable ignored) {}
+            if (killed) {
+                try {
+                    Diag.log(app, "filters coalesce cancelled by=" + by);
+                } catch (Throwable ignored) {}
+            }
+        } catch (Throwable ignored) {}
+    }
 
-```markdown
-- v1.4.37-beta89: the SponsorBlock feature
 ```
 
 ## (4) THE PROOF INSTRUMENT
 
-- Rung #182 = scripts/test_v1510.py (sections A-G, wired after
-  test_v1509; the ladder's own extraction ran it as the 188th rung):
+- Rung #183 scripts/test_v1511.py (sections A-F: the notif next/prev +
+  the metadata, the container-in-group border, the home-blank kill, the
+  press linger-2 with the reload strong door, the arm scoping + the
+  true-cache-miss + the Off cancel, the preserved laws + the version +
+  the About-stable-only + the probe run) wired into release.sh after
+  test_v1510.
+- The RED->GREEN instrument scripts/instant_load_probe_beta90.py (RED
+  31 on the pristine beta89 worktree / GREEN on the feature tree).
 
-```python
-print("G. THE VERSION STAMP + THE WIRING + THE PROOF INSTRUMENT")
-need(CHG.find("## [1.4.37-beta89]") == CHG.find("## ["),
-     "G1 the CHANGELOG top is the beta89 entry (newest first)")
-aboutArr = STRINGS.split('<string-array name="about_changelog">')
-need(len(aboutArr) > 1 and "beta89" not in aboutArr[1][:4000],
-     "G2 the About array stays STABLE-ONLY (beta89 never rides the array "
-     "— the beta85 retirement law)")
-need("python3 scripts/test_v1510.py" in REL,
-     "G3 this rung wired into release.sh (after test_v1509)")
-if SWEEP:
-    need('old_code, new_code = "235", "236"' in SWEEP
-         and 'old_name, new_name = "1.4.37-beta88", "1.4.37-beta89"'
-         in SWEEP,
-         "G4 the sweep rides the 235->236 pins")
-    need('"1509")]' in SWEEP,
-         "G5 the sweep FREEZES its predecessor (1509 untouched — the "
-         "frozen-sweep law)")
-    need("instant_load_probe_beta89.py" in SWEEP
-         and "instant_load_probe_beta88.py" in SWEEP,
-         "G6 the sweep carries the F-run probe re-point family (the new "
-         "member this round: test_v1509's F8)")
-need(REDTXT != "" and "  FAIL" in REDTXT,
-     "G7 the RED transcript rides scripts/v1437b89/red_feel_probe.txt "
-     "(the count from the transcript, never prose)")
-r = subprocess.run([sys.executable,
-                    os.path.join(ROOT, "scripts/instant_load_probe_beta89.py")],
-                   capture_output=True, text=True)
-need(r.returncode == 0,
-     "G8 the probe is GREEN on this tree (instant_load_probe_beta89 — "
-     "the RED-on-pristine-beta88 instrument; the beta88 probe RETIRES "
-     "behind it, the standing convention)")
+## (5) THE OWNER STEPS (the field read that decides the round)
 
-
-```
-
-- The probe (instant_load_probe_beta89 — RED 33 on the pristine beta88
-  worktree, GREEN on this tree):
-
-```python
-The round (the owner's task book of 2026-12-27, Round 2):
-(P0) DROP BALANCED — the 4-stop pill Off/Fast/Strong/Ultra; distinct
-     colors Off grey/Fast teal-green/Strong amber-orange/Ultra
-     red-magenta (thumb+badge+caption); applyShieldDetent ->
-     ["","fast","strong","ultra"][d]; FilterLists drops Balanced;
-     legacy filterPreset=="balanced" migrates -> "strong";
-     remove/alias BALANCED_SET (keep STRONG 67k/ULTRA 125k).
-(P1) SLIDER FEEL — preview/thumb tracks the finger 1:1 continuously;
-     commit ONLY on release; a clean TAP commits the tapped segment;
-     micro-moves no-op (same stop twice = no change); a firmer detent
-     haptic + spring (Motion-scaled). Keep stay-open.
-(P2) PRESS FEEDBACK — the pressed state clearly visible + lingers
-     briefly AFTER finger lift (longer/clearer than 110/160ms); click
-     + long-press unbroken.
-(P3) SWAP CLEANUP — when tryPresetSwap succeeds, no coalesce/reload
-     debounce is scheduled (the pending preset-reason reload dies; no
-     `filters coalesce pending`/`reload debounced skip=unchanged`
-     noise, no stray parse on cached swaps).
-(P4) REMOVE SPONSORBLOCK COMPLETELY — the segment fetch (`sponsor sb`
-     path), the forced-skip logic, SponsorBlock.kt, its arms and its
-     disclosure are gone; YouTube segments play normally, seeking back
-     plays.
-```
-
-## (5) THE OWNER STEPS (the beta89 field read)
-
-- THE PILL READ: open Shield — the FOUR stops (Off/Fast/Strong/Ultra;
-  no Balanced). Each stop its OWN color: the thumb grey/teal-green/
-  amber-orange/red-magenta + the badge chip the same family. Drag:
-  the thumb follows the finger CONTINUOUSLY (never snapping between
-  stops mid-drag); the badge/caption flip at the crossings with a
-  FIRMER tick. Release: the thumb springs to the nearest stop; the
-  level applies (the instant swap; the diag "preset swap instant
-  tier=..." per cached switch). Tap: the TAPPED segment commits (the
-  segment under the finger). Same stop twice: no change (no haptic).
-- THE MIGRATION READ (if the device rode "balanced"): the pill opens
-  at STRONG and the stored pref now reads strong — protection
-  preserved (balanced's beta88 lists WERE strong's lists).
-- THE PRESS READ: press any row/icon/tile — the press is DEEPER than
-  before (scale 0.90/alpha 0.60) and STAYS pressed a beat after the
-  finger lifts, then springs home. Click + long-press still fire
-  (rows enter, tiles open, the sheet scrolls).
-- THE SWITCH READ (the P3 proof): switch among cached tiers rapidly —
-  the DevLog shows the "preset swap instant tier=..." lines and NO
-  "filters coalesce reason=preset" + NO "filters reload debounced" +
-  NO "coalesce skip=unchanged" after them; the cancel names itself
-  ("filters coalesce cancelled by swap") only when a pending preset
-  reload actually died. A first-ever tier commit may show ONE
-  debounced parse (the miss path — its publish records the build).
-- THE YOUTUBE READ (the P4 proof): play a video with segments — the
-  video plays STRAIGHT THROUGH (no auto-skip, no badge); seek back —
-  it PLAYS (no re-skip). The DevLog carries no "sponsor sb" line.
+- THE NOTIF READ: play a YouTube video, background the app, tap the
+  notif NEXT — the NEXT VIDEO in the queue starts (the outcome line
+  "media skip dir=next via=api"); PREV goes back; the SystemUI
+  carousel's own arrows + a BT headset's next key do the same; the
+  title + the seekbar total follow the switch (no stale total, no
+  stale title, backgrounded included). If a button does nothing, the
+  log's "via=none" line names the next corpse.
+- THE GROUP READ: put a container tab in a folder — the folder row
+  carries the teal rim; open the folder — the member row carries the
+  rim + the "· container N" suffix.
+- THE HOME READ: press Home on a web tab — the tab STAYS home
+  (shortcuts + wallpaper), never a blank page; restart — home tabs
+  restore home; any survivor logs "home heal live".
+- THE PRESS READ: a quick tap on any bar button leaves a clearly
+  visible ~300 ms pressed beat (accent tint + the deep press); the
+  reload button's ~400 ms is unmistakable; click + long-press intact
+  (reload long-press still hard-reloads).
+- THE SWITCH READ: rapid cached switches show ONLY "preset swap
+  instant" lines; a commit landing during a parse shows "preset swap
+  retry armed" then the instant swap with NO coalesce/reload/skip
+  lines between; an Off right after a miss shows "filters coalesce
+  cancelled by=off"; a cached commit under a parse shows "filters
+  coalesce preset-skip cached" and NO reload.
+- THE ARM READ: tabs on upfiles.com-class hosts no longer re-arm the
+  wall/captcha payloads on preset swaps — only upfilesgo.com carries
+  them (the DevLog's "sj upfiles wall host=" lines only ever name
+  upfilesgo.com).
 
 ## (6) THE DISAGREEMENTS + THE LOOP'S CATCHES
 
-THE DISAGREEMENTS WITH THE TASK BOOK (evidence-first, per the standing
-law):
-
-1. "keep STRONG 67k/ULTRA 125k" — the brain's rounded approximations
-   of the beta88 ladder; the LIVE sets read strong 77,551 / ultra
-   137,914 net on the fixtures (the beta88 record's own measured
-   table). The sets were kept BYTE-IDENTICAL (the owner's "keep");
-   the rung pins the measured classes (the v1509 A7/A8 bands still
-   hold — the ladder proved them).
-2. "remove ... the forced-skip + the seek-back re-skip logic ... any
-   MediaHook arm" — the LIVE beta88 tree carried NO seek-back
-   re-skip and NO MediaHook arm (the beta75-79 shapes: one
-   timeupdate skipper + two BrowserActivity arms; the seek-back class
-   was an older era's, retired long ago). The removal deleted what
-   EXISTS end-to-end; the rung's comment-stripped walk proves the
-   zero-reference state. No settings rows/toggles ever existed (the
-   feature was silent since beta79) — removed = the util + the arms +
-   the disclosure.
-3. "distinct colors ... (thumb+badge+caption)" — the CAPTION (the
-   one-line trade text under the pill) stays the dim readable grey;
-   the distinct color set rides the THUMB + the BADGE CHIP + the
-   badge TEXT (the caption's own readability law from beta82 kept).
-   A per-stop colored caption line would trade readability for
-   redundancy — the badge already names the stop.
-4. The brain's "ULTRA_SET must NOT alias STRONG_SET" law (beta88)
-   rides unchanged; the beta89 alias decision applies ONLY to
-   BALANCED_SET (the task book's own "remove/alias" choice) — the two
-   laws never conflict: ultra's array stays its OWN (ep its named
-   extra).
-
-THE LOOP'S CATCHES (the passes' own findings, the paper trail):
-
-1. PASS 1 caught the ORDER hazard in the drag design: userDetent's
-   first shape called moveTo on the drag path — the 180ms animator
-   would have fought the finger's 1:1 writes every frame. Restructured
-   BEFORE the compile: userDetent(n, move=false) never touches the
-   position on the drag path; the release owns springTo.
-2. PASS 2 caught the beta82 tap corpse (the round() half-segment miss
-   above) — the floor map is the fix, pinned by the rung + the probe.
-3. PASS 2 caught the fetch-body residue (the beta88 record CLAIMED
-   "ultra's catalog legs retired" but the fetch THREAD kept the ultra
-   arm — a beta86 shape left behind the beta88 head fix). Fixed with
-   a dated note; the rung's B8 pins the honest body.
-4. PASS 3 (the ladder itself) caught FOUR stale era pins the plan
-   missed — v1483's picker pin + weight_probe_beta62's profile-row pin
-   (both pinned the Balanced row's presence) + the v1484/v1487 probe
-   family — all re-pointed dated INSIDE the round (the beta87 P2b
-   lesson: a records commit that moves a pinned target MUST run the
-   tail rungs — the fresh 188-rung ladder ran AFTER every re-point).
-5. The probe's own first shape was too strict (5b/5d failed on the
-   DATED RETIREMENT COMMENTS naming the feature) — re-scoped to the
-   comment-stripped CODE walk: the paper trail is comments, not
-   references.
-6. The Robolectric workerMain corpse (the gradle workers died on the
-   missing bootstrap class) — killed per the anti-recycle law #6
-   before the suite could run; the first two attempts' fast-fails
-   are the corpse's own transcript.
+- THE READING OF "NO STRAY COALESCE": the task book's letter covers
+  exactly the two shapes the live tree still had — (a) the cached
+  tier declined by an in-flight parse (the beta88 ANR-guard made the
+  swap decline; the beta89 cancel could not cover it because no
+  pending reload existed yet — the miss path POSTED one); (b) a
+  pending preset reload outliving an Off commit. Both closed in the
+  engine (the doors keep their pinned shapes byte-identical — the
+  beta89-era door pins did NOT need to move, only the B6 decline-shape
+  pin + two window pins did, dated).
+- THE ARM-SCOPE READING: "the UpFiles captcha/wall scriptlet arm"
+  named the wall patch + the captcha takeover + the native-host
+  scriptlet stand-down — all re-pointed to upfilesgo.com ONLY. The
+  POPUP DOOR + the NET-BLOCK WITNESS kept the family: they are not
+  the captcha/wall scriptlet arm, the witness is evidence-only, and
+  narrowing the popup door for upfiles.com-class hosts was out of the
+  brief's letter (a behavior change for sites the fixes were never
+  read from). Flag if the brain wants those narrowed too.
+- THE PRESS FAMILY READING: "all bar buttons" carried the house's
+  whole press family — pressFxBar (the seven bar buttons) +
+  pressFx(3-arg) (the find/TTS buttons) + pressFxTabCell (the count
+  square) + PressFx (rows/tiles/icons) + the pill's own beat (the
+  beta89 same-beat law extended: 150->300). The one STRONG door is
+  reload (400 ms). Motion Off snaps everything (no animator, no hold).
+- THE SKIP LAYERING: the mobile m.youtube.com player was NOT guessed
+  at — the player-API layer (#movie_player/.html5-video-player/
+  ytm-video-player/ytd-player nextVideo/previousVideo) is attempted
+  first on every surface, the desktop .ytp-next-button second, and a
+  fuzzy aria-label walk was REJECTED deliberately (it could click a
+  random "Next" button on an arbitrary site). If the owner's device
+  answers via=none on mobile YouTube, the NEXT round adds the mobile
+  DOM layer from that evidence — the outcome line exists to name it.
+- THE LOOP'S CATCHES (pass 1): the TabsActivity 'g' shadowing corpse
+  (the compile leg caught it); the A5/B3 anchor defect in zai's own
+  gate (the first .addAction split anchored the screen receiver, not
+  the notif builder); the Off-leg comment pushed the era windows past
+  their bounds at v1502/v1503/v1509/v1510 (four rungs re-pointed
+  dated + the comment trimmed to keep the shapes honest); six more
+  era windows broke on the inserts (v1397 1400->2900, v1398
+  17800->19200, v1412 2200->3500, v1416 6000->7000 — the v1416 one
+  because showTabHistory moved ABOVE showTab in a prior round, so the
+  era gate silently rides its 6000 fallback); the sweep's report line
+  still named repin_gates_1510 (its own template's remnant). (pass
+  2): the missing About-stable-only pin in test_v1511. Passes 3-5
+  were clean.
+- THE HONEST LIMITS: the display-door heal's "home heal live" diag is
+  the next field log's writer-name if ANY poison path survives the
+  guards; the deferred swap's give-up bound (12 s) has never been hit
+  on any measured parse (the shrunk tiers parse in the 1-2.5 s class)
+  — "preset swap retry giveup" names it if a device ever outlives it.
 
 ## (7) THE ROADMAP
 
-- THE STANDING OWNER DECISIONS: the .so ABI set (81,572 B stored — the
-  one real size lever, fenced by the v1.3.73 universal-APK law); the
-  git-history purge at c8cf8a0; the store-password rotation question
-  (the offline note says rotated; the store says the legacy value
-  opens it — re-rotate or fix the note).
-- THE WARM-CACHE ROUND (the named follow-up): a serialized parsed
-  Build restored at cold start — the beta88 compiled-set cache is the
-  natural halfway house; the beta89 swap-cancel makes the cache's
-  lifecycle quieter still.
-- THE FIELD HALF AWAITED: the beta89 feel reads (the pill 1:1, the
-  press linger, the swap silence, the no-auto-skip) — the next task
-  book rides the owner's field log.
-- The OfflinePages batch stays the named candidate round.
-
-(scripts/build_handback_beta89.py composed this file; the slices are
-the live tree's own text at the P3 commit.)
+- The two standing owner decisions (the .so ABI set — 81,572 B; the
+  git-history purge at c8cf8a0) + the store-password rotation
+  question (the LEGACY password still opens the store; the rotated
+  offline value fails keytool — verified again this round).
+- THE WARM-CACHE ROUND (the serialized parsed Build restored at cold
+  start — the beta88 compiled-set cache the natural halfway house).
+- The OfflinePages batch; the next feel reads ride the owner's field
+  log (the notif via=none class, the home-heal survivor class, the
+  retry-giveup class — each already carries its proving diag).
+- MAINTAINER size: the beta86 record moved to the archive this round
+  (the live file rides ~60 KB); the next round moves beta87's.
