@@ -1,0 +1,312 @@
+#!/usr/bin/env python3
+"""test_v1507.py — the v1.4.37-beta86 gate (rung #179): THE IRON-OUT
+ROUND's P0 (stability + correctness), beta86 of the sanctioned split
+(beta86 = stability/correctness; beta87 = feel, the task book's own
+split clause — BOTH fully gated, never half).
+
+THE ROUND (the task book of 2026-12-27, base beta85 vc232):
+(A) P0-1 PRESET LIVE-APPLY — the reason-aware coalesce (the preset
+commit's SHORT 600 ms window; every other reason keeps the 8 s law),
+the ULTRA uncapped sheet NEVER builds on a caller thread (the
+background prewarm + the late leg; the ~2755 ms synchronous cosmetic
+rebuild killed), the ONE post-parse reload of the active tab (the
+tier-to-tier apply leg that never had a door — the level applies
+WITHOUT an app restart), the sweep's in-flight skip (no mid-load
+back-forward flush).
+(B) P0-2 MONOTONIC TIERS — the explicit sets FAST_SET ⊂ BALANCED_SET ⊂
+STRONG_SET ⊂ ULTRA_SET (the Balanced-scored-above-Strong corpse:
+inclusions now live in ONE place, assertable, never inferred from
+switch arms); ULTRA DERIVES THE FULL CATALOG (the uBlock-full law) +
+the UBLOCK_* covers ride ultra; content-integrity untouched (no ADNET
+host set rides the tree).
+(C) P0-3 THE ULTRA PLAYER GUARD — the @@ allow set scoped
+domain=youtube.com|youtube-nocookie.com (the player's scripts, the
+innertube player-config calls, the stream paths) riding BESIDE the
+covers import; the ad paths (ad_break, safeframe googlevideo, pagead)
+NEVER match the guard; allow-precedes-block in the verdict path.
+(D) P0-4 FIRST-FRAME READINESS — awaitFullReady (ready AND no heavy
+wave pending) + the first main-frame request's bounded FULL wait (the
+score-100 capability: the first read never rides a partial wave-1
+build) + the pageCss bridge's own bounded wait.
+(E) P0-5 THE HOME-BLANK CORPSE — the phoenix binds its tab by IDENTITY
+(never by position — the deferred-restore splice made the stale index
+flip home tabs to url=about:blank isHome=false and scheduleSave
+PERSISTED it), the http-only guard (about:blank never propagates), and
+the RESTORE HEAL (already-poisoned tabs.json entries return to the
+home view on the next restart).
+RED->GREEN: on the pristine beta85 worktree (scripts/v1437b86/
+red_ironout_probe.txt — the count from the transcript, never prose) /
+GREEN on this tree."""
+import os
+import re
+import subprocess
+import sys
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+FAILS = []
+
+
+def need(cond, what):
+    if not cond:
+        FAILS.append(what)
+        print("  FAIL: " + what)
+    else:
+        print("  ok:   " + what)
+
+
+def rd(p):
+    with open(os.path.join(ROOT, p), encoding="utf8", errors="replace") as fh:
+        return fh.read()
+
+
+def rdx(p):
+    fp = os.path.join(ROOT, p)
+    return open(fp, encoding="utf8", errors="replace").read() if os.path.isfile(fp) else ""
+
+
+BA = rd("app/src/main/java/com/bolt/browser/ui/BrowserActivity.java")
+FE = rd("app/src/main/java/com/bolt/browser/adblock/FilterEngine.java")
+MCS = rd("app/src/main/java/com/bolt/browser/media/MediaControlService.java")
+TM = rd("app/src/main/java/com/bolt/browser/core/TabManager.java")
+GRADLE = rd("app/build.gradle")
+REL = rd("scripts/release.sh")
+SWEEP = rdx("scripts/repin_gates_1507.py")
+REDTXT = rdx("scripts/v1437b86/red_ironout_probe.txt")
+
+print("A. P0-1 PRESET LIVE-APPLY (no restart, no stall, no crash)")
+need("RELOAD_PRESET_QUIET_MS = 600L" in FE,
+     "A1 the preset window exists (600 ms — the tier commit coalesces "
+     "SHORT; rapid back-and-forth still collapses to ONE parse of the "
+     "FINAL committed level)")
+need('if ("preset".equals(reason)) {\n'
+     '                reloadH.postDelayed(reloadRun, RELOAD_PRESET_QUIET_MS);\n'
+     '            } else {\n'
+     '                reloadH.postDelayed(reloadRun, RELOAD_QUIET_MS);\n'
+     '            }' in FE,
+     "A2 the reason-aware window: preset rides short, EVERY other reason "
+     "keeps the 8 s law byte-identical (the pinned v1457/v1483 shapes)")
+need("RELOAD_QUIET_MS = 8000L" in FE
+     and "reloadH.postDelayed(reloadRun, RELOAD_QUIET_MS)" in FE,
+     "A3 the long window's pinned lines survive verbatim")
+need('+ " window=" + ("preset".equals(reason) ? "short" : "long")'
+     in FE,
+     "A4 the coalesce diag names which window served (the next field log "
+     "decides the leg from the log itself)")
+need("ultraCosmeticBudget()" in BA and 'return "ultra".equals(' in BA,
+     "A5 the ultra-uncapped detector exists (the only tier whose sheet "
+     "walk is banned from caller threads)")
+need("if (ultraCosmeticBudget()) {\n"
+     "            prewarmCosmeticCss(host, base, key, on, boost);\n"
+     "            return \"\";" in BA,
+     "A6 THE ULTRA SHEET NEVER BUILDS ON THE CALLING THREAD: a cache "
+     "miss kicks the background prewarm and answers \"\" (the arm door "
+     "and the pageCss bridge stall corpse killed — the ~2755 ms "
+     "synchronous cosmetic rebuild)")
+need('"bolt-cosmetic-prewarm"' in BA
+     and "java.util.concurrent.Executors.newSingleThreadExecutor" in BA
+     and "if (!prewarmKeys.add(key)) return;" in BA,
+     "A7 the prewarm: ONE low-priority builder thread, one build in "
+     "flight per key (the dedupe claim)")
+need("protected void prewarmLateLeg(String base, String key)" in BA
+     and '"cosmetic prewarm late-arm host="' in BA
+     and "if(window.__boltCosmeticArmed)return;" in BA,
+     "A8 the prewarm's late leg evaluates the landed sheet into the live "
+     "document ONCE (the sweep's own replace-eval shape, idempotent "
+     "in-page)")
+need("private volatile boolean presetReloadPending = false;" in BA
+     and "if (d > 0) presetReloadPending = true;" in BA,
+     "A9 the pill arms the ONE post-parse apply on a tier commit "
+     "(d > 0)")
+need("presetReloadPending = false;   // beta86: an Off commit never "
+     "reloads post-parse" in BA,
+     "A10 an Off commit clears the flag (no parse follows an Off — a "
+     "stale flag would reload a page the user just turned the shield "
+     "off on)")
+need("if (presetReloadPending) {" in BA
+     and "reloadIfLiveKeepSheet();" in BA
+     and '"preset apply reload-once"' in BA,
+     "A11 the warm sweep consumes the flag as ONE stay-open reload of "
+     "the active live tab — the tier-to-tier apply leg (the level "
+     "applies WITHOUT an app restart)")
+need("inflight = t.web.getProgress() < 100;" in BA
+     and "if (!inflight) {" in BA,
+     "A12 the sweep's IN-FLIGHT SKIP: a mid-load re-registration (the "
+     "back-forward flush) never disturbs a loading tab — its own "
+     "finish door re-arms")
+
+print("B. P0-2 MONOTONIC TIERS + ULTRA = uBlock FULL + content-integrity")
+need("public static final String[] FAST_SET = {" in FE
+     and "public static final String[] BALANCED_SET = {" in FE
+     and "public static final String[] STRONG_SET = {" in FE
+     and "public static final String[] ULTRA_SET = STRONG_SET;" in FE,
+     "B1 the EXPLICIT tier sets exist (the single source the ladder "
+     "asserts — never inferred from switch arms)")
+
+
+def arr(name, src):
+    m = re.search(r"String\[\] " + name + r" = \{(.*?)\};", src, re.S)
+    if not m:
+        return []
+    return re.findall(r'"([^"]+)"', m.group(1))
+
+
+fast = arr("FAST_SET", FE)
+bal = arr("BALANCED_SET", FE)
+strong = arr("STRONG_SET", FE)
+need(set(fast) <= set(bal) <= set(strong),
+     "B2 THE MONOTONIC LAW: Fast ⊂ Balanced ⊂ Strong (the owner's "
+     "Balanced-scored-above-Strong corpse — every inclusion now lives "
+     "in one assertable place)")
+need(set(strong) == set(bal) | {"hzpro"} and "hzpro" not in bal,
+     "B3 the named deltas: balanced adds ep/agcookie over fast; strong "
+     "adds hzpro over balanced (the explicit ladder)")
+need('return in(FAST_SET, key);' in FE
+     and 'return presetListOn("fast", key) || "easylist".equals(key)'
+     in FE,
+     "B4 presetListOn keeps its pinned shapes (v1487's balanced "
+     "fragment verbatim) while fast consults the explicit set")
+need('if ("ultra".equals(preset)) return true;' in FE
+     and 'return catalogEntry(key) != null;' in FE,
+     "B5 ULTRA DERIVES THE FULL CATALOG (the uBlock-full law: the four "
+     "uBlock Origin lists + AdGuard Base + HaGeZi Multi Ultimate — "
+     "Ultra's named EXTRAS over strong)")
+need('if ("ublock".equals(sPreset) || "ultra".equals(sPreset)) {' in FE,
+     "B6 the UBLOCK_* covers ride ULTRA beside the guard (Ultra = "
+     "uBlock-full + extras — without them Ultra blocked LESS than the "
+     "ublock tier, the ladder broken at its own top stop)")
+need("AD-NETWORK HOST SET IS RETIRED" in FE
+     and "content-integrity" in FE.lower(),
+     "B7 the content-integrity law rides untouched (no ADNET host set "
+     "returns to the tree — cricinfo's stories keep loading)")
+
+print("C. P0-3 THE ULTRA PLAYER GUARD (videos play first load at ultra)")
+need('private static final String BOLT_PLAYER_GUARD =' in FE,
+     "C1 the guard set exists as the engine's own constant (parsed "
+     "under ultra, never a special-case code path)")
+need('parse(BOLT_PLAYER_GUARD, "ultra player guard");' in FE,
+     "C2 the guard parses under ultra BESIDE the covers (the same "
+     "parser, real allow rules)")
+need('@@||www.youtube.com/s/player/$script,domain=youtube.com|'
+     'youtube-nocookie.com' in FE,
+     "C3 the player's script family allowed (base.js / www-player.js / "
+     "the /s/player/ modules)")
+need('@@||www.youtube.com/youtubei/v1/player?$xmlhttprequest,domain='
+     'youtube.com' in FE
+     and 'get_watch?$xmlhttprequest' in FE,
+     "C4 the innertube player-config calls allowed (the stream URLs "
+     "come from here — the player? anchor: the /ad_break sub-path "
+     "NEVER matches)")
+need('@@||redirector.googlevideo.com/videoplayback?$domain=youtube.com'
+     in FE
+     and '@@||googlevideo.com/videoplayback?$domain=youtube.com' in FE,
+     "C5 the stream paths allowed (redirector hops + rr*.googlevideo "
+     "segments; domain-scoped so the safeframe AD pages — page host "
+     "googlesyndication.com — keep their blocks)")
+need("||youtube.com/youtubei/v1/player/ad_break" in rd(
+        "app/src/test/resources/filters/easylist.txt"),
+     "C6 EasyList's ad_break block stays a live fixture (ads keep "
+     "losing at ultra)")
+need('if (matchBucket(allow, u, reqHost, pageHost, type, third)) '
+     'return false;' in FE
+     and FE.find("matchBucket(allow") < FE.find("AcScan s = new AcScan"),
+     "C7 allow-precedes-block in the verdict path (the guard's @@ rules "
+     "WIN over the covers' plain $third-party blocks)")
+
+print("D. P0-4 FILTER FIRST-FRAME READINESS (the score-100 capability)")
+need("public boolean fullReady() {\n        return ready && !heavyWarmPending;\n    }"
+     in FE,
+     "D1 fullReady == ready AND no heavy wave pending (wave-1-only is "
+     "NOT the score build)")
+need("public boolean awaitFullReady(long maxMs)" in FE
+     and "READY_MON" in FE,
+     "D2 awaitFullReady paces on the same publish monitor (the wait "
+     "ends the MOMENT the full build lands — the beta97 wake law)")
+need(".awaitFullReady(5000L)" in BA
+     and '"filters fullwait host="' in BA,
+     "D3 the first main-frame request's bounded FULL wait (5 s, off "
+     "the UI thread, the diag names expiry ok=0 — the cold first read "
+     "never rides a partial wave-1 build)")
+need(".awaitReady(1200L)" in BA,
+     "D4 the beta97 ready-wait survives verbatim (the pinned 1.2 s "
+     "first-document law)")
+need(".awaitFullReady(400L)" in BA,
+     "D5 the pageCss bridge's own bounded wait (a mid-session "
+     "preset-switched page reads the NEW tier's sheet when the parse "
+     "is ~landed)")
+need("public static void kickHeavyForFirstDoc()" in FE
+     and "firstDocKick" in FE
+     and "kickHeavyForFirstDoc();" in BA,
+     "D6 THE FIRST-DOC KICK: the pending heavy wave fires at the first "
+     "main-frame request (the wave's own trigger latches at the PAINT — "
+     "without the kick the full wait dead-waits its bound; the fire diag "
+     "names trigger=firstDoc)")
+need('fastTier = "fast".equals(' in BA
+     and '!fastTier' in BA,
+     "D7 THE TIER SCOPE: fast NEVER waits for the full build (its "
+     "easylist keeps the beta67 first-paint trigger — fast keeps "
+     "beating Via, the speed law untouched)")
+
+print("E. P0-5 THE HOME-BLANK CORPSE (home tabs never turn about:blank)")
+need("private volatile Tab phoenixTab;" in MCS
+     and "phoenixTab = t;           // beta86 P0-5: bound by OBJECT, "
+     "never by position" in MCS,
+     "E1 the phoenix binds its tab by IDENTITY (the deferred-restore "
+     "splice can move list indices under a fixed index — the stale "
+     "index flipped home tabs)")
+need("PhoenixClient(Tab bound) { this.bound = bound; }" in MCS,
+     "E2 PhoenixClient holds the bound tab (never a position)")
+need("PhoenixBridge(int idx, Tab bound)" in MCS
+     and "Tab t = bound;" in MCS,
+     "E3 PhoenixBridge binds the tab too (media flags never land on "
+     "the wrong tab after a splice)")
+need("tabAlive(Tab t)" in MCS
+     and "tm.tabs.contains(t)" in MCS,
+     "E4 identity liveness (a closed/trashed tab is never re-touched)")
+need('Tab t = tabLive() ? bound : null;' in MCS
+     and MCS.count('url.startsWith("http:")') >= 3,
+     "E5 the http-only guard: about:blank NEVER propagates to a tab "
+     "(the give-up path's own load was the exact poison)")
+need("healBlankHome(t);" in TM
+     and 'if (u.isEmpty() || "about:blank".equals(u)) {' in TM
+     and "t.isHome = true;" in TM,
+     "E6 THE RESTORE HEAL: already-poisoned tabs.json entries return "
+     "to the home view on the next restart (both parse paths — the "
+     "streaming pass AND the legacy fallback)")
+need(TM.count("healBlankHome(t);") == 2,
+     "E7 the heal rides BOTH restore paths (the streaming leg-D pass + "
+     "the legacy tabFromJson)")
+
+print("F. THE VERSION STAMP + THE WIRING")
+need("versionCode 233" in GRADLE
+     and 'versionName "1.4.37-beta86"' in GRADLE,
+     "F1 the source of truth: build.gradle 233 / 1.4.37-beta86")
+need("python3 scripts/test_v1507.py" in REL,
+     "F2 this rung wired into release.sh (after test_v1506, before the "
+     "feat family)")
+if SWEEP:
+    need('old_code, new_code = "232", "233"' in SWEEP
+         and 'old_name, new_name = "1.4.37-beta85", "1.4.37-beta86"'
+         in SWEEP,
+         "F3 the sweep rides the 232->233 pins")
+    need('"1506")]' in SWEEP,
+         "F4 the sweep FREEZES its predecessor (1506 untouched — the "
+         "frozen-sweep law)")
+    need("instant_load_probe_beta86.py" in SWEEP
+         and "instant_load_probe_beta85.py" in SWEEP,
+         "F5 the sweep carries the F-run probe re-point family")
+need(REDTXT != "" and "  FAIL" in REDTXT,
+     "F6 the RED transcript rides scripts/v1437b86/red_ironout_probe."
+     "txt (the count from the transcript, never prose)")
+r = subprocess.run([sys.executable,
+                    os.path.join(ROOT, "scripts/instant_load_probe_beta86.py")],
+                   capture_output=True, text=True)
+need(r.returncode == 0,
+     "F7 the probe is GREEN on this tree (instant_load_probe_beta86 — "
+     "the RED-on-pristine-beta85 instrument; the beta85 probe RETIRES "
+     "behind it, the standing convention)")
+
+print()
+if FAILS:
+    print("FAILURES: %d" % len(FAILS))
+    sys.exit(1)
+print("v1.4.37-beta86 iron-out P0 gate: GREEN")

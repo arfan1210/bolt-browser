@@ -282,6 +282,37 @@ public class FilterEngine {
      *  retired into the preset; the migration lives in Prefs.filterPreset:
      *  profile ON -> balanced, OFF -> strong, fresh -> balanced —
      *  protection preserved for every existing state, never silent). */
+    /** v1.4.37-beta86 (P0-2) — THE EXPLICIT TIER SETS (the owner's beta85
+     *  field read: the tester's block score read BALANCED above STRONG —
+     *  the tiers were never provably monotone, they were case-bodies whose
+     *  inclusions lived in prose). The single source the rung pins:
+     *  FAST_SET ⊂ BALANCED_SET ⊂ STRONG_SET ⊂ ULTRA_SET (the built-ins;
+     *  ULTRA additionally derives the full uBlock catalog + the UBLOCK_*
+     *  covers + the player guard — presetCatalogOn + the parse site).
+     *  Every set is EXPLICIT so the monotonicity law is one assertion,
+     *  never an inference from switch arms. */
+    public static final String[] FAST_SET = {
+            "antiafk", "peterlowe", "agurltrack", "agmobile", "easylist"};
+    public static final String[] BALANCED_SET = {
+            "antiafk", "peterlowe", "agurltrack", "agmobile", "easylist",
+            "easyprivacy", "agcookie"};
+    public static final String[] STRONG_SET = {
+            "antiafk", "peterlowe", "agurltrack", "agmobile", "easylist",
+            "easyprivacy", "agcookie", "hzpro"};
+    /** v1.4.37-beta86 — ultra's built-in set == STRONG's (every built-in);
+     *  ultra's EXTRAS ride the catalog derivation + the covers parse, NOT
+     *  this array (the built-in keys are the same 8). */
+    public static final String[] ULTRA_SET = STRONG_SET;
+
+    private static boolean in(String[] set, String key) {
+        for (String s : set) if (s.equals(key)) return true;
+        return false;
+    }
+
+    /** v1.4.37-beta86 (P0-2) — the tiers' full universe IS the engine's own
+     *  BUILTIN_KEYS (declared below, line ~1122: the eight preset-derived
+     *  built-in keys, byte-identical membership) — the monotonicity walk
+     *  reads THAT one declaration; no duplicate. */
     public static boolean presetListOn(String preset, String key) {
         switch (preset) {
             case "fast":
@@ -289,9 +320,7 @@ public class FilterEngine {
                 // full load (the FIRST wave: fast runs no light stage, so
                 // the ad-blocking is live from page 1; the tier's wave law
                 // below is untouched — no heavy deferral is introduced)
-                return "antiafk".equals(key) || "peterlowe".equals(key)
-                        || "agurltrack".equals(key) || "agmobile".equals(key)
-                        || "easylist".equals(key);
+                return in(FAST_SET, key);
             case "balanced":
                 return presetListOn("fast", key) || "easylist".equals(key)
                         || "easyprivacy".equals(key) || "agcookie".equals(key);
@@ -357,8 +386,14 @@ public class FilterEngine {
      *  uBlock Origin filter lists + AdGuard Base + HaGeZi Multi Ultimate)
      *  joins the parse set automatically (downloaded on demand through the
      *  first-run fetch). Every other tier keeps the user's own opt-ins
-     *  (catalog rows stay manual). */
+     *  (catalog rows stay manual).
+     *  v1.4.37-beta86 (P0-2) — ULTRA DERIVES THE FULL CATALOG TOO (the
+     *  owner's law: Ultra = the feat uBlock FULL set + custom-always).
+     *  Ultra's built-ins == strong's, so the catalog + the UBLOCK_* covers
+     *  ARE ultra's named extras — without them Ultra blocked LESS than the
+     *  ublock tier (the tier ladder broken at its own top stop). */
     public static boolean presetCatalogOn(String preset, String key) {
+        if ("ultra".equals(preset)) return true;
         if (!"ublock".equals(preset)) return false;
         return catalogEntry(key) != null;
     }
@@ -1327,6 +1362,14 @@ public class FilterEngine {
     /** v1.4.37-beta67 (T4) — the first-paint latch (set once per process
      *  at the first document commit's fire; the fire condition reads it). */
     private static volatile boolean firstPaintSeen = false;
+    /** v1.4.37-beta86 (P0-4) — THE FIRST-DOC KICK latch (one shot): the
+     *  first main-frame request of a cold process (protection tiers)
+     *  fires the pending heavy wave NOW instead of waiting for the
+     *  first-paint latch — without the kick, a full-ready wait at the
+     *  first request would dead-wait its whole bound (the wave by law
+     *  starts only AT the paint). Fast never kicks (its easylist keeps
+     *  the beta67 first-paint trigger — fast keeps beating Via). */
+    private static volatile boolean firstDocKick = false;
     private static final long WAVE2_IDLE_MS = 10_000L;
     private static final long WAVE2_CAP_MS = 45_000L;
 
@@ -1371,7 +1414,7 @@ public class FilterEngine {
                 // it). The 10 s idle leg is retired with the beta62 gate.
                 boolean capped = android.os.SystemClock.uptimeMillis()
                         - heavyWarmScheduledAt >= WAVE2_CAP_MS;
-                if (!firstPaintSeen && !capped) {
+                if (!firstPaintSeen && !capped && !firstDocKick) {
                     heavyH.postDelayed(heavyWarmTick, 5_000L);
                     return;
                 }
@@ -1384,7 +1427,8 @@ public class FilterEngine {
                 if (c == null) return;
                 try {
                     Diag.log(c, "filters heavy warm fire trigger="
-                            + (firstPaintSeen ? "firstPaint" : "cap"));
+                            + (firstPaintSeen ? "firstPaint"
+                            : (firstDocKick ? "firstDoc" : "cap")));
                 } catch (Throwable ignored) {}
                 final Runnable fullWarm = () -> {
                     try {
@@ -1473,6 +1517,16 @@ public class FilterEngine {
     /** the quiet window: 8 s after the LAST request (the settle window —
      *  a list download run and a toggle run each finish inside it). */
     private static final long RELOAD_QUIET_MS = 8000L;
+    /** v1.4.37-beta86 (P0-1) — THE PRESET WINDOW: a shield-level commit
+     *  applies through a SHORT coalesce (600 ms after the LAST commit) —
+     *  the owner's beta85 field read: a tier switch waited the full 8 s
+     *  settle window BEFORE the re-parse even started, so the new level
+     *  felt like it needed an app restart. Rapid back-and-forth commits
+     *  still coalesce (each commit re-posts the window; ONE parse serves
+     *  the FINAL committed level — load() re-reads the preset at its
+     *  top). Every other reason (downloads settling, list toggles, "Update
+     *  all") keeps the 8 s law byte-identical. */
+    private static final long RELOAD_PRESET_QUIET_MS = 600L;
     private static final Runnable reloadRun = new Runnable() {
         @Override public void run() {
             final Context c = reloadCtx;
@@ -1507,10 +1561,20 @@ public class FilterEngine {
                 reloadPending = true;
             }
             reloadH.removeCallbacks(reloadRun);
-            reloadH.postDelayed(reloadRun, RELOAD_QUIET_MS);
+            // v1.4.37-beta86 (P0-1) — THE REASON-AWARE WINDOW: a preset
+            // commit coalesces on the SHORT window (600 ms — the new level
+            // parses promptly; the diag names which window served). Every
+            // other reason keeps the 8 s settle law byte-identical (the
+            // pinned v1457/v1483 shapes).
+            if ("preset".equals(reason)) {
+                reloadH.postDelayed(reloadRun, RELOAD_PRESET_QUIET_MS);
+            } else {
+                reloadH.postDelayed(reloadRun, RELOAD_QUIET_MS);
+            }
             try {
                 Diag.log(app, "filters coalesce reason=" + reason
-                        + " pending=" + (reloadPending ? 1 : 0));
+                        + " pending=" + (reloadPending ? 1 : 0)
+                        + " window=" + ("preset".equals(reason) ? "short" : "long"));
             } catch (Throwable ignored) {}
         } catch (Throwable ignored) {}
     }
@@ -1615,6 +1679,55 @@ public class FilterEngine {
             }
         }
         return ready;
+    }
+
+    /** v1.4.37-beta86 (P0-4) — THE FIRST-DOCUMENT FULL-READY WAIT: ready
+     *  alone names WAVE 1 (the light subset); at strong/ultra the score-
+     *  bearing lists (easylist/ep/hzpro — everything over LIGHT_WAVE_MAX)
+     *  ride wave 2, so a first paint against "ready" alone reads a PARTIAL
+     *  build and the tester's first read drops below 60 (the owner's named
+     *  cold/cache lag). fullReady() == ready AND no heavy wave pending;
+     *  awaitFullReady paces the FIRST main-frame request of a cold process
+     *  on the wave-2 publish (bounded — never an unbounded launch stall),
+     *  and every publish already notifies READY_MON (the v1.4.37-beta97
+     *  wake law), so the wait ends the MOMENT the full build lands. Never
+     *  throws; never called on the UI thread (the interceptor + the page
+     *  bridge are the only callers). */
+    public boolean fullReady() {
+        return ready && !heavyWarmPending;
+    }
+
+    /** v1.4.37-beta86 (P0-4) — THE FIRST-DOC KICK: fire the pending
+     *  heavy wave NOW (the first main-frame request of a cold process
+     *  needs the full build BEFORE first paint; the wave's own trigger
+     *  latches at the paint, so without this kick the wait has nothing
+     *  to wait for). One shot, idempotent, never throws; fast never
+     *  kicks (its beta67 first-paint trigger is the speed law). */
+    public static void kickHeavyForFirstDoc() {
+        try {
+            synchronized (FilterEngine.class) {
+                if (!heavyWarmPending || firstDocKick) return;
+                firstDocKick = true;
+            }
+            heavyH.removeCallbacks(heavyWarmTick);
+            heavyH.post(heavyWarmTick);
+        } catch (Throwable ignored) {}
+    }
+
+    public boolean awaitFullReady(long maxMs) {
+        if (fullReady()) return true;
+        long end = System.nanoTime() + Math.max(0L, maxMs) * 1_000_000L;
+        synchronized (READY_MON) {
+            while (!fullReady()) {
+                long left = (end - System.nanoTime()) / 1_000_000L;
+                if (left <= 0L) break;
+                try { READY_MON.wait(left); } catch (InterruptedException ie) {
+                    Thread.currentThread().interrupt();
+                    break;
+                }
+            }
+        }
+        return fullReady();
     }
 
     /** Build lists on a background thread. v1.4.37-beta22 (P1) — also
@@ -1874,6 +1987,37 @@ public class FilterEngine {
             + "||servedby-buysellads.com^\n"
             + "||m.servedby-buysellads.com^\n";
 
+    /** v1.4.37-beta86 (P0-3) — THE ULTRA PLAYER GUARD: the @@ allow set
+     *  that keeps the YouTube player's OWN first-party machinery loading
+     *  under the tier that carries the UBLOCK_* covers (the owner's beta85
+     *  field read: at ultra "the site loads but videos don't until
+     *  refresh"). THE MECHANISM: the covers' ||s.youtube.com^$third-party
+     *  and ||redirector.googlevideo.com^$third-party blocks hit requests
+     *  that ARE third-party by registrable domain on a youtube.com page
+     *  while being the player's stream path; the @@ allows below WIN over
+     *  the covers' plain blocks (allow-beats-block), scoped domain=
+     *  youtube.com|youtube-nocookie.com so they NEVER open the ad doors:
+     *  /player/ad_break (EasyList), /api/stats/ads, pagead paths and the
+     *  safeframe-scoped googlevideo rules keep blocking — the patterns
+     *  below match the player's exact load paths only (the player? form
+     *  requires the '?' — the /ad_break sub-path never matches). */
+    private static final String BOLT_PLAYER_GUARD =
+            // the player's script/asset family (base.js, www-player.js,
+            // the /s/player/<id>/ modules — the page's own player build)
+            "@@||www.youtube.com/s/player/$script,domain=youtube.com|youtube-nocookie.com\n"
+            // the innertube player-config calls (the stream URLs come
+            // from here; the ad_break sub-path stays blocked — its path
+            // continues past 'player' so the 'player?' anchor never matches)
+            + "@@||www.youtube.com/youtubei/v1/player?$xmlhttprequest,domain=youtube.com\n"
+            + "@@||www.youtube.com/youtubei/v1/get_watch?$xmlhttprequest,domain=youtube.com\n"
+            // the stream hops + segments (redirector resolves the family
+            // of rr*.googlevideo.com stream hosts; on the safeframe AD
+            // pages the page host is googlesyndication.com so the domain=
+            // scope never fires — the ad-serving rules keep winning; the
+            // videoplayback? form matches the player's stream path only)
+            + "@@||redirector.googlevideo.com/videoplayback?$domain=youtube.com\n"
+            + "@@||googlevideo.com/videoplayback?$domain=youtube.com\n";
+
     /** v1.4.37-beta23 (P2) — the four DNS-grade legs (kept as a key set
      *  for the gates' opt-in seeding; beta24's strong-defaults law has
      *  them default-ON like the rest — the prune that targeted their
@@ -1919,7 +2063,12 @@ public class FilterEngine {
             // v1.4.37-beta72 (uBlock round) — the ublock tier's catalog legs
             // (uBlock Origin + AdGuard Base + HaGeZi Ultimate) ride the
             // same first-run missing check.
-            if (!missing && "ublock".equals(p.filterPreset()))
+            // v1.4.37-beta86 (P0-2) — ULTRA joins: the tier now derives
+            // the same catalog, so its first switch fetches the legs too
+            // (without this the parse rode empty files silently — the
+            // loop's pass-1 catch).
+            if (!missing && ("ublock".equals(p.filterPreset())
+                    || "ultra".equals(p.filterPreset())))
                 for (String[] cat : DOWNLOAD_CATALOG)
                     if (!builtinUpdateFile(p, cat[0]).exists()) { missing = true; break; }
         } catch (Throwable ignored) {}
@@ -1965,8 +2114,11 @@ public class FilterEngine {
                 // v1.4.37-beta72 (uBlock round) — the catalog legs (ublock
                 // tier only): same guard, same atomic write, same landing
                 // re-warm law as the built-ins above.
+                // v1.4.37-beta86 (P0-2) — ULTRA joins the same fetch law
+                // (the tier derives the catalog — the files must land).
                 try {
-                    if ("ublock".equals(p.filterPreset())) {
+                    if ("ublock".equals(p.filterPreset())
+                            || "ultra".equals(p.filterPreset())) {
                         for (String[] cat : DOWNLOAD_CATALOG) {
                             try {
                                 File f = builtinUpdateFile(p, cat[0]);
@@ -2363,7 +2515,24 @@ public class FilterEngine {
         // v1.4.37-beta72 (uBlock round) — THE uBLOCK HOST COVER: the
         // dedicated third-party tracker hosts whose listed rules are only
         // path-shaped; parsed by the same parser, only under ublock.
-        if ("ublock".equals(sPreset)) {
+        // v1.4.37-beta86 (P0-2 + P0-3) — THE COVER SET RIDES ULTRA TOO
+        // (Ultra = uBlock-full + extras), BUT BESIDE THE PLAYER GUARD:
+        // the covers carry ||s.youtube.com^$third-party and
+        // ||redirector.googlevideo.com^$third-party — on a youtube.com page
+        // those requests ARE third-party by registrable domain while being
+        // the PLAYER'S OWN stream path (redirector.googlevideo.com resolves
+        // the stream hops; s.youtube.com carries player stats). Without the
+        // guard the covers import would break the exact thing the owner
+        // named: "ultra must not block the YouTube player (site loads but
+        // videos don't)". The guard's @@ allows WIN over the covers' plain
+        // $third-party blocks (allow-beats-block in the verdict path), and
+        // the ad paths (pagead, /api/stats/ads, /player/ad_break, the
+        // safeframe-scoped googlevideo rules) NEVER match the guard's
+        // youtube.com-scoped patterns — ads stay blocked at ultra.
+        if ("ublock".equals(sPreset) || "ultra".equals(sPreset)) {
+            if ("ultra".equals(sPreset)) {
+                parse(BOLT_PLAYER_GUARD, "ultra player guard");
+            }
             parse(UBLOCK_HOST_COVER, "uBlock host cover");
             parse(UBLOCK_GENERIC_COVER, "uBlock generic cover");
             parse(UBLOCK_SCRIPTLET_COVER, "uBlock scriptlet cover");

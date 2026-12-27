@@ -218,7 +218,9 @@ need("logDarkTcpix(w, host);" not in BA
      "alone — nothing on any hot path)")
 need('"dark dedup "' in BA and "darkDedupLogged" in BA,
      "the beta67 dedup stays whole (the Classic engine's own law)")
-need('|| "easylist".equals(key);' in FE
+# beta86 dated re-point (2026-12-27, P0-2 the explicit tier sets): the fast tier's body now reads the EXPLICIT FAST_SET (the monotone law, one assertable place) — the pinned literals moved INTO the set; the LAW is unchanged (fast still carries EasyList from page 1)
+need('"antiafk", "peterlowe", "agurltrack", "agmobile", "easylist"' in FE
+     and 'in(FAST_SET, key)' in FE
      and "listsFingerprint" in FE,
      "Fast still carries EasyList (beta66) + the fingerprint law stays")
 need("tunnel fastpath=1" in BA,
@@ -235,9 +237,9 @@ need("if (tabOf(lw2) == null) return;" in BA,
      "confirm's live-state law, spot-pinned)")
 
 print("D. THE VERSION PINS + THE ABOUT ORDER + THE WIRING")
-need('versionCode 232' in GRADLE
-     and 'versionName "1.4.37-beta85"' in GRADLE,
-     "versionCode 232 / versionName 1.4.37-beta85")
+need('versionCode 233' in GRADLE
+     and 'versionName "1.4.37-beta86"' in GRADLE,
+     "versionCode 233 / versionName 1.4.37-beta86")
 need(CHG.find("## [1.4.37-beta72]") != -1  # v1.4.37-beta85 re-point (2026-12-27): the beta-entry pin rides CHANGELOG.md now — the About array is STABLE-ONLY (the array retirement law); the entries' ORDER lives in the full history file (newest section first)
      and CHG.find("## [1.4.37-beta72]") < CHG.find("## [1.4.37-beta71]")
      and CHG.find("## [1.4.37-beta71]") < CHG.find("## [1.4.37-beta70]"),

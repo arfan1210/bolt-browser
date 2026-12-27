@@ -1,5 +1,95 @@
 # Changelog
 
+## [1.4.37-beta86] — 2026-12-27 (THE IRON-OUT ROUND, part 1 — STABILITY + CORRECTNESS: preset live-apply, monotonic tiers, ultra YouTube, first-frame readiness, the home-blank corpse)
+
+versionCode 233 / "1.4.37-beta86". The sanctioned split's first half
+(beta86 = stability/correctness; beta87 = feel, both fully gated — the
+task book's own clause). Base: beta85 vc232 (the merged tree).
+
+(1) PRESET LIVE-APPLY — NO RESTART, NO STALL, NO CRASH (P0-1): a
+shield-level change now applies IMMEDIATELY. The coalesce gate grew a
+reason-aware window: a preset commit parses on the SHORT 600 ms window
+(rapid back-and-forth commits still collapse to ONE parse of the FINAL
+committed level — load() re-reads the preset at its top), while every
+other reason (list downloads settling, toggles, "Update all") keeps the
+8 s quiet law byte-identical. THE ULTRA SHEET NEVER BUILDS ON A CALLER
+THREAD: the uncapped cosmetic walk (the ~2755 ms synchronous rebuild
+the field measured — the arm door rode the MAIN thread, the first-frame
+pageCss bridge rode the JS-bridge thread) now rides ONE low-priority
+background prewarm thread; a cache miss answers "" honestly and the
+landed sheet evaluates into the live document ONCE (the sweep's own
+replace-eval late leg, idempotent in page). Every bounded tier
+(fast/balanced/strong/custom) keeps its sub-frame synchronous build —
+the score's first-frame capability is untouched. THE ONE POST-PARSE
+RELOAD: a tier commit arms exactly one stay-open reload of the active
+tab when the coalesced parse publishes (the tier-to-tier apply leg that
+never had a door — the new level visibly applies WITHOUT an app
+restart; an Off commit clears the flag). THE SWEEP'S IN-FLIGHT SKIP:
+the warm sweep never re-registers a tab whose load is still in flight
+(a mid-load docstart swap flushes the back-forward cache — its own
+finish door re-arms).
+
+(2) MONOTONIC TIERS + ULTRA = uBlock FULL (P0-2): the preset table grew
+EXPLICIT list sets — FAST_SET ⊂ BALANCED_SET ⊂ STRONG_SET ⊂ ULTRA_SET,
+the inclusions in ONE assertable place (the Balanced-scored-above-
+Strong corpse: the tiers were case-bodies whose inclusions lived in
+prose). ULTRA now derives the FULL CATALOG (the four uBlock Origin
+lists + AdGuard Base + HaGeZi Multi Ultimate) AND rides the UBLOCK_*
+covers (host/generic/scriptlet) — Ultra's named extras over strong;
+without them Ultra blocked LESS than the legacy ublock tier, the
+ladder broken at its own top stop. The content-integrity law rides
+untouched (no ADNET host set; cricinfo's stories keep loading).
+
+(3) THE ULTRA PLAYER GUARD (P0-3): at ultra the covers' third-party
+blocks hit requests that ARE the YouTube player's own machinery on a
+youtube.com page (redirector.googlevideo.com stream hops, the innertube
+player-config calls, the /s/player/ scripts) — "the site loads but
+videos don't until refresh". The engine's own BOLT_PLAYER_GUARD @@ allow
+set rides BESIDE the covers import: allow-beats-block in the verdict
+path, every rule scoped domain=youtube.com|youtube-nocookie.com, the
+player? anchor never matching the /ad_break ad sub-path, the stream
+allows never firing on the safeframe AD pages (page host
+googlesyndication.com). Ads keep losing at ultra; the player plays
+first load.
+
+(4) FILTER FIRST-FRAME READINESS (P0-4): ready alone names WAVE 1 — at
+strong/ultra the score-bearing lists (easylist/easyprivacy/hzpro —
+everything over the light-wave cap) ride wave 2, so a cold first paint
+against ready-alone read a PARTIAL build and the tester's first read
+dropped below 60. fullReady() == ready AND no heavy wave pending;
+awaitFullReady paces the FIRST main-frame request of a cold process on
+the wave-2 publish (bounded 5 s, off the UI thread, ends the moment the
+full build lands; the diag names an expiry ok=0) — the score-100
+capability: the first read never rides a partial build. The pageCss
+bridge gained its own bounded 400 ms wait (a preset-switched reload
+reads the NEW tier's sheet when the parse is ~landed).
+
+(5) THE HOME-BLANK CORPSE (P0-5): "blank home tabs turning about:blank
+(no shortcuts/wallpaper) after restart — sometimes". Root cause, named
+with evidence: the media phoenix (the headless resume web) addressed
+its tab by POSITION INDEX — at a cold restart the leg-D deferred
+restore splices the saved tab list AROUND the live tab, so the phoenix
+client's fixed index went STALE the moment the splice landed; its
+onPageStarted/doUpdateVisitedHistory then wrote t.url + t.isHome=false
+onto whatever tab NOW sat at that position — a HOME tab — and the
+give-up path's about:blank load was the exact poison (scheduleSave
+PERSISTED it). THE FIX: the phoenix binds its tab by IDENTITY
+(phoenixTab; contains() liveness — a closed tab is never re-touched),
+the http-only guard (about:blank and any non-http load NEVER propagates
+to a tab), and THE RESTORE HEAL: already-poisoned tabs.json entries
+return to the home view on the next restart (both parse paths — the
+streaming leg-D pass and the legacy fallback; a real web tab never
+holds url=about:blank, so the heal cannot swallow a genuine page).
+
+THE DIAG LINES this round rides (the next field log reads itself):
+"filters coalesce ... window=short|long", "filters fullwait host=
+ms= ok=", "filters ready-wait ...", "cosmetic prewarm host= bytes=",
+"cosmetic prewarm late-arm host= bytes=", "preset apply reload-once",
+"theme arm ...", the app-start line stamps 1.4.37-beta86 vc233. The
+iron-out part 2 (beta87, feel): the slider's tier colors + sensitivity,
+the press-feedback linger, the notif next/prev, the settings search,
+the SponsorBlock retirement, the container border law.
+
 ## [1.4.37-beta85] — 2026-12-27 (THE feat->wip TRUE 3-WAY MERGE + THE TACTILE SHIELD SLIDER + THE STAY-OPEN COMMIT + THE STABLE-ONLY ABOUT ARRAY)
 
 versionCode 232 / "1.4.37-beta85". The round: the GPT/feat side branch

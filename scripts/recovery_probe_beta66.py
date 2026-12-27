@@ -137,7 +137,9 @@ if all(os.path.exists(p) for p in lists.values()):
              "the display-ad workload sails through (the 18.5 s "
              "dhakatribune; the owner's adblock intuition RIGHT)" % fast4)
 if is66:
-    need('|| "easylist".equals(key);' in FE,
+    # beta86 dated re-point (2026-12-27, P0-2 the explicit tier sets): the fast tier's body now reads the EXPLICIT FAST_SET (the monotone law, one assertable place) — the pinned literals moved INTO the set; the LAW is unchanged (fast still carries EasyList from page 1)
+    need('"antiafk", "peterlowe", "agurltrack", "agmobile", "easylist"' in FE
+         and 'in(FAST_SET, key)' in FE,
          "2 GREEN: presetListOn('fast') carries the easylist term")
     need('the 4 light lists + EasyList' in FLA,
          "2 GREEN: the picker's Fast row NAMES the inclusion (a NAMED "

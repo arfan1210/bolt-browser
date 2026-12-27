@@ -106,8 +106,10 @@ need('PRECONNECT' in BA and 'specPreconnectEngine' in BA,
      "present in the 1.15.0 jar, the compile leg the proof)")
 
 print("B. THE FAST REBALANCE (ROOT 2 — the display ads blocked from page 1)")
-need('"antiafk".equals(key) || "peterlowe".equals(key)' in FE
-     and '|| "easylist".equals(key);' in FE,
+need('"antiafk"' in FE.split('String[] FAST_SET')[1].split('};')[0]
+     # beta86 dated re-point (2026-12-27, P0-2 the explicit tier sets): the fast tier's body now reads the EXPLICIT FAST_SET (the monotone law, one assertable place) — the pinned literals moved INTO the set; the LAW is unchanged (fast still carries EasyList from page 1)
+     and '"easylist"' in FE.split('String[] FAST_SET')[1].split('};')[0]
+     and 'in(FAST_SET, key)' in FE,
      "fast = ak+pl+au+am+el (the four light legs + EasyList — the "
      "display-ad core, the named protection increase)")
 need('return presetListOn("fast", key) || "easylist".equals(key)'
@@ -253,9 +255,9 @@ need('presetScriptlets(String preset)' in FE,
      "the scriptlet/proc gates untouched")
 
 print("F. THE VERSION PINS + THE PROBE")
-need('versionCode 232' in GRADLE
-     and 'versionName "1.4.37-beta85"' in GRADLE,
-     "versionCode 232 / versionName 1.4.37-beta85")
+need('versionCode 233' in GRADLE
+     and 'versionName "1.4.37-beta86"' in GRADLE,
+     "versionCode 233 / versionName 1.4.37-beta86")
 need(CHG.find("## [1.4.37-beta66]") != -1
      and CHG.find("## [1.4.37-beta66]") < CHG.find("## [1.4.37-beta65]"),
      "the About changelog order (beta66 at [0], beta65 slid to [1])")

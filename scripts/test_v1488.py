@@ -210,11 +210,15 @@ need('presetScriptlets(String preset)' in FE
      "the budget/scriptlet gates untouched")
 
 print("E. THE FROZEN SET + THE VERSION PINS")
-need('|| "easylist".equals(key);' in FE,
+# beta86 dated re-point (2026-12-27, P0-2 the explicit tier sets): the fast tier's body now reads the EXPLICIT FAST_SET — the pinned literals moved INTO the set; the LAW unchanged (fast still carries EasyList from page 1)
+need('"antiafk", "peterlowe", "agurltrack", "agmobile", "easylist"'
+     in FE.split('String[] FAST_SET')[1].split('};')[0]
+     and 'in(FAST_SET, key)' in FE,
      "Fast still carries EasyList in the parse SET (the beta66 law — "
-     "only the TIMING moved: launch -> firstPaint)")
-need('"antiafk".equals(key) || "peterlowe".equals(key)' in FE,
-     "the Fast-4 legs unchanged")
+     "only the TIMING moved: launch -> firstPaint; beta86: the SET)")
+need('"antiafk", "peterlowe"' in FE.split('String[] FAST_SET')[1].split('};')[0]
+     and '"agurltrack"' in FE.split('String[] FAST_SET')[1].split('};')[0],
+     "the Fast-4 legs unchanged (beta86: the explicit FAST_SET)")
 need('listsFingerprint' in FE and 'sb.append("preset=")' in FE,
      "the preset fingerprint + the unchanged-skip law stay")
 need('tunnel fastpath=1' in BA,
@@ -229,9 +233,9 @@ need('armDeferredRestore' in TM and 'bgRestorePending' in TM,
 need('WebPool.prewarm(BoltApp.this)' in APP
      and '"startup webview api=removed"' in APP,
      "the beta66 startup revert stays whole (the api=removed line)")
-need('versionCode 232' in GRADLE
-     and 'versionName "1.4.37-beta85"' in GRADLE,
-     "versionCode 232 / versionName 1.4.37-beta85")
+need('versionCode 233' in GRADLE
+     and 'versionName "1.4.37-beta86"' in GRADLE,
+     "versionCode 233 / versionName 1.4.37-beta86")
 need(CHG.find("## [1.4.37-beta67]") != -1  # v1.4.37-beta85 re-point (2026-12-27): the beta-entry pin rides CHANGELOG.md now — the About array is STABLE-ONLY (the array retirement law); the entries' ORDER lives in the full history file (newest section first)
      and CHG.find("## [1.4.37-beta67]") < CHG.find("## [1.4.37-beta66]"),
      "the About changelog order (beta67 at [0], beta66 slid to [1])")

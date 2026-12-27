@@ -73,8 +73,11 @@ def tier_on(tier, key):
 if is63:
     # the live table must AGREE with the sim (the single-source law)
     src = re.search(r'public static boolean presetListOn\(String preset, String key\) \{(.*?)\n    \}', FE, re.S).group(1)
-    need('"antiafk".equals(key) || "peterlowe".equals(key)' in src
-         and '"agurltrack".equals(key) || "agmobile".equals(key)' in src,
+    # beta86 dated re-point (2026-12-27, P0-2 the explicit tier sets): the fast tier's body now reads the EXPLICIT FAST_SET (the monotone law, one assertable place) — the pinned literals moved INTO the set; the LAW is unchanged (fast still carries EasyList from page 1)
+    fastbody = FE.split('String[] FAST_SET')[1].split('};')[0]
+    need('"antiafk"' in fastbody and '"peterlowe"' in fastbody
+         and '"agurltrack"' in fastbody and '"agmobile"' in fastbody
+         and 'in(FAST_SET, key)' in src,
          '1 GREEN: fast = ak+pl+au+am (the live table names its four)')
     need('"easylist".equals(key)' in src and '"easyprivacy".equals(key)' in src
          and '"agcookie".equals(key)' in src,
@@ -173,8 +176,8 @@ if is63:
          '3 GREEN: the cssCacheKey carries the preset (no stale sheet on an identical-parse switch)')
     need('" preset=" + sPreset' in FE or 'preset=" + sPreset' in FE,
          '3 GREEN: the ready line tags every load with its tier')
-    need('versionCode 232' in GRADLE and 'versionName "1.4.37-beta85"' in GRADLE,
-         '3 GREEN: the version pins (219 / 1.4.37-beta85-beta72-beta71-beta70-beta69-beta68-beta65-beta64)')
+    need('versionCode 233' in GRADLE and 'versionName "1.4.37-beta86"' in GRADLE,
+         '3 GREEN: the version pins (219 / 1.4.37-beta86-beta72-beta71-beta70-beta69-beta68-beta65-beta64)')
 else:
     need('filterPreset' not in PR and 'filterListOn' not in PR,
          '3 RED (beta62): no preset pref — the migration could not exist')

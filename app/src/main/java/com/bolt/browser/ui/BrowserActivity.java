@@ -15151,11 +15151,126 @@ public class BrowserActivity extends AppCompatActivity {
             String hit = cssCache.get(key);
             if (hit != null) return hit;
         }
+        // v1.4.37-beta86 (P0-1) — THE ULTRA SHEET NEVER BUILDS ON THE
+        // CALLING THREAD (the owner's measured ~2755 ms synchronous
+        // cosmetic rebuild on preset change): the uncapped budget walks
+        // EVERY global selector (the 14K-selector / 275 KB class), and
+        // this method's callers are the MAIN THREAD (the arm door) and
+        // the JS-bridge thread (pageCss — blocking it stalls the page's
+        // own document-start). At ultra a cache MISS kicks the background
+        // prewarm and answers "" honestly — the first document of a family
+        // rides the network pass (ads still blocked), and the prewarm's
+        // late leg evaluates the sheet into the live document the moment
+        // it lands (the cosmeticWarmMiss machine's own shape). Every
+        // BOUNDED tier (fast/balanced/strong/custom: the 0/32/96 KB
+        // budgets) keeps the synchronous build — those walks were always
+        // sub-frame and the score's first-frame capability is untouched.
+        if (ultraCosmeticBudget()) {
+            prewarmCosmeticCss(host, base, key, on, boost);
+            return "";
+        }
         String css = FilterEngine.get().cssFor(host,
                 prefs.siteFilters(base), zapsFor(host, base), on);
         if (!boost.isEmpty()) css = css + boost + "\n";
         synchronized (cssCache) { cssCache.put(key, css); }
         return css;
+    }
+
+    /** v1.4.37-beta86 (P0-1) — true when the running tier's cosmetic
+     *  budget is UNCAPPED (ultra — the presetSheetBudget law), the only
+     *  tier whose cssFor() walk is never allowed on a caller thread. */
+    protected boolean ultraCosmeticBudget() {
+        try {
+            return "ultra".equals(
+                    com.bolt.browser.adblock.FilterEngine.currentPreset());
+        } catch (Throwable t) {
+            return false;
+        }
+    }
+
+    /** v1.4.37-beta86 (P0-1) — THE COSMETIC PREWARM: one low-priority
+     *  builder thread for the uncapped sheets (at most one build in
+     *  flight per cache key — the dedupe set holds the claim); publishes
+     *  into cssCache and runs the late leg on the UI thread so the LIVE
+     *  document gets the sheet the moment it exists (the sweep's own
+     *  replace-eval shape, guarded by the in-page idempotent marker). */
+    private static final java.util.concurrent.ExecutorService cosmeticPrewarm =
+            java.util.concurrent.Executors.newSingleThreadExecutor(r -> {
+                Thread t = new Thread(r, "bolt-cosmetic-prewarm");
+                t.setPriority(Thread.NORM_PRIORITY - 2);
+                t.setDaemon(true);
+                return t;
+            });
+    private final java.util.HashSet<String> prewarmKeys = new java.util.HashSet<>();
+
+    private void prewarmCosmeticCss(final String host, final String base,
+            final String key, final boolean on, final String boost) {
+        try {
+            synchronized (prewarmKeys) {
+                if (!prewarmKeys.add(key)) return;   // already in flight
+            }
+            final BrowserActivity a = this;
+            cosmeticPrewarm.execute(() -> {
+                try {
+                    String css = FilterEngine.get().cssFor(host,
+                            a.prefs.siteFilters(base), zapsFor(host, base), on);
+                    if (!boost.isEmpty()) css = css + boost + "\n";
+                    synchronized (cssCache) { cssCache.put(key, css); }
+                    try {
+                        com.bolt.browser.util.Diag.log(a,
+                                "cosmetic prewarm host=" + base
+                                        + " bytes=" + css.length());
+                    } catch (Throwable ignored) {}
+                    a.ui.post(() -> {
+                        try { a.prewarmLateLeg(base, key); }
+                        catch (Throwable ignored) {}
+                    });
+                } catch (Throwable ignored) {
+                } finally {
+                    synchronized (prewarmKeys) { prewarmKeys.remove(key); }
+                }
+            });
+        } catch (Throwable ignored) {}
+    }
+
+    /** v1.4.37-beta86 (P0-1) — THE PREWARM LATE LEG: the uncapped sheet
+     *  just landed in cssCache — every live tab of the family whose
+     *  current document missed it gets the full payload evaluated ONCE
+     *  (the sweep's late-leg shape: strip the armed guard, eval, the
+     *  in-page idempotent marker keeps it single). The NEXT document of
+     *  the family re-arms from the now-warm cache and registers the full
+     *  payload natively. */
+    protected void prewarmLateLeg(String base, String key) {
+        try {
+            if (isFinishing() || isDestroyed()) return;
+            java.util.List<Tab> live = new ArrayList<>();
+            synchronized (tm.tabs) {
+                for (int i = 0; i < tm.tabs.size(); i++) {
+                    Tab t = tm.tabs.get(i);
+                    if (t != null && !t.isHome && t.web != null
+                            && t.url != null && t.url.startsWith("http")) {
+                        live.add(t);
+                    }
+                }
+            }
+            for (Tab t : live) {
+                try {
+                    String u = t.url;
+                    String h = Fx.hostOf(u);
+                    if (h == null || !base.equals(Fx.baseDomain(h))) continue;
+                    String payload = buildCosmeticPayload(t.web, u, h, base);
+                    if (payload.isEmpty()) continue;
+                    payload = payload.replace(
+                            "if(window.__boltCosmeticArmed)return;", "");
+                    t.web.evaluateJavascript(payload, null);
+                    try {
+                        com.bolt.browser.util.Diag.log(this,
+                                "cosmetic prewarm late-arm host=" + base
+                                        + " bytes=" + payload.length());
+                    } catch (Throwable ignored) {}
+                } catch (Throwable ignored) {}
+            }
+        } catch (Throwable ignored) {}
     }
 
     /** v1.4.37-beta98 — saved element zaps for a page: exact-host zaps and
@@ -15599,6 +15714,9 @@ final java.util.function.BiConsumer<WebView, Long> probe =
     private final java.util.HashSet<String> darkE2Logged = new java.util.HashSet<>();
     /** v1.4.37-beta97 — hosts whose first-document ready wait was logged. */
     private final java.util.HashSet<String> readyWaitLogged = new java.util.HashSet<>();
+    /** v1.4.37-beta86 (P0-4) — hosts whose first-document FULL-ready wait
+     *  was logged (the wave-2 pacing line, "filters fullwait"). */
+    private final java.util.HashSet<String> fullWaitLogged = new java.util.HashSet<>();
     /** v1.4.37-beta98 — hosts whose first-frame CSS bridge answered. */
     private final java.util.HashSet<String> earlyCssLogged = new java.util.HashSet<>();
     /** v1.4.37-beta97 — the latest main-frame request URL (the pageCss bridge
@@ -15846,6 +15964,30 @@ final java.util.function.BiConsumer<WebView, Long> probe =
             try {
                 com.bolt.browser.util.TunnelBlock.syncPreset(BrowserActivity.this);
             } catch (Throwable ignored) {}
+            // v1.4.37-beta86 (P0-1) — THE ONE POST-PARSE RELOAD (the
+            // tier-to-tier apply leg): the coalesced preset parse just
+            // published; the visible tab reloads ONCE through the
+            // stay-open door so the FINAL committed level applies without
+            // an app restart (the pill set the flag at release; the Off
+            // commit clears it; a master-crossing release already reloaded
+            // immediately — the flag still applies here because the
+            // immediate reload raced the parse and served the OLD list
+            // set; ONE more reload under the NEW build is the ask's own
+            // "apply the FINAL committed level promptly").
+            if (presetReloadPending) {
+                presetReloadPending = false;
+                try {
+                    Tab at = activeTab();
+                    if (at != null && !at.isHome && at.web != null
+                            && at.url != null && at.url.startsWith("http")) {
+                        reloadIfLiveKeepSheet();
+                        try {
+                            com.bolt.browser.util.Diag.log(BrowserActivity.this,
+                                    "preset apply reload-once");
+                        } catch (Throwable ignored) {}
+                    }
+                } catch (Throwable ignored) {}
+            }
             java.util.List<Tab> live = new ArrayList<>();
             synchronized (tm.tabs) {
                 for (int i = 0; i < tm.tabs.size(); i++) {
@@ -15855,7 +15997,19 @@ final java.util.function.BiConsumer<WebView, Long> probe =
                 }
             }
             for (Tab t : live) {
-                try { armCosmeticDocStart(t.web, t.url); } catch (Throwable ignored) {}
+                // v1.4.37-beta86 (P0-1) — THE IN-FLIGHT SKIP: a tab whose
+                // load is still in flight re-arms at its OWN finish door —
+                // a mid-load addDocumentStartJavaScript swap flushes the
+                // back-forward cache and disturbs the very load the sweep
+                // means to protect (the sweep is the BELT; the finish door
+                // is the law). The miss-ledger late leg below still runs
+                // for in-flight tabs (an EVAL into the live document — no
+                // registration, no flush).
+                boolean inflight = false;
+                try { inflight = t.web.getProgress() < 100; } catch (Throwable ignored) {}
+                if (!inflight) {
+                    try { armCosmeticDocStart(t.web, t.url); } catch (Throwable ignored) {}
+                }
                 String missed = null;
                 synchronized (cosmeticWarmMiss) { missed = cosmeticWarmMiss.get(t.web); }
                 if (missed == null) continue;
@@ -16675,6 +16829,58 @@ final java.util.function.BiConsumer<WebView, Long> probe =
                                                                 .uptimeMillis()
                                                                 - wt0));
                                     }
+                                }
+                            }
+                        } catch (Throwable ignored) {}
+                        // v1.4.37-beta86 (P0-4) — THE FIRST-DOCUMENT
+                        // FULL-READY WAIT (the score-100 capability): the
+                        // 1.2 s ready wait above ends on WAVE 1 — at
+                        // strong/ultra the score-bearing lists ride wave 2,
+                        // so a first paint against ready-alone reads a
+                        // partial build (the tester's cold first read
+                        // dropped <60). This second wait paces the SAME first
+                        // main-frame request on the wave-2 publish, bounded
+                        // 5 s, OFF the UI thread (the interceptor thread),
+                        // ending the moment the full build lands; an expiry
+                        // degrades honestly (the page loads on the best
+                        // ready build, the diag names it ok=0). Only the
+                        // FIRST document of a cold process ever rides here.
+                        try {
+                            // v1.4.37-beta86 (P0-4) — THE TIER SCOPE: fast
+                            // NEVER waits for the full build (its easylist
+                            // rides the beta67 first-paint trigger — fast
+                            // keeps beating Via; the speed law); every
+                            // protection tier kicks the pending heavy wave
+                            // NOW and paces on its publish.
+                            boolean fastTier = false;
+                            try {
+                                fastTier = "fast".equals(
+                                        com.bolt.browser.adblock.FilterEngine
+                                                .currentPreset());
+                            } catch (Throwable ignored) {}
+                            if (prefs.adblockEnabled() && !fastTier
+                                    && !FilterEngine.get().fullReady()) {
+                                com.bolt.browser.adblock.FilterEngine
+                                        .kickHeavyForFirstDoc();
+                                long fw0 = android.os.SystemClock.uptimeMillis();
+                                boolean full = FilterEngine.get()
+                                        .awaitFullReady(5000L);
+                                String fwh = Fx.baseDomain(Fx.hostOf(url));
+                                boolean fire = false;
+                                synchronized (fullWaitLogged) {
+                                    if (fullWaitLogged.size() < 64
+                                            && fullWaitLogged.add(fwh)) {
+                                        fire = true;
+                                    }
+                                }
+                                if (fire) {
+                                    com.bolt.browser.util.Diag.log(
+                                            getApplicationContext(),
+                                            "filters fullwait host=" + fwh
+                                                    + " ms="
+                                                    + (android.os.SystemClock
+                                                            .uptimeMillis() - fw0)
+                                                    + " ok=" + (full ? 1 : 0));
                                 }
                             }
                         } catch (Throwable ignored) {}
@@ -21601,6 +21807,19 @@ final java.util.function.BiConsumer<WebView, Long> probe =
                     }
                 }
                 if (!mine) return "";
+                // v1.4.37-beta86 (P0-4) — THE BRIDGE'S BOUNDED FULL-READY
+                // WAIT: this call rides the JS-bridge thread (never the UI
+                // thread), and a page whose sheet read races a mid-session
+                // rebuild (the preset switch's coalesced parse) gets the
+                // NEW build's sheet instead of the old one whenever the
+                // parse is ~landed — bounded 400 ms, then the honest ""
+                // (the zap backstop + the prewarm late leg cover the doc).
+                try {
+                    if (!com.bolt.browser.adblock.FilterEngine.get().fullReady()) {
+                        com.bolt.browser.adblock.FilterEngine.get()
+                                .awaitFullReady(400L);
+                    }
+                } catch (Throwable ignored) {}
                 String css = adblockCssFor(host, base);
                 if (css == null || css.isEmpty()) return "";
                 try {
@@ -31363,6 +31582,13 @@ final java.util.function.BiConsumer<WebView, Long> probe =
      * 0; else the preset's detent (custom rides the strong slot with
      * the honest Custom chip — moving off it re-derives a named tier).
      */
+    /** v1.4.37-beta86 (P0-1) — THE POST-PARSE APPLY FLAG (see the pill's
+     *  select listener): set by a tier commit, consumed by the warm sweep
+     *  as ONE reloadIfLiveKeepSheet of the active live tab, cleared by an
+     *  Off commit (no parse follows). Instance-scoped: the sweep runs on
+     *  the live activity through warmActivityRef. */
+    private volatile boolean presetReloadPending = false;
+
     protected View shieldPillHeader(long all, String saved) {
         String preset = "balanced";
         try { preset = prefs.filterPreset(); } catch (Throwable ignored) {}
@@ -31475,6 +31701,16 @@ final java.util.function.BiConsumer<WebView, Long> probe =
             // died the instant the pill crossed the Off boundary). The
             // swipe-dismiss door + every row tap keep their own laws.
             if (prefs.adblockEnabled() != masterAtOpen) reloadIfLiveKeepSheet();
+            // v1.4.37-beta86 (P0-1) — THE POST-PARSE APPLY (the tier-to-
+            // tier leg): a tier commit (d > 0) arms ONE delayed reload of
+            // the active live tab — the coalesced re-parse lands inside the
+            // 600 ms preset window, the warm sweep fires on the publish,
+            // and THIS reload applies the FINAL committed level to the
+            // visible tab (the beta85 field read: a tier switch never
+            // visibly applied without an app restart). The Off commit
+            // clears it (no parse follows an Off — a stale flag would
+            // reload a page the user just turned the shield off on).
+            if (d > 0) presetReloadPending = true;
         });
         // the initial chip + caption paint (before any callback fires)
         paintShieldBadge(badge, caption, start, customPreset, darkUi);
@@ -31536,6 +31772,7 @@ final java.util.function.BiConsumer<WebView, Long> probe =
      */
     protected void applyShieldDetent(int d) {
         if (d <= 0) {
+            presetReloadPending = false;   // beta86: an Off commit never reloads post-parse
             prefs.setAdblock(false);
             try { com.bolt.browser.util.TunnelBlock.apply(this); } catch (Throwable ignored) {}
             return;

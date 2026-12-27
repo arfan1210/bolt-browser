@@ -62,11 +62,11 @@ checks = [
      and "prefs.siteZaps(base);" not in pick),
     ("picker path avoids curDomain null risk",
      'Fx.hostOf(t.url)' in pick and "String base = Fx.baseDomain(host);" in pick),
-    ("version pins 232 / 1.4.37-beta85 (the WIP numbering law; dated re-point beta85)",
-     "versionCode 232" in GR and 'versionName "1.4.37-beta85"' in GR),
+    ("version pins 232 / 1.4.37-beta86 (the WIP numbering law; dated re-point beta85)",
+     "versionCode 233" in GR and 'versionName "1.4.37-beta86"' in GR),
     ("the beta99 entry retired behind the STABLE-ONLY law (the "
      "side chain never rode the main CHANGELOG)",
-     "1.4.37-beta99|" not in ST and "## [1.4.37-beta85]" in CHG),
+     "1.4.37-beta99|" not in ST and "## [1.4.37-beta86]" in CHG),
 ]
 
 failed = 0

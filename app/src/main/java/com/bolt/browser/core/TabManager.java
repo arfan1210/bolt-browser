@@ -521,7 +521,33 @@ public class TabManager {
         // profile itself persists in the WebView's data dir)
         int pid = o.optInt("pid", 0);
         if (pid > 0) t.profileId = pid;
+        healBlankHome(t);
         return t;
+    }
+
+    /** v1.4.37-beta86 (P0-5) — THE BLANK-HOME RESTORE HEAL (the owner's
+     *  beta85 field read: "blank home tabs turning about:blank after
+     *  restart"): a saved entry that claims to be a WEB tab at about:blank
+     *  (or an empty url) is not a real browsing tab — it is the phoenix
+     *  corpse (a headless media web's index went stale across the
+     *  deferred-restore splice and its about:blank page-start PERSISTED
+     *  into whatever home tab sat at that position; the write path itself
+     *  is fixed at the service this round). Tabs.json entries saved by the
+     *  pre-fix builds heal HERE: the tab returns to the home view (its
+     *  shortcuts + wallpaper + everything the owner lost), url empty —
+     *  the exact "restore the home view properly on restore/restart" ask.
+     *  A REAL web tab never holds url=about:blank (navigations always
+     *  carry a real http(s) URL; about:blank is only ever a headless
+     *  give-up load), so the heal cannot swallow a genuine page. */
+    private static void healBlankHome(Tab t) {
+        try {
+            if (t == null || t.isHome) return;
+            String u = t.url == null ? "" : t.url.trim();
+            if (u.isEmpty() || "about:blank".equals(u)) {
+                t.isHome = true;
+                t.url = "";
+            }
+        } catch (Throwable ignored) {}
     }
 
     /** v1.4.37-beta4 (P7) — THE STREAMING METADATA PASS: the whole file
@@ -601,6 +627,7 @@ public class TabManager {
             if (!dlu.isEmpty() && !dlf.isEmpty() && dlu.equals(t.url)) {
                 t.url = dlf;   // v1.3.88 — the download-strand heal
             }
+            healBlankHome(t);   // beta86 P0-5: the phoenix's about:blank corpse heals to home
             out.add(t);
             i++;
         }

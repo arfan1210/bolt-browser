@@ -2280,6 +2280,21 @@ python3 scripts/test_v1505.py || { echo "ERROR: beta84 gate failed"; exit 1; }
 # the beta entries to CHANGELOG.md) — all pinned; rung #178.
 python3 scripts/test_v1506.py || { echo "ERROR: beta85 gate failed"; exit 1; }
 
+# v1.4.37-beta86 (2026-12-27) — THE IRON-OUT ROUND's P0 (stability +
+# correctness; the task book's sanctioned split's first half, beta87 =
+# feel to follow): the preset LIVE-APPLY (the 600 ms reason-aware
+# window + the ultra uncapped sheet OFF every caller thread through the
+# background prewarm + the ONE post-parse reload of the active tab + the
+# sweep's in-flight skip), the MONOTONIC explicit tiers (Fast ⊂ Balanced
+# ⊂ Strong ⊂ Ultra) + ULTRA = uBlock-full (the catalog derivation + the
+# UBLOCK_* covers), THE ULTRA PLAYER GUARD (@@ allows scoped to
+# youtube.com — videos play first load at ultra, ads keep losing), the
+# first-frame FULL-READY wait (awaitFullReady — the score-100 cold first
+# read), and THE HOME-BLANK CORPSE (the phoenix binds its tab by
+# IDENTITY, the http-only guard, the restore heal) — all pinned; rung
+# #179.
+python3 scripts/test_v1507.py || { echo "ERROR: beta86 gate failed"; exit 1; }
+
 # v1.4.37-beta85 (the feat/features-fixes -> wip/v1437 merge, 2026-12-27)
 # — THE FEAT GATE FAMILY WIRES THE MERGED TREE: the beta97/98/99 round
 # gates (each dated-re-pointed onto 232/beta85 + the stable-only About

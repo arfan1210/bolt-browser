@@ -206,7 +206,8 @@ need("applyWebDark(BrowserActivity.this, view)" in BA
      "allowed-bit follows the live resolution)")
 
 print("E. THE FROZEN SET (spot pins) — the round touched NOTHING else")
-need('|| "easylist".equals(key);' in FE,
+# beta86 dated re-point (2026-12-27, P0-2 the explicit tier sets): the fast tier's body now reads the EXPLICIT FAST_SET (the monotone law, one assertable place) — the pinned literals moved INTO the set; the LAW is unchanged (fast still carries EasyList from page 1)
+need('"antiafk", "peterlowe", "agurltrack", "agmobile", "easylist"' in FE and 'in(FAST_SET, key)' in FE,
      "Fast still carries EasyList (beta66)")
 need("listsFingerprint" in FE and "sb.append(\"preset=\")" in FE,
      "the preset fingerprint + the unchanged-skip law stay")
@@ -233,9 +234,9 @@ need("prefs.siteBool(pageHost, \"noAds\", false)" in BA
      "the noAds + body-carrier laws stay (the frozen arms)")
 
 print("F. THE VERSION PINS + THE WIRING")
-need('versionCode 232' in GRADLE
-     and 'versionName "1.4.37-beta85"' in GRADLE,
-     "versionCode 232 / versionName 1.4.37-beta85")
+need('versionCode 233' in GRADLE
+     and 'versionName "1.4.37-beta86"' in GRADLE,
+     "versionCode 233 / versionName 1.4.37-beta86")
 need(CHG.find("## [1.4.37-beta70]") != -1  # v1.4.37-beta85 re-point (2026-12-27): the beta-entry pin rides CHANGELOG.md now — the About array is STABLE-ONLY (the array retirement law); the entries' ORDER lives in the full history file (newest section first)
      and CHG.find("## [1.4.37-beta70]") < CHG.find("## [1.4.37-beta69]"),
      "the About changelog order (beta70 at [0], beta69 slid to [1])")

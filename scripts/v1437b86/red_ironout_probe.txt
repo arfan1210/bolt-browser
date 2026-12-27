@@ -1,0 +1,34 @@
+== A. P0-1 THE PRESET LIVE-APPLY ==
+  FAIL: A0 the beta86 stamp (233 / 1.4.37-beta86)
+  FAIL: A1 the 600 ms preset window (the 8 s wait was the needs-a-restart feel)
+  FAIL: A2 the reason-aware coalesce branch
+  FAIL: A3 the ultra-uncapped detector
+  FAIL: A4 the ultra miss kicks the background prewarm (the ~2755 ms sync rebuild dead)
+  FAIL: A5 the prewarm builder thread
+  FAIL: A6 the late leg applies the landed sheet once
+  FAIL: A7 the ONE post-parse reload (the tier-to-tier apply)
+  FAIL: A8 the sweep's in-flight skip (no mid-load flush)
+== B. P0-2 MONOTONIC TIERS + ULTRA = uBlock FULL ==
+  FAIL: B1 the explicit tier sets
+  FAIL: B2 Fast ⊂ Balanced ⊂ Strong (the monotone law, asserted on the literal arrays)
+  FAIL: B3 ULTRA derives the full catalog
+  FAIL: B4 the UBLOCK_* covers ride ultra
+== C. P0-3 THE ULTRA PLAYER GUARD ==
+  FAIL: C1 the guard constant exists
+  FAIL: C2 the innertube player-config allow (the stream source)
+  FAIL: C3 the stream-path allow (domain-scoped — ad pages keep blocking)
+  FAIL: C4 the guard parses under ultra
+== D. P0-4 FIRST-FRAME READINESS ==
+  FAIL: D1 fullReady + awaitFullReady (the wave-2 publish pacing)
+  FAIL: D2 the first main-frame request's bounded full wait + its diag
+  FAIL: D3 the pageCss bridge's bounded wait
+  FAIL: D4 the first-doc kick (the wave fires before the paint, never dead-waits)
+  FAIL: D5 the fast tier never waits (the beta67 speed law)
+== E. P0-5 THE HOME-BLANK CORPSE ==
+  FAIL: E1 the phoenix binds by IDENTITY (never by position)
+  FAIL: E2 the client writes only through the live bound tab
+  ok:   E3 the http-only guard (about:blank never propagates)
+  FAIL: E4 the restore heal returns poisoned saves to the home view
+  FAIL: E5 the heal rides both restore paths
+
+FAILURES: 26

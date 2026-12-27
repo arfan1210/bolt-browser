@@ -432,9 +432,9 @@ need(d3["usable"] == -1,
 # ============================================================
 print("== 4. THE VERSION PINS ==")
 if is69:
-    need('versionCode 232' in GRADLE
-         and 'versionName "1.4.37-beta85"' in GRADLE,
-         "V GREEN: versionCode 232 / versionName 1.4.37-beta85")
+    need('versionCode 233' in GRADLE
+         and 'versionName "1.4.37-beta86"' in GRADLE,
+         "V GREEN: versionCode 233 / versionName 1.4.37-beta86")
     need('## [1.4.37-beta69]' in chg85  # v1.4.37-beta85 re-point (2026-12-27, the merge + the STABLE-ONLY array retirement)
          and chg85.find("## [1.4.37-beta69]") < chg85.find("## [1.4.37-beta68]"),
          "V GREEN: the About changelog's beta69 entry at [0]")

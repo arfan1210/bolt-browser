@@ -282,6 +282,17 @@ public class MediaControlService extends Service {
      *  Tab owns the web from then on). */
     private WebView phoenixWeb;
     private int phoenixIdx = -1;
+    /** v1.4.37-beta86 (P0-5) — THE PHOENIX'S BOUND TAB (the home-blank
+     *  corpse's root fix): the phoenix used to address its tab by POSITION
+     *  INDEX — but at a cold restart the leg-D deferred restore splices
+     *  the full saved tab list AROUND the live active tab, so the phoenix
+     *  client's fixed index went STALE the moment the splice landed and
+     *  every page-start/visited-history write landed on whatever tab NOW
+     *  sat at that position — a HOME tab, flipping it to url=about:blank
+     *  isHome=false (the give-up path loads about:blank on the headless
+     *  web, and onPageStarted copied it into the tab). The binding is now
+     *  the Tab OBJECT resolved at phoenixLoad; identity never reorders. */
+    private volatile Tab phoenixTab;
     /** true from the moment a phoenix attempt loads until this service
      *  instance dies — the heartbeat marks such sessions so the evidence
      *  line can say "a phoenix-born session died". */
@@ -573,7 +584,7 @@ public class MediaControlService extends Service {
         // phoenixWeb == null and lives on in the TabManager by design).
         if (phoenixWeb != null) {
             try {
-                Tab t = tabAt(phoenixIdx);
+                Tab t = phoenixTab;   // beta86 P0-5: identity, never position
                 if (t != null && t.web == phoenixWeb) {
                     t.web = null;
                     t.mediaPlaying = false;
@@ -1152,7 +1163,7 @@ public class MediaControlService extends Service {
         phoenixCancelTimers();
         if (phoenixWeb != null) {
             try {
-                Tab t = tabAt(phoenixIdx);
+                Tab t = phoenixTab;   // beta86 P0-5: identity, never position
                 if (t != null && t.web == phoenixWeb) {
                     t.web = null;
                     t.mediaPlaying = false;
@@ -2134,8 +2145,8 @@ n     *  single background thread (8 s timeouts, ≤4 MB, downsampled to ≤512 
                 phoenixGiveUp("tab already has a live WebView");
                 return;
             }
-            PhoenixBridge bridge = new PhoenixBridge(idx);
-            WebView w = t.buildWeb(getApplicationContext(), new PhoenixClient(idx),
+            PhoenixBridge bridge = new PhoenixBridge(idx, t);
+            WebView w = t.buildWeb(getApplicationContext(), new PhoenixClient(t),
                     new android.webkit.WebChromeClient(), bridge, false);
             // v1.4.19 — buildWeb's construction guard can refuse (return
             // null) instead of crashing; the phoenix gives up cleanly, the
@@ -2144,6 +2155,7 @@ n     *  single background thread (8 s timeouts, ≤4 MB, downsampled to ≤512 
             t.holdsMedia = true;      // after a successful build — never leave a stale flag on a failed one
             phoenixWeb = w;
             phoenixIdx = idx;
+            phoenixTab = t;           // beta86 P0-5: bound by OBJECT, never by position
             phoenixActive = true;
             mediaTabIdx = idx;                       // notification cmds target this tab
             // the never-attached lie: a detached WebView keeps its LAST known
@@ -2207,7 +2219,7 @@ n     *  single background thread (8 s timeouts, ≤4 MB, downsampled to ≤512 
         } catch (Throwable ignored) {}
         if (phoenixWeb != null) {
             try {
-                Tab t = tabAt(phoenixIdx);
+                Tab t = phoenixTab;   // beta86 P0-5: identity, never position
                 if (t != null && t.web == phoenixWeb) {
                     t.web = null;
                     t.mediaPlaying = false;
@@ -2222,6 +2234,7 @@ n     *  single background thread (8 s timeouts, ≤4 MB, downsampled to ≤512 
         phoenixActive = false;
         if (mediaTabIdx == phoenixIdx) mediaTabIdx = -1;
         phoenixIdx = -1;
+        phoenixTab = null;   // beta86 P0-5: the binding dies with the web
         String ev = lastDeathEvidence;
         if (ev != null && !ev.isEmpty()) {
             try { MediaWatchdog.postRecoveryNotification(this, ev); } catch (Throwable ignored) {}
@@ -2237,6 +2250,19 @@ n     *  single background thread (8 s timeouts, ≤4 MB, downsampled to ≤512 
             }
         } catch (Throwable ignored) {}
         return null;
+    }
+
+    /** v1.4.37-beta86 (P0-5) — IDENTITY liveness (the phoenix's bound tab):
+     *  true when the tab object still sits in the live list (a closed or
+     *  trashed tab answers false; a reordered list never changes identity). */
+    private boolean tabAlive(Tab t) {
+        try {
+            if (t == null) return false;
+            TabManager tm = TabManager.get(this);
+            synchronized (tm.tabs) { return tm.tabs.contains(t); }
+        } catch (Throwable ignored) {
+            return false;
+        }
     }
 
     /** "https://m.youtube.com/watch?v=X&t=42s" -> "https://m.youtube.com/watch?v=X" */
@@ -2264,9 +2290,15 @@ n     *  single background thread (8 s timeouts, ≤4 MB, downsampled to ≤512 
 
         private final int idx;
         private final android.content.Context appCtx;
+        /** v1.4.37-beta86 (P0-5) — the BOUND TAB (identity, never position:
+         *  the deferred-restore splice can move list indices under the
+         *  phoenix; media flags written to the tab at a stale position
+         *  poisoned whatever tab landed there). */
+        private final Tab bound;
 
-        PhoenixBridge(int idx) {
+        PhoenixBridge(int idx, Tab bound) {
             this.idx = idx;
+            this.bound = bound;
             this.appCtx = getApplicationContext();
         }
 
@@ -2274,8 +2306,8 @@ n     *  single background thread (8 s timeouts, ≤4 MB, downsampled to ≤512 
         public void mediaEvent(final String name, final String json) {
             ui.post(() -> {
                 try {
-                    Tab t = tabAt(idx);
-                    if (t != null && t.web != null) {
+                    Tab t = bound;
+                    if (t != null && tabAlive(t) && t.web != null) {
                         if ("state".equals(name)) {
                             org.json.JSONObject o = json != null
                                     ? new org.json.JSONObject(json) : new org.json.JSONObject();
@@ -2314,9 +2346,31 @@ n     *  single background thread (8 s timeouts, ≤4 MB, downsampled to ≤512 
      */
     private class PhoenixClient extends WebViewClient {
 
-        private final int idx;
+        /** v1.4.37-beta86 (P0-5) — THE BOUND TAB replaces the position
+         *  index. THE CORPSE (the owner's beta85 field read: "blank home
+         *  tabs turning about:blank after restart"): at a cold restart
+         *  the deferred restore can splice the saved tab list around the
+         *  live tab AFTER the phoenix binds a fixed index; the stale
+         *  index then pointed at a DIFFERENT tab — a HOME tab — and the
+         *  headless web's own loads (including the give-up path's
+         *  about:blank) copied their URL into it: t.url="about:blank",
+         *  t.isHome=false, scheduleSave — the blank home tab, PERSISTED.
+         *  Identity never reorders; a closed tab answers tabAlive=false
+         *  and the writes stop; an about:blank (or any non-http) load
+         *  never propagates to the tab at all. */
+        private final Tab bound;
 
-        PhoenixClient(int idx) { this.idx = idx; }
+        PhoenixClient(Tab bound) { this.bound = bound; }
+
+        /** v1.4.37-beta86 (P0-5) — identity liveness (contains under the
+         *  tabs monitor — a closed or trashed tab is never re-touched). */
+        private boolean tabLive() {
+            try {
+                return bound != null && tabAlive(bound);
+            } catch (Throwable t) {
+                return false;
+            }
+        }
 
         @Override
         public boolean shouldOverrideUrlLoading(WebView view, String url) {
@@ -2331,8 +2385,16 @@ n     *  single background thread (8 s timeouts, ≤4 MB, downsampled to ≤512 
                     com.bolt.browser.media.MediaHook.core(
                             com.bolt.browser.util.Prefs.get(MediaControlService.this)), null);
             } catch (Throwable ignored) {}
-            Tab t = tabAt(idx);
-            if (t != null && url != null) { t.url = url; t.isHome = false; }
+            // v1.4.37-beta86 (P0-5) — the BOUND tab + the http guard: only a
+            // LIVE tab object and only a real page load ever write the tab
+            // (the give-up path's about:blank NEVER propagates — the exact
+            // write that turned home tabs blank).
+            Tab t = tabLive() ? bound : null;
+            if (t != null && url != null && (url.startsWith("http:")
+                    || url.startsWith("https:"))) {
+                t.url = url;
+                t.isHome = false;
+            }
         }
 
         @Override
@@ -2347,8 +2409,13 @@ n     *  single background thread (8 s timeouts, ≤4 MB, downsampled to ≤512 
         @Override
         public void doUpdateVisitedHistory(WebView view, String url, boolean isReload) {
             super.doUpdateVisitedHistory(view, url, isReload);
+            // v1.4.37-beta86 (P0-5) — the BOUND tab + the http guard (this
+            // door fired on every headless SPA hop and PERSISTED the
+            // poisoned tab through scheduleSave — the write that made the
+            // corruption survive the next restart).
             if (url == null) return;
-            Tab t = tabAt(idx);
+            if (!url.startsWith("http:") && !url.startsWith("https:")) return;
+            Tab t = tabLive() ? bound : null;
             if (t == null || url.equals(t.url)) return;
             t.url = url;
             t.isHome = false;

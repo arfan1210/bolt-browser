@@ -48,9 +48,11 @@ REL = rd("scripts/release.sh")
 
 print("A. THE DERIVATION TABLE (FilterEngine — the single source)")
 need("public static boolean presetListOn(String preset, String key)" in FE
-     and '"antiafk".equals(key) || "peterlowe".equals(key)' in FE
-     and '"agurltrack".equals(key) || "agmobile".equals(key)' in FE
-     and '|| "easylist".equals(key);' in FE,
+     and '"antiafk", "peterlowe"' in FE.split('String[] FAST_SET')[1].split('};')[0]
+     # beta86 dated re-point (2026-12-27, P0-2 the explicit tier sets): the fast tier's body now reads the EXPLICIT FAST_SET (the monotone law, one assertable place) — the pinned literals moved INTO the set; the LAW is unchanged (fast still carries EasyList from page 1)
+     and '"agurltrack"' in FE.split('String[] FAST_SET')[1].split('};')[0]
+     and '"easylist"' in FE.split('String[] FAST_SET')[1].split('};')[0]
+     and 'in(FAST_SET, key)' in FE,
      "fast = ak+pl+au+am+el (the beta66 rebalance: the 4 light legs + "
      "EasyList — the display-ad core, blocked from page 1)")
 need('"easylist".equals(key)' in FE and '"easyprivacy".equals(key)' in FE
@@ -162,8 +164,8 @@ need("fpsFromSamples" in rd("app/src/main/java/com/bolt/browser/util/DiagSummary
      "the beta61 speed envelope (the fps derive) untouched")
 
 print("E. THE VERSION PINS + THE PROBE")
-need("versionCode 232" in GRADLE and 'versionName "1.4.37-beta85"' in GRADLE,
-     "the version pins (219 / 1.4.37-beta85-beta72-beta71-beta70-beta69-beta68-beta65-beta64)")
+need("versionCode 233" in GRADLE and 'versionName "1.4.37-beta86"' in GRADLE,
+     "the version pins (219 / 1.4.37-beta86-beta72-beta71-beta70-beta69-beta68-beta65-beta64)")
 need('python3 scripts/test_v1484.py || { echo "ERROR: beta63 gate failed"; exit 1; }' in REL
      and REL.find("python3 scripts/test_v1484.py") > REL.find("python3 scripts/test_v1483.py"),
      "release.sh runs this gate AFTER the beta62 gate (rung #155 — "

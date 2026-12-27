@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """test_v1442.py — the v1.4.37-beta22 gate (THE SIZE ROUND + THE HOST LAW +
-THE VOICE LADDER; versionCode 232 / versionName "1.4.37-beta85"). The
+THE VOICE LADDER; versionCode 233 / versionName "1.4.37-beta86"). The
 maintainer's round asks:
 
   A  P1 — THE SIZE ROUND (the field report: "i did not try out the beta 21
@@ -286,9 +286,9 @@ need("transformers.js" in THIRD and "moonshine" in THIRD,
 print()
 print("D. THE VERSION + ABOUT PINS")
 print("-" * 64)
-need("versionCode 232" in GRADLE, 'versionCode 232 (app/build.gradle)')
-need('versionName "1.4.37-beta85"' in GRADLE,
-     'versionName "1.4.37-beta85" (app/build.gradle)')
+need("versionCode 233" in GRADLE, 'versionCode 233 (app/build.gradle)')
+need('versionName "1.4.37-beta86"' in GRADLE,
+     'versionName "1.4.37-beta86" (app/build.gradle)')
 # 2026-12-12 (v1.4.37-beta23 re-point): the beta23 entry landed at [0];
 # this gate's beta22 entry keeps its slide one slot down (the standing
 # law; test_v1443 pins the beta23 entry at [0]).
@@ -301,4 +301,4 @@ if FAILS:
     for f in FAILS:
         print("  - " + f)
     sys.exit(1)
-print("ALL PASS — v1.4.37-beta85")
+print("ALL PASS — v1.4.37-beta86")
