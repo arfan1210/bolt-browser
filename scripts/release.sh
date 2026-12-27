@@ -2367,8 +2367,30 @@ if have smoke; then
 else
 echo "== launch smoke (Robolectric: Application.onCreate -> launcher -> home) =="
 export GRADLE_USER_HOME=$BASE/.gradle-home
-$BASE/gradle-8.9/bin/gradle --no-daemon -q -p $REPO_DIR testDebugUnitTest \
-  || { echo "ERROR: LAUNCH SMOKE FAILED — the app does not open; NOT publishing (README, THE LAUNCH LAW)"; exit 1; }
+# v1.4.37-beta88 (the run-1 corpse capture, 2026-12-27 — the workflow's
+# own mirror, the byte-identical law this script keeps by convention):
+# the CI run 52114806452 died at the Robolectric smoke with 98/98
+# fast-fail and the -q log ate every per-test cause. THE FIX (both
+# copies): the failure path prints the FIRST per-test cause from the
+# result XMLs (bounded, two blocks, truncated — the diagnostics-first
+# law: the corpse is NAMED, never guessed), then the step still DIES
+# (the pipeline law: nothing publishes on a red suite).
+if ! $BASE/gradle-8.9/bin/gradle --no-daemon -q -p $REPO_DIR testDebugUnitTest; then
+  python3 -c '
+import glob, re
+shown = 0
+for x in sorted(glob.glob("app/build/test-results/testDebugUnitTest/*.xml")):
+    txt = open(x, encoding="utf8", errors="replace").read()
+    mm = re.search(r"<(?:failure|error)\b[^>]*>(.*?)</(?:failure|error)>", txt, re.S)
+    if mm and shown < 2:
+        msg = re.sub(r"\s+", " ", mm.group(1))
+        msg = msg.replace("<![CDATA[", "").replace("]]>", "")
+        print("ROBOLECTRIC FAILURE CAPTURE [%s]: %s" % (x.split("/")[-1], msg[:700]))
+        shown += 1
+'
+  echo "ERROR: LAUNCH SMOKE FAILED — the app does not open; NOT publishing (README, THE LAUNCH LAW)"
+  exit 1
+fi
 echo "== launch smoke OK =="
 mark smoke
 fi

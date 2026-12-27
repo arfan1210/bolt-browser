@@ -380,7 +380,30 @@ jobs:
       - name: Robolectric launch smoke (release.sh step 1z — testDebugUnitTest)
         run: |
           set -euo pipefail
-          gradle --no-daemon -q -p "$GITHUB_WORKSPACE" testDebugUnitTest
+          # v1.4.37-beta88 (the run-1 corpse capture, 2026-12-27): the
+          # beta88 run 52114806452 died here with 98/98 fast-fail and the
+          # -q gradle log ate every per-test cause; under set -e the old
+          # shape never reached its own tally. THE FIX: the failure path
+          # prints the FIRST per-test cause from the XMLs (bounded, two
+          # blocks, truncated — the diagnostics-first law: the corpse is
+          # NAMED, never guessed), then the step still DIES (the pipeline
+          # law holds: nothing publishes on a red suite).
+          if ! gradle --no-daemon -q -p "$GITHUB_WORKSPACE" testDebugUnitTest; then
+            python3 -c '
+            import glob, re
+            shown = 0
+            for x in sorted(glob.glob("app/build/test-results/testDebugUnitTest/*.xml")):
+                txt = open(x, encoding="utf8", errors="replace").read()
+                mm = re.search(r"<(?:failure|error)\b[^>]*>(.*?)</(?:failure|error)>", txt, re.S)
+                if mm and shown < 2:
+                    msg = re.sub(r"\s+", " ", mm.group(1))
+                    msg = msg.replace("<![CDATA[", "").replace("]]>", "")
+                    print("ROBOLECTRIC FAILURE CAPTURE [%s]: %s" % (x.split("/")[-1], msg[:700]))
+                    shown += 1
+            '
+            echo "ERROR: testDebugUnitTest failed — the capture above names the per-test cause"
+            exit 1
+          fi
           python3 -c '
           import glob, re
           t = f = e = s = 0
