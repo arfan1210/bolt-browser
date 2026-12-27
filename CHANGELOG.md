@@ -1,5 +1,85 @@
 # Changelog
 
+## [1.4.37-beta87] — 2026-12-27 (THE ADBLOCK ENGINE PERF + LIVE-APPLY ROUND: catalog scoped to the top tier, the core wave, the fullwait retired, the preset gen bump)
+
+versionCode 234 / "1.4.37-beta87". The owner REDIRECTED beta87 from
+the split's feel half to the adblock engine perf + live-apply (the
+beta86 roadmap's feel round moves to beta88). Base: beta86 vc233.
+
+(1) CATALOG NOT EVERY TIER: the download-catalog rows (uBlock Origin
+x4 + AdGuard Base + HaGeZi Ultimate — the 306K-rule "300k catalog"
+pair measured on the repo fixtures) now parse ONLY under ultra +
+ublock (derived) or an explicit custom-tier opt-in. balanced/strong/
+fast parse NONE — the beta64 "rides in Balanced+ tiers" law is
+RETIRED (dated): it rode the owner's opted-in catalog pair into every
+bounded tier, so strong parsed ~673K rules (the 10 s parse class /
+the 333MB PSS read) while its own built-ins are ~367K. The bounded
+tiers are built-ins only now; the picker's catalog row names the real
+ride ("rides in Ultra (+ uBlock) tiers only"). Ultra keeps uBlock
+FULL: its catalog + the UBLOCK_* covers + the player guard ride wave
+2, parsed async off the main thread, the merge loop releasing each
+scratch fragment as it folds.
+
+(2) THE CORE WAVE + THE FULLWAIT RETIREMENT (the owner's order,
+verbatim: "REMOVE the 5s `filters fullwait` blocking first paint.
+Readiness async: first-frame CSS immediate, network gate ready
+before first subresource without blocking navigation. YouTube
+videos/titles load first try at strong/ultra."): WAVE 1 at every
+protection tier now carries EASYLIST beside the light legs (wave 1 ==
+the FAST_SET — fast4 + easylist, ~70,737 net rules + easylist's ~24K
+cosmetic selectors; the monotonicity law makes this free: the fast
+set rides every tier). The core parses at process start, off the main
+thread, live in the ~1 s class — the first document's ready wait
+moves 1200 -> 1800 ms (it covers the core's parse and ends the
+moment the core publishes). THE 5 S FULLWAIT IS GONE: the first
+main-frame request no longer paces on the wave-2 publish; wave 2
+still FIRES at the first request (the beta86 first-doc kick, now
+non-blocking) and lands mid-page (background priority), the sweep
+re-arming the live tabs the moment it publishes. The honest
+non-blocking read "filters asyncfull host=<base> pending=1" (once
+per process) names the wave-2 state that used to be a silent 5 s
+blank. The pageCss bridge paces the CORE (awaitReady 400 ms) instead
+of the full build — first-frame CSS immediate. THE HONEST TRADE
+(recorded with the owner's order): the beta86 score-100 full-build
+first read retired — a cold first read at strong now rides the ~71K
+core (the display-ad class); the wave-2 build (ep/ac/hzpro) lands
+mid-page in the ~3-5 s class. The ready line names the stage
+(" stage=core" at the protection tiers; fast keeps " stage=light").
+
+(3) LIVE-APPLY: THE PRESET GEN BUMP + THE CACHE CLEAR: every tier
+COMMIT bumps a preset generation that rides the list fingerprint —
+`coalesce skip=unchanged` can NEVER skip a commit (the beta86 corpse
+it kills: a commit whose level equaled the running build skipped the
+parse, the warm sweep never fired, and the post-parse reload flag
+stayed armed to fire a STALE surprise reload at the next unrelated
+load). The parse always publishes, the sweep always fires, and the
+beta86 post-parse reload applies the committed level to the live tab
+WITHOUT an app restart — both directions, ad score included. THE
+COSMETIC CACHE CLEAR: every publish bumps the engine generation, so
+every pre-existing cssCache/cosmeticPartCache key is a dead key —
+the sweep now clears both at every publish (a stronger->weaker switch
+provably serves the weaker sheet; the 32-slot LRU stops paying the
+old tier's memory — an uncapped ultra sheet is the 275 KB class per
+entry). The Off commit keeps its beta86 law (no bump, no reload).
+
+(4) RAPID SWITCHING: THE SUPERSEDE SKIP: a full parse whose list
+state moved while it ran (a newer commit landed inside the parse
+window — the 600 ms coalesce already queued its load on the
+synchronized lock) is STALE: the fingerprint is re-read after the
+parse, a mismatch abandons the whole build (no publish of a wrong
+tier, no reload under it, no fp record) and the queued load serves
+the new state. The crash floor is exempt (it is the only live
+build). Rapid back-and-forth: the 600 ms window collapses to ONE
+parse of the FINAL level; a mid-parse switch abandons the stale
+parse instead of publishing it. NO crash/ANR by construction: every
+parse off the main thread, one lock, one loader per window expiry.
+
+The gates: rung #180 test_v1508 (sections A-F) + instant_load_probe_
+beta87 (RED 20 on the pristine beta86 tree, scripts/v1437b87/
+red_perf_probe.txt) + repin_gates_1508 (the 233->234 sweep, the
+F-run family re-pointed onto the beta87 probe) + test_v1507's D2-D5
+dated re-points (the fullwait family — the owner's order).
+
 ## [1.4.37-beta86] — 2026-12-27 (THE IRON-OUT ROUND, part 1 — STABILITY + CORRECTNESS: preset live-apply, monotonic tiers, ultra YouTube, first-frame readiness, the home-blank corpse)
 
 versionCode 233 / "1.4.37-beta86". The sanctioned split's first half

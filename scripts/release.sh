@@ -2295,6 +2295,23 @@ python3 scripts/test_v1506.py || { echo "ERROR: beta85 gate failed"; exit 1; }
 # #179.
 python3 scripts/test_v1507.py || { echo "ERROR: beta86 gate failed"; exit 1; }
 
+# v1.4.37-beta87 (THE ADBLOCK ENGINE PERF + LIVE-APPLY ROUND, 2026-12-27)
+# — rung #180: the owner redirected beta87 from the split's feel half
+# to the engine perf (the feel round moves to beta88): CATALOG NOT
+# EVERY TIER (the 306K catalog pair leaves balanced/strong/fast; ultra
+# keeps uBlock FULL, async, bounded), THE CORE WAVE (wave 1 == the
+# FAST_SET at every protection tier — easylist live in the ~1 s class
+# before the first subresource), THE FULLWAIT RETIREMENT (the 5 s
+# first-document block gone BY THE OWNER'S ORDER; the first-doc kick
+# stays non-blocking; the bridge paces the CORE), LIVE-APPLY (the
+# preset gen bump rides the fingerprint — `coalesce skip=unchanged`
+# never skips a commit; the sweep clears the dead-generation cosmetic
+# caches; the beta86 reload leg rides every publish), RAPID SWITCHING
+# (the supersede skip — a state-moved parse abandons, the floor
+# exempt) + the fragment release. The D2-D5 dated re-points at
+# test_v1507 name the retired waits with the owner's own order.
+python3 scripts/test_v1508.py || { echo "ERROR: beta87 gate failed"; exit 1; }
+
 # v1.4.37-beta85 (the feat/features-fixes -> wip/v1437 merge, 2026-12-27)
 # — THE FEAT GATE FAMILY WIRES THE MERGED TREE: the beta97/98/99 round
 # gates (each dated-re-pointed onto 232/beta85 + the stable-only About

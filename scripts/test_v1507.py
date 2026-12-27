@@ -216,23 +216,45 @@ print("D. P0-4 FILTER FIRST-FRAME READINESS (the score-100 capability)")
 need("public boolean fullReady() {\n        return ready && !heavyWarmPending;\n    }"
      in FE,
      "D1 fullReady == ready AND no heavy wave pending (wave-1-only is "
-     "NOT the score build)")
-need("public boolean awaitFullReady(long maxMs)" in FE
-     and "READY_MON" in FE,
-     "D2 awaitFullReady paces on the same publish monitor (the wait "
-     "ends the MOMENT the full build lands — the beta97 wake law)")
-need(".awaitFullReady(5000L)" in BA
-     and '"filters fullwait host="' in BA,
-     "D3 the first main-frame request's bounded FULL wait (5 s, off "
-     "the UI thread, the diag names expiry ok=0 — the cold first read "
-     "never rides a partial wave-1 build)")
-need(".awaitReady(1200L)" in BA,
-     "D4 the beta97 ready-wait survives verbatim (the pinned 1.2 s "
-     "first-document law)")
-need(".awaitFullReady(400L)" in BA,
-     "D5 the pageCss bridge's own bounded wait (a mid-session "
-     "preset-switched page reads the NEW tier's sheet when the parse "
-     "is ~landed)")
+     "NOT the score build; beta87: the predicate STAYS — the one-shot "
+     "asyncfull line reads it)")
+# v1.4.37-beta87 DATED RE-POINTS (2026-12-27, the owner's perf order —
+# verbatim: "REMOVE the 5s `filters fullwait` blocking first paint.
+# Readiness async: first-frame CSS immediate, network gate ready
+# before first subresource without blocking navigation. YouTube
+# videos/titles load first try at strong/ultra."): the beta86 P0-4
+# waits left the tree BY THE OWNER'S ORDER — the 5 s fullwait block
+# (D3), the bridge's full-pace (D5), the awaitFullReady METHOD (D2),
+# and the 1.2 s ready-wait bound widened to 1800 ms (D4 — the beta87
+# core-wave law: wave 1 now carries EASYLIST at every protection tier,
+# the ~71K-rule display-ad core; the bound must cover its field-class
+# parse). THE LAW THE PINS GUARDED — "a cold first read never rides an
+# empty engine" — is KEPT by the core wait + the core wave (the first
+# subresource consult consults a ready CORE); the beta86 score-100
+# full-build first read is RETIRED with the owner's order (the beta87
+# handback names the tradeoff honestly).
+need("public boolean awaitFullReady" not in FE
+     and ".awaitFullReady(" not in FE,
+     "D2 (beta87 re-point) the retired full-ready wait: the method AND "
+     "every call site left the tree (the owner's order; the dated "
+     "retirement note lives at the kick's side)")
+need(".awaitFullReady(5000L)" not in BA
+     and '"filters fullwait host="' not in BA
+     and '"filters asyncfull host="' in BA,
+     "D3 (beta87 re-point) the 5 s fullwait block is GONE; the honest "
+     "NON-BLOCKING read (\"filters asyncfull ... pending=1\", once per "
+     "process) names the wave-2 state instead")
+need(".awaitReady(1800L)" in BA
+     and ".awaitReady(1200L)" not in BA,
+     "D4 (beta87 re-point) the beta97 first-doc CORE wait survives at "
+     "the 1800 ms bound (the core-wave law: wave 1 carries easylist at "
+     "every protection tier — the bound covers the core's field-class "
+     "parse)")
+need(".awaitReady(400L)" in BA
+     and ".awaitFullReady(400L)" not in BA,
+     "D5 (beta87 re-point) the pageCss bridge paces the CORE (the "
+     "owner's first-frame-CSS-immediate order; wave-1 sheets carry "
+     "easylist's cosmetic selectors at every protection tier)")
 need("public static void kickHeavyForFirstDoc()" in FE
      and "firstDocKick" in FE
      and "kickHeavyForFirstDoc();" in BA,
@@ -277,9 +299,9 @@ need(TM.count("healBlankHome(t);") == 2,
      "the legacy tabFromJson)")
 
 print("F. THE VERSION STAMP + THE WIRING")
-need("versionCode 233" in GRADLE
-     and 'versionName "1.4.37-beta86"' in GRADLE,
-     "F1 the source of truth: build.gradle 233 / 1.4.37-beta86")
+need("versionCode 234" in GRADLE
+     and 'versionName "1.4.37-beta87"' in GRADLE,
+     "F1 the source of truth: build.gradle 233 / 1.4.37-beta87")
 need("python3 scripts/test_v1507.py" in REL,
      "F2 this rung wired into release.sh (after test_v1506, before the "
      "feat family)")
@@ -298,11 +320,11 @@ need(REDTXT != "" and "  FAIL" in REDTXT,
      "F6 the RED transcript rides scripts/v1437b86/red_ironout_probe."
      "txt (the count from the transcript, never prose)")
 r = subprocess.run([sys.executable,
-                    os.path.join(ROOT, "scripts/instant_load_probe_beta86.py")],
+                    os.path.join(ROOT, "scripts/instant_load_probe_beta87.py")],
                    capture_output=True, text=True)
 need(r.returncode == 0,
-     "F7 the probe is GREEN on this tree (instant_load_probe_beta86 — "
-     "the RED-on-pristine-beta85 instrument; the beta85 probe RETIRES "
+     "F7 the probe is GREEN on this tree (instant_load_probe_beta87 — "
+     "the RED-on-pristine-beta86 instrument; the beta86 probe RETIRES "
      "behind it, the standing convention)")
 
 print()

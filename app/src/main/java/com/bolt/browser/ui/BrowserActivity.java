@@ -15714,9 +15714,17 @@ final java.util.function.BiConsumer<WebView, Long> probe =
     private final java.util.HashSet<String> darkE2Logged = new java.util.HashSet<>();
     /** v1.4.37-beta97 — hosts whose first-document ready wait was logged. */
     private final java.util.HashSet<String> readyWaitLogged = new java.util.HashSet<>();
-    /** v1.4.37-beta86 (P0-4) — hosts whose first-document FULL-ready wait
-     *  was logged (the wave-2 pacing line, "filters fullwait"). */
-    private final java.util.HashSet<String> fullWaitLogged = new java.util.HashSet<>();
+    // v1.4.37-beta86 (P0-4) — the fullWaitLogged set (the retired
+    // "filters fullwait" line's dedupe) was DELETED at beta87 with the
+    // 5 s fullwait block itself: the owner's perf order removed the
+    // wait AND its diag, and no rung pins the field (test_v1507's
+    // D2-D5 dated re-points name the retirement). The one-shot
+    // asyncFullLogged latch below is the honest non-blocking
+    // replacement's own guard.
+    /** v1.4.37-beta87 — the one-shot async-readiness latch (the wave-2
+     *  pending line fires at most once per process — the honest non-blocking
+     *  read that replaces the retired fullwait diag). */
+    private volatile boolean asyncFullLogged = false;
     /** v1.4.37-beta98 — hosts whose first-frame CSS bridge answered. */
     private final java.util.HashSet<String> earlyCssLogged = new java.util.HashSet<>();
     /** v1.4.37-beta97 — the latest main-frame request URL (the pageCss bridge
@@ -15951,6 +15959,23 @@ final java.util.function.BiConsumer<WebView, Long> probe =
 
     protected void onFiltersWarmSweep() {
         try {
+            // v1.4.37-beta87 — THE COSMETIC CACHE CLEAR (the owner's
+            // live-apply law, directive 3: "stronger->weaker must clear
+            // the tab's cached cosmetic/pageCss so weakening actually
+            // shows live"): every publish bumps the generation, so every
+            // pre-existing cssCache/cosmeticPartCache key is a DEAD key
+            // (the key carries the generation) — a stale-tier sheet can
+            // never hit again, and the 32-slot LRU does not keep paying
+            // the old tier's memory (an uncapped ultra sheet is the
+            // 275 KB class PER entry). Cleared at EVERY sweep fire (wave
+            // 1, wave 2, every tier commit's publish, every list update)
+            // — the fresh keys rebuild on demand, the bounded tiers sync
+            // (sub-frame) and the ultra sheet rides the background
+            // prewarm + the late leg (the beta86 laws).
+            try {
+                synchronized (cssCache) { cssCache.clear(); }
+                synchronized (cosmeticPartCache) { cosmeticPartCache.clear(); }
+            } catch (Throwable ignored) {}
             // v1.4.37-beta64 — THE TUNNEL SYNCS WITH THE WARM (the
             // fast-path round's own door): every load completion
             // re-asserts the tier's tunnel state — fast clears the
@@ -16809,8 +16834,21 @@ final java.util.function.BiConsumer<WebView, Long> probe =
                             if (prefs.adblockEnabled()
                                     && !FilterEngine.get().ready) {
                                 long wt0 = android.os.SystemClock.uptimeMillis();
+                                // v1.4.37-beta87 — THE CORE WAIT (the core-wave
+                                // law): the bound moves 1200 -> 1800 ms — at
+                                // every protection tier wave 1 now carries
+                                // EASYLIST beside the light lists (the ~71K
+                                // display-ad core, the fast tier's own launch
+                                // class), and the field device parses it in
+                                // the ~1.0-1.3 s class: the 1200 ms bound
+                                // raced the publish and failed open at the
+                                // worst moment (the tester's cold first read).
+                                // 1800 covers the core with margin; fast's
+                                // fast4-only core keeps landing well inside
+                                // it. The wait still ends the MOMENT the core
+                                // publishes (the READY_MON wake law).
                                 boolean nowReady = FilterEngine.get()
-                                        .awaitReady(1200L);
+                                        .awaitReady(1800L);
                                 if (nowReady) {
                                     String wh = Fx.baseDomain(Fx.hostOf(url));
                                     boolean fire = false;
@@ -16832,55 +16870,54 @@ final java.util.function.BiConsumer<WebView, Long> probe =
                                 }
                             }
                         } catch (Throwable ignored) {}
-                        // v1.4.37-beta86 (P0-4) — THE FIRST-DOCUMENT
-                        // FULL-READY WAIT (the score-100 capability): the
-                        // 1.2 s ready wait above ends on WAVE 1 — at
-                        // strong/ultra the score-bearing lists ride wave 2,
-                        // so a first paint against ready-alone reads a
-                        // partial build (the tester's cold first read
-                        // dropped <60). This second wait paces the SAME first
-                        // main-frame request on the wave-2 publish, bounded
-                        // 5 s, OFF the UI thread (the interceptor thread),
-                        // ending the moment the full build lands; an expiry
-                        // degrades honestly (the page loads on the best
-                        // ready build, the diag names it ok=0). Only the
-                        // FIRST document of a cold process ever rides here.
+                        // v1.4.37-beta87 (THE FULLWAIT RETIREMENT — the
+                        // owner's perf order, verbatim: "REMOVE the 5s
+                        // `filters fullwait` blocking first paint. Readiness
+                        // async: first-frame CSS immediate, network gate ready
+                        // before first subresource without blocking
+                        // navigation. YouTube videos/titles load first try at
+                        // strong/ultra."): the beta86 5 s full-ready wait
+                        // (the first main-frame request pacing on the wave-2
+                        // publish) is REMOVED. The first document paces ONLY
+                        // on the CORE (the ready wait above — wave 1 carries
+                        // easylist at every protection tier now); wave 2 still
+                        // FIRES at this first request (the first-doc kick —
+                        // the sooner the full build lands the sooner the
+                        // mid-page subresources consult it) but NOTHING waits
+                        // on it. The honest non-blocking read: ONE line per
+                        // process while a wave-2 was pending at a first doc
+                        // ("filters asyncfull ... pending=1" — the state was
+                        // measured, never felt). THE HONEST TRADE (recorded
+                        // with the owner's order): the beta86 score-100
+                        // first-read capability retired — a cold first read at
+                        // strong now rides the ~71K core; the wave-2 build
+                        // lands mid-page (async, bg priority) and the sweep
+                        // re-arms the live tabs the moment it publishes.
                         try {
-                            // v1.4.37-beta86 (P0-4) — THE TIER SCOPE: fast
-                            // NEVER waits for the full build (its easylist
-                            // rides the beta67 first-paint trigger — fast
-                            // keeps beating Via; the speed law); every
-                            // protection tier kicks the pending heavy wave
-                            // NOW and paces on its publish.
+                            // v1.4.37-beta86 (P0-4) — THE TIER SCOPE (kept): fast
+                            // NEVER kicks (its easylist rides the beta67
+                            // first-paint trigger — fast keeps beating Via; the
+                            // speed law); every protection tier kicks the
+                            // pending heavy wave NOW.
                             boolean fastTier = false;
                             try {
                                 fastTier = "fast".equals(
                                         com.bolt.browser.adblock.FilterEngine
                                                 .currentPreset());
                             } catch (Throwable ignored) {}
-                            if (prefs.adblockEnabled() && !fastTier
-                                    && !FilterEngine.get().fullReady()) {
+                            if (prefs.adblockEnabled() && !fastTier) {
                                 com.bolt.browser.adblock.FilterEngine
                                         .kickHeavyForFirstDoc();
-                                long fw0 = android.os.SystemClock.uptimeMillis();
-                                boolean full = FilterEngine.get()
-                                        .awaitFullReady(5000L);
-                                String fwh = Fx.baseDomain(Fx.hostOf(url));
-                                boolean fire = false;
-                                synchronized (fullWaitLogged) {
-                                    if (fullWaitLogged.size() < 64
-                                            && fullWaitLogged.add(fwh)) {
-                                        fire = true;
-                                    }
-                                }
-                                if (fire) {
-                                    com.bolt.browser.util.Diag.log(
-                                            getApplicationContext(),
-                                            "filters fullwait host=" + fwh
-                                                    + " ms="
-                                                    + (android.os.SystemClock
-                                                            .uptimeMillis() - fw0)
-                                                    + " ok=" + (full ? 1 : 0));
+                                if (!asyncFullLogged
+                                        && !FilterEngine.get().fullReady()) {
+                                    asyncFullLogged = true;
+                                    String fwh = Fx.baseDomain(Fx.hostOf(url));
+                                    try {
+                                        com.bolt.browser.util.Diag.log(
+                                                getApplicationContext(),
+                                                "filters asyncfull host=" + fwh
+                                                        + " pending=1");
+                                    } catch (Throwable ignored) {}
                                 }
                             }
                         } catch (Throwable ignored) {}
@@ -21807,17 +21844,21 @@ final java.util.function.BiConsumer<WebView, Long> probe =
                     }
                 }
                 if (!mine) return "";
-                // v1.4.37-beta86 (P0-4) — THE BRIDGE'S BOUNDED FULL-READY
-                // WAIT: this call rides the JS-bridge thread (never the UI
-                // thread), and a page whose sheet read races a mid-session
-                // rebuild (the preset switch's coalesced parse) gets the
-                // NEW build's sheet instead of the old one whenever the
-                // parse is ~landed — bounded 400 ms, then the honest ""
-                // (the zap backstop + the prewarm late leg cover the doc).
+                // v1.4.37-beta86 (P0-4) — THE BRIDGE'S BOUNDED WAIT, re-pointed
+                // beta87 onto the CORE (the owner's perf order: "first-frame
+                // CSS immediate"): this call rides the JS-bridge thread (never
+                // the UI thread); the sheet read now paces the CORE readiness
+                // (the ready bit — wave 1 carries easylist at every protection
+                // tier) instead of the wave-2 full build — bounded 400 ms,
+                // then the honest "" (the zap backstop + the ultra prewarm's
+                // late leg cover the doc). A page whose sheet read races a
+                // mid-session rebuild (the preset switch's coalesced parse)
+                // gets the NEW build's core sheet whenever the parse is
+                // ~landed.
                 try {
-                    if (!com.bolt.browser.adblock.FilterEngine.get().fullReady()) {
+                    if (!com.bolt.browser.adblock.FilterEngine.get().ready) {
                         com.bolt.browser.adblock.FilterEngine.get()
-                                .awaitFullReady(400L);
+                                .awaitReady(400L);
                     }
                 } catch (Throwable ignored) {}
                 String css = adblockCssFor(host, base);
@@ -31779,6 +31820,14 @@ final java.util.function.BiConsumer<WebView, Long> probe =
         }
         prefs.setAdblock(true);
         prefs.setFilterPreset(new String[]{"", "fast", "balanced", "strong", "ultra"}[d]);
+        // v1.4.37-beta87 — THE PRESET GEN BUMP (the owner's live-apply law:
+        // "bump the preset gen on commit so `coalesce skip=unchanged`
+        // never skips"): the commit rides the fingerprint's pgen, so the
+        // coalesced load ALWAYS parses -> publishes -> the warm sweep
+        // fires -> the post-parse reload applies the committed level to
+        // the live tab. The Off commit (d <= 0) never bumps (the beta86
+        // law: no parse follows an Off — nothing to apply).
+        try { com.bolt.browser.adblock.FilterEngine.bumpPresetGen(); } catch (Throwable ignored) {}
         try { com.bolt.browser.util.TunnelBlock.syncPreset(this); } catch (Throwable ignored) {}
         try { com.bolt.browser.adblock.FilterEngine.fetchMissingAsync(this); } catch (Throwable ignored) {}
         try { com.bolt.browser.adblock.FilterEngine.requestReload(this, "preset"); } catch (Throwable ignored) {}

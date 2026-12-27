@@ -182,6 +182,13 @@ public class FilterListsActivity extends BaseListActivity {
         r.click = v -> {
             if (id.equals(preset)) return;   // already the running tier
             prefs.setFilterPreset(id);
+            // v1.4.37-beta87 — THE PRESET GEN BUMP (the owner's live-apply
+            // law — the pill's commit door has it; the picker rides the same
+            // law): the commit rides the fingerprint's pgen so the coalesced
+            // load NEVER reads skip=unchanged — the parse always publishes,
+            // the warm sweep fires, the post-parse reload applies the tier
+            // to the live tab without a restart.
+            try { FilterEngine.bumpPresetGen(); } catch (Throwable ignored) {}
             Fx.toast(this, name + " — " + trade);
             // v1.4.37-beta64 — THE TUNNEL SYNCS WITH THE TIER (the
             // fast-path round's own law): fast CLEARS the loopback proxy
@@ -315,13 +322,25 @@ public class FilterListsActivity extends BaseListActivity {
         // names); the row NAMES the ride state so the gate is never
         // silent — the user's own opt-in switch keeps its state and the
         // legs parse again the moment the tier moves off fast.
-        boolean fastTier = "fast".equals(prefs.filterPreset());
+        // v1.4.37-beta87 — THE CATALOG SCOPE (the owner's perf law, dated:
+        // "CATALOG NOT EVERY TIER"): the catalog rows now parse ONLY under
+        // ultra/ublock (derived) or the custom tier (the explicit opt-in) —
+        // balanced/strong/fast parse NONE (the 306K-rule pair rode every
+        // bounded tier under the beta64 law: strong's ~673K-rule / 10 s
+        // parse / 333MB PSS read; the perf round kills it). The word now
+        // names the REAL ride; the row's opt-in switch keeps its state and
+        // the legs parse again the moment the tier moves to Ultra (or the
+        // user's own Custom set).
+        boolean boundedTier = "fast".equals(prefs.filterPreset())
+                || "balanced".equals(prefs.filterPreset())
+                || "strong".equals(prefs.filterPreset());
         String state = on
                 ? (f.exists() ? "enabled" : "downloading…")
                 : (f.exists() ? "ready — off" : "off — downloads on enable");
         if (tierOn) state = (f.exists() ? "enabled" : "downloading…")
                 + " — part of the uBlock tier";
-        if (on && fastTier) state = state + " — rides in Balanced+ tiers";
+        if (on && boundedTier)
+            state = state + " — rides in Ultra (+ uBlock) tiers only";
         r.title = name;
         r.sub = "Extra list (downloads on enable) — " + state;
         r.switchRow = true;

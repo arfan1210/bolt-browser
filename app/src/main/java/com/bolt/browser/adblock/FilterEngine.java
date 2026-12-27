@@ -1604,6 +1604,34 @@ public class FilterEngine {
         }
     }
 
+    /** v1.4.37-beta87 — THE PRESET GENERATION (the owner's live-apply law,
+     *  directive 3: "bump the preset gen on commit so `coalesce
+     *  skip=unchanged` never skips"). The preset has ridden the
+     *  fingerprint since beta63, but a tier commit whose committed level
+     *  equals the RUNNING build's level (the rapid A->B->A collapse; the
+     *  Off->same-level return) still fingerprints unchanged — the
+     *  unchanged-skip then returned BEFORE the load's tail, so the warm
+     *  sweep NEVER fired: the beta86 post-parse reload flag stayed armed
+     *  (a STALE surprise reload at the next unrelated load) and the
+     *  tier-to-tier apply leg never ran. THE LAW: every tier COMMIT bumps
+     *  this process-local counter (both commit channels call it — the
+     *  shield pill + the FilterLists picker); the fingerprint carries it
+     *  (below), so a commit NEVER reads unchanged — the parse ALWAYS
+     *  runs, the publish always lands, the warm sweep always fires, and
+     *  the reload leg always applies the committed level to the live tab
+     *  WITHOUT an app restart. The coalesce still collapses rapid
+     *  back-and-forth to ONE parse of the FINAL level (the 600 ms window
+     *  law — unchanged). Process-local on purpose: a fresh process
+     *  always parses its first load (lastParsedFp starts empty). */
+    private static volatile long presetGen = 0L;
+
+    /** v1.4.37-beta87 — bump the preset generation (the commit channels
+     *  only; never requestReload — other reasons ride the fp's own
+     *  state). Idempotent-safe, never throws. */
+    public static void bumpPresetGen() {
+        try { presetGen++; } catch (Throwable ignored) {}
+    }
+
     /** v1.4.37-beta37 (P8) — the list-state fingerprint the unchanged-skip
      *  reads (the enabled set + every list file's length: a state change
      *  the engine would serve differently). */
@@ -1616,6 +1644,11 @@ public class FilterEngine {
             // single list_ pref — without the preset in the fp, the
             // unchanged-skip would serve the OLD tier's build forever.
             sb.append("preset=").append(p.filterPreset()).append(';');
+            // v1.4.37-beta87 — THE PRESET GENERATION RIDES TOO (the
+            // live-apply law): a COMMIT to the running level must never
+            // read unchanged (the skip stranded the beta86 reload flag;
+            // the sweep + the reload leg must fire on every commit).
+            sb.append("pgen=").append(presetGen).append(';');
             String[] ks = {"easylist", "easyprivacy", "peterlowe",
                     "agmobile", "agurltrack", "agcookie", "hzpro",
                     "antiafk"};
@@ -1702,7 +1735,12 @@ public class FilterEngine {
      *  needs the full build BEFORE first paint; the wave's own trigger
      *  latches at the paint, so without this kick the wait has nothing
      *  to wait for). One shot, idempotent, never throws; fast never
-     *  kicks (its beta67 first-paint trigger is the speed law). */
+     *  kicks (its beta67 first-paint trigger is the speed law).
+     *  v1.4.37-beta87 — THE KICK OUTLIVES ITS WAIT: the owner's perf
+     *  order retired the 5 s fullwait block, but the KICK stays — wave 2
+     *  still fires at the first main-frame request (non-blocking now);
+     *  the sooner the full build lands, the sooner the mid-page
+     *  subresources consult it. */
     public static void kickHeavyForFirstDoc() {
         try {
             synchronized (FilterEngine.class) {
@@ -1714,21 +1752,19 @@ public class FilterEngine {
         } catch (Throwable ignored) {}
     }
 
-    public boolean awaitFullReady(long maxMs) {
-        if (fullReady()) return true;
-        long end = System.nanoTime() + Math.max(0L, maxMs) * 1_000_000L;
-        synchronized (READY_MON) {
-            while (!fullReady()) {
-                long left = (end - System.nanoTime()) / 1_000_000L;
-                if (left <= 0L) break;
-                try { READY_MON.wait(left); } catch (InterruptedException ie) {
-                    Thread.currentThread().interrupt();
-                    break;
-                }
-            }
-        }
-        return fullReady();
-    }
+    /** v1.4.37-beta86 (P0-4) — THE FULL-READY WAIT, RETIRED AT beta87 BY
+     *  THE OWNER'S PERF ORDER ("REMOVE the 5s `filters fullwait` blocking
+     *  first paint. Readiness async."): both call sites (the first
+     *  main-frame request's 5 s block + the pageCss bridge's 400 ms
+     *  full-pace) left the tree — the first document paces ONLY on the
+     *  CORE (awaitReady — wave 1 carries easylist at every protection
+     *  tier now), and the bridge's sheet read paces the core the same
+     *  way. The METHOD is retired with them (no caller-less corpse — the
+     *  requestSystemAutofill precedent runs the OTHER way: that method
+     *  STAYS because its era rungs pin its shape; this one's pins re-
+     *  point with dated notes). fullReady() above STAYS — the wave-2
+     *  state predicate the one-shot "filters asyncfull ... pending=" line
+     *  reads (the honest non-blocking replacement of the fullwait diag). */
 
     /** Build lists on a background thread. v1.4.37-beta22 (P1) — also
      *  kicks THE FIRST-RUN FETCH (the on-demand built-ins): the six big
@@ -2257,6 +2293,11 @@ public class FilterEngine {
         // would keep serving the light subset). Only a full parse records.
         Build done = null;
         boolean fullParse = false;
+        // v1.4.37-beta87 — the floor-path marker (the supersede skip must
+        // NEVER eat a floor build: a first-load crash falls to the
+        // bundled Peter-Lowe floor and THAT build always publishes —
+        // superseding it would serve nothing at all).
+        boolean floored = false;
         try {
             loadInner(c, lightStage);
             done = bb;
@@ -2267,6 +2308,7 @@ public class FilterEngine {
                     // the guaranteed floor: bundled-only, never throws.
                     // (An engine that already carries rules keeps them —
                     // the v1.4.20 floor only ever mattered for the empty.)
+                    floored = true;
                     bb = new Build();
                     acBuild = new AhoCorasick();
                     // v1.4.37-beta33 (P7) — the floor's keyword hygiene: a
@@ -2279,6 +2321,38 @@ public class FilterEngine {
                     if (pf.filterListOn("peterlowe"))
                         parse(builtinList(c, pf, "peterlowe"), "Peter Lowe");
                     done = bb;
+                }
+            } catch (Throwable ignored) {}
+        }
+        // v1.4.37-beta87 — THE SUPERSEDE SKIP (the owner's directive 4,
+        // rapid switching: "background parse + debounce + atomic swap;
+        // NO crash/ANR"): a FULL parse whose list state MOVED while it
+        // ran (a newer tier commit landed inside the parse window — the
+        // 600 ms coalesce already queued its load behind this one on
+        // the synchronized lock; a list download landed) is STALE — its
+        // publish would apply the WRONG tier to the live tab and the
+        // reload leg would re-render the page under it before the
+        // queued load corrected it. THE LAW: re-read the fingerprint
+        // AFTER the parse; a mismatch abandons the whole build (no
+        // publish, no fp record, no generation bump, no warm listeners
+        // — the running build keeps serving; the queued load parses
+        // the NEW state the moment this load returns). The LIGHT stage
+        // never supersedes (its publish is the startup floor; the
+        // queued full load serves the new level), and the CRASH FLOOR
+        // never supersedes (it is the only live build — see floored).
+        if (fullParse && !lightStage && !floored) {
+            try {
+                String nowFp = listsFingerprint(c);
+                if (!nowFp.equals(fp)) {
+                    try {
+                        Diag.log(c, "filters parse superseded gen=" + generation
+                                + " (the list state moved during the parse — "
+                                + "the queued load serves it)");
+                    } catch (Throwable ignored) {}
+                    bb = null;
+                    acBuild = null;
+                    try { acKeywords.clear(); } catch (Throwable ignored) {}
+                    return;
                 }
             } catch (Throwable ignored) {}
         }
@@ -2329,7 +2403,17 @@ public class FilterEngine {
                         + " ms=" + (System.currentTimeMillis() - t0)
                         + " gen=" + generation + pssMb()
                         + " preset=" + sPreset
-                        + (lightStage ? " stage=light" : ""));
+                        // v1.4.37-beta87 — THE STAGE WORD (the core-wave
+                        // law): fast keeps its pinned " stage=light" (the
+                        // beta67 fast4-only core, the era rungs' own word);
+                        // every PROTECTION tier's light stage now carries
+                        // easylist too (the ~71K-rule display-ad core) and
+                        // honestly names itself " stage=core" — the wave-2
+                        // rest (ep/ac/hzpro + ultra's catalog/covers)
+                        // parses async and its own ready line carries no
+                        // stage word (the full build, unchanged shape).
+                        + (lightStage ? ("fast".equals(sPreset)
+                                ? " stage=light" : " stage=core") : ""));
             } catch (Throwable ignored) {}
             // v1.4.37-beta70 (T2) — THE AD-PROBE (the live-blocking
             // proof the field log never had): the beta69 consult fix
@@ -2607,11 +2691,31 @@ public class FilterEngine {
             // The fingerprint is preset-aware, so a tier switch re-parses
             // and the catalog legs return exactly when the tier parses
             // them again.
+            // v1.4.37-beta87 — THE CATALOG SCOPE (the owner's perf law,
+            // dated supersedes the beta64 "rides in Balanced+" half):
+            // CATALOG NOT EVERY TIER. The measured leak this round kills:
+            // the owner's device carries the opted-in catalog pair
+            // (adguardbase ~34K + hageziult ~272K network rules on the
+            // repo fixtures — the 306K "300k catalog"), and the beta64
+            // law rode them into BALANCED and STRONG too: strong parsed
+            // ~673K rules (the 10 s parse / the 333MB-PSS class) while
+            // its own built-ins are ~367K. THE NEW LAW: the catalog rows
+            // parse ONLY where they are DERIVED (ultra + the legacy
+            // ublock tier — presetCatalogOn) or EXPLICITLY opted in
+            // under the custom tier (the user's own mix, the beta63
+            // parity). balanced/strong/fast parse NONE — the bounded
+            // tiers are built-ins only (their own wave-2 stays async).
+            // The custom DOWNLOADED lists keep the beta63 law below
+            // (they ride every tier except fast — a user-added list is
+            // never "the catalog").
             if (!lightStage && presetHeavyWave(sPreset)) {
+            if ("ultra".equals(sPreset) || "ublock".equals(sPreset)
+                    || "custom".equals(sPreset)) {
             for (String[] cat : DOWNLOAD_CATALOG) {
                 if (p.listEnabled(cat[0], false) || presetCatalogOn(sPreset, cat[0]))
                     jobs.add(new Object[]{
                             builtinDownload(c, p, cat[0], Long.parseLong(cat[3])), cat[1]});
+            }
             }
             // custom downloaded lists
             try {
@@ -2627,7 +2731,10 @@ public class FilterEngine {
                 // downloaded lists ride the FULL wave only — a fresh custom
                 // list can be any size, and the catalog legs are DEFAULT-OFF);
                 // v1.4.37-beta64: + the fast gate (no catalog/custom leg
-                // parses under fast — the fast-truth round's own law)
+                // parses under fast — the fast-truth round's own law);
+                // v1.4.37-beta87: + THE CATALOG SCOPE brace (the catalog
+                // rows gate on ultra/ublock/custom — balanced/strong/fast
+                // parse none; the custom-list walk below is unchanged)
             // v1.4.37-beta72 (uBlock round) — the badfilter pre-scan over the
             // job texts (before any worker starts; the keys are copied into
             // every scratch engine's build).
@@ -2691,6 +2798,15 @@ public class FilterEngine {
                 for (int jx = 0; jx < frags.length; jx++) {
                     FilterEngine sc = frags[jx];
                     if (sc != null) mergeFragment(sc);
+                    // v1.4.37-beta87 — THE FRAGMENT RELEASE (the owner's
+                    // "ultra bounded / mem sane" law): the slot drops its
+                    // reference as each fragment folds — the merged-in
+                    // containers ride the parent by REFERENCE and the
+                    // hollow scratch is GC-eligible the moment its slot
+                    // empties, instead of the whole fragment set staying
+                    // pinned until the loop ends (the 677K-rule ultra
+                    // build's merge peak).
+                    frags[jx] = null;
                 }
             } else {
                 for (Object[] job : jobs) {
@@ -2808,10 +2924,27 @@ public class FilterEngine {
                 // included — the named ~480 ms core) and defers ONLY easylist
                 // (the firstPaint wave); every other tier keeps the beta62
                 // LIGHT_WAVE_MAX split byte-identical (frozen).
+                // v1.4.37-beta87 — THE CORE WAVE (the owner's perf law: the
+                // network gate ready before the first subresource, the ~65K
+                // class): at every PROTECTION tier (balanced/strong/ultra/
+                // custom) the light stage now also carries EASYLIST — wave 1
+                // == the FAST_SET exactly (fast4 + easylist ≈ 70,737 net
+                // rules + easylist's ~24K cosmetic selectors on the repo
+                // fixtures — the display-ad core, the fast tier's own launch
+                // class, live in the ~1 s-class parse). The monotonicity law
+                // makes this free: FAST_SET ⊆ every tier, so the core rides
+                // wherever the tier's effective set admits it; the tier's
+                // remaining lists (ep/ac/hzpro + ultra's catalog/covers)
+                // stay in wave 2 — ASYNC, off the main thread, never pacing
+                // a navigation again (the beta86 5 s fullwait is RETIRED
+                // with the same owner order). fast + ublock keep their own
+                // byte-identical laws (the beta67/beta72 shapes).
                 if ("fast".equals(sPreset)) {
                     if ("easylist".equals(key)) return;
                 } else if (!"ublock".equals(sPreset)
-                        && text.length() > LIGHT_WAVE_MAX) {
+                        && text.length() > LIGHT_WAVE_MAX
+                        && !"easylist".equals(key)
+                        && !"agmobile".equals(key)) {
                     return;
                 }
             }

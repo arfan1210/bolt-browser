@@ -426,8 +426,8 @@ android {
         // About STABLE-ONLY array (the beta entries ride CHANGELOG.md).
         // Full mechanics: scripts/test_v1506.py (the 178th rung) +
         // scripts/instant_load_probe_beta85.py.
-        versionCode 233
-        versionName "1.4.37-beta86"
+        versionCode 234
+        versionName "1.4.37-beta87"
         // v1.3.73 — THE SIZE LAW (user-set): the base APK must stay super
         // light (≤ 5-6 MB). v1.3.72 shipped ML Kit's bundled OCR models and
         // hit 23.4 MB — that is out of budget. OCR is now on-demand
