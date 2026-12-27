@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """test_v1437h.py — the v1.4.37-beta7 gate (ELECTRIC ZEN — the motion +
 thumb-zone round). Pins the Gemini field-audit round on top of the wip7
-calm tree (versionCode 231 / versionName "1.4.37-beta84"; the beta7
+calm tree (versionCode 232 / versionName "1.4.37-beta85"; the beta7
 PRE-RELEASE on BOTH repos, /latest keeps serving 150/1.4.36):
 
   A  THE TEXT-OVERLAP LAWS (the audit's fontScale round): zenToggleGrid
@@ -53,7 +53,7 @@ PRE-RELEASE on BOTH repos, /latest keeps serving 150/1.4.36):
      crossfade (TransitionDrawable 220ms + the paint-signature guard);
      the HoverButton magnetic edge snap; the warm wallpaper inks;
      confirmExit's stock AlertDialog retired (the choice sheet)
-  H  VERSION PINS: 219 / 1.4.37-beta84-beta72-beta71-beta70-beta69-beta68-beta65-beta64-beta63-beta62-beta61-beta60-beta59-beta58-beta57-beta56-beta55-beta54-beta53-beta52-beta51-beta50-beta49-beta48-beta47-beta46-beta45-beta44-beta43-beta42-beta41-beta40-beta39-beta38-beta37-beta36-beta35-beta34-beta33-beta32-beta31-beta30-beta29-beta28-beta27-beta26-beta25 + the CHANGELOG section
+  H  VERSION PINS: 219 / 1.4.37-beta85-beta72-beta71-beta70-beta69-beta68-beta65-beta64-beta63-beta62-beta61-beta60-beta59-beta58-beta57-beta56-beta55-beta54-beta53-beta52-beta51-beta50-beta49-beta48-beta47-beta46-beta45-beta44-beta43-beta42-beta41-beta40-beta39-beta38-beta37-beta36-beta35-beta34-beta33-beta32-beta31-beta30-beta29-beta28-beta27-beta26-beta25 + the CHANGELOG section
 """
 import os
 import re
@@ -289,7 +289,7 @@ need("onViewRecycled" in TABS,
 
 # ---------------------------------------------------------------- F
 section("F. THE LIGHTNING FX + THE SOUND LAW")
-need("enum class Mode { STARTUP, NEW_TAB, TYPED_SEARCH, SHUTDOWN }" in FX,
+need("enum class Mode { STARTUP, NEW_TAB, TYPED_SEARCH, SHUTDOWN, TICK }" in FX,  # v1.4.37-beta85 re-point (2026-12-27): the TICK detent mode joins (the shield slider's uiSounds-gated soft tick — the per-mode Sfx cache fix rides with it)
      "the four modes (beta80 re-point (2026-12-26, the arena visual merge): the arena typed_search trigger)")
 # v1.4.37-beta14 DATED RE-POINT (the read-the-mark round): the baselines
 # grew to 1000/800/850ms (the slower-everything law + the long dwell)
@@ -343,9 +343,9 @@ need("Ui.choiceSheet(this, getString(R.string.exit_browser)" in BA,
 
 # ---------------------------------------------------------------- H
 section("H. VERSION PINS")
-need("versionCode 231" in GRADLE, "versionCode 231")
-need('versionName "1.4.37-beta84"' in GRADLE, 'versionName "1.4.37-beta84"')
-need(re.search(r"## \[1\.4\.37-beta84\]", CHANGELOG) is not None,
+need("versionCode 232" in GRADLE, "versionCode 232")
+need('versionName "1.4.37-beta85"' in GRADLE, 'versionName "1.4.37-beta85"')
+need(re.search(r"## \[1\.4\.37-beta85\]", CHANGELOG) is not None,
      "the CHANGELOG carries the beta8 section")  # v1.4.37-beta8 re-point (2026-12-10): the tree moved to 155/beta8, so this history gate rides the CURRENT pin (the beta7 section stays checked by test_v1437i's own pins)
 
 print()

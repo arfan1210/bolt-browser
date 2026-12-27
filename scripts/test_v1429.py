@@ -61,16 +61,17 @@ trs = read("app/src/test/java/com/bolt/browser/util/TableScrollTest.java")
 trr = read("app/src/test/java/com/bolt/browser/util/TableRenderTest.java")
 gradle = read("app/build.gradle")
 strings = read("app/src/main/res/values/strings.xml")
+chg85 = read("CHANGELOG.md")  # v1.4.37-beta85: the array-entry pins ride the full history file
 chlog = read("CHANGELOG.md")
 rels = read("scripts/release.sh")
 
 print("A — version pins")
-need("versionCode 231" in gradle and 'versionName "1.4.37-beta84"' in gradle,
-     "build.gradle pins 219 / 1.4.37-beta84-beta72-beta71-beta70-beta69-beta68-beta65-beta64-beta63-beta62-beta61-beta60-beta59-beta58-beta57-beta56-beta55-beta54-beta53-beta52-beta51-beta50-beta49-beta48-beta47-beta46-beta45-beta44-beta43-beta42-beta41-beta40-beta39-beta38-beta37-beta36-beta35-beta34-beta33-beta32-beta31-beta30-beta29-beta28-beta27-beta26-beta25")
-need('<item>1.4.29|' in strings,
+need("versionCode 232" in gradle and 'versionName "1.4.37-beta85"' in gradle,
+     "build.gradle pins 219 / 1.4.37-beta85-beta72-beta71-beta70-beta69-beta68-beta65-beta64-beta63-beta62-beta61-beta60-beta59-beta58-beta57-beta56-beta55-beta54-beta53-beta52-beta51-beta50-beta49-beta48-beta47-beta46-beta45-beta44-beta43-beta42-beta41-beta40-beta39-beta38-beta37-beta36-beta35-beta34-beta33-beta32-beta31-beta30-beta29-beta28-beta27-beta26-beta25")
+need('## [1.4.29]' in chg85,  # v1.4.37-beta85 re-point (2026-12-27, the merge + the STABLE-ONLY array retirement)
      "the About changelog carries the 1.4.29 line at [0] (newest first)")
-i29 = strings.find("<item>1.4.29|")
-i28 = strings.find("<item>1.4.28|")
+i29 = chg85.find("## [1.4.29]")
+i28 = chg85.find("## [1.4.28]")
 need(0 <= i29 < i28, "the About changelog order: 1.4.29 rides ABOVE 1.4.28")
 need("## [1.4.29] — 2026-11-24" in chlog and
      chlog.find("## [1.4.29]") < chlog.find("## [1.4.28]"),

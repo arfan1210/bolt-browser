@@ -44,6 +44,7 @@ MH = rd("app/src/main/java/com/bolt/browser/media/MediaHook.java")
 TAB = rd("app/src/main/java/com/bolt/browser/core/Tab.java")
 REL = rd("scripts/release.sh")
 STRS = rd("app/src/main/res/values/strings.xml")
+chg85 = rd("CHANGELOG.md")
 GRADLE = rd("app/build.gradle")
 
 
@@ -358,11 +359,11 @@ need('"dark e2 host=" + host + " engine=algdark"' in BA,
 
 
 print("E. THE VERSION PINS + THE WIRING")
-need("versionCode 231" in GRADLE
-     and 'versionName "1.4.37-beta84"' in GRADLE,
-     "build.gradle: versionCode 231 / versionName 1.4.37-beta84")
-need(STRS.find("1.4.37-beta73|") < STRS.find("1.4.37-beta72|")
-     and STRS.find("1.4.37-beta72|") < STRS.find("1.4.37-beta71|"),
+need("versionCode 232" in GRADLE
+     and 'versionName "1.4.37-beta85"' in GRADLE,
+     "build.gradle: versionCode 232 / versionName 1.4.37-beta85")
+need(chg85.find("## [1.4.37-beta73]") < chg85.find("## [1.4.37-beta72]")  # v1.4.37-beta85 re-point (2026-12-27, the merge + the STABLE-ONLY array retirement)
+     and chg85.find("## [1.4.37-beta72]") < chg85.find("## [1.4.37-beta71]"),
      "the About changelog order (beta73 at [0], beta72 slid to [1], "
      "beta71 to [2])")
 need("test_v1494.py" in REL,

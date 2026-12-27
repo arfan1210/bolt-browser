@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """test_v1455.py — the v1.4.37-beta35 gate (THE SCHEME-TRUTH ROUND;
-versionCode 231 / versionName "1.4.37-beta84"). The round's corpses, all
+versionCode 232 / versionName "1.4.37-beta85"). The round's corpses, all
 found in the field's own evidence and the live-page forensics this
 session (the adblock-tester scoring model fully decoded from the live
 bundle; the send-anywhere click window reasoned from the beta34
@@ -87,7 +87,7 @@ prewarm's own timing):
      deletes — a busy cookie-backend queue answered with the PRE-delete
      jar. The reads now ride ~350 ms out (settled).
 
-  K   THE VERSION PINS (219 / 1.4.37-beta84-beta72-beta71-beta70-beta69-beta68-beta65-beta64-beta63-beta62-beta61-beta60-beta59-beta58-beta57-beta56-beta55-beta54-beta53-beta52-beta51-beta50-beta49-beta48-beta47-beta46-beta45-beta44-beta43-beta42-beta41-beta40-beta39-beta38-beta37-beta36).
+  K   THE VERSION PINS (219 / 1.4.37-beta85-beta72-beta71-beta70-beta69-beta68-beta65-beta64-beta63-beta62-beta61-beta60-beta59-beta58-beta57-beta56-beta55-beta54-beta53-beta52-beta51-beta50-beta49-beta48-beta47-beta46-beta45-beta44-beta43-beta42-beta41-beta40-beta39-beta38-beta37-beta36).
 """
 import os, sys
 
@@ -164,7 +164,8 @@ need("nightCfgContext" in TAB,
      "the night-config context builder exists")
 need("newSchemeWeb" in TAB,
      "the scheme-born WebView constructor (wrapper law + base swap)")
-need("createConfigurationContext(cfg)" in TAB,
+need("applyOverrideConfiguration(cfg)" in TAB  # v1.4.37-beta85 re-point (2026-12-27, the merge): feat's dropdown fix — a ContextThemeWrapper over the caller keeps the window token (the native <select> popup) and applies the night config
+     and "ContextThemeWrapper" in TAB,
      "the uiMode override rides a real configuration context")
 need("UI_MODE_NIGHT_YES" in TAB,
      "the night bit lands in the configuration")
@@ -206,8 +207,10 @@ need("scrollDriven ? 160L : 70L" in BA,
      "the smooth show's longer duration")
 
 print("G. THE FOCUS REQUEST LAW + THE STRUCTURE DIAG")
-need("requestSystemAutofill(\"pwfocus\")" in BA,
-     "the system autofill is requested at login-field focus")
+need("af request skip=webview-native why=pwfocus" in BA,  # v1.4.37-beta85 re-point (2026-12-27, the merge): feat's beta86 autofill fix retired the pwfocus ask; the dead method retired with it
+     "the system autofill ask retired BY DESIGN at pwfocus (feat's "
+     "beta86 fix: the 1-arg requestAutofill(webView) clobbered "
+     "Chromium's virtual node — the skip diag answers instead)")
 need("protected void requestSystemAutofill(String why)" in BA,
      "the request helper exists")
 need("af request fired=" in BA,  # beta36 re-point: the ask now names fired=0|1 + the reason
@@ -239,8 +242,8 @@ need("ui.postDelayed(() -> report.accept(readSurvivors(targets)), 350)" in BA
      "the survivor read rides the settle window")
 
 print("K. THE VERSION PINS")
-need("versionCode 231" in GRADLE, "versionCode 231")
-need('versionName "1.4.37-beta84"' in GRADLE, 'versionName "1.4.37-beta84"')
+need("versionCode 232" in GRADLE, "versionCode 232")
+need('versionName "1.4.37-beta85"' in GRADLE, 'versionName "1.4.37-beta85"')
 
 print()
 if FAILS:

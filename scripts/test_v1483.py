@@ -111,7 +111,9 @@ need("presetSheetBudget(sPreset)" in FE,
      "the profile's budget leg (96KB default; 32KB only when the owner's switch is ON)")
 need('if (p.filterListOn("hzpro"))' in FE,
      "the profile's hzpro skip is keyed to the pref (never a silent cut)")
-need('presetRow(preset, "fast", "Fast"' in FLA and '"balanced", "Balanced"' in FLA,
+need('presetRow(preset, "fast", "Low"' in FLA
+     and 'presetRow(preset, "balanced", "Balanced"' in FLA
+     and 'presetRow(preset, "ublock", "uBlock"' in FLA,  # v1.4.37-beta85 re-point (2026-12-27, the merge): the merged catalog rides feat's Low/Balanced/uBlock rows (the keep-list law)
      "the preset picker replaces the profile switch (the owner's 4 tiers — the switch retired into the preset)")
 need("preset=" in FE and FE.count("preset=") >= 3,
      "the profile state word rides the weight + state lines")
@@ -124,7 +126,8 @@ need("RULE_BODY" in FE and "GROUP_CHUNK = 32" in FE
      "the grouped emitter: chunks of 32 share ONE rule body")
 need("if (gen >= budget) break;" in FE and "gen += s.length() + 48;" in FE,
      "the budget walk unchanged (the +48 accounting — the beta31 law)")
-need("if (!selectorSane(s)) {" in FE and "sb.append(s).append(RULE_BODY);" in FE,
+need("if (!selectorSane(s) || !pseudoGroupSafe(s)) {" in FE
+     and "sb.append(s).append(RULE_BODY);" in FE,  # v1.4.37-beta85 re-point (2026-12-27, the merge): the merged emitter carries feat's pseudoGroupSafe beside selectorSane (the beta87 rides-alone law)
      "a suspect selector rides ALONE (the v1.3.80 group-kill law honored)")
 need("document.addEventListener('DOMContentLoaded',first)" in FE
      and "else first();" in FE,
@@ -150,8 +153,8 @@ need("darkPinnedForce" in BA,
      "the beta60 force-pin family untouched (the dark engine is not this round)")
 
 print("F. THE VERSION PINS + THE PROBE")
-need("versionCode 231" in GRADLE and 'versionName "1.4.37-beta84"' in GRADLE,
-     "the version pins (219 / 1.4.37-beta84-beta72-beta71-beta70-beta69-beta68-beta65-beta64-beta63)")
+need("versionCode 232" in GRADLE and 'versionName "1.4.37-beta85"' in GRADLE,
+     "the version pins (219 / 1.4.37-beta85-beta72-beta71-beta70-beta69-beta68-beta65-beta64-beta63)")
 need('python3 scripts/test_v1483.py || { echo "ERROR: beta62 gate failed"; exit 1; }' in REL
      and REL.find("python3 scripts/test_v1483.py") > REL.find("python3 scripts/test_v1482.py"),
      "release.sh runs this gate AFTER the beta61 gate II (rung #154 — "

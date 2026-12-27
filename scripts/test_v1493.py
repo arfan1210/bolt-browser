@@ -73,6 +73,7 @@ WP = rd("app/src/main/java/com/bolt/browser/core/WebPool.java")
 APP = rd("app/src/main/java/com/bolt/browser/BoltApp.java")
 GRADLE = rd("app/build.gradle")
 STRS = rd("app/src/main/res/values/strings.xml")
+CHG = rd("CHANGELOG.md")  # v1.4.37-beta85: the beta-entry pins moved onto the full history file
 REL = rd("scripts/release.sh")
 
 print("A. T1 — THE E2 DEFAULT + THE VERDICT GATE (the promotion)")
@@ -126,9 +127,9 @@ need(BA.count("if (prefs.darkEngineE2()) {") == 3
      "three doors + the two guards, byte-identical to the beta70 device "
      "leg)")
 need('"Dark engine"' in AP
-     and '"Native" : "Classic"' in AP
-     and "prefs.set(\"darkEngineE2\", on)" in AP
-     and '"dark e2 toggle on="' in AP
+     and '"Native" : "Dark Reader style"' in AP
+     and "prefs.set(\"darkEngineE2\", nativeOn)" in AP
+     and '"dark engine engine="' in AP
      and "Fx.webGen++" in AP,
      "the Appearance ENGINE CHOICE row (the 2-tap law): Native (default) "
      "/ Classic E1 fallback — one tap reaches the fallback; the toggle "
@@ -234,12 +235,12 @@ need("if (tabOf(lw2) == null) return;" in BA,
      "confirm's live-state law, spot-pinned)")
 
 print("D. THE VERSION PINS + THE ABOUT ORDER + THE WIRING")
-need('versionCode 231' in GRADLE
-     and 'versionName "1.4.37-beta84"' in GRADLE,
-     "versionCode 231 / versionName 1.4.37-beta84")
-need("1.4.37-beta72|" in STRS
-     and STRS.find("1.4.37-beta72|") < STRS.find("1.4.37-beta71|")
-     and STRS.find("1.4.37-beta71|") < STRS.find("1.4.37-beta70|"),
+need('versionCode 232' in GRADLE
+     and 'versionName "1.4.37-beta85"' in GRADLE,
+     "versionCode 232 / versionName 1.4.37-beta85")
+need(CHG.find("## [1.4.37-beta72]") != -1  # v1.4.37-beta85 re-point (2026-12-27): the beta-entry pin rides CHANGELOG.md now — the About array is STABLE-ONLY (the array retirement law); the entries' ORDER lives in the full history file (newest section first)
+     and CHG.find("## [1.4.37-beta72]") < CHG.find("## [1.4.37-beta71]")
+     and CHG.find("## [1.4.37-beta71]") < CHG.find("## [1.4.37-beta70]"),
      "the About changelog order (beta72 at [0], beta71 slid to [1], "
      "beta70 to [2])")
 need("test_v1493.py" in REL,

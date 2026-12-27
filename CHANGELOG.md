@@ -1,5 +1,94 @@
 # Changelog
 
+## [1.4.37-beta85] — 2026-12-27 (THE feat->wip TRUE 3-WAY MERGE + THE TACTILE SHIELD SLIDER + THE STAY-OPEN COMMIT + THE STABLE-ONLY ABOUT ARRAY)
+
+versionCode 232 / "1.4.37-beta85". The round: the GPT/feat side branch
+(beta99, vc244 — the side package com.bolt.browser.side) merged into the
+main wip/v1437 chain as a TRUE 3-WAY MERGE (base b2d13b9e beta71 / ours
+beta84 vc231 / theirs 97f124e0), resolved hunk-by-hunk per the task
+book's PER-FILE KEEP LISTS — never one side's whole conflict file. The
+side chain's vc244 never constrained the main package's numbering: the
+WIP chain owns 232/beta85.
+
+(0) THE MERGE ITSELF (the P0 wiring, verified by this round's rung):
+the feat side's element picker + blocked-elements manager + zap
+machinery ride BESIDE the wip side's arena visual layer, batch machine,
+UX laws. THE INTERCEPTION ORDER LAW: feat's anti-adblock ladder
+(the UpFiles must-be-real set + the captcha learning) rides FIRST,
+then wip's beta79 consult fast-path (fastAllow) — a stealth page's
+must-not-stub answers are a precedence the fast path never
+short-circuits. THE SINGLE PICKER PATH: feat's picker (one
+startZapPicker entry, element-blocker-gated) + wip's clickCounterJs
+riding the MediaHook core. THE CONTAINER COOKIE: buildWeb wires
+cookieManagerFor(profileId) — the beta83 container law survived the
+merge. THE FILTER ENGINE: FEAT's uBlock family start + wip's fastAllow
++ the content-integrity law (no ADNET set). THE DOWNLOAD MACHINE: ONE
+selection state (feat's check circles + ONE BatchBar; the duplicate
+retired; Remove = deleteWithFile with the cancel-then-remove order for
+running/queued rows + the bounded SAF-failure toast). THE
+NOTIFICATION LAW HELD: the WIP ic_notif_* set + the logo fallback ride
+untouched (the beta84 law). The five-stop shield pill stays (the feat
+protection cards retired behind it — Bolt's own presets ARE the stops).
+
+(1) THE TACTILE SHIELD SLIDER (P1-A): the segmented pill grew its
+touch language — the thumb GROWS to 1.06x while a drag is live (a
+manual shadow round-rect rides under it — never setShadowLayer, which
+hardware rendering ignores for shapes on old APIs) and SPRINGS home on
+release (OvershootInterpolator, Motion-scaled; the Off tier snaps);
+the track's groove stroke brightens while the thumb is up; the COMMIT
+haptic is a weight class above the crossing tick (CONFIRM on API 30+,
+VIRTUAL_KEY below — still haptics-gated); every crossing plays a SOFT
+TICK when the uiSounds pref is on (a new Sfx mode with its own clean
+sine pip — and the Sfx cache fix: each mode now owns its own sound id,
+the first-mode-wins latent corpse named and dead); the badge +
+caption crossfade + scale-pop live per detent (Motion-scaled).
+
+(2) THE STAY-OPEN LAW (P1-B): changing the ad-block level NEVER closes
+the shield sheet under the finger — the beta8 menuAction auto-close
+law EXEMPTS the shield level commit. The pre-beta85 corpse:
+reloadIfLive() opened with dismissAllOverlays(), so the sheet died the
+instant the pill crossed the Off boundary. The reload still happens
+once on the master-boundary crossing (the beta81 law) through the new
+reloadIfLiveKeepSheet() — byte-identical minus the dismissal. The
+swipe-dismiss door and every row tap keep their own laws.
+
+(3) THE ACCESSIBILITY + PRESS LAW: the pill is ACTIONABLE (TalkBack
+offers activate -> performClick -> the SAME commit door a finger
+rides, with the spoken level announce); ShieldLevelControl gained the
+performClick override + the per-crossing announcement. THE PRESSFX
+RESERVE LAW went explicit: every custom-touch view now reserves
+itself BEFORE any attachTree walk can reach it — both WebView touch
+recorders, the split divider + both panes, the drag shield, fl_content
+itself (the pane attachTree walks on every cold start), SkipTune's
+SeekBars. All belt-and-suspenders today (timing already saved them),
+law instead of luck tomorrow.
+
+(4) THE STABLE-ONLY ABOUT ARRAY (P2, the owner's retirement law): the
+About changelog array now carries ONLY the stable-era history the era
+gates pin — 27 entries. The 50 beta entries AND the 13 modern entries
+above the pin zone moved to this file (CHANGELOG.md, the full-history
+home); the era-pin zone [63..73] lands at [0..10] content-identical,
+the deep tail at [11..26]. ~65 KB of string-pool text left the APK's
+resource table on top of the beta84 diet. From this round on, a beta
+entry NEVER rides the array — beta85 itself lives here only (the
+dec-4 law); the About screen shows the newest nine STABLE entries and
+the live version chip (which reads the installed package) keeps the
+honest "what am I running" answer.
+
+(5) THE ALSO-FIXES: the Bookmarks batch toast counts only SUCCESSES
+now (removeBookmark answers true/false — a key the store never
+carried no longer inflates the number); the duplicate-BatchBar guard
+(a second selection entry can never stack a second bar); the
+delete-at-0 guard (an empty selection never reaches the destructive
+door); select-all respects the ACTIVE SEARCH FILTER (it walks the
+rendered rows, never the hidden full list); "Turn all OFF" in the
+per-site dark/desktop managers is now THE RESET (every override is
+REMOVED, never written as an explicit false — a lingering false
+shadowed the global default forever); the dark-engine row folded the
+separate Dark Reader style switch into ONE two-state row (Native
+(default) / Dark Reader style — the two prefs move as a pair, never a
+contradiction; the E2 native default stays true).
+
 ## [1.4.37-beta84] — 2026-12-27 (THE MEDIA-NOTIFICATION FIX + #3 THE HYGIENE ROUND + #5 THE OPEN ITEMS)
 
 versionCode 231 / "1.4.37-beta84". The owner's beta82 field report named the

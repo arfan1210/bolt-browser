@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """test_v1442.py — the v1.4.37-beta22 gate (THE SIZE ROUND + THE HOST LAW +
-THE VOICE LADDER; versionCode 231 / versionName "1.4.37-beta84"). The
+THE VOICE LADDER; versionCode 232 / versionName "1.4.37-beta85"). The
 maintainer's round asks:
 
   A  P1 — THE SIZE ROUND (the field report: "i did not try out the beta 21
@@ -102,6 +102,8 @@ THIRD = open(os.path.join(ROOT, "THIRDPARTY.md"), encoding="utf8",
              errors="replace").read()
 STR = open(os.path.join(ROOT, "app/src/main/res/values/strings.xml"),
            encoding="utf8", errors="replace").read()
+chg85 = open(os.path.join(ROOT, "CHANGELOG.md"), encoding="utf8",
+             errors="replace").read()  # v1.4.37-beta85: the array-entry pins ride the full history file
 DUST_GATE = open(os.path.join(
     ROOT, "app/src/test/java/com/bolt/browser/util/DustHostGateTest.java"),
     encoding="utf8", errors="replace").read()
@@ -284,13 +286,13 @@ need("transformers.js" in THIRD and "moonshine" in THIRD,
 print()
 print("D. THE VERSION + ABOUT PINS")
 print("-" * 64)
-need("versionCode 231" in GRADLE, 'versionCode 231 (app/build.gradle)')
-need('versionName "1.4.37-beta84"' in GRADLE,
-     'versionName "1.4.37-beta84" (app/build.gradle)')
+need("versionCode 232" in GRADLE, 'versionCode 232 (app/build.gradle)')
+need('versionName "1.4.37-beta85"' in GRADLE,
+     'versionName "1.4.37-beta85" (app/build.gradle)')
 # 2026-12-12 (v1.4.37-beta23 re-point): the beta23 entry landed at [0];
 # this gate's beta22 entry keeps its slide one slot down (the standing
 # law; test_v1443 pins the beta23 entry at [0]).
-need("1.4.37-beta22|" in STR,
+need("## [1.4.37-beta22]" in chg85,  # v1.4.37-beta85 re-point (2026-12-27, the merge)
      "the About changelog keeps the beta22 entry (now at [1])")
 
 print()
@@ -299,4 +301,4 @@ if FAILS:
     for f in FAILS:
         print("  - " + f)
     sys.exit(1)
-print("ALL PASS — v1.4.37-beta84")
+print("ALL PASS — v1.4.37-beta85")

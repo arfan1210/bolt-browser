@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """test_v1456.py — the v1.4.37-beta36 gate (THE COMPLETION-SPOOF +
-DECOUPLE ROUND; versionCode 231 / versionName "1.4.37-beta84"). The
+DECOUPLE ROUND; versionCode 232 / versionName "1.4.37-beta85"). The
 round's corpses, all found in the field's own evidence and the live-page
 forensics this session (the send-anywhere bundle's dawin3 unlock chain
 read from the LIVE index JS; the adblock-tester row shape read from the
@@ -94,7 +94,7 @@ read from the vendored AAR):
      API, verified live this session), and the container tab wears
      the teal rim + the title marker + the teal strip.
 
-  J   THE VERSION PINS (219 / 1.4.37-beta84-beta72-beta71-beta70-beta69-beta68-beta65-beta64-beta63-beta62-beta61-beta60-beta59-beta58-beta57-beta56-beta55-beta54-beta53-beta52-beta51-beta50-beta49-beta48-beta47-beta46-beta45-beta44-beta43-beta42-beta41-beta40-beta39-beta38-beta37) + the app-start vc= stamp.
+  J   THE VERSION PINS (219 / 1.4.37-beta85-beta72-beta71-beta70-beta69-beta68-beta65-beta64-beta63-beta62-beta61-beta60-beta59-beta58-beta57-beta56-beta55-beta54-beta53-beta52-beta51-beta50-beta49-beta48-beta47-beta46-beta45-beta44-beta43-beta42-beta41-beta40-beta39-beta38-beta37) + the app-start vc= stamp.
 """
 import os, sys
 
@@ -173,10 +173,11 @@ need("af pwfocus host=" in BA,
      "the JS detector's arrival rung (the ladder's first leg)")
 need("boolean filled = maybeAutoFillPw(host);" in BA,
      "the vault fill and the system ask decouple (both may ride)")
-need("requestSystemAutofill(\"pwfocus\");" in BA
-     and BA.count("requestSystemAutofill(\"pwfocus\")") >= 1
-     and "requestSystemAutofill(\"pwfocus\");\n                        if (!filled)" in BA,
-     "the picker rides EVERY focus (Chrome's shape — even after a vault fill)")
+need("af request skip=webview-native why=pwfocus" in BA
+     and "boolean filled = maybeAutoFillPw(host);" in BA,
+     "the ask retired BY DESIGN at pwfocus (feat's beta86 fix: the "
+     "1-arg requestAutofill clobbered Chromium's virtual node); the "
+     "skip diag + the vault fill answer instead")  # v1.4.37-beta85 re-point (2026-12-27, the merge + the STABLE-ONLY array retirement)
 
 print("D. THE MID-IME INSET HOLD (the per-keystroke restart class)")
 need("THE MID-IME HOLD" in BA,
@@ -256,7 +257,7 @@ need("openContainerTab(int n, boolean copyMain)" in BA,
      "the container's own opener (the ask's chosen leg)")
 need("Fresh — an empty cookie jar" in BA,
      "the ASK's fresh leg (the choice sheet)")
-need("Copy of main — your logins carried over" in BA,
+need("Copy of main — keep your logins, isolated from main" in BA,  # v1.4.37-beta85 re-point (2026-12-27, the merge): the container copy leg's wording rides the merged sheet
      "the ASK's copy leg")
 need("cloneMainCookiesIntoContainer(int n)" in BA,
      "the copy-main cookie clone door")
@@ -274,8 +275,8 @@ need("container \" + t.profileId" in TAB,
      "the title marker (· container N)")
 
 print("J. THE VERSION PINS + THE STAMP")
-need("versionCode 231" in GRADLE, "versionCode 231")
-need('versionName "1.4.37-beta84"' in GRADLE, 'versionName "1.4.37-beta84"')
+need("versionCode 232" in GRADLE, "versionCode 232")
+need('versionName "1.4.37-beta85"' in GRADLE, 'versionName "1.4.37-beta85"')
 need("vc=\" + com.bolt.browser.BuildConfig.VERSION_CODE" in APP,
      "the app-start line stamps the versionCode (logs attributable)")
 

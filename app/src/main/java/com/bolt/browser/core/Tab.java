@@ -1440,6 +1440,19 @@ public class Tab {
     public static WebView createContainerWeb(Context c, int n, boolean night) {
         try {
             String name = "bolt-container-" + n;
+            // v1.4.37-beta85 (the merge's drift fix, named by the v1460 rung):
+            // the feat side's construction (BoltWeb — the text-selection wrap)
+            // had DROPPED the wip beta40 file-level cookie-DB clone (the
+            // HttpOnly-wall ladder's leg 2: a fresh container starts with the
+            // default profile's cookies, cloned BEFORE the WebView constructs
+            // so the profile's Chromium adopts the copied DB at startup).
+            // BOTH laws ride now: the clone first, BoltWeb after.
+            try {
+                int files = cloneDefaultCookieDb(c, name);
+                if (files > 0) {
+                    com.bolt.browser.util.Diag.log(c, "container clone=db files=" + files);
+                }
+            } catch (Throwable ignored) {}
             MutableContextWrapper wctx =
                     new MutableContextWrapper(nightCfgContext(c, night));
             WebView w = new com.bolt.browser.ui.BoltWeb(wctx);

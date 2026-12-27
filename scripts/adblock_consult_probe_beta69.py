@@ -50,6 +50,7 @@ BA = rd("app/src/main/java/com/bolt/browser/ui/BrowserActivity.java")
 TAB = rd("app/src/main/java/com/bolt/browser/core/Tab.java")
 GRADLE = rd("app/build.gradle")
 STRS = rd("app/src/main/res/values/strings.xml")
+chg85 = rd("CHANGELOG.md")
 
 # the feature marker owns the tree detection (the recovery_probe_beta66
 # law: a version-literal probe breaks on every later tree)
@@ -431,11 +432,11 @@ need(d3["usable"] == -1,
 # ============================================================
 print("== 4. THE VERSION PINS ==")
 if is69:
-    need('versionCode 231' in GRADLE
-         and 'versionName "1.4.37-beta84"' in GRADLE,
-         "V GREEN: versionCode 231 / versionName 1.4.37-beta84")
-    need('1.4.37-beta69|' in STRS
-         and STRS.find("1.4.37-beta69|") < STRS.find("1.4.37-beta68|"),
+    need('versionCode 232' in GRADLE
+         and 'versionName "1.4.37-beta85"' in GRADLE,
+         "V GREEN: versionCode 232 / versionName 1.4.37-beta85")
+    need('## [1.4.37-beta69]' in chg85  # v1.4.37-beta85 re-point (2026-12-27, the merge + the STABLE-ONLY array retirement)
+         and chg85.find("## [1.4.37-beta69]") < chg85.find("## [1.4.37-beta68]"),
          "V GREEN: the About changelog's beta69 entry at [0]")
 else:
     need('versionCode 215' in GRADLE,

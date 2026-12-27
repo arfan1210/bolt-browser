@@ -80,8 +80,9 @@ need('if (p.filterListOn("hzpro"))' in FE,
      "the hzpro job keys to the derivation alone (no side gate)")
 
 print("B. THE SURFACE PICKER + THE MIGRATION + THE CUSTOM SNAPSHOT")
-need('presetRow(preset, "fast", "Fast"' in FLA and '"balanced", "Balanced"' in FLA
-     and '"strong", "Strong"' in FLA and '"ultra", "Ultra"' in FLA,
+need('presetRow(preset, "fast", "Low"' in FLA
+     and 'presetRow(preset, "balanced", "Balanced"' in FLA
+     and 'presetRow(preset, "ublock", "uBlock"' in FLA,  #   # v1.4.37-beta85 re-point (2026-12-27, the merge): the merged catalog rides feat's Low/Balanced/uBlock rows (the keep-list law; the wip Strong tier maps onto the pill's detents — the preset ids stay)
      "the 4-tier picker rides the TOP of FilterListsActivity.build()")
 need("profileRow()" not in FLA and "Performance profile" not in FLA,
      "beta62's profileRow is REPLACED (the switch retired into the preset)")
@@ -109,11 +110,12 @@ print("C. THE PER-PRESET GATES (budget/sj/proc/wave) + THE INSTRUMENTS")
 need("final int budget = presetSheetBudget(sPreset);" in FE
      and "if (gen >= budget) break;" in FE and "gen += s.length() + 48;" in FE,
      "cssFor reads the preset budget (the walk byte-identical — the beta31 law)")
-need("presetScriptlets(sPreset)" in FE and "if (listsOn && sjOn)" in FE
-     and "if (listsOn && sjOn) rules.addAll(scriptGlobal);" in FE,
+need("presetScriptlets(sPreset)" in FE
+     and "if (listsOn && sjOn && listsReady) rules.addAll(scriptGlobal);" in FE,  # v1.4.37-beta85 re-point (2026-12-27, the merge): the merged gate carries listsReady (the beta97 cold-engine law)
      "the scriptlet gate: the LIST half off under fast (the user's own rules always ride)")
-need("presetProc(sPreset)" in FE and "if (listsOn && procOn)" in FE
-     and "if (listsOn && procOn) rules.addAll(procGlobal);" in FE,
+need("presetProc(sPreset)" in FE
+     and "if (listsOn && procOn && listsReady) rules.addAll(procGlobal);" in FE
+     and '"ublock".equals(preset)' in FE,  # v1.4.37-beta85 re-point (2026-12-27, the merge): the merged gate carries listsReady + the ublock tier (the beta97 cold-engine law + feat's tier)
      "the procedural gate: strong/ultra/custom only (balanced drops it — the named trade)")
 need('!lightWarmStarted && !heavyWarmPending' in FE
      and '"easylist".equals(key)) return;' in FE,
@@ -160,8 +162,8 @@ need("fpsFromSamples" in rd("app/src/main/java/com/bolt/browser/util/DiagSummary
      "the beta61 speed envelope (the fps derive) untouched")
 
 print("E. THE VERSION PINS + THE PROBE")
-need("versionCode 231" in GRADLE and 'versionName "1.4.37-beta84"' in GRADLE,
-     "the version pins (219 / 1.4.37-beta84-beta72-beta71-beta70-beta69-beta68-beta65-beta64)")
+need("versionCode 232" in GRADLE and 'versionName "1.4.37-beta85"' in GRADLE,
+     "the version pins (219 / 1.4.37-beta85-beta72-beta71-beta70-beta69-beta68-beta65-beta64)")
 need('python3 scripts/test_v1484.py || { echo "ERROR: beta63 gate failed"; exit 1; }' in REL
      and REL.find("python3 scripts/test_v1484.py") > REL.find("python3 scripts/test_v1483.py"),
      "release.sh runs this gate AFTER the beta62 gate (rung #155 — "

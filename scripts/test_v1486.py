@@ -73,6 +73,7 @@ TM = rd("app/src/main/java/com/bolt/browser/core/TabManager.java")
 MH = rd("app/src/main/java/com/bolt/browser/media/MediaHook.java")
 GRADLE = rd("app/build.gradle")
 STRS = rd("app/src/main/res/values/strings.xml")
+chg85 = rd("CHANGELOG.md")
 REL = rd("scripts/release.sh")
 
 print("A. THE JUGGLE FIX (the cached-force late-flip hysteresis)")
@@ -212,12 +213,12 @@ need('fpsFromSamples' in rd("app/src/main/java/com/bolt/browser/util/DiagSummary
 need(BA.count("MediaHook.darkStripJs()") == 9,
      "the NINE strip branches (the dedup's direct + confirm strips; the "
      "capability legs keep theirs — the dated re-point)")
-need('1.4.37-beta65|' in STRS,
+need('## [1.4.37-beta65]' in chg85,  #   # v1.4.37-beta85 re-point (2026-12-27, the merge + the STABLE-ONLY array retirement)
      "the About changelog entry landed at [0]")
 
 print("H. THE VERSION PINS + THE PROBE")
-need("versionCode 231" in GRADLE and 'versionName "1.4.37-beta84"' in GRADLE,
-     "the version pins (219 / 1.4.37-beta84-beta72-beta71-beta70-beta69-beta68-beta66)")
+need("versionCode 232" in GRADLE and 'versionName "1.4.37-beta85"' in GRADLE,
+     "the version pins (219 / 1.4.37-beta85-beta72-beta71-beta70-beta69-beta68-beta66)")
 need('python3 scripts/test_v1486.py || { echo "ERROR: beta65 gate failed"; exit 1; }' in REL
      and REL.find("python3 scripts/test_v1486.py") > REL.find("python3 scripts/test_v1485.py"),
      "release.sh runs this gate AFTER the beta64 gate (rung #157 — "

@@ -78,6 +78,7 @@ FE = rd("app/src/main/java/com/bolt/browser/adblock/FilterEngine.java")
 FLA = rd("app/src/main/java/com/bolt/browser/ui/FilterListsActivity.java")
 GRADLE = rd("app/build.gradle")
 STRS = rd("app/src/main/res/values/strings.xml")
+CHG = rd("CHANGELOG.md")
 REL = rd("scripts/release.sh")
 
 print("A. THE REVERT (ROOT 1 — the provider race dies)")
@@ -132,7 +133,7 @@ need('the 4 light lists + EasyList' in FLA
      "the picker's Fast row NAMES the EasyList inclusion (never silent)")
 need('Fast + EasyPrivacy + cookie list' in FLA,
      "the Balanced row re-derives (Fast + EasyPrivacy + cookie)")
-need('1.4.37-beta66|' in STRS,
+need(CHG.find("## [1.4.37-beta66]") != -1,  # v1.4.37-beta85 re-point (2026-12-27): the beta-entry pin rides CHANGELOG.md now — the About array is STABLE-ONLY (the array retirement law); the entries' ORDER lives in the full history file (newest section first)
      "the About changelog's beta66 entry at [0]")
 # the fixture arithmetic (the frozen fixtures the fast-truth round used):
 D = os.path.join(ROOT, "app/src/test/resources/filters")
@@ -252,11 +253,11 @@ need('presetScriptlets(String preset)' in FE,
      "the scriptlet/proc gates untouched")
 
 print("F. THE VERSION PINS + THE PROBE")
-need('versionCode 231' in GRADLE
-     and 'versionName "1.4.37-beta84"' in GRADLE,
-     "versionCode 231 / versionName 1.4.37-beta84")
-need('1.4.37-beta66|' in STRS
-     and STRS.find("1.4.37-beta66|") < STRS.find("1.4.37-beta65|"),
+need('versionCode 232' in GRADLE
+     and 'versionName "1.4.37-beta85"' in GRADLE,
+     "versionCode 232 / versionName 1.4.37-beta85")
+need(CHG.find("## [1.4.37-beta66]") != -1
+     and CHG.find("## [1.4.37-beta66]") < CHG.find("## [1.4.37-beta65]"),
      "the About changelog order (beta66 at [0], beta65 slid to [1])")
 need('test_v1487.py' in REL,
      "this gate is wired into release.sh (rung #158 — 157 live before)")

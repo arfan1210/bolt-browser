@@ -30,7 +30,7 @@ E. THE FRESH-INSTALL DEFAULTS — the twelve (Desktop site joins), the
    DEFAULT_BETA81 comparison key, the never-clobber migration, the dock
    untouched.
 F. THE PRESERVATION LIST — the beta69-81 laws, none reverted.
-G. THE VERSION PINS + THE WIRING — 229 / 1.4.37-beta84, the About slide,
+G. THE VERSION PINS + THE WIRING — 229 / 1.4.37-beta85, the About slide,
    the rung wiring, the sweep, the RED transcript + the probe GREEN.
 
 RED->GREEN: on the pristine beta81 worktree (the tag v1.4.37-beta81 =
@@ -73,6 +73,7 @@ FE = rd("app/src/main/java/com/bolt/browser/adblock/FilterEngine.java")
 AP = rd("app/src/main/java/com/bolt/browser/ui/AppearanceActivity.java")
 GRADLE = rd("app/build.gradle")
 STRS = rd("app/src/main/res/values/strings.xml")
+CHG = rd("CHANGELOG.md")  # v1.4.37-beta85: the beta-entry pins moved onto the full history file
 REL = rd("scripts/release.sh")
 WF = rd(".github/workflows/release.yml")
 SWEEP = rdx("scripts/repin_gates_1503.py")
@@ -159,9 +160,9 @@ hdr = BA.split("protected View shieldPillHeader")[1].split(
 need("blocked all time" in hdr and "saved (estimate)" in hdr,
      "B5 the counter law kept: the all-time blocked + the saved estimate "
      "under the control (the beta81 law)")
-need("if (prefs.adblockEnabled() != masterAtOpen) reloadIfLive();" in BA
-     and BA.find("if (prefs.adblockEnabled() != masterAtOpen) reloadIfLive();")
-     > BA.find("pill.setSelectListener(d -> {"),
+need("if (prefs.adblockEnabled() != masterAtOpen) reloadIfLiveKeepSheet();" in BA
+     and BA.find("if (prefs.adblockEnabled() != masterAtOpen) reloadIfLiveKeepSheet();")
+     > BA.find("pill.setSelectListener(d -> {"),  #   # v1.4.37-beta85 re-point (2026-12-27): THE STAY-OPEN LAW — the level commit never closes the sheet (the beta8 menuAction auto-close exempts it; reloadIfLiveKeepSheet)
      "B6 the master-crossing reload law byte-identical (reload ONCE on "
      "release, inside the select listener)")
 need("final int start = masterAtOpen ? detentOfPreset(preset) : 0;" in BA
@@ -239,11 +240,11 @@ need(WF != "" and WF == rd("scripts/ci/release.yml"),
      "11. the CI pipeline byte-identity (the beta81 cutover law)")
 
 print("G. THE VERSION PINS + THE WIRING")
-need("versionCode 231" in GRADLE and 'versionName "1.4.37-beta84"' in GRADLE,
-     "versionCode 231 / versionName 1.4.37-beta84")
-need(STRS.find("1.4.37-beta82|") != -1
-     and STRS.find("1.4.37-beta82|") < STRS.find("1.4.37-beta81|")
-     < STRS.find("1.4.37-beta80|"),
+need("versionCode 232" in GRADLE and 'versionName "1.4.37-beta85"' in GRADLE,
+     "versionCode 232 / versionName 1.4.37-beta85")
+need(CHG.find("## [1.4.37-beta82]") != -1  # v1.4.37-beta85 re-point (2026-12-27): the beta-entry pin rides CHANGELOG.md now — the About array is STABLE-ONLY (the array retirement law); the entries' ORDER lives in the full history file (newest section first)
+     and CHG.find("## [1.4.37-beta82]") < CHG.find("## [1.4.37-beta81]")
+     < CHG.find("## [1.4.37-beta80]"),
      "the About beta82 entry at [0], beta81 slid to [1]")
 need("python3 scripts/test_v1503.py" in REL,
      "this rung wired into release.sh (after test_v1502, before the "
@@ -257,11 +258,11 @@ need(REDTXT != "" and "  FAIL" in REDTXT
      "the RED transcript rides scripts/v1437b82/red_shield_pill_probe.txt "
      "(27 failures, the count from the transcript, never prose)")
 r = subprocess.run([sys.executable,
-                    os.path.join(ROOT, "scripts/instant_load_probe_beta84.py")],
+                    os.path.join(ROOT, "scripts/instant_load_probe_beta85.py")],
                    capture_output=True, text=True)
 need(r.returncode == 0,
-     "the probe is GREEN on this tree (instant_load_probe_beta84 — the "
-     "RED-on-pristine-beta83 instrument; the beta83 probe RETIRES behind "
+     "the probe is GREEN on this tree (instant_load_probe_beta85 — the "
+     "RED-on-pristine-beta84 instrument; the beta84 probe RETIRES behind "
      "it, the standing convention)")
 
 print()

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """test_v1460.py — the v1.4.37-beta40 gate (THE SECRET-GATE + MEMORY-KILL
-+ RENDERER-SCHEME ROUND; versionCode 231 / versionName "1.4.37-beta84").
++ RENDERER-SCHEME ROUND; versionCode 232 / versionName "1.4.37-beta85").
 The brain's beta40 brief was verified against the LIVE code + a real
 compile before coding (the standing review law); the disagreements are
 named with their evidence and ride the handback:
@@ -491,9 +491,10 @@ print("H. THE CONTAINER CLONE LADDER (the HttpOnly wall)")
 GRADLE = rd("app/build.gradle")
 need("cloneDefaultCookieDb(Context c, String profileName)" in TJ,
      "the file-level cookie-DB clone exists (leg 2)")
-db_call = TJ.split("public static WebView createContainerWeb")[1][:900]
-need("cloneDefaultCookieDb(c, name)" in db_call
-     and db_call.index("cloneDefaultCookieDb") < db_call.index("new WebView(wctx)"),
+db_call = TJ.split("public static WebView createContainerWeb")[1][:1400]  # v1.4.37-beta85 re-point (2026-12-27): the restored clone block widens the window 900 -> 1400
+need("cloneDefaultCookieDb(c, name)" in db_call  # v1.4.37-beta85 re-point (2026-12-27, the merge): the container web is BoltWeb (the text-selection wrap); the cookie-DB clone was RESTORED before it (the merge had dropped the wip beta40 ladder leg — this rung named the corpse)
+     and db_call.index("cloneDefaultCookieDb")
+         < db_call.index("new com.bolt.browser.ui.BoltWeb(wctx)"),
      "the DB clone runs BEFORE the container WebView constructs (the "
      "profile's Chromium adopts the copied DB at startup)")
 need("dest.exists()) continue;         // never overwrite a live DB" in TJ,
@@ -504,8 +505,8 @@ need("retryContainerManagerClone(final int n)" in BA
      and "retryContainerManagerClone(t.profileId)" in BA,
      "the construction-time manager retry (leg 1, the ordering law: "
      "construct the WebView FIRST, then getCookieManager)")
-need("copyCookiesToJar(android.webkit.CookieManager dst)" in BA
-     and "copied = copyCookiesToJar(dst);" in BA,
+need("copyCookiesToJar(android.webkit.CookieManager dst,\n            java.util.HashSet<String> hosts)" in BA
+     and "copied = copyCookiesToJar(dst, hosts);" in BA,  # v1.4.37-beta85 re-point (2026-12-27, the merge): the merged copy loop threads the ONE visited-host set (the keep-list law — the open-time clone + the retry walk share it)
      "the shared copy loop (the open-time clone + the retry walk one "
      "honest visited-host set)")
 need('"container clone=" + v2' in BA and '" httponly=- retry=1"' in BA,
@@ -567,8 +568,8 @@ need('"theme arm host="' in TJ,
      "the arm record keeps the name, the real read owns theme commit)")
 
 print("K. THE VERSION PINS")
-need("versionCode 231" in GRADLE, "versionCode 231")
-need('versionName "1.4.37-beta84"' in GRADLE, 'versionName "1.4.37-beta84"')
+need("versionCode 232" in GRADLE, "versionCode 232")
+need('versionName "1.4.37-beta85"' in GRADLE, 'versionName "1.4.37-beta85"')
 need("THE SECRET-GATE + MEMORY-KILL + RENDERER-" in GRADLE,
      "the round's narrative rides the version block")
 

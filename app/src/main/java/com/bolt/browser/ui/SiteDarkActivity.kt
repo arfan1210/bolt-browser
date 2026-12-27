@@ -79,10 +79,18 @@ class SiteDarkActivity : BaseListActivity() {
             val off = Row().apply {
                 icon = R.drawable.ic_sun
                 title = "Turn all OFF"
-                sub = "Every listed site gets its dark override switched off"
+                // v1.4.37-beta85 (dec 8): Turn all OFF = THE RESET — every
+                // dark override is REMOVED (removeSiteKey), never written
+                // as an explicit false: a false override is still an
+                // override (it lingers in the store, shadows the global
+                // default, and pins the site out of the "return to default"
+                // migration); after the reset the GLOBAL default rides
+                // every site again.
+                sub = "Removes every dark override — the global dark default rules again"
                 click = android.view.View.OnClickListener {
-                    for (d in sites) p.setSite(d, "dark", false)
-                    Fx.toast(this@SiteDarkActivity, "Dark forced OFF for ${sites.size} site${if (sites.size == 1) "" else "s"}")
+                    var n = 0
+                    for (d in sites) if (p.removeSiteKey(d, "dark")) n++
+                    Fx.toast(this@SiteDarkActivity, "Dark override reset for $n site${if (n == 1) "" else "s"} — the default rules")
                     refresh()
                 }
                 chevron = false

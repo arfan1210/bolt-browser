@@ -43,6 +43,7 @@ FE = rd("app/src/main/java/com/bolt/browser/adblock/FilterEngine.java")
 BW = rd("app/src/main/java/com/bolt/browser/ui/BoltWeb.kt")
 REL = rd("scripts/release.sh")
 STRS = rd("app/src/main/res/values/strings.xml")
+chg85 = rd("CHANGELOG.md")
 GRADLE = rd("app/build.gradle")
 
 
@@ -99,10 +100,10 @@ need('" arrived=" + arrivedBit' in BA
 need("var vv=window.visualViewport;" in BA
      and "vv.offsetLeft+vx/vv.scale" in BA,
      "THE PINCH-OFFSET MAPPING refined (in-page visualViewport-aware)")
-need("versionCode 231" in GRADLE
-     and 'versionName "1.4.37-beta84"' in GRADLE,
-     "the version pins 223 / 1.4.37-beta84")
-need(STRS.find("1.4.37-beta76|") < STRS.find("1.4.37-beta75|"),
+need("versionCode 232" in GRADLE
+     and 'versionName "1.4.37-beta85"' in GRADLE,
+     "the version pins 223 / 1.4.37-beta85")
+need(chg85.find("## [1.4.37-beta76]") < chg85.find("## [1.4.37-beta75]"),  # v1.4.37-beta85 re-point (2026-12-27, the merge + the STABLE-ONLY array retirement)
      "the About changelog order (beta76 at [0])")
 need("test_v1497.py" in REL,
      "the gate is wired into release.sh")

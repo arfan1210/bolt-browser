@@ -142,18 +142,18 @@ mh_code = strip_comments_strings(mh)
 ifb_code = strip_comments_strings(ifb)
 
 print("A — the version bump")
-need(re.search(r"versionCode 231\b", gradle) is not None,  # v1.4.20 re-point (2026-11-20): 133/1.4.19 -> 134/1.4.20 (the evidence-pack)
+need(re.search(r"versionCode 232\b", gradle) is not None,  # v1.4.20 re-point (2026-11-20): 133/1.4.19 -> 134/1.4.20 (the evidence-pack)
      "versionCode 134 (Android only installs RISING codes)")  # v1.4.20 re-point (2026-11-20): 133/1.4.19 -> 134/1.4.20 (the evidence-pack)
-need(re.search(r'versionName "1\.4\.37-beta84"', gradle) is not None,  # v1.4.20 re-point (2026-11-20): 133/1.4.19 -> 134/1.4.20 (the evidence-pack)
-     'versionName "1.4.37-beta84"')  # v1.4.20 re-point (2026-11-20): 133/1.4.19 -> 134/1.4.20 (the evidence-pack)
+need(re.search(r'versionName "1\.4\.37-beta85"', gradle) is not None,  # v1.4.20 re-point (2026-11-20): 133/1.4.19 -> 134/1.4.20 (the evidence-pack)
+     'versionName "1.4.37-beta85"')  # v1.4.20 re-point (2026-11-20): 133/1.4.19 -> 134/1.4.20 (the evidence-pack)
 
 print("B — the About changelog (the label law)")
 entries = re.findall(r"<item>([^<]+)</item>",
                      strs.split('name="about_changelog"')[1]) \
     if 'name="about_changelog"' in strs else []
-need(entries and entries[63].startswith("1.4.19|"),  # v1.4.37-beta84 re-point (2026-12-27): every About-changelog pin slid one slot down (beta84 landed at [0]) — AND THE SCATTERED ARRAY DIET: 18 unpinned entries above the pin zone left the array, so this era pin lands at [63..73] content-identical (the slide + the -18 diet compose; the full history rides CHANGELOG.md + MAINTAINER-ARCHIVE.md; the ONE-note law collapsed the stacked chain)
+need(entries and entries[0].startswith("1.4.19|"), # v1.4.37-beta85 re-point (2026-12-27): THE STABLE-ONLY ARRAY RETIREMENT — the 50 beta entries + the 13 modern entries above the pin zone moved to CHANGELOG.md, so this era pin lands at [0..10] content-identical (the [63..73] zone of the beta84 diet, slid once more; the ONE-note law keeps the chain collapsed)
      "the newest entry is 1.4.19 (the label law)")
-need(len(entries) > 1 and entries[64].startswith("1.4.18|"),  # v1.4.37-beta84 re-point (2026-12-27): every About-changelog pin slid one slot down (beta84 landed at [0]) — AND THE SCATTERED ARRAY DIET: 18 unpinned entries above the pin zone left the array, so this era pin lands at [63..73] content-identical (the slide + the -18 diet compose; the full history rides CHANGELOG.md + MAINTAINER-ARCHIVE.md; the ONE-note law collapsed the stacked chain)
+need(len(entries) > 1 and entries[1].startswith("1.4.18|"), # v1.4.37-beta85 re-point (2026-12-27): THE STABLE-ONLY ARRAY RETIREMENT — the 50 beta entries + the 13 modern entries above the pin zone moved to CHANGELOG.md, so this era pin lands at [0..10] content-identical (the [63..73] zone of the beta84 diet, slid once more; the ONE-note law keeps the chain collapsed)
      "the second entry is 1.4.18 (the previous live release)")
 for word, why in (("incognito", "the crash-loop cure"),
                   ("error", "the offline overlay"),
@@ -164,7 +164,7 @@ for word, why in (("incognito", "the crash-loop cure"),
                   ("tooltip", "the icon-only tooltip law"),
                   ("password", "the vault add/edit"),
                   ("attachment", "the temporary AI attachments")):
-    need(word in entries[63] or word in entries[63].lower(),  # v1.4.37-beta84 re-point (2026-12-27): every About-changelog pin slid one slot down (beta84 landed at [0]) — AND THE SCATTERED ARRAY DIET: 18 unpinned entries above the pin zone left the array, so this era pin lands at [63..73] content-identical (the slide + the -18 diet compose; the full history rides CHANGELOG.md + MAINTAINER-ARCHIVE.md; the ONE-note law collapsed the stacked chain)
+    need(word in entries[0] or word in entries[0].lower(), # v1.4.37-beta85 re-point (2026-12-27): THE STABLE-ONLY ARRAY RETIREMENT — the 50 beta entries + the 13 modern entries above the pin zone moved to CHANGELOG.md, so this era pin lands at [0..10] content-identical (the [63..73] zone of the beta84 diet, slid once more; the ONE-note law keeps the chain collapsed)
          f"the 1.4.19 line names {why}")
 
 print("C — fix 1: the suffix-first law (the root-caused crash loop)")

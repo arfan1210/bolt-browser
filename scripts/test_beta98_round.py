@@ -24,6 +24,7 @@ BA = rd("app/src/main/java/com/bolt/browser/ui/BrowserActivity.java")
 FE = rd("app/src/main/java/com/bolt/browser/adblock/FilterEngine.java")
 GR = rd("app/build.gradle")
 ST = rd("app/src/main/res/values/strings.xml")
+CHG = rd("CHANGELOG.md")  # v1.4.37-beta85: the beta-entry pins moved onto the full history file
 
 # the beta98 zap backstop method body
 z0 = BA.find("protected void injectUserZaps(")
@@ -65,11 +66,11 @@ checks = [
     ("picker prefers loose selector when it is unique",
      "var path=[],loose=[],cur=el;" in MH
      and "loose.unshift(segL)" in MH and "var lc=loose.join('>');" in MH),
-    ("version pins beta99 / versionCode 244 (dated re-point beta99)",
-     "versionCode 244" in GR and 'versionName "1.4.37-beta99"' in GR),
-    ("About changelog lists beta98 first",
-     "1.4.37-beta98|" in ST
-     and ST.find("1.4.37-beta98|") < ST.find("1.4.37-beta97|")),
+    ("version pins 232 / 1.4.37-beta85 (the WIP numbering law; dated re-point beta85)",
+     "versionCode 232" in GR and 'versionName "1.4.37-beta85"' in GR),
+    ("the beta98 entry retired behind the STABLE-ONLY law (the "
+     "side chain never rode the main CHANGELOG)",
+     "1.4.37-beta98|" not in ST and "## [1.4.37-beta85]" in CHG),
 ]
 
 failed = 0

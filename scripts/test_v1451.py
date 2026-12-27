@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """test_v1451.py — the v1.4.37-beta31 gate (THE EVIDENCE ROUND; versionCode
-178 / versionName "1.4.37-beta84"). The field's round — the mht/pdf
+178 / versionName "1.4.37-beta85"). The field's round — the mht/pdf
 handoff read as the round's own EVIDENCE (the OFF-state PDFs show the
 page inverted under a light header while the saved MHT DOM is clean):
 
@@ -78,6 +78,7 @@ PS = read("app/src/main/java/com/bolt/browser/util/Prefs.java")
 TF = read("app/src/main/java/com/bolt/browser/util/TransitionFx.java")
 GRADLE = read("app/build.gradle")
 STR = read("app/src/main/res/values/strings.xml")
+chg85 = read("CHANGELOG.md")  # v1.4.37-beta85: the array-entry pins ride the full history file
 REL = read("scripts/release.sh")
 SEED = read("app/src/test/java/com/bolt/browser/adblock/TestFilterSeed.java")
 
@@ -234,9 +235,9 @@ need("filters state" in FE,
 
 print("I. THE VERSION PINS")
 print("-" * 72)
-need("versionCode 231" in GRADLE, "versionCode 231 pinned")
-need('versionName "1.4.37-beta84"' in GRADLE, "versionName beta31 pinned")
-need("1.4.37-beta31 re-point" in STR and "<item>1.4.37-beta31|" in STR,
+need("versionCode 232" in GRADLE, "versionCode 232 pinned")
+need('versionName "1.4.37-beta85"' in GRADLE, "versionName beta31 pinned")
+need("## [1.4.37-beta31]" in chg85 and "## [1.4.37-beta31]" in chg85,  # v1.4.37-beta85 re-point (2026-12-27, the merge + the STABLE-ONLY array retirement)
      "the About changelog carries the beta31 entry at [0]")
 need("## [1.4.37-beta31]" in read("CHANGELOG.md"),
      "the CHANGELOG section exists")

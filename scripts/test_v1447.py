@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """test_v1447.py — the v1.4.37-beta27 gate (THE POPUP-AD ROUND;
-versionCode 231 / versionName "1.4.37-beta84"). The field's round asks:
+versionCode 232 / versionName "1.4.37-beta85"). The field's round asks:
 
   A  P1 — THE POPUP-AD GATE (the field: "still it could not block pop up
      ads in the daily star website"). THE CORPSE: the parser skipRule'd
@@ -52,7 +52,7 @@ versionCode 231 / versionName "1.4.37-beta84"). The field's round asks:
      one-byte total probe (Range: bytes=0-0), the moving bar, the
      honest (non-gzip) total.
 
-  G  THE VERSION + ABOUT PINS — versionCode 231 / versionName
+  G  THE VERSION + ABOUT PINS — versionCode 232 / versionName
      "1.4.37-beta27", the About slide's beta27 entry at [0].
 """
 
@@ -86,6 +86,7 @@ FXJ = read("app/src/main/java/com/bolt/browser/util/Fx.java")
 APP = read("app/src/main/java/com/bolt/browser/ui/AppearanceActivity.java")
 GRADLE = read("app/build.gradle")
 STR = read("app/src/main/res/values/strings.xml")
+chg85 = read("CHANGELOG.md")  # v1.4.37-beta85: the array-entry pins ride the full history file
 CHG = read("CHANGELOG.md")
 REL = read("scripts/release.sh")
 DPP = read("scripts/dark_parity_probe.py")
@@ -224,13 +225,14 @@ need('"gzip".equals(encPre, true)) 0L' in VW,
 print()
 print("G. THE VERSION + ABOUT PINS")
 print("-" * 72)
-need("versionCode 231" in GRADLE,
-     'versionCode 231 (app/build.gradle)')
-need('versionName "1.4.37-beta84"' in GRADLE,
-     'versionName "1.4.37-beta84" (app/build.gradle)')
-need("1.4.37-beta27|" in STR,
+need("versionCode 232" in GRADLE,
+     'versionCode 232 (app/build.gradle)')
+need('versionName "1.4.37-beta85"' in GRADLE,
+     'versionName "1.4.37-beta85" (app/build.gradle)')
+need("## [1.4.37-beta27]" in chg85,  # v1.4.37-beta85 re-point (2026-12-27, the merge)
      "the About changelog carries the beta27 entry at [0]")
-need("popups round" in STR.lower(),
+need("popup-ad round" in chg85.lower()
+     or "the popups" in chg85.lower(),  # v1.4.37-beta85 re-point (2026-12-27, the merge)
      "the beta27 About entry names the popup round")
 need("## [1.4.37-beta27]" in CHG,
      "the CHANGELOG carries the [1.4.37-beta27] section")
@@ -243,4 +245,4 @@ if FAILS:
     for f in FAILS:
         print("  - " + f)
     sys.exit(1)
-print("ALL PASS — v1.4.37-beta84")
+print("ALL PASS — v1.4.37-beta85")

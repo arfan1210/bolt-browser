@@ -1,0 +1,62 @@
+== A. THE MERGE WIRING (the P0 keep-list laws) ==
+  FAIL: A1 the interception ORDER: the stealth/UpFiles leg rides BEFORE the fastAllow consult (feat first, wip after — the keep-list law)
+  FAIL: A2 feat's UpFiles must-be-real set survives the merge
+  FAIL: A3 the single feat picker path (one startZapPicker, gated on the element blocker)
+  ok:   A4 ONE picker entry (the definition + its one menu row — no second path)
+  ok:   A5 wip's clickCounterJs rides the MediaHook core() (the beta73 law)
+  FAIL: A6 feat's first-frame cosmetic door (beta97/98) rides the core
+  FAIL: A7 buildWeb wires the container CookieManager (cookieManagerFor(profileId) — the beta83 container law)
+  ok:   A8 wip's fastAllow consult rides the FEAT-start engine
+  ok:   A9 the content-integrity law (no ADNET set on the merged engine)
+  ok:   A10 deleteWithFile + the beta85 cancel-then-remove (a running/queued row cancels THEN leaves)
+  FAIL: A11 the SAF-failure toast (bounded — the row still goes)
+  FAIL: A12 the ONE download selection state (feat's Host machine; wip's duplicate retired)
+  FAIL: A13 DownloadsActivity rides the ONE bar (the duplicate machine retired)
+  ok:   A14 the WIP notif set rides the merge (smallIcon = the white Bolt mark)
+  ok:   A15 feat's clobbered icon family feeds NOTHING (the ic_notif_* law)
+  ok:   A16 the large-icon logo fallback survives the merge
+  ok:   A17 the feat ${applicationId} authorities/affinity ride the manifest
+== B. THE TACTILE SLIDER + THE STAY-OPEN LAW (P1) ==
+  FAIL: B1 the thumb grow 1.06x + the spring home (Motion-scaled)
+  FAIL: B2 the FIRMER commit haptic (CONFIRM on API 30+, VIRTUAL_KEY below)
+  FAIL: B3 performClick + the a11y announce (the ONE commit door)
+  FAIL: B4 the soft detent tick rides the crossings (uiSounds-gated)
+  FAIL: B5 Sfx carries the TICK mode + the per-mode cache (the first-mode-wins corpse fixed)
+  FAIL: B6 THE STAY-OPEN RELOAD exists and never dismisses overlays
+  FAIL: B7 the pill commit rides the stay-open door (the beta8 menuAction auto-close EXEMPTS the level commit)
+  FAIL: B8 the badge's live crossfade + scale-pop (Motion-scaled)
+== C. THE PRESSFX RESERVE LAW (reserve-before-attachTree) ==
+  ok:   C1 ShieldLevelControl self-reserves (the beta83 law, kept)
+  FAIL: C2 BOTH WebView recorders reserve (showTab + the warm twin)
+  FAIL: C3 the split divider's drag feed reserves
+  FAIL: C4 the split panes' focus routers reserve
+  FAIL: C5 the drag-shield overlay reserves
+  FAIL: C6 fl_content self-reserves (attachTree walks it every cold start)
+  FAIL: C7 SkipTune's SeekBars reserve
+== D. THE STABLE-ONLY ARRAY RETIREMENT (P2) ==
+  FAIL: D1 the 27-entry STABLE-ONLY array (the era zone [0..10] + the deep tail [11..26])
+  FAIL: D2 NO beta entry + NO modern entry rides the array (they live in CHANGELOG.md)
+  FAIL: D3 the retirement's banner law rides the array head
+  ok:   D4 the nine-line law rides (the newest nine stables render)
+  FAIL: D5 the beta84 entry left the array (retired to CHANGELOG.md)
+  FAIL: D6 the era rungs' pins ride the [0..10] zone (14+ files, content-identical)
+== E. THE VERSION STAMP + THE FEAT FAMILY ==
+  FAIL: E1 build.gradle 232 / 1.4.37-beta85 (the WIP numbering law — the side chain's vc244 never constrained the main package)
+  FAIL: E2 the CHANGELOG top is the beta85 section (beta entries live here only — the dec-4 law)
+  FAIL: E3 the feat gates re-point onto 232 (the WIP numbering law)
+  ok:   E4 the side chain's vc244 pins are gone from the feat gates
+  FAIL: E5 test_v1505's own beta-entry pins ride CHANGELOG.md
+  FAIL: E6 the round rung rides the ladder (wired after test_v1505)
+  FAIL: E7 the feat gate family rides the ladder
+  FAIL: E8 the round's sweep exists (repin_gates_1506 — 231->232)
+  FAIL: E9 the round gate exists (test_v1506)
+== F. THE ALSO-FIXES (the P1 hygiene family) ==
+  FAIL: F1 removeBookmark ANSWERS — the Bookmarks toast counts only SUCCESS
+  FAIL: F2 the duplicate-bar guard (one BatchBar, ever)
+  FAIL: F3 the delete-at-0 guard
+  FAIL: F4 select-all walks the RENDERED rows (the search filter respected)
+  FAIL: F5 Turn all OFF = THE RESET (overrides removed, never written false — dec 8)
+  FAIL: F6 the engine row's PAIR law (one row, two prefs, no contradiction)
+  ok:   F7 the E2 native default stays true
+
+FAILURES: 41

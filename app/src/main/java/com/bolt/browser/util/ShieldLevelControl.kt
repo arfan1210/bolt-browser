@@ -5,12 +5,14 @@ import android.content.Context
 import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.RectF
+import android.os.Build
 import android.util.TypedValue
 import android.view.HapticFeedbackConstants
 import android.view.MotionEvent
 import android.view.View
 import android.view.ViewConfiguration
 import android.view.animation.DecelerateInterpolator
+import android.view.animation.OvershootInterpolator
 
 /**
  * v1.4.37-beta82 (P1) — THE SHIELD LEVEL SEGMENTED PILL (the beta81
@@ -37,13 +39,25 @@ import android.view.animation.DecelerateInterpolator
  * its scroll); a horizontal MOVE past the platform slop CLAIMS the
  * gesture (requestDisallowInterceptTouchEvent) and drags the preview —
  * every detent crossing re-positions the pill, fires the CLOCK_TICK
- * haptic (gated on the haptics pref) and PREVIEWS (the sheet's badge +
+ * haptic (gated on the haptics pref) + the SOFT TICK sound (gated on
+ * the uiSounds pref — beta85 A) and PREVIEWS (the sheet's badge +
  * caption ride live); a vertical MOVE releases to the sheet's scroll and
  * CANCEL restores the committed detent. The UP after a drag, or a plain
  * TAP, snaps to the detent under the finger and COMMITS — the select
  * callback fires ONLY there (never per drag frame — the beta81
  * apply-per-frame corpse this round kills), and only when the level
  * actually moved off the last committed value.
+ *
+ * v1.4.37-beta85 (P1-A) — THE TACTILE SLIDER: the thumb GROWS to 1.06x
+ * while a drag is live (the elevation read: a manual shadow round-rect
+ * rides under the grown pill — never setShadowLayer, which hardware
+ * rendering ignores for shapes on old APIs) and SPRINGS home on release
+ * (OvershootInterpolator 2f, Motion-scaled — the Off tier snaps flat);
+ * the track's groove stroke BRIGHTENS while the thumb is up; the commit
+ * haptic is FIRMER than the crossing tick (CONFIRM on API 30+,
+ * VIRTUAL_KEY below — still gated on the haptics pref); performClick
+ * answers accessibility activation (the beta85 a11y law: the UP path and
+ * TalkBack ride ONE commit door).
  *
  * The contentDescription announces the current level (the beta81 a11y
  * law, kept verbatim).
@@ -79,15 +93,23 @@ class ShieldLevelControl(
     private var pillPos: Float = level.toFloat()
     private var anim: ValueAnimator? = null
 
+    // v1.4.37-beta85 (P1-A) — THE TACTILE STATE: pillScale is the thumb
+    // grow (1f idle -> ~1.06f while a drag is live -> spring home on
+    // release); scaleAnim is its Motion-scaled spring animator.
+    private var pillScale = 1f
+    private var scaleAnim: ValueAnimator? = null
+
     private val slop = ViewConfiguration.get(c).scaledTouchSlop
     private var downX = 0f
     private var downY = 0f
     private var tracking = false
 
     private val rect = RectF()
+    private val rect2 = RectF()   // beta85 A: the manual shadow's rect
     private val fillPaint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val strokePaint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val pillPaint = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val shadowPaint = Paint(Paint.ANTI_ALIAS_FLAG)   // beta85 A
     private val textPaint = Paint(Paint.ANTI_ALIAS_FLAG)
 
     private val trackRadius = Fx.dp(c, 14).toFloat()
@@ -101,9 +123,13 @@ class ShieldLevelControl(
         strokePaint.style = Paint.Style.STROKE
         strokePaint.strokeWidth = strokeW
         pillPaint.style = Paint.Style.FILL
+        shadowPaint.style = Paint.Style.FILL   // beta85 A: the fake elevation
         textPaint.style = Paint.Style.FILL
         textPaint.textAlign = Paint.Align.CENTER
         contentDescription = "Block strength " + NAMES[level]
+        // beta85 a11y: the control is ACTIONABLE (TalkBack offers
+        // activate -> performClick -> the same commit door as a tap).
+        isClickable = true
         // v1.4.37-beta83 (P0) — the press-observer clobber law: the pill
         // owns its OWN touch handling (the tap/drag/claim/snap machine);
         // PressFx must never replace it anywhere a sheet body is walked
@@ -161,14 +187,66 @@ class ShieldLevelControl(
         contentDescription = "Block strength " + NAMES[n]
         moveTo(n, true)
         tick()
+        // beta85 A: the uiSounds-gated soft tick rides every crossing
+        // (the same beat as the haptic tick — never a drag frame: this
+        // fires only on a detent CHANGE).
+        try { com.bolt.browser.util.LightningFx.Sfx
+                .play(context, com.bolt.browser.util.LightningFx.Mode.TICK)
+        } catch (_: Throwable) {}
         previewCb?.onPreview(n, true)
+        // beta85 a11y: speak the crossing for the accessibility user
+        try { announceForAccessibility("Block strength " + NAMES[n])
+        } catch (_: Throwable) {}
     }
 
     private fun commit() {
         if (level != committed) {
             committed = level
             selectCb?.onSelect(level)
+            // beta85 A — THE FIRMER COMMIT HAPTIC: a real change answers
+            // with CONFIRM (API 30+) / VIRTUAL_KEY (below) — a weight
+            // class above the crossing's CLOCK_TICK, still gated on the
+            // haptics pref (the preview stays the light tick).
+            if (hapticsOn) performHapticFeedback(
+                if (Build.VERSION.SDK_INT >= 30)
+                    HapticFeedbackConstants.CONFIRM
+                else HapticFeedbackConstants.VIRTUAL_KEY)
         }
+    }
+
+    /** beta85 a11y — THE ONE COMMIT DOOR: the UP path and accessibility
+     *  activation (TalkBack's double-tap -> performClick) ride the same
+     *  commit; super fires TYPE_VIEW_CLICKED and the announce names the
+     *  level for the spoken verdict. */
+    override fun performClick(): Boolean {
+        super.performClick()
+        commit()
+        try { announceForAccessibility("Block strength " + NAMES[level])
+        } catch (_: Throwable) {}
+        return true
+    }
+
+    /** beta85 A — THE THUMB GROW: 1 -> 1.06, Motion-scaled (the Off tier
+     *  snaps — the pill still reads fine at 1.06 with no animator). */
+    private fun thumbGrow(to: Float, spring: Boolean) {
+        scaleAnim?.cancel()
+        scaleAnim = null
+        val dur = Motion.ms(context, if (spring) 200L else 120L)
+        if (dur <= 0L) {
+            pillScale = to
+            invalidate()
+            return
+        }
+        val a = ValueAnimator.ofFloat(pillScale, to)
+        a.duration = dur
+        a.interpolator = if (spring) OvershootInterpolator(2f)
+                         else DecelerateInterpolator()
+        a.addUpdateListener { an ->
+            pillScale = an.animatedValue as Float
+            invalidate()
+        }
+        a.start()
+        scaleAnim = a
     }
 
     private fun tick() {
@@ -205,6 +283,9 @@ class ShieldLevelControl(
                         // the pill owns the gesture from here (the sheet
                         // must not scroll it away mid-drag)
                         parent?.requestDisallowInterceptTouchEvent(true)
+                        // beta85 A — the thumb GROWS the moment the drag
+                        // claims the gesture (the elevation read begins)
+                        thumbGrow(1.06f, false)
                     }
                 }
                 if (tracking) userDetent(detentAt(e.x))
@@ -214,16 +295,23 @@ class ShieldLevelControl(
                 if (tracking) {
                     userDetent(detentAt(e.x))
                     parent?.requestDisallowInterceptTouchEvent(false)
+                    // beta85 A — the thumb SPRINGS home (Overshoot 2f,
+                    // Motion-scaled) as the drag releases
+                    thumbGrow(1f, true)
                 } else {
                     // a plain TAP: select the tapped segment + commit
                     userDetent(detentAt(e.x))
                 }
-                commit()
+                // beta85 a11y: the click event + the ONE commit door
+                performClick()
                 tracking = false
                 return true
             }
             MotionEvent.ACTION_CANCEL -> {
-                if (tracking) parent?.requestDisallowInterceptTouchEvent(false)
+                if (tracking) {
+                    parent?.requestDisallowInterceptTouchEvent(false)
+                    thumbGrow(1f, true)
+                }
                 tracking = false
                 // the sheet scrolled us away: restore the committed detent
                 setLevel(committed, true)
@@ -239,15 +327,38 @@ class ShieldLevelControl(
         if (w <= 0f || h <= 0f) return
         val pad = Fx.dp(context, 4).toFloat()
         val segW = (w - 2f * pad) / 5f
+        val up = pillScale > 1.001f   // beta85 A: the thumb is up
         // the track
         rect.set(0f, 0f, w, h)
         fillPaint.color = if (dark) 0xFF111316.toInt() else 0xFFF1F3F6.toInt()
         canvas.drawRoundRect(rect, trackRadius, trackRadius, fillPaint)
-        strokePaint.color = if (dark) 0xFF262A30.toInt() else 0xFFD7DBE2.toInt()
+        // beta85 A — THE GROOVE HIGHLIGHT: the stroke brightens while the
+        // thumb is up (the track reads as the groove the thumb rides)
+        strokePaint.color = if (up) {
+            if (dark) 0xFF3D444D.toInt() else 0xFFC2CAD3.toInt()
+        } else {
+            if (dark) 0xFF262A30.toInt() else 0xFFD7DBE2.toInt()
+        }
         canvas.drawRoundRect(rect, trackRadius, trackRadius, strokePaint)
-        // the sliding active pill
-        val pl = pad + pillPos * segW
-        rect.set(pl, pad, pl + segW, h - pad)
+        // the sliding active pill — beta85 A: scaled about ITS center while
+        // the thumb is up (the grow), with the MANUAL shadow under it (a
+        // translucent dark round-rect 1.5dp below — hardware-render safe
+        // on every API; never setShadowLayer, which HW canvas ignores for
+        // shapes below API 28 — the beta85 lesson)
+        val ph = h - 2f * pad
+        val sw = segW * pillScale
+        val sh = ph * pillScale
+        val cx = pad + pillPos * segW + segW / 2f
+        if (up) {
+            val lift = ((pillScale - 1f) / 0.06f).coerceIn(0f, 1f)
+            shadowPaint.color = 0xFF000000.toInt()
+            shadowPaint.alpha = (0x55 * lift).toInt().coerceAtLeast(0)
+            val dy = Fx.dp(context, 2).toFloat() * lift
+            rect2.set(cx - sw / 2f, h / 2f - sh / 2f + dy,
+                    cx + sw / 2f, h / 2f + sh / 2f + dy)
+            canvas.drawRoundRect(rect2, pillRadius, pillRadius, shadowPaint)
+        }
+        rect.set(cx - sw / 2f, h / 2f - sh / 2f, cx + sw / 2f, h / 2f + sh / 2f)
         pillPaint.color = pillFill(level, dark)
         canvas.drawRoundRect(rect, pillRadius, pillRadius, pillPaint)
         // the five labels: the active one rides the pill
@@ -257,10 +368,10 @@ class ShieldLevelControl(
             textPaint.typeface = if (active && level != 0) Ui.bold() else Ui.medium()
             textPaint.color = if (active) pillText(level, dark)
                     else if (dark) 0xFF8E95A2.toInt() else 0xFF6B7280.toInt()
-            val cx = pad + (i + 0.5f) * segW
+            val lx = pad + (i + 0.5f) * segW
             val fm = textPaint.fontMetrics
             val baseline = h / 2f - (fm.ascent + fm.descent) / 2f
-            canvas.drawText(NAMES[i], cx, baseline, textPaint)
+            canvas.drawText(NAMES[i], lx, baseline, textPaint)
         }
     }
 

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """test_v1472.py — the v1.4.37-beta52 gate (THE INLINE-SVG CHILD-FILL
-ROUND; versionCode 231 / versionName "1.4.37-beta84"). ONE COHERENT BUG
+ROUND; versionCode 232 / versionName "1.4.37-beta85"). ONE COHERENT BUG
 (the brain's beta52 brief; the owner's 12-19 log on beta51: the favicon
 STILL intermittently purple — the pixMono SVG-skip landed (mp=0) but
 was NOT the whole root): monoOf's SVG branch, root fill=none +
@@ -59,6 +59,7 @@ BA = rd("app/src/main/java/com/bolt/browser/ui/BrowserActivity.java")
 MH = rd("app/src/main/java/com/bolt/browser/media/MediaHook.java")
 GRADLE = rd("app/build.gradle")
 STRINGS = rd("app/src/main/res/values/strings.xml")
+chg85 = rd("CHANGELOG.md")
 
 
 def seg(text, anchor, n):
@@ -197,11 +198,11 @@ need("html{filter:invert(1) hue-rotate(180deg) contrast(0.8)!important;}"
      "F ITSELF unchanged (the root sheet the paint law rides)")
 need(MH.count("try{delete window.__boltDkPre;}catch(e){}") >= 2,
      "the clear AND the strip reset the seed marker (beta47)")
-need("versionCode 231" in GRADLE
-     and 'versionName "1.4.37-beta84"' in GRADLE,
-     "the version pins (219 / 1.4.37-beta84-beta72-beta71-beta70-beta69-beta68-beta65-beta64-beta63-beta62-beta61-beta60-beta59-beta58-beta57-beta56-beta55-beta54-beta53)")
-need("1.4.37-beta52|" in STRINGS
-     and STRINGS.find("1.4.37-beta52|") < STRINGS.find("1.4.37-beta51|"),
+need("versionCode 232" in GRADLE
+     and 'versionName "1.4.37-beta85"' in GRADLE,
+     "the version pins (219 / 1.4.37-beta85-beta72-beta71-beta70-beta69-beta68-beta65-beta64-beta63-beta62-beta61-beta60-beta59-beta58-beta57-beta56-beta55-beta54-beta53)")
+need("## [1.4.37-beta52]" in chg85  # v1.4.37-beta85 re-point (2026-12-27, the merge + the STABLE-ONLY array retirement)
+     and chg85.find("## [1.4.37-beta52]") < chg85.find("## [1.4.37-beta51]"),
      "the About changelog carries the beta52 entry at [0]")
 
 print()

@@ -114,9 +114,21 @@ public class MediaAwareContent extends FrameLayout
         try { p.dispatchWindowVisibilityChanged(View.VISIBLE); } catch (Throwable ignored) { }
     }
 
-    public MediaAwareContent(Context c) { super(c); initPull(); }
-    public MediaAwareContent(Context c, AttributeSet a) { super(c, a); initPull(); }
-    public MediaAwareContent(Context c, AttributeSet a, int defStyle) { super(c, a, defStyle); initPull(); }
+    public MediaAwareContent(Context c) { super(c); initPull(); reserveSelf(); }
+    public MediaAwareContent(Context c, AttributeSet a) { super(c, a); initPull(); reserveSelf(); }
+    public MediaAwareContent(Context c, AttributeSet a, int defStyle) { super(c, a, defStyle); initPull(); reserveSelf(); }
+
+    /** v1.4.37-beta85 (P1) — RESERVE-BEFORE-ATTACHTREE: this pane IS
+     *  fl_content — the direct child of fl_root, which wireViews walks
+     *  with PressFx.attachTree on every cold start. The pane owns its
+     *  pull-to-refresh gesture machine (onTouchEvent below); it is not
+     *  clickable today so the observer skipped it, but the reserve makes
+     *  the law explicit instead of leaving the pane's touch integrity to
+     *  a setClickable nobody remembers (a future clickable pane would
+     *  otherwise gain a press-scale on every page touch). */
+    private void reserveSelf() {
+        try { com.bolt.browser.util.PressFx.reserve(this); } catch (Throwable ignored) {}
+    }
 
     @Override
     protected void onAttachedToWindow() {

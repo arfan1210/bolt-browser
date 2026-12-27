@@ -71,6 +71,7 @@ PR = rd("app/src/main/java/com/bolt/browser/util/Prefs.java")
 FE = rd("app/src/main/java/com/bolt/browser/adblock/FilterEngine.java")
 REL = rd("scripts/release.sh")
 STRS = rd("app/src/main/res/values/strings.xml")
+CHG = rd("CHANGELOG.md")  # v1.4.37-beta85: the beta-entry pins moved onto the full history file
 GRADLE = rd("app/build.gradle")
 REDTXT = rd("scripts/v1437b32/red_instant_load_probe.txt")
 
@@ -213,11 +214,11 @@ need('"dark e2 host=" + host + " engine=algdark"' in BA,
      "the E2 per-host diag line stays")
 
 print("E. THE VERSION PINS + THE ABOUT ORDER + THE WIRING")
-need("versionCode 231" in GRADLE
-     and 'versionName "1.4.37-beta84"' in GRADLE,
-     "build.gradle: versionCode 231 / versionName 1.4.37-beta84")
-need(STRS.find("1.4.37-beta73|") < STRS.find("1.4.37-beta72|")
-     and STRS.find("1.4.37-beta72|") < STRS.find("1.4.37-beta71|"),
+need("versionCode 232" in GRADLE
+     and 'versionName "1.4.37-beta85"' in GRADLE,
+     "build.gradle: versionCode 232 / versionName 1.4.37-beta85")
+need(CHG.find("## [1.4.37-beta73]") < CHG.find("## [1.4.37-beta72]")  # v1.4.37-beta85 re-point (2026-12-27): the beta-entry pin rides CHANGELOG.md now — the About array is STABLE-ONLY (the array retirement law); the entries' ORDER lives in the full history file (newest section first)
+     and CHG.find("## [1.4.37-beta72]") < CHG.find("## [1.4.37-beta71]"),
      "the About changelog order (beta73 at [0], beta72 slid to [1], "
      "beta71 to [2])")
 need("test_v1494.py" in REL,

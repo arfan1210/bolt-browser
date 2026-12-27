@@ -1157,12 +1157,21 @@ public class Prefs {
         } catch (Throwable ignored) {}
     }
 
-    public void removeBookmark(String url) {
+    /** v1.4.37-beta85 (ALSO FIX, dec): the removal now ANSWERS — true when
+     *  at least one bookmark with this url left the store, false when the
+     *  key named nothing (the Bookmarks batch toast counts only SUCCESS;
+     *  the caller's law: a count the store never matched is a lie). */
+    public boolean removeBookmark(String url) {
+        boolean any = false;
         for (int i = bookmarks.length() - 1; i >= 0; i--) {
             JSONObject o = bookmarks.optJSONObject(i);
-            if (o != null && o.optString("url").equals(url)) bookmarks.remove(i);
+            if (o != null && o.optString("url").equals(url)) {
+                bookmarks.remove(i);
+                any = true;
+            }
         }
-        saveBookmarks();
+        if (any) saveBookmarks();
+        return any;
     }
 
     public void moveBookmark(String url, String folder) {

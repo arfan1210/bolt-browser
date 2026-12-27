@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """test_v1464.py — the v1.4.37-beta44 gate (THE DARK-ENGINE POLISH ROUND;
-versionCode 231 / versionName "1.4.37-beta84").
+versionCode 232 / versionName "1.4.37-beta85").
 ONE COHERENT BUG: dark-engine correctness, two regressions of the
 beta43 win (which itself must NOT regress — cricinfo renderer=1 stays
 the stable form):
@@ -56,6 +56,7 @@ STYLES = rd("app/src/main/res/values/styles.xml")
 SMT = rd("app/src/test/java/com/bolt/browser/core/SchemeThemeTest.java")
 GRADLE = rd("app/build.gradle")
 STRINGS = rd("app/src/main/res/values/strings.xml")
+chg85 = rd("CHANGELOG.md")  # v1.4.37-beta85: the array-entry pins ride the full history file
 
 
 def seg(text, anchor, n):
@@ -164,10 +165,10 @@ need("class SchemeThemeTest" in SMT
      "the beta43 Robolectric probe survives the round")
 
 print("E. THE VERSION PINS")
-need("versionCode 231" in GRADLE, "versionCode 231")
-need('versionName "1.4.37-beta84"' in GRADLE, 'versionName "1.4.37-beta84"')
-need("<item>1.4.37-beta44|" in STRINGS
-     and STRINGS.index("1.4.37-beta44|") < STRINGS.index("1.4.37-beta43|"),
+need("versionCode 232" in GRADLE, "versionCode 232")
+need('versionName "1.4.37-beta85"' in GRADLE, 'versionName "1.4.37-beta85"')
+need("## [1.4.37-beta44]" in chg85
+     and chg85.find("## [1.4.37-beta44]") < chg85.find("## [1.4.37-beta43]"),  # v1.4.37-beta85 re-point (2026-12-27, the merge + the STABLE-ONLY array retirement)
      "the About changelog carries the beta44 entry at [0]")
 
 print()

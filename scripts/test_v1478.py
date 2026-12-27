@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """test_v1478.py — the v1.4.37-beta58 gate (THE APPLIED-THEME CONSULT
 ROUND: the verdict function reads the site's own dark theme BEFORE the
-light-veto; versionCode 231 / versionName "1.4.37-beta84"). ONE
+light-veto; versionCode 232 / versionName "1.4.37-beta85"). ONE
 COHERENT BUG (the brain's beta58 brief, MAINTAINER 966a39f; the owner's
 12-21 13:40 beta57 log): chess.com is CACHE-LIGHT so beta57's settle
 (native-dark branch only) never runs for it — the cached-light branch's
@@ -59,6 +59,7 @@ BA = rd("app/src/main/java/com/bolt/browser/ui/BrowserActivity.java")
 MH = rd("app/src/main/java/com/bolt/browser/media/MediaHook.java")
 GRADLE = rd("app/build.gradle")
 STRINGS = rd("app/src/main/res/values/strings.xml")
+chg85 = rd("CHANGELOG.md")
 REL = rd("scripts/release.sh")
 CHK = rd("scripts/check_dark_js.py")
 
@@ -125,10 +126,10 @@ need("public static String darkTcSampleJs()" in MH
      "the TC arm methods live untouched (the true-color family — no TC edit this round)")
 
 print("C. THE VERSION PINS + THE LADDER")
-need("versionCode 231" in GRADLE and 'versionName "1.4.37-beta84"' in GRADLE,
-     "the version pins (219 / 1.4.37-beta84-beta72-beta71-beta70-beta69-beta68-beta65-beta64-beta63-beta62-beta61-beta60-beta59)")
-need("1.4.37-beta58|" in STRINGS
-     and STRINGS.find("1.4.37-beta58|") < STRINGS.find("1.4.37-beta57|"),
+need("versionCode 232" in GRADLE and 'versionName "1.4.37-beta85"' in GRADLE,
+     "the version pins (219 / 1.4.37-beta85-beta72-beta71-beta70-beta69-beta68-beta65-beta64-beta63-beta62-beta61-beta60-beta59)")
+need("## [1.4.37-beta58]" in chg85  # v1.4.37-beta85 re-point (2026-12-27, the merge + the STABLE-ONLY array retirement)
+     and chg85.find("## [1.4.37-beta58]") < chg85.find("## [1.4.37-beta57]"),
      "the About changelog carries the beta58 entry at [0]")
 need('python3 scripts/test_v1478.py || { echo "ERROR: beta58 gate failed"; exit 1; }' in REL
      and REL.find("python3 scripts/test_v1478.py") > REL.find("python3 scripts/test_v1477.py"),

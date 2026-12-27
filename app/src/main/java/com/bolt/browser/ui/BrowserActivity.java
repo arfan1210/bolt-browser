@@ -9663,6 +9663,20 @@ public class BrowserActivity extends AppCompatActivity {
         }
     }
 
+
+    // v1.4.37-beta85 (the merge's drift fix, named by the v1455 rung): the
+    // feat side's beta86 autofill fix retired the pwfocus requestSystemAutofill
+    // ask BY DESIGN — the 1-arg requestAutofill(webView) call asked Android to
+    // autofill the top-level WebView container (af structure kind=top), which
+    // CLOBBERED Chromium's active virtual autofill node and made
+    // Google/Bitwarden/Proton report "Content cannot autofill" on Android
+    // 8-13 (the owner's Android 10 included). The pwfocus leg logs
+    // "af request skip=webview-native why=pwfocus" + the vault count;
+    // the auto-fill-up law (maybeAutoFillPw) is untouched.
+    // The method itself STAYS (the feat
+    // side kept it too; the era rungs pin its shape and R8 strips the
+    // callerless body anyway).
+    //
     // ------------------------------------------------------------ v1.4.28 the autofill auth gate
 
     /** v1.4.28 — the last successful device unlock (elapsedRealtime ms —
@@ -9739,7 +9753,6 @@ public class BrowserActivity extends AppCompatActivity {
             }
         } catch (Throwable ignored) {}
     }
-
     // ------------------------------------------------------------ v1.3.39 profile fill chip
 
     // ------------------------------------------------ v1.4.37-beta30 (P11)
@@ -10333,6 +10346,13 @@ public class BrowserActivity extends AppCompatActivity {
             // (elementFromPoint), so the long-press position must be
             // captured on every DOWN (a non-consuming listener — the
             // WebView keeps every gesture).
+            // v1.4.37-beta85 (P1) — RESERVE-BEFORE-ATTACHTREE: this
+            // WebView owns a house touch listener, so PressFx must NEVER
+            // attach its observer over it (the observe-only scale would
+            // shrink the page on every DOWN). attachTree(flRoot) runs
+            // once in wireViews BEFORE any web exists — the reserve
+            // makes the order law explicit instead of timing-dependent.
+            com.bolt.browser.util.PressFx.reserve(w);
             w.setOnTouchListener((v2, ev) -> {
                 if (ev.getActionMasked() == android.view.MotionEvent.ACTION_DOWN) {
                     lpDownX = ev.getX(); lpDownY = ev.getY(); lpHasTouch = true;
@@ -10570,6 +10590,9 @@ public class BrowserActivity extends AppCompatActivity {
             ll.addView(splitBotPane, botLp);
             // THE DIVIDER DRAG: the weight pair resizes live under the finger
             // (clamped 0.2..0.8 — neither pane ever dies)
+            // v1.4.37-beta85 (P1) — RESERVE-BEFORE-ATTACHTREE: the divider
+            // owns the drag feed; PressFx must never replace it.
+            com.bolt.browser.util.PressFx.reserve(divider);
             divider.setOnTouchListener((v2, ev) -> {
                 try {
                     if (ev.getActionMasked() == android.view.MotionEvent.ACTION_MOVE
@@ -10624,6 +10647,11 @@ public class BrowserActivity extends AppCompatActivity {
             for (int k = 0; k < 2; k++) {
                 final boolean isBot = k == 1;
                 try {
+                    // v1.4.37-beta85 (P1) — RESERVE-BEFORE-ATTACHTREE: the
+                    // split panes own the focus-router feed; PressFx must
+                    // never attach over them (the observe-only scale on a
+                    // pane would shrink the page on every touch).
+                    com.bolt.browser.util.PressFx.reserve(focusPair[k]);
                     focusPair[k].setOnTouchListener((v3, ev) -> {
                         try {
                             if (ev.getActionMasked() == android.view.MotionEvent.ACTION_DOWN)
@@ -11568,6 +11596,10 @@ public class BrowserActivity extends AppCompatActivity {
             // (elementFromPoint), so the long-press position must be
             // captured on every DOWN (a non-consuming listener — the
             // WebView keeps every gesture).
+            // v1.4.37-beta85 (P1) — RESERVE-BEFORE-ATTACHTREE (the warm
+            // twin of the showTab reserve: the same house recorder, the
+            // same clobber law).
+            com.bolt.browser.util.PressFx.reserve(w);
             w.setOnTouchListener((v2, ev) -> {
                 if (ev.getActionMasked() == android.view.MotionEvent.ACTION_DOWN) {
                     lpDownX = ev.getX(); lpDownY = ev.getY(); lpHasTouch = true;
@@ -19229,24 +19261,21 @@ final java.util.function.BiConsumer<WebView, Long> probe =
 
     /** v1.4.37-beta72 (uBlock port round) — THE HARD POPUP: when the
      *  popup-ad gate would kill a popup, ask the user instead. "Not open"
-     *  closes the child (the kill); "Open" keeps the popup alive. */
+     *  closes the child (the kill); "Open" keeps the popup alive.
+     *  v1.4.37-beta85 (the merge's drift fix, named by the v1437i rung):
+     *  the feat side's stock android.app.AlertDialog became the house
+     *  CHOICE SHEET — the v1.4.37-i stock-dialog retirement law covers
+     *  this surface too (every other ask in the app rides a sheet). */
     private void askPopupAdOpen(String url) {
         try {
             popupAdAskUrl = url;
-            new android.app.AlertDialog.Builder(this)
-                    .setTitle("Open this popup?")
-                    .setMessage("Bolt's adblock rules block this popup.\n"
-                            + "Do you want to open it?")
-                    .setPositiveButton("Open", (d, w) -> {
-                        d.dismiss();
+            com.bolt.browser.util.Ui.choiceSheet(this, "Open this popup?",
+                    new String[]{"Open", "Not open"}, -1, (which) -> {
                         popupAdAskUrl = null;
-                    })
-                    .setNegativeButton("Not open", (d, w) -> {
-                        d.dismiss();
-                        popupAdAskUrl = null;
-                        try { closePopupChild(); } catch (Throwable ignored) {}
-                    })
-                    .show();
+                        if (which != 0) {
+                            try { closePopupChild(); } catch (Throwable ignored) {}
+                        }
+                    });
         } catch (Throwable ignored) {}
     }
 
@@ -22472,12 +22501,18 @@ final java.util.function.BiConsumer<WebView, Long> probe =
             // when it matches, else the first live tab whose base does.
             if (!refBase.equals(tabBase)) {
                 Tab flow = null;
+                // v1.4.37-beta85 (the merge's drift fix, named by the v1411
+                // rung): the feat side's expanded flow-finding walk rides
+                // tm.tabs — the v1.4.11 THREAD LAW demands the monitor
+                // (every other iteration in this file holds it).
                 try {
-                    for (Tab t : tm.tabs) {
-                        if (t == null || t.url == null) continue;
-                        if (refBase.equals(
-                                com.bolt.browser.util.Fx.baseDomain(
-                                        com.bolt.browser.util.Fx.hostOf(t.url)))) { flow = t; break; }
+                    synchronized (tm.tabs) {
+                        for (Tab t : tm.tabs) {
+                            if (t == null || t.url == null) continue;
+                            if (refBase.equals(
+                                    com.bolt.browser.util.Fx.baseDomain(
+                                            com.bolt.browser.util.Fx.hostOf(t.url)))) { flow = t; break; }
+                        }
                     }
                 } catch (Throwable ignored) {}
                 if (flow == null) { dlGateSkip("offpage"); return; }
@@ -23860,6 +23895,10 @@ final java.util.function.BiConsumer<WebView, Long> probe =
         try { cell.animate().alpha(0.25f).setDuration(120).start(); } catch (Throwable ignored) {}
         View ov = new View(this);
         sdOverlay = ov;
+        // v1.4.37-beta85 (P1) — RESERVE-BEFORE-ATTACHTREE: the drag shield
+        // owns its touch feed; PressFx must never attach over it (it is
+        // not clickable today — the reserve makes the law explicit).
+        com.bolt.browser.util.PressFx.reserve(ov);
         // v1.3.88 — the overlay no longer carries the drag logic: a view
         // added mid-gesture never receives the in-flight MOVE stream (the
         // touch target is fixed at ACTION_DOWN), which is why the v1.3.79
@@ -28491,6 +28530,19 @@ final java.util.function.BiConsumer<WebView, Long> probe =
         if (t.web != null && !t.isHome) t.web.reload();
     }
 
+    /** v1.4.37-beta85 (P1-B) — THE STAY-OPEN RELOAD: byte-identical to
+     *  reloadIfLive MINUS the dismissAllOverlays call. The beta8
+     *  menuAction law EXEMPTS the shield pill's level commit — the sheet
+     *  must stay open while the user watches the new level land (the
+     *  master-boundary reload is the beta81 reload-to-apply law; only the
+     *  overlay dismissal is excised). The sheet's OWN doors keep their
+     *  laws: row taps still close via menuAction, the swipe-dismiss still
+     *  dismisses — only the LEVEL COMMIT never closes anything. */
+    protected void reloadIfLiveKeepSheet() {
+        Tab t = activeTab();
+        if (t.web != null && !t.isHome) t.web.reload();
+    }
+
     protected void editSiteFilters(final String domain) {
         List<String> rules = prefs.siteFilters(domain);
         StringBuilder sb = new StringBuilder();
@@ -31379,15 +31431,50 @@ final java.util.function.BiConsumer<WebView, Long> probe =
         pill.setPreviewListener((d, fromUser) -> {
             if (fromUser) touched[0] = true;
             paintShieldBadge(badge, caption, d, !touched[0] && customPreset, darkUi);
+            // v1.4.37-beta85 (P1-A) — THE BADGE'S LIVE CROSSFADE + SCALE-POP:
+            // every user-driven detent change pops the chip (alpha from
+            // .35 + scale from 1.10 home with a decelerate, Motion-scaled
+            // — the Off tier paints instantly with no animator) and the
+            // caption crossfades beside it; the sheet's own paint (the
+            // chip fill/text + the caption line) already landed above.
+            if (fromUser) {
+                long dpop = com.bolt.browser.util.Motion.ms(
+                        BrowserActivity.this, 130L);
+                if (dpop > 0L) {
+                    try {
+                        badge.animate().cancel();
+                        badge.setAlpha(0.35f);
+                        badge.setScaleX(1.10f);
+                        badge.setScaleY(1.10f);
+                        badge.animate().alpha(1f).scaleX(1f).scaleY(1f)
+                                .setDuration(dpop)
+                                .setInterpolator(
+                                        new android.view.animation.DecelerateInterpolator())
+                                .start();
+                        caption.animate().cancel();
+                        caption.setAlpha(0.35f);
+                        caption.animate().alpha(1f).setDuration(dpop)
+                                .setInterpolator(
+                                        new android.view.animation.DecelerateInterpolator())
+                                .start();
+                    } catch (Throwable ignored) {}
+                }
+            }
         });
         pill.setSelectListener(d -> {
             // the EXISTING preset callback — COMMIT-ONLY (never a drag
             // frame — the beta81 apply-per-frame corpse this round kills)
             applyShieldDetent(d);
-            // the master-state crossing reloads ONCE on release (the old
-            // master switch's reload-to-apply law; a pure tier slide
-            // re-arms via requestReload — the picker's own behavior)
-            if (prefs.adblockEnabled() != masterAtOpen) reloadIfLive();
+            // v1.4.37-beta85 (P1-B) — THE STAY-OPEN LAW: the master-state
+            // crossing still reloads ONCE on release (the beta81
+            // reload-to-apply law) but through reloadIfLiveKeepSheet() —
+            // the beta8 menuAction auto-close law EXEMPTS the shield
+            // level commit: changing the ad-block level must NEVER close
+            // the sheet under the finger (the pre-beta85 corpse:
+            // reloadIfLive opened with dismissAllOverlays and the sheet
+            // died the instant the pill crossed the Off boundary). The
+            // swipe-dismiss door + every row tap keep their own laws.
+            if (prefs.adblockEnabled() != masterAtOpen) reloadIfLiveKeepSheet();
         });
         // the initial chip + caption paint (before any callback fires)
         paintShieldBadge(badge, caption, start, customPreset, darkUi);

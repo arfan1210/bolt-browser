@@ -81,6 +81,7 @@ gradle = open(os.path.join(ROOT, "app/build.gradle"), encoding="utf8").read()
 gprops = open(os.path.join(ROOT, "gradle.properties"), encoding="utf8").read()
 rels = open(os.path.join(ROOT, "scripts/release.sh"), encoding="utf8").read()
 strings = open(os.path.join(RES, "values/strings.xml"), encoding="utf8").read()
+chg85 = open(os.path.join(ROOT, "CHANGELOG.md"), encoding="utf8").read()  # v1.4.37-beta85: the array-entry pins ride the full history file
 manifest = open(os.path.join(ROOT, "app/src/main/AndroidManifest.xml"), encoding="utf8").read()
 
 
@@ -100,12 +101,11 @@ ar_code = strip(ar)
 bai_code = strip(bai)
 
 print("V0 — version + changelog")
-need(re.search(r"versionCode\s+231\b", gradle) is not None, "versionCode 231")
-need(re.search(r'versionName\s+"1\.4\.37-beta84"', gradle) is not None,
-     'versionName "1.4.37-beta84"')
-need("<item>1.4.24|" in strings, "the 1.4.24 About-changelog entry landed")
-need("stale navigation snapshot" in strings.lower()
-     or "resurrects the OLD page" in strings,
+need(re.search(r"versionCode\s+232\b", gradle) is not None, "versionCode 232")
+need(re.search(r'versionName\s+"1\.4\.37-beta85"', gradle) is not None,
+     'versionName "1.4.37-beta85"')
+need("## [1.4.24]" in chg85, "the 1.4.24 About-changelog entry landed")  # v1.4.37-beta85 re-point (2026-12-27, the merge + the STABLE-ONLY array retirement)
+need("stale navigation" in chg85.lower(),
      "the changelog tells the navigation corpse story honestly")
 need("OCR SOURCE language" in strings or "OCR reads" in st,
      "the source-vs-target distinction is user-visible")

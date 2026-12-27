@@ -69,6 +69,7 @@ KT = rdx("app/src/main/java/com/bolt/browser/util/ShieldLevelControl.kt")
 MF = rd("app/src/main/AndroidManifest.xml")
 GRADLE = rd("app/build.gradle")
 STRS = rd("app/src/main/res/values/strings.xml")
+chg85 = rd("CHANGELOG.md")
 
 print("== A. THE UNIVERSAL PRESS RESTORE (PressFx, observe-only) ==")
 need(PFX != "" and "object PressFx" in PFX
@@ -223,8 +224,8 @@ need("fun removeEntries(c: Context, pairs: List<Pair<String, Long>>)" in TTS
 print("== G. THE VERSION PINS + THE PRESERVATION ==")
 need("versionCode 230" in GRADLE and 'versionName "1.4.37-beta83"' in GRADLE,
      "G1 versionCode 230 / versionName 1.4.37-beta83")
-need(STRS.find("1.4.37-beta83|") != -1
-     and STRS.find("1.4.37-beta83|") < STRS.find("1.4.37-beta82|"),
+need(chg85.find("## [1.4.37-beta83]") != -1  # v1.4.37-beta85 re-point (2026-12-27, the merge + the STABLE-ONLY array retirement)
+     and chg85.find("## [1.4.37-beta83]") < chg85.find("## [1.4.37-beta82]"),
      "G2 the About beta83 entry at [0], beta82 slid to [1]")
 need("Dark engine" in AP and AP.count("diagInstrument") >= 2,
      "G3 the preservation list rides (dark engine + the field diagnostics)")

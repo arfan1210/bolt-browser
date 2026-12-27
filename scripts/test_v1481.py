@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """test_v1481.py — the v1.4.37-beta61 gate (THE TC DOC-ANCHOR ROUND: the
-scroll lag dies — the clones ride document coordinates; versionCode 231
-/ versionName "1.4.37-beta84"). ONE COHERENT SUBSYSTEM (the brain's
+scroll lag dies — the clones ride document coordinates; versionCode 232
+/ versionName "1.4.37-beta85"). ONE COHERENT SUBSYSTEM (the brain's
 beta61 brief 09f863e + addendum 0279777; the owner's 19:45 beta60 field
 log: "it felt pretty laggy at times" — the google census reads tcb=22:
 22 fixed-position clones x a getComputedStyle + getBoundingClientRect
@@ -65,6 +65,7 @@ def rd(p):
 MH = rd("app/src/main/java/com/bolt/browser/media/MediaHook.java")
 GRADLE = rd("app/build.gradle")
 STRINGS = rd("app/src/main/res/values/strings.xml")
+chg85 = rd("CHANGELOG.md")
 REL = rd("scripts/release.sh")
 
 print("A. THE DOC-ANCHOR (the live sheet + tcPos)")
@@ -156,10 +157,10 @@ need("public static String darkTcSampleJs()" in MH,
      "is unchanged: the clone still sits over the original's viewport rect)")
 
 print("F. THE VERSION PINS + THE PROBE")
-need("versionCode 231" in GRADLE and 'versionName "1.4.37-beta84"' in GRADLE,
-     "the version pins (219 / 1.4.37-beta84-beta72-beta71-beta70-beta69-beta68-beta65-beta64-beta63-beta62)")
-need("1.4.37-beta61|" in STRINGS
-     and STRINGS.find("1.4.37-beta61|") < STRINGS.find("1.4.37-beta60|"),
+need("versionCode 232" in GRADLE and 'versionName "1.4.37-beta85"' in GRADLE,
+     "the version pins (219 / 1.4.37-beta85-beta72-beta71-beta70-beta69-beta68-beta65-beta64-beta63-beta62)")
+need("## [1.4.37-beta61]" in chg85  # v1.4.37-beta85 re-point (2026-12-27, the merge + the STABLE-ONLY array retirement)
+     and chg85.find("## [1.4.37-beta61]") < chg85.find("## [1.4.37-beta60]"),
      "the About changelog carries the beta61 entry at [0]")
 need('python3 scripts/test_v1481.py || { echo "ERROR: beta61 gate failed"; exit 1; }' in REL
      and REL.find("python3 scripts/test_v1481.py") > REL.find("python3 scripts/test_v1480.py"),

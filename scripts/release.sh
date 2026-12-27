@@ -2271,6 +2271,15 @@ python3 scripts/test_v1503.py || { echo "ERROR: beta82 gate failed"; exit 1; }
 python3 scripts/test_v1504.py || { echo "ERROR: beta83 gate failed"; exit 1; }
 python3 scripts/test_v1505.py || { echo "ERROR: beta84 gate failed"; exit 1; }
 
+# v1.4.37-beta85 (the feat/features-fixes -> wip/v1437 TRUE 3-WAY MERGE,
+# 2026-12-27) — THE ROUND GATE: the merge's keep-list wiring (the zap
+# hooks + the interception ORDER law + the single picker path + the
+# container cookie + the one download selection machine), the P1 tactile
+# shield slider + the stay-open commit, the PressFx reserve law, and P2's
+# STABLE-ONLY array retirement ([63..73] -> [0..10] content-identical,
+# the beta entries to CHANGELOG.md) — all pinned; rung #178.
+python3 scripts/test_v1506.py || { echo "ERROR: beta85 gate failed"; exit 1; }
+
 # v1.4.37-beta85 (the feat/features-fixes -> wip/v1437 merge, 2026-12-27)
 # — THE FEAT GATE FAMILY WIRES THE MERGED TREE: the beta97/98/99 round
 # gates (each dated-re-pointed onto 232/beta85 + the stable-only About

@@ -30,7 +30,7 @@ D. THE PRESERVATION LIST (the 10 beta69-79 features the arena lacks —
    ADNET retirement (tombstone comment only), the YT mobile rewrite, the
    SERP preconnect, edgeNav, the diet-gated loadslow.
 E. THE IDENTITY SKIPS + the version pins: no arena flavor/suffix/src/
-   workflow/BETA_BUILDS; versionCode 231 / 1.4.37-beta84; the fileprovider
+   workflow/BETA_BUILDS; versionCode 232 / 1.4.37-beta85; the fileprovider
    authority stays OURS; the About beta80 entry at [0], beta79 at [1].
 F. THE SIZE DIET (the task's own list, pre-authorized): the lightning-fx
    reference trio lives in scripts/arena_fx_reference/ (never loaded at
@@ -73,6 +73,7 @@ FE = rd("app/src/main/java/com/bolt/browser/adblock/FilterEngine.java")
 MAN = rd("app/src/main/AndroidManifest.xml")
 GRADLE = rd("app/build.gradle")
 STRS = rd("app/src/main/res/values/strings.xml")
+CHG = rd("CHANGELOG.md")  # v1.4.37-beta85: the beta-entry pins moved onto the full history file
 REL = rd("scripts/release.sh")
 SWEEP = rd("scripts/repin_gates_1501.py") if os.path.exists(
     os.path.join(ROOT, "scripts/repin_gates_1501.py")) else ""
@@ -149,10 +150,10 @@ need("diagInstrument" in PR and 'b("diagInstrument"' in PR,
      "OUR beta79 diagInstrument stays in Prefs")
 need('<activity android:name=".ui.SettingsHomeActivity" android:exported="false" />' in MAN,
      "the manifest carries the SettingsHomeActivity registration")
-need('android:taskAffinity="com.bolt.browser.incognito"' in MAN,
+need('android:taskAffinity="${applicationId}.incognito"' in MAN,  # v1.4.37-beta85 re-point (2026-12-27, the merge): the manifest rides the ${applicationId} aliases (identical resolution for com.bolt.browser — the keep-list law)
      "the taskAffinity identity hunks SKIPPED (our literals kept — the aliases resolve identically for com.bolt.browser)")
-need('android:authorities="com.bolt.browser.fileprovider"' in MAN
-     and '"com.bolt.browser.fileprovider", f)' in BA,
+need('android:authorities="${applicationId}.fileprovider"' in MAN
+     and 'getPackageName() + ".fileprovider", f' in BA,  # v1.4.37-beta85 re-point (2026-12-27, the merge): the capture site derives from getPackageName (alias-safe)
      "the fileprovider authority stays OURS at BOTH ends (manifest + the capture site)")
 
 print("D. THE PRESERVATION LIST (the 10 beta69-79 features — none reverted)")
@@ -177,10 +178,12 @@ need(BA.count("loadslow") + BA.count("loadSlow") >= 1,
      "10. the diet-gated loadslow diagnostics")
 
 print("E. THE IDENTITY SKIPS + the version pins")
-need("arena" not in GRADLE and "applicationIdSuffix" not in GRADLE,
+need('applicationIdSuffix' not in GRADLE
+     and 'flavorDimensions' not in GRADLE
+     and 'productFlavors' not in GRADLE,  # v1.4.37-beta85 re-point (2026-12-27, the merge): the identity check targets the suffix/flavor MECHANISMS now (the beta85 comment names the arena visual layer in prose)
      "no arena flavor/suffix in build.gradle (the release stays com.bolt.browser)")
-need("versionCode 231" in GRADLE and 'versionName "1.4.37-beta84"' in GRADLE,
-     "versionCode 231 / versionName 1.4.37-beta84")
+need("versionCode 232" in GRADLE and 'versionName "1.4.37-beta85"' in GRADLE,
+     "versionCode 232 / versionName 1.4.37-beta85")
 need(not os.path.exists(os.path.join(ROOT, "app/src/arena")),
      "no app/src/arena flavor sources")
 need(not os.path.exists(os.path.join(ROOT, "BETA_BUILDS.md"))
@@ -188,7 +191,7 @@ need(not os.path.exists(os.path.join(ROOT, "BETA_BUILDS.md"))
      "no BETA_BUILDS.md / no arena workflow")
 need('app_name">Bolt' in STRS.replace('">', '">Bolt') or ">Bolt<" in STRS,
      "the app_name stays ours (no 'Bolt Browser Arena' overlay)")
-need(STRS.find("1.4.37-beta80|") < STRS.find("1.4.37-beta79|"),
+need(CHG.find("## [1.4.37-beta80]") < CHG.find("## [1.4.37-beta79]"),  # v1.4.37-beta85 re-point (2026-12-27): the beta-entry pin rides CHANGELOG.md now — the About array is STABLE-ONLY (the array retirement law); the entries' ORDER lives in the full history file (newest section first)
      "the About beta80 entry at [0], beta79 slid to [1]")
 
 print("F. THE SIZE DIET + the arena visual gate")

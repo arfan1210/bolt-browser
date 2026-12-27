@@ -335,6 +335,12 @@ public abstract class BaseListActivity extends AppCompatActivity {
 
     protected void enterSelection(Object firstKey) {
         if (!batchSelectEnabled()) return;
+        // v1.4.37-beta85 (ALSO FIX): THE DUPLICATE-BAR GUARD — a second
+        // entry while a bar is already live (the header Select door tapped
+        // twice; a long-press landing mid-selection) must never stack a
+        // SECOND BatchBar over the first (the beta83 shape allowed it:
+        // two counts, two DELETEs, one screen). The live bar wins.
+        if (selBar != null) return;
         selMode = true;
         selKeys.clear();
         if (firstKey != null) selKeys.add(firstKey);
@@ -351,7 +357,18 @@ public abstract class BaseListActivity extends AppCompatActivity {
     }
 
     protected void runSelectAll() {
-        for (Row r : fullRows) if (r.key != null) selKeys.add(r.key);
+        // v1.4.37-beta85 (ALSO FIX): SELECT ALL respects the ACTIVE SEARCH
+        // FILTER — it walks the RENDERED rows (the adapter's own model:
+        // what the screen actually SHOWS), never the unfiltered fullRows.
+        // A search narrowed to three rows arms exactly those three keys;
+        // the pre-beta85 corpse armed every key the filter hid (the
+        // confirm said 3, the sweep ate 300).
+        for (Object o : items) {
+            if (o instanceof Row) {
+                Row r = (Row) o;
+                if (r.key != null) selKeys.add(r.key);
+            }
+        }
         BatchBar.update(selBar, selKeys.size());
         adapter.notifyDataSetChanged();
     }
@@ -365,6 +382,10 @@ public abstract class BaseListActivity extends AppCompatActivity {
     }
 
     protected void runDeleteSelected() {
+        // v1.4.37-beta85 (ALSO FIX): THE DELETE-AT-0 GUARD — an empty
+        // selection never reaches the destructive door (no "Delete 0
+        // items?" confirm; the button press is a plain no-op).
+        if (selKeys.isEmpty()) return;
         List<Object> keys = new ArrayList<>(selKeys);
         exitSelection();
         try { onDeleteSelected(keys); } catch (Throwable ignored) {}

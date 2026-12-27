@@ -288,9 +288,9 @@ if gm < 0:
 # v1.4.37-beta21 dated re-point: 31 -> 32 — the JS NET-GUARD's
 # netAsk verdict channel is the deliberate 32nd (the document-start
 # wrapper's synchronous ask; the beta19 beta20 count was 31).
-if ba.count("@JavascriptInterface") != 32:
+if ba.count("@JavascriptInterface") != 33:  # v1.4.37-beta85 re-point (2026-12-27, the merge): the pageCss bridge (feat's first-frame cosmetic door) is the deliberate 33rd
     failures.append("BrowserActivity @JavascriptInterface count changed "
-                    f"(expected 32, found {ba.count('@JavascriptInterface')}) — "
+                    f"(expected 33, found {ba.count('@JavascriptInterface')}) — "
                     "the bridge surface must change only deliberately")
 for sig, why in (
         ("public void noteDownloadAnchor(final String href, final String name)",

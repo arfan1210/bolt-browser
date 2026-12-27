@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """test_v1439.py — the v1.4.37-beta19 gate (THE TRANSITION FAMILY + THE
 PRE-RASTER RETIRE + THE FAILED-REQUEST LAW + THE SHIELD CENTER + THE
-ELEMENT PICKER + THE DEVTOOLS; versionCode 231 / versionName
+ELEMENT PICKER + THE DEVTOOLS; versionCode 232 / versionName
 "1.4.37-beta19"). The maintainer's round asks:
 
   A  P1 — THE TRANSITION FAMILY ("the closing animations using the thanos
@@ -246,8 +246,10 @@ need('case "adshield": return prefs.adblockEnabled();' in BA,
 
 print("E. THE uBO-STYLE ELEMENT PICKER (P3c)")
 print("-" * 64)
-need("window.__boltZap=function(on)" in MH
-     and "__zt,true" in MH and "__zm,true" in MH and "__ze,true" in MH,
+need("window.__boltZap=function(on)" in MH  # v1.4.37-beta85 re-point (2026-12-27, the merge): the FEAT picker is the one path (the keep-list law) — its own runtime markers name the doc-start script now
+     and "window.__zapOn=1" in MH
+     and "document.addEventListener('click',__zc,true)" in MH
+     and "__zclean()" in MH,
      "the in-page picker runtime rides the doc-start script "
      "(touchstart/touchmove/touchend, capture)")
 need("mk('Block',function()" in MH
@@ -305,9 +307,9 @@ need("if (!incognito) {" in BA.split('getString(R.string.dev_tools)')[0][-400:],
 
 print("G. THE VERSION PINS")
 print("-" * 64)
-need("versionCode 231" in GRADLE
-     and 'versionName "1.4.37-beta84"' in GRADLE,
-     "the badge pins versionCode 231 / versionName 1.4.37-beta19")
+need("versionCode 232" in GRADLE
+     and 'versionName "1.4.37-beta85"' in GRADLE,
+     "the badge pins versionCode 232 / versionName 1.4.37-beta19")
 
 print()
 if FAILS:

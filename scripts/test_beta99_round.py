@@ -22,6 +22,7 @@ BA = rd("app/src/main/java/com/bolt/browser/ui/BrowserActivity.java")
 PR = rd("app/src/main/java/com/bolt/browser/util/Prefs.java")
 GR = rd("app/build.gradle")
 ST = rd("app/src/main/res/values/strings.xml")
+CHG = rd("CHANGELOG.md")  # v1.4.37-beta85: the beta-entry pins moved onto the full history file
 
 p0 = BA.find("protected void applyZapPick(")
 p1 = BA.find("protected boolean removeBlockedElement(", p0)
@@ -30,7 +31,7 @@ m0 = BA.find("protected void showBlockedElements(")
 m1 = BA.find("v1.4.37-beta19 (P3b)", m0)
 manager = BA[m0:m1] if m0 >= 0 and m1 > m0 else ""
 sh = BA.find("protected void showShieldSettings()")
-sh_end = BA.find("protected String shieldLevelLabel(", sh)
+sh_end = BA.find("protected View shieldPillHeader(", sh)  # v1.4.37-beta85 re-point (2026-12-27): the shield sheet's next member is the beta82 pill header (the beta81 label method retired)
 shield = BA[sh:sh_end] if sh >= 0 and sh_end > sh else ""
 
 checks = [
@@ -61,11 +62,11 @@ checks = [
      and "prefs.siteZaps(base);" not in pick),
     ("picker path avoids curDomain null risk",
      'Fx.hostOf(t.url)' in pick and "String base = Fx.baseDomain(host);" in pick),
-    ("version pins beta99 / versionCode 244",
-     "versionCode 244" in GR and 'versionName "1.4.37-beta99"' in GR),
-    ("About changelog lists beta99 first",
-     "1.4.37-beta99|" in ST
-     and ST.find("1.4.37-beta99|") < ST.find("1.4.37-beta98|")),
+    ("version pins 232 / 1.4.37-beta85 (the WIP numbering law; dated re-point beta85)",
+     "versionCode 232" in GR and 'versionName "1.4.37-beta85"' in GR),
+    ("the beta99 entry retired behind the STABLE-ONLY law (the "
+     "side chain never rode the main CHANGELOG)",
+     "1.4.37-beta99|" not in ST and "## [1.4.37-beta85]" in CHG),
 ]
 
 failed = 0

@@ -123,7 +123,8 @@ need('public static boolean presetListOn(String preset, String key)' in FE
      and 'case "fast": return 0;' in FE
      and 'case "balanced": return 32_000;' in FE,
      "the preset derivation table + budget (beta63 — untouched)")
-need('presetRow(preset, "fast", "Fast"' in FLA and '"balanced", "Balanced"' in FLA,
+need('presetRow(preset, "fast", "Low"' in FLA
+     and 'presetRow(preset, "balanced", "Balanced"' in FLA,  #   # v1.4.37-beta85 re-point (2026-12-27, the merge): the merged catalog rides feat's Low/Balanced rows (the keep-list law)
      "the picker surface (beta63 — untouched)")
 need('boolean waive = !media && !visible;' in BA,
      "the beta62 waive belt untouched")
@@ -142,8 +143,8 @@ need("fpsFromSamples" in rd("app/src/main/java/com/bolt/browser/util/DiagSummary
      "the beta61 speed envelope (the fps derive) untouched")
 
 print("F. THE VERSION PINS + THE PROBE")
-need("versionCode 231" in GRADLE and 'versionName "1.4.37-beta84"' in GRADLE,
-     "the version pins (219 / 1.4.37-beta84-beta72-beta71-beta70-beta69-beta68-beta65)")
+need("versionCode 232" in GRADLE and 'versionName "1.4.37-beta85"' in GRADLE,
+     "the version pins (219 / 1.4.37-beta85-beta72-beta71-beta70-beta69-beta68-beta65)")
 need('python3 scripts/test_v1485.py || { echo "ERROR: beta64 gate failed"; exit 1; }' in REL
      and REL.find("python3 scripts/test_v1485.py") > REL.find("python3 scripts/test_v1484.py"),
      "release.sh runs this gate AFTER the beta63 gate (rung #156 — "

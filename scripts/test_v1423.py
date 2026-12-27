@@ -60,6 +60,7 @@ ar = open(os.path.join(SRC, "util/AiRender.kt"), encoding="utf8").read()
 gradle = open(os.path.join(ROOT, "app/build.gradle"), encoding="utf8").read()
 rels = open(os.path.join(ROOT, "scripts/release.sh"), encoding="utf8").read()
 strings = open(os.path.join(RES, "values/strings.xml"), encoding="utf8").read()
+chg85 = open(os.path.join(ROOT, "CHANGELOG.md"), encoding="utf8").read()  # v1.4.37-beta85: the array-entry pins ride the full history file
 
 
 def strip(src):
@@ -81,11 +82,11 @@ st_code = strip(st)
 ar_code = strip(ar)
 
 print("V0 — version + changelog")
-need(re.search(r"versionCode\s+231\b", gradle) is not None, "versionCode 231")
-need(re.search(r'versionName\s+"1\.4\.37-beta84"', gradle) is not None,
-     'versionName "1.4.37-beta84"')
-need("<item>1.4.23|" in strings, "the 1.4.23 About-changelog entry landed")
-need("the release now verifies the app OPENS" in strings,
+need(re.search(r"versionCode\s+232\b", gradle) is not None, "versionCode 232")
+need(re.search(r'versionName\s+"1\.4\.37-beta85"', gradle) is not None,
+     'versionName "1.4.37-beta85"')
+need("## [1.4.23]" in chg85, "the 1.4.23 About-changelog entry landed")  # v1.4.37-beta85 re-point (2026-12-27, the merge + the STABLE-ONLY array retirement)
+need("verifies the app actually" in chg85,
      "the changelog tells the user the launch-verification law honestly")
 
 print()

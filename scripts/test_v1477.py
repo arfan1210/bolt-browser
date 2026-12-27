@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """test_v1477.py — the v1.4.37-beta57 gate (THE PRE-THEME-RACE ROUND:
 settle before deciding — the commit door never force-or-strips on the
-instant paint; versionCode 231 / versionName "1.4.37-beta84"). ONE
+instant paint; versionCode 232 / versionName "1.4.37-beta85"). ONE
 COHERENT BUG (the brain's beta57 brief, MAINTAINER 9015b0f; the owner's
 12-20 09:49 beta56 log): chess.com/Play Store apply their dark theme
 via JS AFTER the commit probe — at the commit instant the grounds AND
@@ -54,6 +54,7 @@ BA = rd("app/src/main/java/com/bolt/browser/ui/BrowserActivity.java")
 MH = rd("app/src/main/java/com/bolt/browser/media/MediaHook.java")
 GRADLE = rd("app/build.gradle")
 STRINGS = rd("app/src/main/res/values/strings.xml")
+chg85 = rd("CHANGELOG.md")
 REL = rd("scripts/release.sh")
 CHK = rd("scripts/check_dark_js.py")
 
@@ -120,10 +121,10 @@ need(BA.count('"dark cache-override "') == 0,
      "the immediate beta56 cache-override Diag literal is GONE (retired by the settle)")
 
 print("C. THE VERSION PINS + THE LADDER")
-need("versionCode 231" in GRADLE and 'versionName "1.4.37-beta84"' in GRADLE,
-     "the version pins (219 / 1.4.37-beta84-beta72-beta71-beta70-beta69-beta68-beta65-beta64-beta63-beta62-beta61-beta60-beta59-beta58)")
-need("1.4.37-beta57|" in STRINGS
-     and STRINGS.find("1.4.37-beta57|") < STRINGS.find("1.4.37-beta56|"),
+need("versionCode 232" in GRADLE and 'versionName "1.4.37-beta85"' in GRADLE,
+     "the version pins (219 / 1.4.37-beta85-beta72-beta71-beta70-beta69-beta68-beta65-beta64-beta63-beta62-beta61-beta60-beta59-beta58)")
+need("## [1.4.37-beta57]" in chg85  # v1.4.37-beta85 re-point (2026-12-27, the merge + the STABLE-ONLY array retirement)
+     and chg85.find("## [1.4.37-beta57]") < chg85.find("## [1.4.37-beta56]"),
      "the About changelog carries the beta57 entry at [0]")
 need('python3 scripts/test_v1477.py || { echo "ERROR: beta57 gate failed"; exit 1; }' in REL
      and REL.find("python3 scripts/test_v1477.py") > REL.find("python3 scripts/test_v1476.py"),

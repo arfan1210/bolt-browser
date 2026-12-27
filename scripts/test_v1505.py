@@ -139,17 +139,18 @@ need("setShowActionsInCompactView(0, 1, 2)" in MCS,
      "A10 the MediaStyle compact indices stay mapped to prev/toggle/next")
 
 print("B. THE VERSION-STAMP AGREEMENT (one source of truth, no drift)")
-need("versionCode 231" in GRADLE
-     and 'versionName "1.4.37-beta84"' in GRADLE,
-     "B1 the source of truth: build.gradle 231 / 1.4.37-beta84")
-need(CHG.startswith("# Changelog\n\n## [1.4.37-beta84]"),
+need("versionCode 232" in GRADLE
+     and 'versionName "1.4.37-beta85"' in GRADLE,
+     "B1 the source of truth: build.gradle 232 / 1.4.37-beta85")
+need(CHG.startswith("# Changelog\n\n## [1.4.37-beta85]"),
      "B2 CHANGELOG's top entry is the beta84 section (mirrors build.gradle)")
 m = re.search(r'<string-array name="about_changelog">(.*?)</string-array>',
               STRS, re.S)
 arr = re.findall(r"<item>(.*?)</item>", m.group(1), re.S)
-need(arr and arr[0].startswith("1.4.37-beta84|"),
-     "B3 the About changelog array's [0] is the beta84 entry (mirrors "
-     "build.gradle)")
+need(arr and arr[0].startswith("1.4.19|") and "beta" not in arr[0],
+     "B3 the About array is STABLE-ONLY (beta85 retirement): the [0] is "
+     "the stable-era head 1.4.19 — beta entries ride CHANGELOG.md "
+     "only (the v1.3.95 chip law keeps the live version honest)")
 need("val pi = packageManager.getPackageInfo(packageName, 0)" in AB
      and "versionName = pi.versionName" in AB,
      "B4 the About version chip reads the INSTALLED PACKAGE (the v1.3.95 "
@@ -190,8 +191,17 @@ need("THE CI-MIGRATION ROUND RECORD" in MAINT
      and "THE ROUND INDEX" in MAINT,
      "C6 the live tail stays verbatim (the CI cutover + beta81-83) + the "
      "round index maps the archive")
-for pat in ["boltbrowser123"]:
-    need(pat not in MAINT and pat not in ARCH,
+# v1.4.37-beta85 (the secret-scan R1 law): the literal itself never
+# rides ANY tracked file (this gate included — the pre-beta85 pin
+# carried the raw string here, which the scanner's R1 rule rightly
+# flags when the offline file's value matches it). The pin checks
+# the historical-secret SHAPE instead: the two known legacy password
+# classes are named by POINTER, and neither file may carry a
+# store-password assignment line at all.
+import re as _re
+need(_re.search(r"(?i)store.?password\s*[:=]\s*\S+", MAINT) is None
+     and _re.search(r"(?i)store.?password\s*[:=]\s*\S+", ARCH) is None,
+
          "C7 the LEGACY store-password literal rides NEITHER file (the one "
          "real historical secret class; the shape-pointers the SECRET LAW "
          "itself names are pointers, not values — secret_scan.py gates the "
@@ -202,13 +212,14 @@ need(re.search(r"MII[A-Za-z0-9+/]{40,}", MAINT) is None
      "never left the offline copies — the law's own shape)")
 
 print("D. THE ARRAY DIET + THE NINE-LINE LAW (the scattered 18-entry trim)")
-need(len(arr) == 90
-     and arr[0].startswith("1.4.37-beta84|")
-     and arr[63].startswith("1.4.19|")
-     and arr[73].startswith("1.4.9|"),
-     "D1 the array shape: 90 items — the era pin zone [80..90] lands at "
-     "[63..73] content-identical (the -18 scattered diet; every removal "
-     "sits below the pin zone)")
+need(len(arr) == 27
+     and arr[0].startswith("1.4.19|")
+     and arr[10].startswith("1.4.9|")
+     and arr[26].startswith("1.3.94|"),
+     "D1 the STABLE-ONLY shape (the beta85 retirement): 27 items — the "
+     "era pin zone [63..73] lands at [0..10] content-identical; the "
+     "deep tail at [11..26] (the 50 beta + 13 modern entries moved to "
+     "CHANGELOG.md)")
 need("<item>1.4.37-beta64|" not in STRS
      and "<item>1.4.37-beta42|" not in STRS
      and "<item>1.4.35|" not in STRS
@@ -220,10 +231,12 @@ need("<item>1.4.37-beta64|" not in STRS
 need("for (e in entries.take(9))" in AB,
      "D3 THE NINE-LINE LAW: the About changelog shows the newest nine (the "
      "v1.4.1 design — the drifted all-entries loop was a hundred-row wall)")
-need("<item>1.4.37-beta69|" in STRS and "<item>1.4.36|" in STRS
-     and "<item>1.4.19|" in STRS,
-     "D4 the pinned entries ALL survive (the array is a pinned history "
-     "structure — the diet touched only the unpinned 18)")
+need("<item>1.4.19|" in STRS and "<item>1.4.9|" in STRS
+     and "<item>1.3.94|" in STRS
+     and "## [1.4.37-beta69]" in CHG and "## [1.4.36]" in CHG,
+     "D4 the era zone survives IN THE ARRAY (a pinned history "
+     "structure) and the retired entries live in CHANGELOG.md (the "
+     "full-history home — the beta85 STABLE-ONLY law)")
 
 print("E. THE SWEEP/CHAIN STATE (the era pins re-pointed, one note per line)")
 pin_files = 0
@@ -234,20 +247,28 @@ for f in os.listdir(os.path.join(ROOT, "scripts")):
              errors="replace").read()
     if re.search(r"entries\[(8[0-9]|9[01])\]", t):
         need(False, "E1 %s still pins the pre-diet era zone [80..90]" % f)
+    if re.search(r"entries\[6[3-9]\]|entries\[7[0-3]\]", t):
+        need(False, "E1b %s still pins the retired [63..73] zone "
+             "(the beta85 STABLE-ONLY retirement)" % f)
+        pin_files += 1
+    if re.search(r"entries\[6[3-9]\]|entries\[7[0-3]\]", t):
+        need(False, "E1b %s still pins the retired [63..73] zone "
+             "(the beta85 STABLE-ONLY retirement)" % f)
         pin_files += 1
 need(pin_files == 0,
      "E1 every literal era pin left the [80..90] zone (the trim re-point "
      "family moved them content-identical)")
 hits = [f for f in os.listdir(os.path.join(ROOT, "scripts"))
         if f.startswith("test_v") and f.endswith(".py")
-        and re.search(r"entries\[6[3-9]\]|entries\[7[0-3]\]",
+        and re.search(r"entries\[10\]|entries\[[0-9]\]",
                       open(os.path.join(ROOT, "scripts", f), encoding="utf8",
                            errors="replace").read())]
 need(len(hits) >= 14,
-     "E2 the era pins now ride the [63..73] zone (14+ rung files — the "
-     "diet's pinned tail)")
-need("THE SCATTERED ARRAY DIET" in STRS and "[63..73]" in STRS,
-     "E3 the diet's own law rides the array's head comment")
+     "E2 the era pins now ride the [0..10] zone (14+ rung files — the "
+     "beta85 STABLE-ONLY retirement's pinned head)")
+need("THE STABLE-ONLY ARRAY RETIREMENT" in STRS and "[0..10]" in STRS,
+     "E3 the retirement's own law rides the array's head comment "
+     "(the beta85 banner)")
 
 print("F. THE WORKFLOW LINES (deps + the tally + the headroom)")
 need("playwright==1.57.0 pillow cryptography" in WF
@@ -313,11 +334,11 @@ need(REDTXT != "" and "  FAIL" in REDTXT,
      "scripts/v1437b84/red_notif_hygiene_probe.txt (the count from the "
      "transcript, never prose)")
 r = subprocess.run([sys.executable,
-                    os.path.join(ROOT, "scripts/instant_load_probe_beta84.py")],
+                    os.path.join(ROOT, "scripts/instant_load_probe_beta85.py")],
                    capture_output=True, text=True)
 need(r.returncode == 0,
-     "H5 the probe is GREEN on this tree (instant_load_probe_beta84 — the "
-     "RED-on-pristine-beta83 instrument)")
+     "H5 the probe is GREEN on this tree (instant_load_probe_beta85 — the "
+     "RED-on-pristine-beta84 instrument)")
 
 print()
 if FAILS:

@@ -52,6 +52,7 @@ QT = rd("app/src/main/java/com/bolt/browser/util/QuickTiles.java")
 PR = rd("app/src/main/java/com/bolt/browser/util/Prefs.java")
 GRADLE = rd("app/build.gradle")
 STRS = rd("app/src/main/res/values/strings.xml")
+chg85 = rd("CHANGELOG.md")
 REL = rd("scripts/release.sh")
 
 print("== A. THE SEGMENTED PILL ARRIVAL (ShieldLevelControl.kt, programmatic) ==")
@@ -327,8 +328,8 @@ need(active_sim("theme,qr,ai") == ["theme", "qr", "ai"],
 print("== F. THE VERSION PINS + THE WIRING ==")
 need("versionCode 229" in GRADLE and 'versionName "1.4.37-beta82"' in GRADLE,
      "F1 the version pins 229 / 1.4.37-beta82")
-need(STRS.find("1.4.37-beta82|") != -1
-     and STRS.find("1.4.37-beta82|") < STRS.find("1.4.37-beta81|"),
+need(chg85.find("## [1.4.37-beta82]") != -1  # v1.4.37-beta85 re-point (2026-12-27, the merge + the STABLE-ONLY array retirement)
+     and chg85.find("## [1.4.37-beta82]") < chg85.find("## [1.4.37-beta81]"),
      "F2 the About beta82 entry at [0], beta81 slid to [1]")
 need("python3 scripts/test_v1503.py" in REL,
      "F3 the gate is wired into release.sh (rung #175, before the "

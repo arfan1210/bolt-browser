@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """test_v1443.py — the v1.4.37-beta23 gate (THE HONEST-ENGINE ROUND +
-THE CONTRIBUTOR-MENTION LAW; versionCode 231 / versionName
-"1.4.37-beta84"). The maintainer's round asks:
+THE CONTRIBUTOR-MENTION LAW; versionCode 232 / versionName
+"1.4.37-beta85"). The maintainer's round asks:
 
   A  P1 — THE NET-GUARD RETIREMENT (the field corpse: "Weirdly since
      beta22 zai web chat does not load and shows unavailable in bolt, it
@@ -85,7 +85,7 @@ THE CONTRIBUTOR-MENTION LAW; versionCode 231 / versionName
      published history is immutable; this gate pins the law on the
      CHANGELOG's own text going forward.
 
-  G  THE VERSION PINS — versionCode 231 / versionName "1.4.37-beta84",
+  G  THE VERSION PINS — versionCode 232 / versionName "1.4.37-beta85",
      the About slide's beta23 entry at [0].
 """
 
@@ -120,6 +120,7 @@ VSE = read("app/src/main/java/com/bolt/browser/util/VoiceSearch.kt")
 VHTML = read("app/src/main/assets/voice.html")
 GRADLE = read("app/build.gradle")
 STR = read("app/src/main/res/values/strings.xml", )
+chg85 = read("CHANGELOG.md")  # v1.4.37-beta85: the array-entry pins ride the full history file
 CHG = read("CHANGELOG.md")
 TP = read("THIRDPARTY.md")
 
@@ -247,10 +248,10 @@ need("`@match`" in read("README.md"),
 print()
 print("G. THE VERSION + ABOUT PINS")
 print("-" * 72)
-need("versionCode 231" in GRADLE, 'versionCode 231 (app/build.gradle)')
-need('versionName "1.4.37-beta84"' in GRADLE,
-     'versionName "1.4.37-beta84" (app/build.gradle)')
-need("1.4.37-beta23|" in STR,
+need("versionCode 232" in GRADLE, 'versionCode 232 (app/build.gradle)')
+need('versionName "1.4.37-beta85"' in GRADLE,
+     'versionName "1.4.37-beta85" (app/build.gradle)')
+need("## [1.4.37-beta23]" in chg85,  # v1.4.37-beta85 re-point (2026-12-27, the merge)
      "the About changelog slide carries the beta23 entry at [0]")
 
 print()
@@ -259,4 +260,4 @@ if FAILS:
     for f in FAILS:
         print("  - " + f)
     sys.exit(1)
-print("ALL PASS — v1.4.37-beta84")
+print("ALL PASS — v1.4.37-beta85")

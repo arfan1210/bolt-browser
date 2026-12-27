@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """test_v1446.py — the v1.4.37-beta26 gate (THE WEB-KILLER ROUND;
-versionCode 231 / versionName "1.4.37-beta84"). The field's round asks:
+versionCode 232 / versionName "1.4.37-beta85"). The field's round asks:
 
   A  P1 — THE STRICT-OPTION TRUTH + THE BARE-STAR BLOCK GUARD (the
      field: "the new adblock now stop any search result from loading").
@@ -73,7 +73,7 @@ versionCode 231 / versionName "1.4.37-beta84"). The field's round asks:
      main history and detailed reference has been moved to
      MAINTAINER.md.
 
-  H  THE VERSION + ABOUT PINS — versionCode 231 / versionName
+  H  THE VERSION + ABOUT PINS — versionCode 232 / versionName
      "1.4.37-beta26", the About slide's beta26 entry at [0].
 """
 
@@ -108,6 +108,7 @@ PRF = read("app/src/main/java/com/bolt/browser/util/Prefs.java")
 SIA = read("app/src/main/java/com/bolt/browser/ui/SettingsItemsActivity.java")
 GRADLE = read("app/build.gradle")
 STR = read("app/src/main/res/values/strings.xml")
+chg85 = read("CHANGELOG.md")  # v1.4.37-beta85: the array-entry pins ride the full history file
 README = read("README.md")
 CHG = read("CHANGELOG.md")
 REL = read("scripts/release.sh")
@@ -233,15 +234,15 @@ need("the main history for reference\n  has been moved here" in README,
 print()
 print("H. THE VERSION + ABOUT PINS")
 print("-" * 72)
-need("versionCode 231" in GRADLE,
-     'versionCode 231 (app/build.gradle)')
-need('versionName "1.4.37-beta84"' in GRADLE,
-     'versionName "1.4.37-beta84" (app/build.gradle)')
-need("1.4.37-beta26|" in STR,
+need("versionCode 232" in GRADLE,
+     'versionCode 232 (app/build.gradle)')
+need('versionName "1.4.37-beta85"' in GRADLE,
+     'versionName "1.4.37-beta85" (app/build.gradle)')
+need("## [1.4.37-beta26]" in chg85,  # v1.4.37-beta85 re-point (2026-12-27, the merge)
      "the About changelog carries the beta26 entry at [0]")
-need("web-killer" in STR,
+need("web-killer" in chg85,  # v1.4.37-beta85 re-point (2026-12-27, the merge)
      "the beta26 About entry names the web-killer repair")
-need("engine picker" in STR,
+need("engine picker" in chg85,  # v1.4.37-beta85 re-point (2026-12-27, the merge)
      "the beta26 About entry names the voice engine picker")
 need("## [1.4.37-beta26]" in CHG,
      "the CHANGELOG carries the [1.4.37-beta26] section")
@@ -254,4 +255,4 @@ if FAILS:
     for f in FAILS:
         print("  - " + f)
     sys.exit(1)
-print("ALL PASS — v1.4.37-beta84")
+print("ALL PASS — v1.4.37-beta85")

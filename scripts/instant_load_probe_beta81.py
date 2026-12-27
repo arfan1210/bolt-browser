@@ -46,6 +46,7 @@ FE = rd("app/src/main/java/com/bolt/browser/adblock/FilterEngine.java")
 TB = rd("app/src/main/java/com/bolt/browser/util/TunnelBlock.java")
 GRADLE = rd("app/build.gradle")
 STRS = rd("app/src/main/res/values/strings.xml")
+chg85 = rd("CHANGELOG.md")
 REL = rd("scripts/release.sh")
 WF = rd(".github/workflows/release.yml") if os.path.exists(
     os.path.join(ROOT, ".github/workflows/release.yml")) else ""
@@ -134,8 +135,8 @@ need("protected void showSiteSettings()" in BA
 print("== D. THE VERSION PINS + THE WIRING ==")
 need("versionCode 228" in GRADLE and 'versionName "1.4.37-beta81"' in GRADLE,
      "D1 the version pins 228 / 1.4.37-beta81")
-need(STRS.find("1.4.37-beta81|") != -1
-     and STRS.find("1.4.37-beta81|") < STRS.find("1.4.37-beta80|"),
+need(chg85.find("## [1.4.37-beta81]") != -1  # v1.4.37-beta85 re-point (2026-12-27, the merge + the STABLE-ONLY array retirement)
+     and chg85.find("## [1.4.37-beta81]") < chg85.find("## [1.4.37-beta80]"),
      "D2 the About beta81 entry at [0], beta80 slid to [1]")
 need("python3 scripts/test_v1502.py" in REL,
      "D3 the gate is wired into release.sh (the rung after test_arena_visuals)")

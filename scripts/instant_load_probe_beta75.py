@@ -47,6 +47,7 @@ FE = rd("app/src/main/java/com/bolt/browser/adblock/FilterEngine.java")
 REL = rd("scripts/release.sh")
 CH = rd("CHANGELOG.md")
 STRS = rd("app/src/main/res/values/strings.xml")
+chg85 = rd("CHANGELOG.md")
 GRADLE = rd("app/build.gradle")
 
 
@@ -229,8 +230,8 @@ print("E. THE VERSION PINS + THE WIRING")
 need("versionCode 223" in GRADLE
      and 'versionName "1.4.37-beta76"' in GRADLE,
      "build.gradle: versionCode 223 / versionName 1.4.37-beta76")
-need(STRS.find("1.4.37-beta75|") < STRS.find("1.4.37-beta74|")
-     and STRS.find("1.4.37-beta74|") < STRS.find("1.4.37-beta73|"),
+need(chg85.find("## [1.4.37-beta75]") < chg85.find("## [1.4.37-beta74]")  # v1.4.37-beta85 re-point (2026-12-27, the merge + the STABLE-ONLY array retirement)
+     and chg85.find("## [1.4.37-beta74]") < chg85.find("## [1.4.37-beta73]"),
      "the About changelog order (beta75 at [0], beta74 slid to [1])")
 need("test_v1496.py" in REL,
      "the gate is wired into release.sh (rung #167 — 166 live before)")

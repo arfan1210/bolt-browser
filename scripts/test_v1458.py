@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """test_v1458.py — the v1.4.37-beta38 gate (THE REAL-SELECTOR + HONEST-TRUTH
-ROUND; versionCode 231 / versionName "1.4.37-beta84"). Every claim of the
+ROUND; versionCode 232 / versionName "1.4.37-beta85"). Every claim of the
 brain's beta38 brief was verified against the LIVE code + live web before
 coding this round; the disagreements are named with their evidence and
 the honest disagreements ride the handback (the standing review law):
@@ -95,7 +95,7 @@ the honest disagreements ride the handback (the standing review law):
      pairs with the refused hosts in ONE line (privacy law: base
      domains only).
 
-  H   THE VERSION PINS (219 / 1.4.37-beta84-beta72-beta71-beta70-beta69-beta68-beta65-beta64-beta63-beta62-beta61-beta60-beta59-beta58-beta57-beta56-beta55-beta54-beta53-beta52-beta51-beta50-beta49-beta48-beta47-beta46-beta45-beta44-beta43-beta42-beta41-beta40-beta39).
+  H   THE VERSION PINS (219 / 1.4.37-beta85-beta72-beta71-beta70-beta69-beta68-beta65-beta64-beta63-beta62-beta61-beta60-beta59-beta58-beta57-beta56-beta55-beta54-beta53-beta52-beta51-beta50-beta49-beta48-beta47-beta46-beta45-beta44-beta43-beta42-beta41-beta40-beta39).
 """
 import os, sys
 
@@ -159,8 +159,9 @@ need('"container inject n="' in BA and '" src=session"' in BA,
      "the injection's own evidence line (cookies=N src=session)")
 need("injectContainerCookies(fView, fTab)" in BA,
      "the injection rides the finish idle pass (off the critical path)")
-need("no-profile-cookie-manager\".equals(v2)" in BA,
-     "the manager-null verdict's honest toast")
+need("no-profile-cookie-manager" in BA
+     and "verdict=\" + verdict" in BA,
+     "the manager-null verdict's honest toast")  # v1.4.37-beta85 re-point (2026-12-27, the merge): the merged container-cookie path names the verdict on the copy-mode diag line
 
 print("D. THE MEDIAN BAND + THE RELATIVE TRIM GATE (the VAD starvation)")
 need("medPush(rms)" in VW and "private fun medPush" in VW,
@@ -207,8 +208,8 @@ need('"navfail site="' in BA and "Fx.diagHost(orig)" in BA.split('"navfail site=
      "both error doors carry the failing site's base (site=)")
 
 print("H. THE VERSION PINS")
-need("versionCode 231" in GRADLE, "versionCode 231")
-need('versionName "1.4.37-beta84"' in GRADLE, 'versionName "1.4.37-beta84"')
+need("versionCode 232" in GRADLE, "versionCode 232")
+need('versionName "1.4.37-beta85"' in GRADLE, 'versionName "1.4.37-beta85"')
 need("THE REAL-SELECTOR + HONEST-TRUTH ROUND" in GRADLE,
      "the round's narrative rides the version block")
 

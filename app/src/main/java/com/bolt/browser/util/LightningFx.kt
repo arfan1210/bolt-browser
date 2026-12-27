@@ -49,7 +49,7 @@ import kotlin.math.sin
  */
 object LightningFx {
 
-    enum class Mode { STARTUP, NEW_TAB, TYPED_SEARCH, SHUTDOWN }
+    enum class Mode { STARTUP, NEW_TAB, TYPED_SEARCH, SHUTDOWN, TICK }
 
     /** once per process per icon — warm resumes skip the same theme; an icon
      *  change clears this so the next open strikes with the NEW theme. */
@@ -129,6 +129,11 @@ object LightningFx {
                 Mode.SHUTDOWN -> if (iconId == 4) 1900L
                     else (durations[iconId] * 0.70f).toLong().coerceAtLeast(650L)
                 Mode.NEW_TAB, Mode.TYPED_SEARCH -> minOf(durations[iconId], 980L)
+                // v1.4.37-beta85 (P1-A): the TICK detent mode never reaches
+                // the VISUAL strike (Sfx.play answers it above; this overlay
+                // path is the crackle family's own) — the branch exists so
+                // the when stays exhaustive over the grown enum.
+                Mode.TICK -> 0L
             }
             try {
                 Diag.log(activity, "fx start ok icon=$iconId ms=$dur native=1")
@@ -1357,8 +1362,17 @@ object LightningFx {
     object Sfx {
 
         private var pool: SoundPool? = null
-        private var soundId = 0
-        private var loading = false
+        // v1.4.37-beta85 (P1-A) — THE PER-MODE CACHE: the old single
+        // soundId field cached whichever mode synth'd FIRST and then
+        // played THAT crackle for every other mode (a latent corpse:
+        // NEW_TAB/SHUTDOWN answered with the STARTUP crackle whenever
+        // STARTUP won the race). Each mode owns its own sound id now,
+        // and the new TICK mode rides beside the crackles.
+        private val soundIds =
+                java.util.concurrent.ConcurrentHashMap<Mode, Int>()
+        private val loading =
+                java.util.Collections.newSetFromMap(
+                        java.util.concurrent.ConcurrentHashMap<Mode, Boolean>())
 
         @JvmStatic
         fun enabled(c: Context): Boolean =
@@ -1378,16 +1392,18 @@ object LightningFx {
                         .build())
                     .build()
                     .also { pool = it }
-                if (soundId == 0 && !loading) {
-                    loading = true
-                    val f = synthCrackle(c, mode)
-                    if (f == null) { loading = false; return }
+                val known = soundIds[mode] ?: 0
+                if (known == 0 && !loading.contains(mode)) {
+                    loading.add(mode)
+                    val f = if (mode == Mode.TICK) synthTick(c) else synthCrackle(c, mode)
+                    if (f == null) { loading.remove(mode); return }
                     sp.setOnLoadCompleteListener { _, _, sid ->
-                        if (sid > 0) soundId = sid
+                        if (sid > 0) soundIds[mode] = sid
                     }
                     sp.load(f.absolutePath, 1)
                 }
-                if (soundId > 0) sp.play(soundId, 0.10f, 0.10f, 1, 0, 1f)
+                val cur = soundIds[mode] ?: 0
+                if (cur > 0) sp.play(cur, 0.10f, 0.10f, 1, 0, 1f)
             } catch (_: Throwable) { }
         }
 
@@ -1400,6 +1416,7 @@ object LightningFx {
                     Mode.STARTUP -> 440.0
                     Mode.NEW_TAB, Mode.TYPED_SEARCH -> 660.0
                     Mode.SHUTDOWN -> 220.0
+                    Mode.TICK -> 1180.0
                 }
                 val data = ShortArray(n)
                 for (i in 0 until n) {
@@ -1411,6 +1428,43 @@ object LightningFx {
                     data[i] = (v * 32767.0 * 0.6).toInt().coerceIn(-32767, 32767).toShort()
                 }
                 val f = File(c.cacheDir, "bolt-crackle.wav")
+                FileOutputStream(f).use { out ->
+                    val total = 36 + data.size * 2
+                    val hdr = java.nio.ByteBuffer.allocate(44).order(java.nio.ByteOrder.LITTLE_ENDIAN)
+                    hdr.put("RIFF".toByteArray()); hdr.putInt(total)
+                    hdr.put("WAVE".toByteArray()); hdr.put("fmt ".toByteArray())
+                    hdr.putInt(16); hdr.putShort(1); hdr.putShort(1)
+                    hdr.putInt(sr); hdr.putInt(sr * 2); hdr.putShort(2); hdr.putShort(16)
+                    hdr.put("data".toByteArray()); hdr.putInt(data.size * 2)
+                    out.write(hdr.array())
+                    val b = java.nio.ByteBuffer.allocate(data.size * 2)
+                        .order(java.nio.ByteOrder.LITTLE_ENDIAN)
+                    for (s in data) b.putShort(s)
+                    out.write(b.array())
+                }
+                f
+            } catch (_: Throwable) { null }
+        }
+
+        /** v1.4.37-beta85 (P1-A) — THE SOFT DETENT TICK (the shield
+         *  slider's crossing sound): a ~45 ms pure sine pip at 1180 Hz
+         *  with a fast exponential decay and NO noise component (the
+         *  crackle family's hiss would read as static at detent cadence),
+         *  riding the same 0.10 volume + uiSounds gate + ringer law.
+         *  Same WAV header shape as the crackle writer above. */
+        private fun synthTick(c: Context): File? {
+            return try {
+                val sr = 22050
+                val n = (sr * 0.045).toInt()
+                val data = ShortArray(n)
+                for (i in 0 until n) {
+                    val t = i.toDouble() / (n - 1).toDouble()
+                    val env = Math.exp(-9.0 * t) * (1.0 - t)
+                    val sine = Math.sin(2.0 * Math.PI * 1180.0 * t * 0.045)
+                    data[i] = ((sine * env * 32767.0 * 0.5)
+                            .coerceIn(-32767.0, 32767.0)).toInt().toShort()
+                }
+                val f = File(c.cacheDir, "bolt-tick.wav")
                 FileOutputStream(f).use { out ->
                     val total = 36 + data.size * 2
                     val hdr = java.nio.ByteBuffer.allocate(44).order(java.nio.ByteOrder.LITTLE_ENDIAN)

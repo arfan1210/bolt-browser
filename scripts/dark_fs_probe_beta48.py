@@ -68,9 +68,14 @@ def fs_strip_js():
     if not m:
         return None
     parts = literals(m.group(1))
+    # v1.4.37-beta85 re-point (2026-12-27, the merge): the merged method
+    # gained the bolt-darkreader half (the Dark Reader style door — the
+    # had-sheet read now checks BOTH sheets, 4 literals around darkStripJs())
+    if len(parts) == 4 and STRIP is not None:
+        return parts[0] + parts[1] + STRIP + parts[2] + parts[3]
     if len(parts) != 3 or STRIP is None:
         return None
-    # the method composes: L0 + darkStripJs() + L1 + L2
+    # the legacy compose: L0 + darkStripJs() + L1 + L2
     return parts[0] + STRIP + parts[1] + parts[2]
 
 

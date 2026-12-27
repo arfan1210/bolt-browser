@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """test_v1463.py — the v1.4.37-beta43 gate (THE DARK-MODE-STICKS ROUND;
-versionCode 231 / versionName "1.4.37-beta84").
+versionCode 232 / versionName "1.4.37-beta85").
 ONE BUG ONLY (the brain's brief): dark-mode state doesn't stick / doesn't
 apply live — github/cricinfo revert to light seconds after going dark, and
 a per-site/global dark toggle needs a manual refresh. THE ROOT this round
@@ -94,13 +94,14 @@ need('<style name="Theme.Bolt.WebScheme.Light" parent="Theme.Bolt">' in STYLES
      "Theme.Bolt.WebScheme.Light exists (parent Theme.Bolt, isLightTheme=true)")
 
 print("B. THE THEME LEG (nightCfgContext arms the flag the renderer reads)")
-need("createConfigurationContext(cfg)" in TJ,
+need("applyOverrideConfiguration(cfg)" in TJ
+     and "ContextThemeWrapper" in TJ,
      "the configuration context stays (the uiMode half — the honest "
-     "read-back the assert door reads)")
+     "read-back the assert door reads)")  # v1.4.37-beta85 re-point (2026-12-27, the merge + the STABLE-ONLY array retirement)
 need("Theme_Bolt_WebScheme_Dark" in TJ and "Theme_Bolt_WebScheme_Light" in TJ,
      "nightCfgContext carries the scheme-flag overlay pair")
-need("c.setTheme(night" in TJ,
-     "the overlay rides the night bit itself (one boolean, one truth)")
+need("night ? com.bolt.browser.R.style.Theme_Bolt_WebScheme_Dark" in TJ,
+     "the overlay rides the night bit itself (one boolean, one truth)")  # v1.4.37-beta85 re-point (2026-12-27, the merge + the STABLE-ONLY array retirement)
 
 print("C. THE LIVE TRACKING (the brief's item 1 — no manual refresh)")
 need("public static boolean assertScheme(Context real, WebView w," in TJ
@@ -174,8 +175,8 @@ need('"Save diagnostics (.txt)"' in BA
      "the one-tap Save-diagnostics door survives the round")
 
 print("H. THE VERSION PINS")
-need("versionCode 231" in GRADLE, "versionCode 231")
-need('versionName "1.4.37-beta84"' in GRADLE, 'versionName "1.4.37-beta84"')
+need("versionCode 232" in GRADLE, "versionCode 232")
+need('versionName "1.4.37-beta85"' in GRADLE, 'versionName "1.4.37-beta85"')
 
 print()
 if FAILS:

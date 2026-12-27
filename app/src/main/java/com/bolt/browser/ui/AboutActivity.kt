@@ -180,6 +180,14 @@ class AboutActivity : BaseListActivity() {
         // era pins, and the full history rides the releases-page row below +
         // CHANGELOG.md (the same trim that took the dead entries out of the
         // APK — the 70 KB arsc diet).
+        // v1.4.37-beta85 — THE STABLE-ONLY ARRAY RETIREMENT (the owner's
+        // P2 law): the array now carries ONLY the stable-era history the
+        // era rungs pin (the beta entries + the modern entries above the
+        // pin zone moved to CHANGELOG.md — beta85 itself lives there only,
+        // never in this array). The nine-line law rides unchanged: the
+        // newest nine STABLE entries render; the live version chip (which
+        // reads the installed package, the v1.3.95 law) keeps the honest
+        // "what am I running" answer.
         try {
             val entries = resources.getStringArray(R.array.about_changelog)
             var first = true

@@ -38,8 +38,14 @@ public class BookmarksActivity extends BaseListActivity {
 
     @Override
     protected void onDeleteSelected(List<Object> keys) {
+        // v1.4.37-beta85 (ALSO FIX): the toast counts only SUCCESS — a key
+        // the store never carried (a duplicate selection id, a row that
+        // left between the tap and the sweep) no longer inflates the
+        // announced number (removeBookmark answers since this round).
         int n = 0;
-        for (Object k : keys) if (k instanceof String) { prefs.removeBookmark((String) k); n++; }
+        for (Object k : keys) if (k instanceof String) {
+            if (prefs.removeBookmark((String) k)) n++;
+        }
         Fx.toast(this, "Removed " + n + (n == 1 ? " bookmark" : " bookmarks"));
         refresh();
     }

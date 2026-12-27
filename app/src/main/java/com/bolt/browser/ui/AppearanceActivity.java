@@ -548,20 +548,24 @@ public class AppearanceActivity extends AppCompatActivity {
         // owner's E2 device read validated the native paint (Bolt
         // 33.13 s vs Via 29.87 s — near parity, cricinfo FASTER; the
         // E1 filter engine was the ~15 s culprit), so NATIVE is the
-        // DEFAULT. The row rides the 2-tap law: ONE tap here cycles the
-        // engine — Native (Chromium darkens pages itself, verdict-gated:
-        // a new native-dark site briefly double-darkens once then heals
-        // — the verdict keeps learning; zero JS, zero settle tail) /
-        // Classic (the E1 filter engine, the beta71 default — the
-        // fallback the owner reaches in one tap). The flip live-sweeps
-        // the tabs (webGen); the toggle diag + the per-host 'dark e2'
-        // line keep riding.
+        // DEFAULT. v1.4.37-beta85 (the merge, dec 5): feat's separate
+        // "Dark Reader style (beta)" switch row FOLDS INTO this ONE row —
+        // the two-choice engine law: Native (DEFAULT — Chromium darkens
+        // pages itself, verdict-gated: a new native-dark site briefly
+        // double-darkens once then heals; zero JS, zero settle tail) /
+        // "Dark Reader style" (classic E1 + feat's Dark Reader
+        // filter-mode sheet — the fallback the owner reaches in one tap;
+        // darkEngineE2=false AND darkReaderStyle=true, always as the
+        // pair, so the two prefs can never contradict). ONE tap cycles
+        // the two states; the flip live-sweeps the tabs (webGen); the
+        // toggle diag + the per-host 'dark e2' line keep riding. The
+        // darkEngineE2 default (true) stays untouched.
         final TextView e2Val = new TextView(this);
         e2Val.setTextColor(Fx.accentText(this));
         e2Val.setTextSize(13);
         e2Val.setTypeface(com.bolt.browser.util.Ui.medium());
         e2Val.setMaxLines(1);
-        e2Val.setText(prefs.darkEngineE2() ? "Native" : "Classic");
+        e2Val.setText(prefs.darkEngineE2() ? "Native" : "Dark Reader style");
         LinearLayout e2Row = new LinearLayout(this);
         e2Row.setOrientation(LinearLayout.HORIZONTAL);
         e2Row.setGravity(Gravity.CENTER_VERTICAL);
@@ -581,8 +585,8 @@ public class AppearanceActivity extends AppCompatActivity {
         e2s.setText("Native (default): the browser engine darkens pages "
                 + "itself — the ~15 s load win. A new dark site briefly "
                 + "double-darkens once, then heals (the verdict learns). "
-                + "Classic: the filter engine (the beta71 default). Tap "
-                + "to switch");
+                + "Dark Reader style: the classic filter engine wearing "
+                + "the Dark Reader filter-mode sheet. Tap to switch");
         e2s.setTextSize(13);
         e2s.setTextColor(Fx.dim(this));
         e2col.addView(e2s, new LinearLayout.LayoutParams(-1, -2));
@@ -590,12 +594,17 @@ public class AppearanceActivity extends AppCompatActivity {
         e2Row.addView(e2Val, new LinearLayout.LayoutParams(-2, -2));
         e2Row.setOnClickListener(v -> {
             try {
-                boolean on = !prefs.darkEngineE2();
-                prefs.set("darkEngineE2", on);
-                e2Val.setText(on ? "Native" : "Classic");
+                boolean nativeOn = !prefs.darkEngineE2();
+                // the PAIR law (dec 5): Native = E2 on + DR off;
+                // Dark Reader style = E2 off + DR on — one row, one
+                // state machine, two prefs that can never contradict.
+                prefs.set("darkEngineE2", nativeOn);
+                prefs.set("darkReaderStyle", !nativeOn);
+                e2Val.setText(nativeOn ? "Native" : "Dark Reader style");
                 try {
                     com.bolt.browser.util.Diag.log(this,
-                            "dark e2 toggle on=" + (on ? 1 : 0));
+                            "dark engine engine=" + (nativeOn ? "native"
+                                    : "darkreader"));
                 } catch (Throwable ignored) {}
                 // the LIVE channel: the resume sweep strips E1's paint
                 // + re-asserts the allowed bit + re-arms the payloads
@@ -603,25 +612,6 @@ public class AppearanceActivity extends AppCompatActivity {
             } catch (Throwable ignored) {}
         });
         list.addView(e2Row);
-
-        // v1.4.37-beta72 — DARK READER STYLE (opt-in): uses the Dark
-        // Reader filter-mode style sheet instead of Bolt's classic
-        // inversion sheet. Default off (classic stays the fallback).
-        LinearLayout drRow = rowWithSwitch("Dark Reader style (beta)",
-                "Use the Dark Reader filter-mode style sheet for dark "
-                + "pages instead of Bolt's classic inversion. Off "
-                + "(default): classic engine. On: Dark Reader style. "
-                + "Live-applies to open tabs.",
-                prefs.darkReaderStyle(),
-                on -> {
-                    prefs.set("darkReaderStyle", on);
-                    try {
-                        com.bolt.browser.util.Diag.log(this,
-                                "dark reader style on=" + (on ? 1 : 0));
-                    } catch (Throwable ignored) {}
-                    Fx.webGen++;
-                });
-        list.addView(drRow);
 
         // ---- Font size ----
         list.addView(section(getString(R.string.font_size)));

@@ -2,7 +2,7 @@
 """test_v1479.py — the v1.4.37-beta59 gate (THE DARK-STABILITY +
 GREY-DEPTH ROUND: near-zero bright window on the cache-light path; the
 flip hysteresis kills the Play Store juggle; Via-like grey depth + the
-shadow damping; versionCode 231 / versionName "1.4.37-beta84"). ONE
+shadow damping; versionCode 232 / versionName "1.4.37-beta85"). ONE
 COHERENT BUNDLE (the brain's beta59 brief, MAINTAINER 33a7754; the
 owner's 12-21 15:11 beta58 log: chess.com starts bright ~2 s before
 healing — the cached-LIGHT branch still immediate-forced at commit and
@@ -60,6 +60,7 @@ BA = rd("app/src/main/java/com/bolt/browser/ui/BrowserActivity.java")
 MH = rd("app/src/main/java/com/bolt/browser/media/MediaHook.java")
 GRADLE = rd("app/build.gradle")
 STRINGS = rd("app/src/main/res/values/strings.xml")
+chg85 = rd("CHANGELOG.md")
 REL = rd("scripts/release.sh")
 CHK = rd("scripts/check_dark_js.py")
 FID = rd("scripts/dark_fidelity_probe_beta55.py")
@@ -125,10 +126,10 @@ need("public static String darkPreseedJs(String fixCss)" in MH
      "the preseed + the TC reader methods untouched")
 
 print("C. THE VERSION PINS + THE LADDER")
-need("versionCode 231" in GRADLE and 'versionName "1.4.37-beta84"' in GRADLE,
-     "the version pins (219 / 1.4.37-beta84-beta72-beta71-beta70-beta69-beta68-beta65-beta64-beta63-beta62-beta61-beta60)")
-need("1.4.37-beta59|" in STRINGS
-     and STRINGS.find("1.4.37-beta59|") < STRINGS.find("1.4.37-beta58|"),
+need("versionCode 232" in GRADLE and 'versionName "1.4.37-beta85"' in GRADLE,
+     "the version pins (219 / 1.4.37-beta85-beta72-beta71-beta70-beta69-beta68-beta65-beta64-beta63-beta62-beta61-beta60)")
+need("## [1.4.37-beta59]" in chg85  # v1.4.37-beta85 re-point (2026-12-27, the merge + the STABLE-ONLY array retirement)
+     and chg85.find("## [1.4.37-beta59]") < chg85.find("## [1.4.37-beta58]"),
      "the About changelog carries the beta59 entry at [0]")
 need('python3 scripts/test_v1479.py || { echo "ERROR: beta59 gate failed"; exit 1; }' in REL
      and REL.find("python3 scripts/test_v1479.py") > REL.find("python3 scripts/test_v1478.py"),

@@ -88,11 +88,18 @@ class SiteDesktopActivity : BaseListActivity() {
             val off = Row().apply {
                 icon = R.drawable.ic_desktop
                 title = "Turn all OFF"
-                sub = "Every listed site gets its desktop override switched off"
+                // v1.4.37-beta85 (dec 8): Turn all OFF = THE RESET — every
+                // desktop override is REMOVED (removeSiteKey), never written
+                // as an explicit false (a lingering false override shadows
+                // the global desktop default and defeats the site's own
+                // responsive behaviour forever); after the reset the GLOBAL
+                // default rules every listed site again.
+                sub = "Removes every desktop override — the global default rules again"
                 click = android.view.View.OnClickListener {
-                    for (d in sites) p.setSite(d, "desktop", false)
+                    var n = 0
+                    for (d in sites) if (p.removeSiteKey(d, "desktop")) n++
                     Fx.toast(this@SiteDesktopActivity,
-                            "Desktop forced OFF for ${sites.size} site${if (sites.size == 1) "" else "s"}")
+                            "Desktop override reset for $n site${if (n == 1) "" else "s"} — the default rules")
                     refresh()
                 }
                 chevron = false

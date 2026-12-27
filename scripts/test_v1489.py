@@ -63,6 +63,7 @@ WP = rd("app/src/main/java/com/bolt/browser/core/WebPool.java")
 APP = rd("app/src/main/java/com/bolt/browser/BoltApp.java")
 GRADLE = rd("app/build.gradle")
 STRS = rd("app/src/main/res/values/strings.xml")
+CHG = rd("CHANGELOG.md")  # v1.4.37-beta85: the beta-entry pins moved onto the full history file
 REL = rd("scripts/release.sh")
 
 print("A. T1 — THE UX-NAV TIMELINE (the per-tab fields + the line)")
@@ -208,11 +209,11 @@ need('private static WebView spareAlt;' in WP,
      "the two-scheme pool stays")
 need('"startup webview api=removed"' in APP,
      "the beta66 startup revert stays whole")
-need('versionCode 231' in GRADLE
-     and 'versionName "1.4.37-beta84"' in GRADLE,
-     "versionCode 231 / versionName 1.4.37-beta84")
-need('1.4.37-beta68|' in STRS
-     and STRS.find("1.4.37-beta68|") < STRS.find("1.4.37-beta67|"),
+need('versionCode 232' in GRADLE
+     and 'versionName "1.4.37-beta85"' in GRADLE,
+     "versionCode 232 / versionName 1.4.37-beta85")
+need(CHG.find("## [1.4.37-beta68]") != -1  # v1.4.37-beta85 re-point (2026-12-27): the beta-entry pin rides CHANGELOG.md now — the About array is STABLE-ONLY (the array retirement law); the entries' ORDER lives in the full history file (newest section first)
+     and CHG.find("## [1.4.37-beta68]") < CHG.find("## [1.4.37-beta67]"),
      "the About changelog order (beta68 at [0], beta67 slid to [1])")
 need('test_v1489.py' in REL,
      "this gate is wired into release.sh (rung #160 — 159 live before)")

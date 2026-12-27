@@ -369,7 +369,12 @@ public class DownloadsActivity extends BaseListActivity implements DownloadEngin
         Fx.toast(this, getString(R.string.select_hint));
     }
 
-    private void exitSelection() {
+    // v1.4.37-beta85 (the merge's drift fix, named by the compile leg):
+    // the P0 merge made this private while the beta85 BaseListActivity
+    // hardening kept the base's own exitSelection() protected — the
+    // override visibility must match (javac's law).
+    @Override
+    protected void exitSelection() {
         selecting = false;
         selectedIds.clear();
         dlAd.notifyDataSetChanged();

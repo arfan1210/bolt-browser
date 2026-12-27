@@ -83,6 +83,7 @@ TAB = rd("app/src/main/java/com/bolt/browser/core/Tab.java")
 APP = rd("app/src/main/java/com/bolt/browser/BoltApp.java")
 GRADLE = rd("app/build.gradle")
 STRS = rd("app/src/main/res/values/strings.xml")
+CHG = rd("CHANGELOG.md")  # v1.4.37-beta85: the beta-entry pins moved onto the full history file
 REL = rd("scripts/release.sh")
 
 print("A. T1 — THE E2 BAKE-OFF RECORD + THE SPA REPETITION-DEDUP")
@@ -228,11 +229,11 @@ need('armDeferredRestore' in TM and 'bgRestorePending' in TM,
 need('WebPool.prewarm(BoltApp.this)' in APP
      and '"startup webview api=removed"' in APP,
      "the beta66 startup revert stays whole (the api=removed line)")
-need('versionCode 231' in GRADLE
-     and 'versionName "1.4.37-beta84"' in GRADLE,
-     "versionCode 231 / versionName 1.4.37-beta84")
-need('1.4.37-beta67|' in STRS
-     and STRS.find("1.4.37-beta67|") < STRS.find("1.4.37-beta66|"),
+need('versionCode 232' in GRADLE
+     and 'versionName "1.4.37-beta85"' in GRADLE,
+     "versionCode 232 / versionName 1.4.37-beta85")
+need(CHG.find("## [1.4.37-beta67]") != -1  # v1.4.37-beta85 re-point (2026-12-27): the beta-entry pin rides CHANGELOG.md now — the About array is STABLE-ONLY (the array retirement law); the entries' ORDER lives in the full history file (newest section first)
+     and CHG.find("## [1.4.37-beta67]") < CHG.find("## [1.4.37-beta66]"),
      "the About changelog order (beta67 at [0], beta66 slid to [1])")
 need('test_v1488.py' in REL,
      "this gate is wired into release.sh (rung #159 — 158 live before)")

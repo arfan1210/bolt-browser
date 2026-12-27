@@ -51,6 +51,8 @@ GRADLE = open(os.path.join(TREE, 'app/build.gradle'),
               encoding='utf8', errors='replace').read()
 STRS = open(os.path.join(TREE, 'app/src/main/res/values/strings.xml'),
             encoding='utf8', errors='replace').read()
+chg85 = open(os.path.join(TREE, 'CHANGELOG.md'),
+             encoding='utf8', errors='replace').read()
 
 is67 = ('dark dedup ' in BA or 'darkDedupLogged' in BA)
 
@@ -305,9 +307,9 @@ else:
 
 # ---------------- the version pins ----------------
 if is67:
-    need('versionCode 231' in GRADLE and 'versionName "1.4.37-beta84"' in GRADLE,
-         "V GREEN: versionCode 231 / versionName 1.4.37-beta84")
-    need('1.4.37-beta67|' in STRS,
+    need('versionCode 232' in GRADLE and 'versionName "1.4.37-beta85"' in GRADLE,
+         "V GREEN: versionCode 232 / versionName 1.4.37-beta85")
+    need('## [1.4.37-beta67]' in chg85,  # v1.4.37-beta85 re-point (2026-12-27, the merge + the STABLE-ONLY array retirement)
          "V GREEN: the About changelog's beta67 entry present")
 else:
     need('versionCode 213' in GRADLE,

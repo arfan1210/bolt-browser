@@ -112,10 +112,10 @@ if is63:
     need('final int budget = presetSheetBudget(sPreset);' in FE
          and 'if (gen >= budget) break;' in FE and 'gen += s.length() + 48;' in FE,
          '2 GREEN: cssFor reads the preset budget; the walk itself byte-identical (the beta31 law)')
-    need('presetScriptlets(sPreset)' in FE and 'if (listsOn && sjOn)' in FE,
-         '2 GREEN: the scriptlet gate rides the preset (the LIST half only — the user\'s own rules always ride)')
-    need('presetProc(sPreset)' in FE and 'if (listsOn && procOn)' in FE,
-         '2 GREEN: the procedural gate rides the preset (strong/ultra/custom only)')
+    need('presetScriptlets(sPreset)' in FE and 'if (listsOn && sjOn && listsReady)' in FE,
+         '2 GREEN: the scriptlet gate rides the preset (the LIST half only — the user\'s own rules always ride)')  # v1.4.37-beta85 re-point (2026-12-27, the merge): the merged gate spells listsReady between the pair and the body (the beta97 cold-engine law)
+    need('presetProc(sPreset)' in FE and 'if (listsOn && procOn && listsReady)' in FE,
+         '2 GREEN: the procedural gate rides the preset (strong/ultra/custom only)')  # v1.4.37-beta85 re-point (2026-12-27, the merge): the merged gate spells listsReady between the pair and the body (the beta97 cold-engine law)
     need('!lightWarmStarted && !heavyWarmPending' in FE
          and '"easylist".equals(key)) return;' in FE,
          '2 GREEN (beta67 dated re-point): fast stages the LIGHT core '
@@ -126,8 +126,8 @@ if is63:
     need('perfProfile(Context c)' not in FE
          and 'private static volatile boolean sPerfProfile' not in FE,
          '2 GREEN: sPerfProfile is retired into the preset (the field + the pref read are gone)')
-    need('if (listsOn && sjOn) rules.addAll(scriptGlobal);' in FE
-         and 'if (listsOn && procOn) rules.addAll(procGlobal);' in FE,
+    need('if (listsOn && sjOn && listsReady) rules.addAll(scriptGlobal);' in FE
+         and 'if (listsOn && procOn && listsReady) rules.addAll(procGlobal);' in FE,  #   # v1.4.37-beta85 re-point (2026-12-27, the merge): the merged gates carry listsReady (the beta97 cold-engine law)
          '2 GREEN: the LIST halves of both runtimes gated (the user\'s site rules parse and ride in every tier)')
 else:
     need('sPerfProfile ? 32_000 : 96_000' in FE,
@@ -152,8 +152,9 @@ if is63:
          '3 GREEN: the fingerprint carries the preset (a tier switch always re-parses)')
     need('radioRow' in BLA and 'ic_check' in BLA,
          '3 GREEN: the radio row type (the single-choice picker render)')
-    need('presetRow(' in FLA and '"fast", "Fast"' in FLA and '"balanced", "Balanced"' in FLA
-         and '"strong", "Strong"' in FLA and '"ultra", "Ultra"' in FLA,
+    need('presetRow(' in FLA and 'presetRow(preset, "fast", "Low"' in FLA
+         and 'presetRow(preset, "balanced", "Balanced"' in FLA
+         and 'presetRow(preset, "ublock", "uBlock"' in FLA,  #   # v1.4.37-beta85 re-point (2026-12-27, the merge): the merged catalog rides feat's Low/Balanced/uBlock rows (the keep-list law; the preset ids stay)
          '3 GREEN: the 4-tier picker rides the TOP of Filter Lists (the owner\'s names)')
     need('profileRow()' not in FLA and 'Performance profile' not in FLA,
          '3 GREEN: the beta62 profileRow is REPLACED (the switch retired into the preset)')
@@ -172,8 +173,8 @@ if is63:
          '3 GREEN: the cssCacheKey carries the preset (no stale sheet on an identical-parse switch)')
     need('" preset=" + sPreset' in FE or 'preset=" + sPreset' in FE,
          '3 GREEN: the ready line tags every load with its tier')
-    need('versionCode 231' in GRADLE and 'versionName "1.4.37-beta84"' in GRADLE,
-         '3 GREEN: the version pins (219 / 1.4.37-beta84-beta72-beta71-beta70-beta69-beta68-beta65-beta64)')
+    need('versionCode 232' in GRADLE and 'versionName "1.4.37-beta85"' in GRADLE,
+         '3 GREEN: the version pins (219 / 1.4.37-beta85-beta72-beta71-beta70-beta69-beta68-beta65-beta64)')
 else:
     need('filterPreset' not in PR and 'filterListOn' not in PR,
          '3 RED (beta62): no preset pref — the migration could not exist')

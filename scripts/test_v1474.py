@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """test_v1474.py — the v1.4.37-beta54 gate (THE UNIVERSAL VIVID-CHILD
-VETO ROUND; versionCode 231 / versionName "1.4.37-beta84"). ONE
+VETO ROUND; versionCode 232 / versionName "1.4.37-beta85"). ONE
 COHERENT BUG (the brain's beta54 brief, MAINTAINER 8e7df56): the
 YouTube inline favicon STILL rode on beta53 — vr=1 +
 vividride=svg|inline|sg|#D93025 — while the IMG-data-svg half now
@@ -72,6 +72,7 @@ BA = rd("app/src/main/java/com/bolt/browser/ui/BrowserActivity.java")
 MH = rd("app/src/main/java/com/bolt/browser/media/MediaHook.java")
 GRADLE = rd("app/build.gradle")
 STRINGS = rd("app/src/main/res/values/strings.xml")
+chg85 = rd("CHANGELOG.md")
 
 
 def seg(text, anchor, n):
@@ -199,11 +200,11 @@ need(".__boltCR{" not in MH and "function svgMedia(el){try{" not in MH
      and "String darkSvgCrispJs" not in MH
      and "MediaHook.darkSvgCrispJs()" not in BA,
      "the crisp arm stays retired (the beta52 rollback law — the owner dropped blur)")
-need("versionCode 231" in GRADLE
-     and 'versionName "1.4.37-beta84"' in GRADLE,
-     "the version pins (219 / 1.4.37-beta84-beta72-beta71-beta70-beta69-beta68-beta65-beta64-beta63-beta62-beta61-beta60-beta59-beta58-beta57-beta56-beta55)")
-need("1.4.37-beta54|" in STRINGS
-     and STRINGS.find("1.4.37-beta54|") < STRINGS.find("1.4.37-beta53|"),
+need("versionCode 232" in GRADLE
+     and 'versionName "1.4.37-beta85"' in GRADLE,
+     "the version pins (219 / 1.4.37-beta85-beta72-beta71-beta70-beta69-beta68-beta65-beta64-beta63-beta62-beta61-beta60-beta59-beta58-beta57-beta56-beta55)")
+need("## [1.4.37-beta54]" in chg85  # v1.4.37-beta85 re-point (2026-12-27, the merge + the STABLE-ONLY array retirement)
+     and chg85.find("## [1.4.37-beta54]") < chg85.find("## [1.4.37-beta53]"),
      "the About changelog carries the beta54 entry at [0]")
 
 print()

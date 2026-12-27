@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """test_v1444.py — the v1.4.37-beta24 gate (THE TUNNEL-BLOCK ROUND +
 THE STRONG-DEFAULTS LAW + THE SMART ISLAND + THE KEYBOARD-BAR LAW;
-versionCode 231 / versionName "1.4.37-beta84"). The maintainer's round asks:
+versionCode 232 / versionName "1.4.37-beta85"). The maintainer's round asks:
 
   A  P1 — THE TUNNEL BLOCK (the primary ask: "Re-work the adblock engine
      to effectively block all the ads scoring a 90%+ score without
@@ -79,7 +79,7 @@ versionCode 231 / versionName "1.4.37-beta84"). The maintainer's round asks:
      carried two bare @match words each — backticked via the releases
      API this round (the CHANGELOG records it).
 
-  G  THE VERSION PINS — versionCode 231 / versionName "1.4.37-beta84",
+  G  THE VERSION PINS — versionCode 232 / versionName "1.4.37-beta85",
      the About slide's beta24 entry at [0].
 """
 
@@ -115,6 +115,7 @@ VWA = read("app/src/main/java/com/bolt/browser/util/VoiceWasm.kt")
 VSE = read("app/src/main/java/com/bolt/browser/util/VoiceSearch.kt")
 GRADLE = read("app/build.gradle")
 STR = read("app/src/main/res/values/strings.xml")
+chg85 = read("CHANGELOG.md")  # v1.4.37-beta85: the array-entry pins ride the full history file
 CHG = read("CHANGELOG.md")
 
 print("A. THE TUNNEL BLOCK (the honest uBlock-class signal)")
@@ -262,10 +263,10 @@ need("THE BETA23 MENTION REPAIR" in CHG,
 print()
 print("G. THE VERSION + ABOUT PINS")
 print("-" * 72)
-need("versionCode 231" in GRADLE, 'versionCode 231 (app/build.gradle)')
-need('versionName "1.4.37-beta84"' in GRADLE,
-     'versionName "1.4.37-beta84" (app/build.gradle)')
-need("1.4.37-beta24|" in STR,
+need("versionCode 232" in GRADLE, 'versionCode 232 (app/build.gradle)')
+need('versionName "1.4.37-beta85"' in GRADLE,
+     'versionName "1.4.37-beta85" (app/build.gradle)')
+need("## [1.4.37-beta24]" in chg85,  # v1.4.37-beta85 re-point (2026-12-27, the merge)
      "the About changelog slide carries the beta24 entry at [0]")
 
 print()
@@ -359,4 +360,4 @@ if FAILS:
     for f in FAILS:
         print("  - " + f)
     sys.exit(1)
-print("ALL PASS — v1.4.37-beta84")
+print("ALL PASS — v1.4.37-beta85")

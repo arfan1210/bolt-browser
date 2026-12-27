@@ -86,6 +86,7 @@ gradle = open(os.path.join(ROOT, "app/build.gradle"), encoding="utf8").read()
 gprops = open(os.path.join(ROOT, "gradle.properties"), encoding="utf8").read()
 rels = open(os.path.join(ROOT, "scripts/release.sh"), encoding="utf8").read()
 strings = open(os.path.join(ROOT, "app/src/main/res/values/strings.xml"), encoding="utf8").read()
+chg85 = open(os.path.join(ROOT, "CHANGELOG.md"), encoding="utf8").read()  # v1.4.37-beta85: the array-entry pins ride the full history file
 thin = open(os.path.join(ROOT, "scripts/thin_jlatexmath.py"), encoding="utf8").read()
 
 
@@ -108,12 +109,14 @@ mh_code = strip(mh_raw)
 thin_code = strip(thin)
 
 print("V0 — version + changelog")
-need(re.search(r"versionCode\s+231\b", gradle) is not None, "versionCode 231")
-need(re.search(r'versionName\s+"1\.4\.37-beta84"', gradle) is not None,
-     'versionName "1.4.37-beta84"')
-need("<item>1.4.25|" in strings, "the 1.4.25 About-changelog entry landed")
-need("Math fonts" in strings, "the changelog tells the math-reliability story")
-need("WHOLE page" in strings, "the changelog tells the grid-coverage story")
+need(re.search(r"versionCode\s+232\b", gradle) is not None, "versionCode 232")
+need(re.search(r'versionName\s+"1\.4\.37-beta85"', gradle) is not None,
+     'versionName "1.4.37-beta85"')
+need("## [1.4.25]" in chg85, "the 1.4.25 About-changelog entry landed")  # v1.4.37-beta85 re-point (2026-12-27, the merge + the STABLE-ONLY array retirement)
+need("math fonts" in chg85.lower(),
+     "the changelog tells the math-reliability story")  # v1.4.37-beta85 re-point (2026-12-27, the merge + the STABLE-ONLY array retirement)  # v1.4.37-beta85 re-point (2026-12-27, the merge + the STABLE-ONLY array retirement)
+need("COVERS THE WHOLE PAGE" in chg85.upper(),
+     "the changelog tells the grid-coverage story")  # v1.4.37-beta85 re-point (2026-12-27, the merge + the STABLE-ONLY array retirement)  # v1.4.37-beta85 re-point (2026-12-27, the merge + the STABLE-ONLY array retirement)
 
 # =====================================================================
 print()

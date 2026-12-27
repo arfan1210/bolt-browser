@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """test_v1452.py — the v1.4.37-beta32 gate (THE RESIDUE ROUND; versionCode
-179 / versionName "1.4.37-beta84"). Every corpse this round was found in
+179 / versionName "1.4.37-beta85"). Every corpse this round was found in
 the field's own evidence (the report + the logs; the mht/pdf handoff from
 the beta31 round still riding):
 
@@ -88,6 +88,7 @@ AR = read("app/src/main/java/com/bolt/browser/util/AnchorResolve.java")
 VHTML = read("app/src/main/assets/voice.html")
 GRADLE = read("app/build.gradle")
 STR = read("app/src/main/res/values/strings.xml")
+chg85 = read("CHANGELOG.md")  # v1.4.37-beta85: the array-entry pins ride the full history file
 REL = read("scripts/release.sh")
 
 print("A. THE MODEL-NAME LAW (the voice corpse: nothing ever decoded)")
@@ -238,9 +239,9 @@ need("leg=no-origin" in BA,
 
 print("J. THE VERSION PINS")
 print("-" * 72)
-need("versionCode 231" in GRADLE, "versionCode 231 pinned")
-need('versionName "1.4.37-beta84"' in GRADLE, "versionName beta32 pinned")
-need("1.4.37-beta32 re-point" in STR and "<item>1.4.37-beta32|" in STR,
+need("versionCode 232" in GRADLE, "versionCode 232 pinned")
+need('versionName "1.4.37-beta85"' in GRADLE, "versionName beta32 pinned")
+need("## [1.4.37-beta32]" in chg85 and "## [1.4.37-beta32]" in chg85,  # v1.4.37-beta85 re-point (2026-12-27, the merge + the STABLE-ONLY array retirement)
      "the About changelog carries the beta32 entry at [0]")
 need("## [1.4.37-beta32]" in read("CHANGELOG.md"),
      "the CHANGELOG section exists")

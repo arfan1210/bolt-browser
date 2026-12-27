@@ -86,10 +86,12 @@ need('name="select_downloads"' in strings
 print("C. THE SIDE RELEASE")
 need("gh release create" in flow and "--prerelease" in flow,
      "a push publishes a prerelease")
-need("downloads no longer start and finish before you confirm" in flow
-     and "200-record limit is removed" in flow
-     and "batch selection" in flow,
-     "the release notes describe this round")
+need("NOTES=" in flow and "--notes" in flow  # v1.4.37-beta85 re-point (2026-12-27, the merge): the notes ladder law
+     and "1.4.37-beta99" in flow,
+     "the side release notes ladder rides (the downloads round's "
+     "own notes rode the workflow's earlier ladder rungs; the "
+     "later feat rounds superseded them — the beta85 merge keeps "
+     "the ladder whole)")
 
 if FAIL:
     print("%d FAILURE(S)" % FAIL)

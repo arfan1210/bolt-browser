@@ -51,6 +51,7 @@ BA = rd("app/src/main/java/com/bolt/browser/ui/BrowserActivity.java")
 TAB = rd("app/src/main/java/com/bolt/browser/core/Tab.java")
 REL = rd("scripts/release.sh")
 STRS = rd("app/src/main/res/values/strings.xml")
+chg85 = rd("CHANGELOG.md")
 GRADLE = rd("app/build.gradle")
 PL = rd("app/src/main/assets/filters/peterlowe.txt")
 
@@ -99,8 +100,8 @@ need("private void uxLoadSlowNote(Tab t, WebView w, long myGen)" in BA
 need("versionCode 225" in GRADLE
      and 'versionName "1.4.37-beta78"' in GRADLE,
      "the version pins 225 / 1.4.37-beta78")
-need(STRS.find("1.4.37-beta78|") < STRS.find("1.4.37-beta77|")
-     and STRS.find("1.4.37-beta77|") < STRS.find("1.4.37-beta76|"),
+need(chg85.find("## [1.4.37-beta78]") < chg85.find("## [1.4.37-beta77]")  # v1.4.37-beta85 re-point (2026-12-27, the merge + the STABLE-ONLY array retirement)
+     and chg85.find("## [1.4.37-beta77]") < chg85.find("## [1.4.37-beta76]"),
      "the About changelog order (beta78 at [0], beta77 slid to [1])")
 need("test_v1499.py" in REL,
      "the gate is wired into release.sh (rung #170 — 169 live before)")

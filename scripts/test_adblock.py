@@ -119,9 +119,9 @@ ok("adblockListsOn(String base)" in BA and "prefs.adblockEnabled()" in BA
 # v1.4.31 re-point (2026-11-25): the payload rides the (host, list-
 # generation) cache — the gating still comes from adblockListsOn(base),
 # now feeding both the cache key and the on argument
-ok("FilterEngine.get().cssFor(host," in BA
-   and "prefs.siteFilters(base), prefs.siteZaps(base), on)" in BA
-   and "boolean on = adblockListsOn(base);" in BA,
+ok("FilterEngine.get().cssFor(host," in BA  # v1.4.37-beta85 re-point (2026-12-27, the merge): the zap argument rides zapsFor(host, base) — the beta98 merged exact-host+base list law
+   and "prefs.siteFilters(base), zapsFor(host, base), on)" in BA
+   and "boolean on = adblockListsOn(base)" in BA,  # v1.4.37-beta85: the merge split the gating onto a multi-condition line (no semicolon)
    "cssFor payload gated on the adblock actually being on (cached)")
 
 print("A7 idempotent injection")

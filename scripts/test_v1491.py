@@ -69,6 +69,7 @@ WP = rd("app/src/main/java/com/bolt/browser/core/WebPool.java")
 APP = rd("app/src/main/java/com/bolt/browser/BoltApp.java")
 GRADLE = rd("app/build.gradle")
 STRS = rd("app/src/main/res/values/strings.xml")
+CHG = rd("CHANGELOG.md")  # v1.4.37-beta85: the beta-entry pins moved onto the full history file
 REL = rd("scripts/release.sh")
 
 print("A. T1 — THE INSTANT-LOAD LAW (the bar completes at usable)")
@@ -194,7 +195,7 @@ need(BA.count("if (prefs.darkEngineE2()) {") == 3,
      "the sweep + the site-toggle doors carry the e2 branch (strip "
      "E1's live paint + re-assert applyWebDark + re-arm the payloads)")
 need('"Dark engine"' in AP
-     and '"dark e2 toggle on="' in AP
+     and '"dark engine engine="' in AP
      and "Fx.webGen++" in AP,
      "beta72 re-point: the Appearance row is THE ENGINE CHOICE (Native "
      "default / Classic E1 — the 2-tap law; the toggle diag + the "
@@ -232,11 +233,11 @@ need("prefs.siteBool(pageHost, \"noAds\", false)" in BA
      "the noAds + body-carrier laws stay (the frozen arms)")
 
 print("F. THE VERSION PINS + THE WIRING")
-need('versionCode 231' in GRADLE
-     and 'versionName "1.4.37-beta84"' in GRADLE,
-     "versionCode 231 / versionName 1.4.37-beta84")
-need("1.4.37-beta70|" in STRS
-     and STRS.find("1.4.37-beta70|") < STRS.find("1.4.37-beta69|"),
+need('versionCode 232' in GRADLE
+     and 'versionName "1.4.37-beta85"' in GRADLE,
+     "versionCode 232 / versionName 1.4.37-beta85")
+need(CHG.find("## [1.4.37-beta70]") != -1  # v1.4.37-beta85 re-point (2026-12-27): the beta-entry pin rides CHANGELOG.md now — the About array is STABLE-ONLY (the array retirement law); the entries' ORDER lives in the full history file (newest section first)
+     and CHG.find("## [1.4.37-beta70]") < CHG.find("## [1.4.37-beta69]"),
      "the About changelog order (beta70 at [0], beta69 slid to [1])")
 need("test_v1491.py" in REL,
      "this gate is wired into release.sh (rung #162 — 161 live before)")

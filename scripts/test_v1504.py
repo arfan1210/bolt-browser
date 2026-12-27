@@ -38,7 +38,7 @@ E. THE PER-SITE LISTS — SiteDesktopActivity (NEW) + the manifest + the
 F. THE OTHER LISTS — Bookmarks / History / Watch Later / TabTrash (the
    one-cycle removeEntries door).
 G. THE PRESERVATION LIST — the beta69-82 laws, none reverted.
-H. THE VERSION PINS + THE WIRING — 230 / 1.4.37-beta84, the About slide,
+H. THE VERSION PINS + THE WIRING — 230 / 1.4.37-beta85, the About slide,
    the rung wiring, the sweep, the RED transcript + the probe GREEN.
 
 RED->GREEN: on the pristine beta82 worktree (the tag v1.4.37-beta82's
@@ -97,6 +97,7 @@ QT = rd("app/src/main/java/com/bolt/browser/util/QuickTiles.java")
 MF = rd("app/src/main/AndroidManifest.xml")
 GRADLE = rd("app/build.gradle")
 STRS = rd("app/src/main/res/values/strings.xml")
+CHG = rd("CHANGELOG.md")  # v1.4.37-beta85: the beta-entry pins moved onto the full history file
 REL = rd("scripts/release.sh")
 WF = rd(".github/workflows/release.yml")
 SWEEP = rdx("scripts/repin_gates_1504.py")
@@ -215,14 +216,15 @@ need("public void deleteWithFile(long id)" in EN
      and "removeItem(it);" in EN.split("public void deleteWithFile")[1][:900],
      "D3 deleteWithFile: the entry + the partial + THE STORED FILE (the "
      "old single delete left the file on disk)")
-need("var selMode = false" in DLAD and "fun toggleSel(id: Long)" in DLAD
-     and "fun selectAllVisible()" in DLAD
-     and "h.itemView.alpha = if (selIds.contains(d.id)) 1f else 0.45f" in DLAD,
+need("fun isSelecting(): Boolean" in DLAD
+     and "fun onToggleSelect(it: Item)" in DLAD
+     and "bindCheck(h.check, d, selecting)" in DLAD
+     and "fun isSelected(id: Long): Boolean" in DLAD,  # v1.4.37-beta85 re-point (2026-12-27, the merge): the ONE selection machine (feat's check-circles + ONE bar; the wip half-machine retired — the keep-list law)
      "D4 the DlAdapter selection (toggle + select-all + the dimmed-"
      "unselected shape; the long-press DlSheet stays)")
-need("buildSelectButton" in DLA and "enterDlSelection" in DLA
-     and "runDlDelete" in DLA and "downloads and their files" in DLA
-     and "eng.deleteWithFile(id);" in DLA,
+need("buildBatchBar" in DLA and "toggleSelection" in DLA
+     and "eng.deleteWithFile(it.id);" in DLA
+     and "onToggleSelect" in DLA,  # v1.4.37-beta85 re-point (2026-12-27, the merge): the ONE selection machine (feat's check-circles + ONE bar; the wip half-machine retired — the keep-list law); the deleteWithFile sweep + the confirm stay
      "D5 the DownloadsActivity batch (header Select + the bar + the "
      "deleteWithFile sweep + the onDestroy cleanup)")
 need("confirmClearFinished" in DLA and "Ui.askSheet" in DLA and "clear_finished_q" in DLA,
@@ -305,11 +307,11 @@ need('"adshield", "barpos", "desktop",' in QT,
      "14. the beta82 fresh-install twelve")
 
 print("H. THE VERSION PINS + THE WIRING")
-need("versionCode 231" in GRADLE and 'versionName "1.4.37-beta84"' in GRADLE,
-     "versionCode 231 / versionName 1.4.37-beta84")
-need(STRS.find("1.4.37-beta83|") != -1
-     and STRS.find("1.4.37-beta83|") < STRS.find("1.4.37-beta82|")
-     < STRS.find("1.4.37-beta81|"),
+need("versionCode 232" in GRADLE and 'versionName "1.4.37-beta85"' in GRADLE,
+     "versionCode 232 / versionName 1.4.37-beta85")
+need(CHG.find("## [1.4.37-beta83]") != -1  # v1.4.37-beta85 re-point (2026-12-27): the beta-entry pin rides CHANGELOG.md now — the About array is STABLE-ONLY (the array retirement law); the entries' ORDER lives in the full history file (newest section first)
+     and CHG.find("## [1.4.37-beta83]") < CHG.find("## [1.4.37-beta82]")
+     < CHG.find("## [1.4.37-beta81]"),
      "the About beta83 entry at [0], beta82 slid to [1]")
 need("python3 scripts/test_v1504.py" in REL,
      "this rung wired into release.sh (after test_v1503, before the "
@@ -323,11 +325,11 @@ need(REDTXT != "" and "  FAIL" in REDTXT
      "the RED transcript rides scripts/v1437b83/red_press_batch_probe.txt "
      "(41 failures, the count from the transcript, never prose)")
 r = subprocess.run([sys.executable,
-                    os.path.join(ROOT, "scripts/instant_load_probe_beta84.py")],
+                    os.path.join(ROOT, "scripts/instant_load_probe_beta85.py")],
                    capture_output=True, text=True)
 need(r.returncode == 0,
-     "the probe is GREEN on this tree (instant_load_probe_beta84 — the "
-     "RED-on-pristine-beta83 instrument)")
+     "the probe is GREEN on this tree (instant_load_probe_beta85 — the "
+     "RED-on-pristine-beta84 instrument)")
 
 print()
 if FAILS:

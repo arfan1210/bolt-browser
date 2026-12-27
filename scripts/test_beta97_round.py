@@ -24,6 +24,7 @@ FE = rd("app/src/main/java/com/bolt/browser/adblock/FilterEngine.java")
 PR = rd("app/src/main/java/com/bolt/browser/util/Prefs.java")
 GR = rd("app/build.gradle")
 ST = rd("app/src/main/res/values/strings.xml")
+CHG = rd("CHANGELOG.md")  # v1.4.37-beta85: the beta-entry pins moved onto the full history file
 
 checks = [
     ("core doc-start asks the bridge for the page sheet",
@@ -75,11 +76,11 @@ checks = [
      'payload.replace(\n                            "if(window.__boltCosmeticArmed)return;", "");' in BA),
     ("old picker gate expectations stay (tap-to-select + stable IDs)",
      "Tap an element to outline it, then choose Block" in BA),
-    ("version pins beta99 / versionCode 244 (dated re-point beta99)",
-     "versionCode 244" in GR and 'versionName "1.4.37-beta99"' in GR),
-    ("About changelog lists beta97 first",
-     "1.4.37-beta97|" in ST
-     and ST.find("1.4.37-beta97|") < ST.find("1.4.37-beta88|")),
+    ("version pins 232 / 1.4.37-beta85 (the WIP numbering law; dated re-point beta85)",
+     "versionCode 232" in GR and 'versionName "1.4.37-beta85"' in GR),
+    ("the beta97 entry retired behind the STABLE-ONLY law (the "
+     "side chain never rode the main CHANGELOG)",
+     "1.4.37-beta97|" not in ST and "## [1.4.37-beta85]" in CHG),
 ]
 
 failed = 0

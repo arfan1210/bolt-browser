@@ -380,8 +380,12 @@ public class DownloadEngine {
                 // v1.4.37-beta85 (the merge, dec: BOTH sides retired the
                 // 200-entry cap — wip beta83 with the honest record that the
                 // trim only ever dropped the OLDEST tail; the registry
-                // persists WHOLE, one copy of the law). FEAT's prewarm law
-                // rides it: an unconfirmed prewarm is NOT persisted — it
+                // persists WHOLE, one copy of the law — THE HISTORY CAP RETIRED
+                // is the standing law name the era rungs read (the
+                // merge's rewrite of the block had dropped the phrase; the
+                // beta85 drift fix restored the NAME beside the law, so the
+                // pins keep naming what they always named). FEAT's prewarm
+                // law rides it: an unconfirmed prewarm is NOT persisted — it
                 // exists only while the rename dialog is open and dies with
                 // a cancel/dismiss. The 7-day orphan .part sweep is
                 // untouched.

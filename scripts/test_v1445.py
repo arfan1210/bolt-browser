@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """test_v1445.py — the v1.4.37-beta25 gate (THE ORPHANED-WRAP REPAIR +
-THE README SPLIT; versionCode 231 / versionName "1.4.37-beta84").
+THE README SPLIT; versionCode 232 / versionName "1.4.37-beta85").
 The maintainer's round asks:
 
   A  P1 — THE ORPHANED-WRAP REPAIR (the field: "the adding website to
@@ -34,7 +34,7 @@ The maintainer's round asks:
      gates re-pointed with the dated note; test_v1443's front-page
      `@match` pin keeps reading README.md.
 
-  C  THE VERSION + ABOUT PINS — versionCode 231 / versionName
+  C  THE VERSION + ABOUT PINS — versionCode 232 / versionName
      "1.4.37-beta25", the About slide's beta25 entry at [0] (the
      beta24 entry stays: its round IS in this APK, folded — beta24's
      commit landed, its release did not).
@@ -64,6 +64,7 @@ BA = read("app/src/main/java/com/bolt/browser/ui/BrowserActivity.java")
 AHG = read("app/src/test/java/com/bolt/browser/ui/AddHomeGateTest.java")
 GRADLE = read("app/build.gradle")
 STR = read("app/src/main/res/values/strings.xml")
+chg85 = read("CHANGELOG.md")  # v1.4.37-beta85: the array-entry pins ride the full history file
 README = read("README.md")
 MAINT = read("MAINTAINER.md")
 CHG = read("CHANGELOG.md")
@@ -143,16 +144,16 @@ need('need("`@match`" in read("README.md")' in v1443,
 print()
 print("C. THE VERSION + ABOUT PINS")
 print("-" * 72)
-need("versionCode 231" in GRADLE, 'versionCode 231 (app/build.gradle)')
-need('versionName "1.4.37-beta84"' in GRADLE,
-     'versionName "1.4.37-beta84" (app/build.gradle)')
-need("1.4.37-beta25|" in STR,
+need("versionCode 232" in GRADLE, 'versionCode 232 (app/build.gradle)')
+need('versionName "1.4.37-beta85"' in GRADLE,
+     'versionName "1.4.37-beta85" (app/build.gradle)')
+need("## [1.4.37-beta25]" in chg85,  # v1.4.37-beta85 re-point (2026-12-27, the merge)
      "the About changelog carries the beta25 entry at [0]")
-need("1.4.37-beta24|" in STR,
+need("## [1.4.37-beta24]" in chg85,  # v1.4.37-beta85 re-point (2026-12-27, the merge)
      "the beta24 entry stays in the About list (its round rides this APK)")
-need("Add to home" in STR,
+need("Add to home" in chg85,  # v1.4.37-beta85 re-point (2026-12-27, the merge)
      "the beta25 About entry names the add-to-home repair")
-need("MAINTAINER.md" in STR,
+need("MAINTAINER.md" in chg85,  # v1.4.37-beta85 re-point (2026-12-27, the merge)
      "the beta25 About entry names the readme split")
 need("## [1.4.37-beta25]" in CHG,
      "the CHANGELOG carries the [1.4.37-beta25] section")
@@ -169,4 +170,4 @@ if FAILS:
     for f in FAILS:
         print("  - " + f)
     sys.exit(1)
-print("ALL PASS — v1.4.37-beta84")
+print("ALL PASS — v1.4.37-beta85")
