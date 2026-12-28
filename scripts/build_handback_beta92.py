@@ -32,8 +32,8 @@ TRAIL = {
     "head": "PENDING-TAG (the records commit carries the tag's head)",
     "gate_slice": "191",
     "robo_tally": "113/0/0/3",
-    "local_bytes": "PENDING-BUILD (the local assembleRelease bytes — the records commit fills this)",
-    "local_headroom": "PENDING-BUILD (the local assembleRelease headroom — the records commit fills this)",
+    "local_bytes": "2,876,047",
+    "local_headroom": "123,953",
 }
 
 
@@ -221,8 +221,15 @@ REFUSES to write while any placeholder or a malformed fence survives).
   (bolt-browser 3db44398; the releases repo's own c87a9d2a).
 - THE LOCAL EVIDENCE: the local assembleRelease APK {local_bytes} B
   (headroom {local_headroom} B under the 3,000,000 B law; the hard
-  6,000,000 B cap PASS), the signer cert PINNED on the local artifact
-  too; the keystore file SHA-256 0eadc7c2...edec3948 EXACT; the
+  6,000,000 B cap PASS) — the SAME byte count as beta91 by a
+  ZIP-ALIGNMENT COINCIDENCE, verified entry by entry against the
+  published beta91 asset: classes.dex GREW +891 B compressed (the
+  manifest + the two baseline profiles +1 each) and the entry padding
+  absorbed it (the central directory starts at the identical offset
+  2,832,244 in both APKs; sha256 ed67c6fe388f7037... — a DIFFERENT
+  artifact); the signer cert PINNED on the local artifact too; the
+  FULL ladder 191/191 ALL GREEN + ROBOLECTRIC 113/0/0/3 on the final
+  tree; the keystore file SHA-256 0eadc7c2...edec3948 EXACT; the
   LEGACY store password opens the store (the rotated offline
   Bolt-Keystore-Password.txt value FAILS keytool — verified again this
   round, the standing open question). THE PRISTINE BASELINE: the full
@@ -230,8 +237,8 @@ REFUSES to write while any placeholder or a malformed fence survives).
   first pass + 5 that need the Gradle dependency cache: the zxing /
   commonmark jar-reachability class a fresh sandbox always pays).
 - THE CHAIN on wip/v1437: b22759c0 (the beta91 P3 base) -> 314ebc6e
-  (P1+P2: the code + the behaviour probes) -> the P1 comment precision +
-  the P3 handback -> the final gate (rung #185 + the probe + the sweep
+  (P1+P2: the code + the behaviour probes) -> 74bc37ff (the P1 comment
+  precision + the P3 handback) -> the final gate (rung #185 + the probe + the sweep
   + the version + the CHANGELOG + the records) -> the tag. The records
   commit with the publish IDs follows the green run.
 
@@ -242,8 +249,10 @@ REFUSES to write while any placeholder or a malformed fence survives).
   red_container_cookie_probe_beta92.txt, the counts from the
   transcript, never prose):
   (a) instant_load_probe_beta92.py — the static instrument: RED (16
-      fails on a clean beta91 checkout; 15 with the untracked RED-variant
-      test file present) / GREEN on this tree.
+      fails on a CLEAN beta91 checkout — a second worktree with an empty
+      git status; 15 when the untracked RED-variant test file rides the
+      worktree, because the probe's "the probes ride the tree" leg then
+      reads ok) / GREEN on this tree.
   (b) ContainerCookieJarTest — the BEHAVIOUR instrument: the same
       Robolectric class, run against the beta91 CODE — 5 of 13 tests
       RED: "the __Secure-1PSID family is written ONCE ... but was:<2>"
@@ -283,11 +292,14 @@ REFUSES to write while any placeholder or a malformed fence survives).
       suspicion CONFIRMED, and stronger: the dir is NOT derivable from
       the id at all — the number is a counter). The probe's second
       defect, which the brief did not name: `file.length() > 0` never
-      proved a non-empty jar — Chromium creates the Cookies SQLite file
-      (schema and all) for a ZERO-cookie jar, so a Fresh container leaves
-      a multi-KB file; fixing the path alone would have manufactured the
-      exact false positive the brief forbids (skipping a needed first
-      seed). The probe now reads the registry ONLY, refuses any path
+      proved a non-empty jar — Chromium's cookie backend creates the
+      Cookies SQLite file (schema and all) for a ZERO-cookie jar, so a
+      Fresh container leaves a multi-KB file (AN INFERENCE this round, by
+      honest label: the backend's table-init source was not fetched — the
+      verified legs are SQLite's own behaviour, which the Robolectric
+      fixture exercises: a zero-row schema-only file is multi-KB); fixing
+      the path alone would therefore have risked the exact false positive
+      the brief forbids (skipping a needed first seed). The probe now reads the registry ONLY, refuses any path
       that is not exactly "Profile <digits>" (a Default, an absolute or a
       traversing path never resolves), counts ROWS of the cookies table
       READ-ONLY, and answers FALSE on any doubt. The in-process seed-once
@@ -532,16 +544,37 @@ REFUSES to write while any placeholder or a malformed fence survives).
   scope with the spec's own domain-match rule in the test; they do not
   read the shadow jar back. The P2 probes use a REAL SQLite file and a
   Chromium-shaped registry (no shadow involved).
-- THE LOOP'S CATCHES (the round's own): a Java scoping slip (the
-  registry read's offset declared inside its try); a four-state jar read
-  whose first draft collapsed "no file" and "unreadable" into one
-  reason (fixed so each reason word is real); a test fixture that put a
-  __Host- cookie on three hosts (impossible — host-only) in the Sim and
-  a name/attribute locator one character late in the Robolectric test;
-  a vacuous thread-isolation assertion (both threads copied the same
-  set — now the other thread copies an empty set); the P1 comment's
-  youtube.com imprecision (above); a dropped dedup sentence in the
-  doc block (restored).
+- THE LOOP'S CATCHES (the round's own — each found by a review, fixed,
+  and the fix re-verified):
+  * a Java scoping slip (the registry read's offset declared inside its
+    try — javac named it);
+  * a four-state jar read whose first draft collapsed "no file" and
+    "unreadable" into one reason (fixed so each reason word is real);
+  * a test fixture that put a __Host- cookie on three hosts (impossible
+    — host-only) in the Sim, and a name/attribute locator one character
+    late (twice — the Sim, then the Robolectric test);
+  * a vacuous thread-isolation assertion (both threads copied the same
+    set — now the other thread copies an empty set);
+  * THE BUILDER'S OWN FIRST RUN: a RUNAWAY slice — an end anchor with
+    the wrong indent matched a `try {` THREE HUNDRED lines below its
+    start and 20 KB of unrelated code rode §3 green; slices are BOUNDED
+    now (the bound set from a report of every slice's size), and a
+    slice that stops mid-line (it glued its closing fence to the last
+    code line) is newline-terminated by the slicer;
+  * THE SWEEP'S OWN CATCH: the dated G13 re-point's first literal lost
+    the gate's backslashes — the sweep ran "idempotent" (0 on the
+    second run) while applying NOTHING; caught by READING the gate
+    after the sweep, never by the count alone. The same read found SIX
+    rungs (test_v1506..1509, test_v1510, test_v1511) whose failure
+    messages still named the beta90/beta91 instrument while running the
+    current probe (the beta91 sweep had re-pointed only some wrap
+    shapes) — every label shape is re-pointed now, so a failure names
+    the instrument that actually ran;
+  * a probe pin that quoted a comment line by its indentation (one
+    character off) — pins quote the code, so the code was re-read and
+    the pin written against it;
+  * the P1 comment's youtube.com imprecision (above) and a dropped
+    dedup sentence in the doc block (restored).
 - THE HONEST LIMITS: P2's device leg is NOT device-verified here (no
   device/emulator in this sandbox): the registry layout is read from
   Chromium's source and pinned by the owner's own cache-guard line

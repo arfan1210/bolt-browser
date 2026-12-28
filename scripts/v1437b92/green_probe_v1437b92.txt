@@ -1,0 +1,30 @@
+GREEN evidence — v1.4.37-beta92 (vc239) on the FINAL tree, 2026-12-28T13:06Z
+
+=== instant_load_probe_beta92.py ===
+  ok:   E3 the CHANGELOG carries beta92 ABOVE beta91
+
+ALL GREEN — the beta92 probe passes on this tree
+
+=== test_v1513.py (rung #185) ===
+  ok:   the probe RUNS green: a __Secure- copy lands Domain=<base>, a __Host- copy lands host-only with no Domain, the dedup holds, the beta91 branch is shown host-only on the same input; the registered jar with rows ans
+ALL GREEN — the v1.4.37-beta92 gate passes
+
+=== SimContainerJar (the compile-and-run output) ===
+A. THE COPY LOOP (the __Secure- domain scope)
+  beta92> TALLY domain=3 hostonly=1
+  beta91> TALLY domain=1 hostonly=7
+B. THE JAR-ON-DISK PROBE (registry + rows, never a guess)
+  beta92> registered rows -> state=2 registered=1
+  beta92> schema-only -> state=1
+  beta92> unregistered -> state=0 registered=0
+ALL GREEN — SimContainerJar
+
+=== the ladders on this tree ===
+pristine baseline (the untouched beta91 tree b22759c021): 190/190 (185 in the first pass; 5 zxing/commonmark jar-reachability gates green once the Gradle dependency cache was populated)
+final tree ladder run 1: GATE SLICE [1..191]: ALL GREEN
+final tree ladder run 2 (after the last doc edits the 42 doc-reading gates re-ran green): GATE SLICE [1..191]: ALL GREEN
+
+=== repin_gates_1513 (the sweep + its idempotence) ===
+repin_gates_1513: 0 files re-pointed 238/1.4.37-beta91 -> 239/1.4.37-beta92
+idempotence: run again — every count should be 0
+unique gate files re-pointed this round: 160

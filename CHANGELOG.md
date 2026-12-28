@@ -1,5 +1,57 @@
 # Changelog
 
+## [1.4.37-beta92] — 2026-12-28 (Round 4 HOTFIX: THE __Secure- DOMAIN-SCOPE FIX + THE JAR-ON-DISK PROBE HARDENING + THE HANDBACK §3 REPAIR)
+
+versionCode 239 / "1.4.37-beta92". Base: beta91 vc238. Round 4's hotfix —
+ONE user-visible bug (the container cookie scope); the seed-once state
+machine, the conditional retry, the bounded await and the mid-flow ban
+are untouched and verified (the brain's beta91 review).
+
+(P1) THE __Secure- DOMAIN-SCOPE FIX — beta91's copy loop forced BOTH
+__Host- AND __Secure- cookies host-only (no Domain). __Host- must be
+host-only (Secure + Path=/ + no Domain); __Secure- only requires Secure.
+Google's __Secure-1PSID / __Secure-3PSID / __Secure-1PAPISID /
+__Secure-3PAPISID are Domain=.google.com: a host-only copy reached only
+the visited host, so the cross-subdomain sign-in kept breaking. Only
+__Host- is host-only now; __Secure- and ordinary names ride the
+Domain=<base> leg (Secure + Path=/ + SameSite=None, deduped per
+(name, base)) — the sign-in carries across accounts.google.com /
+www.google.com. The proving line rides both clone legs: "container copy
+attrs domain=<N> hostonly=<M>" (counts only).
+
+(P2) THE JAR-ON-DISK PROBE — beta91's cross-restart clobber guard could
+NEVER fire: Chromium does not name a WebView profile's data dir after
+the profile. It assigns a creation-order counter dir ("Profile <n>") and
+records the name→dir mapping in its own registry file (pref_store under
+the WebView data root, the list pref profile.list). The probe now reads
+that registry only (a path that is not exactly "Profile <digits>" is
+refused — never a guess), and "non-empty" means the cookies TABLE HAS
+ROWS: file length proved nothing (a zero-cookie jar is still a multi-KB
+SQLite file). Any doubt answers false (a false positive would skip a
+needed first seed); a declined probe names its reason: "container jar
+probe=no-registry|unregistered|no-jar|empty|unreadable".
+
+(P3) THE HANDBACK §3 REPAIR — every verbatim-code block in the beta91
+handback was an unfilled placeholder (the builder never substituted its
+slices). §3 carries real anchor-sliced code (31 slices), from a builder
+that refuses to write while any placeholder or a malformed fence
+survives.
+
+FIELD-RECONCILIATION TABLE (the beta91 review)
+
+| the reported issue | the verdict | the deciding evidence |
+| --- | --- | --- |
+| the Google sign-in in a "Copy of main" container intermittently fails / does not carry across Google subdomains | PROVEN FIXED IN CODE (the device read is the owner's) | the live branch `if (hostPrefix || securePrefix)` is `if (hostPrefix)`; the REAL copy loop under Robolectric writes the __Secure- copies Domain=<base> (beta91: host-only, twice, never reaching the sibling host) |
+| the cross-restart clobber guard never armed (the probe's paths) | PROVEN FIXED IN CODE; the DEVICE leg open (no device here) | Chromium's CreateNewContext names "Profile <counter>" + the pref_store registry; the REAL probe on a real SQLite jar + a Chromium-shaped registry; an "unreadable" probe line on the device names the next corpse |
+| the HANDBACK §3 placeholders | PROVEN FIXED | 31 slices, 62 balanced fences, zero placeholders (pinned by rung #185) |
+
+GATES: rung #185 test_v1513 + SimContainerJar (compile-and-run) +
+instant_load_probe_beta92 (RED 16 on the pristine beta91 worktree —
+scripts/v1437b92/red_container_cookie_probe_beta92.txt) +
+ContainerCookieJarTest (Robolectric, the REAL methods: 5 of 13 RED on
+the beta91 code, 15/15 GREEN here) + repin_gates_1513. The About array
+stays STABLE-ONLY (betas ride this file).
+
 ## [1.4.37-beta91] — 2026-12-28 (Round 4: THE SETTINGS-SEARCH PERF + THE CONTAINER CORNER DOT + THE OPEN-MY-GROUP-FIRST DOOR + THE WORKSPACES FULL-FIDELITY RESTORE + THE SETTINGS-HOME FONT LAW + THE CONTAINER COOKIE SEED-ONCE + THE TESTER-PROBE HARDENING)
 
 versionCode 238 / "1.4.37-beta91". Base: beta90 vc237. THE LAST MAJOR

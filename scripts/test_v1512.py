@@ -55,11 +55,11 @@ GCARD = rd("app/src/main/res/layout/item_group_card.xml")
 GROW = rd("app/src/main/res/layout/item_group_row.xml")
 
 print("A. THE VERSION STAMP + THE ROUND'S IDENTITY")
-need("versionCode 238" in GRADLE, "A1 versionCode 238")
-need('versionName "1.4.37-beta91"' in GRADLE, "A2 versionName 1.4.37-beta91")
-need("## [1.4.37-beta91]" in CHANGELOG,
+need("versionCode 239" in GRADLE, "A1 versionCode 239")
+need('versionName "1.4.37-beta92"' in GRADLE, "A2 versionName 1.4.37-beta92")
+need("## [1.4.37-beta92]" in CHANGELOG,
      "A3 the CHANGELOG carries the beta91 entry at the top")
-need("Round 4" in CHANGELOG.split("## [1.4.37-beta91]")[1][:400],
+need("Round 4" in CHANGELOG.split("## [1.4.37-beta92]")[1][:400],
      "A4 the entry names Round 4")
 
 print("B. P1 THE SETTINGS-SEARCH PERF")
@@ -210,8 +210,10 @@ need('"container seed once=1"' in BA and '" cookies=" + n2 + " hosts=" + hosts.s
      "G11 the seed's proving line (once=1 cookies=N hosts=M)")
 need('"container seed once=1 fresh=1"' in BA,
      "G12 the fresh clear joins the seed discipline")
-need("name.startsWith(\"__Host-\")" in BA and "name.startsWith(\"__Secure-\")" in BA,
-     "G13 the __Host-/__Secure- host-only split")
+need("if (hostPrefix) {" in BA and "boolean securePrefix" not in BA,
+     "G13 ONLY __Host- is host-only — __Secure- names ride the Domain leg "
+     "(beta92 P1 re-point, dated: the beta91 host-only split was the "
+     "cross-subdomain sign-in corpse)")
 need('one + "; Domain=" + base' in BA,
      "G14 the Domain=<base> leg (once per name-family)")
 need('"; Path=/; SameSite=None; Secure"' in BA,
@@ -248,13 +250,13 @@ need('"tester page score pending"' in BA,
 
 print("I. THE PROBE + THE STANDING INVARIANTS")
 r = subprocess.run([sys.executable,
-                    os.path.join(ROOT, "scripts/instant_load_probe_beta91.py")],
+                    os.path.join(ROOT, "scripts/instant_load_probe_beta92.py")],
                    capture_output=True, text=True)
 need(r.returncode == 0,
-     "I1 the probe is GREEN on this tree (instant_load_probe_beta91 — the "
-     "RED-on-pristine-beta90 instrument; the beta90 probe RETIRES behind "
+     "I1 the probe is GREEN on this tree (instant_load_probe_beta92 — the "
+     "RED-on-pristine-beta91 instrument; the beta91 probe RETIRES behind "
      "it, the standing convention)")
-need("versionCode 238" in BA or "238" in GRADLE,
+need("versionCode 239" in BA or "239" in GRADLE,
      "I2 the round stamps its version (the version-chain message)")
 # the About array STAYS STABLE-ONLY (the beta85 dec-4 law: betas ride
 # CHANGELOG.md ONLY; no beta entry enters the About array until stable)

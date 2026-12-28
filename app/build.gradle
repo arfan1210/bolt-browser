@@ -432,8 +432,15 @@ android {
         // + the settings-home font law + the container cookie SEED-ONCE
         // + the tester-probe hardening. Full mechanics: scripts/test_v1512.py
         // (the 184th rung) + scripts/instant_load_probe_beta91.py.
-        versionCode 238
-        versionName "1.4.37-beta91"
+        // v1.4.37-beta92 (Round 4 HOTFIX — ONE user-visible bug): the
+        // __Secure- DOMAIN-SCOPE FIX (only __Host- is host-only in the
+        // container copy loop) + the jar-on-disk probe hardening (the
+        // Chromium pref_store registry + cookie ROWS, never a guess or a
+        // file length) + the handback §3 repair. Full mechanics:
+        // scripts/test_v1513.py (the 185th rung) +
+        // scripts/instant_load_probe_beta92.py.
+        versionCode 239
+        versionName "1.4.37-beta92"
         // v1.3.73 — THE SIZE LAW (user-set): the base APK must stay super
         // light (≤ 5-6 MB). v1.3.72 shipped ML Kit's bundled OCR models and
         // hit 23.4 MB — that is out of budget. OCR is now on-demand

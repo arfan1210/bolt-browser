@@ -2383,6 +2383,19 @@ python3 scripts/test_v1511.py || { echo "ERROR: beta90 gate failed"; exit 1; }
 # fallback selectors + the named failure reason).
 python3 scripts/test_v1512.py || { echo "ERROR: beta91 gate failed"; exit 1; }
 
+# ---- v1.4.37-beta92 — the 185th rung: Round 4 HOTFIX (ONE user-visible
+# bug: the container cookie scope). THE __Secure- DOMAIN-SCOPE FIX (the
+# copy loop's host-only branch gates on __Host- ALONE — __Secure- AND
+# ordinary names ride the Domain=<base> leg; the proving line "container
+# copy attrs domain=<N> hostonly=<M>"), THE JAR-ON-DISK PROBE HARDENING
+# (Chromium's pref_store registry resolves the "Profile <n>" dir — never a
+# guess; non-empty = cookie ROWS, never the file length; any doubt FALSE;
+# "container jar probe=<reason>"), and THE HANDBACK §3 REPAIR (real
+# anchor-sliced code; the builder refuses to write a placeholder). The
+# seed-once state machine, the conditional retry, the bounded await and
+# the mid-flow ban are UNTOUCHED (the rung pins them so).
+python3 scripts/test_v1513.py || { echo "ERROR: beta92 gate failed"; exit 1; }
+
 # v1.4.37-beta85 (the feat/features-fixes -> wip/v1437 merge, 2026-12-27)
 # — THE FEAT GATE FAMILY WIRES THE MERGED TREE: the beta97/98/99 round
 # gates (each dated-re-pointed onto 232/beta85 + the stable-only About

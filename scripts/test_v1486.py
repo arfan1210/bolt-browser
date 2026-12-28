@@ -217,8 +217,8 @@ need('## [1.4.37-beta65]' in chg85,  #   # v1.4.37-beta85 re-point (2026-12-27, 
      "the About changelog entry landed at [0]")
 
 print("H. THE VERSION PINS + THE PROBE")
-need("versionCode 238" in GRADLE and 'versionName "1.4.37-beta91"' in GRADLE,
-     "the version pins (219 / 1.4.37-beta91-beta72-beta71-beta70-beta69-beta68-beta66)")
+need("versionCode 239" in GRADLE and 'versionName "1.4.37-beta92"' in GRADLE,
+     "the version pins (219 / 1.4.37-beta92-beta72-beta71-beta70-beta69-beta68-beta66)")
 need('python3 scripts/test_v1486.py || { echo "ERROR: beta65 gate failed"; exit 1; }' in REL
      and REL.find("python3 scripts/test_v1486.py") > REL.find("python3 scripts/test_v1485.py"),
      "release.sh runs this gate AFTER the beta64 gate (rung #157 — "

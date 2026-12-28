@@ -262,9 +262,9 @@ need("var vv=window.visualViewport;" in BA
      "the beta76 visualViewport pinch mapping stays")
 
 print("E. THE VERSION PINS + THE ABOUT ORDER + THE WIRING")
-need("versionCode 238" in GRADLE
-     and 'versionName "1.4.37-beta91"' in GRADLE,
-     "build.gradle: versionCode 238 / versionName 1.4.37-beta91")
+need("versionCode 239" in GRADLE
+     and 'versionName "1.4.37-beta92"' in GRADLE,
+     "build.gradle: versionCode 239 / versionName 1.4.37-beta92")
 need(CH.find("## [1.4.37-beta77]") < CH.find("## [1.4.37-beta76]")  # v1.4.37-beta85 re-point (2026-12-27): the beta-entry pin rides CHANGELOG.md now — the About array is STABLE-ONLY (the array retirement law); the entries' ORDER lives in the full history file (newest section first)
      and CH.find("## [1.4.37-beta76]") < CH.find("## [1.4.37-beta75]"),
      "the About changelog order (beta77 at [0], beta76 slid to [1], "
