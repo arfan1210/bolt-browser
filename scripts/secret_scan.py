@@ -101,10 +101,27 @@ def load_literal_secrets():
     from out-of-band homes at RUN TIME; never embedded, never printed."""
     found = {}
 
+    # v1.4.37-beta91 (P0) — THE PLACEHOLDER LAW, R1'S OWN: a scaffolded
+    # local.properties rides ASK_THE_OWNER-class placeholders (R3's own
+    # whitelist — "the setup scaffolds ride placeholders; a real value
+    # riding a tracked file is the corpse class"). The loader used to
+    # hunt the PLACEHOLDER as if it were the secret, flagging every
+    # tracked file that DOCUMENTS the placeholder (12 false R1 hits on a
+    # freshly scaffolded sandbox — the beta91 push's own catch). The same
+    # whitelist now gates what R1 loads; a REAL value still rides every
+    # hunt unchanged.
+    _PLACEHOLDER_SKIP = {
+        "ASK_THE_OWNER", "<pass>", "<password>", "<REAL>", "<PW>", "<PASS>",
+        "CHANGEME", "changeme", "xxxx", "XXX", "*", "...", "…", "—",
+    }
+    _RE_SKIP_VAR = re.compile(r"^[$@]\{?[A-Za-z_]")
+
     def add(tag, val):
         if val and isinstance(val, str):
             v = val.strip()
             if len(v) >= 6:  # a secret shorter than 6 chars is noise
+                if v in _PLACEHOLDER_SKIP or _RE_SKIP_VAR.match(v):
+                    return   # a placeholder/scaffold is not a secret (R3's law)
                 found.setdefault(v, tag)
 
     for env_name in ("BOLT_STORE_PW", "BOLT_OLD_PW", "GHTOKEN",
