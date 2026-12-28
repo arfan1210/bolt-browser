@@ -25,13 +25,15 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 # ---- the publish trail (this round's own verified legs) ----
 TRAIL = {
-    "source_id": "PENDING-TAG (the records commit carries the verified release id)",
-    "releases_id": "PENDING-TAG (the records commit carries the verified release id)",
-    "asset_sha": "PENDING-TAG (the records commit carries the download-back sha256)",
-    "green_run": "PENDING-TAG (the records commit carries the green run id)",
-    "head": "PENDING-TAG (the records commit carries the tag's head)",
+    "source_id": "500905196",
+    "source_url": "https://github.com/arfan1210/bolt-browser/releases/tag/v1.4.37-beta92",
+    "releases_id": "500905245",
+    "releases_url": "https://github.com/arfan1210/bolt-browser-releases/releases/tag/v1.4.37-beta92",
+    "asset_sha": "cb3b6fa0d0235da2be3fe443cfe7ebe4cf1fbb9be62aafd324bc327eb296bfd5",
+    "green_run": "52301343773",
     "gate_slice": "191",
     "robo_tally": "113/0/0/3",
+    "head": "a70ac74c",
     "local_bytes": "2,876,047",
     "local_headroom": "123,953",
 }
@@ -211,14 +213,20 @@ REFUSES to write while any placeholder or a malformed fence survives).
   ROBOLECTRIC TALLY {robo_tally} (the 98-test baseline + the 15 new
   behaviour probes of ContainerCookieJarTest), the live-version guard,
   the secret gate CLEAN.
-- THE PUBLISH: SOURCE {source_id} then RELEASES {releases_id} (the
-  order held), prerelease=true BOTH; the asset Bolt-v1.4.37-beta92.apk
-  sha256 {asset_sha} IDENTICAL on both repos' download-backs (zai's
-  independent download-back) and the signer cert PINNED on the
-  downloaded-back APK (apksigner:
+- THE PUBLISH: SOURCE {source_id} ({source_url}) then RELEASES
+  {releases_id} ({releases_url}) — the order held, prerelease=true
+  BOTH, draft=false BOTH; the asset Bolt-v1.4.37-beta92.apk, 2,876,047
+  B, sha256 {asset_sha} IDENTICAL on both repos' download-backs (zai's
+  independent anonymous download-backs, md5 983dfe1b... = the runner's
+  own) and the signer cert PINNED on the downloaded-back APK (apksigner:
   bcd57eb42ca770a340f78ad64b56999d6238f88ab194cc8c787ee46082938ae4
-  EXACT); /latest keeps v1.4.36 (vc150) on BOTH; main UNMOVED
-  (bolt-browser 3db44398; the releases repo's own c87a9d2a).
+  EXACT; aapt2: versionCode 239 / versionName 1.4.37-beta92); the CI
+  gate slice [1..{gate_slice}] ALL GREEN + the Robolectric tally
+  {robo_tally} are the run's own lines (the repo-verifiable trail:
+  scripts/v1437b92/ci_run_{green_run}_trail.txt); /latest keeps v1.4.36
+  (vc150) on BOTH; main UNMOVED (bolt-browser 3db44398; the releases
+  repo's own c87a9d2a). ZERO corpse runs this round — ONE green run at
+  the tag.
 - THE LOCAL EVIDENCE: the local assembleRelease APK {local_bytes} B
   (headroom {local_headroom} B under the 3,000,000 B law; the hard
   6,000,000 B cap PASS) — the SAME byte count as beta91 by a
@@ -239,8 +247,9 @@ REFUSES to write while any placeholder or a malformed fence survives).
 - THE CHAIN on wip/v1437: b22759c0 (the beta91 P3 base) -> 314ebc6e
   (P1+P2: the code + the behaviour probes) -> 74bc37ff (the P1 comment
   precision + the P3 handback) -> the final gate (rung #185 + the probe + the sweep
-  + the version + the CHANGELOG + the records) -> the tag. The records
-  commit with the publish IDs follows the green run.
+  + the version + the CHANGELOG + the records = a70ac74c, the tag's
+  head) -> THE GREEN RUN {green_run} -> this records commit (the publish
+  IDs + the trail above) — which follows the tag, as every round's does.
 
 ## (2) THE WORKING EVIDENCE
 
@@ -603,8 +612,15 @@ REFUSES to write while any placeholder or a malformed fence survives).
   should be re-issued to match whichever value the owner means).
 - The warm-cache round; the OfflinePages batch; the next feel reads
   ride the owner's field log.
-- MAINTAINER size: the beta89 record moved to the archive this round
-  (the size policy — the live file stays under 60 KB).
+- MAINTAINER size: the beta89 record moved to the archive before the
+  tag (the live file 59,589 B at the tag), and the publish trail pushed
+  the live file past 60 KB again — the beta90 record moved at this
+  records commit (the live file back under the 60,000 B law test_v1505
+  C1 pins; beta91 + beta92 ride live, the stub lines stay). The beta91
+  records note "the next round moves beta89" is thus served TWICE. A
+  slice that spans TWO records (the move's first cut took beta90 AND
+  beta91) was caught by reading the headings after the edit — the
+  archive now carries beta89 + beta90 full records, no more.
 """
 
 out = HANDBACK
@@ -628,8 +644,15 @@ if len(fences) % 2:
 for l in fences:
     if l != "```java" and l != "```kotlin" and l != "```":
         sys.exit("HANDBACK: malformed fence line: %r" % l)
-if out.count("PENDING") and "--allow-pending" not in sys.argv:
-    sys.exit("HANDBACK: PENDING trail values (pass --allow-pending only for the pre-tag build)")
+# THE PENDING GUARD looks at the TRAIL VALUES, never at the whole output:
+# the seed state machine's SEED_PENDING constants legitimately ride the
+# code slices (the first form of this guard could never have produced a
+# final build — it matched the constant). A PENDING trail value is the
+# pre-tag build only.
+_pending = [k for k, v in TRAIL.items() if "PENDING" in v]
+if _pending and "--allow-pending" not in sys.argv:
+    sys.exit("HANDBACK: PENDING trail values %s (pass --allow-pending only "
+             "for the pre-tag build)" % _pending)
 open(os.path.join(ROOT, "HANDBACK.md"), "w", encoding="utf8").write(out)
 print("HANDBACK.md written (%d bytes, %d slices, %d fences — all placeholders filled)"
       % (len(out.encode("utf8")), len(S), len(fences)))

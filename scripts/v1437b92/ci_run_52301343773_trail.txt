@@ -1,0 +1,20 @@
+THE GREEN RUN 52301343773 — the release workflow at the tag v1.4.37-beta92 = the head a70ac74c (job build-sign-publish 161748735436; completed success, attempt 1; ZERO corpse runs this round). The lines below are the run's own (grep'd from the job log; no secret rides a CI log line — the keystore leaves the workspace in the hygiene step).
+
+191 gate commands; running [1..191]
+APK HEADROOM: 123953 B left under the 3,000,000 B law
+APK size OK: 2876047 B (budget 3,000,000 B)
+GATE SLICE [1..191]: ALL GREEN
+ROBOLECTRIC TALLY: tests=113 failures=0 errors=0 skipped=3
+SECRET GATE: CLEAN (tracked files=1065 scanned=1022 literals=0 pre_push=False body=True)
+arfan1210/bolt-browser-releases: download-back verify OK (md5 983dfe1b34a5b5d20152ad4a60814a87)
+arfan1210/bolt-browser: download-back verify OK (md5 983dfe1b34a5b5d20152ad4a60814a87)
+keystore file hash: PINNED OK
+live-version guard OK: live v1.4.36 < releasing v1.4.37-beta92
+signer cert: PINNED OK (apksigner --print-certs on the final APK)
+signing cert: PINNED OK (keytool, before any build/sign)
+the /latest law OK: RELEASES /latest stays on v1.4.36; v1.4.37-beta92 rides prerelease
+
+THE RELEASES (the authenticated API, read back after the run): SOURCE id 500905196 (arfan1210/bolt-browser) then RELEASES id 500905245 (arfan1210/bolt-browser-releases) — the order held; prerelease=true BOTH, draft=false BOTH; the asset Bolt-v1.4.37-beta92.apk 2,876,047 B on both.
+
+ZAI'S INDEPENDENT DOWNLOAD-BACKS (anonymous, the public asset URLs on both repos): both 2,876,047 B, sha256 cb3b6fa0d0235da2be3fe443cfe7ebe4cf1fbb9be62aafd324bc327eb296bfd5 IDENTICAL (md5 983dfe1b34a5b5d20152ad4a60814a87 = the runner's own); apksigner on the downloaded-back APK: bcd57eb42ca770a340f78ad64b56999d6238f88ab194cc8c787ee46082938ae4 EXACT; aapt2: versionCode 239 / versionName 1.4.37-beta92; the local build's own sha256 ed67c6fe388f70371fee7af17a448537a9ed44aeba5dc8e863e6d1a5787eda62 (a different artifact of the same byte count — the CI is the builder of record).
+BOTH /latest endpoints redirect to v1.4.36 (vc150). main UNMOVED: bolt-browser 3db44398ea48, bolt-browser-releases c87a9d2a05b7.
