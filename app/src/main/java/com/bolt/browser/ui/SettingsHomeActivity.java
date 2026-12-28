@@ -762,7 +762,15 @@ public class SettingsHomeActivity extends AppCompatActivity {
 
     /** v1.4.37-beta91 (P1) — one pooled result row: created once per slot,
      *  REBOUND per query (icon, title, category, listener) — the row tree
-     *  never re-inflates. */
+     *  never re-inflates.
+     *  v1.4.37-beta93 (P1) — THE CRASH FIX: the child views ride the row's
+     *  keyed tags under APPLICATION ids (R.id.sh_pool_icon/title/cat —
+     *  res/values/ids.xml). The beta91 pool keyed them by android.R.id.*:
+     *  View.setTag(int, Object) throws IllegalArgumentException for a
+     *  framework id ("The key must be an application-specific resource
+     *  id"), so the very first bind crashed the browser on the first
+     *  settings-search keystroke (the owner's stack). The pool law — no
+     *  re-inflation — is unchanged. */
     private void bindResultRow(int slot, Entry e) {
         LinearLayout row;
         ImageView ic;
@@ -770,9 +778,9 @@ public class SettingsHomeActivity extends AppCompatActivity {
         TextView cat;
         if (slot < rowPool.size()) {
             row = rowPool.get(slot);
-            ic = (ImageView) row.getTag(android.R.id.icon);
-            title = (TextView) row.getTag(android.R.id.title);
-            cat = (TextView) row.getTag(android.R.id.text1);
+            ic = (ImageView) row.getTag(R.id.sh_pool_icon);
+            title = (TextView) row.getTag(R.id.sh_pool_title);
+            cat = (TextView) row.getTag(R.id.sh_pool_cat);
         } else {
             row = new LinearLayout(this);
             row.setOrientation(LinearLayout.HORIZONTAL);
@@ -800,9 +808,9 @@ public class SettingsHomeActivity extends AppCompatActivity {
             LinearLayout.LayoutParams rlp = new LinearLayout.LayoutParams(-1, -2);
             rlp.bottomMargin = Fx.dp(this, 8);
             results.addView(row, rlp);
-            row.setTag(android.R.id.icon, ic);
-            row.setTag(android.R.id.title, title);
-            row.setTag(android.R.id.text1, cat);
+            row.setTag(R.id.sh_pool_icon, ic);
+            row.setTag(R.id.sh_pool_title, title);
+            row.setTag(R.id.sh_pool_cat, cat);
             rowPool.add(row);
         }
         ic.setImageResource(e.icon);
