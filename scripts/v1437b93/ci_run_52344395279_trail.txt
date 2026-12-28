@@ -1,0 +1,17 @@
+CI run 52344395279 (event push, tag v1.4.37-beta93, head 470934a2) — job build-sign-publish 161895652192: completed success
+SOURCE release id 501214979 (prerelease=true) then RELEASES release id 501215044 (prerelease=true) — the order held
+asset Bolt-v1.4.37-beta93.apk 2,892,563 B on BOTH; sha256:677b12b6ed31c330420f284c23f2d299a8a23518f43760066f6955004c88651b (the asset digest the API reports on both repos)
+zai's own independent anonymous download-backs: both APKs byte-identical (cmp), md5 1f099b1c3fe06dab2638b87357fdfaba = the runner's own; apksigner cert bcd57eb42ca770a340f78ad64b56999d6238f88ab194cc8c787ee46082938ae4 EXACT; aapt2 versionCode=240 versionName=1.4.37-beta93
+/latest (the API, both repos): v1.4.36; main UNMOVED 3db44398ea4813aeb469f67878d81db68b1a3c34
+job id note: 161895652192
+---- the runner's own lines (the job log, filtered; no secrets ride these lines)
+keystore file hash: PINNED OK
+signing cert: PINNED OK (keytool, before any build/sign)
+GATE SLICE [1..192]: ALL GREEN
+Robolectric XML tally: 134 tests / 0 failures / 0 errors / 3 skipped (the local baseline: 134/0/0/3; beta93: +21 behaviour probes)
+APK HEADROOM: 107437 B left under the 3,000,000 B law
+{"assets":["Bolt-v1.4.37-beta93.apk"],"isPrerelease":true,"url":"https://github.com/arfan1210/bolt-browser/releases/tag/v1.4.37-beta93"}
+{"assets":["Bolt-v1.4.37-beta93.apk"],"isPrerelease":true,"url":"https://github.com/arfan1210/bolt-browser-releases/releases/tag/v1.4.37-beta93"}
+arfan1210/bolt-browser: download-back verify OK (md5 1f099b1c3fe06dab2638b87357fdfaba)
+arfan1210/bolt-browser-releases: download-back verify OK (md5 1f099b1c3fe06dab2638b87357fdfaba)
+the /latest law OK: RELEASES /latest stays on v1.4.36; v1.4.37-beta93 rides prerelease

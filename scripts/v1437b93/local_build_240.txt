@@ -1,0 +1,7 @@
+local assembleRelease on the final tree 470934a2 (the JDK 21 toolchain, the pinned key in the gitignored local.properties):
+APK bytes=2892563 (target 3000000, headroom 107437; hard cap 6000000)
+apksigner: Signer #1 certificate DN: CN=Bolt Browser, OU=Bolt, O=Bolt, L=Dhaka, C=BD
+apksigner: Signer #1 certificate SHA-256 digest: bcd57eb42ca770a340f78ad64b56999d6238f88ab194cc8c787ee46082938ae4 (the PIN, exact)
+aapt2: versionCode=240 versionName=1.4.37-beta93 package=com.bolt.browser
+sha256 a87e044b8734ebec3da1b4b9d5c98002660f5ff119ad566198bdca325513f929
+keystore sha256 0eadc7c27a60a8f72a7b4fd54fd590a49e12aeaae42b658ee0f5f370edec3948; keytool -list (the LEGACY store password) before signing: alias bolt, Owner CN=Bolt Browser, SHA256 BC:D5:7E:B4:...:82:93:8A:E4

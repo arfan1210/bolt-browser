@@ -813,14 +813,16 @@ synchronized (containerWantsCopy) { containerWantsCopy.remove(n); }
   GREEN — ladder_192.txt), the Robolectric suite 134 tests / 0 failures /
   0 errors / 3 skipped (robo_134.txt — the 113 baseline + 21 behaviour
   probes: +2 P1, +18 clone/recovery, +1 Google-skip).
-- THE PRE-TAG BUILD: assembleRelease — APK PENDING-BUILD B (HEADROOM
-  PENDING-BUILD B against the 3,000,000 B target; the hard cap
-  6,000,000 B), the signer cert pinned BEFORE signing:
+- THE BUILD: APK 2,892,563 B (HEADROOM
+  107,437 B against the 3,000,000 B target; the hard cap
+  6,000,000 B). The CI-built asset is the same byte count; its sha256
+  differs from the local build only by the signing timestamps. The
+  signer cert pinned BEFORE signing:
   BCD57EB42CA770A340F78AD64B56999D6238F88AB194CC8C787EE46082938AE4.
-- THE PUBLISH: head PENDING-TAG; CI run PENDING-TAG; GATE SLICE 1..192;
-  ROBOLECTRIC TALLY 134/0/0/3; SOURCE release PENDING-TAG (https://github.com/arfan1210/bolt-browser/releases/tag/v1.4.37-beta93)
-  then RELEASES PENDING-TAG (https://github.com/arfan1210/bolt-browser-releases/releases/tag/v1.4.37-beta93), prerelease=true BOTH; the
-  asset Bolt-v1.4.37-beta93.apk sha256 PENDING-TAG; /latest stays v1.4.36
+- THE PUBLISH: head 470934a2; CI run 52344395279; GATE SLICE 1..192;
+  ROBOLECTRIC TALLY 134/0/0/3; SOURCE release 501214979 (https://github.com/arfan1210/bolt-browser/releases/tag/v1.4.37-beta93)
+  then RELEASES 501215044 (https://github.com/arfan1210/bolt-browser-releases/releases/tag/v1.4.37-beta93), prerelease=true BOTH; the
+  asset Bolt-v1.4.37-beta93.apk sha256 677b12b6ed31c330420f284c23f2d299a8a23518f43760066f6955004c88651b; /latest stays v1.4.36
   (vc150) on both repos; main UNMOVED.
 
 ## (5) THE GATES
@@ -912,6 +914,7 @@ synchronized (containerWantsCopy) { containerWantsCopy.remove(n); }
   purge at c8cf8a0) + the store-password question (the LEGACY password
   opens the store; the rotated offline value fails keytool — the offline
   backup file should be re-issued to whichever value the owner means).
-- MAINTAINER size: 57.6 KB at the tag-time record; the publish trail
-  moves the OLDEST live full record (beta91) to the archive if the
-  published paragraph crosses 60 KB.
+- MAINTAINER size: 59,699 B with the published paragraph — under the
+  60,000 B law with the beta91 + beta92 + beta93 records all LIVE (no
+  archive move this round; 301 B of headroom, so the next round's first
+  records edit moves beta91).

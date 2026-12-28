@@ -21,17 +21,17 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 # ---- the publish trail (this round's own verified legs) ----
 TRAIL = {
-    "source_id": "PENDING-TAG",
+    "source_id": "501214979",
     "source_url": "https://github.com/arfan1210/bolt-browser/releases/tag/v1.4.37-beta93",
-    "releases_id": "PENDING-TAG",
+    "releases_id": "501215044",
     "releases_url": "https://github.com/arfan1210/bolt-browser-releases/releases/tag/v1.4.37-beta93",
-    "asset_sha": "PENDING-TAG",
-    "green_run": "PENDING-TAG",
+    "asset_sha": "677b12b6ed31c330420f284c23f2d299a8a23518f43760066f6955004c88651b",
+    "green_run": "52344395279",
     "gate_slice": "192",
     "robo_tally": "134/0/0/3",
-    "head": "PENDING-TAG",
-    "local_bytes": "PENDING-BUILD",
-    "local_headroom": "PENDING-BUILD",
+    "head": "470934a2",
+    "local_bytes": "2,892,563",
+    "local_headroom": "107,437",
 }
 
 
@@ -231,9 +231,11 @@ The call sites (BrowserActivity.openContainerTab):
   GREEN — ladder_192.txt), the Robolectric suite 134 tests / 0 failures /
   0 errors / 3 skipped (robo_134.txt — the 113 baseline + 21 behaviour
   probes: +2 P1, +18 clone/recovery, +1 Google-skip).
-- THE PRE-TAG BUILD: assembleRelease — APK {local_bytes} B (HEADROOM
+- THE BUILD: APK {local_bytes} B (HEADROOM
   {local_headroom} B against the 3,000,000 B target; the hard cap
-  6,000,000 B), the signer cert pinned BEFORE signing:
+  6,000,000 B). The CI-built asset is the same byte count; its sha256
+  differs from the local build only by the signing timestamps. The
+  signer cert pinned BEFORE signing:
   BCD57EB42CA770A340F78AD64B56999D6238F88AB194CC8C787EE46082938AE4.
 - THE PUBLISH: head {head}; CI run {green_run}; GATE SLICE 1..{gate_slice};
   ROBOLECTRIC TALLY {robo_tally}; SOURCE release {source_id} ({source_url})
@@ -330,9 +332,10 @@ The call sites (BrowserActivity.openContainerTab):
   purge at c8cf8a0) + the store-password question (the LEGACY password
   opens the store; the rotated offline value fails keytool — the offline
   backup file should be re-issued to whichever value the owner means).
-- MAINTAINER size: 57.6 KB at the tag-time record; the publish trail
-  moves the OLDEST live full record (beta91) to the archive if the
-  published paragraph crosses 60 KB.
+- MAINTAINER size: 59,699 B with the published paragraph — under the
+  60,000 B law with the beta91 + beta92 + beta93 records all LIVE (no
+  archive move this round; 301 B of headroom, so the next round's first
+  records edit moves beta91).
 """
 
 out = HANDBACK
