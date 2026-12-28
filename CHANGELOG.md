@@ -1,5 +1,71 @@
 # Changelog
 
+## [1.4.37-beta93] — 2026-12-29 (Round 4 HOTFIX 2: THE SETTINGS-SEARCH CRASH + THE GOOGLE CONTAINER FIX)
+
+versionCode 240 / "1.4.37-beta93". Base: beta92 vc239. Round 4's second
+hotfix — the TWO real bugs the owner's beta92 field review left (its
+B/C/D/E passed on the RMX2020: the __Secure- scope fix, the probe, the
+seed-once machine, the retry — untouched here, the brain's own fence).
+
+(P1) THE SETTINGS-SEARCH CRASH — SettingsHomeActivity.bindResultRow keyed
+its pooled rows with FRAMEWORK ids (android.R.id.icon/title/text1).
+View.setTag(int, Object) refuses any key whose package byte is not 0x7f
+("The key must be an application-specific resource id"), so the FIRST
+pooled-row rebind — the first settings-search keystroke — threw
+IllegalArgumentException and killed the activity. FIX: three application
+ids in res/values/ids.xml (sh_pool_icon, sh_pool_title, sh_pool_cat) on
+BOTH setTag and getTag; the pool still never re-inflates. PROOF:
+SettingsSearchPoolTest (Robolectric, the real bindResultRow): a pooled
+rebind reads its own tags, reuses the same row view, and the framework
+ids are shown to be refused keys (2/2).
+
+(P2) THE GOOGLE CONTAINER FIX — three legs:
+  1. THE REGISTRY-AWARE DB CLONE (Tab.createContainerWeb). The profile
+     is registered BEFORE the clone; the copy lands in Chromium's REAL
+     dir: the pref_store registry for an existing profile, else exactly
+     ONE fresh unregistered "Profile <n>" dir numbered counter+1 (the
+     registry lags ~1 s behind a brand-new profile — the fresh-dir rule
+     resolves it without waiting or guessing). The copy (Cookies +
+     -journal + -wal; never -shm — SQLite rebuilds the wal-index) runs
+     under a read-only SQLite read transaction, ONLY when the
+     destination has NO live Cookies DB, and ONLY for a Copy-of-main open
+     (allowDbClone arms it, a Fresh open withdraws it; one-shot).
+  2. THE LOSSY COPY SKIPS GOOGLE (BrowserActivity.copyCookiesToJar): the
+     google.<tld>/youtube.com family never rides the lossy loop (the
+     public getCookie exposes no attributes — HttpOnly, Domain and
+     SameSite are guessed there, and Google's flow-bound auth set does
+     not tolerate a guess). Every other site keeps its carryover.
+  3. THE RECOVERY CLEAR (once per container per version): containers
+     poisoned by the beta91/92 lossy Google copy start Google-clean.
+
+THE FIELD-RECONCILIATION (the brain's review of beta92 → this round):
+
+| Reported | Verdict | The evidence that decides it |
+| --- | --- | --- |
+| Settings search crashes on the first keystroke (SettingsHomeActivity) | PROVEN FIXED | Root cause: framework-id tag keys (package byte 0x01) are refused by View.setTag. SettingsSearchPoolTest 2/2: the framework ids throw, R.id.sh_pool_* bind + read back, the pooled row is reused. (beta92's own gate ran the activity but never typed a second keystroke — a pooled rebind was never driven; that is the gap this rung's test closes.) |
+| Google sign-in in a Copy-of-main container fails / loops ("problem with cookies") | FIXED (design + probes); the device RED→GREEN is the owner's run | TWO mechanisms, both addressed: (a) the beta92 DB clone was inert — it wrote Profiles/<name> and <name> under the root, dirs no Chromium layout reads, so the container never got a faithful Google set and the lossy loop's guessed copies were all it had; (b) the brief's "clear Google auth cookies" via the CookieManager could never work — Google's auth cookies are HttpOnly and Chromium refuses an app setCookie over an HttpOnly cookie (upstream cookie_monster.cc: skip_httponly && IsHttpOnly -> EXCLUDE_OVERWRITE_HTTP_ONLY). So: a registry-resolved clone into the real "Profile <n>" dir + Google skipped by the lossy loop + a ROW DELETE on the jar before its WebView loads it. ContainerCloneTest 16/16 on real SQLite jars; ContainerCookieJarTest's Google-skip probe (only the example.com line is emitted; tally google=3). |
+| Other sites still carry over in a container | KEPT (verified) | ContainerCookieJarTest 16/16 incl. the beta92 domain-scope probes; the skip is keyed on the Google family predicate alone (isGoogleAuthBase). |
+| The beta92 seed-once machine / conditional retry / bounded await / mid-flow ban | CONFIRMED on the owner's device; UNTOUCHED | test_v1513 D1–D7 + test_v1514 G7 pin them; the code diff does not touch them. |
+
+THE DIAGNOSTICS (the same DevLog the user exports; privacy-safe —
+counts and reason words, never a URL, a cookie, a key):
+  - `container clone=db files=<N> dir=<Profile N> how=<registry|fresh|exists|unresolved|nowant> lock=<0|1>`
+    — files=0 + how=exists: a live DB was never overwritten; how=nowant: a
+    Fresh/restore open (never clones); how=unresolved + fresh: the dir rule
+    declined (name the number: mismatch / two fresh dirs / stale).
+  - `container copy google-skipped=1 hosts=<N>` — the lossy loop's skipped
+    Google-family hosts (rides both clone legs, open-time + retry).
+  - `container recovery google n=<n> cloned=<0|1> db=<rows or -1> swept=<N> marked=<0|1>`
+    — db=-1 + marked=0: the jar was locked, the clear retries next build;
+    cloned=1: a faithful fresh clone, never wiped.
+  - `container jar probe=<reason>` (beta92, unchanged).
+
+THE GATES: test_v1514 (the 186th rung) pins P1 + all three P2 legs and
+the fence; the FULL ladder + the Robolectric suite (132 tests / 0
+failures / 0 errors / 3 skipped: the 113 baseline + 19 behaviour probes)
+run before release. THE PROBE: instant_load_probe_beta93 (RED on the
+pristine beta92 worktree — see scripts/v1437b93/).
+
 ## [1.4.37-beta92] — 2026-12-28 (Round 4 HOTFIX: THE __Secure- DOMAIN-SCOPE FIX + THE JAR-ON-DISK PROBE HARDENING + THE HANDBACK §3 REPAIR)
 
 versionCode 239 / "1.4.37-beta92". Base: beta91 vc238. Round 4's hotfix —

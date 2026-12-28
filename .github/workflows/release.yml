@@ -420,7 +420,7 @@ jobs:
           # prose. (No apostrophes inside this single-quoted shell string —
           # the run-2 corpse the runner itself named.)
           print("ROBOLECTRIC TALLY: tests=%d failures=%d errors=%d skipped=%d" % (t, f, e, s))
-          print("Robolectric XML tally: %d tests / %d failures / %d errors / %d skipped (the local baseline: 113/0/0/3; beta92: +15 behaviour probes)" % (t, f, e, s))
+          print("Robolectric XML tally: %d tests / %d failures / %d errors / %d skipped (the local baseline: 132/0/0/3; beta93: +19 behaviour probes)" % (t, f, e, s))
           '
 
       - name: Verify the signer + THE SIZE LAW + the asset name (release.sh steps 3 + 2b)

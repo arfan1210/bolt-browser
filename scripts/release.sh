@@ -2396,6 +2396,17 @@ python3 scripts/test_v1512.py || { echo "ERROR: beta91 gate failed"; exit 1; }
 # the mid-flow ban are UNTOUCHED (the rung pins them so).
 python3 scripts/test_v1513.py || { echo "ERROR: beta92 gate failed"; exit 1; }
 
+# ---- v1.4.37-beta93 — the 186th rung: Round 4 HOTFIX 2 (two field
+# bugs). THE SETTINGS-SEARCH CRASH (pooled rows keyed by APPLICATION ids
+# sh_pool_icon/title/cat — View.setTag refuses framework ids), THE GOOGLE
+# CONTAINER FIX (the registry-aware, Copy-of-main-only DB clone into
+# Chromium's real "Profile <n>" dir; the lossy copy skips Google; the
+# once-per-container recovery clear is a ROW DELETE on the jar before
+# its WebView loads it — Google's auth cookies are HttpOnly and never
+# fall to an app setCookie). The seed-once machine, the conditional
+# retry, the bounded await and the mid-flow ban are UNTOUCHED (pinned).
+python3 scripts/test_v1514.py || { echo "ERROR: beta93 gate failed"; exit 1; }
+
 # v1.4.37-beta85 (the feat/features-fixes -> wip/v1437 merge, 2026-12-27)
 # — THE FEAT GATE FAMILY WIRES THE MERGED TREE: the beta97/98/99 round
 # gates (each dated-re-pointed onto 232/beta85 + the stable-only About

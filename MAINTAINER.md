@@ -513,3 +513,78 @@ MAINTAINER-ARCHIVE.md; the live era below stays verbatim)
 **THE HONEST LIMITS**: P2's DEVICE leg is not device-verified (no device/emulator here): the registry layout is upstream-read + the owner's own cache-guard line ("Profile 2=" is a real directory on the RMX2020) + a real SQLite file under Robolectric; what only the field answers is whether the DEVICE's SQLite opens Chromium's cookie file READ-ONLY while WebView holds it — a "no" lands as "container jar probe=unreadable" and costs only the beta91 behaviour (a re-seed), never a false skip. The copy loop still widens a HOST-ONLY __Secure- cookie of main to Domain=<base> in the container (the public getCookie exposes no scope — the same treatment every ordinary name always got).
 
 **NEXT FIELD READ** (the acceptance list, the owner's direct read on the RMX2020): THE CONTAINER READ (signed in to Google in MAIN -> "Copy of main" -> IMMEDIATELY accounts.google.com or a Google sign-in site -> www.google.com: the session carries ACROSS the subdomains, no cookie-error loop; the log: "container seed once=1 cookies=N hosts=M" then "container copy attrs domain=<N> hostonly=<M>" with the SMALL hostonly count); THE CROSS-RESTART READ (use the container, kill the app from recents, reopen, "Copy of main" on the SAME container: "container seed skip=jar-on-disk", the session survives; "container jar probe=unreadable" names the device's SQLite class; "unregistered" names Chromium's registry lag; "empty" is the honest first seed); THE FRESH READ ("Fresh" stays clean — "container seed once=1 fresh=1"; a later copy-open on that id seeds). **ROADMAP**: THE STABLE v1.4.37 ROUND (the owner's two reads + any corpse each diag names; the About array's first 1.4.37 entries — the STABLE-ONLY law's own completion; main moves at the stable merge); the two standing owner decisions (the .so ABI set — 81,572 B; the git-history purge at c8cf8a0); the store-password rotation question (re-issue the offline backup to match whichever value the owner means); the warm-cache round; the OfflinePages batch.
+
+## THE BETA93 ROUND RECORD (2026-12-29, zai — Round 4 HOTFIX 2: THE SETTINGS-SEARCH CRASH + THE GOOGLE CONTAINER FIX; v1.4.37-beta93 vc240, the THIRTEENTH GitHub-built beta)
+
+**THE ROUND** (the brain's beta92 review of 2026-12-29, base beta92 vc239 =
+the head a1575978 — the owner's RMX2020 passed beta92's B/C/D/E; TWO real
+bugs remained. The seed-once machine, the conditional retry, the bounded
+await and the mid-flow ban are UNTOUCHED (the brain's own fence; the
+beta92 rung pins them, the new rung re-pins the head).
+
+**P1 THE SETTINGS-SEARCH CRASH — THE ROOT CAUSE**:
+SettingsHomeActivity.bindResultRow keyed its pooled rows with FRAMEWORK
+ids (android.R.id.icon / title / text1). View.setTag(int, Object) refuses
+any key whose package byte is not 0x7f ("The key must be an
+application-specific resource id") — the FIRST pooled-row rebind (the
+first settings-search keystroke) threw IllegalArgumentException. THE LAW:
+a keyed tag's key is ALWAYS an application id (res/values/ids.xml:
+sh_pool_icon / sh_pool_title / sh_pool_cat), setTag and getTag AGREE, and
+the pool's no-reinflate behaviour stays. WHY beta92's green run missed it:
+the gate built the activity but never typed a SECOND keystroke — a pooled
+rebind was never driven. THE GATE NOW DRIVES IT: SettingsSearchPoolTest
+(2/2) binds a pooled row, rebinds the same slot, reads the tags back, and
+shows the framework ids throwing.
+
+**P2 THE GOOGLE CONTAINER FIX — THE TWO-MECHANISM FINDING**: (a) beta92's
+file-level DB clone was INERT — it wrote `Profiles/<name>` and `<name>`
+under the WebView root, dirs no Chromium layout reads, so a container
+never held a faithful Google set and the lossy loop's guessed copies
+were all it had. The clone is now REGISTRY-AWARE: the profile is
+registered BEFORE the clone; the destination is the REAL `Profile <n>`
+dir — the pref_store registry for an existing profile, else exactly ONE
+fresh unregistered `Profile <n>` dir numbered counter+1 (the registry
+lags ~1 s behind a brand-new profile); it runs ONLY when the destination
+has NO live Cookies DB and ONLY for a Copy-of-main open (allowDbClone /
+withdrawDbClone, one-shot — a Fresh open never clones), under a
+read-only SQLite read transaction (-journal + -wal copied, never -shm).
+(b) Google's auth cookies are HttpOnly and Chromium REFUSES an app
+setCookie over an HttpOnly cookie (upstream cookie_monster.cc,
+MaybeDeleteEquivalentCookieAndUpdateStatus: skip_httponly && IsHttpOnly ->
+EXCLUDE_OVERWRITE_HTTP_ONLY) — an expire-line "clear Google auth cookies"
+could NEVER work. THE LAW: the recovery clear is a ROW DELETE on the
+container's own jar BEFORE its WebView constructs (the jar is not loaded
+yet), once per container per version; the CookieManager sweep stays as the
+non-HttpOnly belt; a fresh clone is marked never wiped; a locked jar is
+never marked (retries). And the lossy copy SKIPS the Google family
+(isGoogleAuthBase: google.<tld> + youtube.com) — every other site keeps
+its carryover. PROOF: ContainerCloneTest 16/16 on REAL SQLite jars +
+Chromium-shaped registries; ContainerCookieJarTest 16/16.
+
+**THE ROUND'S OWN DISAGREEMENTS + CATCHES** (the full set rides
+HANDBACK.md §6): (1) the brief's leg 3 rode the CookieManager — refuted
+with the upstream source + the Robolectric probe (the shadow refuses the
+delete too); (2) the brief's clone was unconditional on a Copy-open — a
+Fresh open would have received main's cookies when the cleared jar's file
+appeared late (the want gate); (3) the registry cannot resolve a
+brand-new profile synchronously (the fresh-dir rule, never a wait/guess);
+(4) the brief's test_v1460 pin literal named the retired clone's shape —
+a DATED re-point in repin_gates_1514, the law unchanged.
+
+**THE HONEST LIMITS**: the Google RED->GREEN on the DEVICE is the owner's
+run (no device/emulator here): the registry layout is upstream-read +
+the owner's own "Profile 2=" cache-guard line; the HttpOnly wall is
+upstream-read, not device-measured. A live Chromium context that already
+holds a container's jar in memory keeps its HttpOnly cookies until the
+process restarts (the rows on disk are gone; the next load is clean).
+
+**NEXT FIELD READ** (the acceptance list, the owner's direct read on the
+RMX2020): (1) settings: type a search — no crash, rows rebind; (2) Google:
+signed in to Google in MAIN -> "Copy of main" -> accounts.google.com shows
+the SIGNED-IN state, a sign-in completes and STICKS across a restart;
+(3) a Fresh container starts with NO Google session; (4) other sites
+carry over as before; (5) the DevLog carries `container clone=db
+files=<N> dir=Profile <n> how=<reason> lock=<0|1>`, `container copy
+google-skipped=1 hosts=<N>`, `container recovery google n=<n>
+cloned=<0|1> db=<rows> swept=<N> marked=<0|1>`, `container jar
+probe=<reason>`.

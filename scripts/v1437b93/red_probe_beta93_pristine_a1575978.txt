@@ -1,0 +1,37 @@
+A. the version
+  FAIL: A1 build.gradle 240 / 1.4.37-beta93
+B. P1 THE SETTINGS-SEARCH CRASH (application-id keyed tags)
+  FAIL: B1 NO framework id keys the pooled rows (the crash's root cause)
+  FAIL: B2 setTag and getTag agree on the three application ids
+  FAIL: B3 the three application ids are declared
+  FAIL: B4 the Robolectric probe rides the tree
+C. P2 THE GOOGLE CONTAINER FIX
+  FAIL: C1 the lossy copy skips the Google family (leg 2)
+  FAIL: C2 the proving line rides BOTH clone legs
+  FAIL: C3 the DB clone is wanted by a Copy-of-main open alone, withdrawn by a Fresh open
+  FAIL: C4 the clone's destination is registry-resolved (the fresh-dir rule second) (leg 1)
+  FAIL: C5 the recovery clear is a ROW DELETE, version-keyed (leg 3)
+  FAIL: C6 the clear runs BEFORE the container WebView loads the jar
+  ok:   C7 the Robolectric probes ride the tree (REAL SQLite jars)
+D. THE BETA92 FENCE (the brief's own: untouched and verified)
+  ok:   D1 the __Secure- domain-scope fix stays
+  ok:   D2 the seed-once machine's head stays
+  ok:   D3 the conditional construction retry stays
+E. THE STANDING INVARIANTS
+  FAIL: E1 the CHANGELOG carries beta93 ABOVE beta92
+  ok:   E2 the About array stays stable-only (no beta entries)
+
+FAILURES (12):
+  - A1 build.gradle 240 / 1.4.37-beta93
+  - B1 NO framework id keys the pooled rows (the crash's root cause)
+  - B2 setTag and getTag agree on the three application ids
+  - B3 the three application ids are declared
+  - B4 the Robolectric probe rides the tree
+  - C1 the lossy copy skips the Google family (leg 2)
+  - C2 the proving line rides BOTH clone legs
+  - C3 the DB clone is wanted by a Copy-of-main open alone, withdrawn by a Fresh open
+  - C4 the clone's destination is registry-resolved (the fresh-dir rule second) (leg 1)
+  - C5 the recovery clear is a ROW DELETE, version-keyed (leg 3)
+  - C6 the clear runs BEFORE the container WebView loads the jar
+  - E1 the CHANGELOG carries beta93 ABOVE beta92
+probe exit=1
