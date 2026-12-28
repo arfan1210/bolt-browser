@@ -11124,10 +11124,11 @@ public class BrowserActivity extends AppCompatActivity {
      *    __Host- leg — THE bug that left the Google-login intermittency
      *    alive). __Secure- requires only the Secure attribute; Google's
      *    __Secure-1PSID / __Secure-3PSID / __Secure-1PAPISID /
-     *    __Secure-3PAPISID are Domain=.google.com and MUST flow across
-     *    accounts.google.com / www.google.com / youtube.com — a host-only
-     *    copy reached ONLY the visited host, so the cross-subdomain sign-in
-     *    broke. __Secure- AND ordinary names now ride the SAME leg:
+     *    __Secure-3PAPISID are Domain=.google.com and MUST flow across the
+     *    .google.com subdomains (accounts.google.com, www.google.com, the
+     *    OAuth legs) — a host-only copy reached ONLY the visited host, so
+     *    the cross-subdomain sign-in broke. __Secure- AND ordinary names
+     *    now ride the SAME leg:
      *    Domain=<base> + Secure (satisfies the prefix) + Path=/ +
      *    SameSite=None, deduped per (name, base) — the host pass + the base
      *    pass return the same line and the dedup keeps ONE row per family
