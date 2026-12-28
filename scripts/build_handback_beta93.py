@@ -148,9 +148,9 @@ the LIVE files (no hand-typed code, no placeholder); §4 is the evidence;
 | P-item | State | The proof |
 | --- | --- | --- |
 | P1 THE SETTINGS-SEARCH CRASH | PROVEN FIXED | Root cause: framework-id keyed tags (android.R.id.icon/title/text1) are refused by View.setTag (package byte 0x01 ≠ 0x7f). Three application ids now; SettingsSearchPoolTest 2/2 |
-| P2 leg 1 THE REGISTRY-AWARE DB CLONE | DONE + probes | ContainerCloneTest 11/11 leg-1 tests on REAL SQLite jars |
+| P2 leg 1 THE REGISTRY-AWARE DB CLONE | DONE + probes | ContainerCloneTest: 9 leg-1 tests on REAL SQLite jars (of 18 in the class) |
 | P2 leg 2 THE LOSSY COPY SKIPS GOOGLE | DONE + probes | ContainerCookieJarTest 16/16 (the new Google-skip probe: only the example.com line is emitted; tally google=4) |
-| P2 leg 3 THE RECOVERY CLEAR | DONE, MECHANISM CHANGED (§6.1) + probes | ContainerCloneTest 9/9 leg-3/predicate tests (18/18 total); the sweep proven by its emitted lines |
+| P2 leg 3 THE RECOVERY CLEAR | DONE, MECHANISM CHANGED (§6.1) + probes | ContainerCloneTest: 7 leg-3 + 2 predicate tests (18/18 total); the sweep proven by its emitted lines |
 | FINAL GATE test_v1514 | GREEN, wired after test_v1513 | sections A-G |
 | The beta92 fence (seed-once / retry / await / ban) | UNTOUCHED | test_v1513 D1-D7 + test_v1514 G7 |
 
