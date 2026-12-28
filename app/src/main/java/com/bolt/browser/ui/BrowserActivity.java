@@ -10342,11 +10342,18 @@ public class BrowserActivity extends AppCompatActivity {
             // the manager probe; the verdict line names which leg won
             // (container clone=manager|db|inject).
             if (t.profileId > 0) {
+                // v1.4.37-beta91 (P6) — THE CONDITIONAL RETRY (the brief's
+                // leg 2): the construction-time retry fires ONLY when the
+                // open-time clone FAILED to resolve (the ordering law's
+                // device class — the manager materializes only after a
+                // WebView attaches); a SUCCESSFUL seed NEVER re-clones (the
+                // beta40-era unconditional retry was the re-seed-after-
+                // first-nav clobber's second door).
                 boolean wantsCopy;
                 synchronized (containerWantsCopy) {
                     wantsCopy = containerWantsCopy.remove(t.profileId);
                 }
-                if (wantsCopy) {
+                if (wantsCopy && seedState(t.profileId) == SEED_FAILED) {
                     try { retryContainerManagerClone(t.profileId); } catch (Throwable ignored) {}
                 }
             }
@@ -10423,6 +10430,12 @@ public class BrowserActivity extends AppCompatActivity {
             }
             try { w.onResume(); } catch (Throwable ignored) {}
             if (t.url != null && !t.url.isEmpty() && w.getUrl() == null) {
+                // v1.4.37-beta91 (P6) — SEED-BEFORE-FIRST-NAV, DOOR 2: the
+                // rebuilt/restored container tab's first load (a restore, a
+                // wake, a workspace switch re-creating container tabs)
+                // waits the same bounded beat — every container-open door
+                // lands on one of these two chokes.
+                if (t.profileId > 0) awaitContainerSeed(t.profileId);
                 t.applyUa(this, w);
                 if (t.renderCrashHold) {
                     // v1.3.19: this page crashed the renderer twice in 30 s —
@@ -10817,6 +10830,33 @@ public class BrowserActivity extends AppCompatActivity {
             }
             if (copyMain) {
                 synchronized (containerWantsCopy) { containerWantsCopy.add(n); }
+                // v1.4.37-beta91 (P6) — THE SEED-ONCE GATE (the skip's two
+                // legs): (a) already seeded THIS PROCESS -> skip (the second
+                // copy-open of the same id keeps the first container's own
+                // session — the clobber the owner named is dead); (b) the
+                // jar on disk is already NON-EMPTY -> skip + mark DONE (a
+                // previous process's — or a workspace restore's — container
+                // carries its own logins; a re-clone over them is the
+                // clobber, never a refresh). Otherwise the seed arms NOW
+                // (PENDING + the latch) and the load doors bounded-wait on
+                // it (seed-before-first-nav).
+                if (seedState(n) == SEED_DONE) {
+                    try {
+                        com.bolt.browser.util.Diag.log(this, "container seed skip=already-seeded");
+                    } catch (Throwable ignored) {}
+                    try { Fx.toast(this, "Container " + n
+                            + " \u2014 keeping its existing logins"); } catch (Throwable ignored) {}
+                } else if (seedState(n) == SEED_NONE && containerJarOnDisk(n)) {
+                    seedSet(n, SEED_DONE);
+                    try {
+                        com.bolt.browser.util.Diag.log(this, "container seed skip=jar-on-disk");
+                    } catch (Throwable ignored) {}
+                    try { Fx.toast(this, "Container " + n
+                            + " \u2014 keeping its existing logins"); } catch (Throwable ignored) {}
+                } else if (seedState(n) != SEED_PENDING) {
+                    seedSet(n, SEED_PENDING);
+                    armSeedLatch(n);
+                }
             } else {
                 synchronized (containerWantsCopy) { containerWantsCopy.remove(n); }
                 // Clear any leftover cookies/storage on this container id (only
@@ -10828,7 +10868,27 @@ public class BrowserActivity extends AppCompatActivity {
                         if (o != null && o != t && o.profileId == n) { shared = true; break; }
                     }
                 }
-                if (!shared) Tab.clearContainerProfile(this, n, null);
+                if (!shared) {
+                    // v1.4.37-beta91 (P6) — the fresh clear joins the SAME
+                    // seed discipline (the brief's ask: "Fresh stays clean"):
+                    // the clear arms PENDING + the latch (its callback
+                    // resolves the seed — an empty jar IS the fresh seed),
+                    // so the FIRST navigation bounded-waits for a genuinely
+                    // empty jar — and the seeded flag + the nav marker
+                    // UNMARK (a fresh container may be re-seeded later by an
+                    // explicit copy-open).
+                    seedSet(n, SEED_PENDING);
+                    armSeedLatch(n);
+                    synchronized (containerNavDone) { containerNavDone.remove(n); }
+                    final int nF = n;
+                    Tab.clearContainerProfile(this, n, () -> {
+                        seedSet(nF, SEED_DONE);
+                        seedCountdown(nF);
+                        try {
+                            com.bolt.browser.util.Diag.log(this, "container seed once=1 fresh=1");
+                        } catch (Throwable ignored) {}
+                    });
+                }
             }
             tm.scheduleSave();
             showTab(at + 1);
@@ -10853,7 +10913,10 @@ public class BrowserActivity extends AppCompatActivity {
                         + " mode=" + (copyMain ? "copy" : "fresh")
                         + " multiprofile=" + (mp ? 1 : 0));
             } catch (Throwable ignored) {}
-            if (copyMain) cloneMainCookiesIntoContainer(n);
+            // v1.4.37-beta91 (P6) — SEED-ONCE: the clone fires ONLY when the
+            // seed armed above (a first-ever copy-open on an empty jar); a
+            // seeded/pending container NEVER re-clones (the clobber is dead).
+            if (copyMain && seedState(n) == SEED_PENDING) cloneMainCookiesIntoContainer(n);
         } catch (Throwable t) {
             try { Fx.toast(this, "Couldn't open a container tab"); } catch (Throwable ignored) {}
         }
@@ -10948,19 +11011,18 @@ public class BrowserActivity extends AppCompatActivity {
                 final boolean threw = err[0] != null && !err[0].equals("null-cm")
                         && !err[0].equals("no-profile") && !err[0].equals("no-store");
                 final String verdict = threw ? "threw" : "no-profile-cookie-manager";
-                if (!threw) {
-                    synchronized (containerCookieInject) {
-                        containerCookieInject.add(n);
-                    }
-                }
+                // v1.4.37-beta91 (P6) — the open-time probe could not
+                // resolve: the seed reads FAILED (NOT inject-armed — the
+                // CONSTRUCTION-TIME retry owns the seed now; only if the
+                // retry ALSO fails does the honest document.cookie fallback
+                // arm at the retry's own verdict). The latch counts down so
+                // a bounded waiter at the load door proceeds.
+                if (seedState(n) == SEED_PENDING) seedSet(n, SEED_FAILED);
+                seedCountdown(n);
                 try {
                     com.bolt.browser.util.Diag.log(this, "container mode=copy"
                             + " cookies=0 isolated=1 verdict=" + verdict
                             + " err=" + (err[0] == null ? "-" : err[0]));
-                    if (!threw) {
-                        Fx.toast(this, "This WebView has no per-profile cookie"
-                                + " API — logins carry per-page (session-only)");
-                    }
                 } catch (Throwable ignored) {}
                 return;
             }
@@ -10976,22 +11038,52 @@ public class BrowserActivity extends AppCompatActivity {
                 int copied = 0;
                 String verdict = "ok";
                 String cloneErr = null;
-                try {
-                    copied = copyCookiesToJar(dst, hosts);
-                } catch (Throwable t) {
-                    verdict = "threw";
-                    cloneErr = t.getClass().getSimpleName();
+                // v1.4.37-beta91 (P6) — THE MID-FLOW GUARD (the brief's
+                // leg 5): once the container's first navigation commits, the
+                // jar belongs to the page flow — a clone thread arriving
+                // after it is a clobber in flight; it skips the write and
+                // names itself (never a silent drop).
+                boolean navDone;
+                synchronized (containerNavDone) { navDone = containerNavDone.contains(n); }
+                if (navDone) {
+                    copied = -1;   // the skip marker: nothing was written
+                } else {
+                    try {
+                        copied = copyCookiesToJar(dst, hosts);
+                    } catch (Throwable t) {
+                        verdict = "threw";
+                        cloneErr = t.getClass().getSimpleName();
+                    }
                 }
                 final int n2 = copied;
-                final String v2 = verdict;
+                final String v2 = navDone ? "ok" : verdict;
                 final String e2 = cloneErr;
+                // v1.4.37-beta91 (P6) — the seed resolves HERE: SUCCESS
+                // (even a 0-cookie copy — the jar is seeded; the verdict
+                // line carries the honest count) marks DONE + counts the
+                // latch (the load doors' bounded wait ends); a throw marks
+                // FAILED (the construction-time retry owns the next try).
+                boolean seedOk = "ok".equals(v2) && !navDone;
+                if (seedOk) seedSet(n, SEED_DONE);
+                else if (seedState(n) == SEED_PENDING) seedSet(n, SEED_FAILED);
+                seedCountdown(n);
                 ui.post(() -> {
                     try {
+                        if (navDone) {
+                            com.bolt.browser.util.Diag.log(this, "container seed"
+                                    + " skip=nav-committed cookies=" + Math.max(0, n2)
+                                    + " hosts=" + hosts.size());
+                            return;
+                        }
                         com.bolt.browser.util.Diag.log(this, "container mode=copy"
                                 + " cookies=" + n2 + " hosts=" + hosts.size()
                                 + " isolated=1 verdict=" + v2
                                 + (e2 != null ? " err=" + e2 : ""));
-                        if ("ok".equals(v2) && n2 > 0) {
+                        if (seedOk) {
+                            com.bolt.browser.util.Diag.log(this, "container seed once=1"
+                                    + " cookies=" + n2 + " hosts=" + hosts.size());
+                        }
+                        if (seedOk && n2 > 0) {
                             Fx.toast(this, "Carried " + n2
                                     + " cookies into container " + n);
                         }
@@ -11006,13 +11098,35 @@ public class BrowserActivity extends AppCompatActivity {
     /** v1.4.37-beta40 (P6) / beta85 — THE SHARED COPY LOOP: copies cookies for
      *  the pre-collected [hosts] set from the default CookieManager into [dst],
      *  preserving Secure and Path=/ attributes required by Chromium for
-     *  __Secure- and __Host- cookies (e.g. Google Sign-In sessions). */
+     *  __Secure- and __Host- cookies (e.g. Google Sign-In sessions).
+     *  v1.4.37-beta91 (P6) — ATTRIBUTE FIDELITY (the brief's leg 4;
+     *  getCookieInfo is NOT public, so this is the best-effort law — the
+     *  copy is a session-only bootstrap either way: the server re-issues
+     *  proper cookies at first load and SEED-ONCE protects them):
+     *  - __Host- names → host-only + Secure + Path=/ (a __Host- cookie
+     *    REQUIRES exactly that triple — a Domain attribute would make
+     *    Chromium DROP it, which is how the old blanket copy lost the
+     *    Google GAPS cookies);
+     *  - __Secure- names → host-only + Secure (the family's own law);
+     *  - other names → Domain=<base> written ONCE per (name, base)
+     *    family (dedup — the host pass + the base pass return the same
+     *    line; the old code wrote it twice and Chromium stored duplicate
+     *    Cookie rows);
+     *  - every copy carries Path=/ + SameSite=None; Secure so the cookie
+     *    rides the cross-site OAuth legs (accounts.google.com → the
+     *    relying-party callbacks — the owner's login race).
+     *  NEVER claims the original Path/Expires (the public getCookie does
+     *  not expose them — an honest session-only copy, re-issued by the
+     *  server on first load). */
     protected int copyCookiesToJar(android.webkit.CookieManager dst,
             java.util.HashSet<String> hosts) {
         int copied = 0;
         if (dst == null || hosts == null || hosts.isEmpty()) return 0;
         android.webkit.CookieManager src = android.webkit.CookieManager.getInstance();
+        // dedup by (name, base) for the domain-cookie leg; seenTargets keeps
+        // each host's read single-shot
         java.util.HashSet<String> seenTargets = new java.util.HashSet<>();
+        java.util.HashSet<String> seenDomainCookies = new java.util.HashSet<>();
         for (String h : hosts) {
             try {
                 if (h == null || h.isEmpty()) continue;
@@ -11026,10 +11140,27 @@ public class BrowserActivity extends AppCompatActivity {
                     for (String c : cookies.split(";")) {
                         String one = c.trim();
                         if (one.isEmpty()) continue;
-                        // Preserve Path=/ and Secure so Chromium accepts
-                        // __Host- and __Secure- cookies (e.g. Google Sign-In).
-                        dst.setCookie(targetUrl, one + "; Path=/; Secure");
-                        copied++;
+                        int eq = one.indexOf('=');
+                        String name = eq > 0 ? one.substring(0, eq).trim() : "";
+                        if (name.isEmpty()) continue;
+                        boolean hostPrefix = name.startsWith("__Host-");
+                        boolean securePrefix = name.startsWith("__Secure-");
+                        if (hostPrefix || securePrefix) {
+                            // host-only + Secure + Path=/ + SameSite=None —
+                            // written against THIS host only, never a Domain
+                            dst.setCookie(targetUrl,
+                                    one + "; Path=/; SameSite=None; Secure");
+                            copied++;
+                        } else {
+                            // the domain-cookie leg: Domain=<base>, ONCE per
+                            // (name, base) family — never a duplicate row
+                            String fam = name + "@" + base;
+                            if (!seenDomainCookies.add(fam)) continue;
+                            dst.setCookie("https://" + base + "/",
+                                    one + "; Domain=" + base
+                                            + "; Path=/; SameSite=None; Secure");
+                            copied++;
+                        }
                     }
                 }
             } catch (Throwable ignored) {}
@@ -11042,6 +11173,107 @@ public class BrowserActivity extends AppCompatActivity {
     // Fresh and isolateLoginNow containers are NEVER added here.
     protected final java.util.HashSet<Integer> containerWantsCopy =
             new java.util.HashSet<>();
+    // v1.4.37-beta91 (P6) — THE SEED-ONCE LAW (the owner's exact race:
+    // "open Copy of main -> IMMEDIATELY navigate to a Google-sign-in site
+    // -> login carries; open a SECOND copy container of the same id -> the
+    // FIRST session survives — no clobber"). A container's jar is seeded
+    // EXACTLY ONCE (the copy-main clone or the fresh clear), BEFORE its
+    // first navigation; after that the jar belongs to the container's OWN
+    // session (the server re-issued proper cookies at first load — a
+    // re-clone over them is the clobber, never a refresh). The states:
+    // NONE (never seeded / not a copy-open), PENDING (seed running — the
+    // load doors may bounded-wait on the latch), DONE (seeded — every
+    // later copy-open skips), FAILED (the open-time manager probe could
+    // not resolve — the construction-time retry owns the seed then).
+    protected static final int SEED_NONE = 0, SEED_PENDING = 1, SEED_DONE = 2, SEED_FAILED = 3;
+    protected final java.util.HashMap<Integer, Integer> containerSeed =
+            new java.util.HashMap<>();
+    protected final java.util.HashMap<Integer, java.util.concurrent.CountDownLatch> containerSeedLatch =
+            new java.util.HashMap<>();
+    /** the mid-flow guard (the brief's leg 5): once the container's FIRST
+     *  navigation commits, no clone thread writes the jar again — a late
+     *  write would clobber the cookies the page just received in-flight. */
+    protected final java.util.HashSet<Integer> containerNavDone =
+            new java.util.HashSet<>();
+
+    protected int seedState(int n) {
+        synchronized (containerSeed) {
+            Integer v = containerSeed.get(n);
+            return v == null ? SEED_NONE : v;
+        }
+    }
+
+    protected void seedSet(int n, int st) {
+        synchronized (containerSeed) { containerSeed.put(n, st); }
+    }
+
+    protected void armSeedLatch(int n) {
+        synchronized (containerSeed) {
+            containerSeedLatch.put(n, new java.util.concurrent.CountDownLatch(1));
+        }
+    }
+
+    protected void seedCountdown(int n) {
+        java.util.concurrent.CountDownLatch l;
+        synchronized (containerSeed) { l = containerSeedLatch.remove(n); }
+        if (l != null) { try { l.countDown(); } catch (Throwable ignored) {} }
+    }
+
+    /** v1.4.37-beta91 (P6) — THE ON-DISK JAR PROBE (the skip's second leg):
+     *  a container whose Cookies DB already exists NON-EMPTY on disk carries
+     *  its OWN session from a previous process (or a workspace restore) —
+     *  seeding over it is the clobber, whatever this process remembers.
+     *  Pure file probe (no WebView needed — the open-time manager may not
+     *  exist yet, the ordering law). */
+    protected boolean containerJarOnDisk(int n) {
+        try {
+            java.io.File dataRoot = getFilesDir().getParentFile();
+            if (dataRoot == null) return false;
+            java.io.File wv = new java.io.File(dataRoot, "app_webview");
+            if (!wv.isDirectory()) return false;
+            String name = "bolt-container-" + n;
+            java.io.File[] roots = { new java.io.File(new java.io.File(wv, "Profiles"), name),
+                    new java.io.File(wv, name) };
+            for (java.io.File root : roots) {
+                for (java.io.File f : new java.io.File[]{ new java.io.File(root, "Cookies"),
+                        new java.io.File(new java.io.File(root, "Default"), "Cookies") }) {
+                    if (f.isFile() && f.length() > 0) return true;
+                }
+            }
+        } catch (Throwable ignored) {}
+        return false;
+    }
+
+    /** v1.4.37-beta91 (P6) — SEED-BEFORE-FIRST-NAV (the brief's leg 3, at
+     *  the loadInTab + showTab choke points): a container tab's FIRST
+     *  navigation waits for the seed to complete (the owner's race — the
+     *  clone thread loses the page's first requests otherwise). BOUNDED
+     *  (<= 1500 ms, then proceed — never a hang, never an ANR door);
+     *  PENDING is the only state that waits (DONE/FAILED/NONE proceed
+     *  instantly; FAILED means the construction-time db-clone/retry owns
+     *  the seed on this device class). Diag only when it really waited:
+     *  "container seed wait=<ms> state=<outcome>" (privacy-safe: counts +
+     *  timings, never a URL). */
+    protected void awaitContainerSeed(int n) {
+        try {
+            if (seedState(n) != SEED_PENDING) return;
+            java.util.concurrent.CountDownLatch l;
+            synchronized (containerSeed) { l = containerSeedLatch.get(n); }
+            if (l == null) return;
+            long t0 = android.os.SystemClock.uptimeMillis();
+            try { l.await(1500, java.util.concurrent.TimeUnit.MILLISECONDS); }
+            catch (Throwable ignored) {}
+            int st = seedState(n);
+            long waited = android.os.SystemClock.uptimeMillis() - t0;
+            if (waited > 0) {
+                try {
+                    com.bolt.browser.util.Diag.log(this, "container seed wait=" + waited
+                            + " state=" + (st == SEED_DONE ? "done"
+                            : st == SEED_FAILED ? "failed" : "cap"));
+                } catch (Throwable ignored) {}
+            }
+        } catch (Throwable ignored) {}
+    }
     // v1.4.37-beta38 (P3) — containers whose per-profile CookieManager was
     // null (verdict=no-profile-cookie-manager): their pages get the default
     // jar's cookies injected at page-finish (document.cookie, session-only).
@@ -11160,10 +11392,20 @@ public class BrowserActivity extends AppCompatActivity {
                 final boolean threw = err[0] != null && !err[0].equals("null-cm")
                         && !err[0].equals("no-profile") && !err[0].equals("no-store");
                 final String verdict = threw ? "threw" : "no-profile-cookie-manager";
+                // v1.4.37-beta91 (P6) — the retry failed too: the seed
+                // stays FAILED and the HONEST document.cookie fallback arms
+                // HERE (the degrade verdict moved from the open-time probe
+                // to the retry's — both clone legs must fail before the
+                // session-only bootstrap rides).
+                synchronized (containerCookieInject) { containerCookieInject.add(n); }
                 try {
                     com.bolt.browser.util.Diag.log(this, "container clone=" + verdict
                             + " cookies=0 httponly=- retry=1"
                             + " err=" + (err[0] == null ? "-" : err[0]));
+                    if (!threw) {
+                        Fx.toast(this, "This WebView has no per-profile cookie"
+                                + " API — logins carry per-page (session-only)");
+                    }
                 } catch (Throwable ignored) {}
                 return;
             }
@@ -11177,20 +11419,43 @@ public class BrowserActivity extends AppCompatActivity {
                 int copied = 0;
                 String verdict = "manager";
                 String cloneErr = null;
-                try {
-                    copied = copyCookiesToJar(dst, hosts);
-                } catch (Throwable t) {
-                    verdict = "threw";
-                    cloneErr = t.getClass().getSimpleName();
+                // v1.4.37-beta91 (P6) — the same MID-FLOW GUARD as the
+                // open-time clone: the retry runs at CONSTRUCTION (before
+                // the load door's loadUrl), but its copy THREAD races the
+                // first page-start — a write after the nav commits skips.
+                boolean navDone;
+                synchronized (containerNavDone) { navDone = containerNavDone.contains(n); }
+                if (navDone) {
+                    copied = -1;
+                } else {
+                    try {
+                        copied = copyCookiesToJar(dst, hosts);
+                    } catch (Throwable t) {
+                        verdict = "threw";
+                        cloneErr = t.getClass().getSimpleName();
+                    }
                 }
                 final int n2 = copied;
                 final String v2 = verdict;
                 final String e2 = cloneErr;
+                // v1.4.37-beta91 (P6) — the retry's outcome resolves the
+                // seed the open-time probe could not (the ordering law's
+                // device class): DONE on a working manager copy, FAILED
+                // stays only on a throw.
+                if (!navDone && "manager".equals(v2)) seedSet(n, SEED_DONE);
+                seedCountdown(n);
                 ui.post(() -> {
                     try {
+                        if (navDone) {
+                            com.bolt.browser.util.Diag.log(this, "container seed"
+                                    + " skip=nav-committed cookies=" + Math.max(0, n2)
+                                    + " hosts=" + hosts.size());
+                            return;
+                        }
                         com.bolt.browser.util.Diag.log(this, "container clone=" + v2
                                 + " cookies=" + n2 + " hosts=" + hosts.size()
                                 + " httponly=- retry=1"
+                                + " attrs=domain+ss"
                                 + (e2 != null ? " err=" + e2 : ""));
                     } catch (Throwable ignored) {}
                 });
@@ -15579,10 +15844,15 @@ public class BrowserActivity extends AppCompatActivity {
                     // sibling, and the fail[...] rows carry the TEST NAMES
                     // (the exact lost points — the row-driven filter work the
                     // score round needs).
-final java.util.function.BiConsumer<WebView, Long> probe =
+// v1.4.37-beta91 (P7) — the retry chain's shared state: [0] = the
+                    // done flag (a numeric score landed), [1] = the tab still
+                    // live (0 once the user moved on), [2] = attempts run,
+                    // [3] = the chain length (the terminal-attempt test).
+                    final int[] probeState = {0, 1, 0, 5};
+                    final java.util.function.BiConsumer<WebView, Long> probe =
                             (v2, delay) -> {
                         try {
-                            if (tabOf(v2) == null) return;
+                            if (tabOf(v2) == null) { probeState[1] = 0; return; }
 // v1.4.37-beta38 (P6) — THE FULL-ROW IDENTITY + THE PROBE URL + THE
                             // ROBUST SCORE (all three read against the LIVE page
                             // this session: adblock-tester.com, fetched
@@ -15604,12 +15874,36 @@ final java.util.function.BiConsumer<WebView, Long> probe =
                             // fallback (the status census) so the flaky
                             // 2nd-visit empty read never loses the line.
                             String tjs = "(function(){try{"
-                                    + "var s=document.body.innerText||'';"
+                                    + "var s='';try{s=document.body.innerText||'';}catch(e){}"
                                     + "var m=s.match(/(\\d+)\\s*points?\\s+out\\s+of\\s*100/)"
                                     + "||s.match(/(\\d+)\\s*\\/\\s*100/);"
-                                    + "var sc=m?m[1]:'';"
+                                    + "var sc=m?m[1]:'';var reason='';"
+                                    // v1.4.37-beta91 (P7) — THE FALLBACK SELECTORS
+                                    // (read from the LIVE tester sources, 2026-12-28):
+                                    // adblock.turtlecute.org's index.js writes the score
+                                    // into the --liquid-title CSS var ("'NN%'") after its
+                                    // ONE-TAP test runs, and #adb_test_r carries
+                                    // "Total: N / M blocked / K not blocked" — the ball
+                                    // var, the totals ratio, and a generic score-ish
+                                    // element walk are three independent reads before
+                                    // the extraction ever gives up.
+                                    + "if(!sc){"
+                                    + "try{var lt=document.body.style.getPropertyValue('--liquid-title').replace(/[%'\\s]/g,'');"
+                                    + "if(/^\\d+$/.test(lt)&&parseInt(lt)<=100)sc=lt;}catch(e){}"
+                                    + "if(!sc){try{var tr=document.getElementById('adb_test_r');"
+                                    + "if(tr){var tt=(tr.innerText||'');"
+                                    + "var mt=tt.match(/Total:\\D*(\\d+)/);"
+                                    + "var mb=tt.match(/(\\d+)\\s+blocked/);"
+                                    + "if(mt&&mb&&parseInt(mt[1])>0)"
+                                    + "sc=String(Math.round(100*parseInt(mb[1])/parseInt(mt[1])));"
+                                    + "}}catch(e){}}"
+                                    + "if(!sc){try{var se=document.querySelectorAll('[class*=score],[id*=score]');"
+                                    + "for(var q=0;q<se.length;q++){"
+                                    + "var tx=(se[q].textContent||'').replace(/[^0-9]/g,'');"
+                                    + "if(tx&&parseInt(tx)<=100){sc=tx;break;}}}catch(e){}}"
+                                    + "}"
                                     + "var f=[],l=[],tot=0,un=0;"
-                                    + "try{var bs=document.querySelectorAll('b.status,.status');"
+                                    + "try{var bs=document.querySelectorAll('b.status,.status,[data-status],.result b');"
                                     + "for(var i=0;i<bs.length;i++){"
                                     + "var b=bs[i];var t=(b.textContent||'');"
                                     + "var st='';try{st=b.getAttribute('data-status')||'';}catch(e){}"
@@ -15630,37 +15924,102 @@ final java.util.function.BiConsumer<WebView, Long> probe =
                                     + "else if(st==='likelyUnblocked'||t.indexOf('⚠')>=0){if(l.length<12)l.push(id);}"
                                     + "}}catch(e){}"
                                     + "var calc='';try{if(tot>0)calc=String(Math.round(100*(tot-un)/tot));}catch(e){}"
-                                    + "return JSON.stringify({sc:sc,calc:calc,f:f,l:l});"
+                                    // turtlecute's own blocked/total counts feed the calc
+                                    // when the status census found no rows (its rows use
+                                    // no b.status/.status marks at all)
+                                    + "if(!calc){try{var tr2=document.getElementById('adb_test_r');"
+                                    + "if(tr2){var tt2=(tr2.innerText||'');"
+                                    + "var mt2=tt2.match(/Total:\\D*(\\d+)/);"
+                                    + "var mb2=tt2.match(/(\\d+)\\s+blocked/);"
+                                    + "if(mt2&&mb2&&parseInt(mt2[1])>0)"
+                                    + "calc=String(Math.round(100*parseInt(mb2[1])/parseInt(mt2[1])));"
+                                    + "}}catch(e){}}"
+                                    // THE REASON LADDER (never a bare ?): 'not-run' = the
+                                    // turtlecute one-tap test never ran (no ball var + no
+                                    // totals row), 'dom-empty', 'regex-miss', 'rows=0'
+                                    + "if(!sc&&!calc){"
+                                    + "if(!s)reason='dom-empty';"
+                                    + "else{try{var bal=document.body.style.getPropertyValue('--liquid-title');"
+                                    + "var tr3=document.getElementById('adb_test_r');"
+                                    + "if(!bal&&(!tr3||!(tr3.innerText||'').match(/Total:/)))reason='not-run';"
+                                    + "else reason=(tot>0)?'regex-miss':'rows=0';}catch(e){reason='rows=0';}"
+                                    + "}"
+                                    + "}"
+                                    + "return JSON.stringify({sc:sc,calc:calc,f:f,l:l,reason:reason});"
                                     + "}catch(e){return ''}})()";
+                            // v1.4.37-beta91 (P7) — THE SETTLE-AND-RETRY
+                            // READ-BACK: the old fixed 6 s/21 s pair read a
+                            // page that had not settled (the bare
+                            // "score=? calc=" corpse on the flaky second
+                            // visit); the read now runs as a bounded CHAIN
+                            // (the ticks ride the probeState below) that
+                            // stops the moment a numeric score lands, and
+                            // the FINAL attempt logs the REASON it could
+                            // not read one (never a bare ?): not-run = the
+                            // turtlecute one-tap test never ran (no ball
+                            // var, no totals row), dom-empty, regex-miss,
+                            // rows=0.
                             v2.evaluateJavascript(tjs, v -> {
                                 try {
-                                    if (v == null || v.length() < 4) return;
+                                    if (v == null || v.length() < 4) {
+                                        // an empty eval is itself a reason
+                                        // (a torn document) — it rides the
+                                        // same ladder, never a silent drop
+                                        if (probeState[2] >= probeState[3] - 1) {
+                                            com.bolt.browser.util.Diag.log(BrowserActivity.this,
+                                                    "tester page score=? calc=? reason=eval-null"
+                                                            + " attempts=" + probeState[3]);
+                                        }
+                                        return;
+                                    }
                                     Object o = new org.json.JSONTokener(v).nextValue();
                                     String txt = o instanceof String ? (String) o : "";
                                     if (txt.isEmpty()) return;
                                     org.json.JSONObject jo = new org.json.JSONObject(txt);
                                     String scq = jo.optString("sc", "");
-                                    StringBuilder rb = new StringBuilder("tester page score=");
-                                    if (scq == null || scq.isEmpty()) {
-                                        // v1.4.37-beta38 (P6) — the computed
-                                        // fallback names itself (calc= from the
-                                        // status census — the flaky 2nd-visit
-                                        // read never blanks the line again).
-                                        rb.append("? calc=").append(jo.optString("calc", "?"));
+                                    String calcq = jo.optString("calc", "");
+                                    String reasonq = jo.optString("reason", "");
+                                    boolean numeric = (scq != null && !scq.isEmpty())
+                                            || (calcq != null && !calcq.isEmpty());
+                                    int attempt = ++probeState[2];
+                                    if (numeric) {
+                                        probeState[0] = 1;   // the chain stops
+                                        StringBuilder rb = new StringBuilder("tester page score=");
+                                        if (scq == null || scq.isEmpty()) {
+                                            // v1.4.37-beta38 (P6) — the computed
+                                            // fallback names itself (calc= from the
+                                            // census/totals — never a blank line).
+                                            rb.append("? calc=").append(calcq);
+                                        } else {
+                                            rb.append(scq);
+                                        }
+                                        rb.append(" settled=1 attempt=").append(attempt);
+                                        org.json.JSONArray f = jo.optJSONArray("f");
+                                        if (f != null) for (int fi = 0; fi < f.length(); fi++)
+                                            rb.append(" fail[").append(fi).append("]=")
+                                                    .append(f.optString(fi, "").trim());
+                                        org.json.JSONArray l = jo.optJSONArray("l");
+                                        if (l != null) for (int li = 0; li < l.length(); li++)
+                                            rb.append(" likely[").append(li).append("]=")
+                                                    .append(l.optString(li, "").trim());
+                                        com.bolt.browser.util.Diag.log(BrowserActivity.this,
+                                                rb.toString());
+                                    } else if (attempt >= probeState[3]) {
+                                        // the LAST tick: the terminal line
+                                        // NAMES its corpse (the brief's ask)
+                                        com.bolt.browser.util.Diag.log(BrowserActivity.this,
+                                                "tester page score=? calc=?"
+                                                        + " reason=" + (reasonq.isEmpty() ? "unknown" : reasonq)
+                                                        + " attempts=" + attempt);
                                     } else {
-                                        rb.append(scq);
+                                        // a retry follows: the quiet
+                                        // pending line still names the
+                                        // reason (richer than silence)
+                                        com.bolt.browser.util.Diag.log(BrowserActivity.this,
+                                                "tester page score pending"
+                                                        + " reason=" + (reasonq.isEmpty() ? "unknown" : reasonq)
+                                                        + " attempt=" + attempt);
                                     }
-                                    rb.append(delay > 10000L ? " settled=1" : "");
-                                    org.json.JSONArray f = jo.optJSONArray("f");
-                                    if (f != null) for (int i = 0; i < f.length(); i++)
-                                        rb.append(" fail[").append(i).append("]=")
-                                                .append(f.optString(i, "").trim());
-                                    org.json.JSONArray l = jo.optJSONArray("l");
-                                    if (l != null) for (int i = 0; i < l.length(); i++)
-                                        rb.append(" likely[").append(i).append("]=")
-                                                .append(l.optString(i, "").trim());
-                                    com.bolt.browser.util.Diag.log(BrowserActivity.this,
-                                            rb.toString());
                                 } catch (Throwable ignored) {}
                             });
                         } catch (Throwable ignored) {}
@@ -15670,11 +16029,22 @@ final java.util.function.BiConsumer<WebView, Long> probe =
                     // adblock-tester's own row shape; the other tester
                     // families get the engine census only, so a log never
                     // carries empty score rows.
+                    // v1.4.37-beta91 (P7) — the firing block is now THE
+                    // RETRY CHAIN: 6 s, 10 s, 15 s, 21 s, 30 s — each tick
+                    // reads once; the chain dies the moment a numeric score
+                    // lands (probeState[0]); the last tick logs the reason.
                     boolean pageDom = "adblock-tester.com".equals(base)
                             || "turtlecute.org".equals(base);
                     if (pageDom) {
-                        ui.postDelayed(() -> probe.accept(tw, 6000L), 6000L);
-                        ui.postDelayed(() -> probe.accept(tw, 21000L), 21000L);
+                        final long[] ticks = {6000L, 10000L, 15000L, 21000L, 30000L};
+                        probeState[3] = ticks.length;
+                        for (int ti = 0; ti < ticks.length; ti++) {
+                            final long tick = ticks[ti];
+                            ui.postDelayed(() -> {
+                                if (probeState[0] == 1 || probeState[1] == 0) return;
+                                probe.accept(tw, tick);
+                            }, tick);
+                        }
                     }
                 }
             } catch (Throwable ignored) {}
@@ -16396,6 +16766,15 @@ final java.util.function.BiConsumer<WebView, Long> probe =
         if (input == null || input.trim().isEmpty()) return;
         String url = resolveInput(input.trim());
         Tab t = activeTab();
+        // v1.4.37-beta91 (P6) — SEED-BEFORE-FIRST-NAV, DOOR 1: loadInTab is
+        // the funnel EVERY explicit navigation pours through (the omnibox
+        // GO, home search, suggestions, bangs) — a container tab's first
+        // navigation waits here (bounded <= 1500 ms) for its seed to land,
+        // so the page's first requests carry the seeded cookies (the
+        // owner's "open Copy of main -> IMMEDIATELY navigate -> login
+        // carries" race). A container whose seed already resolved (or was
+        // never armed) proceeds instantly — zero cost on every other load.
+        if (t != null && t.profileId > 0) awaitContainerSeed(t.profileId);
         // v1.4.37-beta68 (T1) — the ux-nav TYPED trigger stamp (the
         // omnibox GO funnel; view-agnostic — the fromHome rebuild swaps
         // the view under the load).
@@ -17349,6 +17728,20 @@ final java.util.function.BiConsumer<WebView, Long> probe =
         @Override
         public void onPageStarted(WebView view, String url, Bitmap favicon) {
             super.onPageStarted(view, url, favicon);
+            // v1.4.37-beta91 (P6) — THE MID-FLOW MARKER: a container tab's
+            // first http navigation is the boundary — after it, no clone
+            // thread may write the jar (the copy threads check this marker
+            // and skip with "container seed skip=nav-committed"). The seed
+            // itself completed BEFORE this moment (the load-door gate), so
+            // an honest seed is never mistaken for a mid-flow write.
+            try {
+                if (url != null && url.startsWith("http")) {
+                    Tab mc = tabOf(view);
+                    if (mc != null && mc.profileId > 0) {
+                        synchronized (containerNavDone) { containerNavDone.add(mc.profileId); }
+                    }
+                }
+            } catch (Throwable ignored) {}
             // v1.4.37-beta73 (T1c) — the touch-drop diagnostic's NAV leg
             // moved BELOW (after the attribution ladder computes this
             // nav's own src — only a tap-triggered nav answers a pending

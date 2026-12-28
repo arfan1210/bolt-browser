@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """test_v1456.py — the v1.4.37-beta36 gate (THE COMPLETION-SPOOF +
-DECOUPLE ROUND; versionCode 237 / versionName "1.4.37-beta90"). The
+DECOUPLE ROUND; versionCode 238 / versionName "1.4.37-beta91"). The
 round's corpses, all found in the field's own evidence and the live-page
 forensics this session (the send-anywhere bundle's dawin3 unlock chain
 read from the LIVE index JS; the adblock-tester row shape read from the
@@ -94,7 +94,7 @@ read from the vendored AAR):
      API, verified live this session), and the container tab wears
      the teal rim + the title marker + the teal strip.
 
-  J   THE VERSION PINS (219 / 1.4.37-beta90-beta72-beta71-beta70-beta69-beta68-beta65-beta64-beta63-beta62-beta61-beta60-beta59-beta58-beta57-beta56-beta55-beta54-beta53-beta52-beta51-beta50-beta49-beta48-beta47-beta46-beta45-beta44-beta43-beta42-beta41-beta40-beta39-beta38-beta37) + the app-start vc= stamp.
+  J   THE VERSION PINS (219 / 1.4.37-beta91-beta72-beta71-beta70-beta69-beta68-beta65-beta64-beta63-beta62-beta61-beta60-beta59-beta58-beta57-beta56-beta55-beta54-beta53-beta52-beta51-beta50-beta49-beta48-beta47-beta46-beta45-beta44-beta43-beta42-beta41-beta40-beta39-beta38-beta37) + the app-start vc= stamp.
 """
 import os, sys
 
@@ -245,8 +245,10 @@ need("statAdd(\"barToggles\", 1)" in BA,
      "the bar churn counts into the session health")
 
 print("H. THE TESTER FAIL-ROW LABELS (the exact lost points)")
-need("querySelectorAll('b.status,.status')" in BA,
-     "the probe walks the status elements (not the innerText regex)")
+need("querySelectorAll('b.status,.status,[data-status],.result b')" in BA,
+     "the probe walks the status elements (not the innerText regex; "
+     "beta91 P7 re-point, dated: the selector widened for the fallback "
+     "family — the walk-the-elements law itself unchanged)")
 need("querySelector('.name')" in BA,
      "each row pairs with its .name sibling label (the live DOM's shape)")
 need("data-status')||''" in BA,
@@ -270,13 +272,14 @@ need("container mode=copy" in BA and "isolated=1" in BA,
 need("no-profile-cookie-manager" in BA,
      "the honest degrade verdict when the device build lacks the API")
 need("0xFF00897B" in TAB,
-     "the container teal (rim + strip)")
+     "the container teal (beta91 P2 re-point, dated: the corner dot's "
+     "own color — the rim + the strip retired for the dot language)")
 need("container \" + t.profileId" in TAB,
      "the title marker (· container N)")
 
 print("J. THE VERSION PINS + THE STAMP")
-need("versionCode 237" in GRADLE, "versionCode 237")
-need('versionName "1.4.37-beta90"' in GRADLE, 'versionName "1.4.37-beta90"')
+need("versionCode 238" in GRADLE, "versionCode 238")
+need('versionName "1.4.37-beta91"' in GRADLE, 'versionName "1.4.37-beta91"')
 need("vc=\" + com.bolt.browser.BuildConfig.VERSION_CODE" in APP,
      "the app-start line stamps the versionCode (logs attributable)")
 

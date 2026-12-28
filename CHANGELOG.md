@@ -1,5 +1,84 @@
 # Changelog
 
+## [1.4.37-beta91] — 2026-12-28 (Round 4: THE SETTINGS-SEARCH PERF + THE CONTAINER CORNER DOT + THE OPEN-MY-GROUP-FIRST DOOR + THE WORKSPACES FULL-FIDELITY RESTORE + THE SETTINGS-HOME FONT LAW + THE CONTAINER COOKIE SEED-ONCE + THE TESTER-PROBE HARDENING)
+
+versionCode 238 / "1.4.37-beta91". Base: beta90 vc237. THE LAST MAJOR
+ROUND before stable — the leftover feel batch + the two data-fidelity
+bugs + the final regression (the owner's task book, Round 4).
+
+(P1) SETTINGS SEARCH PERF — the settings search now renders on a ~120 ms
+DEBOUNCE (fast typing collapses to one render; clearing the field is
+still instant), the scan reads PRECOMPUTED lowercase keys built once at
+index time (the old per-keystroke lowercase allocations are gone), and
+the results column RECYCLES a bounded 12-row pool (rows rebind, never
+re-inflate) with an honest "+N more — keep typing to narrow" affordance.
+The index is untouched: every setting, subsetting and menu stays
+findable.
+
+(P2) THE CONTAINER CORNER DOT — the container tab's mark is now a small
+MUTED teal dot on the tile's corner (Firefox-style, 70% alpha — the
+full teal rim and the teal bottom underline are RETIRED; the strip
+paints multi-select + group color only). An ACTIVE container shows the
+Arc-Pulse halo AND the dot. The folder row + the folder sheet's member
+row carry the same dot language (the beta90 rims retired for it), and
+the "· container N" title suffix survives everywhere.
+
+(P3) OPEN MY GROUP FIRST (Appearance → Buttons & bars, DEFAULT ON) —
+when the tab you are reading sits inside a group, opening the tabs
+switcher lands INSIDE that group's folder sheet (zero extra taps); OFF
+opens the normal grid. The private face keeps its own list.
+
+(P4) WORKSPACES FULL-FIDELITY RESTORE — the ungrouping + de-
+containerizing bug is dead: a space now snapshots the live tree through
+Tab's OWN serializer (the one-serializer law), so groups (names +
+colors, ids intact), container profiles (re-attached by id — the
+profile dirs persist on disk), home tabs and the ACTIVE TAB INDEX all
+survive a switch and come back exactly as left. Old (title,url)
+workspaces.json files load unchanged (a pair entry IS a valid minimal
+Tab.toJson shape — the migration law).
+
+(P5) THE SETTINGS-HOME FONT LAW — the MAIN settings menu finally honors
+the Appearance font slider (fontBoostBrowser — every inner menu already
+rode it); at the default slider the rows read exactly +1sp bigger
+(never +1.5), and the rows gain a little horizontal padding (16dp).
+Inner menus untouched.
+
+(P6) THE CONTAINER COOKIE SEED-ONCE — the Google-login race is closed
+at all three doors (race + clobber + attributes, NOT an API wall:
+WebView's getCookie INCLUDES HttpOnly cookies — the container copy CAN
+carry logins). A container's jar seeds EXACTLY ONCE (the copy-main
+clone or the fresh clear), the open-time seed resolves or the
+construction-time retry takes over (ONLY on a failed seed — never after
+a success), and a container tab's FIRST navigation bounded-waits
+(<= 1500 ms) for the seed at the two load doors (loadInTab + showTab's
+restore block) so the page's first requests carry the seeded cookies.
+After the first navigation commits NO clone thread writes again
+("container seed skip=nav-committed" names any late arrival). The copy
+loop now writes honest attributes: __Host-/__Secure- cookies host-only
++ Secure (a Domain attribute would make Chromium DROP __Host- cookies —
+the old blanket copy lost the Google GAPS class), other names
+Domain=<base> once per name-family (dedup — no duplicate Cookie rows),
+every copy Path=/ + SameSite=None; Secure so the cross-site OAuth legs
+send them. A second copy-open of the same container id keeps the first
+session ("container seed skip=already-seeded" / "skip=jar-on-disk");
+Fresh clears join the same discipline (the clear completes before the
+first nav — "container seed once=1 fresh=1").
+
+(P7) THE TESTER-PROBE HARDENING — the adblock-tester read-back runs as
+a bounded SETTLE-AND-RETRY chain (6 s → 10 s → 15 s → 21 s → 30 s, it
+stops the moment a numeric score lands) with FALLBACK SELECTORS read
+from the live tester sources: adblock.turtlecute.org's liquid score
+ball (--liquid-title) + its totals row (#adb_test_r), plus a generic
+score-element walk — and a failure now NAMES its reason on the line
+(reason=not-run|dom-empty|regex-miss|rows=0|eval-null), never a bare
+"score=? calc=".
+
+GATES: rung #184 test_v1512 + instant_load_probe_beta91 (RED 63 on the
+pristine beta90 worktree — scripts/v1437b91/red_settings_dot_workspaces_
+seed_probe.txt) + repin_gates_1512 (the 237->238 sweep + the F-run
+family re-points + the dated era re-points for the retired rim/strip
+pins). The About array stays STABLE-ONLY (betas ride this file).
+
 ## [1.4.37-beta90] — 2026-12-28 (Round 3: THE NOTIF NEXT/PREV + THE CONTAINER-IN-GROUP BORDER + THE HOME-BLANK KILL + THE PRESS LINGER-2 + THE ARM SCOPING + THE STRAY-COALESCE KILL)
 
 versionCode 237 / "1.4.37-beta90". Base: beta89 vc236. The media-

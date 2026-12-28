@@ -83,9 +83,9 @@ if os.path.exists(redp):
     REDTXT = open(redp, encoding="utf8", errors="replace").read()
 
 print("A. P1 NOTIF NEXT/PREV (the commands + the skip callbacks + the metadata hardening)")
-need("versionCode 237" in GRADLE
-     and 'versionName "1.4.37-beta90"' in GRADLE,
-     "A1 the source of truth: build.gradle 237 / 1.4.37-beta90")
+need("versionCode 238" in GRADLE
+     and 'versionName "1.4.37-beta91"' in GRADLE,
+     "A1 the source of truth: build.gradle 237 / 1.4.37-beta91")
 need("CMD_NEXT = 7, CMD_PREV = 8" in MCS,
      "A2 the next/prev commands exist (7/8; the ±10s seek keeps 2/3)")
 need("@Override public void onSkipToNext() { dispatch(CMD_NEXT); }" in MCS
@@ -136,16 +136,18 @@ print("B. P2 THE CONTAINER-IN-GROUP BORDER (the row + the sheet member)")
 grp = TA.split("if (activeInGroup) {")[1].split("gh.strip != null")[0] if "if (activeInGroup) {" in TA else ""
 need("boolean containerInGroup = false;" in grp
      and "ct.profileId > 0" in grp
-     and "gr.setStroke(rimPx, 0xFF00897B);" in grp,
-     "B1 the group row carries the container TEAL rim when ANY member is "
-     "a container tab (the same inset-rim shape the loose card wears)")
+     and "containerInGroup ? View.VISIBLE : View.GONE" in grp,
+     "B1 the group row carries the container mark when ANY member is a "
+     "container tab (beta91 P2 re-point, dated: the rim retired for the "
+     "same small muted CORNER DOT the loose card wears)")
 sheet = TA.split("boolean activeMember =")[1].split("h.more.setOnClickListener")[0] if "boolean activeMember =" in TA else ""
 need("if (tab.profileId > 0) {" in sheet
      and '"\\u00B7  container " + tab.profileId' in sheet or "container \" + tab.profileId" in sheet,
      "B2 the sheet member row: the container tab keeps its title suffix")
-need("g.setStroke(rimPx, 0xFF00897B);" in sheet
-     and "h.itemView.setForeground(" in sheet,
-     "B3 the sheet member row: the container tab keeps its rim")
+need("h.containerDot != null" in sheet
+     and "tab.profileId > 0 ? View.VISIBLE : View.GONE" in sheet,
+     "B3 the sheet member row: the container tab keeps its mark "
+     "(beta91 P2 re-point, dated: the rim retired for the corner dot)")
 
 print("C. P3 THE HOME-BLANK KILL (the about: guards + the display heal)")
 ops = BA.split("boolean parkArtifact =")[1][:900] if "boolean parkArtifact =" in BA else ""
@@ -262,7 +264,7 @@ need('"filters coalesce cancelled by swap"' in FE,
      "pending preset reload)")
 need("BOLT_PLAYER_GUARD" in FE or "player guard" in FE,
      "F6 the YouTube player guard preserved")
-need("1.4.37-beta90" in CHG.split("## [")[1][:80],
+need("1.4.37-beta91" in CHG.split("## [")[1][:80],
      "F7 the CHANGELOG top names beta90")
 STRINGS = rd("app/src/main/res/values/strings.xml")
 aboutArr = STRINGS.split('<string-array name="about_changelog">')
@@ -280,7 +282,7 @@ if REDTXT:
     need("RED" in REDTXT and "failures" in REDTXT.lower(),
          "F11 the RED transcript exists (the count from the transcript)")
 r = subprocess.run([sys.executable,
-                    os.path.join(ROOT, "scripts/instant_load_probe_beta90.py")],
+                    os.path.join(ROOT, "scripts/instant_load_probe_beta91.py")],
                    capture_output=True, text=True)
 need(r.returncode == 0,
      "F12 the probe is GREEN on this tree (instant_load_probe_beta90 — "

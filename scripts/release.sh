@@ -2365,6 +2365,24 @@ python3 scripts/test_v1510.py || { echo "ERROR: beta89 gate failed"; exit 1; }
 # Off commit cancels the pending reload + the retry chain).
 python3 scripts/test_v1511.py || { echo "ERROR: beta90 gate failed"; exit 1; }
 
+# ---- v1.4.37-beta91 — the 184th rung: Round 4 (THE LAST MAJOR ROUND
+# before stable — the settings-search perf (precomputed keys + 120ms
+# debounce + the recycled 12-row pool with the +N more affordance), the
+# container CORNER DOT (the full rim + the teal underline retired; the
+# folder row + the sheet member join the dot language), the
+# OPEN-MY-GROUP-FIRST door (Appearance toggle, default ON), the
+# WORKSPACES FULL-FIDELITY RESTORE (Tab's own serializer + the per-space
+# groups array + the active index + home tabs; legacy pair files load
+# unchanged), the SETTINGS-HOME FONT LAW (the Appearance slider honored,
+# exactly +1sp at the default, roomier row padding), the CONTAINER
+# COOKIE SEED-ONCE (seed exactly once per container id, the conditional
+# construction retry, the bounded seed-before-first-nav wait at the two
+# load doors, the mid-flow write ban, the __Host-/__Secure- host-only +
+# Domain=<base> + SameSite=None; Secure attribute fidelity), and the
+# TESTER-PROBE HARDENING (the settle-and-retry chain + the live-source
+# fallback selectors + the named failure reason).
+python3 scripts/test_v1512.py || { echo "ERROR: beta91 gate failed"; exit 1; }
+
 # v1.4.37-beta85 (the feat/features-fixes -> wip/v1437 merge, 2026-12-27)
 # — THE FEAT GATE FAMILY WIRES THE MERGED TREE: the beta97/98/99 round
 # gates (each dated-re-pointed onto 232/beta85 + the stable-only About

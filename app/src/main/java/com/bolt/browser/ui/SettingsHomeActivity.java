@@ -42,6 +42,21 @@ public class SettingsHomeActivity extends AppCompatActivity {
     private Ui.ModernSwitch fsSwitch, adSwitch;
     private LinearLayout results;
     private android.view.ViewGroup contentCards;
+    // v1.4.37-beta91 (P1) — THE SEARCH-PERF STATE: the debounced watcher's
+    // pending render (a ~120 ms postDelayed on the main handler — fast
+    // typing collapses to ONE render per pause; clearing the field renders
+    // synchronously), the cached clear button (the old code findViewById'd
+    // it on every keystroke), and the RECYCLED results pool (rows rebind,
+    // they never re-inflate — the old code rebuilt the whole column per
+    // keystroke).
+    private final android.os.Handler uiHandler =
+            new android.os.Handler(android.os.Looper.getMainLooper());
+    private Runnable searchDebounce;
+    private android.view.View searchClear;
+    private static final int SEARCH_ROW_CAP = 12;
+    private final ArrayList<LinearLayout> rowPool = new ArrayList<>();
+    private TextView moreRowCached;
+    private android.view.View emptyStateCached;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -207,7 +222,10 @@ public class SettingsHomeActivity extends AppCompatActivity {
         host.removeAllViews();
         TextView heading = new TextView(this);
         heading.setText(getString(R.string.settings));
-        heading.setTextSize(18);
+        // v1.4.37-beta91 (P5) — the settings-home font law rides the
+        // headings too (the +0.5f base + the slider's +0.5sp default = the
+        // brief's exact +1sp; the slider moves it live on the next visit)
+        heading.setTextSize(shFont(18));
         heading.setTypeface(Ui.medium());
         heading.setTextColor(Fx.txt(this));
         LinearLayout.LayoutParams hp = new LinearLayout.LayoutParams(-1, -2);
@@ -247,7 +265,9 @@ public class SettingsHomeActivity extends AppCompatActivity {
         LinearLayout row = new LinearLayout(this);
         row.setOrientation(LinearLayout.HORIZONTAL);
         row.setGravity(android.view.Gravity.CENTER_VERTICAL);
-        row.setPadding(Fx.dp(this, 12), Fx.dp(this, 9), Fx.dp(this, 12), Fx.dp(this, 9));
+        // v1.4.37-beta91 (P5) — a little horizontal row padding (12 -> 16dp:
+        // the roomier +1sp rows never read cramped against the card edge)
+        row.setPadding(Fx.dp(this, 16), Fx.dp(this, 9), Fx.dp(this, 16), Fx.dp(this, 9));
         row.setBackground(Fx.cardBg(this, 14));
         ImageView glyph = new ImageView(this);
         glyph.setImageResource(icon);
@@ -257,13 +277,13 @@ public class SettingsHomeActivity extends AppCompatActivity {
         labels.setOrientation(LinearLayout.VERTICAL);
         TextView name = new TextView(this);
         name.setText(title);
-        name.setTextSize(14);
+        name.setTextSize(shFont(14));
         name.setTypeface(Ui.medium());
         name.setTextColor(Fx.txt(this));
         labels.addView(name, new LinearLayout.LayoutParams(-1, -2));
         TextView detail = new TextView(this);
         detail.setText(subtitle);
-        detail.setTextSize(11.5f);
+        detail.setTextSize(shFont(11.5f));
         detail.setTextColor(Fx.dim(this));
         labels.addView(detail, new LinearLayout.LayoutParams(-1, -2));
         LinearLayout.LayoutParams llp = new LinearLayout.LayoutParams(0, -2, 1f);
@@ -304,6 +324,20 @@ public class SettingsHomeActivity extends AppCompatActivity {
         return "Open";
     }
 
+    /** v1.4.37-beta91 (P5) — THE SETTINGS-HOME FONT LAW: the MAIN settings
+     *  menu honors the Appearance font slider (fontBoostBrowser — every
+     *  inner menu already rode it; this surface was the last hardcoded
+     *  one, the brief's own P5). The +0.5f base plus the slider's own
+     *  +0.5sp default render EXACTLY +1sp over the old hardcoded sizes
+     *  ("raise its defaults by +1sp (NOT 1.5)" — at the default slider the
+     *  rows read one step bigger, never a step and a half); a user who
+     *  slides the font down reads today's sizes again, up reads bigger.
+     *  Inner menus stay untouched. */
+    private float shFont(float old) {
+        try { return old + 0.5f + prefs.fontBoostBrowser() / 10f; }
+        catch (Throwable t) { return old + 1f; }
+    }
+
     /** v1.3.40 — one LIST-TIER row: iconified icon + title + modern switch
      *  (the BackupActivity row pattern, now on the surface). */
     private Ui.ModernSwitch toggleRow(android.view.ViewGroup host, int icon, String title,
@@ -312,14 +346,15 @@ public class SettingsHomeActivity extends AppCompatActivity {
         row.setOrientation(LinearLayout.HORIZONTAL);
         row.setGravity(android.view.Gravity.CENTER_VERTICAL);
         row.setBackground(Fx.cardBg(this, 0));
-        row.setPadding(Fx.dp(this, 14), Fx.dp(this, 12), Fx.dp(this, 14), Fx.dp(this, 12));
+        // v1.4.37-beta91 (P5) — the same roomier horizontal padding law
+        row.setPadding(Fx.dp(this, 16), Fx.dp(this, 12), Fx.dp(this, 16), Fx.dp(this, 12));
         ImageView iv = new ImageView(this);
         iv.setImageResource(icon);
         Ui.iconify(iv, true);
         row.addView(iv, new LinearLayout.LayoutParams(Fx.dp(this, 40), Fx.dp(this, 40)));
         TextView t = new TextView(this);
         t.setText(title);
-        t.setTextSize(16);
+        t.setTextSize(shFont(16));
         t.setTypeface(Ui.medium());
         t.setTextColor(Fx.txt(this));
         LinearLayout.LayoutParams tlp = new LinearLayout.LayoutParams(0, -2, 1f);
@@ -367,7 +402,7 @@ public class SettingsHomeActivity extends AppCompatActivity {
             host.removeAllViews();
             TextView menuLbl = new TextView(this);
             menuLbl.setText("Personalised settings");
-            menuLbl.setTextSize(13);
+            menuLbl.setTextSize(shFont(13));
             menuLbl.setTypeface(Ui.medium());
             menuLbl.setTextColor(Fx.dim(this));
             LinearLayout.LayoutParams mlp = new LinearLayout.LayoutParams(-1, -2);
@@ -451,14 +486,20 @@ public class SettingsHomeActivity extends AppCompatActivity {
     // ------------------------------------------------------------ v1.3.36 settings search
 
     /** one searchable settings entry: icon, title, category caption, and the
-     *  screen that owns it. */
+     *  screen that owns it.
+     *  v1.4.37-beta91 (P1) — THE PRECOMPUTED SEARCH KEY: the lowercase
+     *  title + category, built ONCE at index-build time (the old scan
+     *  allocated two lowercase strings per entry PER KEYSTROKE — the
+     *  typed-lag's allocation half). */
     private static class Entry {
         final int icon;
         final String title;
         final String cat;
         final Runnable open;
+        final String key;
         Entry(int icon, String title, String cat, Runnable open) {
             this.icon = icon; this.title = title; this.cat = cat; this.open = open;
+            this.key = (title + " " + cat).toLowerCase();
         }
     }
 
@@ -638,76 +679,160 @@ public class SettingsHomeActivity extends AppCompatActivity {
     }
 
     /** beta49: the search bar is BACK — wire the field, clear button, and
-     *  results column exactly as the pre-beta48 landing did. */
+     *  results column exactly as the pre-beta48 landing did.
+     *  v1.4.37-beta91 (P1) — THE SEARCH-PERF LAW: the index builds once
+     *  (beta49's law) but the RENDER ran synchronously on every keystroke
+     *  (a full lowercase scan + a fresh row inflation per key press — the
+     *  typed-lag this round owns). The watcher now DEBOUNCES ~120 ms (fast
+     *  typing collapses to one render per pause; clearing the field still
+     *  clears instantly — the empty-query leg stays synchronous), the scan
+     *  reads the Entry's PRECOMPUTED lowercase key (no per-keystroke
+     *  allocation), and the results RECYCLE a bounded row pool (rebind,
+     *  never re-inflate; the column caps at 12 rows + a "+N more"
+     *  affordance). The index itself is untouched — every setting,
+     *  subsetting and menu stays findable (the completeness law). */
     private void setupSearch() {
         results = findViewById(R.id.ll_sh_results);
         contentCards = findViewById(R.id.ll_sh_main);
         index = buildIndex();
         final EditText et = findViewById(R.id.et_sh_search);
-        final ImageButton clear = findViewById(R.id.btn_sh_search_clear);
+        searchClear = findViewById(R.id.btn_sh_search_clear);
         ImageView si = findViewById(R.id.iv_sh_search);
         if (si != null) si.setColorFilter(Fx.dim(this));
         if (et == null || results == null) return;
         et.addTextChangedListener(new android.text.TextWatcher() {
-            public void afterTextChanged(android.text.Editable s) { renderSearch(s.toString()); }
+            public void afterTextChanged(android.text.Editable s) {
+                final String q = s.toString();
+                if (q.trim().isEmpty()) { renderSearch(q); return; }
+                if (searchDebounce != null) uiHandler.removeCallbacks(searchDebounce);
+                searchDebounce = () -> renderSearch(q);
+                uiHandler.postDelayed(searchDebounce, 120);
+            }
             public void beforeTextChanged(CharSequence a, int b, int c, int d) {}
             public void onTextChanged(CharSequence a, int b, int c, int d) {}
         });
-        if (clear != null) clear.setOnClickListener(v -> et.setText(""));
+        if (searchClear != null) searchClear.setOnClickListener(v -> et.setText(""));
     }
 
-    /** rebuild the results column for a query (case-insensitive substring on
-     *  title and category). */
+    /** rebuild the results column for a query (case-insensitive substring
+     *  on title and category — the Entry's PRECOMPUTED lowercase key).
+     *  v1.4.37-beta91 (P1) — THE RECYCLED COLUMN: rows come from the pool
+     *  (rebind in place, never re-inflate), the column caps at
+     *  SEARCH_ROW_CAP rows and names the rest ("+N more — keep typing to
+     *  narrow"), and rows beyond the hit count go GONE (a recycled row can
+     *  never leak a stale hit). */
     private void renderSearch(String q) {
         if (results == null || contentCards == null) return;
-        android.view.View clearBtn = findViewById(R.id.btn_sh_search_clear);
-        if (clearBtn != null) clearBtn.setVisibility(
+        if (searchClear != null) searchClear.setVisibility(
                 q == null || q.isEmpty() ? android.view.View.GONE : android.view.View.VISIBLE);
         boolean active = q != null && !q.trim().isEmpty();
         contentCards.setVisibility(active ? android.view.View.GONE : android.view.View.VISIBLE);
         results.setVisibility(active ? android.view.View.VISIBLE : android.view.View.GONE);
-        results.removeAllViews();
-        if (!active) return;
-        String ql = q.trim().toLowerCase();
-        int tint = Fx.tint(this);
+        int shown = 0;
         int found = 0;
-        for (Entry e : index) {
-            if (!e.title.toLowerCase().contains(ql) && !e.cat.toLowerCase().contains(ql)) continue;
-            found++;
-            if (found > 12) break;
-            LinearLayout row = new LinearLayout(this);
+        if (active) {
+            String ql = q.trim().toLowerCase();
+            for (Entry e : index) {
+                if (!e.key.contains(ql)) continue;
+                found++;
+                if (shown < SEARCH_ROW_CAP) { bindResultRow(shown, e); shown++; }
+            }
+        }
+        for (int i = shown; i < rowPool.size(); i++) {
+            rowPool.get(i).setVisibility(android.view.View.GONE);
+        }
+        if (!active) {
+            if (moreRowCached != null) moreRowCached.setVisibility(android.view.View.GONE);
+            if (emptyStateCached != null) emptyStateCached.setVisibility(android.view.View.GONE);
+            return;
+        }
+        if (found == 0) {
+            ensureEmptyState();
+        } else {
+            if (emptyStateCached != null) emptyStateCached.setVisibility(android.view.View.GONE);
+            if (found > SEARCH_ROW_CAP) {
+                TextView more = moreRow();
+                more.setText("+" + (found - SEARCH_ROW_CAP) + " more — keep typing to narrow");
+                more.setVisibility(android.view.View.VISIBLE);
+            } else if (moreRowCached != null) {
+                moreRowCached.setVisibility(android.view.View.GONE);
+            }
+        }
+    }
+
+    /** v1.4.37-beta91 (P1) — one pooled result row: created once per slot,
+     *  REBOUND per query (icon, title, category, listener) — the row tree
+     *  never re-inflates. */
+    private void bindResultRow(int slot, Entry e) {
+        LinearLayout row;
+        ImageView ic;
+        TextView title;
+        TextView cat;
+        if (slot < rowPool.size()) {
+            row = rowPool.get(slot);
+            ic = (ImageView) row.getTag(android.R.id.icon);
+            title = (TextView) row.getTag(android.R.id.title);
+            cat = (TextView) row.getTag(android.R.id.text1);
+        } else {
+            row = new LinearLayout(this);
             row.setOrientation(LinearLayout.HORIZONTAL);
             row.setGravity(android.view.Gravity.CENTER_VERTICAL);
-            row.setPadding(Fx.dp(this, 12), Fx.dp(this, 10), Fx.dp(this, 12), Fx.dp(this, 10));
+            // v1.4.37-beta91 (P5) — the search rows ride the font law +
+            // the roomier horizontal padding too
+            row.setPadding(Fx.dp(this, 16), Fx.dp(this, 10), Fx.dp(this, 16), Fx.dp(this, 10));
             row.setBackground(com.bolt.browser.util.Ui.rowBg(this));
             row.setClickable(true);
-            row.setOnClickListener(v -> e.open.run());
-            ImageView ic = new ImageView(this);
-            ic.setImageResource(e.icon);
-            ic.setColorFilter(tint);
+            ic = new ImageView(this);
+            ic.setColorFilter(Fx.tint(this));
             com.bolt.browser.util.Ui.iconify(ic, false);
             row.addView(ic, new LinearLayout.LayoutParams(Fx.dp(this, 30), Fx.dp(this, 30)));
             LinearLayout col = new LinearLayout(this);
             col.setOrientation(LinearLayout.VERTICAL);
-            TextView title = new TextView(this);
-            title.setText(e.title);
-            title.setTextSize(16);
+            title = new TextView(this);
+            title.setTextSize(shFont(16));
             title.setTextColor(Fx.txt(this));
             col.addView(title, new LinearLayout.LayoutParams(-1, -2));
-            TextView cat = new TextView(this);
-            cat.setText(e.cat);
-            cat.setTextSize(12);
+            cat = new TextView(this);
+            cat.setTextSize(shFont(12));
             cat.setTextColor(Fx.dim(this));
             col.addView(cat, new LinearLayout.LayoutParams(-1, -2));
             row.addView(col, new LinearLayout.LayoutParams(0, -2, 1f));
             LinearLayout.LayoutParams rlp = new LinearLayout.LayoutParams(-1, -2);
             rlp.bottomMargin = Fx.dp(this, 8);
             results.addView(row, rlp);
+            row.setTag(android.R.id.icon, ic);
+            row.setTag(android.R.id.title, title);
+            row.setTag(android.R.id.text1, cat);
+            rowPool.add(row);
         }
-        if (found == 0) {
-            results.addView(com.bolt.browser.util.Ui.emptyState(this, R.drawable.ic_search,
-                    getString(R.string.no_settings_found), null));
+        ic.setImageResource(e.icon);
+        title.setText(e.title);
+        cat.setText(e.cat);
+        row.setOnClickListener(v -> e.open.run());
+        row.setVisibility(android.view.View.VISIBLE);
+    }
+
+    /** the capped column's "+N more" affordance — a capped column never
+     *  silently hides hits; the count names exactly how many more exist. */
+    private TextView moreRow() {
+        if (moreRowCached == null) {
+            moreRowCached = new TextView(this);
+            moreRowCached.setTextSize(shFont(12));
+            moreRowCached.setTextColor(Fx.dim(this));
+            moreRowCached.setPadding(Fx.dp(this, 16), Fx.dp(this, 6),
+                    Fx.dp(this, 16), Fx.dp(this, 4));
+            results.addView(moreRowCached, new LinearLayout.LayoutParams(-1, -2));
         }
+        return moreRowCached;
+    }
+
+    private void ensureEmptyState() {
+        if (emptyStateCached == null) {
+            emptyStateCached = com.bolt.browser.util.Ui.emptyState(this, R.drawable.ic_search,
+                    getString(R.string.no_settings_found), null);
+            results.addView(emptyStateCached, new LinearLayout.LayoutParams(-1, -2));
+        }
+        emptyStateCached.setVisibility(android.view.View.VISIBLE);
     }
 
     private void confirmExit() {

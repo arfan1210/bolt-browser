@@ -830,6 +830,12 @@ public class Prefs {
      *  toolbar flips the Appearance row. */
     public boolean kbHideBar() { return b("kbHideBar", true); }
     public void setKbHideBar(boolean v) { set("kbHideBar", v); }
+    /** v1.4.37-beta91 (P3) — OPEN MY GROUP FIRST (default ON, the brief's
+     *  ask): when the active tab sits inside a group, opening the tabs
+     *  switcher lands INSIDE that group's folder sheet; OFF = the normal
+     *  grid. The tabs switcher reads it at every open. */
+    public boolean openGroupFirst() { return b("openGroupFirst", true); }
+    public void setOpenGroupFirst(boolean v) { set("openGroupFirst", v); }
 
     /**
      * v1.4.37-beta26 (P4) — THE VOICE-ENGINE CHOOSER (the maintainer's
@@ -1311,6 +1317,22 @@ public class Prefs {
 
     // ---- tab groups ----
     public JSONArray groups() { return groups; }
+
+    /** v1.4.37-beta91 (P4) — THE WORKSPACE GROUP RESTORE: a space switch
+     *  replaces the group set wholesale (the space's own snapshot — ids
+     *  match the restored tabs' groupId; a self-consistent swap, never a
+     *  graft onto the outgoing space's folders). Mutates the LIVE array
+     *  under the write lock + schedules the coalesced write. */
+    public void replaceGroups(JSONArray incoming) {
+        try {
+            synchronized (WRITE_LOCK) {
+                while (groups.length() > 0) groups.remove(0);
+                if (incoming != null)
+                    for (int i = 0; i < incoming.length(); i++) groups.put(incoming.get(i));
+            }
+            scheduleWrite();
+        } catch (Throwable ignored) {}
+    }
 
     public JSONObject addGroup(String name, int colorIdx) {
         try {

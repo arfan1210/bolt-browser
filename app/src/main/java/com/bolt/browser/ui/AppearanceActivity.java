@@ -236,6 +236,15 @@ public class AppearanceActivity extends AppCompatActivity {
                         + "(remappable in Long-press actions). The layout stays fixed by "
                         + "design — one arrangement, nothing moves between updates.");
         list.addView(barRow);
+        // v1.4.37-beta91 (P3) — OPEN MY GROUP FIRST (default ON): when the
+        // tab you are reading sits inside a group, opening the tabs
+        // switcher lands INSIDE that group's folder sheet (the folder you
+        // are already in — zero extra taps); OFF opens the normal grid.
+        list.addView(rowWithSwitch("Open my group first",
+                "Opening the tabs switcher lands inside the folder sheet when the tab "
+                        + "you're reading is in a group; off opens the normal grid",
+                prefs.openGroupFirst(),
+                on -> prefs.setOpenGroupFirst(on)));
 
         // ---- Group 2: Surface & chrome ----
         list.addView(section("Surface & chrome"));

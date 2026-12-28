@@ -484,6 +484,45 @@ public class TabsActivity extends AppCompatActivity {
         }
         if (com.bolt.browser.util.Ui.wantShadows(this)) fab.setElevation(Fx.dp(this, 4));
         applyVoltDeck();
+        // v1.4.37-beta91 (P3) — OPEN MY GROUP FIRST (default ON): when the
+        // active tab sits inside a group, this open of the tabs menu lands
+        // INSIDE that group's folder sheet (the folder you are already
+        // reading — zero extra taps); the toggle OFF opens the normal grid
+        // (Appearance → Buttons & bars). Runs once per switcher OPEN
+        // (TabsActivity has no launchMode — every tabs-button tap is a
+        // fresh onCreate, so this is exactly "opening the tabs menu");
+        // posted so the grid lays out first and the sheet slides over a
+        // rendered switcher, never a blank frame. Privacy-safe diag: no
+        // titles, no URLs — only the outcome.
+        rv.post(() -> {
+            try { openActiveGroupFirstIfOn(); } catch (Throwable ignored) {}
+        });
+    }
+
+    /** v1.4.37-beta91 (P3) — the P3 door's resolver: the pref + the active
+     *  tab's groupId decide; the group JSON comes from the same
+     *  prefs.groups() walk the color picker rides; an empty/missing folder
+     *  (a stale id, mid-teardown) degrades to the normal grid silently. */
+    protected void openActiveGroupFirstIfOn() {
+        try {
+            if (incognitoProcess) return;              // the private face keeps its own list law
+            if (!prefs.openGroupFirst()) return;
+            Tab at = (tm.active >= 0 && tm.active < tm.tabs.size())
+                    ? tm.tabs.get(tm.active) : null;
+            if (at == null || at.groupId == 0) return;
+            org.json.JSONArray gs = prefs.groups();
+            for (int i = 0; i < gs.length(); i++) {
+                org.json.JSONObject g = gs.optJSONObject(i);
+                if (g != null && g.optLong("id") == at.groupId) {
+                    if (tm.tabsOfGroup(at.groupId).isEmpty()) return;
+                    try {
+                        com.bolt.browser.util.Diag.log(this, "tabs group-open auto=1");
+                    } catch (Throwable ignored) {}
+                    openGroupSheet(g);
+                    return;
+                }
+            }
+        } catch (Throwable ignored) {}
     }
 
     /**
@@ -3817,30 +3856,22 @@ public class TabsActivity extends AppCompatActivity {
                 } else {
                     detachDeckHalo(gh.itemView);
                     gh.itemView.setForeground(null);
-                    // v1.4.37-beta90 (P2) — THE CONTAINER-IN-GROUP BORDER
-                    // (the owner's order: "keep the container's distinct
-                    // border VISIBLE when the tab is inside a group — group
-                    // row rendering must carry the container indicator"):
-                    // a folder holding ANY container tab carries the
-                    // CONTAINER TEAL rim — the same inset-rim shape the
-                    // loose container card wears (applySelVisuals' own law:
-                    // never the active accent, never a group color) — so
-                    // the isolation reads at a glance even while its member
-                    // sits inside the row. The active halo keeps precedence
-                    // (the states never share the foreground slot).
+                }
+                // v1.4.37-beta91 (P2) — THE CONTAINER CORNER DOT (option B):
+                // the folder's container mark is the SAME small muted dot
+                // the loose card wears (the beta90 full TEAL RIM retired —
+                // the brief's "same dot language for consistency"); the dot
+                // rides the folder icon's corner in BOTH card + row
+                // layouts. The ACTIVE halo keeps its own foreground slot —
+                // an active folder shows the halo AND the dot now (the dot
+                // is a child view, never a foreground rival).
+                if (gh.containerDot != null) {
                     boolean containerInGroup = false;
                     for (Tab ct : groupTabs) {
                         if (ct != null && ct.profileId > 0) { containerInGroup = true; break; }
                     }
-                    if (containerInGroup) {
-                        GradientDrawable gr = new GradientDrawable();
-                        gr.setCornerRadius(Fx.dp(TabsActivity.this, 14));
-                        int rimPx = Math.max(2, Math.round(
-                                getResources().getDisplayMetrics().density * 1.5f));
-                        gr.setStroke(rimPx, 0xFF00897B);
-                        gh.itemView.setForeground(new android.graphics.drawable.InsetDrawable(
-                                gr, Fx.dp(TabsActivity.this, 2)));
-                    }
+                    gh.containerDot.setVisibility(
+                            containerInGroup ? View.VISIBLE : View.GONE);
                 }
                 // v1.4.37-beta8 (P2): the group row's bottom accent strip
                 // retired with the rim — BoltTabHighlightDrawable is the
@@ -3906,6 +3937,15 @@ public class TabsActivity extends AppCompatActivity {
                 });
                 ch.menu.setOnClickListener(v -> cardOptions(t));
                 applySelVisuals(ch.itemView, t);
+                // v1.4.37-beta91 (P2) — THE CONTAINER CORNER DOT binds here:
+                // a container tab's card carries the small muted teal dot
+                // (the full rim + the strip retired this round); an ACTIVE
+                // container shows the Arc-Pulse halo AND the dot (the dot is
+                // a child view — it composes with any foreground).
+                if (ch.containerDot != null) {
+                    ch.containerDot.setVisibility(
+                            t.profileId > 0 ? View.VISIBLE : View.GONE);
+                }
                 // the sleeping dimming must not fight the selection dimming
                 if (selMode) ch.itemView.setAlpha(1f);
                 View strip = ch.itemView.findViewById(R.id.v_strip);
@@ -3916,12 +3956,14 @@ public class TabsActivity extends AppCompatActivity {
                     // ONLY active indicator now. The strip still paints the
                     // MULTI-SELECT accent and a grouped tab's group color
                     // (both are membership states, not the active state).
-                    // v1.4.37-beta36 (P9): the CONTAINER teal outranks the
-                    // group color — isolation is the stronger membership.
+                    // v1.4.37-beta91 (P2) — THE CONTAINER TEAL STRIP
+                    // RETIRED TOO (the owner's order: the dot replaces the
+                    // "ugly underline"): a container tab that is also
+                    // grouped now reads its FOLDER color on the strip + its
+                    // container dot on the tile (isolation reads at the
+                    // dot, membership at the strip — one mark, one meaning).
                     if (selMode && selected.contains(t)) {
                         strip.setBackgroundColor(Fx.accent(TabsActivity.this));
-                    } else if (t.profileId > 0) {
-                        strip.setBackgroundColor(0xFF00897B);
                     } else if (t.groupId != 0) {
                         // v1.4.37-beta17 (P6) — THE GROUP COLOR BUG: this
                         // painted GROUP_COLORS[0] for EVERY grouped tab — a
@@ -3999,22 +4041,12 @@ public class TabsActivity extends AppCompatActivity {
                     // drawable; its detach listener + the battery law own
                     // its lifetime.
                     attachDeckHalo(v, Fx.dp(TabsActivity.this, 14) * 1f);
-                } else if (t.profileId > 0) {
-                    // v1.4.37-beta36 (P9) — THE CONTAINER RIM: the isolated
-                    // tab's own mark — the CONTAINER TEAL stroke (the rim
-                    // inset law's shape, the CONTAINER color — never the
-                    // active accent, never a GROUP color). A plain (not
-                    // active, not selected) container card wears it; the
-                    // active/sel states keep their own marks above.
-                    GradientDrawable g = new GradientDrawable();
-                    g.setCornerRadius(Fx.dp(TabsActivity.this, 14));
-                    int rimPx = Math.max(2, Math.round(
-                            getResources().getDisplayMetrics().density * 1.5f));
-                    g.setStroke(rimPx, 0xFF00897B);
-                    v.setForeground(new android.graphics.drawable.InsetDrawable(
-                            g, Fx.dp(TabsActivity.this, 2)));
-                    detachDeckHalo(v);
                 } else {
+                    // v1.4.37-beta91 (P2) — THE CONTAINER RIM RETIRED (the
+                    // brief's option B): a plain container card's mark is
+                    // the small muted CORNER DOT (a child view, bound at the
+                    // card bind) — this slot stays empty so the dot is the
+                    // ONLY calm mark a non-active container wears.
                     v.setForeground(null);
                     detachDeckHalo(v);
                 }
@@ -4665,12 +4697,25 @@ public class TabsActivity extends AppCompatActivity {
             row.setPadding(ph, pv, ph, pv);
             row.setBackground(androidx.core.content.ContextCompat.getDrawable(
                     TabsActivity.this, R.drawable.bg_item));
-            // thumbnail (the same logo tile the cards wear)
+            // thumbnail (the same logo tile the cards wear) inside a frame
+            // that also hosts the container corner dot (v1.4.37-beta91 P2 —
+            // the member row joins the dot language; the rim retired)
             ImageView thumb = new ImageView(parent.getContext());
+            android.widget.FrameLayout tFrame = new android.widget.FrameLayout(parent.getContext());
+            tFrame.addView(thumb, new android.widget.FrameLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+            View containerDot = new View(parent.getContext());
+            android.widget.FrameLayout.LayoutParams dlp = new android.widget.FrameLayout.LayoutParams(
+                    Fx.dp(TabsActivity.this, 9), Fx.dp(TabsActivity.this, 9),
+                    android.view.Gravity.BOTTOM | android.view.Gravity.END);
+            containerDot.setLayoutParams(dlp);
+            containerDot.setBackground(containerDotBg());
+            containerDot.setVisibility(View.GONE);
+            tFrame.addView(containerDot);
             LinearLayout.LayoutParams tlp = new LinearLayout.LayoutParams(
                     Fx.dp(TabsActivity.this, 40), Fx.dp(TabsActivity.this, 40));
             tlp.rightMargin = Fx.dp(TabsActivity.this, 14);
-            row.addView(thumb, tlp);
+            row.addView(tFrame, tlp);
             LinearLayout col = new LinearLayout(parent.getContext());
             col.setOrientation(LinearLayout.VERTICAL);
             TextView title = new TextView(parent.getContext());
@@ -4696,7 +4741,7 @@ public class TabsActivity extends AppCompatActivity {
             more.setColorFilter(Fx.dim(TabsActivity.this));
             row.addView(more, new LinearLayout.LayoutParams(
                     Fx.dp(TabsActivity.this, 34), Fx.dp(TabsActivity.this, 34)));
-            return new H(row, thumb, title, dom, more);
+            return new H(row, thumb, title, dom, more, containerDot);
         }
         @Override public void onBindViewHolder(GroupSheetAdapter.H h, int position) {
             final Tab tab = members.get(position);
@@ -4730,26 +4775,20 @@ public class TabsActivity extends AppCompatActivity {
                     detachDeckHalo(h.itemView);
                     h.itemView.setForeground(null);
                     h.title.setTextColor(Fx.txt(TabsActivity.this));
-                    // v1.4.37-beta90 (P2) — THE MEMBER ROW CARRIES THE
-                    // CONTAINER MARK TOO: a container tab inside a folder
-                    // keeps its rim + its title suffix (the same marks the
-                    // loose container card wears — the isolation reads
-                    // everywhere the tab renders, never only in the grid).
-                    if (tab.profileId > 0) {
-                        h.title.setText((h.title.getText() == null ? "" : h.title.getText().toString())
-                                + "  ·  container " + tab.profileId);
-                        try {
-                            android.graphics.drawable.GradientDrawable g =
-                                    new android.graphics.drawable.GradientDrawable();
-                            g.setCornerRadius(Fx.dp(TabsActivity.this, 12));
-                            int rimPx = Math.max(2, Math.round(
-                                    getResources().getDisplayMetrics().density * 1.5f));
-                            g.setStroke(rimPx, 0xFF00897B);
-                            h.itemView.setForeground(
-                                    new android.graphics.drawable.InsetDrawable(
-                                            g, Fx.dp(TabsActivity.this, 2)));
-                        } catch (Throwable ignored) {}
-                    }
+                }
+                // v1.4.37-beta90 (P2) / beta91 (P2) — THE MEMBER ROW'S
+                // CONTAINER MARK: the title suffix stays (the isolation
+                // reads everywhere the tab renders); the beta90 RIM retired
+                // for the SAME small muted CORNER DOT the loose card wears
+                // (the brief's "same dot language for consistency" — the
+                // dot rides the thumbnail's corner, code-painted below).
+                if (tab.profileId > 0) {
+                    h.title.setText((h.title.getText() == null ? "" : h.title.getText().toString())
+                            + "  ·  container " + tab.profileId);
+                }
+                if (h.containerDot != null) {
+                    h.containerDot.setVisibility(
+                            tab.profileId > 0 ? View.VISIBLE : View.GONE);
                 }
             } catch (Throwable ignored) {}
             h.more.setOnClickListener(v -> {
@@ -4774,12 +4813,16 @@ public class TabsActivity extends AppCompatActivity {
             final ImageView thumb;
             final TextView title, dom;
             final ImageButton more;
-            H(View v, ImageView thumb, TextView title, TextView dom, ImageButton more) {
+            // v1.4.37-beta91 (P2) — the member row's container corner dot
+            final View containerDot;
+            H(View v, ImageView thumb, TextView title, TextView dom, ImageButton more,
+               View containerDot) {
                 super(v);
                 this.thumb = thumb;
                 this.title = title;
                 this.dom = dom;
                 this.more = more;
+                this.containerDot = containerDot;
             }
         }
     }
@@ -5087,6 +5130,9 @@ public class TabsActivity extends AppCompatActivity {
         ImageView thumb;
         TextView title, domain;
         ImageButton close, menu;
+        // v1.4.37-beta91 (P2) — THE CONTAINER CORNER DOT (the card's own
+        // container mark; the full rim + the strip retired this round)
+        View containerDot;
         CardHolder(View v) {
             super(v);
             thumb = v.findViewById(R.id.iv_thumb);
@@ -5095,11 +5141,19 @@ public class TabsActivity extends AppCompatActivity {
             close = v.findViewById(R.id.btn_tab_close);
             menu = v.findViewById(R.id.btn_tab_menu) != null
                     ? (ImageButton) v.findViewById(R.id.btn_tab_menu) : null;
+            containerDot = v.findViewById(R.id.v_container_dot);
+            // the muted dot paint: the CONTAINER TEAL at 70% alpha (small,
+            // calm — the low focus-steal ask); ONE cached drawable paints
+            // every dot site (the container color stays the 0xFF00897B
+            // law — v1456's own pin)
+            if (containerDot != null) containerDot.setBackground(containerDotBg());
         }
     }
 
     protected static class GroupHolder extends RecyclerView.ViewHolder {
         View dot;
+        // v1.4.37-beta91 (P2) — the folder's container corner dot
+        View containerDot;
         TextView name, count;
         ImageButton menu;
         LinearLayout cards;
@@ -5117,6 +5171,26 @@ public class TabsActivity extends AppCompatActivity {
             chevron = v.findViewById(R.id.iv_group_chevron);
             header = v.findViewById(R.id.ll_group_header);
             strip = v.findViewById(R.id.v_group_strip);
+            containerDot = v.findViewById(R.id.v_container_dot);
+            if (containerDot != null) containerDot.setBackground(containerDotBg());
         }
+    }
+
+    /** v1.4.37-beta91 (P2) — THE ONE DOT PAINT (the corner-dot language's
+     *  single source): the CONTAINER TEAL, muted to 70% alpha so the small
+     *  mark never steals focus (Firefox's container dot read). Cached
+     *  once per activity; every dot site (loose card, folder row, sheet
+     *  member row) paints from here. */
+    private static android.graphics.drawable.GradientDrawable containerDotCache;
+    private static android.graphics.drawable.GradientDrawable containerDotBg() {
+        if (containerDotCache == null) {
+            android.graphics.drawable.GradientDrawable d =
+                    new android.graphics.drawable.GradientDrawable();
+            d.setShape(android.graphics.drawable.GradientDrawable.OVAL);
+            d.setColor(0xFF00897B);
+            d.setAlpha(0xB3);   // 70% — the muted law
+            containerDotCache = d;
+        }
+        return containerDotCache;
     }
 }

@@ -237,9 +237,9 @@ need("if (tabOf(lw2) == null) return;" in BA,
      "confirm's live-state law, spot-pinned)")
 
 print("D. THE VERSION PINS + THE ABOUT ORDER + THE WIRING")
-need('versionCode 237' in GRADLE
-     and 'versionName "1.4.37-beta90"' in GRADLE,
-     "versionCode 237 / versionName 1.4.37-beta90")
+need('versionCode 238' in GRADLE
+     and 'versionName "1.4.37-beta91"' in GRADLE,
+     "versionCode 238 / versionName 1.4.37-beta91")
 need(CHG.find("## [1.4.37-beta72]") != -1  # v1.4.37-beta85 re-point (2026-12-27): the beta-entry pin rides CHANGELOG.md now — the About array is STABLE-ONLY (the array retirement law); the entries' ORDER lives in the full history file (newest section first)
      and CHG.find("## [1.4.37-beta72]") < CHG.find("## [1.4.37-beta71]")
      and CHG.find("## [1.4.37-beta71]") < CHG.find("## [1.4.37-beta70]"),

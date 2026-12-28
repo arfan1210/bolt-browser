@@ -277,10 +277,13 @@ class WorkspacesActivity : ZenSubActivity() {
                 "Make it the active space — its tabs ride along.", false, Runnable { doSwitch(s) }))
         if (!incognito) rows.add(Ui.ActionRow(R.drawable.ic_tabcount, "Save current tabs here",
                 "Snapshot the open tabs into this space.", false, Runnable {
-            val tabs = Workspaces.liveTabs(this)
-            if (tabs.isEmpty()) { Fx.toast(this, "No open pages to save"); return@Runnable }
-            Workspaces.save(this, s.name, s.profile, tabs)
-            Fx.toast(this, "${tabs.size} tabs saved into \"${s.name}\"")
+            // v1.4.37-beta91 (P4): the snapshot rides Tab's own serializer
+            // (groups/containers/home/active survive the save too)
+            val raw = Workspaces.liveTabJsons(this)
+            if (raw.isEmpty()) { Fx.toast(this, "No open pages to save"); return@Runnable }
+            Workspaces.save(this, s.name, s.profile, raw,
+                    Workspaces.liveGroups(this), Workspaces.liveActive(this))
+            Fx.toast(this, "${raw.size} tabs saved into \"${s.name}\"")
             rebuild()
         }))
         if (!incognito) rows.add(Ui.ActionRow(R.drawable.ic_edit, "Rename",
@@ -322,22 +325,61 @@ class WorkspacesActivity : ZenSubActivity() {
         if (incognito) return
         try {
             val tm = com.bolt.browser.core.TabManager.get(this)
-            val tabs = Workspaces.switchTo(this, s.name, Workspaces.liveTabs(this))
+            // v1.4.37-beta91 (P4) — THE FULL-FIDELITY SWITCH: the outgoing
+            // space snapshots the LIVE tree through Tab's OWN serializer
+            // (groups, container pids, home tabs, the active index ride the
+            // record — the one-serializer law), and the target space
+            // restores ALL of it: folders re-create with their names +
+            // colors, container tabs re-attach their profiles by id (the
+            // profile dirs persist on disk — "bolt-container-<pid>"),
+            // home tabs stay home, the switch lands on the tab the space
+            // was left on. The old (title,url) pairs dropped every one of
+            // those — the ungrouping + de-containerizing bug this round
+            // owns. Legacy spaces (pair-only entries, no groups/active)
+            // restore exactly as before (the migration law).
+            val target = Workspaces.switchTo(this, s.name,
+                    Workspaces.liveTabJsons(this), Workspaces.liveGroups(this),
+                    Workspaces.liveActive(this))
             // load the target space into THE single live session (same flow
             // the session manager's "replace" restore used)
             while (tm.tabs.isNotEmpty()) tm.close(tm.tabs.size - 1)
-            for ((_, u) in tabs) {
+            var homeKept = 0
+            var containersKept = 0
+            for (o in target?.rawTabs ?: emptyList()) {
                 val t = com.bolt.browser.core.Tab()
-                t.isHome = false
+                val u = o.optString("url", "")
                 t.url = u
+                t.title = o.optString("title", "")
+                t.isHome = o.optBoolean("home", u.isEmpty())
+                if (o.has("tid")) { val rt = o.optLong("tid"); if (rt > 0) t.tid = rt }
+                if (o.has("group")) t.groupId = o.optLong("group")
+                if (o.has("pid")) { val pd = o.optInt("pid"); if (pd > 0) t.profileId = pd }
+                if (o.has("ca")) t.createdAt = o.optLong("ca")
+                if (o.has("lv")) t.lastVisitedAt = o.optLong("lv")
+                if (o.has("op")) { val op = o.optLong("op"); if (op > 0) t.openerTid = op }
+                if (o.optBoolean("sw", false)) t.spawnedWithUrl = true
+                if (t.isHome) homeKept++
+                if (t.profileId > 0) containersKept++
                 tm.tabs.add(t)
             }
+            // the space's OWN groups array re-creates the folders (a
+            // self-consistent snapshot: the ids match the restored tabs'
+            // groupId; never a cross-space graft)
+            target?.groups?.let { com.bolt.browser.util.Prefs.get(this).replaceGroups(it) }
             if (tm.tabs.isEmpty()) {
                 val home = com.bolt.browser.core.Tab()
                 tm.tabs.add(home)
             }
-            tm.active = tm.tabs.size - 1
+            // land on the SAVED active tab (legacy/unknown -> the last one)
+            val savedActive = target?.activeIdx ?: -1
+            tm.active = if (savedActive in tm.tabs.indices) savedActive else tm.tabs.size - 1
             tm.save()
+            try {
+                com.bolt.browser.util.Diag.log(this, "workspace switch tabs=" + tm.tabs.size
+                        + " groups=" + (target?.groups?.length() ?: 0)
+                        + " home=" + homeKept + " container=" + containersKept
+                        + " active=" + tm.active)
+            } catch (ignored: Throwable) {}
         } catch (t: Throwable) { }
         Fx.toast(this, "Switched to \"${s.name}\"")
         finish()
@@ -349,10 +391,15 @@ class WorkspacesActivity : ZenSubActivity() {
         textSheet(R.string.profile,
                 "The name attached to backups and exports while this workspace is live.",
                 null, s.profile, "Save") { n ->
+            // v1.4.37-beta91 (P4): the non-live space keeps its OWN
+            // full-fidelity record (rawTabs + groups + active — a profile
+            // rename never degrades the space to pair-only)
+            val live = s.name == Workspaces.active(this)
             Workspaces.save(this, s.name, n,
-                    if (s.name == Workspaces.active(this))
-                        Workspaces.liveTabs(this) else s.tabs)
-            if (s.name == Workspaces.active(this)) {
+                    if (live) Workspaces.liveTabJsons(this) else s.rawTabs,
+                    if (live) Workspaces.liveGroups(this) else s.groups,
+                    if (live) Workspaces.liveActive(this) else s.activeIdx)
+            if (live) {
                 com.bolt.browser.util.Prefs.get(this).set("profileName", n)
             }
             rebuild()
@@ -378,7 +425,9 @@ class WorkspacesActivity : ZenSubActivity() {
                 Fx.toast(this, "That name is already used")
                 return@textSheet
             }
-            Workspaces.save(this, n, "", emptyList())
+            // v1.4.37-beta91 (P4): the new empty space rides the full-
+            // fidelity shape too (empty raw tabs, no groups, active -1)
+            Workspaces.save(this, n, "", emptyList(), null, -1)
             rebuild()
         }
     }

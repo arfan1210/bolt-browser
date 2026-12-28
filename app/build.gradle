@@ -426,8 +426,14 @@ android {
         // About STABLE-ONLY array (the beta entries ride CHANGELOG.md).
         // Full mechanics: scripts/test_v1506.py (the 178th rung) +
         // scripts/instant_load_probe_beta85.py.
-        versionCode 237
-        versionName "1.4.37-beta90"
+        // v1.4.37-beta91 (Round 4 — THE LAST MAJOR ROUND before stable):
+        // the settings-search perf + the container corner dot + the
+        // open-my-group-first door + the workspaces full-fidelity restore
+        // + the settings-home font law + the container cookie SEED-ONCE
+        // + the tester-probe hardening. Full mechanics: scripts/test_v1512.py
+        // (the 184th rung) + scripts/instant_load_probe_beta91.py.
+        versionCode 238
+        versionName "1.4.37-beta91"
         // v1.3.73 — THE SIZE LAW (user-set): the base APK must stay super
         // light (≤ 5-6 MB). v1.3.72 shipped ML Kit's bundled OCR models and
         // hit 23.4 MB — that is out of budget. OCR is now on-demand

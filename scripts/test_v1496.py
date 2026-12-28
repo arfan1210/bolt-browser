@@ -216,9 +216,9 @@ need("public final java.util.ArrayDeque<String> netTailRing =" in TAB
      "the beta74 tail-request breakdown stays")
 
 print("E. THE VERSION PINS + THE ABOUT ORDER + THE WIRING")
-need("versionCode 237" in GRADLE
-     and 'versionName "1.4.37-beta90"' in GRADLE,
-     "build.gradle: versionCode 237 / versionName 1.4.37-beta90")
+need("versionCode 238" in GRADLE
+     and 'versionName "1.4.37-beta91"' in GRADLE,
+     "build.gradle: versionCode 238 / versionName 1.4.37-beta91")
 need(CH.find("## [1.4.37-beta75]") < CH.find("## [1.4.37-beta74]")  # v1.4.37-beta85 re-point (2026-12-27): the beta-entry pin rides CHANGELOG.md now — the About array is STABLE-ONLY (the array retirement law); the entries' ORDER lives in the full history file (newest section first)
      and CH.find("## [1.4.37-beta74]") < CH.find("## [1.4.37-beta73]"),
      "the About changelog order (beta75 at [0], beta74 slid to [1], "
