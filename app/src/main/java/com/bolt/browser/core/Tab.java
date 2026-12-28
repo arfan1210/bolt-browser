@@ -1440,19 +1440,22 @@ public class Tab {
     public static WebView createContainerWeb(Context c, int n, boolean night) {
         try {
             String name = "bolt-container-" + n;
-            // v1.4.37-beta85 (the merge's drift fix, named by the v1460 rung):
-            // the feat side's construction (BoltWeb — the text-selection wrap)
-            // had DROPPED the wip beta40 file-level cookie-DB clone (the
-            // HttpOnly-wall ladder's leg 2: a fresh container starts with the
-            // default profile's cookies, cloned BEFORE the WebView constructs
-            // so the profile's Chromium adopts the copied DB at startup).
-            // BOTH laws ride now: the clone first, BoltWeb after.
+            // v1.4.37-beta85 (v1460): BoltWeb must come AFTER the beta40
+            // cookie-DB clone. v1.4.37-beta93 (P2 leg 1): the profile is
+            // registered FIRST (its dir appears at once); then the clone.
+            sRegisterT0 = java.lang.System.currentTimeMillis();
             try {
-                int files = cloneDefaultCookieDb(c, name);
-                if (files > 0) {
-                    com.bolt.browser.util.Diag.log(c, "container clone=db files=" + files);
-                }
+                androidx.webkit.ProfileStore ps =
+                        androidx.webkit.ProfileStore.getInstance();
+                if (ps != null) ps.getOrCreateProfile(name);
             } catch (Throwable ignored) {}
+            int files = cloneDefaultCookieDb(c, name);
+            if (files > 0) {
+                com.bolt.browser.util.Diag.log(c, "container clone=db files=" + files
+                        + " dir=" + sCloneMeta[0] + " how=" + sCloneMeta[1]
+                        + " lock=" + sCloneMeta[2]);
+            }
+            int recDb = googleRecoveryDb(c, n, name, files > 0);
             MutableContextWrapper wctx =
                     new MutableContextWrapper(nightCfgContext(c, night));
             WebView w = new com.bolt.browser.ui.BoltWeb(wctx);
@@ -1471,6 +1474,9 @@ public class Tab {
                         + " renderer=" + (night ? 1 : 0)
                         + " algdark_supported=" + (algDarkeningSupported() ? 1 : 0));
             } catch (Throwable ignored) {}
+            try {
+                googleRecoverySweep(c, n, name, files > 0, recDb);
+            } catch (Throwable ignored) {}
             return w;
         } catch (Throwable t) {
             try {
@@ -1481,81 +1487,472 @@ public class Tab {
         }
     }
 
+    /** v1.4.37-beta93 (P2 leg 1) — THE DB-CLONE WANT (the Fresh guard). The
+     *  DB clone is wanted ONLY by a "Copy of main" open (BrowserActivity's
+     *  copy branch arms it, the Fresh branch withdraws it); it is ONE-SHOT:
+     *  the first construction of the container web consumes it. Why the
+     *  gate: a Fresh open requests its cookie clear BEFORE showTab builds the
+     *  web (openContainerTab), and the cleared jar's file is created
+     *  asynchronously by Chromium — with the clone finally reaching the REAL
+     *  profile dir, an ungated clone could drop main's cookies into a
+     *  first-ever FRESH container ("Fresh stays clean" would die). */
+    private static final java.util.HashSet<Integer> DB_CLONE_WANTED =
+            new java.util.HashSet<>();
+
+    public static void allowDbClone(int n) {
+        if (n <= 0) return;
+        synchronized (DB_CLONE_WANTED) { DB_CLONE_WANTED.add(n); }
+    }
+
+    public static void withdrawDbClone(int n) {
+        if (n <= 0) return;
+        synchronized (DB_CLONE_WANTED) { DB_CLONE_WANTED.remove(Integer.valueOf(n)); }
+    }
+
+    private static boolean takeDbCloneWant(int n) {
+        if (n <= 0) return false;
+        synchronized (DB_CLONE_WANTED) {
+            return DB_CLONE_WANTED.remove(Integer.valueOf(n));
+        }
+    }
+
+    /** the registration instant + the last clone's (dir, how, lock) — the
+     *  pinned two-arg cloneDefaultCookieDb(c, name) call rides these. */
+    private static long sRegisterT0 = 0L;
+    private static final String[] sCloneMeta = {"-", "nowant", "-"};
+
+    /** v1.4.37-beta93 (P2 leg 2) — the Google auth family the LOSSY copy
+     *  never touches: every google.<tld> base (google.com + the ccTLDs,
+     *  accounts.google.com, www.google.com, myaccount.google.com,
+     *  ogs.google.com — all one base) + youtube.com. */
+    public static boolean isGoogleAuthBase(String base) {
+        if (base == null || base.isEmpty()) return false;
+        if ("youtube.com".equals(base)) return true;
+        return base.startsWith("google.");
+    }
+
     /** v1.4.37-beta40 (P6) — THE FILE-LEVEL COOKIE-DB CLONE (the brief's
-     *  leg 2): copy the default profile's Cookies SQLite DB (+ its
-     *  journal/wal/shm siblings) into the named profile's data dir BEFORE
-     *  the container WebView constructs. A file copy carries HttpOnly
-     *  cookies that no CookieManager API can clone. THE GATES: (a) the
+     *  leg 2): copy the default profile's Cookies SQLite DB into the named
+     *  profile's data dir BEFORE the container WebView constructs. A file
+     *  copy carries HttpOnly cookies that no CookieManager API can clone.
+     *  v1.4.37-beta93 (P2 leg 1) — THE CLONE WAS INERT UNTIL NOW: it wrote
+     *  app_webview/Profiles/<name> and app_webview/<name>, dirs no Chromium
+     *  ever reads. Chromium names a non-default profile's dir "Profile <n>"
+     *  (a creation-order counter) and records name -> dir in its registry
+     *  file <webview root>/pref_store (profile.list) — the beta92 P2 finding.
+     *  THE RESOLUTION, in order: (1) the registry (an EXISTING profile's
+     *  dir was flushed long ago); (2) a brand-new profile's dir: Chromium
+     *  creates it SYNCHRONOUSLY at getOrCreateProfile (PrepareNewContext ->
+     *  CreateDirectory) but flushes the registry ~1 s later (Android's
+     *  ImportantFileWriter commit interval), so the registry cannot know it
+     *  yet — the dir is accepted ONLY as "exactly ONE unregistered Profile
+     *  dir created at/after the registration instant whose number equals
+     *  profile.counter + 1"; any ambiguity (a second fresh dir, a number
+     *  that is not the next counter) answers UNRESOLVED and the clone is
+     *  SKIPPED — never a guess. THE GATES: (a) the open must have WANTED
+     *  the clone (a Copy-of-main; a Fresh open never does); (b) the
      *  destination never had a Cookies DB (a live Chromium's DB is never
-     *  overwritten); (b) the source must exist (the default profile's own
-     *  Cookies). THE LAYOUTS are probed — the named-profile dir layout is
-     *  WebView-build-dependent, so both the Profiles/<name> shape and the
-     *  <name> shape get the copy (each gated on its own first-time rule;
-     *  whichever this build actually reads gets the DB, the other is
-     *  inert). THE HONEST LIMIT: whether the container profile's OSCrypt
-     *  decrypts the copied values is the DEVICE's question — the diag
-     *  line (container clone=db files=N) + the field's re-login behavior
-     *  decide it; a wrong-key copy is silently dropped by Chromium (never
-     *  a crash). Returns the file count copied (0 = nothing to clone). */
+     *  overwritten); (c) the source must exist (the default profile's own
+     *  Cookies — Default/Cookies or the single-layout root Cookies, in every
+     *  app_webview* root). THE COPY is a SNAPSHOT: a read-only SQLite
+     *  cursor holds a read transaction on the source while the DB file +
+     *  its -journal / -wal siblings copy (a writer's commit mid-copy can
+     *  never tear the clone); the -wal-INDEX (-shm) is NOT copied — SQLite
+     *  rebuilds it. The OSCrypt key: WebView's PosixKeyProvider answers a
+     *  FIXED key (upstream posix_key_provider.cc — the "peanuts" v10
+     *  derivation, no keystore, no per-profile or per-install salt), so the
+     *  cloned values decrypt in the container profile; the field log's
+     *  re-login behaviour stays the proof, and leg 3 (the recovery clear) is
+     *  the floor. The verdict line rides the caller: "container clone=db
+     *  files=N dir=<Profile n> how=registry|fresh lock=1|0".
+     *  Returns the file count copied (0 = nothing cloned); metaOut (when
+     *  non-null) receives [dir, how, lock] for the verdict line. */
     public static int cloneDefaultCookieDb(Context c, String profileName) {
+        return cloneDefaultCookieDb(c, profileName, sRegisterT0, sCloneMeta);
+    }
+
+    public static int cloneDefaultCookieDb(Context c, String profileName,
+            long regT0, String[] metaOut) {
+        String[] meta = metaOut != null ? metaOut : sCloneMeta;
         try {
-            File dataRoot = c.getFilesDir().getParentFile();
-            if (dataRoot == null) return 0;
-            File wv = new File(dataRoot, "app_webview");
-            if (!wv.isDirectory()) return 0;
-            // the SOURCE: the default profile's Cookies (the single-profile
-            // layout app_webview/Cookies and the Default/ layout both ride)
-            File src = null;
-            for (File cand : new File[]{new File(wv, "Cookies"),
-                    new File(wv, "Default/Cookies")}) {
-                if (cand.isFile() && cand.length() > 0) { src = cand; break; }
+            int n = containerNumberOf(profileName);
+            if (!takeDbCloneWant(n)) {
+                // not a Copy-of-main open (a Fresh, a restore): no clone
+                meta[1] = "nowant";
+                return 0;
             }
-            if (src == null) return 0;
-            String[] tails = {"", "-journal", "-wal", "-shm"};
-            // the DESTINATIONS: the named-profile dir shapes this WebView
-            // build might use; each gated on its own first-time rule
-            java.util.ArrayList<File> dests = new java.util.ArrayList<>();
-            File profiles = new File(wv, "Profiles");
-            if (profiles.isDirectory()) dests.add(new File(profiles, profileName));
-            dests.add(new File(wv, profileName));   // the flat shape
-            int copied = 0;
-            for (File destRoot : dests) {
-                File dest = new File(destRoot, "Cookies");
-                if (dest.exists()) continue;         // never overwrite a live DB
-                if (!destRoot.exists()) {
+            java.io.File dataRoot = c.getFilesDir().getParentFile();
+            if (dataRoot == null) return 0;
+            java.io.File[] kids = dataRoot.listFiles();
+            if (kids == null) return 0;
+            for (java.io.File root : kids) {
+                if (!root.isDirectory()) continue;
+                String rn = root.getName();
+                if (!(rn.equals("app_webview") || rn.startsWith("app_webview_"))) continue;
+                // the SOURCE: the default profile's Cookies
+                java.io.File src = null;
+                for (java.io.File cand : new java.io.File[]{
+                        new java.io.File(new java.io.File(root, "Default"), "Cookies"),
+                        new java.io.File(root, "Cookies")}) {
+                    if (cand.isFile() && cand.length() > 0) { src = cand; break; }
+                }
+                if (src == null) continue;
+                // THE DESTINATION: Chromium's registry first, the fresh-dir
+                // rule second — never a guess
+                java.io.File registry = new java.io.File(root, "pref_store");
+                String rel = null;
+                String how = null;
+                if (registry.isFile()) {
+                    rel = com.bolt.browser.ui.BrowserActivity
+                            .containerProfileDirFromRegistry(registry, profileName);
+                    if (rel != null) how = "registry";
+                }
+                if (rel == null) {
+                    rel = freshProfileDir(root, registry, profileName, regT0);
+                    if (rel != null) how = "fresh";
+                }
+                if (rel == null) {
+                    meta[0] = "-";
+                    meta[1] = "unresolved";
+                    return 0;
+                }
+                meta[0] = rel;
+                meta[1] = how;
+                java.io.File destRoot = new java.io.File(root, rel);
+                java.io.File dest = new java.io.File(destRoot, "Cookies");
+                if (dest.exists()) {          // never overwrite a live DB
+                    meta[1] = "exists";
+                    return 0;
+                }
+                if (!destRoot.isDirectory()) {
                     try { destRoot.mkdirs(); } catch (Throwable ignored) {}
                 }
-                if (!destRoot.isDirectory()) continue;
-                for (String t : tails) {
-                    File s = new File(src.getParent(), "Cookies" + t);
-                    if (!s.isFile()) continue;
-                    File d = new File(destRoot, "Cookies" + t);
-                    try {
-                        java.nio.file.Files.copy(s.toPath(), d.toPath(),
-                                java.nio.file.StandardCopyOption.REPLACE_EXISTING);
-                        copied++;
-                    } catch (Throwable ignored) {}
-                }
-                // the Default/ sub-layout the profile may also read
-                File dflt = new File(destRoot, "Default");
-                File dest2 = new File(dflt, "Cookies");
-                if (!dest2.exists() && dflt.isDirectory()) {
-                    for (String t : tails) {
-                        File s = new File(src.getParent(), "Cookies" + t);
-                        if (!s.isFile()) continue;
-                        try {
-                            java.nio.file.Files.copy(s.toPath(),
-                                    new File(dflt, "Cookies" + t).toPath(),
-                                    java.nio.file.StandardCopyOption.REPLACE_EXISTING);
-                            copied++;
-                        } catch (Throwable ignored) {}
+                if (!destRoot.isDirectory()) return 0;
+                return copyCookieSnapshot(src, destRoot, meta) ? countFiles(destRoot) : 0;
+            }
+            meta[1] = "no-source";
+            return 0;
+        } catch (Throwable t) {
+            meta[1] = "threw";
+            return 0;
+        }
+    }
+
+    private static int containerNumberOf(String profileName) {
+        try {
+            if (profileName != null && profileName.startsWith("bolt-container-")) {
+                return Integer.parseInt(profileName.substring("bolt-container-".length()));
+            }
+        } catch (Throwable ignored) {}
+        return -1;
+    }
+
+    private static int countFiles(java.io.File dir) {
+        int n = 0;
+        for (String t : new String[]{"", "-journal", "-wal"}) {
+            if (new java.io.File(dir, "Cookies" + t).isFile()) n++;
+        }
+        return n;
+    }
+
+    /** THE SNAPSHOT: a read-only SQLite cursor holds a read transaction on
+     *  the source while the DB file + its -journal / -wal siblings copy. A
+     *  cursor that cannot be taken still copies (lock=0 in the verdict — the
+     *  pre-beta93 behaviour); the destination is brand new, so there is
+     *  nothing to overwrite. The -shm index is never copied. */
+    private static boolean copyCookieSnapshot(java.io.File src, java.io.File destRoot,
+            String[] meta) {
+        android.database.sqlite.SQLiteDatabase db = null;
+        android.database.Cursor cur = null;
+        boolean locked = false;
+        try {
+            db = android.database.sqlite.SQLiteDatabase.openDatabase(
+                    src.getAbsolutePath(), null,
+                    android.database.sqlite.SQLiteDatabase.OPEN_READONLY);
+            cur = db.rawQuery("SELECT * FROM cookies", null);
+            locked = cur.moveToFirst();
+        } catch (Throwable ignored) {}
+        meta[2] = locked ? "1" : "0";
+        boolean ok = false;
+        try {
+            for (String t : new String[]{"", "-journal", "-wal"}) {
+                java.io.File s = new java.io.File(src.getParent(), "Cookies" + t);
+                if (!s.isFile()) continue;
+                try {
+                    java.nio.file.Files.copy(s.toPath(),
+                            new java.io.File(destRoot, "Cookies" + t).toPath());
+                    if (t.isEmpty()) ok = true;
+                } catch (Throwable ignored) {}
+            }
+        } finally {
+            if (cur != null) { try { cur.close(); } catch (Throwable ignored) {} }
+            if (db != null) { try { db.close(); } catch (Throwable ignored) {} }
+        }
+        return ok;
+    }
+
+    /** THE FRESH-DIR RULE: exactly ONE unregistered "Profile <n>" dir
+     *  created at/after the registration instant, whose number is the
+     *  registry's next counter (profile.counter + 1; 1 when no registry
+     *  file exists yet). Anything else answers null (the clone skips). */
+    static String freshProfileDir(java.io.File root, java.io.File registry,
+            String profileName, long regT0) {
+        try {
+            java.util.HashSet<String> registered = new java.util.HashSet<>();
+            int counter = 0;
+            boolean haveRegistry = registry.isFile();
+            if (haveRegistry) {
+                byte[] raw = java.nio.file.Files.readAllBytes(registry.toPath());
+                org.json.JSONObject o = new org.json.JSONObject(
+                        new String(raw, java.nio.charset.StandardCharsets.UTF_8));
+                counter = o.optInt("profile.counter", 0);
+                org.json.JSONArray list = o.optJSONArray("profile.list");
+                if (list != null) {
+                    for (int i = 0; i < list.length(); i++) {
+                        org.json.JSONObject e = list.optJSONObject(i);
+                        if (e != null) registered.add(e.optString("path"));
                     }
                 }
             }
-            return copied;
+            int expect = counter + 1;
+            java.io.File[] kids = root.listFiles();
+            if (kids == null) return null;
+            java.io.File found = null;
+            int foundNum = -1;
+            int fresh = 0;
+            for (java.io.File d : kids) {
+                if (!d.isDirectory()) continue;
+                String dn = d.getName();
+                if (!com.bolt.browser.ui.BrowserActivity
+                        .CONTAINER_PROFILE_DIR.matcher(dn).matches()) continue;
+                if (registered.contains(dn)) continue;
+                // the coarse filesystem clock may stamp a few ms EARLY
+                if (d.lastModified() < regT0 - 50L) continue;
+                fresh++;
+                found = d;
+                foundNum = Integer.parseInt(dn.substring("Profile ".length()));
+            }
+            if (fresh != 1 || foundNum != expect) return null;
+            return found.getName();
+        } catch (Throwable ignored) {}
+        return null;
+    }
+
+    /** v1.4.37-beta93 (P2 leg 3) — THE RECOVERY CLEAR, version-gated + ONCE
+     *  per container. A container whose jar predates this version may carry
+     *  the half-state the beta91/92 lossy Google copy left behind (a
+     *  "problem with cookies" loop that never heals): its Google-family
+     *  cookies are cleared ONCE so Google starts CLEAN, a normal sign-in
+     *  completes, and the seed-once law persists it.
+     *  TWO MECHANISMS, because Google's auth cookies are HttpOnly and
+     *  Chromium REFUSES an app setCookie over an HttpOnly cookie
+     *  (cookie_monster.cc MaybeDeleteEquivalentCookieAndUpdateStatus:
+     *  skip_httponly && IsHttpOnly -> EXCLUDE_OVERWRITE_HTTP_ONLY), so an
+     *  expire-line sweep can never remove SID/__Secure-*PSID:
+     *  (A) googleRecoveryDb — the ROW DELETE in the container's own Cookies
+     *      DB, BEFORE its WebView constructs (nothing has the jar loaded);
+     *  (B) googleRecoverySweep — the CookieManager belt (non-HttpOnly
+     *      in-memory) + the marker.
+     *  THE GATES: the marker pref (this version's key) names every
+     *  container already handled; a container whose DB clone ran NOW is
+     *  marked and NEVER wiped (its Google set is the faithful clone); a DB
+     *  clear that FAILED (locked) is never marked (it retries); ONLY Google
+     *  family rows are addressed — every other site's jar is untouched. */
+    static final String GOOGLE_RECOVERY_MARKER = "ctrGoogleRecovery240";
+    static final String GOOGLE_ROW_WHERE = "(host_key LIKE 'google.%'"
+            + " OR host_key LIKE '%.google.%' OR host_key LIKE '%youtube.com'"
+            + " OR host_key LIKE 'youtu.be')";
+
+    /** phase A: -2 = not due / a fresh clone, -1 = the jar could not be
+     *  cleared (locked or unreadable), >= 0 = Google rows deleted. */
+    static int googleRecoveryDb(Context c, int n, String name, boolean clonedNow) {
+        try {
+            com.bolt.browser.util.Prefs prefs = com.bolt.browser.util.Prefs.get(c);
+            String done = prefs.s(GOOGLE_RECOVERY_MARKER, "");
+            if (done == null) done = "";
+            if (done.contains("|" + n + "|") || clonedNow) return -2;
+            return deleteGoogleRows(c, name);
         } catch (Throwable t) {
-            return 0;
+            return -1;
         }
+    }
+
+    /** the row delete, on the container's own jar (registry-resolved); an
+     *  absent jar has nothing to clear. */
+    static int deleteGoogleRows(Context c, String name) {
+        android.database.sqlite.SQLiteDatabase db = null;
+        try {
+            java.io.File jar = containerJarFile(c, name);
+            if (jar == null || !jar.isFile() || jar.length() <= 0) return 0;
+            db = android.database.sqlite.SQLiteDatabase.openDatabase(
+                    jar.getAbsolutePath(), null,
+                    android.database.sqlite.SQLiteDatabase.OPEN_READWRITE);
+            int gone = db.delete("cookies", GOOGLE_ROW_WHERE, null);
+            return Math.max(0, gone);
+        } catch (Throwable t) {
+            return -1;
+        } finally {
+            if (db != null) { try { db.close(); } catch (Throwable ignored) {} }
+        }
+    }
+
+    /** phase B (after the profile is live): the CookieManager belt + the
+     *  marker + the proving line. */
+    static void googleRecoverySweep(Context c, int n, String name,
+                                     boolean clonedNow, int recDb) {
+        try {
+            if (recDb == -2 && !clonedNow) return;
+            int swept = 0;
+            if (!clonedNow) swept = clearGoogleFamily(c, n, name);
+            boolean marked = clonedNow || recDb >= 0;
+            if (marked) {
+                com.bolt.browser.util.Prefs prefs = com.bolt.browser.util.Prefs.get(c);
+                String done = prefs.s(GOOGLE_RECOVERY_MARKER, "");
+                if (done == null) done = "";
+                String mark = "|" + n + "|";
+                if (!done.contains(mark)) prefs.set(GOOGLE_RECOVERY_MARKER, done + mark);
+            }
+            com.bolt.browser.util.Diag.log(c, "container recovery google n=" + n
+                    + " cloned=" + (clonedNow ? 1 : 0) + " db=" + (recDb == -2 ? 0 : recDb)
+                    + " swept=" + swept + " marked=" + (marked ? 1 : 0));
+        } catch (Throwable ignored) {}
+    }
+
+    /** the container's jar file, resolved through Chromium's registry (the
+     *  beta92 resolver; null when it cannot be resolved). */
+    static java.io.File containerJarFile(Context c, String name) {
+        try {
+            java.io.File dataRoot = c.getFilesDir().getParentFile();
+            if (dataRoot == null) return null;
+            java.io.File[] kids = dataRoot.listFiles();
+            if (kids == null) return null;
+            for (java.io.File root : kids) {
+                if (!root.isDirectory()) continue;
+                String rn = root.getName();
+                if (!(rn.equals("app_webview") || rn.startsWith("app_webview_"))) continue;
+                java.io.File registry = new java.io.File(root, "pref_store");
+                if (!registry.isFile()) continue;
+                String rel = com.bolt.browser.ui.BrowserActivity
+                        .containerProfileDirFromRegistry(registry, name);
+                if (rel == null) continue;
+                return new java.io.File(new java.io.File(root, rel), "Cookies");
+            }
+        } catch (Throwable ignored) {}
+        return null;
+    }
+
+    /** THE GOOGLE AUTH HOSTS the known-host sweep reads (every
+     *  accounts/www/myaccount/ogs host is one .google.com base cookie set;
+     *  youtube is its own base). */
+    static final String[] GOOGLE_RECOVERY_HOSTS = {
+        "google.com", "www.google.com", "accounts.google.com",
+        "myaccount.google.com", "ogs.google.com", "youtube.com"};
+
+    /** clears the Google-family cookies of container [n] through its own
+     *  CookieManager (Chromium's own jar state stays coherent). TWO passes:
+     *  (1) the EXACT pass — the container's Cookies DB (when readable)
+     *  names every google.<tld> / youtube.com row's (host, name,
+     *  path, secure), so
+     *  each deletion line matches its cookie exactly (host-only vs Domain,
+     *  any path); (2) the KNOWN-HOST sweep — getCookie at the auth hosts,
+     *  every name expired in all its forms (the expireCookies pattern: the
+     *  plain twin + both Domain spellings + the CHIPS twin) — the floor
+     *  when the DB lags the live jar or cannot be read. Returns the number
+     *  of distinct (host, name) pairs addressed. */
+    static int clearGoogleFamily(Context c, int n, String name) {
+        try {
+            CookieManager cm = cookieManagerFor(n);
+            if (cm == null) return 0;
+            return clearGoogleFamily(cm, googleRows(c, name));
+        } catch (Throwable ignored) {}
+        return 0;
+    }
+
+    /** the sweep itself (the V4 law: the real loop, a recorder manager). */
+    static int clearGoogleFamily(CookieManager cm, java.util.HashSet<String> extra) {
+        try {
+            java.util.HashSet<String> hit = new java.util.HashSet<>();
+            for (String row : extra) {
+                // host|path|name|secure|domainCookie
+                String[] f = row.split("\\|", -1);
+                if (f.length < 5) continue;
+                String scheme = "1".equals(f[3]) ? "https" : "http";
+                String bare = f[0].startsWith(".") ? f[0].substring(1) : f[0];
+                String url = scheme + "://" + bare + "/";
+                String line = f[2] + "=; Expires=Thu, 01 Jan 1970 00:00:00 GMT"
+                        + "; Max-Age=0; Path=" + f[1]
+                        + ("1".equals(f[3]) ? "; Secure" : "")
+                        + (f[0].startsWith(".") ? "; Domain=" + bare : "");
+                cm.setCookie(url, line);
+                if ("https".equals(scheme)) cm.setCookie(url, line + "; Partitioned");
+                hit.add(f[0] + "|" + f[2]);
+            }
+            for (String host : GOOGLE_RECOVERY_HOSTS) {
+                for (String scheme : new String[]{"https", "http"}) {
+                    String u = scheme + "://" + host + "/";
+                    String cookies = cm.getCookie(u);
+                    if (cookies == null) continue;
+                    for (String ck : cookies.split(";")) {
+                        String nm = ck.split("=", 2)[0].trim();
+                        if (nm.isEmpty()) continue;
+                        boolean secureOnly = nm.startsWith("__Secure-")
+                                || nm.startsWith("__Host-");
+                        boolean hostOnly = nm.startsWith("__Host-");
+                        String secAttr = (secureOnly || scheme.equals("https")) ? "; Secure" : "";
+                        cm.setCookie(u, nm + "=; Expires=Thu, 01 Jan 1970 00:00:00 GMT; "
+                                + "Max-Age=0; Path=/" + secAttr);
+                        if (!hostOnly) {
+                            String b = com.bolt.browser.util.Fx.baseDomain(host);
+                            cm.setCookie(u, nm + "=; Expires=Thu, 01 Jan 1970 00:00:00 GMT; "
+                                    + "Max-Age=0; Path=/; Domain=" + b + secAttr);
+                            cm.setCookie(u, nm + "=; Expires=Thu, 01 Jan 1970 00:00:00 GMT; "
+                                    + "Max-Age=0; Path=/; Domain=." + b + secAttr);
+                        }
+                        if (scheme.equals("https")) {
+                            cm.setCookie(u, nm + "=; Expires=Thu, 01 Jan 1970 00:00:00 GMT; "
+                                    + "Max-Age=0; Path=/" + secAttr + "; Partitioned");
+                            if (!hostOnly) {
+                                String b = com.bolt.browser.util.Fx.baseDomain(host);
+                                cm.setCookie(u, nm + "=; Expires=Thu, 01 Jan 1970 00:00:00 GMT; "
+                                        + "Max-Age=0; Path=/; Domain=" + b + secAttr + "; Partitioned");
+                            }
+                        }
+                        hit.add(host + "|" + nm);
+                    }
+                }
+            }
+            try { cm.flush(); } catch (Throwable ignored) {}
+            return hit.size();
+        } catch (Throwable ignored) {}
+        return 0;
+    }
+
+    /** (host|path|name|secure|domain) for every google.<tld>/youtube.com
+     *  row of the container's Cookies DB, read-only; EMPTY when the jar
+     *  cannot be resolved or read (the known-host sweep still runs). */
+    static java.util.HashSet<String> googleRows(Context c, String name) {
+        java.util.HashSet<String> out = new java.util.HashSet<>();
+        android.database.sqlite.SQLiteDatabase db = null;
+        android.database.Cursor cur = null;
+        try {
+            java.io.File jar = containerJarFile(c, name);
+            if (jar == null || !jar.isFile() || jar.length() <= 0) return out;
+            db = android.database.sqlite.SQLiteDatabase.openDatabase(
+                    jar.getAbsolutePath(), null,
+                    android.database.sqlite.SQLiteDatabase.OPEN_READONLY);
+            cur = db.rawQuery("SELECT host_key, name, path, is_secure FROM cookies"
+                    + " WHERE host_key LIKE '%google.%' OR host_key LIKE '%youtube.com'",
+                    null);
+            while (cur.moveToNext()) {
+                out.add(cur.getString(0) + "|" + cur.getString(2) + "|"
+                        + cur.getString(1) + "|" + (cur.getInt(3) != 0 ? 1 : 0) + "|d");
+            }
+        } catch (Throwable ignored) {
+        } finally {
+            if (cur != null) { try { cur.close(); } catch (Throwable ignored) {} }
+            if (db != null) { try { db.close(); } catch (Throwable ignored) {} }
+        }
+        return out;
     }
 
     public JSONObject toJson() {

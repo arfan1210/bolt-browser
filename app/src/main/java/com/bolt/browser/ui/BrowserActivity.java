@@ -10830,6 +10830,10 @@ public class BrowserActivity extends AppCompatActivity {
             }
             if (copyMain) {
                 synchronized (containerWantsCopy) { containerWantsCopy.add(n); }
+                // v1.4.37-beta93 (P2 leg 1): a Copy-of-main open WANTS the
+                // file-level DB clone (one-shot, consumed by the first
+                // construction of this container's web)
+                com.bolt.browser.core.Tab.allowDbClone(n);
                 // v1.4.37-beta91 (P6) — THE SEED-ONCE GATE (the skip's two
                 // legs): (a) already seeded THIS PROCESS -> skip (the second
                 // copy-open of the same id keeps the first container's own
@@ -10859,6 +10863,9 @@ public class BrowserActivity extends AppCompatActivity {
                 }
             } else {
                 synchronized (containerWantsCopy) { containerWantsCopy.remove(n); }
+                // v1.4.37-beta93 (P2 leg 1): a Fresh open NEVER clones the DB
+                // ("Fresh stays clean") — its clear runs BEFORE the web builds
+                com.bolt.browser.core.Tab.withdrawDbClone(n);
                 // Clear any leftover cookies/storage on this container id (only
                 // when no sibling tab shares it) so Fresh truly starts empty.
                 boolean shared = false;
@@ -11060,6 +11067,7 @@ public class BrowserActivity extends AppCompatActivity {
                 // line (this thread's own tally; counts only, never a name)
                 final int domN = navDone ? 0 : containerCopyAttrs.get()[0];
                 final int hostN = navDone ? 0 : containerCopyAttrs.get()[1];
+                final int gN = navDone ? 0 : containerCopyAttrs.get()[2];
                 final String v2 = navDone ? "ok" : verdict;
                 final String e2 = cloneErr;
                 // v1.4.37-beta91 (P6) — the seed resolves HERE: SUCCESS
@@ -11094,6 +11102,12 @@ public class BrowserActivity extends AppCompatActivity {
                             com.bolt.browser.util.Diag.log(this, "container copy attrs"
                                     + " domain=" + Math.max(0, domN)
                                     + " hostonly=" + Math.max(0, hostN));
+                            // v1.4.37-beta93 (P2 leg 2) — the proving line: the
+                            // Google-family hosts this lossy copy left alone
+                            if (gN > 0) {
+                                com.bolt.browser.util.Diag.log(this, "container copy"
+                                        + " google-skipped=1 hosts=" + gN);
+                            }
                         }
                         if (seedOk && n2 > 0) {
                             Fx.toast(this, "Carried " + n2
@@ -11152,6 +11166,7 @@ public class BrowserActivity extends AppCompatActivity {
         final int[] attrs = containerCopyAttrs.get();
         attrs[0] = 0;
         attrs[1] = 0;
+        attrs[2] = 0;
         if (dst == null || hosts == null || hosts.isEmpty()) return 0;
         android.webkit.CookieManager src = android.webkit.CookieManager.getInstance();
         // dedup by (name, base) for the domain-cookie leg; seenTargets keeps
@@ -11162,6 +11177,19 @@ public class BrowserActivity extends AppCompatActivity {
             try {
                 if (h == null || h.isEmpty()) continue;
                 String base = Fx.baseDomain(h);
+                // v1.4.37-beta93 (P2 leg 2) — THE LOSSY COPY SKIPS GOOGLE:
+                // the public getCookie exposes no attributes (HttpOnly,
+                // Domain, SameSite are guessed — see the legs below), and
+                // Google's flow-bound auth set does not tolerate a guess
+                // ("problem with cookies" that never heals). Google carries
+                // over by the FAITHFUL file-level DB clone (createContainerWeb)
+                // or starts clean — never by this loop. Every other site
+                // keeps its carryover. The count of skipped hosts rides the
+                // tally ([2]) for the proving line.
+                if (com.bolt.browser.core.Tab.isGoogleAuthBase(base)) {
+                    attrs[2]++;
+                    continue;
+                }
                 for (String hh : new String[]{h, base}) {
                     if (hh == null || hh.isEmpty()) continue;
                     String targetUrl = "https://" + hh + "/";
@@ -11206,12 +11234,13 @@ public class BrowserActivity extends AppCompatActivity {
     }
 
     /** v1.4.37-beta92 (P1) — the copy loop's per-thread attr tally
-     *  ([0] = Domain=<base> copies, [1] = host-only copies). A ThreadLocal on
+     *  ([0] = Domain=<base> copies, [1] = host-only copies, [2] = the Google
+     *  family hosts the lossy copy skipped — beta93 P2). A ThreadLocal on
      *  purpose: the clone + the retry run on their OWN threads (concurrent
      *  containers never cross-contaminate) and copyCookiesToJar's signature
      *  stays byte-exact (the v1460 + v1512 era pins). */
     protected final java.lang.ThreadLocal<int[]> containerCopyAttrs =
-            java.lang.ThreadLocal.withInitial(() -> new int[2]);
+            java.lang.ThreadLocal.withInitial(() -> new int[3]);
 
     // v1.4.37-beta83 — containers whose user explicitly chose "Copy of main".
     // Fresh and isolateLoginNow containers are NEVER added here.
@@ -11340,7 +11369,7 @@ public class BrowserActivity extends AppCompatActivity {
      *  (a "Default", an absolute or a traversing path is refused — this
      *  value addresses a directory, so only the one known shape is
      *  ever trusted). */
-    protected static String containerProfileDirFromRegistry(
+    public static String containerProfileDirFromRegistry(
             java.io.File registry, String profileName) {
         try {
             if (registry == null || !registry.isFile() || registry.length() <= 0
@@ -11372,7 +11401,7 @@ public class BrowserActivity extends AppCompatActivity {
         return null;
     }
 
-    protected static final java.util.regex.Pattern CONTAINER_PROFILE_DIR =
+    public static final java.util.regex.Pattern CONTAINER_PROFILE_DIR =
             java.util.regex.Pattern.compile("Profile [0-9]{1,9}");
 
     /** v1.4.37-beta92 (P2) — the jar's REAL non-empty test, four states:
@@ -11599,6 +11628,7 @@ public class BrowserActivity extends AppCompatActivity {
                 // v1.4.37-beta92 (P1) — the per-leg counts (this thread's tally)
                 final int domN = navDone ? 0 : containerCopyAttrs.get()[0];
                 final int hostN = navDone ? 0 : containerCopyAttrs.get()[1];
+                final int gN = navDone ? 0 : containerCopyAttrs.get()[2];
                 final String v2 = verdict;
                 final String e2 = cloneErr;
                 // v1.4.37-beta91 (P6) — the retry's outcome resolves the
@@ -11626,6 +11656,10 @@ public class BrowserActivity extends AppCompatActivity {
                             com.bolt.browser.util.Diag.log(this, "container copy attrs"
                                     + " domain=" + Math.max(0, domN)
                                     + " hostonly=" + Math.max(0, hostN));
+                            if (gN > 0) {
+                                com.bolt.browser.util.Diag.log(this, "container copy"
+                                        + " google-skipped=1 hosts=" + gN);
+                            }
                         }
                     } catch (Throwable ignored) {}
                 });

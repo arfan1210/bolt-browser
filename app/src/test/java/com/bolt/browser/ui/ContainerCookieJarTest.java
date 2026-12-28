@@ -442,4 +442,40 @@ public class ContainerCookieJarTest {
         String r = BrowserActivity.containerProfileDirFromRegistry(reg, name);
         assertTrue("expected null for " + name, r == null);
     }
+
+    /** v1.4.37-beta93 (P2 leg 2) — THE LOSSY COPY SKIPS GOOGLE. Google's
+     *  auth set never rides this loop (the faithful DB clone carries it, or
+     *  the container starts clean); every OTHER site keeps its carryover;
+     *  the tally's [2] slot counts the skipped hosts for the proving line. */
+    @Test
+    public void lossyCopySkipsTheGoogleFamily_otherSitesStillCarryOver() throws Exception {
+        CookieManager src = CookieManager.getInstance();
+        src.setAcceptCookie(true);
+        src.setCookie("https://accounts.google.com/", "__Secure-1PSID=g; Secure; HttpOnly");
+        src.setCookie("https://accounts.google.com/", "SID=g; Secure; HttpOnly");
+        src.setCookie("https://www.youtube.com/", "LOGIN_INFO=y; Secure; HttpOnly");
+        src.setCookie("https://accounts.example.com/",
+                "SID=e; Domain=example.com; Path=/; Secure; HttpOnly");
+        Rec dst = new Rec();
+        HashSet<String> hosts = new HashSet<>(java.util.Arrays.asList(
+                "accounts.google.com", "www.google.com", "youtube.com",
+                "accounts.example.com", "www.example.com"));
+        int copied = a.copyCookiesToJar(dst, hosts);
+        assertEquals("only the example.com family is written", 1, copied);
+        String l = dst.lines.get(0);
+        assertEquals("SID", name(l));
+        assertEquals("the other site's cookie still carries over (value intact)",
+                "e", attr(l).substring(attr(l).indexOf('=') + 1, attr(l).indexOf(';')));
+        assertTrue("on the domain leg + Secure", attr(l).contains("Domain=example.com")
+                && attr(l).contains("Secure"));
+        for (String x : dst.lines) {
+            assertFalse("no Google-family host is ever written", x.contains("google.")
+                    || x.contains("youtube."));
+        }
+        assertEquals("the tally names the three skipped Google-family hosts",
+                3, a.containerCopyAttrs.get()[2]);
+        int[] tally = a.containerCopyAttrs.get();
+        assertEquals("one domain leg, no host-only leg", 1, tally[0]);
+        assertEquals(0, tally[1]);
+    }
 }
