@@ -20,7 +20,7 @@ flips).
   - THE 240s BAND JOINS test_v1390's versionCode regex (beta93 = 240;
     239 rode the 230s band).
   - THE ROBOLECTRIC BASELINE LABEL on both CI copies: 113/0/0/3 ->
-    132/0/0/3 (beta93: +19 behaviour probes); the copies stay
+    134/0/0/3 (beta93: +21 behaviour probes); the copies stay
     byte-identical (test_v1505 pins that).
 NO About-index slide this round — beta93 lives in CHANGELOG.md ONLY
 (the STABLE-ONLY array law).
@@ -109,7 +109,7 @@ def main():
            "scripts/repin_gates_1514.py"]
     # ---- THE ROBOLECTRIC BASELINE LABEL (both CI copies, dated)
     lab_old = "(the local baseline: 113/0/0/3; beta92: +15 behaviour probes)"
-    lab_new = "(the local baseline: 132/0/0/3; beta93: +19 behaviour probes)"
+    lab_new = "(the local baseline: 134/0/0/3; beta93: +21 behaviour probes)"
     for p in (".github/workflows/release.yml", "scripts/ci/release.yml"):
         try:
             src = open(p, encoding="utf8").read()

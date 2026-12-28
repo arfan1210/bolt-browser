@@ -558,8 +558,14 @@ yet), once per container per version; the CookieManager sweep stays as the
 non-HttpOnly belt; a fresh clone is marked never wiped; a locked jar is
 never marked (retries). And the lossy copy SKIPS the Google family
 (isGoogleAuthBase: google.<tld> + youtube.com) — every other site keeps
-its carryover. PROOF: ContainerCloneTest 16/16 on REAL SQLite jars +
-Chromium-shaped registries; ContainerCookieJarTest 16/16.
+its carryover. PROOF: ContainerCloneTest 18/18 on REAL SQLite jars +
+Chromium-shaped registries; ContainerCookieJarTest 16/16. THE LOOP
+REVIEW'S TWO CATCHES (zai's own first cut, fixed before the tag): the
+sweep fell back to the DEFAULT profile's CookieManager when the
+container's own was unavailable — it could have expired Google cookies
+in the user's MAIN jar (now: no profile manager -> no sweep); and the
+two-label base rule missed ccTLDs such as google.com.pe (now a host-level
+predicate rides the skip).
 
 **THE ROUND'S OWN DISAGREEMENTS + CATCHES** (the full set rides
 HANDBACK.md §6): (1) the brief's leg 3 rode the CookieManager — refuted

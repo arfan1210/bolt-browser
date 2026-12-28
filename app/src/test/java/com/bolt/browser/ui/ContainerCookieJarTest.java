@@ -457,8 +457,10 @@ public class ContainerCookieJarTest {
         src.setCookie("https://accounts.example.com/",
                 "SID=e; Domain=example.com; Path=/; Secure; HttpOnly");
         Rec dst = new Rec();
+        src.setCookie("https://accounts.google.com.bd/", "NID=bd; Secure; HttpOnly");
         HashSet<String> hosts = new HashSet<>(java.util.Arrays.asList(
                 "accounts.google.com", "www.google.com", "youtube.com",
+                "accounts.google.com.pe",
                 "accounts.example.com", "www.example.com"));
         int copied = a.copyCookiesToJar(dst, hosts);
         assertEquals("only the example.com family is written", 1, copied);
@@ -472,8 +474,10 @@ public class ContainerCookieJarTest {
             assertFalse("no Google-family host is ever written", x.contains("google.")
                     || x.contains("youtube."));
         }
-        assertEquals("the tally names the three skipped Google-family hosts",
-                3, a.containerCopyAttrs.get()[2]);
+        assertEquals("the tally names the four skipped Google-family hosts "
+                + "(google.com.pe: a ccTLD the two-label base rule misses — "
+                + "matched on the HOST)",
+                4, a.containerCopyAttrs.get()[2]);
         int[] tally = a.containerCopyAttrs.get();
         assertEquals("one domain leg, no host-only leg", 1, tally[0]);
         assertEquals(0, tally[1]);

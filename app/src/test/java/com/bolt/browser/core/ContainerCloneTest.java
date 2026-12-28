@@ -397,6 +397,45 @@ public class ContainerCloneTest {
     }
 
     @Test
+    public void theGoogleFamilyPredicate_alsoMatchesTheHost_ccTldsTheBaseRuleMisses() {
+        // (the loop review) Fx.baseDomain keeps a two-part suffix only when
+        // its list knows it (google.com.bd is listed; google.com.pe is not)
+        for (String h : new String[]{"accounts.google.com", "www.google.co.in",
+                "accounts.google.com.bd", "google.co.uk", "m.google.de",
+                "www.youtube.com", "m.youtube.com", "youtu.be"}) {
+            assertTrue("a Google-family host: " + h, Tab.isGoogleAuthHost(h));
+        }
+        for (String h : new String[]{"example.com", "mygoogle.com", "google.", "google",
+                "xgoogle.co.in", "www.example.com", "youtube.org"}) {
+            assertFalse("NOT a Google-family host: " + h, Tab.isGoogleAuthHost(h));
+        }
+        // com.pe is NOT in Fx's two-part list -> the base rule reduces it
+        // to "com.pe"; the HOST rule still names it
+        assertEquals("com.pe", com.bolt.browser.util.Fx.baseDomain("accounts.google.com.pe"));
+        assertFalse(Tab.isGoogleAuthBase(com.bolt.browser.util.Fx.baseDomain("accounts.google.com.pe")));
+        assertTrue(Tab.isGoogleAuthHost("accounts.google.com.pe"));
+    }
+
+    @Test
+    public void leg3_theDeletedRows_rideTheSweep_asExactLines() throws Exception {
+        poisonedJar();
+        int a = Tab.googleRecoveryDb(ctx, 1, "bolt-container-1", false);
+        assertEquals(4, a);
+        assertTrue("the deleted rows (host|path|name|secure) are kept for the sweep",
+                Tab.sDeletedGoogleRows.contains(".google.com|/|SID|1|d")
+                && Tab.sDeletedGoogleRows.contains("www.google.com.bd|/|NID|1|d"));
+        Rec rec = new Rec();
+        Tab.clearGoogleFamily(rec, new java.util.HashSet<>(Tab.sDeletedGoogleRows));
+        boolean bd = false;
+        for (String l : rec.lines) {
+            // a host-only row: the expire line lands on ITS host, no Domain
+            if (l.startsWith("https://www.google.com.bd/ :: NID=; Expires=Thu, 01 Jan 1970")
+                    && l.contains("Secure") && !l.contains("Domain=")) bd = true;
+        }
+        assertTrue("the sweep emits the ccTLD row's own expire line (host-only, +Secure)", bd);
+    }
+
+    @Test
     public void theGoogleFamilyPredicate() {
         assertTrue(Tab.isGoogleAuthBase("google.com"));
         assertTrue(Tab.isGoogleAuthBase("google.co.uk"));

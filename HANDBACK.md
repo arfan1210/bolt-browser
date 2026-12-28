@@ -12,8 +12,8 @@ the LIVE files (no hand-typed code, no placeholder); §4 is the evidence;
 | --- | --- | --- |
 | P1 THE SETTINGS-SEARCH CRASH | PROVEN FIXED | Root cause: framework-id keyed tags (android.R.id.icon/title/text1) are refused by View.setTag (package byte 0x01 ≠ 0x7f). Three application ids now; SettingsSearchPoolTest 2/2 |
 | P2 leg 1 THE REGISTRY-AWARE DB CLONE | DONE + probes | ContainerCloneTest 11/11 leg-1 tests on REAL SQLite jars |
-| P2 leg 2 THE LOSSY COPY SKIPS GOOGLE | DONE + probes | ContainerCookieJarTest 16/16 (the new Google-skip probe: only the example.com line is emitted; tally google=3) |
-| P2 leg 3 THE RECOVERY CLEAR | DONE, MECHANISM CHANGED (§6.1) + probes | ContainerCloneTest 7/7 leg-3 tests; the sweep proven by its emitted lines |
+| P2 leg 2 THE LOSSY COPY SKIPS GOOGLE | DONE + probes | ContainerCookieJarTest 16/16 (the new Google-skip probe: only the example.com line is emitted; tally google=4) |
+| P2 leg 3 THE RECOVERY CLEAR | DONE, MECHANISM CHANGED (§6.1) + probes | ContainerCloneTest 9/9 leg-3/predicate tests (18/18 total); the sweep proven by its emitted lines |
 | FINAL GATE test_v1514 | GREEN, wired after test_v1513 | sections A-G |
 | The beta92 fence (seed-once / retry / await / ban) | UNTOUCHED | test_v1513 D1-D7 + test_v1514 G7 |
 
@@ -152,7 +152,8 @@ the LIVE files (no hand-typed code, no placeholder); §4 is the evidence;
                 // or starts clean — never by this loop. Every other site
                 // keeps its carryover. The count of skipped hosts rides the
                 // tally ([2]) for the proving line.
-                if (com.bolt.browser.core.Tab.isGoogleAuthBase(base)) {
+                if (com.bolt.browser.core.Tab.isGoogleAuthBase(base)
+                        || com.bolt.browser.core.Tab.isGoogleAuthHost(h)) {
                     attrs[2]++;
                     continue;
                 }
@@ -189,8 +190,10 @@ The probe (ContainerCookieJarTest.java):
         src.setCookie("https://accounts.example.com/",
                 "SID=e; Domain=example.com; Path=/; Secure; HttpOnly");
         Rec dst = new Rec();
+        src.setCookie("https://accounts.google.com.bd/", "NID=bd; Secure; HttpOnly");
         HashSet<String> hosts = new HashSet<>(java.util.Arrays.asList(
                 "accounts.google.com", "www.google.com", "youtube.com",
+                "accounts.google.com.pe",
                 "accounts.example.com", "www.example.com"));
         int copied = a.copyCookiesToJar(dst, hosts);
         assertEquals("only the example.com family is written", 1, copied);
@@ -204,8 +207,10 @@ The probe (ContainerCookieJarTest.java):
             assertFalse("no Google-family host is ever written", x.contains("google.")
                     || x.contains("youtube."));
         }
-        assertEquals("the tally names the three skipped Google-family hosts",
-                3, a.containerCopyAttrs.get()[2]);
+        assertEquals("the tally names the four skipped Google-family hosts "
+                + "(google.com.pe: a ccTLD the two-label base rule misses — "
+                + "matched on the HOST)",
+                4, a.containerCopyAttrs.get()[2]);
         int[] tally = a.containerCopyAttrs.get();
         assertEquals("one domain leg, no host-only leg", 1, tally[0]);
         assertEquals(0, tally[1]);
@@ -544,6 +549,7 @@ synchronized (containerWantsCopy) { containerWantsCopy.remove(n); }
      *  clear that FAILED (locked) is never marked (it retries); ONLY Google
      *  family rows are addressed — every other site's jar is untouched. */
     static final String GOOGLE_RECOVERY_MARKER = "ctrGoogleRecovery240";
+    static final java.util.HashSet<String> sDeletedGoogleRows = new java.util.HashSet<>();
     static final String GOOGLE_ROW_WHERE = "(host_key LIKE 'google.%'"
             + " OR host_key LIKE '%.google.%' OR host_key LIKE '%youtube.com'"
             + " OR host_key LIKE 'youtu.be')";
@@ -572,6 +578,15 @@ synchronized (containerWantsCopy) { containerWantsCopy.remove(n); }
             db = android.database.sqlite.SQLiteDatabase.openDatabase(
                     jar.getAbsolutePath(), null,
                     android.database.sqlite.SQLiteDatabase.OPEN_READWRITE);
+            sDeletedGoogleRows.clear();
+            android.database.Cursor cur = db.rawQuery("SELECT host_key, path, name, is_secure"
+                    + " FROM cookies WHERE " + GOOGLE_ROW_WHERE, null);
+            while (cur.moveToNext()) {
+                // host|path|name|secure — the exact pass's own shape
+                sDeletedGoogleRows.add(cur.getString(0) + "|" + cur.getString(1) + "|"
+                        + cur.getString(2) + "|" + (cur.getInt(3) != 0 ? 1 : 0) + "|d");
+            }
+            cur.close();
             int gone = db.delete("cookies", GOOGLE_ROW_WHERE, null);
             return Math.max(0, gone);
         } catch (Throwable t) {
@@ -646,9 +661,22 @@ synchronized (containerWantsCopy) { containerWantsCopy.remove(n); }
      *  of distinct (host, name) pairs addressed. */
     static int clearGoogleFamily(Context c, int n, String name) {
         try {
-            CookieManager cm = cookieManagerFor(n);
+            // v1.4.37-beta93 (the loop review): NEVER the DEFAULT
+            // profile's manager — a fallback would expire Google cookies in
+            // the user's MAIN jar. No profile manager -> no sweep (the row
+            // delete on the jar did the work).
+            CookieManager cm = null;
+            try {
+                androidx.webkit.ProfileStore ps = androidx.webkit.ProfileStore.getInstance();
+                androidx.webkit.Profile prof = ps == null ? null
+                        : ps.getOrCreateProfile("bolt-container-" + n);
+                if (prof != null) cm = prof.getCookieManager();
+            } catch (Throwable ignored) {}
             if (cm == null) return 0;
-            return clearGoogleFamily(cm, googleRows(c, name));
+            java.util.HashSet<String> extra = new java.util.HashSet<>();
+            extra.addAll(googleRows(c, name));
+            extra.addAll(sDeletedGoogleRows);
+            return clearGoogleFamily(cm, extra);
         } catch (Throwable ignored) {}
         return 0;
     }
@@ -781,16 +809,16 @@ synchronized (containerWantsCopy) { containerWantsCopy.remove(n); }
   beta92 loop (the Google lines ARE emitted) — red_robo_pristine.txt;
   the clone/recovery probes against the pristine Tab.java do not even
   compile (the methods are new) — red_robo_passB.txt.
-- THE GREEN SIDE: the FULL ladder on this tree (ladder_193.txt), the
-  Robolectric suite 132 tests / 0 failures / 0 errors / 3 skipped
-  (robo_132.txt — the 113 baseline + 19 behaviour probes: +2 P1, +16
-  clone/recovery, +1 Google-skip).
+- THE GREEN SIDE: the FULL ladder on this tree (GATE SLICE [1..192] ALL
+  GREEN — ladder_192.txt), the Robolectric suite 134 tests / 0 failures /
+  0 errors / 3 skipped (robo_134.txt — the 113 baseline + 21 behaviour
+  probes: +2 P1, +18 clone/recovery, +1 Google-skip).
 - THE PRE-TAG BUILD: assembleRelease — APK PENDING-BUILD B (HEADROOM
   PENDING-BUILD B against the 3,000,000 B target; the hard cap
   6,000,000 B), the signer cert pinned BEFORE signing:
   BCD57EB42CA770A340F78AD64B56999D6238F88AB194CC8C787EE46082938AE4.
-- THE PUBLISH: head PENDING-TAG; CI run PENDING-TAG; GATE SLICE 1..193;
-  ROBOLECTRIC TALLY 132/0/0/3; SOURCE release PENDING-TAG (https://github.com/arfan1210/bolt-browser/releases/tag/v1.4.37-beta93)
+- THE PUBLISH: head PENDING-TAG; CI run PENDING-TAG; GATE SLICE 1..192;
+  ROBOLECTRIC TALLY 134/0/0/3; SOURCE release PENDING-TAG (https://github.com/arfan1210/bolt-browser/releases/tag/v1.4.37-beta93)
   then RELEASES PENDING-TAG (https://github.com/arfan1210/bolt-browser-releases/releases/tag/v1.4.37-beta93), prerelease=true BOTH; the
   asset Bolt-v1.4.37-beta93.apk sha256 PENDING-TAG; /latest stays v1.4.36
   (vc150) on both repos; main UNMOVED.
@@ -862,6 +890,16 @@ synchronized (containerWantsCopy) { containerWantsCopy.remove(n); }
   (the row delete) must run BEFORE the WebView constructs, or the jar
   is already loaded — the brief's createContainerWeb placement for the
   clone was right, the clear's was not.
+- (6.9) THE LOOP REVIEW'S TWO CATCHES in zai's own first cut (fixed
+  before the tag, each with a test): the sweep fell back to the DEFAULT
+  profile's CookieManager when the container's own was unavailable — it
+  could have expired Google cookies in the user's MAIN jar (now: no
+  profile manager → no sweep; the row delete did the work); and the
+  Google skip keyed on Fx.baseDomain alone, which keeps a two-part suffix
+  only when its list knows it (google.com.bd is listed, google.com.pe is
+  not → "com.pe"), so such ccTLD hosts could still ride the lossy copy —
+  a host-level predicate (isGoogleAuthHost) rides the skip now, and the
+  deleted rows' hosts ride the sweep.
 
 ## (7) THE ROADMAP
 

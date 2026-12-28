@@ -73,11 +73,13 @@ need("firstPooledBindDoesNotThrow_andThePoolRebindsWithoutReinflate" in SSPT,
      "B4 the Robolectric probe rides the tree")
 
 print("C. P2 THE GOOGLE CONTAINER FIX")
-need("if (com.bolt.browser.core.Tab.isGoogleAuthBase(base)) {" in BA
+need("if (com.bolt.browser.core.Tab.isGoogleAuthBase(base)\n" in BA
      and "attrs[2]++;" in BA,
      "C1 the lossy copy skips the Google family (leg 2)")
 need(BA.count('+ " google-skipped=1 hosts=" + gN') == 2,
      "C2 the proving line rides BOTH clone legs")
+need("|| com.bolt.browser.core.Tab.isGoogleAuthHost(h)) {" in BA,
+     "C2b the HOST-level Google predicate rides the skip (ccTLDs)")
 need("Tab.allowDbClone(n);" in BA and "Tab.withdrawDbClone(n);" in BA,
      "C3 the DB clone is wanted by a Copy-of-main open alone, withdrawn by a Fresh open")
 need(".containerProfileDirFromRegistry(registry, name)" in TJ

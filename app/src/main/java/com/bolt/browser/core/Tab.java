@@ -1525,6 +1525,18 @@ public class Tab {
      *  never touches: every google.<tld> base (google.com + the ccTLDs,
      *  accounts.google.com, www.google.com, myaccount.google.com,
      *  ogs.google.com — all one base) + youtube.com. */
+    /** the host-level predicate (the loop review): Fx.baseDomain keeps a
+     *  two-part suffix only when its list knows it, so google.com.bd
+     *  reduces to "com.bd" — the HOST is matched as well. */
+    static final java.util.regex.Pattern GOOGLE_AUTH_HOST =
+            java.util.regex.Pattern.compile("(?:[a-z0-9-]+\\.)*google\\.[a-z0-9.-]+"
+                    + "|(?:[a-z0-9-]+\\.)*youtube\\.com|(?:[a-z0-9-]+\\.)*youtu\\.be");
+
+    public static boolean isGoogleAuthHost(String host) {
+        if (host == null || host.isEmpty()) return false;
+        return GOOGLE_AUTH_HOST.matcher(host.toLowerCase(java.util.Locale.ROOT)).matches();
+    }
+
     public static boolean isGoogleAuthBase(String base) {
         if (base == null || base.isEmpty()) return false;
         if ("youtube.com".equals(base)) return true;
@@ -1759,6 +1771,7 @@ public class Tab {
      *  clear that FAILED (locked) is never marked (it retries); ONLY Google
      *  family rows are addressed — every other site's jar is untouched. */
     static final String GOOGLE_RECOVERY_MARKER = "ctrGoogleRecovery240";
+    static final java.util.HashSet<String> sDeletedGoogleRows = new java.util.HashSet<>();
     static final String GOOGLE_ROW_WHERE = "(host_key LIKE 'google.%'"
             + " OR host_key LIKE '%.google.%' OR host_key LIKE '%youtube.com'"
             + " OR host_key LIKE 'youtu.be')";
@@ -1787,6 +1800,15 @@ public class Tab {
             db = android.database.sqlite.SQLiteDatabase.openDatabase(
                     jar.getAbsolutePath(), null,
                     android.database.sqlite.SQLiteDatabase.OPEN_READWRITE);
+            sDeletedGoogleRows.clear();
+            android.database.Cursor cur = db.rawQuery("SELECT host_key, path, name, is_secure"
+                    + " FROM cookies WHERE " + GOOGLE_ROW_WHERE, null);
+            while (cur.moveToNext()) {
+                // host|path|name|secure — the exact pass's own shape
+                sDeletedGoogleRows.add(cur.getString(0) + "|" + cur.getString(1) + "|"
+                        + cur.getString(2) + "|" + (cur.getInt(3) != 0 ? 1 : 0) + "|d");
+            }
+            cur.close();
             int gone = db.delete("cookies", GOOGLE_ROW_WHERE, null);
             return Math.max(0, gone);
         } catch (Throwable t) {
@@ -1861,9 +1883,22 @@ public class Tab {
      *  of distinct (host, name) pairs addressed. */
     static int clearGoogleFamily(Context c, int n, String name) {
         try {
-            CookieManager cm = cookieManagerFor(n);
+            // v1.4.37-beta93 (the loop review): NEVER the DEFAULT
+            // profile's manager — a fallback would expire Google cookies in
+            // the user's MAIN jar. No profile manager -> no sweep (the row
+            // delete on the jar did the work).
+            CookieManager cm = null;
+            try {
+                androidx.webkit.ProfileStore ps = androidx.webkit.ProfileStore.getInstance();
+                androidx.webkit.Profile prof = ps == null ? null
+                        : ps.getOrCreateProfile("bolt-container-" + n);
+                if (prof != null) cm = prof.getCookieManager();
+            } catch (Throwable ignored) {}
             if (cm == null) return 0;
-            return clearGoogleFamily(cm, googleRows(c, name));
+            java.util.HashSet<String> extra = new java.util.HashSet<>();
+            extra.addAll(googleRows(c, name));
+            extra.addAll(sDeletedGoogleRows);
+            return clearGoogleFamily(cm, extra);
         } catch (Throwable ignored) {}
         return 0;
     }

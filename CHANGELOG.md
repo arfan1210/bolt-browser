@@ -43,8 +43,8 @@ THE FIELD-RECONCILIATION (the brain's review of beta92 → this round):
 | Reported | Verdict | The evidence that decides it |
 | --- | --- | --- |
 | Settings search crashes on the first keystroke (SettingsHomeActivity) | PROVEN FIXED | Root cause: framework-id tag keys (package byte 0x01) are refused by View.setTag. SettingsSearchPoolTest 2/2: the framework ids throw, R.id.sh_pool_* bind + read back, the pooled row is reused. (beta92's own gate ran the activity but never typed a second keystroke — a pooled rebind was never driven; that is the gap this rung's test closes.) |
-| Google sign-in in a Copy-of-main container fails / loops ("problem with cookies") | FIXED (design + probes); the device RED→GREEN is the owner's run | TWO mechanisms, both addressed: (a) the beta92 DB clone was inert — it wrote Profiles/<name> and <name> under the root, dirs no Chromium layout reads, so the container never got a faithful Google set and the lossy loop's guessed copies were all it had; (b) the brief's "clear Google auth cookies" via the CookieManager could never work — Google's auth cookies are HttpOnly and Chromium refuses an app setCookie over an HttpOnly cookie (upstream cookie_monster.cc: skip_httponly && IsHttpOnly -> EXCLUDE_OVERWRITE_HTTP_ONLY). So: a registry-resolved clone into the real "Profile <n>" dir + Google skipped by the lossy loop + a ROW DELETE on the jar before its WebView loads it. ContainerCloneTest 16/16 on real SQLite jars; ContainerCookieJarTest's Google-skip probe (only the example.com line is emitted; tally google=3). |
-| Other sites still carry over in a container | KEPT (verified) | ContainerCookieJarTest 16/16 incl. the beta92 domain-scope probes; the skip is keyed on the Google family predicate alone (isGoogleAuthBase). |
+| Google sign-in in a Copy-of-main container fails / loops ("problem with cookies") | FIXED (design + probes); the device RED→GREEN is the owner's run | TWO mechanisms, both addressed: (a) the beta92 DB clone was inert — it wrote Profiles/<name> and <name> under the root, dirs no Chromium layout reads, so the container never got a faithful Google set and the lossy loop's guessed copies were all it had; (b) the brief's "clear Google auth cookies" via the CookieManager could never work — Google's auth cookies are HttpOnly and Chromium refuses an app setCookie over an HttpOnly cookie (upstream cookie_monster.cc: skip_httponly && IsHttpOnly -> EXCLUDE_OVERWRITE_HTTP_ONLY). So: a registry-resolved clone into the real "Profile <n>" dir + Google skipped by the lossy loop + a ROW DELETE on the jar before its WebView loads it. ContainerCloneTest 18/18 on real SQLite jars; ContainerCookieJarTest's Google-skip probe (only the example.com line is emitted; tally google=4). |
+| Other sites still carry over in a container | KEPT (verified) | ContainerCookieJarTest 16/16 incl. the beta92 domain-scope probes; the skip is keyed on the Google family predicates alone (isGoogleAuthBase + the host-level isGoogleAuthHost — the ccTLDs the two-label base rule misses). |
 | The beta92 seed-once machine / conditional retry / bounded await / mid-flow ban | CONFIRMED on the owner's device; UNTOUCHED | test_v1513 D1–D7 + test_v1514 G7 pin them; the code diff does not touch them. |
 
 THE DIAGNOSTICS (the same DevLog the user exports; privacy-safe —
@@ -61,8 +61,8 @@ counts and reason words, never a URL, a cookie, a key):
   - `container jar probe=<reason>` (beta92, unchanged).
 
 THE GATES: test_v1514 (the 186th rung) pins P1 + all three P2 legs and
-the fence; the FULL ladder + the Robolectric suite (132 tests / 0
-failures / 0 errors / 3 skipped: the 113 baseline + 19 behaviour probes)
+the fence; the FULL ladder + the Robolectric suite (134 tests / 0
+failures / 0 errors / 3 skipped: the 113 baseline + 21 behaviour probes)
 run before release. THE PROBE: instant_load_probe_beta93 (RED on the
 pristine beta92 worktree — see scripts/v1437b93/).
 

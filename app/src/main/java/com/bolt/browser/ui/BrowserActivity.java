@@ -11186,7 +11186,8 @@ public class BrowserActivity extends AppCompatActivity {
                 // or starts clean — never by this loop. Every other site
                 // keeps its carryover. The count of skipped hosts rides the
                 // tally ([2]) for the proving line.
-                if (com.bolt.browser.core.Tab.isGoogleAuthBase(base)) {
+                if (com.bolt.browser.core.Tab.isGoogleAuthBase(base)
+                        || com.bolt.browser.core.Tab.isGoogleAuthHost(h)) {
                     attrs[2]++;
                     continue;
                 }

@@ -27,8 +27,8 @@ TRAIL = {
     "releases_url": "https://github.com/arfan1210/bolt-browser-releases/releases/tag/v1.4.37-beta93",
     "asset_sha": "PENDING-TAG",
     "green_run": "PENDING-TAG",
-    "gate_slice": "193",
-    "robo_tally": "132/0/0/3",
+    "gate_slice": "192",
+    "robo_tally": "134/0/0/3",
     "head": "PENDING-TAG",
     "local_bytes": "PENDING-BUILD",
     "local_headroom": "PENDING-BUILD",
@@ -129,7 +129,7 @@ S["S_withdraw"] = slice_lines(BA, "synchronized (containerWantsCopy) { container
                               "S_withdraw")
 # ---- P2 leg 3 (the recovery clear)
 S["S_recovery"] = slice_between(TJ, "    /** v1.4.37-beta93 (P2 leg 3) — THE RECOVERY CLEAR, version-gated + ONCE",
-                                "    public JSONObject toJson() {", "S_recovery", 12000)
+                                "    public JSONObject toJson() {", "S_recovery", 16000)
 S["S_clonetest"] = slice_to_text(CCT, "    @Test\n    public void leg1_freshProfileDir_clonesTheDefaultJar_there() throws Exception {",
                                 'assertEquals("1", m[2]);', "S_clonetest")
 S["S_dbclear_test"] = slice_to_text(CCT, "    @Test\n    public void leg3_theDbClear_deletesOnlyTheGoogleRows()",
@@ -149,8 +149,8 @@ the LIVE files (no hand-typed code, no placeholder); §4 is the evidence;
 | --- | --- | --- |
 | P1 THE SETTINGS-SEARCH CRASH | PROVEN FIXED | Root cause: framework-id keyed tags (android.R.id.icon/title/text1) are refused by View.setTag (package byte 0x01 ≠ 0x7f). Three application ids now; SettingsSearchPoolTest 2/2 |
 | P2 leg 1 THE REGISTRY-AWARE DB CLONE | DONE + probes | ContainerCloneTest 11/11 leg-1 tests on REAL SQLite jars |
-| P2 leg 2 THE LOSSY COPY SKIPS GOOGLE | DONE + probes | ContainerCookieJarTest 16/16 (the new Google-skip probe: only the example.com line is emitted; tally google=3) |
-| P2 leg 3 THE RECOVERY CLEAR | DONE, MECHANISM CHANGED (§6.1) + probes | ContainerCloneTest 7/7 leg-3 tests; the sweep proven by its emitted lines |
+| P2 leg 2 THE LOSSY COPY SKIPS GOOGLE | DONE + probes | ContainerCookieJarTest 16/16 (the new Google-skip probe: only the example.com line is emitted; tally google=4) |
+| P2 leg 3 THE RECOVERY CLEAR | DONE, MECHANISM CHANGED (§6.1) + probes | ContainerCloneTest 9/9 leg-3/predicate tests (18/18 total); the sweep proven by its emitted lines |
 | FINAL GATE test_v1514 | GREEN, wired after test_v1513 | sections A-G |
 | The beta92 fence (seed-once / retry / await / ban) | UNTOUCHED | test_v1513 D1-D7 + test_v1514 G7 |
 
@@ -227,10 +227,10 @@ The call sites (BrowserActivity.openContainerTab):
   beta92 loop (the Google lines ARE emitted) — red_robo_pristine.txt;
   the clone/recovery probes against the pristine Tab.java do not even
   compile (the methods are new) — red_robo_passB.txt.
-- THE GREEN SIDE: the FULL ladder on this tree (ladder_193.txt), the
-  Robolectric suite 132 tests / 0 failures / 0 errors / 3 skipped
-  (robo_132.txt — the 113 baseline + 19 behaviour probes: +2 P1, +16
-  clone/recovery, +1 Google-skip).
+- THE GREEN SIDE: the FULL ladder on this tree (GATE SLICE [1..192] ALL
+  GREEN — ladder_192.txt), the Robolectric suite 134 tests / 0 failures /
+  0 errors / 3 skipped (robo_134.txt — the 113 baseline + 21 behaviour
+  probes: +2 P1, +18 clone/recovery, +1 Google-skip).
 - THE PRE-TAG BUILD: assembleRelease — APK {local_bytes} B (HEADROOM
   {local_headroom} B against the 3,000,000 B target; the hard cap
   6,000,000 B), the signer cert pinned BEFORE signing:
@@ -308,6 +308,16 @@ The call sites (BrowserActivity.openContainerTab):
   (the row delete) must run BEFORE the WebView constructs, or the jar
   is already loaded — the brief's createContainerWeb placement for the
   clone was right, the clear's was not.
+- (6.9) THE LOOP REVIEW'S TWO CATCHES in zai's own first cut (fixed
+  before the tag, each with a test): the sweep fell back to the DEFAULT
+  profile's CookieManager when the container's own was unavailable — it
+  could have expired Google cookies in the user's MAIN jar (now: no
+  profile manager → no sweep; the row delete did the work); and the
+  Google skip keyed on Fx.baseDomain alone, which keeps a two-part suffix
+  only when its list knows it (google.com.bd is listed, google.com.pe is
+  not → "com.pe"), so such ccTLD hosts could still ride the lossy copy —
+  a host-level predicate (isGoogleAuthHost) rides the skip now, and the
+  deleted rows' hosts ride the sweep.
 
 ## (7) THE ROADMAP
 

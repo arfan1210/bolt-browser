@@ -145,10 +145,11 @@ need('public static boolean isGoogleAuthBase(String base)' in TJ
      and '"youtube.com".equals(base)) return true;' in TJ
      and 'return base.startsWith("google.");' in TJ,
      "D1 the Google-family predicate (google.<tld> + youtube.com)")
-skip = BA.index("if (com.bolt.browser.core.Tab.isGoogleAuthBase(base)) {")
-need(BA[skip:skip + 260].count("attrs[2]++;") == 1
-     and BA[skip:skip + 260].index("attrs[2]++;") < BA[skip:skip + 260].index("continue;")
-     < BA[skip:skip + 260].index("for (String hh : new String[]{h, base})"),
+skip = BA.index("if (com.bolt.browser.core.Tab.isGoogleAuthBase(base)\n")
+win = BA[skip:skip + 400]
+need(win.count("attrs[2]++;") == 1
+     and win.index("attrs[2]++;") < win.index("continue;")
+     < win.index("for (String hh : new String[]{h, base})"),
      "D2 the copy loop skips the Google family BEFORE any read (counted)")
 need("attrs[2] = 0;" in BA and "new int[3]" in BA
      and "java.lang.ThreadLocal<int[]> containerCopyAttrs" in BA,
@@ -165,6 +166,18 @@ need("Tab.withdrawDbClone(n);" in BA and "containerWantsCopy.remove(n)" in BA,
 need("public static void allowDbClone(int n)" in TJ
      and "public static void withdrawDbClone(int n)" in TJ,
      "D7 the want's two doors ride Tab")
+
+need("|| com.bolt.browser.core.Tab.isGoogleAuthHost(h)) {" in BA
+     and "static final java.util.regex.Pattern GOOGLE_AUTH_HOST" in TJ,
+     "D8 the HOST-level Google predicate rides the skip too (the ccTLDs the "
+     "two-label base rule misses — the loop review's catch)")
+clear = TJ.split("static int clearGoogleFamily(Context c, int n, String name) {")[1]
+clear = clear[:clear.index("static int clearGoogleFamily(CookieManager cm")]
+need("cookieManagerFor(n)" not in clear
+     and 'ps.getOrCreateProfile("bolt-container-" + n)' in clear
+     and "if (cm == null) return 0;" in clear,
+     "D9 the sweep NEVER falls back to the DEFAULT profile's manager (the "
+     "main jar's Google cookies are never touched — the loop review's catch)")
 
 print("E. P2 LEG 3 THE RECOVERY CLEAR (the DB row delete + the sweep)")
 need('GOOGLE_RECOVERY_MARKER = "ctrGoogleRecovery240"' in TJ,
@@ -194,7 +207,9 @@ need("public class ContainerCloneTest" in CCT
      and "leg1_theWantIsOneShot_andAFreshOpenNeverClones" in CCT
      and "leg3_theDbClear_deletesOnlyTheGoogleRows" in CCT
      and "leg3_aLockedJar_isNeverMarked" in CCT
-     and "leg3_aFreshClone_isMarkedNeverWiped" in CCT,
+     and "leg3_aFreshClone_isMarkedNeverWiped" in CCT
+     and "leg3_theDeletedRows_rideTheSweep_asExactLines" in CCT
+     and "theGoogleFamilyPredicate_alsoMatchesTheHost_ccTldsTheBaseRuleMisses" in CCT,
      "F1 the clone/gate/recovery probes ride the tree (REAL SQLite jars)")
 need("lossyCopySkipsTheGoogleFamily_otherSitesStillCarryOver" in CJ,
      "F2 the Google-skip probe rides ContainerCookieJarTest (the REAL loop)")
