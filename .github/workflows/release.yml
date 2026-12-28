@@ -389,18 +389,14 @@ jobs:
           # NAMED, never guessed), then the step still DIES (the pipeline
           # law holds: nothing publishes on a red suite).
           if ! gradle --no-daemon -q -p "$GITHUB_WORKSPACE" testDebugUnitTest; then
-            python3 -c '
-            import glob, re
-            shown = 0
-            for x in sorted(glob.glob("app/build/test-results/testDebugUnitTest/*.xml")):
-                txt = open(x, encoding="utf8", errors="replace").read()
-                mm = re.search(r"<(?:failure|error)\b[^>]*>(.*?)</(?:failure|error)>", txt, re.S)
-                if mm and shown < 2:
-                    msg = re.sub(r"\s+", " ", mm.group(1))
-                    msg = msg.replace("<![CDATA[", "").replace("]]>", "")
-                    print("ROBOLECTRIC FAILURE CAPTURE [%s]: %s" % (x.split("/")[-1], msg[:700]))
-                    shown += 1
-            '
+            # v1.4.37-beta91 (run-1 corpse, 2026-12-28 — run 52260520021):
+            # the inline `python3 -c` capture sat two columns deeper than
+            # the YAML block-scalar base, so python died on an
+            # IndentationError BEFORE printing one cause (the beta88-era
+            # capture was latently broken — it only runs on THIS failure
+            # path). The capture is a TRACKED column-0 script now; this
+            # file's two byte-identical copies AND release.sh all call it.
+            python3 "$GITHUB_WORKSPACE/scripts/robolectric_capture.py"
             echo "ERROR: testDebugUnitTest failed — the capture above names the per-test cause"
             exit 1
           fi

@@ -2427,18 +2427,11 @@ export GRADLE_USER_HOME=$BASE/.gradle-home
 # law: the corpse is NAMED, never guessed), then the step still DIES
 # (the pipeline law: nothing publishes on a red suite).
 if ! $BASE/gradle-8.9/bin/gradle --no-daemon -q -p $REPO_DIR testDebugUnitTest; then
-  python3 -c '
-import glob, re
-shown = 0
-for x in sorted(glob.glob("app/build/test-results/testDebugUnitTest/*.xml")):
-    txt = open(x, encoding="utf8", errors="replace").read()
-    mm = re.search(r"<(?:failure|error)\b[^>]*>(.*?)</(?:failure|error)>", txt, re.S)
-    if mm and shown < 2:
-        msg = re.sub(r"\s+", " ", mm.group(1))
-        msg = msg.replace("<![CDATA[", "").replace("]]>", "")
-        print("ROBOLECTRIC FAILURE CAPTURE [%s]: %s" % (x.split("/")[-1], msg[:700]))
-        shown += 1
-'
+  # v1.4.37-beta91 (run-1 corpse, 2026-12-28): the per-test capture is the
+  # TRACKED column-0 script now (the workflow's inline -c copy died on an
+  # IndentationError at the yaml indent — run 52260520021 named it); ONE
+  # source for release.sh + both byte-identical workflow copies.
+  python3 "$REPO_DIR/scripts/robolectric_capture.py"
   echo "ERROR: LAUNCH SMOKE FAILED — the app does not open; NOT publishing (README, THE LAUNCH LAW)"
   exit 1
 fi
