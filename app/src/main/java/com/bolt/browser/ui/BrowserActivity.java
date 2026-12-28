@@ -11056,6 +11056,10 @@ public class BrowserActivity extends AppCompatActivity {
                     }
                 }
                 final int n2 = copied;
+                // v1.4.37-beta92 (P1) — the per-leg counts for the proving
+                // line (this thread's own tally; counts only, never a name)
+                final int domN = navDone ? 0 : containerCopyAttrs.get()[0];
+                final int hostN = navDone ? 0 : containerCopyAttrs.get()[1];
                 final String v2 = navDone ? "ok" : verdict;
                 final String e2 = cloneErr;
                 // v1.4.37-beta91 (P6) — the seed resolves HERE: SUCCESS
@@ -11082,6 +11086,14 @@ public class BrowserActivity extends AppCompatActivity {
                         if (seedOk) {
                             com.bolt.browser.util.Diag.log(this, "container seed once=1"
                                     + " cookies=" + n2 + " hosts=" + hosts.size());
+                            // v1.4.37-beta92 (P1) — the proving line: __Host-
+                            // copies land host-only, __Secure- + ordinary
+                            // names land Domain=<base> (the scope fix's own
+                            // counts; a hostonly= that swallows the __Secure-
+                            // family names the beta91 corpse)
+                            com.bolt.browser.util.Diag.log(this, "container copy attrs"
+                                    + " domain=" + Math.max(0, domN)
+                                    + " hostonly=" + Math.max(0, hostN));
                         }
                         if (seedOk && n2 > 0) {
                             Fx.toast(this, "Carried " + n2
@@ -11107,20 +11119,38 @@ public class BrowserActivity extends AppCompatActivity {
      *    REQUIRES exactly that triple — a Domain attribute would make
      *    Chromium DROP it, which is how the old blanket copy lost the
      *    Google GAPS cookies);
-     *  - __Secure- names → host-only + Secure (the family's own law);
-     *  - other names → Domain=<base> written ONCE per (name, base)
-     *    family (dedup — the host pass + the base pass return the same
-     *    line; the old code wrote it twice and Chromium stored duplicate
-     *    Cookie rows);
+     *  - v1.4.37-beta92 (P1) — THE __Secure- DOMAIN-SCOPE FIX: __Secure-
+     *    names are NO LONGER host-only (beta91 folded them into the
+     *    __Host- leg — THE bug that left the Google-login intermittency
+     *    alive). __Secure- requires only the Secure attribute; Google's
+     *    __Secure-1PSID / __Secure-3PSID / __Secure-1PAPISID /
+     *    __Secure-3PAPISID are Domain=.google.com and MUST flow across
+     *    accounts.google.com / www.google.com / youtube.com — a host-only
+     *    copy reached ONLY the visited host, so the cross-subdomain sign-in
+     *    broke. __Secure- AND ordinary names now ride the SAME leg:
+     *    Domain=<base> + Secure (satisfies the prefix) + Path=/ +
+     *    SameSite=None, deduped per (name, base) — the host pass + the base
+     *    pass return the same line and the dedup keeps ONE row per family
+     *    (the pre-beta91 loop wrote it twice and Chromium stored duplicate
+     *    Cookie rows; the __Host- leg needs no dedup: a host-only cookie is
+     *    never returned for any other host);
      *  - every copy carries Path=/ + SameSite=None; Secure so the cookie
      *    rides the cross-site OAuth legs (accounts.google.com → the
      *    relying-party callbacks — the owner's login race).
      *  NEVER claims the original Path/Expires (the public getCookie does
      *  not expose them — an honest session-only copy, re-issued by the
-     *  server on first load). */
+     *  server on first load).
+     *  v1.4.37-beta92 (P1) — THE ATTR TALLY: the per-leg counts (domain /
+     *  host-only) ride a per-THREAD tally so the pinned signature stays
+     *  byte-exact (the v1460 + v1512 era pins) and the two clone threads
+     *  never cross-contaminate; the callers name them on the proving line
+     *  "container copy attrs domain=<N> hostonly=<M>" (counts only). */
     protected int copyCookiesToJar(android.webkit.CookieManager dst,
             java.util.HashSet<String> hosts) {
         int copied = 0;
+        final int[] attrs = containerCopyAttrs.get();
+        attrs[0] = 0;
+        attrs[1] = 0;
         if (dst == null || hosts == null || hosts.isEmpty()) return 0;
         android.webkit.CookieManager src = android.webkit.CookieManager.getInstance();
         // dedup by (name, base) for the domain-cookie leg; seenTargets keeps
@@ -11143,14 +11173,18 @@ public class BrowserActivity extends AppCompatActivity {
                         int eq = one.indexOf('=');
                         String name = eq > 0 ? one.substring(0, eq).trim() : "";
                         if (name.isEmpty()) continue;
+                        // v1.4.37-beta92 (P1) — ONLY __Host- is host-only (the
+                        // spec's triple: Secure + Path=/ + no Domain). __Secure-
+                        // rides the Domain=<base> leg below like every ordinary
+                        // name — its prefix needs Secure, which that leg writes.
                         boolean hostPrefix = name.startsWith("__Host-");
-                        boolean securePrefix = name.startsWith("__Secure-");
-                        if (hostPrefix || securePrefix) {
+                        if (hostPrefix) {
                             // host-only + Secure + Path=/ + SameSite=None —
                             // written against THIS host only, never a Domain
                             dst.setCookie(targetUrl,
                                     one + "; Path=/; SameSite=None; Secure");
                             copied++;
+                            attrs[1]++;
                         } else {
                             // the domain-cookie leg: Domain=<base>, ONCE per
                             // (name, base) family — never a duplicate row
@@ -11160,6 +11194,7 @@ public class BrowserActivity extends AppCompatActivity {
                                     one + "; Domain=" + base
                                             + "; Path=/; SameSite=None; Secure");
                             copied++;
+                            attrs[0]++;
                         }
                     }
                 }
@@ -11168,6 +11203,14 @@ public class BrowserActivity extends AppCompatActivity {
         try { dst.flush(); } catch (Throwable ignored) {}
         return copied;
     }
+
+    /** v1.4.37-beta92 (P1) — the copy loop's per-thread attr tally
+     *  ([0] = Domain=<base> copies, [1] = host-only copies). A ThreadLocal on
+     *  purpose: the clone + the retry run on their OWN threads (concurrent
+     *  containers never cross-contaminate) and copyCookiesToJar's signature
+     *  stays byte-exact (the v1460 + v1512 era pins). */
+    protected final java.lang.ThreadLocal<int[]> containerCopyAttrs =
+            java.lang.ThreadLocal.withInitial(() -> new int[2]);
 
     // v1.4.37-beta83 — containers whose user explicitly chose "Copy of main".
     // Fresh and isolateLoginNow containers are NEVER added here.
@@ -11220,28 +11263,144 @@ public class BrowserActivity extends AppCompatActivity {
     }
 
     /** v1.4.37-beta91 (P6) — THE ON-DISK JAR PROBE (the skip's second leg):
-     *  a container whose Cookies DB already exists NON-EMPTY on disk carries
-     *  its OWN session from a previous process (or a workspace restore) —
+     *  a container whose Cookies DB already carries cookies on disk holds its
+     *  OWN session from a previous process (or a workspace restore) —
      *  seeding over it is the clobber, whatever this process remembers.
      *  Pure file probe (no WebView needed — the open-time manager may not
-     *  exist yet, the ordering law). */
+     *  exist yet, the ordering law).
+     *  v1.4.37-beta92 (P2) — THE PROBE HARDENING (beta91's probe could NEVER
+     *  fire): Chromium does NOT name a WebView profile's data dir after the
+     *  profile. The browser process assigns a NON-DEFAULT profile a
+     *  creation-order counter dir — "Profile " + number (numbers never
+     *  reused; the default profile is "Default") — and records the
+     *  name -> dir mapping in its own registry file, <webview data root>/
+     *  pref_store, under the list pref "profile.list":
+     *  [{"name": "<profile name>", "path": "Profile <n>"}, ...]. The beta91
+     *  candidates (bolt-container-N under the root or under Profiles/) are
+     *  not a layout any Chromium ships, so the cross-restart clobber guard
+     *  silently never armed. THE LAWS OF THIS PROBE: (1) the dir comes from
+     *  the registry ONLY — never guessed, never derived from the id (the
+     *  counter is NOT the container number); a path that is not exactly the
+     *  upstream shape "Profile <digits>" is refused; (2) "non-empty" means
+     *  the cookies TABLE HAS ROWS — file length proves nothing (Chromium
+     *  creates the Cookies SQLite file, schema and all, for a ZERO-cookie
+     *  jar — a Fresh container leaves a multi-KB file behind); (3) ANY doubt
+     *  (no registry, unregistered name, unreadable or foreign DB) answers
+     *  FALSE — a false positive would skip a needed first seed (the worse
+     *  error), a false negative only re-seeds as beta91 always did. The
+     *  in-process seed-once leg stays the primary guard either way.
+     *  A declined probe NAMES its reason (the diagnostics-first law):
+     *  "container jar probe=<reason>" — a reason word only (no name, no
+     *  path, no value): "unreadable" is the one that names a NEW corpse
+     *  class (the device's SQLite refusing Chromium's file); "empty" /
+     *  "unregistered" / "no-jar" are the honest first-seed cases. */
     protected boolean containerJarOnDisk(int n) {
+        String why = "no-registry";
         try {
             java.io.File dataRoot = getFilesDir().getParentFile();
             if (dataRoot == null) return false;
-            java.io.File wv = new java.io.File(dataRoot, "app_webview");
-            if (!wv.isDirectory()) return false;
-            String name = "bolt-container-" + n;
-            java.io.File[] roots = { new java.io.File(new java.io.File(wv, "Profiles"), name),
-                    new java.io.File(wv, name) };
+            java.io.File[] roots = dataRoot.listFiles();
+            if (roots == null) return false;
+            String want = "bolt-container-" + n;
+            boolean anyRegistry = false;
+            boolean registered = false;
             for (java.io.File root : roots) {
-                for (java.io.File f : new java.io.File[]{ new java.io.File(root, "Cookies"),
-                        new java.io.File(new java.io.File(root, "Default"), "Cookies") }) {
-                    if (f.isFile() && f.length() > 0) return true;
-                }
+                if (!root.isDirectory()) continue;
+                String rn = root.getName();
+                // every WebView data root: "app_webview" + any suffixed
+                // sibling ("app_webview_<suffix>" — the multi-data-dir law)
+                if (!(rn.equals("app_webview") || rn.startsWith("app_webview_"))) continue;
+                java.io.File registry = new java.io.File(root, "pref_store");
+                if (!registry.isFile()) continue;
+                anyRegistry = true;
+                String rel = containerProfileDirFromRegistry(registry, want);
+                if (rel == null) continue;
+                registered = true;
+                int st = jarCookieState(new java.io.File(new java.io.File(root, rel), "Cookies"));
+                if (st == 2) return true;
+                why = st == 1 ? "empty" : st == -1 ? "no-jar" : "unreadable";
             }
+            why = !anyRegistry ? "no-registry" : !registered ? "unregistered" : why;
+        } catch (Throwable ignored) {
+            why = "unreadable";
+        }
+        final String w2 = why;
+        try {
+            com.bolt.browser.util.Diag.log(this, "container jar probe=" + w2);
         } catch (Throwable ignored) {}
         return false;
+    }
+
+    /** v1.4.37-beta92 (P2) — Chromium's own name -> dir registry (the
+     *  WebView "pref_store" JSON; the list pref "profile.list"). Returns the
+     *  profile's data dir RELATIVE to the webview root, or null when the
+     *  file is missing/unparsable/too large, the name is absent, or the
+     *  recorded path is not exactly the upstream shape "Profile <digits>"
+     *  (a "Default", an absolute or a traversing path is refused — this
+     *  value addresses a directory, so only the one known shape is
+     *  ever trusted). */
+    protected static String containerProfileDirFromRegistry(
+            java.io.File registry, String profileName) {
+        try {
+            if (registry == null || !registry.isFile() || registry.length() <= 0
+                    || registry.length() > 2L * 1024 * 1024) return null;
+            byte[] raw = new byte[(int) registry.length()];
+            int off = 0;
+            java.io.FileInputStream in = new java.io.FileInputStream(registry);
+            try {
+                while (off < raw.length) {
+                    int r = in.read(raw, off, raw.length - off);
+                    if (r < 0) break;
+                    off += r;
+                }
+            } finally {
+                try { in.close(); } catch (Throwable ignored) {}
+            }
+            org.json.JSONObject o = new org.json.JSONObject(
+                    new String(raw, 0, off, java.nio.charset.StandardCharsets.UTF_8));
+            org.json.JSONArray list = o.optJSONArray("profile.list");
+            if (list == null) return null;
+            for (int i = 0; i < list.length() && i < 512; i++) {
+                org.json.JSONObject e = list.optJSONObject(i);
+                if (e == null || !profileName.equals(e.optString("name"))) continue;
+                String path = e.optString("path");
+                // the ONE upstream shape: "Profile " + a decimal number
+                return CONTAINER_PROFILE_DIR.matcher(path).matches() ? path : null;
+            }
+        } catch (Throwable ignored) {}
+        return null;
+    }
+
+    protected static final java.util.regex.Pattern CONTAINER_PROFILE_DIR =
+            java.util.regex.Pattern.compile("Profile [0-9]{1,9}");
+
+    /** v1.4.37-beta92 (P2) — the jar's REAL non-empty test, four states:
+     *  2 = the Chromium Cookies SQLite store READS and its "cookies" table
+     *  has >= 1 row; 1 = it reads and holds ZERO rows (a Fresh/emptied jar
+     *  — a zero-length file is an empty jar too); -1 = the profile is
+     *  registered but its Cookies file is missing; 0 = not readable here
+     *  (busy, hot-journal, foreign schema or not a database). Opened
+     *  READ-ONLY; the file LENGTH is never consulted as evidence (a
+     *  schema-only, zero-cookie jar is multi-KB on disk). Only 2 ever
+     *  answers the probe TRUE — every doubt lands elsewhere. */
+    protected static int jarCookieState(java.io.File jar) {
+        android.database.sqlite.SQLiteDatabase db = null;
+        android.database.Cursor c = null;
+        try {
+            if (jar == null || !jar.isFile()) return -1;
+            if (jar.length() <= 0) return 1;
+            db = android.database.sqlite.SQLiteDatabase.openDatabase(
+                    jar.getAbsolutePath(), null,
+                    android.database.sqlite.SQLiteDatabase.OPEN_READONLY);
+            c = db.rawQuery("SELECT COUNT(*) FROM cookies", null);
+            if (!c.moveToFirst()) return 1;
+            return c.getLong(0) > 0 ? 2 : 1;
+        } catch (Throwable ignored) {
+            return 0;
+        } finally {
+            if (c != null) { try { c.close(); } catch (Throwable ignored) {} }
+            if (db != null) { try { db.close(); } catch (Throwable ignored) {} }
+        }
     }
 
     /** v1.4.37-beta91 (P6) — SEED-BEFORE-FIRST-NAV (the brief's leg 3, at
@@ -11436,6 +11595,9 @@ public class BrowserActivity extends AppCompatActivity {
                     }
                 }
                 final int n2 = copied;
+                // v1.4.37-beta92 (P1) — the per-leg counts (this thread's tally)
+                final int domN = navDone ? 0 : containerCopyAttrs.get()[0];
+                final int hostN = navDone ? 0 : containerCopyAttrs.get()[1];
                 final String v2 = verdict;
                 final String e2 = cloneErr;
                 // v1.4.37-beta91 (P6) — the retry's outcome resolves the
@@ -11457,6 +11619,13 @@ public class BrowserActivity extends AppCompatActivity {
                                 + " httponly=- retry=1"
                                 + " attrs=domain+ss"
                                 + (e2 != null ? " err=" + e2 : ""));
+                        // v1.4.37-beta92 (P1) — the retry leg's own proving
+                        // line (same counts, same law as the open-time clone)
+                        if ("manager".equals(v2)) {
+                            com.bolt.browser.util.Diag.log(this, "container copy attrs"
+                                    + " domain=" + Math.max(0, domN)
+                                    + " hostonly=" + Math.max(0, hostN));
+                        }
                     } catch (Throwable ignored) {}
                 });
             }, "bolt-clone-retry").start();
