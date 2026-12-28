@@ -20,18 +20,27 @@ at the tag.
 ## (1) THE STATE / IDs
 
 - versionCode 238 / "1.4.37-beta91" — THE ELEVENTH GITHUB-BUILT BETA.
-  THE GREEN RUN TBD_GREEN_RUN at the tag v1.4.37-beta91 = the head
-  TBD_HEAD: cert pins FIRST (the keystore file hash 0eadc7c2...edec3948 +
+  THE GREEN RUN 52262788494 at the tag v1.4.37-beta91 = the head
+  f584b597: cert pins FIRST (the keystore file hash 0eadc7c2...edec3948 +
   the keytool cert BC:D5:7E:B4...:8A:E4 + the apksigner cert on the
   final APK), GATE SLICE [1..190] ALL GREEN (rung #184 =
   test_v1512, the run_gates extraction count), ROBOLECTRIC TALLY
   98/0/0/3 (the exact baseline), the live-version guard OK ("live
-  v1.4.36 < releasing v1.4.37-beta91"), the APK TBD_ASSET_BYTES B under
-  the 3,000,000 B law, THE HEADROOM LINE TBD_HEADROOM B, the secret gate
-  CLEAN.
-- THE PUBLISH: SOURCE TBD_SOURCE_ID then RELEASES TBD_RELEASES_ID (the order
+  v1.4.36 < releasing v1.4.37-beta91"), the APK 2,876,047 B under
+  the 3,000,000 B law, THE HEADROOM LINE 123,953 B, the secret gate
+  CLEAN. THE RUN TRAIL: ONE corpse run FIRST (52260520021 — the
+  Robolectric smoke read 98/98 fast-fail on a suite that read 98/0/0/3
+  GREEN on this exact tree minutes before the push, AND the workflow's
+  own per-test capture died on a LATENT beta88-era indentation corpse
+  before naming one cause — the capture is the tracked
+  scripts/robolectric_capture.py now, called by BOTH byte-identical
+  workflow copies + release.sh); NOTHING published on the corpse run
+  (the pipeline law held); the tag re-pointed and RUN 2 52262788494 went
+  ALL GREEN on the same tree + the fixed capture (the 98/98 did not
+  recur — the environmental cache-restore class, the named suspect).
+- THE PUBLISH: SOURCE 500613456 then RELEASES 500613591 (the order
   held), prerelease=true BOTH; the asset Bolt-v1.4.37-beta91.apk sha256
-  TBD_ASSET_SHA IDENTICAL on both repos' download-backs (zai's independent
+  19b4ed80e1a44223a8be915309ae6025e23791e11ee0b0a506d19ff0a0bbc40a IDENTICAL on both repos' download-backs (zai's independent
   download-back) and the signer cert PINNED on the downloaded-back APK
   (apksigner: bcd57eb42ca770a340f78ad64b56999d6238f88ab194cc8c787ee46082938ae4
   EXACT); /latest keeps v1.4.36 on BOTH; main UNMOVED.

@@ -10,14 +10,14 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 # ---- the publish trail (this round's own verified legs) ----
 TRAIL = {
-    "source_id": "TBD_SOURCE_ID",
-    "releases_id": "TBD_RELEASES_ID",
-    "asset_sha": "TBD_ASSET_SHA",
-    "green_run": "TBD_GREEN_RUN",
+    "source_id": "500613456",
+    "releases_id": "500613591",
+    "asset_sha": "19b4ed80e1a44223a8be915309ae6025e23791e11ee0b0a506d19ff0a0bbc40a",
+    "green_run": "52262788494",
     "gate_slice": "190",
-    "asset_bytes": "TBD_ASSET_BYTES",
-    "headroom": "TBD_HEADROOM",
-    "head": "TBD_HEAD",
+    "asset_bytes": "2,876,047",
+    "headroom": "123,953",
+    "head": "f584b597",
     "local_bytes": "2,876,047",
     "local_headroom": "123,953",
 }
@@ -134,7 +134,16 @@ at the tag.
   98/0/0/3 (the exact baseline), the live-version guard OK ("live
   v1.4.36 < releasing v1.4.37-beta91"), the APK {asset_bytes} B under
   the 3,000,000 B law, THE HEADROOM LINE {headroom} B, the secret gate
-  CLEAN.
+  CLEAN. THE RUN TRAIL: ONE corpse run FIRST (52260520021 — the
+  Robolectric smoke read 98/98 fast-fail on a suite that read 98/0/0/3
+  GREEN on this exact tree minutes before the push, AND the workflow's
+  own per-test capture died on a LATENT beta88-era indentation corpse
+  before naming one cause — the capture is the tracked
+  scripts/robolectric_capture.py now, called by BOTH byte-identical
+  workflow copies + release.sh); NOTHING published on the corpse run
+  (the pipeline law held); the tag re-pointed and RUN 2 {green_run} went
+  ALL GREEN on the same tree + the fixed capture (the 98/98 did not
+  recur — the environmental cache-restore class, the named suspect).
 - THE PUBLISH: SOURCE {source_id} then RELEASES {releases_id} (the order
   held), prerelease=true BOTH; the asset Bolt-v1.4.37-beta91.apk sha256
   {asset_sha} IDENTICAL on both repos' download-backs (zai's independent
