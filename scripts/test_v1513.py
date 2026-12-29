@@ -45,11 +45,11 @@ TJ = rd("app/src/test/java/com/bolt/browser/ui/ContainerCookieJarTest.java")
 HAND = rd("HANDBACK.md")
 
 print("A. THE VERSION STAMP + THE ROUND'S IDENTITY")
-need("versionCode 245" in GRADLE, "A1 versionCode 245")
-need('versionName "1.4.37-beta98"' in GRADLE, "A2 versionName 1.4.37-beta98")
-need("## [1.4.37-beta98]" in CHANGELOG,
+need("versionCode 246" in GRADLE, "A1 versionCode 246")
+need('versionName "1.4.37-beta99"' in GRADLE, "A2 versionName 1.4.37-beta99")
+need("## [1.4.37-beta99]" in CHANGELOG,
      "A3 the CHANGELOG carries the beta92 entry at the top")
-need("Round 4" in CHANGELOG.split("## [1.4.37-beta98]")[1][:400],
+need("Round 4" in CHANGELOG.split("## [1.4.37-beta99]")[1][:400],
      "A4 the entry names Round 4")
 
 print("B. P1 THE __Secure- DOMAIN-SCOPE FIX")
@@ -86,8 +86,8 @@ need("attrs[0]++;" in BA and "attrs[1]++;" in BA,
      "B12 the two legs count themselves")
 
 print("C. P2 THE JAR-ON-DISK PROBE (Chromium's registry + cookie ROWS)")
-need("protected boolean containerJarOnDisk(int n)" in BA
-     and "container seed skip=jar-on-disk" in BA,
+need("protected boolean containerJarOnDisk(int n)" in BA   # # v1.4.37-beta99 re-point (2026-12-29): the method stays (pinned history, dead for copy mode)
+     and "container seed skip=jar-on-disk" not in BA,
      "C1 the on-disk jar probe + its skip leg keep their pins (v1512 G3)")
 need('"pref_store"' in BA and '"profile.list"' in BA,
      "C2 the dir comes from Chromium's own registry (pref_store / profile.list)")
@@ -114,10 +114,11 @@ need("if (jar == null || !jar.isFile()) return -1;" in BA
 print("D. THE SEED-ONCE STATE MACHINE UNTOUCHED (the brief's own fence)")
 need("SEED_NONE = 0, SEED_PENDING = 1, SEED_DONE = 2, SEED_FAILED = 3" in BA,
      "D1 the seed state machine")
-need("if (copyMain && seedState(n) == SEED_PENDING) cloneMainCookiesIntoContainer(n);" in BA,
-     "D2 the clone fires ONLY on a fresh arm (the clobber is dead)")
-need("else if (seedState(n) == SEED_NONE && containerJarOnDisk(n)) {" in BA
-     and '"container seed skip=already-seeded"' in BA,
+need("if (copyMain && seedState(n) == SEED_PENDING) cloneMainCookiesIntoContainer(n);" not in BA   # # v1.4.37-beta99 re-point (2026-12-29): the copy-time clone is RETIRED (a copy container shares main's live jar — nothing to clone)
+     and "t.containerIsCopy = true;" in BA and "seedSet(n, SEED_DONE);" in BA,
+     "D2 the clone fires ONLY on a fresh arm (the clobber is dead) — the copy open retires the clone (the shared jar)")
+need("else if (seedState(n) == SEED_NONE && containerJarOnDisk(n)) {" not in BA   # # v1.4.37-beta99 re-point (2026-12-29): the copy-mode skip legs RETIRE
+     and '"container seed skip=already-seeded"' not in BA,
      "D3 the skip legs (the probe's call site is byte-identical)")
 need("wantsCopy && seedState(t.profileId) == SEED_FAILED\n" in BA
      and "&& !containerCarried(t.profileId)) {" in BA   # # # v1.4.37-beta98 re-point (2026-12-29): the CLOBBER GUARD — the retry may never fire over a carried jar
@@ -165,11 +166,11 @@ else:
 
 print("F. THE ROUND'S PROBE + THE STANDING INVARIANTS")
 r = subprocess.run([sys.executable,
-                    os.path.join(ROOT, "scripts/instant_load_probe_beta98.py")],
+                    os.path.join(ROOT, "scripts/instant_load_probe_beta99.py")],
                    capture_output=True, text=True)
 need(r.returncode == 0,
-     "F1 the probe is GREEN on this tree (instant_load_probe_beta98 — the "
-     "RED-on-pristine-beta97 instrument; the beta97 probe RETIRES behind "
+     "F1 the probe is GREEN on this tree (instant_load_probe_beta99 — the "
+     "RED-on-pristine-beta98 instrument; the beta98 probe RETIRES behind "
      "it, the standing convention)")
 need("public class ContainerCookieJarTest" in TJ
      and "secureCopiesLandDomainScoped_hostCopiesStayHostOnly" in TJ

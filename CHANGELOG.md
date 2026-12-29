@@ -1,5 +1,69 @@
 # Changelog
 
+## [1.4.37-beta99] — 2026-12-29 (Round 4 HOTFIX 8: THE SHARED JAR — a Copy-of-main container shares main's LIVE cookie jar)
+
+versionCode 246 / "1.4.37-beta99". Base: beta98 vc245. Round 4's eighth
+hotfix. The owner's beta98 log was DECISIVE: `container merge rows=2104
+set=1776 … verdict=merge` — the merge carried 1776 faithful cookies with
+REAL attributes (set=1776, via=merge, NO clobber — the beta97/98 fixes
+worked) — and Google AND chess still rejected them. A SNAPSHOT copy of a
+live, rotating session can never stay valid: main's jar rotates (the
+server re-issues tokens on every activity), the copy diverges
+immediately, the stale pair is refused. The beta91-98 arc fixed every
+COPYING defect and the copy STILL failed — the copying MODEL itself is
+the corpse. The correct model for "Copy of main = keep my logins" is to
+SHARE main's LIVE jar (the default profile), not copy it. Isolation
+belongs ONLY to Fresh (a second account).
+
+(P1) THE SHARED JAR:
+  1. `Tab.containerIsCopy` — TRUE for a copy container: it keeps
+     profileId > 0 (the container dot + grouping key ride it) but its
+     WebView is built on the DEFAULT profile (buildWeb SKIPS the
+     container branch — no setProfile; the default-profile construction
+     IS main's jar, always current) and buildWeb's cookie-manager line
+     resolves the DEFAULT manager. A Fresh container keeps its isolated
+     profile + its clear, byte-exact.
+  2. The flag PERSISTS ("cic" in tabs.json, BOTH restore paths — the
+     JSONObject leg and the streaming leg) so the share survives
+     restart + workspace switch.
+  3. The copy-time bookkeeping RETIRES: the copy open marks the seed
+     DONE (a copy container is never seeded, cloned or retried — the
+     load doors' bounded wait no-ops) and retires the wants/carried/nav
+     flags; `containerWantsCopy` loses its only producer, so the
+     construction-time retry can never arm again. The clone machinery
+     (cloneMainCookiesIntoContainer / CookieDb / the lossy copy /
+     retryContainerManagerClone) stays on the tree byte-exact — DEAD for
+     copy mode, pinned as standing history.
+  4. THE HONEST LIMIT (§6.4): a pre-beta99 save (profileId>0, no "cic")
+     keeps its era's behavior — the owner's EXISTING copy containers
+     stay isolated-with-stale-jar; a NEW Copy-of-main container is the
+     acceptance test.
+(P2) DIAG: `container open n= mode=copy jar=shared` / `mode=fresh
+jar=isolated` (+ the standing multiprofile bit); the copy toast reads
+"sharing main's logins (always current)". BONUS: the shared jar needs
+NO profile API — copy mode now works on every WebView build.
+
+THE FIELD-RECONCILIATION (the brain's review of beta98 → this round):
+
+| Reported (the owner's beta98 log) | Verdict | The evidence that decides it |
+| --- | --- | --- |
+| merge set=1776 via=merge, no clobber — Google/chess STILL reject the copied cookies | CONFIRMED + FIXED by the model change; the device RED→GREEN is the owner's run | The beta97/98 fixes demonstrably worked (set=1776 read-back-verified, real attributes, no retry clobber) — the SNAPSHOT model is the corpse: SimCopyShare leg A (the frozen copy holds the stale token after main's jar rotates; the share reads the live one by construction). The architectural fix: share the default jar (buildWeb skips the container branch — the profileId doc's own law: "0 = the default profile (the ordinary cookie jar every tab shares)"). |
+| Fresh stays clean / a second account still isolates | KEPT | the fresh branch byte-exact: setProfile + the clear + the seed discipline (test_v1520 C4/D2). |
+| the dot / group strip still show for a copy container | KEPT | profileId > 0 in BOTH branches (the dot keys off it — TabsActivity unchanged). |
+| the beta93 search fix, the group-open toggle, the workspace restore, the settings font, the media/bg laws | UNTOUCHED | test_v1520 D1-D4. |
+
+THE DIAGNOSTICS (the same DevLog; privacy-safe — counts and reason words):
+  - `container open n=<N> mode=copy jar=shared multiprofile=<0|1>` /
+    `mode=fresh jar=isolated multiprofile=<0|1>` — the copy lane no longer
+    logs any merge/clone/readback lines (there is nothing to copy).
+
+THE GATES: test_v1520 (the 192nd rung) pins P1 (the field, the buildWeb
+branch, the cookie-manager line, the "cic" persistence in BOTH restore
+paths, the copy open's retirement, the diag law) + the fence; the FULL
+ladder + the Robolectric suite run before release. THE PROBE:
+instant_load_probe_beta99 (RED 11 on the pristine beta98 worktree — see
+scripts/v1437b99/).
+
 ## [1.4.37-beta98] — 2026-12-29 (Round 4 HOTFIX 7: THE CLOBBER GUARD — the carried jar is sealed)
 
 versionCode 245 / "1.4.37-beta98". Base: beta97 vc244. Round 4's seventh

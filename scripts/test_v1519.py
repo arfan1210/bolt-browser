@@ -71,11 +71,11 @@ HAND = rd("HANDBACK.md")
 MAINT = rd("MAINTAINER.md")
 
 print("A. THE VERSION STAMP + THE ROUND'S IDENTITY")
-need("versionCode 245" in GRADLE, "A1 versionCode 245")
-need('versionName "1.4.37-beta98"' in GRADLE, "A2 versionName 1.4.37-beta98")
-need("## [1.4.37-beta98]" in CHANGELOG,
+need("versionCode 246" in GRADLE, "A1 versionCode 246")
+need('versionName "1.4.37-beta99"' in GRADLE, "A2 versionName 1.4.37-beta99")
+need("## [1.4.37-beta99]" in CHANGELOG,
      "A3 the CHANGELOG carries the beta98 entry at the top")
-need("Round 4" in CHANGELOG.split("## [1.4.37-beta98]")[1][:400],
+need("Round 4" in CHANGELOG.split("## [1.4.37-beta99]")[1][:400],
      "A4 the entry names Round 4")
 
 print("B. P1 THE CLOBBER GUARD (BrowserActivity.java)")
@@ -124,8 +124,9 @@ need('verdict = "fallback-lossy";' in BA and "copyCookiesToJar(dst, hosts);" in 
 need("if (d.aborted) {" in BA and "midFlow[0] = true;" in BA
      and "final boolean held = navDone || midFlow[0];" in BA,
      "C4 an ABORTED copy writes nothing, not even the fallback (the mid-flow ban)")
-need("if (copyMain && seedState(n) == SEED_PENDING) cloneMainCookiesIntoContainer(n);" in BA,
-     "C5 the pinned seed line stays BYTE-EXACT (the fence)")
+need("if (copyMain && seedState(n) == SEED_PENDING) cloneMainCookiesIntoContainer(n);" not in BA   # # v1.4.37-beta99 re-point (2026-12-29): the copy-time clone is RETIRED (a copy container shares main's live jar — nothing to clone)
+     and "t.containerIsCopy = true;" in BA and "seedSet(n, SEED_DONE);" in BA,
+     "C5 the pinned seed line stays BYTE-EXACT (the fence) — the copy open retires the clone (the shared jar)")
 need("SEED_NONE = 0, SEED_PENDING = 1, SEED_DONE = 2, SEED_FAILED = 3" in BA
      and "l.await(1500, java.util.concurrent.TimeUnit.MILLISECONDS);" in BA
      and "containerNavDone.add(mc.profileId);" in BA,
@@ -166,11 +167,11 @@ if os.path.isfile(_javac):
 else:
     need(False, "javac on PATH (the ladder law — the JDK rides PATH at gates)")
 r = subprocess.run([sys.executable,
-                    os.path.join(ROOT, "scripts/instant_load_probe_beta98.py")],
+                    os.path.join(ROOT, "scripts/instant_load_probe_beta99.py")],
                    capture_output=True, text=True)
 need(r.returncode == 0,
-     "E3 the probe is GREEN on this tree (instant_load_probe_beta98 — the "
-     "RED-on-pristine-beta97 instrument; the beta97 probe RETIRES behind it, "
+     "E3 the probe is GREEN on this tree (instant_load_probe_beta99 — the "
+     "RED-on-pristine-beta98 instrument; the beta98 probe RETIRES behind it, "
      "the standing convention)")
 
 print("F. THE STANDING INVARIANTS")

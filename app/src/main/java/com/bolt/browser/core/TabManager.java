@@ -521,6 +521,9 @@ public class TabManager {
         // profile itself persists in the WebView's data dir)
         int pid = o.optInt("pid", 0);
         if (pid > 0) t.profileId = pid;
+        // v1.4.37-beta99 (P1) — the copy-container flag rides tabs.json (a
+        // restored copy container shares main's live jar again)
+        t.containerIsCopy = o.optBoolean("cic", false);
         healBlankHome(t);
         return t;
     }
@@ -620,6 +623,9 @@ public class TabManager {
                         if (p > 0) t.profileId = p;
                         break;
                     }
+                    // v1.4.37-beta99 (P1) — the copy-container flag rides
+                    // the streaming pass too
+                    case "cic": t.containerIsCopy = jr.nextBoolean(); break;
                     default: jr.skipValue();
                 }
             }

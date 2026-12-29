@@ -2472,6 +2472,16 @@ python3 scripts/test_v1518.py || { echo "ERROR: beta97 gate failed"; exit 1; }
 # legitimate class (the open-time probe failed — no merge ran, empty jar).
 python3 scripts/test_v1519.py || { echo "ERROR: beta98 gate failed"; exit 1; }
 
+# v1.4.37-beta99 (Round 4 hotfix 8, 2026-12-29) — THE SHARED JAR: the
+# owner's beta98 log read merge set=1776 via=merge (a FAITHFUL snapshot —
+# the beta97/98 fixes worked) and Google/chess still rejected it: a
+# snapshot copy of a live, rotating session can never stay valid. A
+# Copy-of-main container now shares main's LIVE jar (Tab.containerIsCopy:
+# buildWeb skips the container branch — the default profile IS main's jar,
+# persisted "cic" through both restore paths); Fresh keeps its isolated
+# profile + clear; the copy-time clone/seed/retry bookkeeping retires.
+python3 scripts/test_v1520.py || { echo "ERROR: beta99 gate failed"; exit 1; }
+
 # v1.4.37-beta85 (the feat/features-fixes -> wip/v1437 merge, 2026-12-27)
 # — THE FEAT GATE FAMILY WIRES THE MERGED TREE: the beta97/98/99 round
 # gates (each dated-re-pointed onto 232/beta85 + the stable-only About

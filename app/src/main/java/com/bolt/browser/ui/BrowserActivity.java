@@ -10834,35 +10834,28 @@ public class BrowserActivity extends AppCompatActivity {
                 containerInjectedHosts.removeIf(k -> k.startsWith(n + "|"));
             }
             if (copyMain) {
-                synchronized (containerWantsCopy) { containerWantsCopy.add(n); }
-                // v1.4.37-beta91 (P6) — THE SEED-ONCE GATE (the skip's two
-                // legs): (a) already seeded THIS PROCESS -> skip (the second
-                // copy-open of the same id keeps the first container's own
-                // session — the clobber the owner named is dead); (b) the
-                // jar on disk is already NON-EMPTY -> skip + mark DONE (a
-                // previous process's — or a workspace restore's — container
-                // carries its own logins; a re-clone over them is the
-                // clobber, never a refresh). Otherwise the seed arms NOW
-                // (PENDING + the latch) and the load doors bounded-wait on
-                // it (seed-before-first-nav).
-                if (seedState(n) == SEED_DONE) {
-                    try {
-                        com.bolt.browser.util.Diag.log(this, "container seed skip=already-seeded");
-                    } catch (Throwable ignored) {}
-                    try { Fx.toast(this, "Container " + n
-                            + " \u2014 keeping its existing logins"); } catch (Throwable ignored) {}
-                } else if (seedState(n) == SEED_NONE && containerJarOnDisk(n)) {
-                    seedSet(n, SEED_DONE);
-                    try {
-                        com.bolt.browser.util.Diag.log(this, "container seed skip=jar-on-disk");
-                    } catch (Throwable ignored) {}
-                    try { Fx.toast(this, "Container " + n
-                            + " \u2014 keeping its existing logins"); } catch (Throwable ignored) {}
-                } else if (seedState(n) != SEED_PENDING) {
-                    seedSet(n, SEED_PENDING);
-                    armSeedLatch(n);
-                }
+                // v1.4.37-beta99 (P1) — A COPY CONTAINER SHARES MAIN'S LIVE
+                // JAR: no profile, no clone, no seed — its WebView is built
+                // on the DEFAULT profile (main's jar, always current). The
+                // beta91-98 history: every snapshot copy of the rotating
+                // session went stale (Google/chess rejected even a faithful
+                // 1776-cookie merge with real attributes); the jar that
+                // stays valid is the LIVE one. The copy-time bookkeeping
+                // retires for copy mode: nothing to copy, nothing to seed,
+                // nothing to retry — the seed marks DONE (a copy container
+                // is never seeded or clobbered; the load doors' bounded
+                // wait no-ops) and the wants/carried/nav flags clear so no
+                // leftover machinery ever touches it.
+                t.containerIsCopy = true;
+                synchronized (containerWantsCopy) { containerWantsCopy.remove(n); }
+                synchronized (containerCarried) { containerCarried.remove(n); }
+                synchronized (containerNavDone) { containerNavDone.remove(n); }
+                seedSet(n, SEED_DONE);
             } else {
+                // v1.4.37-beta99 (P1) — a Fresh container is ISOLATED (its
+                // own profile, cleared empty at open) — the flag stays
+                // false and the beta91 fresh-clear discipline rides on.
+                t.containerIsCopy = false;
                 synchronized (containerWantsCopy) { containerWantsCopy.remove(n); }
                 // v1.4.37-beta98 (P1) — a Fresh open resets the jar: the
                 // carried seal lifts with it (the fresh clear wipes the jar).
@@ -10903,14 +10896,16 @@ public class BrowserActivity extends AppCompatActivity {
             // v1.4.37-beta38 (P3) — THE FEATURE-BIT LINE (the brain's diag
             // ask: container multiprofile=0|1 — the field log decides
             // whether containers isolate AT ALL on this WebView) + the
-            // honest toasts: an isolating container says what it does; a
-            // non-isolating one names the limitation and the escape hatch
-            // instead of the old "isolated from now on" lie.
+            // honest toasts. v1.4.37-beta99 (P1): a COPY container shares
+            // main's live jar (no profile API needed — it works on every
+            // WebView build); a Fresh container keeps the isolation toasts.
             final boolean mp = Tab.containerProfilesSupported(this);
-            if (mp) {
+            if (copyMain) {
                 Fx.toast(this, "Container " + n
-                        + (copyMain ? " — copying logins, isolated from main"
-                                    : " — empty cookie jar; log into a different account here"));
+                        + " — sharing main's logins (always current)");
+            } else if (mp) {
+                Fx.toast(this, "Container " + n
+                        + " — empty cookie jar; log into a different account here");
             } else {
                 Fx.toast(this, "Container " + n
                         + " can't isolate on this WebView — same cookies;"
@@ -10918,16 +10913,13 @@ public class BrowserActivity extends AppCompatActivity {
             }
             try {
                 com.bolt.browser.util.Diag.log(this, "container open n=" + n
-                        + " mode=" + (copyMain ? "copy" : "fresh")
+                        + " mode=" + (copyMain ? "copy jar=shared" : "fresh jar=isolated")
                         + " multiprofile=" + (mp ? 1 : 0));
             } catch (Throwable ignored) {}
-            // v1.4.37-beta91 (P6) — SEED-ONCE: the clone fires ONLY when the
-            // seed armed above (a first-ever copy-open on an empty jar); a
-            // seeded/pending container NEVER re-clones (the clobber is dead).
-            // v1.4.37-beta95: the file-level clone (and its carried flag)
-            // is RETIRED — the decrypt-copy rides cloneMainCookiesIntoContainer
-            // itself (the seed-once line below is byte-exact).
-            if (copyMain && seedState(n) == SEED_PENDING) cloneMainCookiesIntoContainer(n);
+            // v1.4.37-beta99 (P1) — THE COPY-TIME CLONE IS RETIRED: a copy
+            // container shares main's live jar (nothing to clone — the
+            // beta91-98 snapshot-copy corpse is dead). A Fresh container
+            // never clones (its seed rides the fresh clear).
         } catch (Throwable t) {
             try { Fx.toast(this, "Couldn't open a container tab"); } catch (Throwable ignored) {}
         }

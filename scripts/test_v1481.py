@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """test_v1481.py — the v1.4.37-beta61 gate (THE TC DOC-ANCHOR ROUND: the
-scroll lag dies — the clones ride document coordinates; versionCode 245
-/ versionName "1.4.37-beta98"). ONE COHERENT SUBSYSTEM (the brain's
+scroll lag dies — the clones ride document coordinates; versionCode 246
+/ versionName "1.4.37-beta99"). ONE COHERENT SUBSYSTEM (the brain's
 beta61 brief 09f863e + addendum 0279777; the owner's 19:45 beta60 field
 log: "it felt pretty laggy at times" — the google census reads tcb=22:
 22 fixed-position clones x a getComputedStyle + getBoundingClientRect
@@ -157,8 +157,8 @@ need("public static String darkTcSampleJs()" in MH,
      "is unchanged: the clone still sits over the original's viewport rect)")
 
 print("F. THE VERSION PINS + THE PROBE")
-need("versionCode 245" in GRADLE and 'versionName "1.4.37-beta98"' in GRADLE,
-     "the version pins (219 / 1.4.37-beta98-beta72-beta71-beta70-beta69-beta68-beta65-beta64-beta63-beta62)")
+need("versionCode 246" in GRADLE and 'versionName "1.4.37-beta99"' in GRADLE,
+     "the version pins (219 / 1.4.37-beta99-beta72-beta71-beta70-beta69-beta68-beta65-beta64-beta63-beta62)")
 need("## [1.4.37-beta61]" in chg85  # v1.4.37-beta85 re-point (2026-12-27, the merge + the STABLE-ONLY array retirement)
      and chg85.find("## [1.4.37-beta61]") < chg85.find("## [1.4.37-beta60]"),
      "the About changelog carries the beta61 entry at [0]")

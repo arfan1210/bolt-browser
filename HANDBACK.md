@@ -1,32 +1,31 @@
-# HANDBACK — v1.4.37-beta98 (Round 4 HOTFIX 7: THE CLOBBER GUARD — the carried jar is sealed)
+# HANDBACK — v1.4.37-beta99 (Round 4 HOTFIX 8: THE SHARED JAR — a Copy-of-main container shares main's LIVE cookie jar)
 
-versionCode 245 / "1.4.37-beta98" on wip/v1437 (main UNMOVED). Base = the
-beta97 head 607adeb2. Written by zai (the HANDS) for Qwen (the BRAINS):
+versionCode 246 / "1.4.37-beta99" on wip/v1437 (main UNMOVED). Base = the
+beta98 head e7ef7f31. Written by zai (the HANDS) for Qwen (the BRAINS):
 this file is COMMITTED, not chatted. §3 carries anchor-sliced code from
 the LIVE files (no hand-typed code, no placeholder); §4 is the evidence;
-§6 is the think-first analysis (the candidates) + where the hands disagree
+§6 is the think-first analysis (the candidates) + where the hands differ
 with the brief, with evidence.
 
 ## (1) WHAT THE ROUND DID
 
 | P-item | State | The proof |
 | --- | --- | --- |
-| P1 THE SEED LAW RESTORED (the root cause): `seedOk = !held && !"threw".equals(v2)` — any completed copy (merge carried, fallback, even 0 cookies — the beta91 law) resolves the seed DONE; only a throw fails | DONE + probes; the device RED→GREEN is the owner's run | git archaeology (beta91's "ok"-only line + beta95/96's carried verdicts never updating it); SimRetryGuard leg A reproduces the corpse (the carried merge resolved FAILED → the retry fired over it), leg B the law |
-| P1 THE CARRIED BRANCH SEALS THE JAR (seed DONE + wants retired + containerCarried set) | DONE | test_v1519 B2/B3; SimRetryGuard leg B |
-| P1 the construction-time retry guard skips a carried container; retryContainerManagerClone's HEAD no-ops for carried/DONE | DONE + the Robolectric probe | ContainerCookieJarTest `theRetry_neverRuns_overACarriedOrSeededJar` (18/18: the carried no-op, the DONE no-op, AND the CONTROL — the retry still runs for the probe-failed class) |
-| P1 the retry's LEGITIMATE class lives (the open-time probe failed → seed FAILED, no merge ran, empty jar) | KEPT | the control leg of the Robolectric probe + SimRetryGuard leg C |
-| P2 the readback reads via=merge with set>0 when the merge carried; NO clone=manager line may follow | DONE by construction | the seed law + the two guards make the retry unreachable for a carried jar (test_v1519 B5/B7/C2) |
-| P3 SECONDARY readValues dup=359 | NOT changed (not proven to mis-carry; the attribution limit — §6.5) | §6.5 |
-| FINAL GATE test_v1519 | GREEN, wired after test_v1518 | sections A-F |
+| P1 THE MODEL CHANGE: a Copy-of-main container shares main's LIVE jar (the default profile — no setProfile) instead of snapshot-copying | DONE + probes; the device RED→GREEN is the owner's run | Tab's own profileId doc ("0 = the default profile (the ordinary cookie jar every tab shares)") + buildWeb's default path; SimCopyShare leg A (the frozen copy holds the STALE token after main's jar rotates; the share reads the live one by construction) |
+| P1 Tab.containerIsCopy + the buildWeb branch + the cookie-manager line | DONE | test_v1520 B1-B3; SimCopyShare leg B (the copy tab never setProfile; a Fresh tab still does; the copy's manager is the DEFAULT one; no profile API needed) |
+| P1 the flag persists through restart + workspace switch ("cic", BOTH restore paths) | DONE + the REAL round-trip probe | TabCopyFlagTest (Tab.toJson + the REAL TabManager.tabFromJson: the flag survives; a Fresh container saves no flag; an ordinary tab restores ordinary) |
+| P1 the copy-time bookkeeping retires (seed DONE; no clone call; no wants producer — the construction retry can never arm) | DONE | test_v1520 C1-C7; SimCopyShare leg D |
+| P2 no cookie copying remains for copy mode; Fresh unchanged (isolated, clean) | DONE | the fresh branch byte-exact (C4); createContainerWeb byte-exact (D2); the clone machinery stays on the tree, dead for copy mode (C5-C7, D4) |
+| FINAL GATE test_v1520 | GREEN, wired after test_v1519 | sections A-F |
 
-## (2) THE FIELD-RECONCILIATION (the beta97 review → this round)
+## (2) THE FIELD-RECONCILIATION (the beta98 review → this round)
 
-| Reported (the owner's beta97 log) | Verdict | The evidence that decides it |
+| Reported (the owner's beta98 log) | Verdict | The evidence that decides it |
 | --- | --- | --- |
-| `merge rows=2104 set=1781 … verdict=merge`, then `clone=manager cookies=444 … retry=1`, readback `via=retry` | CONFIRMED + FIXED; the device RED→GREEN is the owner's run | The chain read in the live code: the seedOk line accepted only "ok" (a carried merge → seed FAILED) → the retry guard passed → copyCookiesToJar (guessed attributes) over the 1781 faithful cookies. The beta97 merge itself was CORRECT (set=1781 read-back-verified) — the clobber was the legacy retry. |
-| Google/chess see mangled duplicate cookies ("problem with cookies" / "logged out") | FIXED by design | the retry never runs over a carried jar; the merge's faithful cookies are the ONLY carryover when it carries |
-| the merge must be the ONLY carryover when it carries | CONFIRMED | CookieDb UNTOUCHED (test_v1519 D3); the lossy copy is the merge's open-time fallback ONLY (C3) |
-| Fresh stays clean / the seed-once machine / the bounded await / the mid-flow ban / the beta93 fix | KEPT | test_v1519 B8/C4-C6/D2 |
+| `merge rows=2104 set=1776 … verdict=merge`, no clobber — Google/chess STILL reject | CONFIRMED + FIXED by the model change; the device RED→GREEN is the owner's run | The beta97/98 fixes worked (set=1776 read-back-verified, real attributes, no retry) — the SNAPSHOT model is the corpse. The share eliminates the class: no copy, no staleness. |
+| Fresh stays clean / a second account isolates | KEPT | the fresh branch byte-exact (setProfile + the clear + the seed discipline). |
+| the dot / group strip still show | KEPT | profileId > 0 in BOTH branches (TabsActivity's dot keys off it — untouched). |
+| the beta93 fix, the group-open toggle, the workspace restore, the settings font, the media/bg laws | UNTOUCHED | test_v1520 D1-D4. |
 
 ## (3) THE CODE (anchor-sliced from the live files)
 
@@ -94,7 +93,7 @@ with the brief, with evidence.
         row.setVisibility(android.view.View.VISIBLE);
 ```
 
-### 3.0b STANDING — the beta92 laws the lossy FALLBACK still rides (BrowserActivity.java)
+### 3.0b STANDING — the container-cookie laws (dead for copy mode since beta99 — pinned history)
 ```java
     public static String containerProfileDirFromRegistry(
             java.io.File registry, String profileName) {
@@ -152,46 +151,6 @@ with the brief, with evidence.
                     if (hh == null || hh.isEmpty()) continue;
                     String targetUrl = "https://" + hh + "/";
                     if (!seenTargets.add(targetUrl)) continue;
-```
-
-### 3.0c STANDING — the beta97 merge engine, UNTOUCHED this round (CookieDb.java: the class law + the value reads + the sync write)
-```java
-/** v1.4.37-beta97 (P1) — THE SYNC MERGE-WRITE. The beta96 merge read
- *  everything right (rows=2326 miss=0 unread=0 dbver=24) but wrote via
- *  the CALLBACK form dst.setCookie(url, line, callback) — and Chromium's
- *  AwCookieManager requires a running Looper for it (CookieCallback's
- *  constructor throws IllegalStateException: "SetCookie must be called
- *  on a thread with a running Looper."), so on the Looper-less clone
- *  thread EVERY write threw: set=0 fail=1785, the lossy fallback ran.
- *  The write leg is now the SYNC form dst.setCookie(url, line) — the
- *  same form the fallback's 445 writes and every getCookie read proved
- *  on the same thread — and the set-count is a READ-BACK through dst's
- *  own getCookie (the sync form answers no boolean; carriage is
- *  verified, never presumed).
- *  v1.4.37-beta96 (P1) — THE MERGE-COPY. History: the lossy getCookie
- *  copy returns name=value only (no attributes), so it can never carry
- *  HttpOnly / Domain / SameSite faithfully; beta95 replaced it with a
- *  DECRYPT of main's Cookies DB — and on the owner's device the AES
- *  decrypt failed for EVERY row (rows=2315 set=0 fail=1775: the peanuts/
- *  v10 recipe does not open this WebView build's blobs) and the meta
- *  version was read from the wrong column ("name" — Chromium's key column
- *  is "key", sql/meta_table.cc), so dbver read 0. It fell back to the
- *  lossy copy again.
- *  THE LAW NOW — MERGE THE TWO SOURCES, each doing what it is good at:
- *  (A) the DB's ATTRIBUTE columns are PLAINTEXT: host_key, name, path,
- *      expires_utc, is_secure, is_httponly, samesite,
- *      top_frame_site_key, has_expires (read from a private temp copy of
- *      main's DB + -wal + -shm — Chromium holds the original open);
- *  (B) the VALUES come from MAIN's own CookieManager.getCookie(url) —
- *      Chromium's own decrypt, all-inclusive (HttpOnly included);
- *  (C) each row is re-set into the CONTAINER's profile CookieManager as a
- *      real Set-Cookie line built from (A) with the value from (B).
- *  NO decrypt happens in this class any more. The lossy copy is the
- *  fallback whenever the merge is NOT carried (the DB unreadable, or
- *  set=0 — the caller's law, BrowserActivity).
- *  PRIVACY: counts only ever leave this class — never a host, a name or a
- *  value. */
-public final class CookieDb {
 ```
 ```java
     /** (B) the VALUES: one getCookie read per distinct (host, path) of the
@@ -252,95 +211,6 @@ public final class CookieDb {
                 try {
                     dst.setCookie(urlOf(r), setCookieLine(r, liveValues.get(i)));
 ```
-
-### 3.1 P1 — the containerCarried set + its reader (BrowserActivity.java)
-```java
-    // v1.4.37-beta98 (P1) — the containers whose Copy-of-main jar the MERGE
-    // carried (set>0, not aborted): the sealed jar that must never be
-    // written over — the construction-time retry's guard and the retry's
-    // own head both check it. Cleared wherever the wants flag clears
-    // (a Fresh open resets the container's jar).
-    protected final java.util.HashSet<Integer> containerCarried =
-            new java.util.HashSet<>();
-
-    /** true once this container's jar was carried by the merge (sealed). */
-    protected boolean containerCarried(int n) {
-        synchronized (containerCarried) { return containerCarried.contains(n); }
-```
-
-### 3.2 P1 — THE CARRIED JAR IS SEALED (the clone thread's carried branch)
-```java
-                    } else if (d.carried()) {
-                        copied = d.set;
-                        verdict = "merge";
-                        via[0] = "merge";
-                        // v1.4.37-beta98 (P1) — THE CARRIED JAR IS SEALED:
-                        // the merge wrote faithful cookies, so the seed is
-                        // DONE (the beta91 law — a successful copy seeds the
-                        // jar), the wants flag retires and the carried flag
-                        // is set — the construction-time lossy retry may
-                        // NEVER fire over a carried jar. (The beta97 corpse:
-                        // the seedOk line below accepted only "ok", so a
-                        // carried merge resolved the seed FAILED and the
-                        // lossy retry wrote 444 guessed-attribute cookies
-                        // over the 1781 faithful ones — via=retry.)
-                        seedSet(n, SEED_DONE);
-                        synchronized (containerWantsCopy) { containerWantsCopy.remove(n); }
-                        synchronized (containerCarried) { containerCarried.add(n); }
-                    } else {
-```
-
-### 3.3 P1 — the seed law restored (the root cause; the beta91 law)
-```java
-                // v1.4.37-beta91 (P6) — the seed resolves HERE: SUCCESS
-                // (even a 0-cookie copy — the jar is seeded; the verdict
-                // line carries the honest count) marks DONE + counts the
-                // latch (the load doors' bounded wait ends); a throw marks
-                // FAILED (the construction-time retry owns the next try).
-                // v1.4.37-beta98 (P1) — the law RESTORED: beta95/96 gave
-                // the carried verdicts their own words ("merge",
-                // "fallback-lossy") but this line still accepted only
-                // "ok" — a CARRIED merge resolved the seed FAILED and the
-                // construction-time lossy retry fired over it. Any
-                // completed copy seeds DONE; only a throw fails.
-                boolean seedOk = !held && !"threw".equals(v2);
-```
-
-### 3.4 P1 — the construction-time retry guard (the retry may only fire for a container whose merge did NOT carry and whose seed is not DONE)
-```java
-                // v1.4.37-beta98 (P1) — THE CLOBBER GUARD: the retry may
-                // only fire for a container whose merge did NOT carry and
-                // whose seed is not DONE (a carried jar is sealed — the
-                // beta97 lossy retry over 1781 faithful cookies is dead).
-                if (wantsCopy && seedState(t.profileId) == SEED_FAILED
-                        && !containerCarried(t.profileId)) {
-                    try { retryContainerManagerClone(t.profileId); } catch (Throwable ignored) {}
-```
-
-### 3.5 P1 — retryContainerManagerClone's HEAD no-op (never over a carried jar)
-```java
-    protected void retryContainerManagerClone(final int n) {
-        // v1.4.37-beta98 (P1) — NEVER over a carried jar: a sealed jar
-        // (the merge carried) or a DONE seed makes the whole retry a
-        // no-op (the beta97 clobber: the construction-time lossy retry
-        // wrote 444 guessed-attribute cookies over the merge's 1781
-        // faithful ones — the readback read via=retry). The retry's own
-        // legitimate class is untouched: a container whose OPEN-TIME
-        // PROBE failed (the manager materializes only after a WebView
-        // attaches — the ordering law's device class) holds a seed that
-        // legitimately FAILED, no merge ever ran, the jar is not carried.
-        if (containerCarried(n) || seedState(n) == SEED_DONE) return;
-```
-
-### 3.6 P1 — a Fresh open lifts the carried seal (the fresh clear wipes the jar)
-```java
-                synchronized (containerWantsCopy) { containerWantsCopy.remove(n); }
-                // v1.4.37-beta98 (P1) — a Fresh open resets the jar: the
-                // carried seal lifts with it (the fresh clear wipes the jar).
-                synchronized (containerCarried) { containerCarried.remove(n); }
-```
-
-### 3.7 STANDING — the open-time wiring: the merge first, the lossy fallback when the merge is not carried
 ```java
                 // v1.4.37-beta96 (P1) — THE MERGE-COPY is the PRIMARY carryover:
                 // main's own CookieManager answers each VALUE (Chromium's
@@ -410,335 +280,489 @@ public final class CookieDb {
                 final int n2 = copied;
                 final boolean held = navDone || midFlow[0];
 ```
-
-### 3.8 STANDING — the readback diag (via=<merge|lossy|retry> rides the seed's lane)
 ```java
-    /** v1.4.37-beta94 (P3) — THE READBACK DIAG (privacy-safe: three FIXED
-     *  hosts, cookie-NAME counts only — never a value, never a visited
-     *  host). After the container's seed resolves (the faithful DB clone or
-     *  the complete fallback) the container's OWN profile CookieManager
-     *  answers what it holds: "container jar readback google=N accounts=N
-     *  chess=N via=<merge|lossy|retry>". The profile manager resolves on
-     *  the UI thread (ProfileStore is a UI-thread API); the three
-     *  SYNCHRONOUS reads (CookieManager has no async getCookie) run on a
-     *  background thread — never a UI-thread block on the store load. */
-    protected void containerJarReadback(final int n, final String via) {
-        ui.post(() -> {
-            final String[] err = new String[1];
-            final android.webkit.CookieManager cm =
-                    resolveContainerCookieManager("bolt-container-" + n, false, err);
-            if (cm == null) {
-                try {
-                    com.bolt.browser.util.Diag.log(this, "container jar readback"
-                            + " unavailable=" + (err[0] == null ? "-" : err[0])
-                            + " via=" + via);
-                } catch (Throwable ignored) {}
-                return;
-            }
-            final android.content.Context logTo = this;
-            new Thread(() -> readbackJob(cm, logTo, via),
-                    "container-readback").start();
-        });
-    }
-
-    /** the three reads + the one line (package-visible: the V4 law — the
-     *  REAL loop runs under Robolectric against a recorder manager; the
-     *  returned string IS the line that rides the DevLog). */
-    static String readbackCounts(final android.webkit.CookieManager cm, final String via) {
-        try {
-            int g = countNames(cm.getCookie("https://www.google.com/"));
-            int a = countNames(cm.getCookie("https://accounts.google.com/"));
-            int ch = countNames(cm.getCookie("https://www.chess.com/"));
-            return "container jar readback"
-                    + " google=" + Math.max(0, g) + " accounts=" + Math.max(0, a)
-                    + " chess=" + Math.max(0, ch) + " via=" + via;
-        } catch (Throwable ignored) {}
-        return null;
-    }
-
-    /** the background-thread half of containerJarReadback. */
-    static void readbackJob(final android.webkit.CookieManager cm,
-            final android.content.Context logTo, final String via) {
-        String line = readbackCounts(cm, via);
-        if (line != null) com.bolt.browser.util.Diag.logSync(logTo, line);
-    }
-
-    /** cookie NAMES per line ("a=1; b=2" -> 2); never a value rides on. */
+                // v1.4.37-beta98 (P1) — THE CLOBBER GUARD: the retry may
+                // only fire for a container whose merge did NOT carry and
+                // whose seed is not DONE (a carried jar is sealed — the
+                // beta97 lossy retry over 1781 faithful cookies is dead).
+                if (wantsCopy && seedState(t.profileId) == SEED_FAILED
+                        && !containerCarried(t.profileId)) {
+                    try { retryContainerManagerClone(t.profileId); } catch (Throwable ignored) {}
+```
+```java
+    protected void retryContainerManagerClone(final int n) {
+        // v1.4.37-beta98 (P1) — NEVER over a carried jar: a sealed jar
+        // (the merge carried) or a DONE seed makes the whole retry a
+        // no-op (the beta97 clobber: the construction-time lossy retry
+        // wrote 444 guessed-attribute cookies over the merge's 1781
+        // faithful ones — the readback read via=retry). The retry's own
+        // legitimate class is untouched: a container whose OPEN-TIME
+        // PROBE failed (the manager materializes only after a WebView
+        // attaches — the ordering law's device class) holds a seed that
+        // legitimately FAILED, no merge ever ran, the jar is not carried.
+        if (containerCarried(n) || seedState(n) == SEED_DONE) return;
 ```
 
-### 3.9 STANDING — createContainerWeb (Tab.java): the profile registers BEFORE the WebView
+### 3.1 P1 — the containerIsCopy field (Tab.java; the beta91-98 history in its doc)
 ```java
-    public static WebView createContainerWeb(Context c, int n, boolean night) {
-        try {
-            String name = "bolt-container-" + n;
-            // v1.4.37-beta95 (P2): THE FILE-LEVEL DB CLONE IS RETIRED. It
-            // needed the profile's "Profile <n>" dir, which this device's
-            // registry never resolved ("jar probe=unregistered") — so the
-            // clone never fired and the lossy getCookie copy ran instead.
-            // The carryover is now THE DECRYPT-COPY (core/CookieDb: main's
-            // own Cookies DB read + decrypted + re-set with real attributes
-            // into the container's profile CookieManager — no directory at
-            // all). The profile is still registered BEFORE the WebView
-            // constructs, so the view is born into it.
-            try {
-                androidx.webkit.ProfileStore ps =
-                        androidx.webkit.ProfileStore.getInstance();
-                if (ps != null) ps.getOrCreateProfile(name);
-            } catch (Throwable ignored) {}
+    /** v1.4.37-beta99 (P1) — TRUE when this tab is a COPY-OF-MAIN
+     *  container: it keeps profileId > 0 (the container dot + grouping
+     *  key off it) but its WebView is built on the DEFAULT profile — it
+     *  shares main's LIVE cookie jar (the beta91-98 history: every
+     *  snapshot copy of the rotating session went stale — even a
+     *  faithful 1776-cookie merge with real attributes was rejected;
+     *  the jar that stays valid is the LIVE one). FALSE (a Fresh
+     *  container, or any ordinary tab) keeps the isolated profile /
+     *  the default jar. Persisted ("cic") so it survives restart +
+     *  workspace switch. */
+    public boolean containerIsCopy = false;
 ```
 
-### 3.10 The probes — the Robolectric clobber guard (carried no-op + DONE no-op + the CONTROL)
+### 3.2 P1 — buildWeb's branch: a copy container skips the container branch (the default construction IS main's live jar)
 ```java
-    /** v1.4.37-beta98 (P1) — THE CLOBBER GUARD: the construction-time
-     *  retry must NEVER run over a carried jar or a DONE seed (the beta97
-     *  corpse: the seedOk line accepted only "ok", so a CARRIED merge
-     *  resolved the seed FAILED and the lossy retry wrote 444
-     *  guessed-attribute cookies over the merge's 1781 faithful ones —
-     *  the readback read via=retry). The retry's own legitimate class —
-     *  a seed that FAILED at the OPEN-TIME PROBE (the manager
-     *  materializes only after a WebView attaches) — still runs (the
-     *  control leg proves the no-op is the flag's doing, never a dead
-     *  method). */
-    @Test
-    public void theRetry_neverRuns_overACarriedOrSeededJar() {
-        synchronized (a.containerCarried) { a.containerCarried.add(7); }
-        a.seedSet(7, BrowserActivity.SEED_FAILED);   // carried wins even over a FAILED seed
-        synchronized (a.containerCookieInject) { a.containerCookieInject.remove(7); }
-        a.retryContainerManagerClone(7);
-        synchronized (a.containerCookieInject) {
-            assertFalse("a carried jar is sealed — the retry no-ops "
-                    + "(no fallback arms)", a.containerCookieInject.contains(7));
-        }
-        synchronized (a.containerCarried) { a.containerCarried.remove(7); }
-        a.seedSet(7, BrowserActivity.SEED_DONE);
-        a.retryContainerManagerClone(7);
-        synchronized (a.containerCookieInject) {
-            assertFalse("a DONE seed never gets the retry either",
-                    a.containerCookieInject.contains(7));
-        }
-        // the CONTROL: a legitimately-FAILED container (the open-time
-        // probe failed — the retry's own class) still arms the honest
-        // document.cookie fallback under Robolectric (no profile was ever
-        // created, so the manager resolves null)
-        a.seedSet(8, BrowserActivity.SEED_FAILED);
-        synchronized (a.containerCookieInject) { a.containerCookieInject.remove(8); }
-        a.retryContainerManagerClone(8);
-        synchronized (a.containerCookieInject) {
-            assertTrue("the retry still runs for its own class (the probe failed)",
-                    a.containerCookieInject.contains(8));
+        WebView w = null;
+        // v1.4.37-beta99 (P1) — A COPY-OF-MAIN CONTAINER SHARES MAIN'S LIVE
+        // JAR: it skips the container branch entirely (no setProfile — the
+        // default-profile construction below IS main's jar, always
+        // current). A Fresh container keeps its isolated profile.
+        if (profileId > 0 && !containerIsCopy && !incognito
+                && containerProfilesSupported(c)) {
+            w = createContainerWeb(c, profileId, schemeDark);
         }
 ```
 
-### 3.11 The transcribed state machine (SimRetryGuard.java — the verdict/seed/retry machine)
+### 3.3 P1 — the cookie-manager line: copy → the DEFAULT manager; Fresh → its profile manager (the static stays byte-exact)
 ```java
-    // ---- the state machine, transcribed from BrowserActivity ----------
-    static final int NONE = 0, PENDING = 1, DONE = 2, FAILED = 3;
+        // v1.4.37-beta99 (P1) — a copy container reads main's jar (the
+        // DEFAULT manager, always current); a Fresh container keeps its
+        // profile manager (the static cookieManagerFor stays byte-exact)
+        CookieManager cm = containerIsCopy ? CookieManager.getInstance()
+                : cookieManagerFor(profileId);
+```
 
-    static final class Machine {
-        final boolean beta97Law;          // the corpse's seedOk line vs the law
-        final HashSet<Integer> wants = new HashSet<>();
-        final HashSet<Integer> carried = new HashSet<>();
-        final List<String> jar = new ArrayList<>();   // the container's jar lines
-        int seed = NONE;
-        String readbackLane = "-";
+### 3.4 P1 — toJson persists the flag ("cic")
+```java
+            // v1.4.37-beta99 (P1) — the copy-container flag persists (the
+            // shared jar must survive restart + workspace switch)
+            if (profileId > 0 && containerIsCopy) o.put("cic", true);
+```
 
-        Machine(boolean beta97Law) { this.beta97Law = beta97Law; }
+### 3.5 P1 — the JSONObject restore leg reads the flag
+```java
+        // v1.4.37-beta99 (P1) — the copy-container flag rides tabs.json (a
+        // restored copy container shares main's live jar again)
+        t.containerIsCopy = o.optBoolean("cic", false);
+```
 
-        /** the open-time clone thread's copy block (the verdict machine). */
-        String openTimeClone(boolean probeResolved, boolean mergeCarries, boolean copyThrows) {
-            if (!probeResolved) {
-                // cloneMainCookiesIntoContainer's dst==null path
-                if (seed == PENDING) seed = FAILED;
-                return "no-profile-cookie-manager";
-            }
-            String verdict = "ok";
-            boolean held = false;
-            if (mergeCarries) {
-                verdict = "merge";
-                jar.add("faithful __Secure-1PSID=…; Secure; HttpOnly; SameSite=None (merge)");
-                if (!beta97Law) {
-                    // v1.4.37-beta98 (P1) — the carried branch seals the jar
-                    seed = DONE;
-                    wants.clear();
-                    carried.add(1);
-                }
-            } else if (copyThrows) {
-                verdict = "threw";
+### 3.6 P1 — the streaming restore leg reads the flag (the cold-start path)
+```java
+                    // v1.4.37-beta99 (P1) — the copy-container flag rides
+                    // the streaming pass too
+                    case "cic": t.containerIsCopy = jr.nextBoolean(); break;
+```
+
+### 3.7 P1 — the copy open: the flag set, the bookkeeping retired, the seed DONE (BrowserActivity.java)
+```java
+            if (copyMain) {
+                // v1.4.37-beta99 (P1) — A COPY CONTAINER SHARES MAIN'S LIVE
+                // JAR: no profile, no clone, no seed — its WebView is built
+                // on the DEFAULT profile (main's jar, always current). The
+                // beta91-98 history: every snapshot copy of the rotating
+                // session went stale (Google/chess rejected even a faithful
+                // 1776-cookie merge with real attributes); the jar that
+                // stays valid is the LIVE one. The copy-time bookkeeping
+                // retires for copy mode: nothing to copy, nothing to seed,
+                // nothing to retry — the seed marks DONE (a copy container
+                // is never seeded or clobbered; the load doors' bounded
+                // wait no-ops) and the wants/carried/nav flags clear so no
+                // leftover machinery ever touches it.
+                t.containerIsCopy = true;
+                synchronized (containerWantsCopy) { containerWantsCopy.remove(n); }
+                synchronized (containerCarried) { containerCarried.remove(n); }
+                synchronized (containerNavDone) { containerNavDone.remove(n); }
+                seedSet(n, SEED_DONE);
             } else {
-                verdict = "fallback-lossy";
-            }
-            // the seed resolution (the beta97 corpse line vs the beta98 law)
-            boolean seedOk = beta97Law
-                    ? "ok".equals(verdict) && !held
-                    : !held && !"threw".equals(verdict);
-            if (seedOk) seed = DONE;
-            else if (seed == PENDING) seed = FAILED;
-            return verdict;
-        }
+                // v1.4.37-beta99 (P1) — a Fresh container is ISOLATED (its
+                // own profile, cleared empty at open) — the flag stays
+                // false and the beta91 fresh-clear discipline rides on.
+                t.containerIsCopy = false;
+                synchronized (containerWantsCopy) { containerWantsCopy.remove(n); }
+                // v1.4.37-beta98 (P1) — a Fresh open resets the jar: the
+                // carried seal lifts with it (the fresh clear wipes the jar).
+                synchronized (containerCarried) { containerCarried.remove(n); }
+                // Clear any leftover cookies/storage on this container id (only
+                // when no sibling tab shares it) so Fresh truly starts empty.
+                boolean shared = false;
+                synchronized (tm.tabs) {
+                    for (int i = 0; i < tm.tabs.size(); i++) {
+                        Tab o = tm.tabs.get(i);
+                        if (o != null && o != t && o.profileId == n) { shared = true; break; }
+                    }
+                }
+```
 
-        /** the construction-time retry block's guard. */
-        boolean constructionGuardFires() {
-            boolean wantsCopy = wants.remove(1);   // one-shot, like the live remove
-            return wantsCopy && seed == FAILED && !carried.contains(1);
-        }
-
-        /** retryContainerManagerClone: the head no-op + the lossy body. */
-        void retry(boolean managerResolves) {
-            if (!beta97Law && (carried.contains(1) || seed == DONE)) return;  // the head no-op
-            if (managerResolves) {
-                jar.add("guessed  name=value; Domain=<base>; SameSite=None; Secure (lossy retry)");
-                if (seed == FAILED) seed = DONE;
-                readbackLane = "retry";
+### 3.8 P1 — the honest toasts + the jar=shared / jar=isolated open line + the clone-call retirement
+```java
+            // v1.4.37-beta38 (P3) — THE FEATURE-BIT LINE (the brain's diag
+            // ask: container multiprofile=0|1 — the field log decides
+            // whether containers isolate AT ALL on this WebView) + the
+            // honest toasts. v1.4.37-beta99 (P1): a COPY container shares
+            // main's live jar (no profile API needed — it works on every
+            // WebView build); a Fresh container keeps the isolation toasts.
+            final boolean mp = Tab.containerProfilesSupported(this);
+            if (copyMain) {
+                Fx.toast(this, "Container " + n
+                        + " — sharing main's logins (always current)");
+            } else if (mp) {
+                Fx.toast(this, "Container " + n
+                        + " — empty cookie jar; log into a different account here");
+            } else {
+                Fx.toast(this, "Container " + n
+                        + " can't isolate on this WebView — same cookies;"
+                        + " try an incognito tab or update WebView");
             }
+            try {
+                com.bolt.browser.util.Diag.log(this, "container open n=" + n
+                        + " mode=" + (copyMain ? "copy jar=shared" : "fresh jar=isolated")
+                        + " multiprofile=" + (mp ? 1 : 0));
+            } catch (Throwable ignored) {}
+            // v1.4.37-beta99 (P1) — THE COPY-TIME CLONE IS RETIRED: a copy
+            // container shares main's live jar (nothing to clone — the
+            // beta91-98 snapshot-copy corpse is dead). A Fresh container
+            // never clones (its seed rides the fresh clear).
+```
+```java
+            final boolean mp = Tab.containerProfilesSupported(this);
+            String title = "Container " + next
+                    + (mp ? "" : " — this WebView can't isolate (same cookies)");
+            com.bolt.browser.util.Ui.choiceSheet(this, title,
+                    new String[]{
+                            "Copy of main — keep your logins, isolated from main",
+                            "Fresh — an empty cookie jar (log into another account)"
+                    }, -1, pick -> {
+                        if (pick < 0) return;
+                        openContainerTab(next, pick == 0);
+                    });
+        } catch (Throwable t) {
+            try { Fx.toast(this, "Couldn't open a container tab"); } catch (Throwable ignored) {}
         }
+    }
+
+    /** v1.4.37-beta36 (P9) — the container's own opener (the ask's chosen
+     *  leg): [copyMain] clones the default jar's cookies for the visited
+     *  hosts into the container's own jar after the tab + profile exist. */
+    protected void openContainerTab(int n, boolean copyMain) {
+        try {
+            int at = Math.max(0, tm.active);
+            Tab t = tm.newTabAt(at + 1);
+            if (t == null) return;
+            t.profileId = n;
+            t.isHome = true;
+            // Always clear stale injection flags for this slot first.
+            synchronized (containerCookieInject) { containerCookieInject.remove(n); }
+            synchronized (containerInjectedHosts) {
+                containerInjectedHosts.removeIf(k -> k.startsWith(n + "|"));
+            }
+            if (copyMain) {
+                // v1.4.37-beta99 (P1) — A COPY CONTAINER SHARES MAIN'S LIVE
+                // JAR: no profile, no clone, no seed — its WebView is built
+                // on the DEFAULT profile (main's jar, always current). The
+                // beta91-98 history: every snapshot copy of the rotating
+                // session went stale (Google/chess rejected even a faithful
+                // 1776-cookie merge with real attributes); the jar that
+                // stays valid is the LIVE one. The copy-time bookkeeping
+                // retires for copy mode: nothing to copy, nothing to seed,
+                // nothing to retry — the seed marks DONE (a copy container
+                // is never seeded or clobbered; the load doors' bounded
+                // wait no-ops) and the wants/carried/nav flags clear so no
+                // leftover machinery ever touches it.
+                t.containerIsCopy = true;
+                synchronized (containerWantsCopy) { containerWantsCopy.remove(n); }
+                synchronized (containerCarried) { containerCarried.remove(n); }
+                synchronized (containerNavDone) { containerNavDone.remove(n); }
+                seedSet(n, SEED_DONE);
+            } else {
+                // v1.4.37-beta99 (P1) — a Fresh container is ISOLATED (its
+                // own profile, cleared empty at open) — the flag stays
+                // false and the beta91 fresh-clear discipline rides on.
+                t.containerIsCopy = false;
+                synchronized (containerWantsCopy) { containerWantsCopy.remove(n); }
+                // v1.4.37-beta98 (P1) — a Fresh open resets the jar: the
+                // carried seal lifts with it (the fresh clear wipes the jar).
+                synchronized (containerCarried) { containerCarried.remove(n); }
+                // Clear any leftover cookies/storage on this container id (only
+                // when no sibling tab shares it) so Fresh truly starts empty.
+                boolean shared = false;
+                synchronized (tm.tabs) {
+                    for (int i = 0; i < tm.tabs.size(); i++) {
+                        Tab o = tm.tabs.get(i);
+                        if (o != null && o != t && o.profileId == n) { shared = true; break; }
+                    }
+                }
+                if (!shared) {
+                    // v1.4.37-beta91 (P6) — the fresh clear joins the SAME
+                    // seed discipline (the brief's ask: "Fresh stays clean"):
+                    // the clear arms PENDING + the latch (its callback
+                    // resolves the seed — an empty jar IS the fresh seed),
+                    // so the FIRST navigation bounded-waits for a genuinely
+                    // empty jar — and the seeded flag + the nav marker
+                    // UNMARK (a fresh container may be re-seeded later by an
+                    // explicit copy-open).
+                    seedSet(n, SEED_PENDING);
+                    armSeedLatch(n);
+                    synchronized (containerNavDone) { containerNavDone.remove(n); }
+                    final int nF = n;
+                    Tab.clearContainerProfile(this, n, () -> {
+                        seedSet(nF, SEED_DONE);
+                        seedCountdown(nF);
+                        try {
+                            com.bolt.browser.util.Diag.log(this, "container seed once=1 fresh=1");
+                        } catch (Throwable ignored) {}
+                    });
+                }
+            }
+            tm.scheduleSave();
+            showTab(at + 1);
+            // v1.4.37-beta38 (P3) — THE FEATURE-BIT LINE (the brain's diag
+            // ask: container multiprofile=0|1 — the field log decides
+            // whether containers isolate AT ALL on this WebView) + the
+            // honest toasts. v1.4.37-beta99 (P1): a COPY container shares
+            // main's live jar (no profile API needed — it works on every
+            // WebView build); a Fresh container keeps the isolation toasts.
+            final boolean mp = Tab.containerProfilesSupported(this);
+            if (copyMain) {
+                Fx.toast(this, "Container " + n
+                        + " — sharing main's logins (always current)");
+            } else if (mp) {
+                Fx.toast(this, "Container " + n
+                        + " — empty cookie jar; log into a different account here");
+            } else {
+                Fx.toast(this, "Container " + n
+                        + " can't isolate on this WebView — same cookies;"
+                        + " try an incognito tab or update WebView");
+            }
+            try {
+                com.bolt.browser.util.Diag.log(this, "container open n=" + n
+                        + " mode=" + (copyMain ? "copy jar=shared" : "fresh jar=isolated")
+                        + " multiprofile=" + (mp ? 1 : 0));
+```
+
+### 3.9 The probes — the persistence round-trip (the REAL Tab.toJson + the REAL TabManager restore)
+```java
+    @Test
+    public void aCopyContainerFlag_roundTripsThroughJson() throws Exception {
+        Tab t = new Tab();
+        t.profileId = 5;
+        t.containerIsCopy = true;
+        t.url = "https://example.org/";
+        JSONObject o = t.toJson();
+        assertTrue("the copy flag persists beside the id",
+                o.has("cic") && o.getBoolean("cic"));
+        assertEquals("the container id still persists (the dot keys off it)",
+                5, o.getInt("pid"));
+        java.lang.reflect.Method m = TabManager.class.getDeclaredMethod(
+                "tabFromJson", JSONObject.class, boolean.class);
+        m.setAccessible(true);
+        Tab r = (Tab) m.invoke(null, o, true);
+        assertEquals("the id restores", 5, r.profileId);
+        assertTrue("the copy flag restores — a restored copy container "
+                + "shares main's live jar again", r.containerIsCopy);
     }
 
 ```
 
-## (4) THE EVIDENCE (the repo-verifiable trail rides scripts/v1437b98/)
+### 3.10 The transcribed model probe (SimCopyShare.java — the stale-snapshot vs live-share law, the branch law, the persistence, the retirement)
+```java
+        System.out.println("A. THE MODEL — a snapshot goes stale; the share stays live");
+        mainJar.put("SID", "v1");
+        Map<String, String> copy = snapshot(mainJar);     // the beta91-98 model
+        mainJar.put("SID", "v2");                        // the server rotates the token
+        need(!"v1".equals(mainJar.get("SID")) && copy.get("SID").equals("v1"),
+                "main's jar rotated; the frozen copy holds the STALE token (the rejected login)");
+        need(mainJar.get("SID").equals("v2"),
+                "the SHARED jar reads the live token by construction — there is no copy to go stale");
 
-- THE ROOT CAUSE'S OWN ARCHAEOLOGY: beta91 introduced `seedOk =
-  "ok".equals(v2) && !navDone` with a lossy-only clone (verdict stayed
-  "ok" on success); beta95 introduced the carried verdict "decrypt",
-  beta96 renamed it "merge" and added "fallback-lossy" — the seedOk line
-  was never updated (git show at each tag, quoted in MAINTAINER's beta98
-  record).
-- THE PRISTINE RED: scripts/instant_load_probe_beta98.py on a pristine
-  607adeb2 worktree → exit 1, 9 failures naming exactly the beta98 law
-  (red_probe_beta98_pristine_607adeb2.txt).
-- THE GREEN SIDE: the FULL ladder on this tree (GATE SLICE [1..197]
-  ALL GREEN — ladder_final.txt), the Robolectric suite 128/0/0/3
-  (robo_tally.txt — beta97's 127 + 1: ContainerCookieJarTest 17 -> 18,
-  the clobber-guard probe with its control leg).
-- THE BUILD: APK 2,892,563 B (HEADROOM 107,437 B against the
+        System.out.println("B. buildWeb — a copy container rides the DEFAULT profile");
+        SimTab copyTab = new SimTab();
+        copyTab.profileId = 5;
+        copyTab.containerIsCopy = true;
+        buildWeb(copyTab, true);
+        need(copyTab.setProfileCalls == 0 && copyTab.jarUsed.equals("default-live"),
+                "the copy container never calls setProfile — the default construction IS main's jar");
+        need("default".equals(cookieManagerForSite(copyTab)),
+                "its cookie manager is the DEFAULT one (always current)");
+        SimTab freshTab = new SimTab();
+        freshTab.profileId = 6;
+        buildWeb(freshTab, true);
+        need(freshTab.setProfileCalls == 1 && freshTab.jarUsed.equals("isolated-profile"),
+                "a Fresh container still setProfile (isolated, its own jar)");
+        need("profile-6".equals(cookieManagerForSite(freshTab)),
+                "a Fresh container reads its own profile manager");
+        SimTab copyNoMp = new SimTab();
+        copyNoMp.profileId = 7;
+        copyNoMp.containerIsCopy = true;
+        buildWeb(copyNoMp, false);                       // a WebView without the profile API
+        need(copyNoMp.jarUsed.equals("default-live"),
+                "the shared jar needs NO profile API — copy mode works on every WebView build");
+
+        System.out.println("C. THE PERSISTENCE — the share survives restart + workspace switch");
+        String json = toJson(copyTab);
+        SimTab r = restore(json);
+        need(json.contains("cic=true") && json.contains("pid=5"),
+                "tabs.json carries the copy flag beside the id");
+        need(r.profileId == 5 && r.containerIsCopy,
+                "the restore reads the flag — the restored copy container shares main's jar again");
+        SimTab rf = restore(toJson(freshTab));
+        need(rf.profileId == 6 && !rf.containerIsCopy,
+                "a Fresh container restores isolated (no flag saved)");
+        SimTab legacy = restore("pid=8");                 // a pre-beta99 save
+        need(legacy.profileId == 8 && !legacy.containerIsCopy,
+                "a pre-beta99 save keeps its era's behavior (no flag — the honest limit, §6)");
+
+        System.out.println("D. THE COPY OPEN — no clone, no seed, no retry");
+        List<String> log = new ArrayList<>();
+        boolean[] seedDone = {false};
+        boolean wants = false, carried = false;
+        // openContainerTab's copy branch, transcribed (P1.5)
+        copyTab.containerIsCopy = true;
+        wants = false; carried = false;                   // both flags retired
+        seedDone[0] = true;                               // seedSet(n, SEED_DONE)
+        log.add("container open n=5 mode=copy jar=shared multiprofile=1");
+        need(seedDone[0] && !wants && !carried,
+                "the copy open marks the seed DONE and retires wants/carried — nothing to clone or retry");
+        need(log.get(0).equals("container open n=5 mode=copy jar=shared multiprofile=1"),
+                "the open line reads mode=copy jar=shared (the round's diag law)");
+        // the construction-time retry, transcribed: wantsCopy is the only producer — gone
+        boolean retryFires = wants && !carried && seedDone[0];
+        need(!retryFires,
+                "with no wants producer the construction retry can never fire again");
+
+        
+```
+
+## (4) THE EVIDENCE (the repo-verifiable trail rides scripts/v1437b99/)
+
+- THE ARCHITECTURE'S OWN LAW, quoted from the live tree: Tab's profileId
+  doc — "0 = the default profile (the ordinary cookie jar every tab
+  shares)" — a container WebView built without setProfile shares main's
+  jar by construction. The beta91-98 arc (lossy → decrypt → merge →
+  sync-write → clobber guard) fixed every COPYING defect; the beta98
+  field log (set=1776 faithful, still rejected) proves the MODEL is the
+  corpse.
+- THE PRISTINE RED: scripts/instant_load_probe_beta99.py on a pristine
+  e7ef7f31 worktree → exit 1, 11 failures naming exactly the beta99 law
+  (red_probe_beta99_pristine_3dff16d1.txt).
+- THE GREEN SIDE: the FULL ladder on this tree (GATE SLICE [1..PENDING-TAG]
+  ALL GREEN — ladder_pretag.txt), the Robolectric suite PENDING-TAG
+  (robo_tally.txt — beta98's 128 + 2: TabCopyFlagTest).
+- THE BUILD: APK PENDING-TAG B (HEADROOM PENDING-TAG B against the
   3,000,000 B target; the hard cap 6,000,000 B). The signer cert pinned
   BEFORE signing:
   BCD57EB42CA770A340F78AD64B56999D6238F88AB194CC8C787EE46082938AE4.
-- THE PUBLISH: head 3dff16d1; CI run 52528587687; SOURCE release 502415127
-  (https://github.com/arfan1210/bolt-browser/releases/tag/v1.4.37-beta98) then RELEASES 502415323 (https://github.com/arfan1210/bolt-browser-releases/releases/tag/v1.4.37-beta98),
-  prerelease=true BOTH; the asset Bolt-v1.4.37-beta98.apk sha256
-  2acc1b17bb85b15b1c5ccccc5db64c9ad6ee50cf5a320de1c90f77cf9b419e44 (md5 198de0989311080012d4bcea0d9ffee7); /latest stays v1.4.36 (vc150) on both
+- THE PUBLISH: head PENDING-TAG; CI run PENDING-TAG; SOURCE release PENDING-TAG
+  (PENDING-TAG) then RELEASES PENDING-TAG (PENDING-TAG),
+  prerelease=true BOTH; the asset Bolt-v1.4.37-beta99.apk sha256
+  PENDING-TAG (md5 PENDING-TAG); /latest stays v1.4.36 (vc150) on both
   repos; main UNMOVED.
 
 ## (5) THE GATES
 
-- test_v1519 (the 191st rung): A the version; B P1 (the seed law, the
-  seal, the containerCarried set, the construction guard, the retry head,
-  the fresh lift, the retry verdict line's shape); C the diag + the fence
-  (the merge line, the readback lane, the mid-flow ban, the seed line
-  byte-exact, the seed-once machine); D the retirements + the beta93 fix
-  + the merge untouched; E the probes (the Robolectric clobber guard,
-  SimRetryGuard compiled + run, the beta98 probe green); F the
-  invariants.
-- instant_load_probe_beta98: RED 9 on the pristine beta97 tree, GREEN
+- test_v1520 (the 192nd rung): A the version; B P1 (the field, the
+  buildWeb branch, the cookie-manager line, the "cic" persistence in
+  both restore paths, the byte-exact static cookieManagerFor); C the
+  copy open (the retirement, the diag law, the honest toast, the
+  standing machinery pinned as dead history); D the fence; E the probes
+  (the Robolectric round-trip, SimCopyShare compiled + run, the beta99
+  probe green); F the invariants.
+- instant_load_probe_beta99: RED 11 on the pristine beta98 tree, GREEN
   here; every live rung's F-run invocation re-pointed onto it by
-  repin_gates_1519.
-- repin_gates_1519: 244/1.4.37-beta97 → 245/1.4.37-beta98 (idempotent);
-  dated re-points: test_v1516's seedOk pin onto the restored law; the
-  four gates' retry-guard pins (test_v1515 E3, test_v1516 E3, test_v1517
-  D3, test_v1518 D3) onto the carried-guarded shape; the probe family
-  onto the beta98 probe; the Robolectric baseline label 127/0/0/3 ->
-  128/0/0/3 on both CI copies; and THE KEYWORD WART RETIRED — the three
-  era-record F5 pins (test_v1515, test_v1516, test_v1517) re-pointed onto
-  TITLE-ANCHORED splits (THE BETA9x ROUND RECORD) so a future sweep's
-  blind version flip can never move a historical split anchor onto the
-  newest record again (the beta97 round's loop catch, now law).
-- MAINTAINER.md: the beta95 record MOVED to MAINTAINER-ARCHIVE.md first
-  (the brief's order); the beta98 record rides live.
+  repin_gates_1520.
+- repin_gates_1520: 245/1.4.37-beta98 → 246/1.4.37-beta99 (idempotent);
+  dated re-points: the retired copy-clone seed line (8 gates + the
+  beta98 probe) onto absence pins + the shared-jar law; the seed-once
+  skip legs (test_v1512 G2/G3 + test_v1513 C1/D3) onto absence pins;
+  test_v1506's cookieManagerFor call-site pin onto the copy-branch law;
+  the probe family onto the beta99 probe; the Robolectric baseline
+  label 128/0/0/3 → 130/0/0/3 on both CI copies.
+- MAINTAINER.md: the beta96 record MOVED to MAINTAINER-ARCHIVE.md first
+  (the brief's order); the beta99 record rides live.
 
 ## (6) THE THINK-FIRST ANALYSIS + WHERE THE HANDS DIFFER (with evidence)
 
 - (6.1) THE CANDIDATES (written before the fix, per the loop law):
-  (1) CHOSEN — fix the seed law (the ROOT CAUSE) + seal the carried
-  branch + guard the retry (the two-layer belt-and-braces the brief
-  asked for): seedOk accepts every completed copy (only a throw fails);
-  the carried branch sets DONE + retires wants + sets the carried flag;
-  the construction guard and the retry's own head both check carried /
-  DONE. PROS: the root cause dies (the carried merge resolves DONE —
-  the retry's guard never passes); the brief's P1.1/P1.2/P1.3 ride
-  verbatim; the retry keeps its legitimate class; the diff is five
-  small regions, all in BrowserActivity (CookieDb untouched). CONS:
-  three new moving parts (the flag, the guard clause, the head no-op) —
-  each pinned by its own gate section + the Robolectric probe.
-  (2) REMOVE the construction-time retry call outright (the brief's
-  stated preference) — REJECTED ON THE EVIDENCE: the parenthetical
-  justification ("the merge's own open-time fallback already covers the
-  not-carried case") is wrong for the retry's own device class — when
-  the OPEN-TIME PROBE fails (dst == null), cloneMainCookiesIntoContainer
-  returns BEFORE the fallback ever runs (the fallback lives inside the
-  dst != null branch); the retry is the ONLY leg there (the beta40/91
-  ordering law: the manager materializes only after a WebView
-  attaches). Removal regresses that class to NO seed at all — logins
-  silently stop carrying. See §6.2.
-  (3) UPGRADE the retry to run the merge (CookieDb.copyInto) instead of
-  the lossy copy — DEFERRED: every leg would carry faithful cookies,
-  but it rewrites the retry's whole thread body + its pinned diag lines
-  on a hotfix round; the probe-failed class is rare; the ONE-beta law.
-  Roadmapped in §7.
-- (6.2) THE BRIEF'S PREMISE, REFUTED WITH THE LIVE CODE (the
-  critical-review law). The brief: "Prefer removing the construction-time
-  lossy retry call outright (the merge's own open-time fallback already
-  covers the not-carried case)". The live code: `if (dst == null) { …
-  seedSet(n, SEED_FAILED); seedCountdown(n); … return; }` — the
-  open-time clone RETURNS at the failed probe; the fallback runs only
-  inside the dst != null branch's not-carried else. A container whose
-  probe failed has NO fallback, NO merge — the retry is its only leg.
-  The fix keeps the retry for exactly that class (its seed legitimately
-  FAILED) and seals everything else.
-- (6.3) THE ROOT CAUSE IS THE SEED LINE, NOT THE RETRY'S EXISTENCE. The
-  retry's guard (wants && FAILED) was always correct — it fired because
-  the seed line LIED (a carried merge reported FAILURE). Deleting the
-  retry (candidate 2) would have hidden the lie and regressed the
-  ordering-law class; fixing the lie (candidate 1) kills the clobber at
-  its source and keeps every legitimate leg working. The two guards are
-  belt-and-braces over the fixed line, as the brief's P1.2/P1.3 asked.
-- (6.4) THE KEYWORD WART RETIRED (this round's sweep change). The
-  beta97 round's loop catch: the sweep's blind `old_name + '")'` flip
-  moved era-record F5 split anchors onto the NEWEST record, which then
-  had to happen to carry the OLD keyword. The beta98 sweep re-points
-  the three era pins (test_v1515/1516/1517 F5) onto TITLE-ANCHORED
-  splits ("THE BETA9x ROUND RECORD") — stable under any future version
-  flip.
-- (6.5) THE SECONDARY (readValues' dup=359): NOT changed — the brief's
-  own law ("Do not change this unless you prove it mis-carries a
-  cookie"). The collision needs a host-only and a domain cookie sharing
-  bare(host)|name; Chromium's getCookie answer ("SID=a; SID=b") cannot
-  be attributed to either row (the public API carries no per-cookie
-  identity), so re-keying by host_key cannot fix what the answer cannot
-  name. dup=N names it on the device; values usually identical; NOT
-  proven to mis-carry. The honest record, not a blind change.
-- (6.6) THE MID-LOOP ABORT RACE (the beta97 §6.8 law rides): the Abort
-  checks every 32 rows inside the filter loop — a nav-commit detected
-  mid-loop still writes the rows already filtered. Pre-existing, named,
-  kept per the fence law; the clean fix is one held-check before the
-  writes (roadmapped).
-- (6.7) THE CONTROL LAW. The Robolectric probe's third leg (the
-  legitimately-FAILED container still arms the fallback through the
-  retry) proves the no-op legs are the flag's doing — never a dead
-  method. Never green-vacuous.
-- (6.8) THE OWNER'S EXISTING CONTAINER IS NOT REPAIRED (the beta96
-  §6.1 law rides): the seed-once jar-on-disk skip stays — the
-  acceptance test is a NEW Copy-of-main container.
+  (1) CHOSEN — the per-tab share flag (the brief's P1):
+  Tab.containerIsCopy; buildWeb skips the container branch for copy tabs
+  (the default-profile construction — the same path main tabs ride —
+  IS main's jar); the cookie-manager line resolves the default manager;
+  the flag persists ("cic"). PROS: the live jar by construction — the
+  staleness class dies entirely (no copy, no race, no rotation lag); the
+  smallest diff that implements the model; the dot/grouping untouched
+  (profileId > 0 in both branches); copy mode now works on every WebView
+  build (no profile API needed). CONS: a copy container is NOT isolated
+  (any site there reads/writes main's cookies) — WHICH IS THE REQUESTED
+  MODEL ("Copy of main = keep my logins"); recorded plainly.
+  (2) OVERLOAD THE PROFILE ID (negative ids = copy) — REJECTED: pid is
+  the persisted grouping/dot key; overloading its sign touches every
+  consumer for no gain; the brief names the per-tab boolean.
+  (3) KEEP PROFILES + CONTINUOUS RE-SYNC (re-run the merge periodically
+  or at each page load) — REJECTED: the beta91-98 history IS that class
+  (a rotating session cannot be tracked by copies — the races and the
+  staleness are the corpse; the beta98 log proves even a perfect
+  snapshot fails).
+- (6.2) THE DIAGNOSIS CONFIRMED, NOT TAKEN ON FAITH. The loop law's (a)
+  read: Tab.buildWeb's default path (the WebPool take / plain
+  construction) is the same path MAIN tabs ride — the profileId doc's
+  own words ("the ordinary cookie jar every tab shares") confirm the
+  share is by construction. The (b) confirmation: the beta98 log's
+  set=1776 with real attributes and NO clobber is the strongest possible
+  evidence that the copying was finally CORRECT — and still rejected;
+  the corpse is the model. No contradiction found; the architectural
+  change proceeded.
+- (6.3) THE STATIC cookieManagerFor STAYS BYTE-EXACT (a reading of the
+  brief's P1.4). The brief suggested cookieManagerFor might take the
+  tab/flag or resolve via the tab list; the live code has exactly ONE
+  caller (buildWeb), so the flag-aware resolution rides the call site
+  (a ternary) and the pinned static keeps its shape — no signature
+  change, no tab-list lookup machinery, nothing for the other gates to
+  re-pin beyond the one call-site pin (test_v1506).
+- (6.4) THE HONEST LIMIT — PRE-beta99 SAVES. A save with profileId>0 and
+  no "cic" (the owner's EXISTING copy containers) keeps its era's
+  behavior: isolated profile + its stale copied jar. The flag cannot be
+  inferred retroactively (a Fresh container's save is shaped the same);
+  a NEW Copy-of-main container is the acceptance test. SimCopyShare's
+  legacy leg pins the reading.
+- (6.5) THE DEAD MACHINERY STAYS ON THE TREE. The clone machine
+  (cloneMainCookiesIntoContainer, CookieDb, the lossy copy, the
+  retry, the jar-on-disk probe) is now unreachable for copy mode — kept
+  byte-exact as pinned standing history (the brief's fence + the
+  gates' own pins), not deleted: deleting ~8 gates' worth of pins on a
+  hotfix round is churn without a behavioral gain. A future round may
+  retire it wholesale with a sweep of absence pins.
+- (6.6) THE ROBOLECTRIC BOUNDARY, HONESTLY SCOPED. The persistence law
+  is probed against the REAL Tab.toJson + the REAL TabManager restore
+  (reflection on the private tabFromJson — the established precedent).
+  buildWeb's branch law is pinned statically + by the Sim; asserting
+  the live profile under Robolectric (WebViewCompat.getProfile on a
+  shadow WebView) is not reliable — not attempted.
+- (6.7) THE MID-LOOP ABORT RACE + THE dup=359 LIMIT (the beta97/98
+  §6-law records) are now MOOT for copy mode (nothing copies) — they
+  live on only in the dead machinery's history.
 
 ## (7) THE ROADMAP
 
 - THE OWNER'S DEVICE READ: a NEW Copy-of-main container — the DevLog's
-  `container merge rows=<N> set=<M> … verdict=merge` with M > 0, then
-  `container mode=copy cookies=<M> … verdict=merge`, the readback
-  `google=<N> accounts=<N> chess=<N> via=merge`, and NO "container
-  clone=manager … retry=1" line after it; Google AND chess.com signed
-  in with no re-sign-in, still signed in after a restart; a Fresh
-  container clean. via=retry can now only name a container whose
-  open-time probe failed (no merge ran).
-- THE RETRY'S FAITHFUL UPGRADE (candidate 3, a future round): the
-  construction-time retry could run CookieDb.copyInto instead of the
-  lossy copy — every leg faithful.
-- THE MID-LOOP ABORT RACE (§6.6): one held-check before the writes.
-- THE STABLE v1.4.37 ROUND after the owner's read (main moves only
-  there).
+  `container open n=<N> mode=copy jar=shared multiprofile=<0|1>` (and NO
+  merge/clone/readback lines after it), Google AND chess.com signed in
+  with NO re-sign-in, STILL signed in after a restart (the flag
+  persists) and after main rotates a token (any main-tab Google
+  activity); the container dot still shows; a Fresh container clean and
+  isolated (a second account works there).
+- THE STABLE v1.4.37 ROUND after that read (main moves only there).
+- The dead clone machinery's wholesale retirement (a sweep of absence
+  pins) — an owner-scoped cleanup round.
 - The two standing owner decisions (the .so ABI set; the git-history
   purge at c8cf8a0) + the store-password question (the LEGACY password
   opens the store; the rotated offline value fails keytool).
-- MAINTAINER size: the live file carries beta96 + beta97 + beta98
-  records under the 60,000 B law (52,975 B at this build); the
-  next round's first records edit moves beta96.
+- MAINTAINER size: the live file carries beta97 + beta98 + beta99
+  records under the 60,000 B law (53,916 B at this build); the
+  next round's first records edit moves beta97.

@@ -496,70 +496,7 @@ MAINTAINER-ARCHIVE.md; the live era below stays verbatim)
 
 ## THE BETA95 ROUND RECORD (2026-12-29, zai — Round 4 HOTFIX 4: THE FAITHFUL DECRYPT-COPY; v1.4.37-beta95 vc242, the FIFTEENTH GitHub-built beta) — the record MOVED to MAINTAINER-ARCHIVE.md per the size policy (the beta98 round's own application, ordered by the brief); its laws ride THE PRESERVATION LIST and the era rungs)
 
-## THE BETA96 ROUND RECORD (2026-12-29, zai — Round 4 HOTFIX 5: THE MERGE-COPY; v1.4.37-beta96 vc243, the SIXTEENTH GitHub-built beta)
-
-**THE ROUND** (the brain's beta95 review of 2026-12-29, base beta95 vc242 =
-the head 8e8e56a0). THE FIELD FACT: the owner's beta95 log read "container
-decrypt rows=2315 set=0 fail=1775" — the on-device AES decrypt failed for
-EVERY row (the peanuts/v10 recipe does not open this WebView build's
-blobs), and metaVersion() read the wrong column ("name"; Chromium's
-sql::MetaTable key column is "key" — verified this round in
-sql/meta_table.cc), so dbver read 0. The lossy copy ran again.
-
-**P1 — THE MERGE-COPY (core/CookieDb.copyInto)**: TWO SOURCES, each doing
-what it is good at. (A) the DB's ATTRIBUTE columns are PLAINTEXT (host_key,
-name, path, expires_utc, is_secure, is_httponly, samesite,
-top_frame_site_key, has_expires), read from a private temp copy of main's
-DB + -wal + -shm, the meta version from WHERE key='version'; (B) the VALUES
-come from MAIN's own CookieManager.getCookie — Chromium's own decrypt,
-all-inclusive (HttpOnly included) — one read per distinct LIVE (host,
-path) of the rows (dead rows cost none), keyed host|name; (C) each row is
-re-set into the container's profile manager as a real Set-Cookie line built
-from (A) with the value from (B). A row main does not answer is a MISS and
-is never written; a plaintext (pre-encryption-era) row uses its clear value.
-THE AES DECRYPT PATH IS DELETED (a reflection pin keeps it gone). The
-mid-flow Abort, the bounded write latch and the seed DONE resolution stay;
-the lossy copy is the fallback whenever the merge is NOT carried (the DB
-absent/unreadable, or set=0); an aborted copy writes nothing at all.
-
-**THE LAW THIS ROUND LEARNED**: A TEST FIXTURE THAT MIRRORS THE BUG HIDES
-THE BUG. beta95's fixture created the meta table with a "name" column
-because the code under test read "name" — the round-trip was green and the
-device read dbver=0. The fixture now carries Chromium's OWN schema
-(sql/meta_table.cc: CREATE TABLE meta (key … PRIMARY KEY, value …)), and
-the test reads the version through it. Write fixtures from the upstream
-schema, never from the code's assumption.
-
-**THE ROUND'S OWN DISAGREEMENTS** (the full set rides HANDBACK.md §6):
-(1) THE READS ARE https ALWAYS, ONE PER DISTINCT LIVE (host, PATH) — the
-brief shaped the lookup URL by the row's is_secure and per host; an https
-read returns secure AND non-secure cookies, and a cookie under Path=
-/account is invisible to a "/" read, so the path rides the lookup URL.
-(2) A HOST-ONLY AND A DOMAIN COOKIE SHARING A NAME (and a host) both come
-back in one read: the first answer is kept and counted (dup=N) — an edge
-the log names. (3) THE FALLBACK IS WIDER THAN THE BRIEF: the brief says
-"lossy only when the DB is unreadable"; the code falls back whenever the
-merge is NOT carried — set=0 included (test_v1517 C3) — so a merge that
-lands nothing never leaves the container empty; the merge line's miss= /
-unread= counts still name the corpse. (zai's first record stated the
-opposite; the loop review caught it against the live code.)
-
-**THE HONEST LIMITS**: the device RED->GREEN is the owner's run (no
-device/emulator here); whether the DEVICE's setCookie honours HttpOnly from
-the app is the brain's upstream reading — the readback (via=merge, counts
-> 0) + a Google sign-in that STICKS is the proof. Why the peanuts key does
-not open this WebView build's blobs was not investigated this round (the
-brain's finding; the path is deleted either way).
-
-**NEXT FIELD READ**: a Copy-of-main container (a NEW one, or one whose
-seed arms — an existing container with a jar on disk is kept by the
-seed-once skip): the DevLog carries `container merge rows=<N> set=<M>
-miss=<K> … dbver=<V> why=ok` with M > 0, `verdict=merge`, and
-`container jar readback google=<N> accounts=<N> chess=<N> via=merge` with
-N > 0 — Google AND chess.com signed in with NO re-sign-in; a Fresh
-container stays clean.
-
-**PUBLISHED**: SOURCE 502233665 (https://github.com/arfan1210/bolt-browser/releases/tag/v1.4.37-beta96) + RELEASES 502233732 (https://github.com/arfan1210/bolt-browser-releases/releases/tag/v1.4.37-beta96) (prerelease=true BOTH, the order held), APK 2,892,563 B under the 3,000,000 B law (HEADROOM 107,437 B — the runner's own line), the asset Bolt-v1.4.37-beta96.apk sha256 2f6151a3bffc8196a2762cdb317bcf4dfeeba06800af2197372a7f9ab4d220a4 = GitHub's own asset digest on both repos (zai's download-back byte-identical, md5 c00a7a04c7d00f146183c7ad6f413db2; the signer cert PINNED on the downloaded-back APK: bcd57eb42ca770a340f78ad64b56999d6238f88ab194cc8c787ee46082938ae4 EXACT; aapt2: 243/1.4.37-beta96); /latest keeps v1.4.36 (vc150) on BOTH; main UNMOVED (bolt-browser 3db44398). THE CI RUN 52501745246 at the tag = the head 2431996e — ONE run, ZERO corpses: the keystore file hash PINNED + the signing cert PINNED before any build/sign, GATE SLICE [1..195] ALL GREEN, ROBOLECTRIC TALLY 125/0/0/3, APK 2,892,563 B, the /latest law OK. THE GATES: rung #189 test_v1517 (A-F; SimMerge compiled + run by E) wired after test_v1516 + instant_load_probe_beta96 (RED on the pristine beta95 worktree: the static probe exit 1 + the beta96 CookieDbTest does not COMPILE against the beta95 CookieDb) + repin_gates_1517 (idempotent 0). THE LOOP REVIEW'S CATCH: the records (CHANGELOG, this record, HANDBACK §6.4) stated the fallback rule BACKWARDS — "lossy only when the DB is unreadable" — while the live code falls back whenever the merge is NOT carried (set=0 included, test_v1517 C3); the code is the better law and stayed, the records were corrected in four places (the brief's wording is the disagreement). The repo-verifiable trail: scripts/v1437b96/ (ci_run_52501745246_trail.txt, ci_trail.txt, download_back.txt, ladder_final.txt + ladder_pretag.txt, robo_tally.txt, apk_local.txt + cert_pin.txt, the pristine REDs). THE TAG rides at 2431996e; this records commit follows it (the standing convention).
+## THE BETA96 ROUND RECORD (2026-12-29, zai — Round 4 HOTFIX 5: THE MERGE-COPY; v1.4.37-beta96 vc243, the SIXTEENTH GitHub-built beta) — the record MOVED to MAINTAINER-ARCHIVE.md per the size policy (the beta99 round's own application, ordered by the brief); its laws ride THE PRESERVATION LIST and the era rungs)
 
 ## THE BETA97 ROUND RECORD (2026-12-29, zai — Round 4 HOTFIX 6: THE SYNC MERGE-WRITE; v1.4.37-beta97 vc244, the SEVENTEENTH GitHub-built beta)
 
@@ -728,3 +665,74 @@ a Fresh container stays clean. via=retry can now only appear for a
 container whose open-time probe failed (no merge ran).
 
 **PUBLISHED**: SOURCE 502415127 (https://github.com/arfan1210/bolt-browser/releases/tag/v1.4.37-beta98) + RELEASES 502415323 (https://github.com/arfan1210/bolt-browser-releases/releases/tag/v1.4.37-beta98) (prerelease=true BOTH, the order held), APK 2,892,563 B under the 3,000,000 B law (HEADROOM 107,437 B — the runner's own line), the asset Bolt-v1.4.37-beta98.apk sha256 2acc1b17bb85b15b1c5ccccc5db64c9ad6ee50cf5a320de1c90f77cf9b419e44 (md5 198de0989311080012d4bcea0d9ffee7; zai's own anonymous download-back byte-identical); the signer cert PINNED on the staged APK: bcd57eb42ca770a340f78ad64b56999d6238f88ab194cc8c787ee46082938ae4 EXACT (apksigner, verified before + after); /latest keeps v1.4.36 (vc150) on BOTH; main UNMOVED (bolt-browser 3db44398). THE CI RUN 52528587687 at the tag = the head 3dff16d1. THE GATES: rung #191 test_v1519 (A-F) wired after test_v1518 + instant_load_probe_beta98 (RED 9 on the pristine beta97 worktree 607adeb2) + SimRetryGuard (the transcribed state machine: the corpse reproduced, the law seals, the class lives) + repin_gates_1519 (166 files; idempotent 0; the four retry-guard pins + test_v1516's seedOk pin dated-re-pointed; THE KEYWORD WART RETIRED — the three era-record F5 pins title-anchored; the Robolectric baseline label 127/0/0/3 → 128/0/0/3 on both CI copies). THE LOOP REVIEW'S CATCHES: (1) the sweep's first run re-committed the beta97 round's comma-before-`and` corpse in the guard re-point — caught by the py_compile-over-everything convention (the beta97 lesson held); (2) the ladder caught TWO MORE guard-pin shapes the sweep missed (test_v1512 G5 + test_v1513 D4 — the need-leading shape) — both dated-re-pointed, and the sweep now carries the second shape; (3) the Sim's leg-A message contains the honest word "FAILED", which trips a naive `"FAIL" not in stdout` check — test_v1519's E2 pins the precise failure marker ("FAIL:"). The repo-verifiable trail: scripts/v1437b98/ (release_run.txt, trail_extract.txt, red_probe_beta98_pristine_607adeb2.txt, ladder_pretag.txt, robo_tally.txt, apk_local.txt, cert_pin.txt). THE TAG rides at 3dff16d1; this records commit follows it (the standing convention).
+
+## THE BETA99 ROUND RECORD (2026-12-29, zai — Round 4 HOTFIX 8: THE SHARED JAR — a Copy-of-main container shares main's LIVE cookie jar; v1.4.37-beta99 vc246, the NINETEENTH GitHub-built beta)
+
+**THE ROUND** (the brain's beta99 review of 2026-12-29, base beta98 vc245 =
+the head e7ef7f31). THE FIELD FACT: the owner's beta98 log read "container
+merge rows=2104 set=1776 … verdict=merge" — the beta97/98 fixes
+DEMONSTRABLY worked (1776 faithful cookies, real attributes, read-back
+verified, NO retry clobber) — and Google AND chess still rejected them.
+The verdict: a SNAPSHOT copy of a live, rotating session can never stay
+valid; the copying MODEL is the corpse. The correct model for "Copy of
+main = keep my logins" is to SHARE main's LIVE jar. Isolation belongs
+ONLY to Fresh.
+
+**THE ARCHITECTURE (P1, verified against the live code before any edit)**:
+Tab's own profileId doc states the law — "0 = the default profile (the
+ordinary cookie jar every tab shares)" — so a container WebView built
+WITHOUT setProfile shares main's jar by construction. (1)
+`Tab.containerIsCopy`: TRUE for a copy container — it keeps profileId > 0
+(the dot + grouping key) but buildWeb SKIPS the container branch (the
+`!containerIsCopy` clause; the default-profile construction — the same
+path main tabs ride, the WebPool take included — IS main's jar) and the
+cookie-manager line resolves the DEFAULT manager (the static
+cookieManagerFor stays byte-exact for the Fresh path — its ONE caller is
+buildWeb). (2) The flag persists ("cic" in tabs.json, BOTH restore
+paths). (3) The copy open retires the bookkeeping: seed DONE, wants/
+carried/nav cleared — containerWantsCopy loses its only producer, so the
+construction-time retry can never arm. The clone machinery stays on the
+tree byte-exact — DEAD for copy mode, pinned history. (4) The diag:
+"container open n= mode=copy jar=shared" / "mode=fresh jar=isolated";
+the copy toast reads "sharing main's logins (always current)". BONUS:
+the shared jar needs NO profile API — copy mode now works on every
+WebView build (the old multiprofile wall only ever bound Fresh).
+
+**THE CANDIDATES (HANDBACK §6.1)**: (1) CHOSEN — the per-tab share flag
+(the brief's P1): skip setProfile for copy tabs + persist the flag.
+PROS: the live jar by construction (nothing to go stale); the smallest
+diff that kills the whole corpse class; the dot/grouping untouched;
+works on non-multiprofile WebViews. CONS: the share is not isolated (any
+site in the copy container sees main's cookies — WHICH IS THE MODEL).
+(2) Overload the profile id's sign (negative = copy) — REJECTED: pid is
+the persisted grouping key; overloading its sign is fragile and the
+brief names the per-tab boolean. (3) Keep profiles + continuous re-sync
+— REJECTED: the beta91-98 history IS that class (a rotating session
+cannot be tracked by copies; races + staleness are the corpse).
+
+**THE GATES**: rung #192 test_v1520 (A-F) wired after test_v1519 +
+instant_load_probe_beta99 (RED 11 on the pristine beta98 worktree
+3dff16d1) + SimCopyShare (the model probe: the snapshot goes STALE while
+the share stays LIVE; the copy tab never setProfile; a Fresh tab still
+does; the flag round-trips; a pre-beta99 save keeps its era; the copy
+open retires the clone/seed/retry) + TabCopyFlagTest (the REAL Tab.toJson
++ the REAL TabManager restore, 2 tests — the Robolectric tally rides
+130/0/0/3).
+
+**THE HONEST LIMITS**: a pre-beta99 save (profileId>0, no "cic") keeps
+its era's behavior — the owner's EXISTING copy containers stay
+isolated-with-stale-jar; a NEW Copy-of-main container is the acceptance
+test. The share means a copy container is NOT isolated (any site there
+reads/writes main's cookies) — the requested model, recorded plainly.
+The device RED->GREEN is the owner's run. buildWeb's branch law is
+pinned statically + by the Sim; asserting the live profile under
+Robolectric (WebViewCompat.getProfile on a shadow WebView) is not
+reliable — not attempted (§6.6).
+
+**NEXT FIELD READ**: a NEW Copy-of-main container — the DevLog's
+`container open n=<N> mode=copy jar=shared multiprofile=<0|1>` (and NO
+merge/clone/readback lines — there is nothing to copy), Google AND
+chess.com signed in with NO re-sign-in, STILL signed in after a restart
+(flag persistence) and after main rotates a token (any main-tab Google
+activity); the container dot still shows; a Fresh container clean and
+isolated (a second account works there).

@@ -55,11 +55,11 @@ GCARD = rd("app/src/main/res/layout/item_group_card.xml")
 GROW = rd("app/src/main/res/layout/item_group_row.xml")
 
 print("A. THE VERSION STAMP + THE ROUND'S IDENTITY")
-need("versionCode 245" in GRADLE, "A1 versionCode 245")
-need('versionName "1.4.37-beta98"' in GRADLE, "A2 versionName 1.4.37-beta98")
-need("## [1.4.37-beta98]" in CHANGELOG,
+need("versionCode 246" in GRADLE, "A1 versionCode 246")
+need('versionName "1.4.37-beta99"' in GRADLE, "A2 versionName 1.4.37-beta99")
+need("## [1.4.37-beta99]" in CHANGELOG,
      "A3 the CHANGELOG carries the beta91 entry at the top")
-need("Round 4" in CHANGELOG.split("## [1.4.37-beta98]")[1][:400],
+need("Round 4" in CHANGELOG.split("## [1.4.37-beta99]")[1][:400],
      "A4 the entry names Round 4")
 
 print("B. P1 THE SETTINGS-SEARCH PERF")
@@ -185,13 +185,14 @@ need('if (live) Workspaces.liveTabJsons(this) else s.rawTabs' in WA
 print("G. P6 THE CONTAINER COOKIE SEED-ONCE")
 need("SEED_NONE = 0, SEED_PENDING = 1, SEED_DONE = 2, SEED_FAILED = 3" in BA,
      "G1 the seed state machine")
-need('"container seed skip=already-seeded"' in BA,
-     "G2 the this-process skip leg")
-need("protected boolean containerJarOnDisk(int n)" in BA
-     and "container seed skip=jar-on-disk" in BA,
+need('"container seed skip=already-seeded"' not in BA,   # # v1.4.37-beta99 re-point (2026-12-29): the copy-mode skip leg RETIRES (the share needs no seed)
+     "G2 RETIRED: the this-process skip leg (the shared jar is never seeded)")
+need("protected boolean containerJarOnDisk(int n)" in BA   # # v1.4.37-beta99 re-point (2026-12-29): the method stays (pinned history, dead for copy mode)
+     and "container seed skip=jar-on-disk" not in BA,
      "G3 the on-disk jar probe + its skip leg")
-need("if (copyMain && seedState(n) == SEED_PENDING) cloneMainCookiesIntoContainer(n);" in BA,
-     "G4 the clone fires ONLY on a fresh arm (the clobber is dead)")
+need("if (copyMain && seedState(n) == SEED_PENDING) cloneMainCookiesIntoContainer(n);" not in BA   # # v1.4.37-beta99 re-point (2026-12-29): the copy-time clone is RETIRED (a copy container shares main's live jar — nothing to clone)
+     and "t.containerIsCopy = true;" in BA and "seedSet(n, SEED_DONE);" in BA,
+     "G4 the clone fires ONLY on a fresh arm (the clobber is dead) — the copy open retires the clone (the shared jar)")
 need("wantsCopy && seedState(t.profileId) == SEED_FAILED\n" in BA
      and "&& !containerCarried(t.profileId)) {" in BA   # # # v1.4.37-beta98 re-point (2026-12-29): the CLOBBER GUARD — the retry may never fire over a carried jar
      and "retryContainerManagerClone(t.profileId);" in BA,
@@ -251,13 +252,13 @@ need('"tester page score pending"' in BA,
 
 print("I. THE PROBE + THE STANDING INVARIANTS")
 r = subprocess.run([sys.executable,
-                    os.path.join(ROOT, "scripts/instant_load_probe_beta98.py")],
+                    os.path.join(ROOT, "scripts/instant_load_probe_beta99.py")],
                    capture_output=True, text=True)
 need(r.returncode == 0,
-     "I1 the probe is GREEN on this tree (instant_load_probe_beta98 — the "
-     "RED-on-pristine-beta97 instrument; the beta97 probe RETIRES behind "
+     "I1 the probe is GREEN on this tree (instant_load_probe_beta99 — the "
+     "RED-on-pristine-beta98 instrument; the beta98 probe RETIRES behind "
      "it, the standing convention)")
-need("versionCode 245" in BA or "245" in GRADLE,
+need("versionCode 246" in BA or "246" in GRADLE,
      "I2 the round stamps its version (the version-chain message)")
 # the About array STAYS STABLE-ONLY (the beta85 dec-4 law: betas ride
 # CHANGELOG.md ONLY; no beta entry enters the About array until stable)

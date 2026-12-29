@@ -67,11 +67,11 @@ CCT = rd("app/src/test/java/com/bolt/browser/core/CookieDbTest.java")
 CJ = rd("app/src/test/java/com/bolt/browser/ui/ContainerCookieJarTest.java")
 
 print("A. THE VERSION STAMP + THE ROUND'S IDENTITY")
-need("versionCode 245" in GRADLE, "A1 versionCode 245")
-need('versionName "1.4.37-beta98"' in GRADLE, "A2 versionName 1.4.37-beta98")
-need("## [1.4.37-beta98]" in CHANGELOG,
+need("versionCode 246" in GRADLE, "A1 versionCode 246")
+need('versionName "1.4.37-beta99"' in GRADLE, "A2 versionName 1.4.37-beta99")
+need("## [1.4.37-beta99]" in CHANGELOG,
      "A3 the CHANGELOG carries the beta94 entry at the top")
-need("Round 4" in CHANGELOG.split("## [1.4.37-beta98]")[1][:400],
+need("Round 4" in CHANGELOG.split("## [1.4.37-beta99]")[1][:400],
      "A4 the entry names Round 4")
 
 # v1.4.37-beta95 re-point (2026-12-29): THE FAITHFUL DB-CLONE REFRESH IS RETIRED — the file-level clone never
@@ -98,8 +98,9 @@ need("googleRecovery" not in TJ and "deleteGoogleRows" not in TJ
      "C3 the beta93 recovery clear is DELETED (no Google-only wipe survives)")
 need("dbCloneCarried" not in TJ and "dbCloneCarried" not in BA,
      "C4 RETIRED: the carried-clone flag is gone (# v1.4.37-beta95 re-point (2026-12-29): the decrypt-copy needs none)")
-need("if (copyMain && seedState(n) == SEED_PENDING) cloneMainCookiesIntoContainer(n);" in BA,
-     "C5 the lossy call site is the pinned beta91 line again (beta95: the decrypt-copy rides inside it)")
+need("if (copyMain && seedState(n) == SEED_PENDING) cloneMainCookiesIntoContainer(n);" not in BA   # # v1.4.37-beta99 re-point (2026-12-29): the copy-time clone is RETIRED (a copy container shares main's live jar — nothing to clone)
+     and "t.containerIsCopy = true;" in BA and "seedSet(n, SEED_DONE);" in BA,
+     "C5 the lossy call site is the pinned beta91 line again (beta95: the decrypt-copy rides inside it) — the copy open retires the clone (the shared jar)")
 need('name.startsWith("__Host-")' in BA and "if (hostPrefix) {" in BA
      and "securePrefix" not in BA,
      "C7 the fallback keeps the beta92 legs (__Host- host-only, __Secure- domain)")
@@ -140,11 +141,11 @@ need("SEED_NONE = 0, SEED_PENDING = 1, SEED_DONE = 2, SEED_FAILED = 3" in BA
      and "containerNavDone.add(mc.profileId);" in BA,
      "E4 the seed-once machine, the retry, the bounded await, the mid-flow ban")
 r = subprocess.run([sys.executable,
-                    os.path.join(ROOT, "scripts/instant_load_probe_beta98.py")],
+                    os.path.join(ROOT, "scripts/instant_load_probe_beta99.py")],
                    capture_output=True, text=True)
 need(r.returncode == 0,
-     "E5 the probe is GREEN on this tree (instant_load_probe_beta98 — the "
-     "RED-on-pristine-beta97 instrument; the beta97 probe RETIRES behind "
+     "E5 the probe is GREEN on this tree (instant_load_probe_beta99 — the "
+     "RED-on-pristine-beta98 instrument; the beta98 probe RETIRES behind "
      "it, the standing convention)")
 
 print("F. THE STANDING INVARIANTS")

@@ -187,6 +187,17 @@ public class Tab {
      *  (Chromium 135+; a 0 on an unsupported build degrades to the
      *  default jar honestly — buildWeb ignores it then). */
     public int profileId = 0;
+    /** v1.4.37-beta99 (P1) — TRUE when this tab is a COPY-OF-MAIN
+     *  container: it keeps profileId > 0 (the container dot + grouping
+     *  key off it) but its WebView is built on the DEFAULT profile — it
+     *  shares main's LIVE cookie jar (the beta91-98 history: every
+     *  snapshot copy of the rotating session went stale — even a
+     *  faithful 1776-cookie merge with real attributes was rejected;
+     *  the jar that stays valid is the LIVE one). FALSE (a Fresh
+     *  container, or any ordinary tab) keeps the isolated profile /
+     *  the default jar. Persisted ("cic") so it survives restart +
+     *  workspace switch. */
+    public boolean containerIsCopy = false;
     /** v1.3.31 — epoch ms when the tab was created ("sort by newest opened").
      *  Persisted; sessions restored from old saves carry 0 and fall back to
      *  list-position order as the final tiebreaker. */
@@ -500,7 +511,12 @@ public class Tab {
         // honestly to the default-jar path — the tab still browses.
         // v1.4.37-beta35 (P4/P8): the container carries the scheme too.
         WebView w = null;
-        if (profileId > 0 && !incognito && containerProfilesSupported(c)) {
+        // v1.4.37-beta99 (P1) — A COPY-OF-MAIN CONTAINER SHARES MAIN'S LIVE
+        // JAR: it skips the container branch entirely (no setProfile — the
+        // default-profile construction below IS main's jar, always
+        // current). A Fresh container keeps its isolated profile.
+        if (profileId > 0 && !containerIsCopy && !incognito
+                && containerProfilesSupported(c)) {
             w = createContainerWeb(c, profileId, schemeDark);
         }
         if (w == null) {
@@ -756,7 +772,11 @@ public class Tab {
         w.setWebViewClient(vc);
         w.setWebChromeClient(cc);
         if (jsBridge != null) w.addJavascriptInterface(jsBridge, "Bolt");
-        CookieManager cm = cookieManagerFor(profileId);
+        // v1.4.37-beta99 (P1) — a copy container reads main's jar (the
+        // DEFAULT manager, always current); a Fresh container keeps its
+        // profile manager (the static cookieManagerFor stays byte-exact)
+        CookieManager cm = containerIsCopy ? CookieManager.getInstance()
+                : cookieManagerFor(profileId);
         cm.setAcceptCookie(true);
         if (android.os.Build.VERSION.SDK_INT >= 21) cm.setAcceptThirdPartyCookies(w, true);
         w.setLayoutParams(new ViewGroup.LayoutParams(
@@ -1503,6 +1523,9 @@ public class Tab {
             // itself is persistent in the WebView's data dir; the tab must
             // re-find it after a process death)
             if (profileId > 0) o.put("pid", profileId);
+            // v1.4.37-beta99 (P1) — the copy-container flag persists (the
+            // shared jar must survive restart + workspace switch)
+            if (profileId > 0 && containerIsCopy) o.put("cic", true);
             // v1.3.88: the download-repair pair persists ONLY while the tab
             // is genuinely stranded (url == dlUrl) — a kill mid-download
             // then restores the real page (TabManager's constructor swap)
