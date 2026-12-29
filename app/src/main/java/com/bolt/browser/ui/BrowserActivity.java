@@ -10830,10 +10830,6 @@ public class BrowserActivity extends AppCompatActivity {
             }
             if (copyMain) {
                 synchronized (containerWantsCopy) { containerWantsCopy.add(n); }
-                // v1.4.37-beta93 (P2 leg 1): a Copy-of-main open WANTS the
-                // file-level DB clone (one-shot, consumed by the first
-                // construction of this container's web)
-                com.bolt.browser.core.Tab.allowDbClone(n);
                 // v1.4.37-beta91 (P6) — THE SEED-ONCE GATE (the skip's two
                 // legs): (a) already seeded THIS PROCESS -> skip (the second
                 // copy-open of the same id keeps the first container's own
@@ -10863,9 +10859,6 @@ public class BrowserActivity extends AppCompatActivity {
                 }
             } else {
                 synchronized (containerWantsCopy) { containerWantsCopy.remove(n); }
-                // v1.4.37-beta93 (P2 leg 1): a Fresh open NEVER clones the DB
-                // ("Fresh stays clean") — its clear runs BEFORE the web builds
-                com.bolt.browser.core.Tab.withdrawDbClone(n);
                 // Clear any leftover cookies/storage on this container id (only
                 // when no sibling tab shares it) so Fresh truly starts empty.
                 boolean shared = false;
@@ -10923,21 +10916,10 @@ public class BrowserActivity extends AppCompatActivity {
             // v1.4.37-beta91 (P6) — SEED-ONCE: the clone fires ONLY when the
             // seed armed above (a first-ever copy-open on an empty jar); a
             // seeded/pending container NEVER re-clones (the clobber is dead).
-            // v1.4.37-beta94 (P2c) — THE FAITHFUL CLONE CARRIED: main's jar
-            // landed file-level in the container (every cookie, every
-            // attribute). No lossy copy rides over it (the guessed-attribute
-            // rewrite was the clobber the falling cookie count named); the
-            // seed resolves DONE + the latch counts down. The lossy copy runs
-            // ONLY when the DB clone did not carry (no source / unresolved
-            // dir / a live sibling / a fresh open) — and it is COMPLETE.
-            if (copyMain && com.bolt.browser.core.Tab.dbCloneCarried(n)) {
-                if (seedState(n) == SEED_PENDING) seedSet(n, SEED_DONE);
-                seedCountdown(n);
-                try {
-                    com.bolt.browser.util.Diag.log(this, "container seed skip=db-clone");
-                } catch (Throwable ignored) {}
-                containerJarReadback(n, "db-clone");
-            } else if (copyMain && seedState(n) == SEED_PENDING) cloneMainCookiesIntoContainer(n);
+            // v1.4.37-beta95: the file-level clone (and its carried flag)
+            // is RETIRED — the decrypt-copy rides cloneMainCookiesIntoContainer
+            // itself (the seed-once line below is byte-exact).
+            if (copyMain && seedState(n) == SEED_PENDING) cloneMainCookiesIntoContainer(n);
         } catch (Throwable t) {
             try { Fx.toast(this, "Couldn't open a container tab"); } catch (Throwable ignored) {}
         }
@@ -11127,14 +11109,50 @@ public class BrowserActivity extends AppCompatActivity {
                 // names itself (never a silent drop).
                 boolean navDone;
                 synchronized (containerNavDone) { navDone = containerNavDone.contains(n); }
+                // v1.4.37-beta95 (P1) — THE FAITHFUL DECRYPT-COPY is the
+                // PRIMARY carryover: main's own Cookies DB is read, its
+                // values decrypted with the fixed WebView key, and every
+                // cookie re-set into THIS container's profile manager with
+                // its REAL attributes (HttpOnly / Domain / SameSite / expiry).
+                // The lossy getCookie copy is the LAST RESORT: only when the
+                // DB is absent/unreadable or nothing decrypted.
+                final String[] via = {"lossy"};
                 if (navDone) {
                     copied = -1;   // the skip marker: nothing was written
                 } else {
-                    try {
-                        copied = copyCookiesToJar(dst, hosts);
-                    } catch (Throwable t) {
-                        verdict = "threw";
-                        cloneErr = t.getClass().getSimpleName();
+                    final int nC = n;
+                    com.bolt.browser.core.CookieDb.Copy d =
+                            com.bolt.browser.core.CookieDb.copyInto(dst, BrowserActivity.this,
+                                    () -> {
+                                        synchronized (containerNavDone) {
+                                            return containerNavDone.contains(nC);
+                                        }
+                                    });
+                    com.bolt.browser.util.Diag.log(this, "container decrypt"
+                            + " rows=" + d.rows + " set=" + d.set + " fail=" + d.fail
+                            + " skip=" + d.skip + " chips=" + d.chips
+                            + " dbver=" + d.dbver + " why=" + d.why
+                            + " ms=" + d.ms);
+                    if (d.aborted) {
+                        // THE MID-FLOW BAN stopped the copy: the jar now
+                        // belongs to the page flow — NOTHING else is
+                        // written, not even the fallback (read as nav-committed)
+                        copied = -1;
+                        navDone = true;
+                    } else if (d.carried()) {
+                        copied = d.set;
+                        verdict = "decrypt";
+                        via[0] = "decrypt";
+                    } else {
+                        // the fallback: the DB absent/unreadable or nothing
+                        // decrypted
+                        try {
+                            copied = copyCookiesToJar(dst, hosts);
+                            verdict = "fallback-lossy";
+                        } catch (Throwable t) {
+                            verdict = "threw";
+                            cloneErr = t.getClass().getSimpleName();
+                        }
                     }
                 }
                 final int n2 = copied;
@@ -11168,13 +11186,14 @@ public class BrowserActivity extends AppCompatActivity {
                         if (seedOk) {
                             com.bolt.browser.util.Diag.log(this, "container seed once=1"
                                     + " cookies=" + n2 + " hosts=" + hosts.size());
-                            containerJarReadback(n, "lossy");
+                            containerJarReadback(n, via[0]);
                             // v1.4.37-beta92 (P1) — the proving line: __Host-
                             // copies land host-only, __Secure- + ordinary
                             // names land Domain=<base> (the scope fix's own
                             // counts; a hostonly= that swallows the __Secure-
                             // family names the beta91 corpse)
-                            com.bolt.browser.util.Diag.log(this, "container copy attrs"
+                            if (!"decrypt".equals(v2)) com.bolt.browser.util.Diag.log(this,
+                                    "container copy attrs"
                                     + " domain=" + Math.max(0, domN)
                                     + " hostonly=" + Math.max(0, hostN));
                         }
