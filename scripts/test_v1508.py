@@ -261,10 +261,10 @@ need("ultraCosmeticBudget()" in BA and "prewarmCosmeticCss" in BA
      "NEVER builds on a caller thread)")
 
 print("F. THE VERSION STAMP + THE WIRING + THE PROOF INSTRUMENT")
-need("versionCode 241" in GRADLE
-     and 'versionName "1.4.37-beta94"' in GRADLE,
-     "F1 the source of truth: build.gradle 234 / 1.4.37-beta94")
-need(CHG.find("## [1.4.37-beta94]") == CHG.find("## ["),
+need("versionCode 242" in GRADLE
+     and 'versionName "1.4.37-beta95"' in GRADLE,
+     "F1 the source of truth: build.gradle 234 / 1.4.37-beta95")
+need(CHG.find("## [1.4.37-beta95]") == CHG.find("## ["),
      "F2 the CHANGELOG top is the beta87 entry (newest first)")
 aboutArr = STRINGS.split('<string-array name="about_changelog">')
 need(len(aboutArr) > 1 and "beta87" not in aboutArr[1][:4000],
@@ -287,11 +287,11 @@ need(REDTXT != "" and "  FAIL" in REDTXT,
      "F8 the RED transcript rides scripts/v1437b87/red_perf_probe.txt "
      "(the count from the transcript, never prose)")
 r = subprocess.run([sys.executable,
-                    os.path.join(ROOT, "scripts/instant_load_probe_beta94.py")],
+                    os.path.join(ROOT, "scripts/instant_load_probe_beta95.py")],
                    capture_output=True, text=True)
 need(r.returncode == 0,
-     "F9 the probe is GREEN on this tree (instant_load_probe_beta94 — "
-     "the RED-on-pristine-beta93 instrument; the beta93 probe RETIRES "
+     "F9 the probe is GREEN on this tree (instant_load_probe_beta95 — "
+     "the RED-on-pristine-beta94 instrument; the beta94 probe RETIRES "
      "behind it, the standing convention)")
 
 print()

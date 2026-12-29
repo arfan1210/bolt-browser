@@ -2420,6 +2420,18 @@ python3 scripts/test_v1514.py || { echo "ERROR: beta93 gate failed"; exit 1; }
 # UNTOUCHED (pinned).
 python3 scripts/test_v1515.py || { echo "ERROR: beta94 gate failed"; exit 1; }
 
+# ---- v1.4.37-beta95 — the 188th rung: Round 4 HOTFIX 4 (the faithful
+# DECRYPT-COPY). The file-level DB clone never fired on the device (its
+# dest-dir resolution failed) and the lossy getCookie copy (name=value
+# only) mangled Google AND chess.com. core/CookieDb now reads main's own
+# Cookies DB (a temp copy), decrypts every value with WebView's fixed
+# OSCrypt key (v10 / peanuts / AES-128-CBC / the v24 SHA256(host) prefix)
+# and re-sets each cookie into the container's profile manager with its
+# REAL attributes; the lossy copy is the last resort only. The
+# readback diag names the lane. The seed-once machine, the retry, the
+# await, the mid-flow ban and the beta93 search fix are UNTOUCHED.
+python3 scripts/test_v1516.py || { echo "ERROR: beta95 gate failed"; exit 1; }
+
 # v1.4.37-beta85 (the feat/features-fixes -> wip/v1437 merge, 2026-12-27)
 # — THE FEAT GATE FAMILY WIRES THE MERGED TREE: the beta97/98/99 round
 # gates (each dated-re-pointed onto 232/beta85 + the stable-only About

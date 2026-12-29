@@ -457,8 +457,15 @@ android {
         // carried); the readback diag names what the container holds.
         // Full mechanics: scripts/test_v1515.py (the 187th rung) +
         // scripts/instant_load_probe_beta94.py.
-        versionCode 241
-        versionName "1.4.37-beta94"
+        // v1.4.37-beta95 (2026-12-29) (Round 4 HOTFIX 4): the faithful
+        // DECRYPT-COPY — main's own Cookies DB read, decrypted with the
+        // fixed WebView key, and re-set into the container's profile with
+        // every real attribute (core/CookieDb); the dest-dir DB clone is
+        // retired; the lossy getCookie copy is the last resort only.
+        // Full mechanics: scripts/test_v1516.py (the 188th rung) +
+        // scripts/instant_load_probe_beta95.py.
+        versionCode 242
+        versionName "1.4.37-beta95"
         // v1.3.73 — THE SIZE LAW (user-set): the base APK must stay super
         // light (≤ 5-6 MB). v1.3.72 shipped ML Kit's bundled OCR models and
         // hit 23.4 MB — that is out of budget. OCR is now on-demand

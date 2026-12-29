@@ -1,5 +1,66 @@
 # Changelog
 
+## [1.4.37-beta95] — 2026-12-29 (Round 4 HOTFIX 4: THE FAITHFUL DECRYPT-COPY — the lossy copy becomes the last resort)
+
+versionCode 242 / "1.4.37-beta95". Base: beta94 vc241. Round 4's fourth
+hotfix. The owner's beta94 log read "container jar readback … via=lossy"
+with NO "container clone=db" line: the file-level DB clone never fired on
+the device (its dest-dir resolution failed — "jar probe=unregistered"),
+so the LOSSY getCookie copy ran — and getCookie returns name=value only,
+so it can never carry HttpOnly / Domain / SameSite faithfully: Google AND
+chess.com were mangled again.
+
+(P1) THE FAITHFUL DECRYPT-COPY (new class `core/CookieDb`, the PRIMARY
+carryover — same seed latch, same background-thread discipline): main's
+own Cookies SQLite DB (the reliable location: `Default/Cookies`, then the
+root `Cookies`, every `app_webview*` root) is copied with `-wal` + `-shm`
+to a private temp dir (Chromium holds the original open) and read row by
+row; every value is DECRYPTED with WebView's fixed OSCrypt key — tag
+`v10`, key = PBKDF2-HMAC-SHA1(1 iteration, "peanuts", "saltysalt") =
+`fd621fe5a2b402539dfa147ca9272778`, AES-128-CBC, IV = 16 spaces, PKCS
+padding; a v24 row's `SHA256(host_key)` prefix is verified on the raw
+bytes then skipped (a wrong key or host answers null — a key check, never
+a silent pass); current Chromium's empty-password decrypt fallback rides
+too — and every live cookie is re-set into the CONTAINER's own profile
+CookieManager as a real Set-Cookie line built from the columns (Path /
+Domain / Secure / HttpOnly / SameSite / Expires; the callback setCookie
+form + one bounded latch answer each verdict). ALL hosts ride, not just
+the visited ones; CHIPS rows and expired rows are skipped and counted.
+The lossy getCookie copy is the LAST RESORT: only when the DB is
+absent/unreadable or nothing decrypted.
+(P2) THE FRAGILE PATHS RETIRED: the file-level dest-dir clone
+(`cloneDefaultCookieDb` / `freshProfileDir` / the beta94 refresh / the
+want doors / the carried flag) is deleted — the decrypt-copy needs no
+directory at all. (The beta93 recovery clear was already gone in beta94.)
+The seed-once skip (already-seeded / jar-on-disk) stays: a container's
+OWN session is never re-copied after its first seed; Fresh stays clean.
+(P3) THE READBACK DIAG: `container jar readback google=N accounts=N
+chess=N via=<decrypt|lossy>` plus `container decrypt rows=N set=M fail=K
+skip=N chips=N dbver=V why=<word> ms=N` — counts only, never a value.
+
+THE FIELD-RECONCILIATION (the brain's review of beta94 → this round):
+
+| Reported | Verdict | The evidence that decides it |
+| --- | --- | --- |
+| "container jar readback … via=lossy", no "container clone=db" line; Google + chess.com mangled | FIXED by design + probes; the device RED→GREEN is the owner's run | The dest-dir clone could not resolve on the device, so the lossy copy ran. The decrypt-copy needs no directory: CookieDbTest `aRealEncryptedJar_readsDecryptsAndCopies` (a REAL SQLite jar the test encrypts with Chromium's own constants → 3 set / 1 wrong-key fail / 1 expired / 1 CHIPS), `theKeyDerivation_matchesUpstreamsLiteralBytes`, the Sim probe. |
+| the cookie count is a fraction of the jar (~449 of ~800) | ADDRESSED | the lossy copy visited hosts only and deduped (name, base); the decrypt-copy carries EVERY live row of the jar — `container decrypt rows=N` names the real count on the device. |
+| Fresh stays clean / a container's own session kept | KEPT | no want, no copy unless the seed armed (PENDING): the seed gate is byte-exact. |
+| the beta93 search fix, the seed-once machine, the retry, the await, the mid-flow ban | CONFIRMED; UNTOUCHED | test_v1516 E2/E3; the mid-flow ban now also stops the decrypt-copy (an abort writes nothing). |
+
+THE DIAGNOSTICS (the same DevLog; privacy-safe — counts and reason words):
+  - `container decrypt rows=<N> set=<M> fail=<K> skip=<N> chips=<N> dbver=<V> why=<ok|no-source|copy-failed|no-tmp|unreadable> ms=<N>`
+    — rows = every row of main's jar; set = landed; fail = a value that
+    did not decrypt or a refused line; why=no-source: main has no jar.
+  - `container mode=copy cookies=<M> hosts=<N> isolated=1 verdict=<decrypt|fallback-lossy|…>`
+  - `container jar readback google=<N> accounts=<N> chess=<N> via=<decrypt|lossy>`
+    — `via=decrypt` with N > 0 is the device proof.
+
+THE GATES: test_v1516 (the 188th rung) pins P1 (the upstream laws in the
+source + the transcribed probe `SimDecrypt` compiled and run) + P2 + P3 +
+the fence; the FULL ladder + the Robolectric suite run before release.
+THE PROBE: instant_load_probe_beta95 (RED on the pristine beta94
+worktree — see scripts/v1437b95/).
+
 ## [1.4.37-beta94] — 2026-12-29 (Round 4 HOTFIX 3: THE FAITHFUL DB-CLONE REFRESH — lossy = complete fallback + the readback diag)
 
 versionCode 241 / "1.4.37-beta94". Base: beta93 vc240. Round 4's third

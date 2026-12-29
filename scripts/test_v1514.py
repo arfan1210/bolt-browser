@@ -71,15 +71,15 @@ ABOUT = rd("app/src/main/java/com/bolt/browser/ui/AboutActivity.kt")
 HAND = rd("HANDBACK.md")
 MAINT = rd("MAINTAINER.md")
 SSPT = rd("app/src/test/java/com/bolt/browser/ui/SettingsSearchPoolTest.java")
-CCT = rd("app/src/test/java/com/bolt/browser/core/ContainerCloneTest.java")
+CCT = rd("app/src/test/java/com/bolt/browser/core/CookieDbTest.java")
 CJ = rd("app/src/test/java/com/bolt/browser/ui/ContainerCookieJarTest.java")
 
 print("A. THE VERSION STAMP + THE ROUND'S IDENTITY")
-need("versionCode 241" in GRADLE, "A1 versionCode 241")
-need('versionName "1.4.37-beta94"' in GRADLE, "A2 versionName 1.4.37-beta94")
-need("## [1.4.37-beta94]" in CHANGELOG,
+need("versionCode 242" in GRADLE, "A1 versionCode 242")
+need('versionName "1.4.37-beta95"' in GRADLE, "A2 versionName 1.4.37-beta95")
+need("## [1.4.37-beta95]" in CHANGELOG,
      "A3 the CHANGELOG carries the beta93 entry at the top")
-need("Round 4" in CHANGELOG.split("## [1.4.37-beta94]")[1][:400],
+need("Round 4" in CHANGELOG.split("## [1.4.37-beta95]")[1][:400],
      "A4 the entry names Round 4")
 
 print("B. P1 THE SETTINGS-SEARCH CRASH (application-id keyed tags)")
@@ -107,99 +107,61 @@ need("public class SettingsSearchPoolTest" in SSPT
      and "thePooledRowKeysAreApplicationIds" in SSPT,
      "B6 the Robolectric probe rides the tree (a REAL pooled bind, no throw)")
 
-print("C. P2 LEG 1 THE REGISTRY-AWARE DB CLONE")
+# v1.4.37-beta95 re-point (2026-12-29): THE FILE-LEVEL CLONE IS RETIRED — the section's law (the registry-aware
+# clone) is gone with it; the beta92 jar probe's resolver stays in
+# BrowserActivity (containerJarOnDisk reads it).
+print("C. P2 LEG 1 — RETIRED (beta95 re-point)")
+need("cloneDefaultCookieDb" not in TJ and "freshProfileDir" not in TJ
+     and "refreshRefusal" not in TJ,
+     "C1-C9 RETIRED: the dest-dir clone + its refresh are gone (core/CookieDb "
+     "carries the jar without a directory)")
 need('Pattern.compile("Profile [0-9]{1,9}")' in BA
-     and ".containerProfileDirFromRegistry(registry, profileName)" in TJ
-     and ".CONTAINER_PROFILE_DIR.matcher(dn).matches()) continue;" in TJ,
-     "C1 the destination resolves through Chromium's registry (BrowserActivity's "
-     "resolver + the upstream-only shape, reused on the Tab side)")
-need("static String freshProfileDir(java.io.File root, java.io.File registry,"
-     in TJ and "CONTAINER_PROFILE_DIR.matcher(" in TJ,
-     "C2 the fresh-dir rule (a brand-new profile's dir, never a guess)")
-need("if (!takeDbCloneWant(n)) {" in TJ and 'meta[1] = "nowant";' in TJ,
-     "C3 the clone is gated on a Copy-of-main want (one-shot)")
-need("if (dest.exists()) {" in TJ          # v1.4.37-beta94 re-point (2026-12-29): a STALE dest refreshes once; a live one never
-     and "refreshRefusal(c, n, dest)" in TJ and "// NEVER overwrite a live DB" in TJ,
-     "C4 the gate (a live Chromium's DB is never overwritten)")
-need('for (String t : new String[]{"", "-journal", "-wal"})' in TJ
-     and 'new String[]{"", "-wal", "-journal", "-shm"}' in TJ   # v1.4.37-beta94 re-point: -shm appears in the REFRESH's delete list
-     and 'rawQuery("SELECT * FROM cookies"' in TJ,
-     "C5 the snapshot copies Cookies + -journal + -wal (never -shm); the refresh deletes the -shm sibling")
-need("SQLiteDatabase.OPEN_READONLY" in TJ and 'rawQuery("SELECT * FROM cookies"' in TJ
-     and "locked = cur.moveToFirst();" in TJ,
-     "C6 the copy rides a read-only SQLite read transaction (lock=1/0)")
-need('"container clone=db files="' in TJ and " + \" how=\" + sCloneMeta[1]" in TJ
-     and " + \" lock=\" + sCloneMeta[2]" in TJ,
-     "C7 the proving line: container clone=db files=<N> dir=<Profile N> how=<reason> lock=<0|1>")
-need("int files = cloneDefaultCookieDb(c, name);" in TJ
-     and "public static int cloneDefaultCookieDb(Context c, String profileName)" in TJ,
-     "C8 the pinned two-arg call + the signature (the v1460 era)")
-web = TJ.split("public static WebView createContainerWeb")[1][:1400]
-need("cloneDefaultCookieDb(c, name)" in web
-     and web.index("cloneDefaultCookieDb(c, name)")
-     < web.index("new com.bolt.browser.ui.BoltWeb(wctx)"),
-     "C9 the clone runs BEFORE the container WebView constructs (v1460's law)")
+     and "public static String containerProfileDirFromRegistry(" in BA,
+     "C10 the beta92 jar probe's resolver stays in BrowserActivity (the seed gate reads it)")
 
-# v1.4.37-beta94 re-point (2026-12-29): the beta93 Google skip + the
-# recovery clear are RETIRED (the faithful DB clone is the carryover;
-# test_v1515 pins the new law) — every retired pin is re-pointed onto
-# an ABSENCE pin, never left green-vacuous.
 print("D. P2 THE LOSSY = COMPLETE FALLBACK (beta94 re-point)")
 need("isGoogleAuthBase" not in BA and "isGoogleAuthHost" not in BA
      and "GOOGLE_AUTH_HOST" not in TJ,
      "D1 RETIRED: the Google-skip block + predicates are gone")
 need("attrs[2]" not in BA and "google-skipped" not in BA and "new int[2]" in BA,
      "D2 RETIRED: the tally's [2] slot + the google-skipped lines")
-need("if (copyMain && com.bolt.browser.core.Tab.dbCloneCarried(n)) {" in BA
-     and '"container seed skip=db-clone"' in BA,
-     "D3 the lossy copy is SKIPPED when the DB clone carried (beta94 P2c)")
-need("Tab.allowDbClone(n);" in BA and "containerWantsCopy.add(n);" in BA
-     and BA.index("containerWantsCopy.add(n);") < BA.index("Tab.allowDbClone(n);")
-     and BA.index("Tab.allowDbClone(n);") - BA.index("containerWantsCopy.add(n);") < 400,
-     "D5 a Copy-of-main open ARMS the DB clone (the copy branch, at the want)")
-need("Tab.withdrawDbClone(n);" in BA and "containerWantsCopy.remove(n)" in BA,
-     "D6 a Fresh open WITHDRAWS the DB clone (a Fresh never clones)")
-need("public static void allowDbClone(int n)" in TJ
-     and "public static void withdrawDbClone(int n)" in TJ,
-     "D7 the want's two doors ride Tab")
+# v1.4.37-beta95 re-point (2026-12-29): the carried flag retired with the clone
+need("dbCloneCarried" not in BA and "dbCloneCarried" not in TJ,
+     "D3 RETIRED: the carried-clone skip is gone (the decrypt-copy rides the clone itself)")
+# v1.4.37-beta95 re-point (2026-12-29): D5-D7 RETIRED with the clone: no want doors, no arm, no withdraw
+need("allowDbClone" not in BA and "withdrawDbClone" not in BA,
+     "D5 RETIRED: the DB-clone want doors are gone")
 need("googleRecovery" not in TJ and "clearGoogleFamily" not in TJ
      and "GOOGLE_RECOVERY" not in TJ,
      "D9 RETIRED: the sweep (and its default-manager guard) is gone")
 
 print("E. P2 LEG 3 — RETIRED (beta94 re-point)")
-need("deleteGoogleRows" not in TJ and "googleRows" not in TJ
-     and "DB_REFRESH_MARKER = \"ctrDbRefresh241\"" in TJ
-     and "refreshRefusal(c, n, dest)" in TJ,
-     "E1-E8 RETIRED: the recovery clear is gone; the one-time REFRESH "
-     "replaces the mangled state wholesale (beta94 P1)")
+need("refreshRefusal" not in TJ and "DB_REFRESH_MARKER" not in TJ,   # # v1.4.37-beta95 re-point (2026-12-29): the one-time refresh retired with the clone
+     "E1-E8 RETIRED: the recovery clear AND the beta94 refresh are gone")
 
 print("F. THE ROBOLECTRIC PROBES + THE ROUND'S PROBE")
-need("public class ContainerCloneTest" in CCT
-     and "leg1_freshProfileDir_clonesTheDefaultJar_there" in CCT
-     and "leg1_theWantIsOneShot_andAFreshOpenNeverClones" in CCT
-     and "leg1_aStaleDest_refreshesOnce_whenNoSiblingIsLive" in CCT
-     and "leg1_aSiblingWithALiveWebView_neverOverwrites" in CCT
-     and "theRetiredBeta93MachineryIsGone" in CCT,   # v1.4.37-beta94 re-point (2026-12-29): the leg-3 probes retired with the recovery clear
-     "F1 the clone/refresh probes ride the tree (REAL SQLite jars)")
+need("aRealEncryptedJar_readsDecryptsAndCopies" in CCT
+     and "theV10Blob_roundTrips_withTheHashPrefixVerifiedAndSkipped" in CCT,   # # v1.4.37-beta95 re-point (2026-12-29): ContainerCloneTest retired
+     "F1 the decrypt-copy probes ride the tree (a REAL self-encrypted SQLite jar)")
 need("lossyFallbackCarriesGoogle_andEveryOtherSite" in CJ
      and "theReadbackDi_countsNames_onlyAndRidesOneLine" in CJ,   # v1.4.37-beta94 re-point (2026-12-29)
      "F2 the complete-fallback + readback probes ride ContainerCookieJarTest")
 r = subprocess.run([sys.executable,
-                    os.path.join(ROOT, "scripts/instant_load_probe_beta94.py")],
+                    os.path.join(ROOT, "scripts/instant_load_probe_beta95.py")],
                    capture_output=True, text=True)
 need(r.returncode == 0,
-     "F3 the probe is GREEN on this tree (instant_load_probe_beta94 — the "
-     "RED-on-pristine-beta93 instrument; the beta93 probe RETIRES behind "
+     "F3 the probe is GREEN on this tree (instant_load_probe_beta95 — the "
+     "RED-on-pristine-beta94 instrument; the beta94 probe RETIRES behind "
      "it, the standing convention)")
 
 print("G. THE STANDING INVARIANTS")
 need("{S_" not in HAND, "G1 the HANDBACK §3 carries REAL sliced code (zero {S_ placeholders)")
-need("bindResultRow" in HAND and "dbCloneCarried" in HAND,   # v1.4.37-beta94 re-point (2026-12-29): the retired recovery slice gave way to the carried-clone code
+need("bindResultRow" in HAND and "copyInto" in HAND,   # # v1.4.37-beta95 re-point (2026-12-29): the retired carried-clone slice gave way to the decrypt-copy code
      "G2 the HANDBACK carries the search-fix code + the beta94 carried-clone code (sliced from source)")
 need("1.4.37-beta93" not in ABOUT and "1.4.37-beta92" not in ABOUT,
      "G3 the About array stays stable-only (no beta entries)")
 need(len(MAINT.encode("utf8")) < 60000, "G4 MAINTAINER.md < 60,000 B (the size policy)")
-need("v1.4.37-beta93" in MAINT and "P1" in MAINT.split("v1.4.37-beta94")[1][:3000],
+need("v1.4.37-beta93" in MAINT and "P1" in MAINT.split("v1.4.37-beta95")[1][:3000],
      "G5 the beta93 record rides MAINTAINER.md")
 need("if (hostPrefix) {" in BA and "securePrefix" not in BA,
      "G6 the beta92 __Secure- domain-scope fix is UNTOUCHED")

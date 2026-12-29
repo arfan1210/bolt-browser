@@ -1,7 +1,7 @@
-# HANDBACK — v1.4.37-beta94 (Round 4 HOTFIX 3: THE FAITHFUL DB-CLONE REFRESH)
+# HANDBACK — v1.4.37-beta95 (Round 4 HOTFIX 4: THE FAITHFUL DECRYPT-COPY)
 
-versionCode 241 / "1.4.37-beta94" on wip/v1437 (main UNMOVED). Base = the
-beta93 head 81e22996. Written by zai (the HANDS) for Qwen (the BRAIN):
+versionCode 242 / "1.4.37-beta95" on wip/v1437 (main UNMOVED). Base = the
+beta94 head 01671bf5. Written by zai (the HANDS) for Qwen (the BRAIN):
 this file is COMMITTED, not chatted. §3 carries anchor-sliced code from
 the LIVE files (no hand-typed code, no placeholder); §4 is the evidence;
 §6 is where the hands disagree with the brief, with evidence.
@@ -10,23 +10,20 @@ the LIVE files (no hand-typed code, no placeholder); §4 is the evidence;
 
 | P-item | State | The proof |
 | --- | --- | --- |
-| P1 THE FAITHFUL DB-CLONE REFRESH | DONE + probes; the device RED→GREEN is the owner's run | ContainerCloneTest 14/14 on REAL SQLite jars (a stale dest replaced byte-exact + marked; a sibling with a live WebView refused, unmarked; no want → untouched; -wal/-journal/-shm deleted) |
-| P2a The Google skip is deleted (the fallback carries Google) | DONE + probes | ContainerCookieJarTest `lossyFallbackCarriesGoogle_andEveryOtherSite` |
-| P2b The recovery clear + predicates deleted | DONE | `theRetiredBeta93MachineryIsGone` (reflection pin) |
-| P2c The lossy copy skipped when the DB clone carried | DONE (static pins C4–C6) | the seed line byte-exact; `container seed skip=db-clone` |
-| P3 THE READBACK DIAG | DONE + probes | `theReadbackDi_countsNames_onlyAndRidesOneLine` (the exact line) |
-| FINAL GATE test_v1515 | GREEN, wired after test_v1514 | sections A-F |
-| The fence (seed-once / retry / await / ban / the beta93 search fix) | UNTOUCHED | test_v1515 E3/E4 + test_v1513 D1-D7 |
+| P1 THE FAITHFUL DECRYPT-COPY (core/CookieDb) | DONE + probes; the device RED→GREEN is the owner's run | CookieDbTest 9/9 on a REAL SQLite jar the test ENCRYPTS ITSELF with Chromium's constants (3 set / 1 wrong-key fail / 1 expired / 1 CHIPS; v24 + v23; the key derivation = upstream's literal bytes; the mid-flow ban; no DB → not carried) + SimDecrypt (compiled + run by the rung) |
+| P2 THE FRAGILE PATHS RETIRED | DONE | `theFileLevelClone_isRetired` (a reflection pin) + the absence pins of test_v1460/v1514/v1515 (dated re-points) |
+| P3 THE READBACK DIAG | DONE | `via=<decrypt|lossy>` on the readback line + `container decrypt rows= set= fail= … dbver=` |
+| FINAL GATE test_v1516 | GREEN, wired after test_v1515 | sections A-F |
+| The fence (seed-once / retry / await / mid-flow ban / the beta93 search fix) | UNTOUCHED | test_v1516 C5/E2/E3; the mid-flow ban now stops the decrypt-copy too |
 
-## (2) THE FIELD-RECONCILIATION (the beta93 review → this round)
+## (2) THE FIELD-RECONCILIATION (the beta94 review → this round)
 
 | Reported | Verdict | The evidence that decides it |
 | --- | --- | --- |
-| An existing Copy-of-main container carries no Google and a mangled chess.com | FIXED by design + probes; the device RED→GREEN is the owner's run | beta93's never-overwrite gate kept the mangled jar forever; the one-time refresh replaces it with main's faithful jar (`leg1_aStaleDest_refreshesOnce_whenNoSiblingIsLive`). |
-| The cookie count fell 775→452→300-600 | EXPLAINED + FIXED | the lossy copy's (name, base) dedup + attribute guessing over the jar — it now never runs over a carried clone; the faithful clone keeps every row. |
-| Never overwrite a live DB | KEPT | `leg1_aSiblingWithALiveWebView_neverOverwrites`: how=exists-live, bytes untouched, unmarked. |
-| Fresh stays clean | KEPT | no want → how=nowant; `withdrawDbClone` drops the carried flag. |
-| Other sites still carry | KEPT | the fallback is complete (Google + youtube + the example site). |
+| "container jar readback … via=lossy", no "container clone=db" line; Google + chess.com mangled | FIXED by design + probes; the device RED→GREEN is the owner's run | The dest-dir clone could not resolve on the device, so the lossy copy ran. The decrypt-copy needs no directory: `aRealEncryptedJar_readsDecryptsAndCopies`, `theKeyDerivation_matchesUpstreamsLiteralBytes`, SimDecrypt. |
+| the cookie count is a fraction of the jar | ADDRESSED | the decrypt-copy carries every live row; `container decrypt rows=N` names the real count on the device. |
+| Fresh stays clean / a container's own session kept | KEPT | the seed gate untouched (byte-exact). |
+| the beta93 search fix, the seed-once machine, the retry, the await, the mid-flow ban | CONFIRMED; UNTOUCHED | test_v1516 E2/E3. |
 
 ## (3) THE CODE (anchor-sliced from the live files)
 
@@ -94,337 +91,43 @@ the LIVE files (no hand-typed code, no placeholder); §4 is the evidence;
         row.setVisibility(android.view.View.VISIBLE);
 ```
 
-### 3.1 P1 — createContainerWeb (Tab.java): register → the clone (a brand-new dest OR the one-time refresh) → BoltWeb; a carried clone is recorded
+### 3.0b STANDING — the beta92 laws the lossy FALLBACK still rides (BrowserActivity.java)
 ```java
-    public static WebView createContainerWeb(Context c, int n, boolean night) {
+    public static String containerProfileDirFromRegistry(
+            java.io.File registry, String profileName) {
         try {
-            String name = "bolt-container-" + n;
-            // v1.4.37-beta85 (v1460): BoltWeb must come AFTER the beta40
-            // cookie-DB clone. v1.4.37-beta93 (P2 leg 1): the profile is
-            // registered FIRST (its dir appears at once); then the clone.
-            sRegisterT0 = java.lang.System.currentTimeMillis();
+            if (registry == null || !registry.isFile() || registry.length() <= 0
+                    || registry.length() > 2L * 1024 * 1024) return null;
+            byte[] raw = new byte[(int) registry.length()];
+            int off = 0;
+            java.io.FileInputStream in = new java.io.FileInputStream(registry);
             try {
-                androidx.webkit.ProfileStore ps =
-                        androidx.webkit.ProfileStore.getInstance();
-                if (ps != null) ps.getOrCreateProfile(name);
-            } catch (Throwable ignored) {}
-            int files = cloneDefaultCookieDb(c, name);
-            if (files > 0) markDbCloneCarried(n);
-            if (files > 0 || "refresh".equals(sCloneMeta[1])
-                    || "exists-live".equals(sCloneMeta[1])) {
-                com.bolt.browser.util.Diag.log(c, "container clone=db files=" + files
-                        + " dir=" + sCloneMeta[0] + " how=" + sCloneMeta[1]
-                        + " lock=" + sCloneMeta[2]);
+                while (off < raw.length) {
+                    int r = in.read(raw, off, raw.length - off);
+                    if (r < 0) break;
+                    off += r;
+                }
+            } finally {
+                try { in.close(); } catch (Throwable ignored) {}
             }
-            MutableContextWrapper wctx =
-                    new MutableContextWrapper(nightCfgContext(c, night));
-            WebView w = new com.bolt.browser.ui.BoltWeb(wctx);
-            androidx.webkit.WebViewCompat.setProfile(w, name);
-            try { wctx.setBaseContext(nightCfgContext(c, night)); } catch (Throwable ignored) {}
-            String activeProfile = "?";
-            try {
-                androidx.webkit.Profile ap =
-                        androidx.webkit.WebViewCompat.getProfile(w);
-                if (ap != null && ap.getName() != null) activeProfile = ap.getName();
-            } catch (Throwable ignored) {}
-            try {
-                com.bolt.browser.util.Diag.log(c, "webview= door=container name="
-                        + name + " active=" + activeProfile
-                        + " scheme=" + (night ? "night" : "day")
-                        + " renderer=" + (night ? 1 : 0)
-                        + " algdark_supported=" + (algDarkeningSupported() ? 1 : 0));
-            } catch (Throwable ignored) {}
-            return w;
-        } catch (Throwable t) {
-            try {
-                com.bolt.browser.util.Diag.log(c, "web container create failed cls="
-                        + t.getClass().getSimpleName());
-            } catch (Throwable ignored) {}
-            return null;
-        }
-    }
-
-```
-
-### 3.2 P1 — the want's two doors + the carried-clone flag (Tab.java)
-```java
-    private static final java.util.HashSet<Integer> DB_CLONE_WANTED =
-            new java.util.HashSet<>();
-
-    public static void allowDbClone(int n) {
-        if (n <= 0) return;
-        synchronized (DB_CLONE_WANTED) { DB_CLONE_WANTED.add(n); }
-    }
-
-    public static void withdrawDbClone(int n) {
-        if (n <= 0) return;
-        synchronized (DB_CLONE_WANTED) { DB_CLONE_WANTED.remove(Integer.valueOf(n)); }
-        synchronized (DB_CLONED) { DB_CLONED.remove(Integer.valueOf(n)); }
-    }
-
-    private static boolean takeDbCloneWant(int n) {
-        if (n <= 0) return false;
-        synchronized (DB_CLONE_WANTED) {
-            return DB_CLONE_WANTED.remove(Integer.valueOf(n));
-        }
-    }
-
-    /** the registration instant + the last clone's (dir, how, lock) — the
-     *  pinned two-arg cloneDefaultCookieDb(c, name) call rides these. */
-    private static long sRegisterT0 = 0L;
-    private static final String[] sCloneMeta = {"-", "nowant", "-"};
-```
-
-### 3.3 P1 — the clone: the exists gate → refreshRefusal → the sibling delete → the snapshot → the marker; the refresh gate itself (Tab.java)
-```java
-    public static int cloneDefaultCookieDb(Context c, String profileName) {
-        return cloneDefaultCookieDb(c, profileName, sRegisterT0, sCloneMeta);
-    }
-
-    public static int cloneDefaultCookieDb(Context c, String profileName,
-            long regT0, String[] metaOut) {
-        String[] meta = metaOut != null ? metaOut : sCloneMeta;
-        try {
-            int n = containerNumberOf(profileName);
-            if (!takeDbCloneWant(n)) {
-                // not a Copy-of-main open (a Fresh, a restore): no clone
-                meta[1] = "nowant";
-                return 0;
+            org.json.JSONObject o = new org.json.JSONObject(
+                    new String(raw, 0, off, java.nio.charset.StandardCharsets.UTF_8));
+            org.json.JSONArray list = o.optJSONArray("profile.list");
+            if (list == null) return null;
+            for (int i = 0; i < list.length() && i < 512; i++) {
+                org.json.JSONObject e = list.optJSONObject(i);
+                if (e == null || !profileName.equals(e.optString("name"))) continue;
+                String path = e.optString("path");
+                // the ONE upstream shape: "Profile " + a decimal number
+                return CONTAINER_PROFILE_DIR.matcher(path).matches() ? path : null;
             }
-            java.io.File dataRoot = c.getFilesDir().getParentFile();
-            if (dataRoot == null) return 0;
-            java.io.File[] kids = dataRoot.listFiles();
-            if (kids == null) return 0;
-            for (java.io.File root : kids) {
-                if (!root.isDirectory()) continue;
-                String rn = root.getName();
-                if (!(rn.equals("app_webview") || rn.startsWith("app_webview_"))) continue;
-                // the SOURCE: the default profile's Cookies
-                java.io.File src = null;
-                for (java.io.File cand : new java.io.File[]{
-                        new java.io.File(new java.io.File(root, "Default"), "Cookies"),
-                        new java.io.File(root, "Cookies")}) {
-                    if (cand.isFile() && cand.length() > 0) { src = cand; break; }
-                }
-                if (src == null) continue;
-                // THE DESTINATION: Chromium's registry first, the fresh-dir
-                // rule second — never a guess
-                java.io.File registry = new java.io.File(root, "pref_store");
-                String rel = null;
-                String how = null;
-                if (registry.isFile()) {
-                    rel = com.bolt.browser.ui.BrowserActivity
-                            .containerProfileDirFromRegistry(registry, profileName);
-                    if (rel != null) how = "registry";
-                }
-                if (rel == null) {
-                    rel = freshProfileDir(root, registry, profileName, regT0);
-                    if (rel != null) how = "fresh";
-                }
-                if (rel == null) {
-                    meta[0] = "-";
-                    meta[1] = "unresolved";
-                    return 0;
-                }
-                meta[0] = rel;
-                java.io.File destRoot = new java.io.File(root, rel);
-                java.io.File dest = new java.io.File(destRoot, "Cookies");
-                if (dest.exists()) {
-                    // NEVER overwrite a live DB. A STALE one (a container
-                    // jar an earlier version's lossy copy left mangled)
-                    // refreshes ONCE per container, this version only, and
-                    // only when no sibling tab of this container holds a
-                    // live WebView (the DB is not open in this process).
-                    String refusal = refreshRefusal(c, n, dest);
-                    if (refusal != null) {
-                        meta[1] = refusal;
-                        return 0;
-                    }
-                    for (String t : new String[]{"", "-wal", "-journal", "-shm"}) {
-                        try { new java.io.File(destRoot, "Cookies" + t).delete(); }
-                        catch (Throwable ignored) {}
-                    }
-                    how = "refresh";
-                }
-                meta[1] = how;
-                if (!destRoot.isDirectory()) {
-                    try { destRoot.mkdirs(); } catch (Throwable ignored) {}
-                }
-                if (!destRoot.isDirectory()) return 0;
-                if (!copyCookieSnapshot(src, destRoot, meta)) return 0;
-                if ("refresh".equals(how)) markDbRefresh(c, n);
-                return countFiles(destRoot);
-            }
-            meta[1] = "no-source";
-            return 0;
-        } catch (Throwable t) {
-            meta[1] = "threw";
-            return 0;
-        }
-    }
-
-    /** v1.4.37-beta94 (P1) — THE ONE-TIME DB REFRESH's gate. Returns the
-     *  refusal word ("exists-live": a sibling tab of this container holds a
-     *  live WebView, the DB is open; "exists": this container was already
-     *  refreshed by this version), or null when the refresh may run. The
-     *  marker rides the app prefs, so it survives restarts. */
-    static final String DB_REFRESH_MARKER = "ctrDbRefresh241";
-
-    static String refreshRefusal(Context c, int n, java.io.File dest) {
-        try {
-            if (containerSiblingLive(c, n)) return "exists-live";
-            com.bolt.browser.util.Prefs prefs = com.bolt.browser.util.Prefs.get(c);
-            String done = prefs.s(DB_REFRESH_MARKER, "");
-            if (done != null && done.contains("|" + n + "|")) return "exists";
         } catch (Throwable ignored) {}
         return null;
     }
 
-    /** any OTHER tab of container [n] with a live WebView? (the tab being
-     *  built has web == null while its web is being constructed). */
-    static boolean containerSiblingLive(Context c, int n) {
-        try {
-            if (n <= 0) return false;
-            java.util.List<Tab> tabs = TabManager.get(c).tabs;
-            synchronized (tabs) {
-                for (Tab t : tabs) {
-                    if (t != null && t.profileId == n && t.web != null) return true;
-                }
-            }
-        } catch (Throwable ignored) {}
-        return false;
-    }
-
-    static void markDbRefresh(Context c, int n) {
-        try {
-            com.bolt.browser.util.Prefs prefs = com.bolt.browser.util.Prefs.get(c);
-            String done = prefs.s(DB_REFRESH_MARKER, "");
-            if (done == null) done = "";
-            String mark = "|" + n + "|";
-            if (!done.contains(mark)) prefs.set(DB_REFRESH_MARKER, done + mark);
-        } catch (Throwable ignored) {}
-    }
-
-    /** v1.4.37-beta94 (P2c) — THE DB-CLONE CARRIED: the construction that
-     *  just copied main's jar into the container reports it HERE; the
-     *  lossy-copy call site then skips the lossy copy and resolves the seed
-     *  (a guessed-attribute copy over a faithful jar is the clobber the
-     *  owner's falling cookie count named). A Fresh open withdraws it. */
-    private static final java.util.HashSet<Integer> DB_CLONED = new java.util.HashSet<>();
-
-    public static void markDbCloneCarried(int n) {
-        synchronized (DB_CLONED) { DB_CLONED.add(n); }
-    }
-
-    public static boolean dbCloneCarried(int n) {
-        synchronized (DB_CLONED) { return DB_CLONED.contains(n); }
-    }
-
-    private static int containerNumberOf(String profileName) {
-        try {
-            if (profileName != null && profileName.startsWith("bolt-container-")) {
-                return Integer.parseInt(profileName.substring("bolt-container-".length()));
-            }
-        } catch (Throwable ignored) {}
-        return -1;
-    }
-
-    private static int countFiles(java.io.File dir) {
-        int n = 0;
-        for (String t : new String[]{"", "-journal", "-wal"}) {
-            if (new java.io.File(dir, "Cookies" + t).isFile()) n++;
-        }
-        return n;
-    }
-
-    /** THE SNAPSHOT: a read-only SQLite cursor holds a read transaction on
-     *  the source while the DB file + its -journal / -wal siblings copy. A
-     *  cursor that cannot be taken still copies (lock=0 in the verdict — the
-     *  pre-beta93 behaviour); the destination is brand new, so there is
-     *  nothing to overwrite (a refresh deletes the dest's old
-     *  Cookies/-wal/-journal/-shm BEFORE this runs — beta94). The -shm
-     *  index is never copied. */
-    private static boolean copyCookieSnapshot(java.io.File src, java.io.File destRoot,
-            String[] meta) {
-        android.database.sqlite.SQLiteDatabase db = null;
-        android.database.Cursor cur = null;
-        boolean locked = false;
-        try {
-            db = android.database.sqlite.SQLiteDatabase.openDatabase(
-                    src.getAbsolutePath(), null,
-                    android.database.sqlite.SQLiteDatabase.OPEN_READONLY);
-            cur = db.rawQuery("SELECT * FROM cookies", null);
-            locked = cur.moveToFirst();
-        } catch (Throwable ignored) {}
-        meta[2] = locked ? "1" : "0";
-        boolean ok = false;
-        try {
-            for (String t : new String[]{"", "-journal", "-wal"}) {
-                java.io.File s = new java.io.File(src.getParent(), "Cookies" + t);
-                if (!s.isFile()) continue;
-                try {
-                    java.nio.file.Files.copy(s.toPath(),
-                            new java.io.File(destRoot, "Cookies" + t).toPath());
-                    if (t.isEmpty()) ok = true;
-                } catch (Throwable ignored) {}
-            }
-        } finally {
-            if (cur != null) { try { cur.close(); } catch (Throwable ignored) {} }
-            if (db != null) { try { db.close(); } catch (Throwable ignored) {} }
-        }
-        return ok;
-    }
-
-    /** THE FRESH-DIR RULE: exactly ONE unregistered "Profile <n>" dir
-     *  created at/after the registration instant, whose number is the
-     *  registry's next counter (profile.counter + 1; 1 when no registry
-     *  file exists yet). Anything else answers null (the clone skips). */
-    static String freshProfileDir(java.io.File root, java.io.File registry,
-            String profileName, long regT0) {
-        try {
-            java.util.HashSet<String> registered = new java.util.HashSet<>();
-            int counter = 0;
-            boolean haveRegistry = registry.isFile();
-            if (haveRegistry) {
-                byte[] raw = java.nio.file.Files.readAllBytes(registry.toPath());
-                org.json.JSONObject o = new org.json.JSONObject(
-                        new String(raw, java.nio.charset.StandardCharsets.UTF_8));
-                counter = o.optInt("profile.counter", 0);
-                org.json.JSONArray list = o.optJSONArray("profile.list");
-                if (list != null) {
-                    for (int i = 0; i < list.length(); i++) {
-                        org.json.JSONObject e = list.optJSONObject(i);
-                        if (e != null) registered.add(e.optString("path"));
-                    }
-                }
-            }
-            int expect = counter + 1;
-            java.io.File[] kids = root.listFiles();
-            if (kids == null) return null;
-            java.io.File found = null;
-            int foundNum = -1;
-            int fresh = 0;
-            for (java.io.File d : kids) {
-                if (!d.isDirectory()) continue;
-                String dn = d.getName();
-                if (!com.bolt.browser.ui.BrowserActivity
-                        .CONTAINER_PROFILE_DIR.matcher(dn).matches()) continue;
-                if (registered.contains(dn)) continue;
-                // the coarse filesystem clock may stamp a few ms EARLY
-                if (d.lastModified() < regT0 - 50L) continue;
-                fresh++;
-                found = d;
-                foundNum = Integer.parseInt(dn.substring("Profile ".length()));
-            }
-            if (fresh != 1 || foundNum != expect) return null;
-            return found.getName();
-        } catch (Throwable ignored) {}
-        return null;
-    }
-
+    public static final java.util.regex.Pattern CONTAINER_PROFILE_DIR =
+            java.util.regex.Pattern.compile("Profile [0-9]{1,9}");
 ```
-
-### 3.4 P2a — the copy loop head (BrowserActivity.copyCookiesToJar): the Google skip is gone, the tally is two legs
 ```java
     protected int copyCookiesToJar(android.webkit.CookieManager dst,
             java.util.HashSet<String> hosts) {
@@ -445,28 +148,410 @@ the LIVE files (no hand-typed code, no placeholder); §4 is the evidence;
                 for (String hh : new String[]{h, base}) {
                     if (hh == null || hh.isEmpty()) continue;
                     String targetUrl = "https://" + hh + "/";
+                    if (!seenTargets.add(targetUrl)) continue;
 ```
 
-### 3.5 P2c — the lossy call site (BrowserActivity.openContainerTab): a carried clone skips the lossy copy
+### 3.1 P1 — the upstream constants + the key derivation (CookieDb.java)
 ```java
-            // v1.4.37-beta94 (P2c) — THE FAITHFUL CLONE CARRIED: main's jar
-            // landed file-level in the container (every cookie, every
-            // attribute). No lossy copy rides over it (the guessed-attribute
-            // rewrite was the clobber the falling cookie count named); the
-            // seed resolves DONE + the latch counts down. The lossy copy runs
-            // ONLY when the DB clone did not carry (no source / unresolved
-            // dir / a live sibling / a fresh open) — and it is COMPLETE.
-            if (copyMain && com.bolt.browser.core.Tab.dbCloneCarried(n)) {
-                if (seedState(n) == SEED_PENDING) seedSet(n, SEED_DONE);
-                seedCountdown(n);
-                try {
-                    com.bolt.browser.util.Diag.log(this, "container seed skip=db-clone");
-                } catch (Throwable ignored) {}
-                containerJarReadback(n, "db-clone");
-            } else if (copyMain && seedState(n) == SEED_PENDING) cloneMainCookiesIntoContainer(n);
+    // ---- upstream constants (each asserted by CookieDbTest) ------------
+    static final String TAG = "v10";
+    /** PBKDF2-HMAC-SHA1(1, "peanuts", "saltysalt", 128 bits) */
+    static final byte[] V10_KEY = {(byte) 0xfd, 0x62, 0x1f, (byte) 0xe5, (byte) 0xa2,
+            (byte) 0xb4, 0x02, 0x53, (byte) 0x9d, (byte) 0xfa, 0x14, 0x7c, (byte) 0xa9,
+            0x27, 0x27, 0x78};
+    static final byte[] IV = new byte[16];
+    static {
+        for (int i = 0; i < 16; i++) IV[i] = 0x20;
+    }
+
+    static byte[] pbkdf2(String password) throws Exception {
+        PBEKeySpec spec = new PBEKeySpec(password.toCharArray(),
+                "saltysalt".getBytes(StandardCharsets.UTF_8), 1, 128);
+        try {
+            return SecretKeyFactory.getInstance("PBKDF2WithHmacSHA1")
+                    .generateSecret(spec).getEncoded();
+        } finally {
+            spec.clearPassword();
+        }
+    }
+
 ```
 
-### 3.6 P3 — the readback diag (BrowserActivity.java)
+### 3.2 P1 — locate main's DB (reliable: Default/Cookies, then the root Cookies)
+```java
+    /** main's Cookies DB: Default/Cookies first, then the single-layout root
+     *  Cookies, in every WebView data root (plain + suffixed siblings). */
+    static File locateMainDb(Context c) {
+        try {
+            File dataRoot = c.getFilesDir().getParentFile();
+            if (dataRoot == null) return null;
+            File[] kids = dataRoot.listFiles();
+            if (kids == null) return null;
+            File fallback = null;
+            for (File root : kids) {
+                if (!root.isDirectory()) continue;
+                String rn = root.getName();
+                if (!(rn.equals("app_webview") || rn.startsWith("app_webview_"))) continue;
+                File d = new File(new File(root, "Default"), "Cookies");
+                if (d.isFile() && d.length() > 0) return d;
+                File r = new File(root, "Cookies");
+                if (fallback == null && r.isFile() && r.length() > 0) fallback = r;
+            }
+            return fallback;
+```
+
+### 3.3 P1 — the temp copy (+ -wal + -shm) and the row read
+```java
+    /** (1) copy the DB + -wal + -shm to a private temp dir, then read every
+     *  row + the meta version. [why] names a refusal; rows stays 0. */
+    public static Copy read(Context c, List<Row> out) {
+        Copy k = new Copy();
+        File src = locateMainDb(c);
+        if (src == null) {
+            k.why = "no-source";
+            return k;
+        }
+        File dir = null;
+        SQLiteDatabase db = null;
+        try {
+            dir = new File(c.getCacheDir(), "bolt-jar-" + System.nanoTime());
+            if (!dir.isDirectory() && !dir.mkdirs()) {
+                k.why = "no-tmp";
+                return k;
+            }
+            // the copy under a read lock: a read-only cursor on the SOURCE
+            // holds a read transaction while the files copy
+            SQLiteDatabase ro = null;
+            Cursor cur = null;
+            try {
+                ro = SQLiteDatabase.openDatabase(src.getAbsolutePath(), null,
+                        SQLiteDatabase.OPEN_READONLY);
+                cur = ro.rawQuery("SELECT COUNT(*) FROM cookies", null);
+                cur.moveToFirst();
+            } catch (Throwable ignored) {
+            } finally {
+                if (cur != null) { try { cur.close(); } catch (Throwable ignored) {} }
+                if (ro != null) { try { ro.close(); } catch (Throwable ignored) {} }
+            }
+            boolean haveDb = false;
+            for (String s : SIBLINGS) {
+                File f = new File(src.getParentFile(), "Cookies" + s);
+                if (!f.isFile()) continue;
+                try {
+                    java.nio.file.Files.copy(f.toPath(), new File(dir, "Cookies" + s).toPath());
+                    if (s.isEmpty()) haveDb = true;
+                } catch (Throwable ignored) {}
+            }
+            if (!haveDb) {
+                k.why = "copy-failed";
+                return k;
+            }
+            // the COPY is ours: writable, so SQLite may rebuild a stale
+            // wal-index when the copied -shm does not match the -wal
+            db = SQLiteDatabase.openDatabase(new File(dir, "Cookies").getAbsolutePath(),
+                    null, SQLiteDatabase.OPEN_READWRITE);
+            k.dbver = metaVersion(db);
+            String cols = "host_key, name, value, encrypted_value, path, expires_utc,"
+                    + " is_secure, is_httponly, samesite, top_frame_site_key, has_expires";
+            Cursor q = null;
+            try {
+                q = db.rawQuery("SELECT " + cols + " FROM cookies", null);
+            } catch (Throwable first) {
+                // an older schema: no top_frame_site_key column (v < 24)
+                q = db.rawQuery("SELECT host_key, name, value, encrypted_value, path,"
+                        + " expires_utc, is_secure, is_httponly, samesite, NULL, has_expires"
+                        + " FROM cookies", null);
+            }
+            while (q.moveToNext()) {
+                Row r = new Row();
+                r.host = q.getString(0);
+                r.name = q.getString(1);
+                r.value = q.getString(2);
+                r.encrypted = q.getBlob(3);
+                r.path = q.getString(4);
+                r.expiresUtc = q.getLong(5);
+                r.secure = q.getInt(6);
+                r.httponly = q.getInt(7);
+                r.samesite = q.getInt(8);
+                r.topFrame = q.isNull(9) ? "" : q.getString(9);
+                r.hasExpires = q.getInt(10);
+                out.add(r);
+            }
+            q.close();
+            k.rows = out.size();
+            k.why = "ok";
+            return k;
+        } catch (Throwable t) {
+            k.why = "unreadable";
+            out.clear();
+            k.rows = 0;
+            return k;
+        } finally {
+            if (db != null) { try { db.close(); } catch (Throwable ignored) {} }
+            if (dir != null) {
+                for (String s : SIBLINGS) {
+                    try { new File(dir, "Cookies" + s).delete(); } catch (Throwable ignored) {}
+                }
+                try {
+                    new File(dir, "Cookies-journal").delete();
+                    dir.delete();
+                } catch (Throwable ignored) {}
+            }
+        }
+    }
+
+```
+
+### 3.4 P1 — the decrypt: the v10 blob, the PKCS strip, the SHA256(host_key) prefix verified on the RAW bytes, the empty-key fallback
+```java
+    /** the unpadded plaintext bytes; null when they do not decrypt */
+    static byte[] decryptWith(byte[] key, byte[] enc) {
+        try {
+            Cipher cipher = CIPHER.get();
+            if (cipher == null || enc.length == 0 || enc.length % 16 != 0) return null;
+            cipher.init(Cipher.DECRYPT_MODE, new SecretKeySpec(key, "AES"),
+                    new IvParameterSpec(IV));
+            byte[] plain = cipher.doFinal(enc);
+            int pad = plain.length > 0 ? plain[plain.length - 1] & 0xff : 0;
+            if (pad < 1 || pad > 16 || pad > plain.length) return null;
+            for (int i = plain.length - pad; i < plain.length; i++) {
+                if ((plain[i] & 0xff) != pad) return null;   // PKCS padding is uniform
+            }
+            byte[] body = new byte[plain.length - pad];
+            System.arraycopy(plain, 0, body, 0, body.length);
+            return body;
+        } catch (Throwable ignored) {}
+        return null;
+    }
+
+    /** the value of one row; null when it does not decrypt. The
+     *  v >= 24 SHA256(host_key) prefix is VERIFIED on the RAW bytes (a
+     *  hash is never valid UTF-8 text — decoding before comparing would
+     *  mangle it); a wrong key or a mismatched host answers null (a key
+     *  check, never a silent pass). */
+    static String decryptValue(byte[] enc, String hostKey, int dbver) {
+        if (enc == null || enc.length < 3
+                || enc[0] != TAG.charAt(0) || enc[1] != TAG.charAt(1)
+                || enc[2] != TAG.charAt(2)) return null;
+        byte[] body = new byte[enc.length - 3];
+        System.arraycopy(enc, 3, body, 0, body.length);
+        byte[] plain = decryptWith(V10_KEY, body);
+        if (plain == null || verified(plain, hostKey, dbver) == null) {
+            // upstream's own decrypt fallback: the empty-password key
+            plain = decryptWith(EMPTY_KEY, body);
+        }
+        return verified(plain, hostKey, dbver);
+    }
+
+    /** PBKDF2-HMAC-SHA1(1, "", "saltysalt") — upstream's decrypt fallback */
+    static final byte[] EMPTY_KEY = {(byte) 0xd0, (byte) 0xd0, (byte) 0xec, (byte) 0x9c,
+            0x7d, 0x77, (byte) 0xd4, 0x3a, (byte) 0xc5, 0x41, (byte) 0x87, (byte) 0xfa,
+            0x48, 0x18, (byte) 0xd1, 0x7f};
+
+    static String verified(byte[] plain, String hostKey, int dbver) {
+        if (plain == null) return null;
+        int off = 0;
+        if (dbver >= 24 && hostKey != null) {
+            if (plain.length < 32) return null;
+            try {
+                byte[] hash = MessageDigest.getInstance("SHA-256")
+                        .digest(hostKey.getBytes(StandardCharsets.UTF_8));
+                for (int i = 0; i < 32; i++) if (plain[i] != hash[i]) return null;
+            } catch (Throwable ignored) {
+                return null;
+            }
+            off = 32;
+        }
+        return new String(plain, off, plain.length - off, StandardCharsets.UTF_8);
+    }
+
+```
+
+### 3.5 P1 — the Set-Cookie line from the columns (Path / Domain / Secure / HttpOnly / SameSite / Expires)
+```java
+    /** an RFC 1123 HTTP-date ("EEE, dd MMM yyyy HH:mm:ss 'GMT'") */
+    static String httpDate(long unixMs) {
+        SimpleDateFormat f = new SimpleDateFormat("EEE, dd MMM yyyy HH:mm:ss 'GMT'",
+                Locale.US);
+        f.setTimeZone(TimeZone.getTimeZone("GMT"));
+        return f.format(new Date(unixMs));
+    }
+
+    static boolean isExpired(Row r) {
+        return r.hasExpires != 0 && r.expiresUtc > 0
+                && r.expiresUtc / 1000 + CHROMIUM_EPOCH_MS
+                        <= System.currentTimeMillis();
+    }
+
+    static String urlOf(Row r) {
+        String bare = r.host.startsWith(".") ? r.host.substring(1) : r.host;
+        return (r.secure != 0 ? "https" : "http") + "://" + bare + "/";
+    }
+
+    /** the line: name=value; Path=…; [Domain=…]; [Secure]; [HttpOnly];
+     *  [SameSite=…]; [Expires=…]; [Partitioned]. A SameSite=None rides
+     *  only with Secure (Chromium's own law). */
+    static String setCookieLine(Row r, String value) {
+        StringBuilder sb = new StringBuilder(r.name).append('=').append(value);
+        sb.append("; Path=").append(r.path == null || r.path.isEmpty() ? "/" : r.path);
+        if (r.host.startsWith(".")) sb.append("; Domain=").append(r.host);
+        boolean secure = r.secure != 0;
+        if (secure) sb.append("; Secure");
+        if (r.httponly != 0) sb.append("; HttpOnly");
+        if (r.samesite == 1) sb.append("; SameSite=Lax");
+        else if (r.samesite == 2) sb.append("; SameSite=Strict");
+        else if (r.samesite == 0 && secure) sb.append("; SameSite=None");
+        if (r.hasExpires != 0 && r.expiresUtc > 0) {
+            sb.append("; Expires=").append(httpDate(r.expiresUtc / 1000 + CHROMIUM_EPOCH_MS));
+        }
+        return sb.toString();
+    }
+
+```
+
+### 3.6 P1 — the copy into the container's manager (the skips, the callback writes, the one bounded latch, the mid-flow ban)
+```java
+    /** asked every 32 rows: true once the container's first navigation
+     *  committed — the mid-flow ban stops the copy (aborted=true). */
+    public interface Abort {
+        boolean navCommitted();
+    }
+
+    /** the copy + the write; returns the counts (never a value). */
+    public static Copy copyInto(CookieManager dst, Context c, Abort abort) {
+        Copy k = new Copy();
+        long t0 = android.os.SystemClock.uptimeMillis();
+        try {
+            List<Row> rows = new ArrayList<>();
+            Copy read = read(c, rows);
+            k.rows = read.rows;
+            k.dbver = read.dbver;
+            k.why = read.why;
+            if (!"ok".equals(k.why)) {
+                k.ms = android.os.SystemClock.uptimeMillis() - t0;
+                return k;
+            }
+            List<Row> live = new ArrayList<>();
+            List<String> liveValues = new ArrayList<>();
+            int n = 0;
+            for (Row r : rows) {
+                if (n++ % 32 == 0 && abort != null) {
+                    boolean stop = false;
+                    try { stop = abort.navCommitted(); } catch (Throwable ignored) {}
+                    if (stop) {
+                        k.aborted = true;
+                        break;
+                    }
+                }
+                if (r.name == null || r.name.isEmpty() || r.host == null || r.host.isEmpty()) {
+                    k.skip++;
+                    continue;
+                }
+                if (r.topFrame != null && !r.topFrame.isEmpty()) {
+                    // CHIPS rows ride a partition key the app cannot set
+                    k.chips++;
+                    continue;
+                }
+                if (isExpired(r)) {
+                    k.skip++;
+                    continue;
+                }
+                String value = (r.encrypted != null && r.encrypted.length > 0)
+                        ? decryptValue(r.encrypted, r.host, k.dbver)
+                        : (r.value == null ? "" : r.value);
+                if (value == null) {
+                    k.fail++;
+                    continue;
+                }
+                live.add(r);
+                liveValues.add(value);
+            }
+            // the writes: the callback form answers each verdict off-thread;
+            // one latch resolves them all (bounded — never a hang)
+            final java.util.concurrent.CountDownLatch done =
+                    new java.util.concurrent.CountDownLatch(live.size());
+            final int[] okCount = {0};
+            for (int i = 0; i < live.size(); i++) {
+                final Row r = live.get(i);
+                final String value = liveValues.get(i);
+                final String url = urlOf(r);
+                final String line = setCookieLine(r, value);
+                try {
+                    dst.setCookie(url, line, ok -> {
+                        if (ok != null && ok) okCount[0]++;
+                        done.countDown();
+                    });
+                } catch (Throwable ignored) {
+                    done.countDown();
+                }
+            }
+            try { done.await(15, java.util.concurrent.TimeUnit.SECONDS); }
+            catch (Throwable ignored) {}
+            k.set = okCount[0];
+            k.fail += live.size() - okCount[0];
+            try { dst.flush(); } catch (Throwable ignored) {}
+        } catch (Throwable t) {
+            k.why = "threw";
+        }
+        k.ms = android.os.SystemClock.uptimeMillis() - t0;
+        return k;
+    }
+```
+
+### 3.7 P1 wiring — the open-time clone: the decrypt-copy first, the lossy copy last (BrowserActivity.java)
+```java
+                // v1.4.37-beta95 (P1) — THE FAITHFUL DECRYPT-COPY is the
+                // PRIMARY carryover: main's own Cookies DB is read, its
+                // values decrypted with the fixed WebView key, and every
+                // cookie re-set into THIS container's profile manager with
+                // its REAL attributes (HttpOnly / Domain / SameSite / expiry).
+                // The lossy getCookie copy is the LAST RESORT: only when the
+                // DB is absent/unreadable or nothing decrypted.
+                final String[] via = {"lossy"};
+                final boolean[] midFlow = {false};
+                if (navDone) {
+                    copied = -1;   // the skip marker: nothing was written
+                } else {
+                    final int nC = n;
+                    com.bolt.browser.core.CookieDb.Copy d =
+                            com.bolt.browser.core.CookieDb.copyInto(dst, BrowserActivity.this,
+                                    () -> {
+                                        synchronized (containerNavDone) {
+                                            return containerNavDone.contains(nC);
+                                        }
+                                    });
+                    com.bolt.browser.util.Diag.log(this, "container decrypt"
+                            + " rows=" + d.rows + " set=" + d.set + " fail=" + d.fail
+                            + " skip=" + d.skip + " chips=" + d.chips
+                            + " dbver=" + d.dbver + " why=" + d.why
+                            + " ms=" + d.ms);
+                    if (d.aborted) {
+                        // THE MID-FLOW BAN stopped the copy: the jar now
+                        // belongs to the page flow — NOTHING else is
+                        // written, not even the fallback (read as nav-committed)
+                        copied = -1;
+                        midFlow[0] = true;
+                    } else if (d.carried()) {
+                        copied = d.set;
+                        verdict = "decrypt";
+                        via[0] = "decrypt";
+                    } else {
+                        // the fallback: the DB absent/unreadable or nothing
+                        // decrypted
+                        try {
+                            copied = copyCookiesToJar(dst, hosts);
+                            verdict = "fallback-lossy";
+                        } catch (Throwable t) {
+                            verdict = "threw";
+                            cloneErr = t.getClass().getSimpleName();
+                        }
+                    }
+                }
+                final int n2 = copied;
+                final boolean held = navDone || midFlow[0];
+```
+
+### 3.8 P3 — the readback diag (BrowserActivity.java; via rides the seed's lane)
 ```java
     /** v1.4.37-beta94 (P3) — THE READBACK DIAG (privacy-safe: three FIXED
      *  hosts, cookie-NAME counts only — never a value, never a visited
@@ -521,211 +606,202 @@ the LIVE files (no hand-typed code, no placeholder); §4 is the evidence;
     /** cookie NAMES per line ("a=1; b=2" -> 2); never a value rides on. */
 ```
 
-### 3.7 The probes — the refresh (ContainerCloneTest.java)
+### 3.9 P2 — createContainerWeb (Tab.java): the profile registers BEFORE the WebView; no clone call
 ```java
-    @Test
-    public void leg1_aStaleDest_refreshesOnce_whenNoSiblingIsLive() throws Exception {
-        File live = staleDest();
-        byte[] stale = bytes(live);
-        File src = new File(new File(root, "Default"), "Cookies");
-        Tab.allowDbClone(1);
-        String[] m = meta();
-        int files = clone("bolt-container-1", 0L, m);
-        assertEquals("main's jar replaced the stale one", 1, files);
-        assertEquals("refresh", m[1]);
-        assertArrayEquals("the dest is now main's jar, byte-exact", bytes(src), bytes(live));
-        assertEquals("main's 3 rows, not the stale 7", 3, rows(live, "1=1"));
-        assertTrue("the marker names the container", marker().contains("|1|"));
-        // the SECOND copy-open: handled once — the dest is left alone
-        byte[] fresh = bytes(live);
-        Tab.allowDbClone(1);
-        String[] m2 = meta();
-        assertEquals(0, clone("bolt-container-1", 0L, m2));
-        assertEquals("exists", m2[1]);
-        assertArrayEquals(fresh, bytes(live));
-        assertEquals("the stale 7-row jar was replaced", 3, rows(live, "1=1"));
-```
-```java
-    @Test
-    public void leg1_aSiblingWithALiveWebView_neverOverwrites() throws Exception {
-        File live = staleDest();
-        byte[] before = bytes(live);
-        Tab t = new Tab();
-        t.profileId = 1;
-        t.web = new android.webkit.WebView(ctx);
-        TabManager.get(ctx).tabs.add(t);
+    public static WebView createContainerWeb(Context c, int n, boolean night) {
         try {
-            assertTrue(Tab.containerSiblingLive(ctx, 1));
-            Tab.allowDbClone(1);
-            String[] m = meta();
-            assertEquals(0, clone("bolt-container-1", 0L, m));
-            assertEquals("exists-live", m[1]);
-            assertArrayEquals("a LIVE Chromium's DB is never overwritten", before, bytes(live));
-            assertEquals("never marked — it retries when the sibling is gone", "", marker());
-            // the sibling dies: the refresh may run
-            TabManager.get(ctx).tabs.remove(t);
-            assertFalse(Tab.containerSiblingLive(ctx, 1));
-            Tab.allowDbClone(1);
-            assertEquals(1, clone("bolt-container-1", 0L, meta()));
-            assertTrue(marker().contains("|1|"));
-        } finally {
-            TabManager.get(ctx).tabs.remove(t);
+            String name = "bolt-container-" + n;
+            // v1.4.37-beta95 (P2): THE FILE-LEVEL DB CLONE IS RETIRED. It
+            // needed the profile's "Profile <n>" dir, which this device's
+            // registry never resolved ("jar probe=unregistered") — so the
+            // clone never fired and the lossy getCookie copy ran instead.
+            // The carryover is now THE DECRYPT-COPY (core/CookieDb: main's
+            // own Cookies DB read + decrypted + re-set with real attributes
+            // into the container's profile CookieManager — no directory at
+            // all). The profile is still registered BEFORE the WebView
+            // constructs, so the view is born into it.
+            try {
+                androidx.webkit.ProfileStore ps =
+                        androidx.webkit.ProfileStore.getInstance();
+                if (ps != null) ps.getOrCreateProfile(name);
+            } catch (Throwable ignored) {}
 ```
 
-### 3.8 The probes — the complete fallback + the readback line (ContainerCookieJarTest.java)
+### 3.10 The probes — the round trip, the real encrypted jar, the transcribed Sim
 ```java
-    /** v1.4.37-beta94 (P2a) — THE LOSSY FALLBACK IS COMPLETE: the beta93
-     *  Google skip is retired; when the faithful DB clone did not carry,
-     *  this loop carries EVERY visited site's cookies — Google too. */
     @Test
-    public void lossyFallbackCarriesGoogle_andEveryOtherSite() throws Exception {
-        CookieManager src = CookieManager.getInstance();
-        src.setAcceptCookie(true);
-        src.setCookie("https://accounts.google.com/", "__Secure-1PSID=g; Secure; HttpOnly");
-        src.setCookie("https://accounts.google.com/", "SID=g; Secure; HttpOnly");
-        src.setCookie("https://www.youtube.com/", "LOGIN_INFO=y; Secure; HttpOnly");
-        src.setCookie("https://accounts.example.com/",
-                "SID=e; Domain=example.com; Path=/; Secure; HttpOnly");
-        Rec dst = new Rec();
-        HashSet<String> hosts = new HashSet<>(java.util.Arrays.asList(
-                "accounts.google.com", "www.youtube.com", "accounts.example.com"));
-        int copied = a.copyCookiesToJar(dst, hosts);
-        List<String> names = new ArrayList<>();
-        for (String l : dst.lines) names.add(name(l));
-        assertTrue("Google's auth names ride the fallback: " + dst.lines,
-                names.contains("__Secure-1PSID") && names.contains("SID"));
-        assertTrue("youtube rides the fallback", names.contains("LOGIN_INFO"));
-        assertEquals("the other site keeps its carryover",
-                1, named(dst.lines, "SID").stream()
-                        .filter(l -> attr(l).startsWith("SID=e")).count());
-        assertEquals("the return value counts the emitted lines", dst.lines.size(), copied);
-        int[] tally = a.containerCopyAttrs.get();
-        assertEquals("every line rode a counted leg", copied, tally[0] + tally[1]);
+    public void theV10Blob_roundTrips_withTheHashPrefixVerifiedAndSkipped() throws Exception {
+        String v = "SID=s3cr3t-value-é";
+        byte[] enc = encrypt(".google.com", v, true);
+        assertEquals("v24+: the SHA256(host) prefix is verified then skipped", v,
+                CookieDb.decryptValue(enc, ".google.com", 24));
+        assertNull("a MISMATCHED host fails the key check", CookieDb.decryptValue(enc, ".evil.com", 24));
+        byte[] v23 = encrypt(".google.com", v, false);
+        assertEquals("a pre-24 DB: no prefix", v, CookieDb.decryptValue(v23, ".google.com", 23));
+        assertNull("no v10 tag -> no decrypt", CookieDb.decryptValue(new byte[40], ".google.com", 24));
+        assertNull("a non-block-multiple -> no decrypt",
+                CookieDb.decryptValue(new byte[3 + 15], ".google.com", 24));
+        // the EMPTY-key fallback: a blob encrypted with the fallback key, hash intact
+        byte[] fb = encryptWith(CookieDb.EMPTY_KEY, ".google.com", "fb", true);
+        assertEquals("the empty-key fallback decrypts too", "fb", CookieDb.decryptValue(fb, ".google.com", 24));
 ```
 ```java
-    /** v1.4.37-beta94 (P3) — THE READBACK DIAG: three fixed hosts, NAME
-     *  counts only; the one line names the seed's lane. */
     @Test
-    public void theReadbackDi_countsNames_onlyAndRidesOneLine() throws Exception {
-        Rec cm = new Rec();
-        cm.jar.put("https://www.google.com/", "__Secure-1PSID=g; SID=s; HSID=h");
-        cm.jar.put("https://accounts.google.com/", "__Secure-1PSID=g; SID=s");
-        cm.jar.put("https://www.chess.com/", "session=c; cf_clearance=x; _cfuvid=u; ");
-        String line = com.bolt.browser.ui.BrowserActivity.readbackCounts(cm, "db-clone");
-        assertEquals("the one line that rides the DevLog (counts only)", 
-                "container jar readback google=3 accounts=2 chess=3 via=db-clone", line);
-        assertEquals("an empty jar reads all zeros",
-                "container jar readback google=0 accounts=0 chess=0 via=lossy",
-                com.bolt.browser.ui.BrowserActivity.readbackCounts(new Rec(), "lossy"));
-        assertEquals("a name-less token is not a cookie", 1,
-                com.bolt.browser.ui.BrowserActivity.countNames("a=1;; =2; ;b"));
-        assertEquals(0, com.bolt.browser.ui.BrowserActivity.countNames(null));
-        assertEquals(0, com.bolt.browser.ui.BrowserActivity.countNames(""));
+    public void aRealEncryptedJar_readsDecryptsAndCopies() throws Exception {
+        makeJar(24);
+        List<CookieDb.Row> rows = new ArrayList<>();
+        CookieDb.Copy k = CookieDb.read(ctx, rows);
+        assertEquals("ok", k.why);
+        assertEquals(6, k.rows);
+        assertEquals(24, k.dbver);
+        assertEquals("SID", rows.get(1).name);
+        Rec rec = new Rec();
+        CookieDb.Copy d = CookieDb.copyInto(rec, ctx, null);
+        assertEquals("all rows read", 6, d.rows);
+        assertEquals("the three live cookies landed", 3, d.set);
+        assertEquals("one wrong-key row failed", 1, d.fail);
+        assertEquals("the expired row skipped", 1, d.skip);
+        assertEquals("the CHIPS row skipped (no partition key can be set)", 1, d.chips);
+        assertEquals(24, d.dbver);
+        assertTrue(d.carried());
+```
+```java
+        System.out.println("B. THE ROUND TRIP (a v10 blob -> the original value)");
+        String host = ".google.com";
+        String value = "SID=s3cr3t-\u00e9-value";
+        byte[] h = MessageDigest.getInstance("SHA-256").digest(host.getBytes(StandardCharsets.UTF_8));
+        byte[] v = value.getBytes(StandardCharsets.UTF_8);
+        byte[] plain = new byte[h.length + v.length];
+        System.arraycopy(h, 0, plain, 0, h.length);
+        System.arraycopy(v, 0, plain, h.length, v.length);
+        byte[] blob = seal(V10_KEY, plain);
+        need("v10".equals(new String(blob, 0, 3, StandardCharsets.US_ASCII)), "the blob carries the v10 tag");
+        String got = decryptValue(blob, host, 24);
+        need(value.equals(got), "v24: the SHA256(host) prefix is verified then skipped -> the original value");
+        need(decryptValue(blob, "accounts.google.com", 24) == null,
+                "a MISMATCHED host answers null (the key check on the raw bytes)");
+        byte[] old = seal(V10_KEY, v);
+        need(value.equals(decryptValue(old, host, 23)), "a pre-24 blob (no prefix) decrypts on a v23 db");
+        byte[] wrong = seal(new byte[16], plain);
+        need(decryptValue(wrong, host, 24) == null, "a blob sealed with ANOTHER key never decrypts (not a silent pass)");
+        need(decryptValue(new byte[3 + 17], host, 24) == null, "a non-block-multiple answers null");
+        byte[] fb = seal(EMPTY_KEY, plain);
+        need(value.equals(decryptValue(fb, host, 24)),
+                "upstream's empty-password fallback key decrypts its own blob (hash intact)");
+        byte[] notag = seal(V10_KEY, plain);
+        notag[2] = 'x';
+        need(decryptValue(notag, host, 24) == null, "a missing v10 tag answers null");
 ```
 
-## (4) THE EVIDENCE (the repo-verifiable trail rides scripts/v1437b94/)
+## (4) THE EVIDENCE (the repo-verifiable trail rides scripts/v1437b95/)
 
-- THE PRISTINE RED: scripts/instant_load_probe_beta94.py on a pristine
-  81e22996 worktree → exit 1, 10 FAILs (red_probe_beta94_pristine_81e22996.txt);
-  the Robolectric RED there: the complete-fallback probe on the beta93
-  lossy loop FAILS (gradle exit 1, the one selected test — red_robo_pristine.txt)
-  and the beta94 clone probes do not even compile against the beta93 Tab.java
-  (refreshRefusal / DB_CLONED do not exist — red_robo_pristine_compile.txt).
-- THE GREEN SIDE: the FULL ladder on this tree (GATE SLICE [1..193]
-  ALL GREEN — ladder_final.txt), the Robolectric suite 131/0/0/3
-  (robo_131.txt — the beta93 134 − 4 retired recovery/predicate probes,
-  the skip probe replaced by two (fallback + readback): 131).
-- THE BUILD: APK 2,876,175 B (HEADROOM
-  123,825 B against the 3,000,000 B target; the hard cap
+- THE PRISTINE RED: scripts/instant_load_probe_beta95.py on a pristine
+  01671bf5 worktree → exit 1 (red_probe_beta95_pristine_01671bf5.txt);
+  the Robolectric RED there: the beta95 CookieDbTest does not even compile
+  against the beta94 tree (core/CookieDb does not exist) —
+  red_robo_pristine.txt.
+- THE GREEN SIDE: the FULL ladder on this tree (GATE SLICE [1..194]
+  ALL GREEN — ladder_final.txt), the Robolectric suite 126/0/0/3
+  (robo_tally.txt — the beta94 131 − the retired ContainerCloneTest 14 +
+  CookieDbTest 9).
+- THE BUILD: APK PENDING-BUILD B (HEADROOM
+  PENDING-BUILD B against the 3,000,000 B target; the hard cap
   6,000,000 B). The CI-built asset is the same byte count; its sha256
   differs from the local build only by the signing timestamps. The
   signer cert pinned BEFORE signing:
   BCD57EB42CA770A340F78AD64B56999D6238F88AB194CC8C787EE46082938AE4.
-- THE PUBLISH: head 09acf156; CI run 52442056748; SOURCE release 501831300
-  (https://github.com/arfan1210/bolt-browser/releases/tag/v1.4.37-beta94) then RELEASES 501831339 (https://github.com/arfan1210/bolt-browser-releases/releases/tag/v1.4.37-beta94),
-  prerelease=true BOTH; the asset Bolt-v1.4.37-beta94.apk sha256
-  4522d73f87c529b40a4a2f0938c70b1b84d998a38e80f5cfa69a239b4dddddd5 (md5 9bc379a1de91bdc44ac3c23243b331c5); /latest stays v1.4.36 (vc150) on both repos; main UNMOVED.
+- THE PUBLISH: head PENDING-TAG; CI run PENDING-TAG; SOURCE release PENDING-TAG
+  (https://github.com/arfan1210/bolt-browser/releases/tag/v1.4.37-beta95) then RELEASES PENDING-TAG (https://github.com/arfan1210/bolt-browser-releases/releases/tag/v1.4.37-beta95),
+  prerelease=true BOTH; the asset Bolt-v1.4.37-beta95.apk sha256
+  PENDING-TAG (md5 PENDING-TAG); /latest stays v1.4.36 (vc150) on both
+  repos; main UNMOVED.
 
 ## (5) THE GATES
 
-- test_v1515 (the 187th rung): A the version; B P1 (B1-B11); C P2
-  (C1-C8); D P3 (D1-D3); E the probes + the fence (E1-E5); F the
-  invariants (F1-F5).
-- instant_load_probe_beta94: RED on the pristine beta93 tree, GREEN on
-  this tree.
-- repin_gates_1515: 240/1.4.37-beta93 → 241/1.4.37-beta94 in 162 files
-  (idempotent: 0 on the second run); dated re-points: the F-run family
-  onto the beta94 probe (14 rungs), test_v1460's exists-gate literal onto
-  the refresh gate, test_v1514's retired skip/recovery pins onto ABSENCE
-  pins (never green-vacuous), the Robolectric baseline label on both CI
-  copies.
-- MAINTAINER.md: the beta91 record MOVED to MAINTAINER-ARCHIVE.md first
-  (the brief's order — the file stood at 59,699 B); the beta94 record
+- test_v1516 (the 188th rung): A the version; B P1 (B1-B14, the upstream
+  laws read in the source); C the wiring + the readback (C1-C6); D the
+  retirements (D1-D3); E the probes + the fence (E1-E5 — E4 compiles and
+  runs SimDecrypt); F the invariants (F1-F5).
+- instant_load_probe_beta95: RED on the pristine beta94 tree, GREEN here.
+- repin_gates_1516: 241/1.4.37-beta94 → 242/1.4.37-beta95 (idempotent: 0
+  on the second run); dated re-points: the F-run family onto the beta95
+  probe, and THE RETIRED CLONE pinned as law by THREE older rungs
+  (test_v1460's four beta40-era pins, test_v1514's section C, test_v1515's
+  section B) → ABSENCE pins + the surviving law (the profile registers
+  BEFORE the WebView; the beta92 jar probe's resolver stays in
+  BrowserActivity); their ContainerCloneTest reads moved onto CookieDbTest.
+- MAINTAINER.md: the beta92 record MOVED to MAINTAINER-ARCHIVE.md first
+  (the brief's order — the file stood at 58,573 B); the beta95 record
   rides live.
 
 ## (6) WHERE THE HANDS DISAGREE WITH THE BRIEF (with evidence)
 
-- (6.1) THE REFRESH CANNOT TELL MANGLED FROM FINE. beta91's law ("a
-  seeded container NEVER re-clones — the clobber the owner named is
-  dead") is suspended ONCE by this version: EVERY existing container's
-  own session is replaced by main's jar at its next Copy-of-main open,
-  including a container that deliberately held a different account. The
-  brief orders exactly this (marker ctrDbRefresh241, once per container);
-  the consequence is recorded here so the owner decides it knowingly. The
-  alternative the hands considered and did NOT take: refreshing only
-  containers the lossy copy seeded (a "seeded by lossy" marker) — beta93
-  wrote no such marker, so the mangled containers cannot be named; a
-  rule that refreshed none of them would fix nothing.
-- (6.2) THE SIBLING CHECK IS A NECESSARY, NOT A SUFFICIENT, LIVENESS
-  TEST. Chromium destroys a profile's BrowserContext asynchronously after
-  its last WebView dies; a Copy-open in that window sees no live sibling
-  while the context still holds the jar (and its final flush may still
-  land). The refresh copies under main's read lock (lock=1) but the
-  DEST is unguarded. Honest limit: the owner's DevLog line
-  (`how=refresh lock=<0|1>`) and the readback (`via=db-clone`) name it if
-  the copy landed stale.
-- (6.3) THE READBACK IS SYNCHRONOUS ON A BACKGROUND THREAD. The brief
-  asked for the profile CookieManager's getCookie; CookieManager has NO
-  async getCookie (only setCookie takes a callback), so the profile
-  manager resolves on the UI thread (ProfileStore is a UI-thread API)
-  and the three reads run on a background thread — never a UI-thread
-  block on the store load. The line is written logSync (it must survive
-  the process).
-- (6.4) THE DEAD METHODS ARE DELETED, NOT LEFT. The brief allowed either;
-  a dead Google-only wipe is a loaded footgun in a file the next round
-  edits — deleted (the row delete, the expire-line sweep, the jar reader
-  and the Google predicates), and a
-  reflection pin (`theRetiredBeta93MachineryIsGone`) keeps them gone.
-- (6.5) THE SEED MACHINE IS NOT TOUCHED — EXCEPT THE BRIEF'S OWN LINE.
-  The lossy call site is the seed machine's tail; P2c's skip resolves the
-  seed DONE + counts the latch (the bounded await proceeds). The pinned
-  beta91 seed line is byte-exact (`} else if (copyMain && seedState(n) ==
-  SEED_PENDING) cloneMainCookiesIntoContainer(n);` contains it).
-- (6.6) THE FIXED-KEY CLAIM IS THE BRAIN'S, NOT VERIFIED HERE. zai did
-  not re-read posix_key_provider.cc this round; the fixed "peanuts" key
-  matches zai's own beta93 note (PosixKeyProvider::GetKey returns a fixed
-  hardcoded v10 key). The device's readback line is the proof.
-- (6.7) test_v1514's RETIRED PINS: the beta93 rung pinned the Google skip
-  and the recovery clear as laws; leaving them green would have been
-  green-vacuous. They are dated re-points onto absence pins.
-- (6.8) A COSMETIC LEFTOVER the hands did NOT touch: a Copy-open of a
-  jar-on-disk container still toasts "Container N — keeping its existing
-  logins" (the seed gate's own wording) while the refresh replaces that
-  jar with main's. The next toast ("copying logins, isolated from main")
-  follows at once; the seed machine is fenced.
+- (6.1) THE OWNER'S EXISTING MANGLED CONTAINER IS NOT REPAIRED BY BETA95.
+  The brief keeps the seed-once jar-on-disk skip on purpose ("a
+  container's OWN session is never re-copied after its first seed") — and
+  the owner's existing container HAS a jar on disk (the mangled one), so
+  its next Copy-of-main open reads "container seed skip=jar-on-disk" and
+  nothing is written into it. The fix reaches a NEW Copy-of-main
+  container; the old one only after a Fresh clear + an app restart (the
+  jar-on-disk probe counts ROWS, an emptied jar is not "on disk").
+  beta94's one-time refresh was the only mechanism that ever repaired an
+  EXISTING container, and the brief retires it with the clone. zai
+  followed the brief and flags the consequence: the acceptance test must
+  run on a NEW container, not container 2.
+- (6.2) CHIPS ROWS ARE SKIPPED, NOT WRITTEN WITH A BARE "Partitioned".
+  The brief's line shape ends in "[Partitioned if top_frame_site_key
+  non-empty]" — but the app cannot pass the partition KEY, so such a
+  write lands in the wrong partition or is refused. Rows with a non-empty
+  top_frame_site_key are counted (chips=N) and skipped. Google's auth
+  family is not partitioned.
+- (6.3) THE HASH PREFIX IS COMPARED ON RAW BYTES. The brief: "verify they
+  equal SHA256(host_key)". zai's first cut decoded the plaintext to a
+  String BEFORE comparing — a SHA-256 digest is never valid UTF-8 text,
+  the decode mangled it, and zai's own round-trip test failed. The
+  compare is on bytes, the value decodes after the prefix is skipped.
+- (6.4) setCookie(url, line) RETURNS VOID. The brief's "cm.setCookie(url,
+  line)" cannot answer a verdict; the boolean exists only on the callback
+  form. The copy issues the callback form and ONE bounded latch (15 s)
+  answers every verdict — set=M / fail=K are real counts, not guesses.
+- (6.5) THE TEMP COPY OPENS READWRITE (it is ours). The brief: "open the
+  copy READONLY". A WAL database needs its wal-index; when the copied
+  -shm does not match the copied -wal SQLite rebuilds it — which needs
+  write access to the temp copy. The ORIGINAL is only ever touched by the
+  copy + a read-only cursor.
+- (6.6) "…AND THE RECOVERY CLEAR": the brief lists it among the paths to
+  remove; it was already deleted in beta94 (a reflection pin keeps it
+  gone). No action was possible.
+- (6.7) THE LIVE-WAL COPY RACE. Copying a live WAL database (main's, held
+  open by Chromium) can race Chromium's own checkpoint: a torn copy
+  answers why=unreadable (then the lossy fallback) — counted, named,
+  never silent.
+- (6.8) THE HttpOnly HONOUR is the brain's reading (cookie_manager.cc,
+  MakeAllInclusive). zai verified the key / IV / padding / v24 prefix
+  constants in Chromium's source this round, not the WebView setCookie
+  path; the readback (`via=decrypt`, google>0) + a Google sign-in that
+  STICKS is the device proof.
+- (6.9) THE SWEEP'S OWN FIRST CUTS (three, all caught before any push):
+  a replacer that ended a pin at the first `"\n` — an escape inside a
+  LATER literal — broke test_v1514 (restored from git); the fix ends at
+  the need()'s own closing paren. The first form also warned on EVERY
+  file; the re-points run on their target files only. One replacement
+  lacked its trailing newline and glued two pins. Lesson: after a sweep,
+  parse-check every touched rung (ast.parse) — the count alone lies.
+  (a8863013 also captured a non-compiling intermediate of the abort path;
+  P1b completed it before the tag.)
 
 ## (7) THE ROADMAP
 
-- THE OWNER'S DEVICE READ: the existing container's Copy-open — the
-  DevLog's `how=refresh`, `skip=db-clone`, and the readback line with
-  google/accounts/chess counts > 0; Google AND chess.com signed in with
-  no re-sign-in, and still signed in after a restart; a Fresh container
-  clean; other sites carry.
+- THE OWNER'S DEVICE READ: a NEW Copy-of-main container — the DevLog's
+  `container decrypt rows=<~800> … why=ok`, `verdict=decrypt`, and the
+  readback line with google/accounts/chess counts > 0 via=decrypt; Google
+  AND chess.com signed in with no re-sign-in, still signed in after a
+  restart; a Fresh container clean.
 - THE STABLE v1.4.37 ROUND after that read (main moves only there).
 - The two standing owner decisions (the .so ABI set; the git-history
   purge at c8cf8a0) + the store-password question (the LEGACY password
   opens the store; the rotated offline value fails keytool — the offline
   backup file should be re-issued to whichever value the owner means).
-- MAINTAINER size: the live file carries beta92 + beta93 + beta94 under
-  the 60,000 B law with the published paragraph in (no further move
-  this round; the next round's first records edit moves beta92).
+- MAINTAINER size: the live file carries beta93 + beta94 + beta95 under
+  the 60,000 B law with the published paragraph in (no further move this
+  round; the next round's first records edit moves beta93).

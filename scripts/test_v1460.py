@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """test_v1460.py — the v1.4.37-beta40 gate (THE SECRET-GATE + MEMORY-KILL
-+ RENDERER-SCHEME ROUND; versionCode 241 / versionName "1.4.37-beta94").
++ RENDERER-SCHEME ROUND; versionCode 242 / versionName "1.4.37-beta95").
 The brain's beta40 brief was verified against the LIVE code + a real
 compile before coding (the standing review law); the disagreements are
 named with their evidence and ride the handback:
@@ -489,19 +489,17 @@ need("Tab.resolvedSiteDark(this," in _ovdef[:2800]
 
 print("H. THE CONTAINER CLONE LADDER (the HttpOnly wall)")
 GRADLE = rd("app/build.gradle")
-need("cloneDefaultCookieDb(Context c, String profileName)" in TJ,
-     "the file-level cookie-DB clone exists (leg 2)")
-db_call = TJ.split("public static WebView createContainerWeb")[1][:1400]  # v1.4.37-beta85 re-point (2026-12-27): the restored clone block widens the window 900 -> 1400
-need("cloneDefaultCookieDb(c, name)" in db_call  # v1.4.37-beta85 re-point (2026-12-27, the merge): the container web is BoltWeb (the text-selection wrap); the cookie-DB clone was RESTORED before it (the merge had dropped the wip beta40 ladder leg — this rung named the corpse)
-     and db_call.index("cloneDefaultCookieDb")
+# v1.4.37-beta95 re-point (2026-12-29): the file-level DB clone is RETIRED (the decrypt-copy, core/CookieDb, needs no directory)
+need("cloneDefaultCookieDb" not in TJ and "freshProfileDir" not in TJ,
+     "the file-level cookie-DB clone is RETIRED (beta95 P2)")
+db_call = TJ.split("public static WebView createContainerWeb")[1][:1400]
+need("ps.getOrCreateProfile(name)" in db_call
+     and db_call.index("ps.getOrCreateProfile(name)")
          < db_call.index("new com.bolt.browser.ui.BoltWeb(wctx)"),
-     "the DB clone runs BEFORE the container WebView constructs (the "
-     "profile's Chromium adopts the copied DB at startup)")
-need("if (dest.exists()) {" in TJ          # v1.4.37-beta94 re-point (2026-12-29): a STALE dest refreshes once (refreshRefusal); a sibling's live WebView refuses
-     and "refreshRefusal(c, n, dest)" in TJ and "// NEVER overwrite a live DB" in TJ,
-     "the first-time gate (a live Chromium's DB is never overwritten)")
-need('"container clone=db files="' in TJ,
-     "the db verdict line: container clone=db files=N")
+     "the profile is registered BEFORE the container WebView constructs "
+     "(the clone that rode here is RETIRED — beta95)")
+need("container clone=db" not in TJ,
+     "RETIRED: the dest-dir clone's verdict line")
 need("retryContainerManagerClone(final int n)" in BA
      and "retryContainerManagerClone(t.profileId)" in BA,
      "the construction-time manager retry (leg 1, the ordering law: "
@@ -569,8 +567,8 @@ need('"theme arm host="' in TJ,
      "the arm record keeps the name, the real read owns theme commit)")
 
 print("K. THE VERSION PINS")
-need("versionCode 241" in GRADLE, "versionCode 241")
-need('versionName "1.4.37-beta94"' in GRADLE, 'versionName "1.4.37-beta94"')
+need("versionCode 242" in GRADLE, "versionCode 242")
+need('versionName "1.4.37-beta95"' in GRADLE, 'versionName "1.4.37-beta95"')
 need("THE SECRET-GATE + MEMORY-KILL + RENDERER-" in GRADLE,
      "the round's narrative rides the version block")
 
