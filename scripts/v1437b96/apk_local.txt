@@ -1,0 +1,4 @@
+APK bytes=2892563 headroom_vs_3MB=107437 cap_headroom=3107437
+aa28786f68b2305fbbbab77a0fb637f7a2654d479056269d4b8dcd80eae12ed6
+Signer #1 certificate SHA-256 digest: bcd57eb42ca770a340f78ad64b56999d6238f88ab194cc8c787ee46082938ae4
+versionCode='243' versionName='1.4.37-beta96'

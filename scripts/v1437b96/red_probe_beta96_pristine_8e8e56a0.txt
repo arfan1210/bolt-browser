@@ -1,0 +1,39 @@
+A. the version
+  FAIL: A1 build.gradle 243 / 1.4.37-beta96
+B. P1 THE MERGE-COPY (core/CookieDb)
+  FAIL: B1 the meta version reads Chromium's OWN key column ('key')
+  FAIL: B2 the VALUES come from MAIN's own getCookie
+  FAIL: B3 a row main does not answer is a miss; only live rows are read
+  FAIL: B4 RETIRED: decryptValue
+  FAIL: B4 RETIRED: V10_KEY
+  FAIL: B4 RETIRED: AES/CBC/NoPadding
+  FAIL: B4 RETIRED: javax.crypto
+  FAIL: B5 the Robolectric probes ride the tree
+  FAIL: B6 the transcribed probe rides the tree
+C. THE WIRING + P3 THE READBACK
+  FAIL: C1 container merge rows=N set=M miss=K rides the open-time clone
+  FAIL: C2 verdict + readback lane = merge
+  ok:   C3 the lossy copy is the fallback only
+  ok:   C4 the pinned seed line stays byte-exact
+D. THE FENCE (the brief's own: untouched)
+  ok:   D1 the seed-once machine + the bounded await stay
+  ok:   D2 the beta92 domain-scope legs stay (the fallback's legs)
+E. THE STANDING INVARIANTS
+  FAIL: E1 the CHANGELOG carries beta96 ABOVE beta95
+  ok:   E2 the About array stays stable-only (no beta entries)
+
+FAILURES (13):
+  - A1 build.gradle 243 / 1.4.37-beta96
+  - B1 the meta version reads Chromium's OWN key column ('key')
+  - B2 the VALUES come from MAIN's own getCookie
+  - B3 a row main does not answer is a miss; only live rows are read
+  - B4 RETIRED: decryptValue
+  - B4 RETIRED: V10_KEY
+  - B4 RETIRED: AES/CBC/NoPadding
+  - B4 RETIRED: javax.crypto
+  - B5 the Robolectric probes ride the tree
+  - B6 the transcribed probe rides the tree
+  - C1 container merge rows=N set=M miss=K rides the open-time clone
+  - C2 verdict + readback lane = merge
+  - E1 the CHANGELOG carries beta96 ABOVE beta95
+probe exit=1

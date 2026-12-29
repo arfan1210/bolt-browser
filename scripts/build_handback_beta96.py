@@ -155,7 +155,7 @@ the LIVE files (no hand-typed code, no placeholder); §4 is the evidence;
 | `container decrypt rows=2315 set=0 fail=1775 … dbver=0` → "via=lossy", Google + chess.com mangled | FIXED by design + probes; the device RED→GREEN is the owner's run | Two independent corpses: (a) the AES decrypt opened NO row on the device (fail=1775, the peanuts/v10 recipe does not open this WebView build's blobs — NOT investigated further, the path is deleted); (b) `metaVersion()` read the column "name" (Chromium's key column is "key" — sql/meta_table.cc), so dbver read 0. Now no decrypt exists; values come from Chromium's own getCookie. `aRealJar_mergesMainValuesWithDbAttributes`. |
 | the cookie count is a fraction of the jar | ADDRESSED | every live row with a value is written; `container merge rows=N set=M miss=K` names the real split on the device. |
 | Fresh stays clean / a container's own session kept | KEPT | the seed gate untouched (byte-exact). |
-| the beta93 search fix, the seed-once machine, the retry, the await, the mid-flow ban | CONFIRMED; UNTOUCHED | test_v1517 C5/C6, D2-D4. |
+| the beta93 search fix, the seed-once machine, the retry, the await, the mid-flow ban | CONFIRMED; UNTOUCHED | test_v1517 C5 (the seed line byte-exact), D2/D3. |
 
 ## (3) THE CODE (anchor-sliced from the live files)
 

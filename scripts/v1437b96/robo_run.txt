@@ -1,0 +1,3 @@
+Note: /home/z/projects/Bolt-Development/bolt-browser/app/src/main/java/com/bolt/browser/media/MediaControlService.java uses or overrides a deprecated API.
+Note: Recompile with -Xlint:deprecation for details.
+robo exit=0
