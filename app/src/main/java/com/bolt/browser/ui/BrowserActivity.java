@@ -10923,7 +10923,21 @@ public class BrowserActivity extends AppCompatActivity {
             // v1.4.37-beta91 (P6) — SEED-ONCE: the clone fires ONLY when the
             // seed armed above (a first-ever copy-open on an empty jar); a
             // seeded/pending container NEVER re-clones (the clobber is dead).
-            if (copyMain && seedState(n) == SEED_PENDING) cloneMainCookiesIntoContainer(n);
+            // v1.4.37-beta94 (P2c) — THE FAITHFUL CLONE CARRIED: main's jar
+            // landed file-level in the container (every cookie, every
+            // attribute). No lossy copy rides over it (the guessed-attribute
+            // rewrite was the clobber the falling cookie count named); the
+            // seed resolves DONE + the latch counts down. The lossy copy runs
+            // ONLY when the DB clone did not carry (no source / unresolved
+            // dir / a live sibling / a fresh open) — and it is COMPLETE.
+            if (copyMain && com.bolt.browser.core.Tab.dbCloneCarried(n)) {
+                if (seedState(n) == SEED_PENDING) seedSet(n, SEED_DONE);
+                seedCountdown(n);
+                try {
+                    com.bolt.browser.util.Diag.log(this, "container seed skip=db-clone");
+                } catch (Throwable ignored) {}
+                containerJarReadback(n, "db-clone");
+            } else if (copyMain && seedState(n) == SEED_PENDING) cloneMainCookiesIntoContainer(n);
         } catch (Throwable t) {
             try { Fx.toast(this, "Couldn't open a container tab"); } catch (Throwable ignored) {}
         }
@@ -10959,6 +10973,67 @@ public class BrowserActivity extends AppCompatActivity {
             }
             return null;
         }
+    }
+
+    /** v1.4.37-beta94 (P3) — THE READBACK DIAG (privacy-safe: three FIXED
+     *  hosts, cookie-NAME counts only — never a value, never a visited
+     *  host). After the container's seed resolves (the faithful DB clone or
+     *  the complete fallback) the container's OWN profile CookieManager
+     *  answers what it holds: "container jar readback google=N accounts=N
+     *  chess=N via=<db-clone|lossy|retry>". The profile manager resolves on
+     *  the UI thread (ProfileStore is a UI-thread API); the three
+     *  SYNCHRONOUS reads (CookieManager has no async getCookie) run on a
+     *  background thread — never a UI-thread block on the store load. */
+    protected void containerJarReadback(final int n, final String via) {
+        ui.post(() -> {
+            final String[] err = new String[1];
+            final android.webkit.CookieManager cm =
+                    resolveContainerCookieManager("bolt-container-" + n, false, err);
+            if (cm == null) {
+                try {
+                    com.bolt.browser.util.Diag.log(this, "container jar readback"
+                            + " unavailable=" + (err[0] == null ? "-" : err[0])
+                            + " via=" + via);
+                } catch (Throwable ignored) {}
+                return;
+            }
+            final android.content.Context logTo = this;
+            new Thread(() -> readbackJob(cm, logTo, via),
+                    "container-readback").start();
+        });
+    }
+
+    /** the three reads + the one line (package-visible: the V4 law — the
+     *  REAL loop runs under Robolectric against a recorder manager; the
+     *  returned string IS the line that rides the DevLog). */
+    static String readbackCounts(final android.webkit.CookieManager cm, final String via) {
+        try {
+            int g = countNames(cm.getCookie("https://www.google.com/"));
+            int a = countNames(cm.getCookie("https://accounts.google.com/"));
+            int ch = countNames(cm.getCookie("https://www.chess.com/"));
+            return "container jar readback"
+                    + " google=" + Math.max(0, g) + " accounts=" + Math.max(0, a)
+                    + " chess=" + Math.max(0, ch) + " via=" + via;
+        } catch (Throwable ignored) {}
+        return null;
+    }
+
+    /** the background-thread half of containerJarReadback. */
+    static void readbackJob(final android.webkit.CookieManager cm,
+            final android.content.Context logTo, final String via) {
+        String line = readbackCounts(cm, via);
+        if (line != null) com.bolt.browser.util.Diag.logSync(logTo, line);
+    }
+
+    /** cookie NAMES per line ("a=1; b=2" -> 2); never a value rides on. */
+    static int countNames(String cookies) {
+        if (cookies == null || cookies.trim().isEmpty()) return 0;
+        int n = 0;
+        for (String one : cookies.split(";")) {
+            int eq = one.indexOf('=');
+            if (eq > 0 && one.substring(0, eq).trim().length() > 0) n++;
+        }
+        return n;
     }
 
     /** v1.4.37-beta85 — MUST run on the UI thread: WebView.copyBackForwardList()
@@ -11067,7 +11142,6 @@ public class BrowserActivity extends AppCompatActivity {
                 // line (this thread's own tally; counts only, never a name)
                 final int domN = navDone ? 0 : containerCopyAttrs.get()[0];
                 final int hostN = navDone ? 0 : containerCopyAttrs.get()[1];
-                final int gN = navDone ? 0 : containerCopyAttrs.get()[2];
                 final String v2 = navDone ? "ok" : verdict;
                 final String e2 = cloneErr;
                 // v1.4.37-beta91 (P6) — the seed resolves HERE: SUCCESS
@@ -11094,6 +11168,7 @@ public class BrowserActivity extends AppCompatActivity {
                         if (seedOk) {
                             com.bolt.browser.util.Diag.log(this, "container seed once=1"
                                     + " cookies=" + n2 + " hosts=" + hosts.size());
+                            containerJarReadback(n, "lossy");
                             // v1.4.37-beta92 (P1) — the proving line: __Host-
                             // copies land host-only, __Secure- + ordinary
                             // names land Domain=<base> (the scope fix's own
@@ -11102,12 +11177,6 @@ public class BrowserActivity extends AppCompatActivity {
                             com.bolt.browser.util.Diag.log(this, "container copy attrs"
                                     + " domain=" + Math.max(0, domN)
                                     + " hostonly=" + Math.max(0, hostN));
-                            // v1.4.37-beta93 (P2 leg 2) — the proving line: the
-                            // Google-family hosts this lossy copy left alone
-                            if (gN > 0) {
-                                com.bolt.browser.util.Diag.log(this, "container copy"
-                                        + " google-skipped=1 hosts=" + gN);
-                            }
                         }
                         if (seedOk && n2 > 0) {
                             Fx.toast(this, "Carried " + n2
@@ -11166,7 +11235,6 @@ public class BrowserActivity extends AppCompatActivity {
         final int[] attrs = containerCopyAttrs.get();
         attrs[0] = 0;
         attrs[1] = 0;
-        attrs[2] = 0;
         if (dst == null || hosts == null || hosts.isEmpty()) return 0;
         android.webkit.CookieManager src = android.webkit.CookieManager.getInstance();
         // dedup by (name, base) for the domain-cookie leg; seenTargets keeps
@@ -11177,20 +11245,6 @@ public class BrowserActivity extends AppCompatActivity {
             try {
                 if (h == null || h.isEmpty()) continue;
                 String base = Fx.baseDomain(h);
-                // v1.4.37-beta93 (P2 leg 2) — THE LOSSY COPY SKIPS GOOGLE:
-                // the public getCookie exposes no attributes (HttpOnly,
-                // Domain, SameSite are guessed — see the legs below), and
-                // Google's flow-bound auth set does not tolerate a guess
-                // ("problem with cookies" that never heals). Google carries
-                // over by the FAITHFUL file-level DB clone (createContainerWeb)
-                // or starts clean — never by this loop. Every other site
-                // keeps its carryover. The count of skipped hosts rides the
-                // tally ([2]) for the proving line.
-                if (com.bolt.browser.core.Tab.isGoogleAuthBase(base)
-                        || com.bolt.browser.core.Tab.isGoogleAuthHost(h)) {
-                    attrs[2]++;
-                    continue;
-                }
                 for (String hh : new String[]{h, base}) {
                     if (hh == null || hh.isEmpty()) continue;
                     String targetUrl = "https://" + hh + "/";
@@ -11241,7 +11295,7 @@ public class BrowserActivity extends AppCompatActivity {
      *  containers never cross-contaminate) and copyCookiesToJar's signature
      *  stays byte-exact (the v1460 + v1512 era pins). */
     protected final java.lang.ThreadLocal<int[]> containerCopyAttrs =
-            java.lang.ThreadLocal.withInitial(() -> new int[3]);
+            java.lang.ThreadLocal.withInitial(() -> new int[2]);
 
     // v1.4.37-beta83 — containers whose user explicitly chose "Copy of main".
     // Fresh and isolateLoginNow containers are NEVER added here.
@@ -11629,7 +11683,6 @@ public class BrowserActivity extends AppCompatActivity {
                 // v1.4.37-beta92 (P1) — the per-leg counts (this thread's tally)
                 final int domN = navDone ? 0 : containerCopyAttrs.get()[0];
                 final int hostN = navDone ? 0 : containerCopyAttrs.get()[1];
-                final int gN = navDone ? 0 : containerCopyAttrs.get()[2];
                 final String v2 = verdict;
                 final String e2 = cloneErr;
                 // v1.4.37-beta91 (P6) — the retry's outcome resolves the
@@ -11657,10 +11710,7 @@ public class BrowserActivity extends AppCompatActivity {
                             com.bolt.browser.util.Diag.log(this, "container copy attrs"
                                     + " domain=" + Math.max(0, domN)
                                     + " hostonly=" + Math.max(0, hostN));
-                            if (gN > 0) {
-                                com.bolt.browser.util.Diag.log(this, "container copy"
-                                        + " google-skipped=1 hosts=" + gN);
-                            }
+                            if (!navDone) containerJarReadback(n, "retry");
                         }
                     } catch (Throwable ignored) {}
                 });

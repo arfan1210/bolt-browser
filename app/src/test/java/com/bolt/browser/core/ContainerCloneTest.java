@@ -32,8 +32,10 @@ import static org.junit.Assert.assertTrue;
  * an existing profile; exactly one FRESH dir numbered counter+1 for a
  * brand-new one), copies under a read lock, never overwrites a live DB,
  * and runs ONLY for a Copy-of-main open (a Fresh never clones).
- * LEG 3 — THE RECOVERY CLEAR: once per container per version, Google
- * family cookies only; never on a container whose clone ran now.
+ * v1.4.37-beta94 (P1) — THE ONE-TIME REFRESH of a stale dest (once per
+ * container per version; never while a sibling tab holds a live
+ * WebView), + the carried-clone flag the lossy call site reads. The
+ * beta93 recovery clear + Google predicates are RETIRED (pinned gone).
  */
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk = 34)
@@ -45,7 +47,7 @@ public class ContainerCloneTest {
     @Before
     public void setUp() throws Exception {
         ctx = org.robolectric.RuntimeEnvironment.getApplication();
-        com.bolt.browser.util.Prefs.get(ctx).set(Tab.GOOGLE_RECOVERY_MARKER, "");
+        com.bolt.browser.util.Prefs.get(ctx).set(Tab.DB_REFRESH_MARKER, "");
     }
 
     /** a Chromium-shaped Cookies store with [rows] example/google rows. */
@@ -131,21 +133,6 @@ public class ContainerCloneTest {
         assertEquals(1, clone("bolt-container-1", 0L, m));
         assertTrue(new File(new File(root, "Profile 2"), "Cookies").isFile());
         assertEquals("registry", m[1]);
-    }
-
-    @Test
-    public void leg1_neverOverwritesALiveDb() throws Exception {
-        root = new File(ctx.getFilesDir().getParentFile(), "app_webview");
-        root.mkdirs();
-        defaultJar();
-        registry("{\"profile.list\":[{\"name\":\"bolt-container-1\",\"path\":\"Profile 2\"}]}");
-        File live = makeJar(new File(new File(root, "Profile 2"), "Cookies"), 7);
-        byte[] before = bytes(live);
-        Tab.allowDbClone(1);
-        String[] m = meta();
-        assertEquals(0, clone("bolt-container-1", 0L, m));
-        assertArrayEquals("a live Chromium DB is never overwritten", before, bytes(live));
-        assertEquals("exists", m[1]);
     }
 
     @Test
@@ -266,184 +253,116 @@ public class ContainerCloneTest {
     private static final String OTHERS = "host_key LIKE '%example.com%' OR host_key LIKE '%notgoogle.com'"
             + " OR host_key LIKE '%mygoogle.fr'";
 
-    private void seedJar(boolean httpOnly) {
-        CookieManager cm = CookieManager.getInstance();
-        cm.setAcceptCookie(true);
-        cm.setCookie("https://accounts.google.com/", "__Secure-1PSID=g; Secure"
-                + (httpOnly ? "; HttpOnly" : ""));
-        cm.setCookie("https://www.example.com/", "SID=e; Secure; HttpOnly");
-        cm.flush();
-    }
+    // ------------------------------------------------ v1.4.37-beta94 (P1)
+    // THE ONE-TIME REFRESH: a STALE dest refreshes ONCE per container
+    // (marker ctrDbRefresh241) and only when no sibling tab of this
+    // container holds a live WebView. NEVER a live DB.
 
-    private String at(String url) {
-        String v = CookieManager.getInstance().getCookie(url);
-        return v == null ? "" : v;
-    }
-
-    /** a recorder manager (the Robolectric cookie shadow does NOT delete on
-     *  an expire line, so the sweep is proven by the lines it EMITS). */
-    static class Rec extends CookieManager {
-        final java.util.List<String> lines = new java.util.ArrayList<>();
-        final java.util.Map<String, String> jar = new java.util.HashMap<>();
-        @Override public void setAcceptCookie(boolean a) {}
-        @Override public boolean acceptCookie() { return true; }
-        @Override public void setAcceptThirdPartyCookies(android.webkit.WebView w, boolean a) {}
-        @Override public boolean acceptThirdPartyCookies(android.webkit.WebView w) { return false; }
-        @Override public void setCookie(String url, String value) { lines.add(url + " :: " + value); }
-        @Override public void setCookie(String url, String value, android.webkit.ValueCallback<Boolean> cb) {
-            setCookie(url, value);
-            if (cb != null) cb.onReceiveValue(true);
-        }
-        @Override public String getCookie(String url) { return jar.get(url); }
-        @Override public void removeSessionCookie() {}
-        @Override public void removeSessionCookies(android.webkit.ValueCallback<Boolean> cb) {
-            if (cb != null) cb.onReceiveValue(true);
-        }
-        @Override public void removeAllCookie() {}
-        @Override public void removeAllCookies(android.webkit.ValueCallback<Boolean> cb) {
-            if (cb != null) cb.onReceiveValue(true);
-        }
-        @Override public boolean hasCookies() { return !jar.isEmpty(); }
-        @Override public void removeExpiredCookie() {}
-        @Override public void flush() {}
-    }
-
-    @Test
-    public void leg3_theDbClear_deletesOnlyTheGoogleRows() throws Exception {
-        File jar = poisonedJar();
-        int gone = Tab.deleteGoogleRows(ctx, "bolt-container-1");
-        assertEquals("every Google-family row (4 hosts)", 4, gone);
-        assertEquals("every OTHER site's row survives", 4, rows(jar, OTHERS));
-        assertEquals("no Google-family row is left", 0, rows(jar, Tab.GOOGLE_ROW_WHERE));
-    }
-
-    @Test
-    public void leg3_phaseA_thenPhaseB_thePoisonedJarIsCleanAndMarked() throws Exception {
-        File jar = poisonedJar();
-        int a = Tab.googleRecoveryDb(ctx, 1, "bolt-container-1", false);
-        assertTrue(a >= 0);
-        assertEquals(0, rows(jar, Tab.GOOGLE_ROW_WHERE));
-        Tab.googleRecoverySweep(ctx, 1, "bolt-container-1", false, a);
-        assertTrue(com.bolt.browser.util.Prefs.get(ctx).s(Tab.GOOGLE_RECOVERY_MARKER, "").contains("|1|"));
-        assertEquals("handled once: not due any more", -2, Tab.googleRecoveryDb(ctx, 1, "bolt-container-1", false));
-    }
-
-    @Test
-    public void leg3_theSweep_emitsAnExpireLinePerGoogleCookie_withTheSecurePrefixRule() {
-        Rec rec = new Rec();
-        rec.jar.put("https://accounts.google.com/", "__Secure-1PSID=g; SID=g");
-        rec.jar.put("https://www.example.com/", "SID=e");
-        int hit = Tab.clearGoogleFamily(rec, new java.util.HashSet<String>());
-        assertTrue(hit > 0);
-        boolean secureLine = false, plainLine = false, domainLine = false, partitionedLine = false;
-        for (String l : rec.lines) {
-            assertFalse("every OTHER site stays untouched", l.contains("example.com"));
-            assertTrue(l.contains("Max-Age=0") && l.contains("Expires=Thu, 01 Jan 1970"));
-            if (l.contains("__Secure-1PSID=") && l.contains("; Secure")) secureLine = true;
-            if (l.contains("SID=") && l.contains("Domain=google.com")) domainLine = true;
-            if (l.contains("SID=") && l.contains("Partitioned")) partitionedLine = true;
-        }
-        assertTrue("a __Secure- name expires WITH Secure (Chromium refuses it otherwise)",
-                secureLine);
-        assertTrue("the Domain=<base> + Domain=.<base> twins ride the known-host sweep", domainLine);
-        assertTrue("the CHIPS twin rides the https pass", partitionedLine);
-        java.util.HashSet<String> rows = new java.util.HashSet<>();
-        rows.add(".youtube.com|/|LOGIN_INFO|1|d");
-        Rec rec2 = new Rec();
-        Tab.clearGoogleFamily(rec2, rows);
-        boolean exact = false;
-        for (String l : rec2.lines) {
-            if (l.equals("https://youtube.com/ :: LOGIN_INFO=; Expires=Thu, 01 Jan 1970 00:00:00 GMT"
-                    + "; Max-Age=0; Path=/; Secure; Domain=youtube.com")) exact = true;
-        }
-        assertTrue("the exact row pass emits host+path+name+domain line", exact);
-    }
-
-    @Test
-    public void leg3_aFreshClone_isMarkedNeverWiped() throws Exception {
+    private java.io.File staleDest() throws Exception {
         root = new File(ctx.getFilesDir().getParentFile(), "app_webview");
-        seedJar(true);
-        assertEquals(-2, Tab.googleRecoveryDb(ctx, 7, "bolt-container-7", true));
-        Tab.googleRecoverySweep(ctx, 7, "bolt-container-7", true, -2);
-        assertNotEquals("the faithful clone's Google set survives", "", at("https://accounts.google.com/"));
-        assertTrue(com.bolt.browser.util.Prefs.get(ctx).s(Tab.GOOGLE_RECOVERY_MARKER, "").contains("|7|"));
-        assertEquals(-2, Tab.googleRecoveryDb(ctx, 7, "bolt-container-7", false));
+        defaultJar();
+        registry("{\"profile.list\":[{\"name\":\"bolt-container-1\",\"path\":\"Profile 2\"}]}");
+        return makeJar(new File(new File(root, "Profile 2"), "Cookies"), 7);
+    }
+
+    private String marker() {
+        return com.bolt.browser.util.Prefs.get(ctx).s(Tab.DB_REFRESH_MARKER, "");
     }
 
     @Test
-    public void leg3_aLockedJar_isNeverMarked() throws Exception {
-        root = new File(ctx.getFilesDir().getParentFile(), "app_webview");
-        poisonedJar();
-        SQLiteDatabase live = SQLiteDatabase.openOrCreateDatabase(
-                new File(new File(root, "Profile 2"), "Cookies"), null);   // Chromium's live handle
-        live.execSQL("BEGIN EXCLUSIVE");
-        int a = Tab.googleRecoveryDb(ctx, 1, "bolt-container-1", false);
-        assertEquals("the clear FAILED, so it is not claimed", -1, a);
-        Tab.googleRecoverySweep(ctx, 1, "bolt-container-1", false, a);
-        assertEquals("not marked -> retried on the next construction", "",
-                com.bolt.browser.util.Prefs.get(ctx).s(Tab.GOOGLE_RECOVERY_MARKER, ""));
-        live.execSQL("COMMIT");
-        live.close();
+    public void leg1_aStaleDest_refreshesOnce_whenNoSiblingIsLive() throws Exception {
+        File live = staleDest();
+        byte[] stale = bytes(live);
+        File src = new File(new File(root, "Default"), "Cookies");
+        Tab.allowDbClone(1);
+        String[] m = meta();
+        int files = clone("bolt-container-1", 0L, m);
+        assertEquals("main's jar replaced the stale one", 1, files);
+        assertEquals("refresh", m[1]);
+        assertArrayEquals("the dest is now main's jar, byte-exact", bytes(src), bytes(live));
+        assertEquals("main's 3 rows, not the stale 7", 3, rows(live, "1=1"));
+        assertTrue("the marker names the container", marker().contains("|1|"));
+        // the SECOND copy-open: handled once — the dest is left alone
+        byte[] fresh = bytes(live);
+        Tab.allowDbClone(1);
+        String[] m2 = meta();
+        assertEquals(0, clone("bolt-container-1", 0L, m2));
+        assertEquals("exists", m2[1]);
+        assertArrayEquals(fresh, bytes(live));
+        assertEquals("the stale 7-row jar was replaced", 3, rows(live, "1=1"));
     }
 
     @Test
-    public void leg3_noJarYet_nothingToClear_marked() throws Exception {
-        root = new File(ctx.getFilesDir().getParentFile(), "app_webview");
-        seedJar(false);
-        int a = Tab.googleRecoveryDb(ctx, 3, "bolt-container-3", false);
-        assertEquals(0, a);
-        Tab.googleRecoverySweep(ctx, 3, "bolt-container-3", false, a);
-        assertTrue(com.bolt.browser.util.Prefs.get(ctx).s(Tab.GOOGLE_RECOVERY_MARKER, "").contains("|3|"));
-    }
-
-    @Test
-    public void theGoogleFamilyPredicate_alsoMatchesTheHost_ccTldsTheBaseRuleMisses() {
-        // (the loop review) Fx.baseDomain keeps a two-part suffix only when
-        // its list knows it (google.com.bd is listed; google.com.pe is not)
-        for (String h : new String[]{"accounts.google.com", "www.google.co.in",
-                "accounts.google.com.bd", "google.co.uk", "m.google.de",
-                "www.youtube.com", "m.youtube.com", "youtu.be"}) {
-            assertTrue("a Google-family host: " + h, Tab.isGoogleAuthHost(h));
+    public void leg1_aSiblingWithALiveWebView_neverOverwrites() throws Exception {
+        File live = staleDest();
+        byte[] before = bytes(live);
+        Tab t = new Tab();
+        t.profileId = 1;
+        t.web = new android.webkit.WebView(ctx);
+        TabManager.get(ctx).tabs.add(t);
+        try {
+            assertTrue(Tab.containerSiblingLive(ctx, 1));
+            Tab.allowDbClone(1);
+            String[] m = meta();
+            assertEquals(0, clone("bolt-container-1", 0L, m));
+            assertEquals("exists-live", m[1]);
+            assertArrayEquals("a LIVE Chromium's DB is never overwritten", before, bytes(live));
+            assertEquals("never marked — it retries when the sibling is gone", "", marker());
+            // the sibling dies: the refresh may run
+            TabManager.get(ctx).tabs.remove(t);
+            assertFalse(Tab.containerSiblingLive(ctx, 1));
+            Tab.allowDbClone(1);
+            assertEquals(1, clone("bolt-container-1", 0L, meta()));
+            assertTrue(marker().contains("|1|"));
+        } finally {
+            TabManager.get(ctx).tabs.remove(t);
         }
-        for (String h : new String[]{"example.com", "mygoogle.com", "google.", "google",
-                "xgoogle.co.in", "www.example.com", "youtube.org"}) {
-            assertFalse("NOT a Google-family host: " + h, Tab.isGoogleAuthHost(h));
-        }
-        // com.pe is NOT in Fx's two-part list -> the base rule reduces it
-        // to "com.pe"; the HOST rule still names it
-        assertEquals("com.pe", com.bolt.browser.util.Fx.baseDomain("accounts.google.com.pe"));
-        assertFalse(Tab.isGoogleAuthBase(com.bolt.browser.util.Fx.baseDomain("accounts.google.com.pe")));
-        assertTrue(Tab.isGoogleAuthHost("accounts.google.com.pe"));
     }
 
     @Test
-    public void leg3_theDeletedRows_rideTheSweep_asExactLines() throws Exception {
-        poisonedJar();
-        int a = Tab.googleRecoveryDb(ctx, 1, "bolt-container-1", false);
-        assertEquals(4, a);
-        assertTrue("the deleted rows (host|path|name|secure) are kept for the sweep",
-                Tab.sDeletedGoogleRows.contains(".google.com|/|SID|1|d")
-                && Tab.sDeletedGoogleRows.contains("www.google.com.bd|/|NID|1|d"));
-        Rec rec = new Rec();
-        Tab.clearGoogleFamily(rec, new java.util.HashSet<>(Tab.sDeletedGoogleRows));
-        boolean bd = false;
-        for (String l : rec.lines) {
-            // a host-only row: the expire line lands on ITS host, no Domain
-            if (l.startsWith("https://www.google.com.bd/ :: NID=; Expires=Thu, 01 Jan 1970")
-                    && l.contains("Secure") && !l.contains("Domain=")) bd = true;
-        }
-        assertTrue("the sweep emits the ccTLD row's own expire line (host-only, +Secure)", bd);
+    public void leg1_refresh_needsTheWant_aRestoreNeverTouchesTheJar() throws Exception {
+        File live = staleDest();
+        byte[] before = bytes(live);
+        String[] m = meta();
+        assertEquals(0, clone("bolt-container-1", 0L, m));
+        assertEquals("nowant", m[1]);
+        assertArrayEquals(before, bytes(live));
+        assertEquals("", marker());
     }
 
     @Test
-    public void theGoogleFamilyPredicate() {
-        assertTrue(Tab.isGoogleAuthBase("google.com"));
-        assertTrue(Tab.isGoogleAuthBase("google.co.uk"));
-        assertTrue(Tab.isGoogleAuthBase("google.com.bd"));
-        assertTrue(Tab.isGoogleAuthBase("youtube.com"));
-        assertFalse(Tab.isGoogleAuthBase("example.com"));
-        assertFalse(Tab.isGoogleAuthBase("goog.le"));      // no TLD dot after the label
-        assertFalse(Tab.isGoogleAuthBase(""));
-        assertFalse(Tab.isGoogleAuthBase(null));
+    public void leg1_refresh_deletesTheOldWalJournalShmSiblings() throws Exception {
+        File live = staleDest();
+        File dir = live.getParentFile();
+        for (String s : new String[]{"-wal", "-journal", "-shm"}) write(new File(dir, "Cookies" + s), "junk");
+        Tab.allowDbClone(1);
+        String[] m = meta();
+        assertEquals(1, clone("bolt-container-1", 0L, m));
+        assertEquals("refresh", m[1]);
+        for (String s : new String[]{"-wal", "-journal", "-shm"}) {
+            assertFalse("the old " + s + " is gone (the source carries none)",
+                    new File(dir, "Cookies" + s).exists());
+        }
+        assertEquals(3, rows(live, "1=1"));
+    }
+
+    @Test
+    public void theCarriedFlag_markedByTheConstruction_withdrawnByAFreshOpen() {
+        assertFalse(Tab.dbCloneCarried(5));
+        Tab.markDbCloneCarried(5);
+        assertTrue("the lossy call site sees the faithful clone carried", Tab.dbCloneCarried(5));
+        Tab.withdrawDbClone(5);
+        assertFalse("a Fresh open forgets it (a Fresh starts clean)", Tab.dbCloneCarried(5));
+    }
+
+    @Test
+    public void theRetiredBeta93MachineryIsGone() {
+        java.lang.reflect.Method[] ms = Tab.class.getDeclaredMethods();
+        for (java.lang.reflect.Method m : ms) {
+            String n = m.getName();
+            assertFalse("retired: " + n, n.startsWith("googleRecovery") || n.equals("deleteGoogleRows")
+                    || n.startsWith("clearGoogleFamily") || n.equals("googleRows")
+                    || n.startsWith("isGoogleAuth"));
+        }
     }
 }

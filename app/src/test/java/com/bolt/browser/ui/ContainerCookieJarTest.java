@@ -86,7 +86,8 @@ public class ContainerCookieJarTest {
             setCookie(url, value);
             if (cb != null) cb.onReceiveValue(true);
         }
-        @Override public String getCookie(String url) { return null; }
+        final java.util.Map<String, String> jar = new java.util.HashMap<>();
+        @Override public String getCookie(String url) { return jar.get(url); }
         @Override public void removeSessionCookie() {}
         @Override public void removeSessionCookies(ValueCallback<Boolean> cb) {
             if (cb != null) cb.onReceiveValue(true);
@@ -443,12 +444,11 @@ public class ContainerCookieJarTest {
         assertTrue("expected null for " + name, r == null);
     }
 
-    /** v1.4.37-beta93 (P2 leg 2) — THE LOSSY COPY SKIPS GOOGLE. Google's
-     *  auth set never rides this loop (the faithful DB clone carries it, or
-     *  the container starts clean); every OTHER site keeps its carryover;
-     *  the tally's [2] slot counts the skipped hosts for the proving line. */
+    /** v1.4.37-beta94 (P2a) — THE LOSSY FALLBACK IS COMPLETE: the beta93
+     *  Google skip is retired; when the faithful DB clone did not carry,
+     *  this loop carries EVERY visited site's cookies — Google too. */
     @Test
-    public void lossyCopySkipsTheGoogleFamily_otherSitesStillCarryOver() throws Exception {
+    public void lossyFallbackCarriesGoogle_andEveryOtherSite() throws Exception {
         CookieManager src = CookieManager.getInstance();
         src.setAcceptCookie(true);
         src.setCookie("https://accounts.google.com/", "__Secure-1PSID=g; Secure; HttpOnly");
@@ -457,29 +457,39 @@ public class ContainerCookieJarTest {
         src.setCookie("https://accounts.example.com/",
                 "SID=e; Domain=example.com; Path=/; Secure; HttpOnly");
         Rec dst = new Rec();
-        src.setCookie("https://accounts.google.com.bd/", "NID=bd; Secure; HttpOnly");
         HashSet<String> hosts = new HashSet<>(java.util.Arrays.asList(
-                "accounts.google.com", "www.google.com", "youtube.com",
-                "accounts.google.com.pe",
-                "accounts.example.com", "www.example.com"));
+                "accounts.google.com", "www.youtube.com", "accounts.example.com"));
         int copied = a.copyCookiesToJar(dst, hosts);
-        assertEquals("only the example.com family is written", 1, copied);
-        String l = dst.lines.get(0);
-        assertEquals("SID", name(l));
-        assertEquals("the other site's cookie still carries over (value intact)",
-                "e", attr(l).substring(attr(l).indexOf('=') + 1, attr(l).indexOf(';')));
-        assertTrue("on the domain leg + Secure", attr(l).contains("Domain=example.com")
-                && attr(l).contains("Secure"));
-        for (String x : dst.lines) {
-            assertFalse("no Google-family host is ever written", x.contains("google.")
-                    || x.contains("youtube."));
-        }
-        assertEquals("the tally names the four skipped Google-family hosts "
-                + "(google.com.pe: a ccTLD the two-label base rule misses — "
-                + "matched on the HOST)",
-                4, a.containerCopyAttrs.get()[2]);
+        List<String> names = new ArrayList<>();
+        for (String l : dst.lines) names.add(name(l));
+        assertTrue("Google's auth names ride the fallback: " + dst.lines,
+                names.contains("__Secure-1PSID") && names.contains("SID"));
+        assertTrue("youtube rides the fallback", names.contains("LOGIN_INFO"));
+        assertEquals("the other site keeps its carryover",
+                1, named(dst.lines, "SID").stream()
+                        .filter(l -> attr(l).startsWith("SID=e")).count());
+        assertEquals("the return value counts the emitted lines", dst.lines.size(), copied);
         int[] tally = a.containerCopyAttrs.get();
-        assertEquals("one domain leg, no host-only leg", 1, tally[0]);
-        assertEquals(0, tally[1]);
+        assertEquals("every line rode a counted leg", copied, tally[0] + tally[1]);
+    }
+
+    /** v1.4.37-beta94 (P3) — THE READBACK DIAG: three fixed hosts, NAME
+     *  counts only; the one line names the seed's lane. */
+    @Test
+    public void theReadbackDi_countsNames_onlyAndRidesOneLine() throws Exception {
+        Rec cm = new Rec();
+        cm.jar.put("https://www.google.com/", "__Secure-1PSID=g; SID=s; HSID=h");
+        cm.jar.put("https://accounts.google.com/", "__Secure-1PSID=g; SID=s");
+        cm.jar.put("https://www.chess.com/", "session=c; cf_clearance=x; _cfuvid=u; ");
+        String line = com.bolt.browser.ui.BrowserActivity.readbackCounts(cm, "db-clone");
+        assertEquals("the one line that rides the DevLog (counts only)", 
+                "container jar readback google=3 accounts=2 chess=3 via=db-clone", line);
+        assertEquals("an empty jar reads all zeros",
+                "container jar readback google=0 accounts=0 chess=0 via=lossy",
+                com.bolt.browser.ui.BrowserActivity.readbackCounts(new Rec(), "lossy"));
+        assertEquals("a name-less token is not a cookie", 1,
+                com.bolt.browser.ui.BrowserActivity.countNames("a=1;; =2; ;b"));
+        assertEquals(0, com.bolt.browser.ui.BrowserActivity.countNames(null));
+        assertEquals(0, com.bolt.browser.ui.BrowserActivity.countNames(""));
     }
 }
