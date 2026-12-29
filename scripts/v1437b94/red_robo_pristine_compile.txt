@@ -1,0 +1,63 @@
+/tmp/bolt-red94/app/src/test/java/com/bolt/browser/ui/ContainerCookieJarTest.java:89: error: cannot find symbol
+        @Override public String getCookie(String url) { return jar.get(url); }
+                                                               ^
+  symbol:   variable jar
+  location: class Rec
+/tmp/bolt-red94/app/src/test/java/com/bolt/browser/core/ContainerCloneTest.java:50: error: cannot find symbol
+        com.bolt.browser.util.Prefs.get(ctx).set(Tab.DB_REFRESH_MARKER, "");
+                                                    ^
+  symbol:   variable DB_REFRESH_MARKER
+  location: class Tab
+/tmp/bolt-red94/app/src/test/java/com/bolt/browser/core/ContainerCloneTest.java:269: error: cannot find symbol
+        return com.bolt.browser.util.Prefs.get(ctx).s(Tab.DB_REFRESH_MARKER, "");
+                                                         ^
+  symbol:   variable DB_REFRESH_MARKER
+  location: class Tab
+/tmp/bolt-red94/app/src/test/java/com/bolt/browser/core/ContainerCloneTest.java:304: error: cannot find symbol
+            assertTrue(Tab.containerSiblingLive(ctx, 1));
+                          ^
+  symbol:   method containerSiblingLive(Context,int)
+  location: class Tab
+/tmp/bolt-red94/app/src/test/java/com/bolt/browser/core/ContainerCloneTest.java:313: error: cannot find symbol
+            assertFalse(Tab.containerSiblingLive(ctx, 1));
+                           ^
+  symbol:   method containerSiblingLive(Context,int)
+  location: class Tab
+/tmp/bolt-red94/app/src/test/java/com/bolt/browser/core/ContainerCloneTest.java:351: error: cannot find symbol
+        assertFalse(Tab.dbCloneCarried(5));
+                       ^
+  symbol:   method dbCloneCarried(int)
+  location: class Tab
+/tmp/bolt-red94/app/src/test/java/com/bolt/browser/core/ContainerCloneTest.java:352: error: cannot find symbol
+        Tab.markDbCloneCarried(5);
+           ^
+  symbol:   method markDbCloneCarried(int)
+  location: class Tab
+/tmp/bolt-red94/app/src/test/java/com/bolt/browser/core/ContainerCloneTest.java:353: error: cannot find symbol
+        assertTrue("the lossy call site sees the faithful clone carried", Tab.dbCloneCarried(5));
+                                                                             ^
+  symbol:   method dbCloneCarried(int)
+  location: class Tab
+/tmp/bolt-red94/app/src/test/java/com/bolt/browser/core/ContainerCloneTest.java:355: error: cannot find symbol
+        assertFalse("a Fresh open forgets it (a Fresh starts clean)", Tab.dbCloneCarried(5));
+                                                                         ^
+  symbol:   method dbCloneCarried(int)
+  location: class Tab
+Note: Some input files use or override a deprecated API.
+Note: Recompile with -Xlint:deprecation for details.
+Note: Some input files use unchecked or unsafe operations.
+Note: Recompile with -Xlint:unchecked for details.
+9 errors
+
+FAILURE: Build failed with an exception.
+
+* What went wrong:
+Execution failed for task ':app:compileDebugUnitTestJavaWithJavac'.
+> Compilation failed; see the compiler error output for details.
+
+* Try:
+> Run with --info option to get more log output.
+> Run with --scan to get full insights.
+
+BUILD FAILED in 11s
+pass B gradle exit=1 (the beta94 ContainerCloneTest against the beta93 Tab.java)

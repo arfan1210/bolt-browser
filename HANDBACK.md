@@ -30,6 +30,70 @@ the LIVE files (no hand-typed code, no placeholder); §4 is the evidence;
 
 ## (3) THE CODE (anchor-sliced from the live files)
 
+### 3.0 STANDING — the beta93 settings-search crash fix (UNTOUCHED this round)
+```xml
+    <!-- v1.4.37-beta93 (P1) — the settings-search pooled row's keyed-tag
+         keys. View.setTag(int, Object) REFUSES framework ids (package byte
+         0x01 — android.R.id.* throw IllegalArgumentException: "The key
+         must be an application-specific resource id"); the beta91 pool keyed
+         its rows by android.R.id.icon/title/text1 and the FIRST pooled bind
+         crashed the browser on the first settings-search keystroke. An
+         application id (package byte 0x7f) is the only legal key. -->
+    <item name="sh_pool_icon" type="id" />
+    <item name="sh_pool_title" type="id" />
+    <item name="sh_pool_cat" type="id" />
+</resources>
+```
+```java
+    private void bindResultRow(int slot, Entry e) {
+        LinearLayout row;
+        ImageView ic;
+        TextView title;
+        TextView cat;
+        if (slot < rowPool.size()) {
+            row = rowPool.get(slot);
+            ic = (ImageView) row.getTag(R.id.sh_pool_icon);
+            title = (TextView) row.getTag(R.id.sh_pool_title);
+            cat = (TextView) row.getTag(R.id.sh_pool_cat);
+        } else {
+            row = new LinearLayout(this);
+            row.setOrientation(LinearLayout.HORIZONTAL);
+            row.setGravity(android.view.Gravity.CENTER_VERTICAL);
+            // v1.4.37-beta91 (P5) — the search rows ride the font law +
+            // the roomier horizontal padding too
+            row.setPadding(Fx.dp(this, 16), Fx.dp(this, 10), Fx.dp(this, 16), Fx.dp(this, 10));
+            row.setBackground(com.bolt.browser.util.Ui.rowBg(this));
+            row.setClickable(true);
+            ic = new ImageView(this);
+            ic.setColorFilter(Fx.tint(this));
+            com.bolt.browser.util.Ui.iconify(ic, false);
+            row.addView(ic, new LinearLayout.LayoutParams(Fx.dp(this, 30), Fx.dp(this, 30)));
+            LinearLayout col = new LinearLayout(this);
+            col.setOrientation(LinearLayout.VERTICAL);
+            title = new TextView(this);
+            title.setTextSize(shFont(16));
+            title.setTextColor(Fx.txt(this));
+            col.addView(title, new LinearLayout.LayoutParams(-1, -2));
+            cat = new TextView(this);
+            cat.setTextSize(shFont(12));
+            cat.setTextColor(Fx.dim(this));
+            col.addView(cat, new LinearLayout.LayoutParams(-1, -2));
+            row.addView(col, new LinearLayout.LayoutParams(0, -2, 1f));
+            LinearLayout.LayoutParams rlp = new LinearLayout.LayoutParams(-1, -2);
+            rlp.bottomMargin = Fx.dp(this, 8);
+            results.addView(row, rlp);
+            row.setTag(R.id.sh_pool_icon, ic);
+            row.setTag(R.id.sh_pool_title, title);
+            row.setTag(R.id.sh_pool_cat, cat);
+            rowPool.add(row);
+        }
+        ic.setImageResource(e.icon);
+        title.setText(e.title);
+        cat.setText(e.cat);
+        row.setOnClickListener(v -> e.open.run());
+        row.setVisibility(android.view.View.VISIBLE);
+```
+
 ### 3.1 P1 — createContainerWeb (Tab.java): register → the clone (a brand-new dest OR the one-time refresh) → BoltWeb; a carried clone is recorded
 ```java
     public static WebView createContainerWeb(Context c, int n, boolean night) {
@@ -277,7 +341,9 @@ the LIVE files (no hand-typed code, no placeholder); §4 is the evidence;
      *  the source while the DB file + its -journal / -wal siblings copy. A
      *  cursor that cannot be taken still copies (lock=0 in the verdict — the
      *  pre-beta93 behaviour); the destination is brand new, so there is
-     *  nothing to overwrite. The -shm index is never copied. */
+     *  nothing to overwrite (a refresh deletes the dest's old
+     *  Cookies/-wal/-journal/-shm BEFORE this runs — beta94). The -shm
+     *  index is never copied. */
     private static boolean copyCookieSnapshot(java.io.File src, java.io.File destRoot,
             String[] meta) {
         android.database.sqlite.SQLiteDatabase db = null;
@@ -626,8 +692,9 @@ the LIVE files (no hand-typed code, no placeholder); §4 is the evidence;
   block on the store load. The line is written logSync (it must survive
   the process).
 - (6.4) THE DEAD METHODS ARE DELETED, NOT LEFT. The brief allowed either;
-  a dead Google-only wipe (deleteGoogleRows / clearGoogleFamily) is a
-  loaded footgun in a file the next round edits — deleted, and a
+  a dead Google-only wipe is a loaded footgun in a file the next round
+  edits — deleted (the row delete, the expire-line sweep, the jar reader
+  and the Google predicates), and a
   reflection pin (`theRetiredBeta93MachineryIsGone`) keeps them gone.
 - (6.5) THE SEED MACHINE IS NOT TOUCHED — EXCEPT THE BRIEF'S OWN LINE.
   The lossy call site is the seed machine's tail; P2c's skip resolves the

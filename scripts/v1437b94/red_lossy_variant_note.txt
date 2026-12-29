@@ -1,0 +1,1 @@
+red_robo_pristine.txt pass A = ContainerCookieJarTest (the beta94 tree's file minus its readback probe, which cannot compile against beta93) on the pristine 81e22996 worktree; pass B = the beta94 ContainerCloneTest verbatim against the beta93 Tab.java (compile RED: refreshRefusal/DB_CLONED do not exist).

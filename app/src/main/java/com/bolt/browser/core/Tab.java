@@ -1727,7 +1727,9 @@ public class Tab {
      *  the source while the DB file + its -journal / -wal siblings copy. A
      *  cursor that cannot be taken still copies (lock=0 in the verdict — the
      *  pre-beta93 behaviour); the destination is brand new, so there is
-     *  nothing to overwrite. The -shm index is never copied. */
+     *  nothing to overwrite (a refresh deletes the dest's old
+     *  Cookies/-wal/-journal/-shm BEFORE this runs — beta94). The -shm
+     *  index is never copied. */
     private static boolean copyCookieSnapshot(java.io.File src, java.io.File destRoot,
             String[] meta) {
         android.database.sqlite.SQLiteDatabase db = null;

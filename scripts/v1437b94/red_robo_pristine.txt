@@ -1,0 +1,27 @@
+Note: Some input files use or override a deprecated API.
+Note: Recompile with -Xlint:deprecation for details.
+Note: /tmp/bolt-red94/app/src/main/java/com/bolt/browser/scripts/UserscriptEngine.java uses unchecked or unsafe operations.
+Note: Recompile with -Xlint:unchecked for details.
+/tmp/bolt-red94/app/src/test/java/com/bolt/browser/ui/ContainerCookieJarTest.java:89: error: cannot find symbol
+        @Override public String getCookie(String url) { return jar.get(url); }
+                                                               ^
+  symbol:   variable jar
+  location: class Rec
+Note: Some input files use or override a deprecated API.
+Note: Recompile with -Xlint:deprecation for details.
+Note: Some input files use unchecked or unsafe operations.
+Note: Recompile with -Xlint:unchecked for details.
+1 error
+
+FAILURE: Build failed with an exception.
+
+* What went wrong:
+Execution failed for task ':app:compileDebugUnitTestJavaWithJavac'.
+> Compilation failed; see the compiler error output for details.
+
+* Try:
+> Run with --info option to get more log output.
+> Run with --scan to get full insights.
+
+BUILD FAILED in 1m 18s
+pass A gradle exit=1 (the complete-fallback probe on the beta93 lossy loop)

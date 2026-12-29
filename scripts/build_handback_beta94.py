@@ -85,6 +85,14 @@ CCT = rd("app/src/test/java/com/bolt/browser/core/ContainerCloneTest.java")
 CJ = rd("app/src/test/java/com/bolt/browser/ui/ContainerCookieJarTest.java")
 
 S = {}
+# ---- the standing beta93 search-crash fix (UNTOUCHED this round; it rides
+# every handback from here on)
+SHA = rd("app/src/main/java/com/bolt/browser/ui/SettingsHomeActivity.java")
+IDS = rd("app/src/main/res/values/ids.xml")
+S["S_ids"] = slice_to_text(IDS, "    <!-- v1.4.37-beta93 (P1) — the settings-search pooled row",
+                           "</resources>", "S_ids")
+S["S_bind"] = slice_to_text(SHA, "    private void bindResultRow(int slot, Entry e) {",
+                           "row.setVisibility(android.view.View.VISIBLE);\n    }", "S_bind")
 # ---- P1 (the faithful DB-clone refresh)
 S["S_wantdoors"] = slice_to_text(TJ, "    private static final java.util.HashSet<Integer> DB_CLONE_WANTED",
                                  "    private static final String[] sCloneMeta", "S_wantdoors")
@@ -142,6 +150,12 @@ the LIVE files (no hand-typed code, no placeholder); §4 is the evidence;
 | Other sites still carry | KEPT | the fallback is complete (Google + youtube + the example site). |
 
 ## (3) THE CODE (anchor-sliced from the live files)
+
+### 3.0 STANDING — the beta93 settings-search crash fix (UNTOUCHED this round)
+```xml
+{S_ids}```
+```java
+{S_bind}```
 
 ### 3.1 P1 — createContainerWeb (Tab.java): register → the clone (a brand-new dest OR the one-time refresh) → BoltWeb; a carried clone is recorded
 ```java
@@ -248,8 +262,9 @@ the LIVE files (no hand-typed code, no placeholder); §4 is the evidence;
   block on the store load. The line is written logSync (it must survive
   the process).
 - (6.4) THE DEAD METHODS ARE DELETED, NOT LEFT. The brief allowed either;
-  a dead Google-only wipe (deleteGoogleRows / clearGoogleFamily) is a
-  loaded footgun in a file the next round edits — deleted, and a
+  a dead Google-only wipe is a loaded footgun in a file the next round
+  edits — deleted (the row delete, the expire-line sweep, the jar reader
+  and the Google predicates), and a
   reflection pin (`theRetiredBeta93MachineryIsGone`) keeps them gone.
 - (6.5) THE SEED MACHINE IS NOT TOUCHED — EXCEPT THE BRIEF'S OWN LINE.
   The lossy call site is the seed machine's tail; P2c's skip resolves the

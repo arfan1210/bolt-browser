@@ -194,8 +194,8 @@ need(r.returncode == 0,
 
 print("G. THE STANDING INVARIANTS")
 need("{S_" not in HAND, "G1 the HANDBACK §3 carries REAL sliced code (zero {S_ placeholders)")
-need("bindResultRow" in HAND and "deleteGoogleRows" in HAND,
-     "G2 the HANDBACK carries the beta93 P1/P2 code (sliced from source)")
+need("bindResultRow" in HAND and "dbCloneCarried" in HAND,   # v1.4.37-beta94 re-point (2026-12-29): the retired recovery slice gave way to the carried-clone code
+     "G2 the HANDBACK carries the search-fix code + the beta94 carried-clone code (sliced from source)")
 need("1.4.37-beta93" not in ABOUT and "1.4.37-beta92" not in ABOUT,
      "G3 the About array stays stable-only (no beta entries)")
 need(len(MAINT.encode("utf8")) < 60000, "G4 MAINTAINER.md < 60,000 B (the size policy)")

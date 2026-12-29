@@ -15,8 +15,8 @@ flips).
     refreshes once (refreshRefusal); NEVER a live DB — the law's words
     moved onto the beta94 gate's own shape (dated).
   - THE RETIRED beta93 PINS in test_v1514 (dated, never green-vacuous):
-    the Google skip (D1-D4, D8), the recovery clear (D9, E1-E8) and the
-    probe names they pinned are RETIRED — re-pointed onto the beta94 law
+    the Google skip (D1-D4, D8), the recovery clear (D9, E1-E8, G2) and
+    the probe names they pinned are RETIRED — re-pointed onto the beta94 law
     (absence pins + the carried-clone call site); C4/C5 follow the
     refresh gate + the -shm delete list.
   - THE 240s BAND: 241 rides it (no join this round).
@@ -110,6 +110,11 @@ def dated_repoints(s):
         )
         s = s[:a] + retired + s[b:]
     pairs_1514 = [
+        # G2: the retired deleteGoogleRows slice no longer rides the handback
+        ('need("bindResultRow" in HAND and "deleteGoogleRows" in HAND,\n'
+         '     "G2 the HANDBACK carries the beta93 P1/P2 code (sliced from source)")',
+         'need("bindResultRow" in HAND and "dbCloneCarried" in HAND,   # v1.4.37-beta94 re-point (2026-12-29): the retired recovery slice gave way to the carried-clone code\n'
+         '     "G2 the HANDBACK carries the search-fix code + the beta94 carried-clone code (sliced from source)")'),
         # C4: the gate is now the refresh gate
         ('need("if (dest.exists()) {" in TJ and "// never overwrite a live DB" in TJ\n'
          '     and \'meta[1] = "exists";\' in TJ,\n'
@@ -151,13 +156,16 @@ def dated_repoints(s):
          '     "F2 the complete-fallback + readback probes ride ContainerCookieJarTest")'),
     ]
     applied = 0
+    missing = 0
     for old, new in pairs_1514:
         if old in s:
             s = s.replace(old, new)
             applied += 1
-    if applied and applied != len(pairs_1514):
-        sys.stderr.write("WARNING: partial 1514 re-point (%d of %d)\n"
-                         % (applied, len(pairs_1514)))
+        elif new not in s:
+            missing += 1
+    if missing:
+        sys.stderr.write("WARNING: %d of %d test_v1514 pins in NEITHER their old nor "
+                         "their new form\n" % (missing, len(pairs_1514)))
     return s
     return s
     return s
