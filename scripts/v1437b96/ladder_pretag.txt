@@ -2,3 +2,433 @@
 [1/195] python3 scripts/check_js.py
     ok  OK: core() JS extracted (45686 bytes) -> /tmp/media_hook_core.js, node --check passed
 [2/195] node scripts/test_media_hook.js
+    ok    PASS the short region is banned until playback passes its onset
+
+ALL TESTS PASSED
+[3/195] python3 scripts/check_dark_js.py
+    ok  darkWatchJs: 5665 bytes -> OK
+[4/195] node scripts/test_aiexport.js
+    ok    PASS with nothing selected the extraction is empty
+
+ALL TESTS PASSED
+[5/195] python3 scripts/test_totp.py
+    ok    PASS secondsLeft (59s of a 30s period -> 1)
+
+ALL TOTP TESTS PASSED
+[6/195] python3 scripts/test_migration.py  # v1.3.32: GA export protobuf parser (real fixtures)
+    ok    PASS toOtpAuthUri without issuer
+
+ALL MIGRATION TESTS PASSED
+[7/195] python3 scripts/test_qr.py          # v1.3.32: QR decode/encode round-trips (fetches zxing jar)
+    ok    PASS empty text -> refuses to encode
+
+ALL QR TESTS PASSED
+[8/195] node scripts/test_webauthn_compat.js
+    ok  h keeps method delegation (Android 14+ shape)
+=========================================
+passed: 24   failed: 0
+[9/195] javac -d /tmp/simgest scripts/SimSnap.java scripts/SimSwipe.java
+    ok  
+[10/195] java -cp /tmp/simgest SimSnap
+    ok  drop table: 812 cases, 0 failures so far
+SimSnap ALL PASS (812 drop cases + zones)
+[11/195] java -cp /tmp/simgest SimSwipe
+    ok  r=C     grid=ACD                      cur=C | userLEFT(finger->)=A     userRIGHT(finger<-)=D
+SimSwipe ALL PASS
+[12/195] javac -d /tmp/simgest scripts/SimDrag.java
+    ok  
+[13/195] java -cp /tmp/simgest SimDrag
+    ok  SimDrag ALL PASS (finger-true drag model + drop capture + auto-scroll zone, v1.3.51)
+[14/195] python3 scripts/test_sitewipe.py
+    ok  CHIPS PASS OK — partitioned cookies die with their plain twins
+[15/195] python3 scripts/test_reloadgate.py
+    ok  hecks passed (favicon/wallpaper -> homeGen only; homeGen readers intact; layout-level skinGen sites accounted)
+[16/195] python3 scripts/test_blobdl.py
+    ok  test_blobdl: all assertions green (frame-dance chain wired + ordered, FrameHooks payload parses and registers 
+[17/195] python3 scripts/test_dlui.py
+    ok  test_dlui: all assertions green (shelf dismissal + type icons + previews + day grouping + card/list toggle + a
+[18/195] python3 scripts/test_fs.py
+    ok  test_fs: OK (fullscreen covenant + PiP revival pins + lifecycle mirror)
+[19/195] python3 scripts/test_pipvideo.py
+    ok  OK  unpin syntax (1065 bytes)
+[20/195] node scripts/test_pipvideo.js
+    ok    PASS the decoy is NOT pinned
+  PASS the bare video keeps the pin
+ALL PASS
+[21/195] python3 scripts/test_notifsync.py
+    ok  test_notifsync: OK (static pins + behavioral mirror)
+[22/195] python3 scripts/test_translate.py
+    ok  OK: K18 the v1.3.76 dispatch fix (CONC=6 slot refill) + the IO tail (no rect-thrash scroll scanning when IO ex
+[23/195] node scripts/test_translate.js
+    ok  cted by the attribute wave: ["Reveal me later"]
+  PASS the revealed text translated
+ALL TRANSLATE TESTS PASSED
+[24/195] python3 scripts/test_screen.py
+    ok  OK: S13 the recapture chip (one-tap re-run loop) + the ink analysis guards
+[25/195] python3 scripts/test_boxes.py
+    ok  test_boxes.py: all B1-B11 green
+[26/195] python3 scripts/test_cacheguard.py
+    ok  OK: G6-G8 the oscillation kill (settle guard + 350 ms toggle cooldown + accumulator reset, both toggles stampe
+[27/195] python3 scripts/test_v1378.py
+    ok  OK: version pin retired (regression gate; see test_v1379.py)
+[28/195] python3 scripts/test_v1379.py
+    ok  OK: v1.3.79 contracts hold — selection Callback2, field chips, silence skipper, deep-clean close-out, perf pas
+[29/195] python3 scripts/test_adblock.py
+    ok  OK: v1.3.80 adblock contracts hold — #?#/#@#/$elemhide/:has-text/quote-safety/early-inject/off-gate/customRule
+[30/195] node scripts/test_adblock_proc.js
+    ok  OK: v1.3.80 procedural :has-text() pass — extraction, hide/no-hide, case-insensitivity, guard, debounced re-ru
+[31/195] python3 scripts/test_v1381.py
+    ok  OK: v1.3.81 contracts hold — force-dark matrix, ghost kill, themed icons, hold-menu, favicon full-host keying 
+[32/195] python3 scripts/test_v1382.py
+    ok  OK: v1.3.82 contracts hold — launcher guard + update self-heal, enable-first flip, update-time sweep, allowlis
+[33/195] python3 scripts/test_v1383.py
+    ok  OK: v1.3.83 contracts hold — the resurrection alias ships enabled in the manifest, the real activity is demote
+[34/195] python3 scripts/test_v1384.py
+    ok  S5 — version pin
+
+v1.3.84 gate: ALL CONTRACTS HOLD
+[35/195] python3 scripts/test_v1385.py
+    ok  F4 — version pin
+
+v1.3.85 gate: ALL CONTRACTS HOLD
+[36/195] python3 scripts/test_v1386.py
+    ok  G5 — version pin
+
+v1.3.86 gate: ALL CONTRACTS HOLD
+[37/195] python3 scripts/test_v1387.py
+    ok  H5 — version pin
+
+v1.3.87 gate: ALL CONTRACTS HOLD
+[38/195] python3 scripts/test_v1388.py
+    ok    PASS  111 / 1.3.98
+
+v1.3.88 gate: ALL CONTRACTS HOLD
+[39/195] python3 scripts/test_v1389.py
+    ok  2-beta31-beta30-beta29-beta28-beta27-beta26-beta25 (got 243 / 1.4.37-beta96)
+
+v1.3.89 gate: ALL CONTRACTS HOLD
+[40/195] python3 scripts/test_v1390.py
+    ok  v1.3.90 gate: all green
+[41/195] python3 scripts/test_v1391.py
+    ok  v1.3.91 gate: all green
+[42/195] python3 scripts/test_v1392.py
+    ok  v1.3.92 gate: all green
+[43/195] python3 scripts/test_v1393.py
+    ok  v1.3.93 gate: all green
+[44/195] python3 scripts/test_v1394.py
+    ok  v1.3.94 gate: all green
+[45/195] python3 scripts/test_v1395.py
+    ok  v1.3.95 gate: all green
+[46/195] python3 scripts/test_v1396.py
+    ok  v1.3.96 gate: all green
+[47/195] node scripts/test_v1396_js.js
+    ok  v1396 js-probe: all green
+[48/195] python3 scripts/test_v1397.py
+    ok  v1.3.97 gate: all green
+[49/195] python3 scripts/test_v1398.py
+    ok  v1.3.98 gate: all green
+[50/195] node scripts/test_v1398_js.js
+    ok  v1.3.98 JS probe: all green (9)
+[51/195] python3 scripts/test_v1399.py
+    ok  v1.3.99 gate: all green
+[52/195] node scripts/test_v1399_js.js
+    ok  v1.3.99 JS gate: all green
+[53/195] python3 scripts/test_v13100.py
+    ok  v1.3.100 gate: all green
+[54/195] python3 scripts/test_v140.py
+    ok  v1.4.0 gate: ALL GREEN
+[55/195] python3 scripts/test_v141.py
+    ok  v1.4.1 gate (re-pointed for the v1.4.3 one-memory law): ALL GREEN
+[56/195] python3 scripts/test_v142.py
+    ok  v1.4.2 gate (re-pointed for the v1.4.3 one-memory law): ALL GREEN
+[57/195] python3 scripts/test_v143.py
+    ok  v1.4.3 gate: ALL GREEN
+[58/195] python3 scripts/test_v144.py
+    ok  v1.4.4 gate: ALL GREEN
+[59/195] python3 scripts/test_v145.py
+    ok  v1.4.5 gate: ALL GREEN
+[60/195] python3 scripts/test_v146.py
+    ok  v1.4.6 gate: ALL GREEN
+[61/195] python3 scripts/test_v147.py
+    ok  GATE GREEN
+[62/195] python3 scripts/test_v148.py
+    ok  GATE GREEN
+[63/195] python3 scripts/test_v149.py
+    ok  V149 GATE: OK
+[64/195] python3 scripts/test_v149_perf.py
+    ok  V149 PERF GATE: OK
+[65/195] python3 scripts/test_v1410.py
+    ok  V1410 GATE: OK
+[66/195] python3 scripts/test_v1411.py
+    ok  V1411 GATE: OK
+[67/195] python3 scripts/test_v1412.py
+    ok  V1412 GATE: OK
+[68/195] python3 scripts/test_v1413.py
+    ok  V1413 GATE: OK
+[69/195] python3 scripts/test_v1414.py
+    ok  V1414 GATE: OK
+[70/195] python3 scripts/test_v1415.py
+    ok  V1415 GATE: OK
+[71/195] python3 scripts/test_v1416.py
+    ok  V1416 GATE: OK
+[72/195] python3 scripts/test_v1417.py
+    ok  V1417 GATE: OK
+[73/195] python3 scripts/test_v1418.py
+    ok  V1418 GATE: OK
+[74/195] python3 scripts/test_v1419.py
+    ok  V1419 GATE: OK
+[75/195] python3 scripts/test_v1420.py
+    ok  V1420 GATE: OK
+[76/195] python3 scripts/test_v1421.py
+    ok  V1421 GATE: OK
+[77/195] python3 scripts/test_v1423.py
+    ok  V1423 GATE: OK
+[78/195] python3 scripts/test_v1424.py
+    ok  V1424 GATE: OK
+[79/195] python3 scripts/test_v1425.py
+    ok  V1425 GATE: OK
+[80/195] python3 scripts/test_v1426.py
+    ok  V1426 GATE: OK
+[81/195] python3 scripts/test_v1427.py
+    ok  V1427 GATE: OK
+[82/195] python3 scripts/test_v1428.py
+    ok  V1428 GATE: OK
+[83/195] python3 scripts/test_v1429.py
+    ok  v1.4.29 gate: all green
+[84/195] python3 scripts/test_v1430.py
+    ok  v1.4.30 gate: all green
+[85/195] python3 scripts/test_v1431.py
+    ok  v1.4.31 gate: all green
+[86/195] python3 scripts/test_v1432.py
+    ok  v1.4.32 gate: all green
+[87/195] python3 scripts/test_v1433.py
+    ok  v1.4.33 gate: all green
+[88/195] python3 scripts/test_v1434.py
+    ok  test_v1434: ALL GREEN
+[89/195] python3 scripts/test_v1435.py
+    ok  test_v1435: ALL GREEN
+[90/195] python3 scripts/test_v1435b.py
+    ok  test_v1435b: ALL GREEN
+[91/195] python3 scripts/test_v1436.py
+    ok  v1.4.36 GATE: ALL GREEN
+[92/195] python3 scripts/test_v1437.py
+    ok  test_v1437: ALL GREEN
+[93/195] python3 scripts/test_v1437b.py
+    ok  test_v1437b: ALL 37 checks green
+[94/195] python3 scripts/test_v1437c.py
+    ok  OK: 76/76 checks green
+[95/195] python3 scripts/test_v1437d.py
+    ok  OK: 72/72 checks green
+[96/195] python3 scripts/test_v1437e.py
+    ok  test_v1437e: ALL GREEN
+[97/195] python3 scripts/test_v1437f.py
+    ok  test_v1437f: ALL GREEN
+[98/195] python3 scripts/test_v1437g.py
+    ok  test_v1437g: ALL GREEN
+[99/195] python3 scripts/test_v1437h.py
+    ok  test_v1437h: ALL GREEN
+[100/195] python3 scripts/test_v1437i.py
+    ok  test_v1437i: ALL GREEN
+[101/195] python3 scripts/test_v1437j.py
+    ok  test_v1437j: ALL GREEN
+[102/195] python3 scripts/test_v1437k.py
+    ok  test_v1437k: ALL GREEN — the four-task round pinned (219 / 1.4.37-beta96-beta72-beta71-beta70-beta69-beta68-be
+[103/195] python3 scripts/test_v1437l.py
+    ok  test_v1437l: ALL GREEN — the quick settings + deep settings + one-menu round pinned (219 / 1.4.37-beta96-beta7
+[104/195] python3 scripts/test_v1437m.py
+    ok  test_v1437m: ALL GREEN — the matrix round pinned (219 / 1.4.37-beta96-beta72-beta71-beta70-beta69-beta68-beta6
+[105/195] python3 scripts/test_v1437n.py
+    ok  test_v1437n: ALL GREEN — the dock-tile round pinned (219 / 1.4.37-beta96-beta72-beta71-beta70-beta69-beta68-be
+[106/195] python3 scripts/test_v1437o.py
+    ok  test_v1437o: ALL GREEN — the visual-audit round pinned (219 / 1.4.37-beta96-beta72-beta71-beta70-beta69-beta68
+[107/195] python3 scripts/test_v1437p.py
+    ok  test_v1437p: ALL GREEN — the smaller-tile + dock-bar round pinned (219 / 1.4.37-beta96-beta72-beta71-beta70-be
+[108/195] python3 scripts/test_v1437q.py
+    ok  test_v1437q: ALL GREEN — the decongestion + diet round pinned (219 / 1.4.37-beta96-beta72-beta71-beta70-beta69
+[109/195] python3 scripts/test_v1437r.py
+    ok  ALL GREEN — the v1.4.37-beta17 gate.
+[110/195] python3 scripts/test_v1438.py
+    ok  ALL GREEN — the 110th rung holds
+[111/195] python3 scripts/test_v1439.py
+    ok  ALL GREEN — the 111th rung holds
+[112/195] python3 scripts/test_v1440.py
+    ok  ALL GREEN — the v1.4.37-beta20 laws hold.
+[113/195] python3 scripts/test_v1442.py
+    ok  ok  the RED/GREEN evidence record (v1437f)
+[114/195] python3 scripts/test_v1443.py
+    ok    PASS the About changelog slide carries the beta23 entry at [0]
+
+ALL PASS — v1.4.37-beta96
+[115/195] python3 scripts/test_v1444.py
+    ok  probe: CONNECT parser OK (4 shapes + guards)
+[116/195] python3 scripts/test_v1445.py
+    ok    PASS the 117th rung is wired into release.sh
+
+ALL PASS — v1.4.37-beta96
+[117/195] python3 scripts/test_v1446.py
+    ok  PASS the parity probe drives the REAL extracted darkSmartJs: 14/14 GREEN (the news masonry, the white tile, th
+[118/195] python3 scripts/test_v1447.py
+    ok  PASS the parity probe drives the REAL extracted darkSmartJs: 20/20 GREEN (14 legacy + the avatar, the tainted 
+[119/195] python3 scripts/test_v1448.py
+    ok  ALL GREEN — the v1.4.37-beta28 gate passes
+[120/195] python3 scripts/test_v1449.py
+    ok  ALL GREEN — the v1.4.37-beta29 gate passes
+[121/195] python3 scripts/test_v1450.py
+    ok  ALL GREEN — the v1.4.37-beta30 gate passes
+[122/195] python3 scripts/test_v1451.py
+    ok  ALL GREEN — the v1.4.37-beta31 gate passes
+[123/195] python3 scripts/test_v1452.py || { echo "ERROR: beta32 gate failed"; exit 1; }
+    ok  ALL GREEN — the v1.4.37-beta32 gate passes
+[124/195] python3 scripts/test_v1453.py || { echo "ERROR: beta33 gate failed"; exit 1; }
+    ok  ALL GREEN — the v1.4.37-beta33 gate passes
+[125/195] python3 scripts/test_v1454.py || { echo "ERROR: beta34 gate failed"; exit 1; }
+    ok  ALL GREEN — the v1.4.37-beta34 gate passes
+[126/195] python3 scripts/test_v1455.py || { echo "ERROR: beta35 gate failed"; exit 1; }
+    ok  ALL GREEN — the v1.4.37-beta35 gate passes
+[127/195] python3 scripts/test_v1456.py || { echo "ERROR: beta36 gate failed"; exit 1; }
+    ok  ALL GREEN — the v1.4.37-beta36 gate passes
+[128/195] python3 scripts/test_v1457.py || { echo "ERROR: beta37 gate failed"; exit 1; }
+    ok  ALL GREEN — the v1.4.37-beta37 gate passes
+[129/195] python3 scripts/test_v1458.py || { echo "ERROR: beta38 gate failed"; exit 1; }
+    ok  ALL GREEN — the v1.4.37-beta38 gate passes
+[130/195] python3 scripts/test_v1459.py || { echo "ERROR: beta39 gate failed"; exit 1; }
+    ok  ALL GREEN — the v1.4.37-beta39 gate passes
+[131/195] python3 scripts/test_v1460.py || { echo "ERROR: beta40 gate failed"; exit 1; }
+    ok  ALL GREEN — the v1.4.37-beta40 gate passes
+[132/195] python3 scripts/test_v1461.py || { echo "ERROR: beta41 gate failed"; exit 1; }
+    ok  ALL GREEN — the v1.4.37-beta41 gate passes
+[133/195] python3 scripts/test_v1462.py || { echo "ERROR: beta42 gate failed"; exit 1; }
+    ok  ALL GREEN — the v1.4.37-beta42 gate passes
+[134/195] python3 scripts/test_v1463.py || { echo "ERROR: beta43 gate failed"; exit 1; }
+    ok  ALL GREEN — the v1.4.37-beta43 gate passes
+[135/195] python3 scripts/test_v1464.py || { echo "ERROR: beta44 gate failed"; exit 1; }
+    ok  ALL GREEN — the v1.4.37-beta44 gate passes
+[136/195] python3 scripts/test_v1465.py || { echo "ERROR: beta45 gate failed"; exit 1; }
+    ok  ALL GREEN — the v1.4.37-beta45 gate passes
+[137/195] python3 scripts/test_v1466.py || { echo "ERROR: beta46 gate failed"; exit 1; }
+    ok  v1.4.37-beta46 gate: ALL GREEN
+[138/195] python3 scripts/test_v1467.py || { echo "ERROR: beta47 gate failed"; exit 1; }
+    ok  v1.4.37-beta47 gate: ALL GREEN
+[139/195] python3 scripts/test_v1468.py || { echo "ERROR: beta48 gate failed"; exit 1; }
+    ok  v1.4.37-beta48 gate: ALL GREEN
+[140/195] python3 scripts/test_v1469.py || { echo "ERROR: beta49 gate failed"; exit 1; }
+    ok  v1.4.37-beta49 gate: ALL GREEN
+[141/195] python3 scripts/test_v1470.py || { echo "ERROR: beta50 gate failed"; exit 1; }
+    ok  v1.4.37-beta50 gate: ALL GREEN
+[142/195] python3 scripts/test_v1471.py || { echo "ERROR: beta51 gate failed"; exit 1; }
+    ok  v1.4.37-beta51 gate: ALL GREEN
+[143/195] python3 scripts/test_v1472.py || { echo "ERROR: beta52 gate failed"; exit 1; }
+    ok  v1.4.37-beta52 gate: ALL GREEN
+[144/195] python3 scripts/test_v1473.py || { echo "ERROR: beta53 gate failed"; exit 1; }
+    ok  v1.4.37-beta53 gate: ALL GREEN
+[145/195] python3 scripts/test_v1474.py || { echo "ERROR: beta54 gate failed"; exit 1; }
+    ok  v1.4.37-beta54 gate: ALL GREEN
+[146/195] python3 scripts/test_v1475.py || { echo "ERROR: beta55 gate failed"; exit 1; }
+    ok  v1.4.37-beta55 gate: ALL GREEN
+[147/195] python3 scripts/test_v1476.py || { echo "ERROR: beta56 gate failed"; exit 1; }
+    ok  v1.4.37-beta56 gate: ALL GREEN
+[148/195] python3 scripts/test_v1477.py || { echo "ERROR: beta57 gate failed"; exit 1; }
+    ok  v1.4.37-beta57 gate: ALL GREEN
+[149/195] python3 scripts/test_v1478.py || { echo "ERROR: beta58 gate failed"; exit 1; }
+    ok  v1.4.37-beta58 gate: ALL GREEN
+[150/195] python3 scripts/test_v1479.py || { echo "ERROR: beta59 gate failed"; exit 1; }
+    ok  v1.4.37-beta59 gate: ALL GREEN
+[151/195] python3 scripts/test_v1480.py || { echo "ERROR: beta60 gate failed"; exit 1; }
+    ok  v1.4.37-beta60 gate: ALL GREEN
+[152/195] python3 scripts/test_v1481.py || { echo "ERROR: beta61 gate failed"; exit 1; }
+    ok  v1.4.37-beta61 gate: ALL GREEN
+[153/195] python3 scripts/test_v1482.py || { echo "ERROR: beta61 gate II failed"; exit 1; }
+    ok  v1.4.37-beta61 gate II: ALL GREEN
+[154/195] python3 scripts/test_v1483.py || { echo "ERROR: beta62 gate failed"; exit 1; }
+    ok  test_v1483: ALL GREEN — the weight round's laws hold
+[155/195] python3 scripts/test_v1484.py || { echo "ERROR: beta63 gate failed"; exit 1; }
+    ok  test_v1484: ALL GREEN — the preset round's laws hold
+[156/195] python3 scripts/test_v1485.py || { echo "ERROR: beta64 gate failed"; exit 1; }
+    ok  test_v1485: ALL GREEN — the fast-truth round's laws hold
+[157/195] python3 scripts/test_v1486.py || { echo "ERROR: beta65 gate failed"; exit 1; }
+    ok  test_v1486: ALL GREEN — the clever-workaround round's laws hold
+[158/195] python3 scripts/test_v1487.py || { echo "ERROR: beta66 gate failed"; exit 1; }
+    ok  test_v1487: ALL GREEN — the regression-recovery round (rung #158)
+[159/195] python3 scripts/test_v1488.py || { echo "ERROR: beta67 gate failed"; exit 1; }
+    ok  test_v1488: ALL GREEN — the efficiency round (rung #159)
+[160/195] python3 scripts/test_v1489.py || { echo "ERROR: beta68 gate failed"; exit 1; }
+    ok  test_v1489: ALL GREEN — the real-impact measurement round (rung #160)
+[161/195] python3 scripts/test_v1490.py || { echo "ERROR: beta69 gate failed"; exit 1; }
+    ok  test_v1490: ALL GREEN — the adblock consult fix (the interceptor survives the IO thread; the verdict reaches t
+[162/195] python3 scripts/test_v1491.py || { echo "ERROR: beta70 gate failed"; exit 1; }
+    ok  test_v1491: ALL GREEN — THE INSTANT-LOAD ROUND (the bar completes at usable; the ad-probe proves live blocking
+[163/195] python3 scripts/test_v1492.py || { echo "ERROR: beta71 gate failed"; exit 1; }
+    ok  test_v1492: ALL GREEN — THE LOAD-INDICATOR ROBUSTNESS ROUND (the start-anchored watchdog + the first-usable cl
+[164/195] python3 scripts/test_v1493.py || { echo "ERROR: beta72 gate failed"; exit 1; }
+    ok  test_v1493: ALL GREEN — THE NATIVE-DARK PROMOTION (the E2 default, verdict-gated, the learning leg, the engine
+[165/195] python3 scripts/test_v1494.py || { echo "ERROR: beta73 gate failed"; exit 1; }
+    ok  test_v1494: ALL GREEN — THE TOUCH-CLICK REGISTRATION DIAGNOSTIC (the counter + the hit-test gate + the src-att
+[166/195] python3 scripts/test_v1495.py || { echo "ERROR: beta74 gate failed"; exit 1; }
+    ok  test_v1495: ALL GREEN — THE KEYBOARD-OPEN CLICK FIX (the __boltTD anchor + the repair leg at ~450 ms + the pro
+[167/195] python3 scripts/test_v1496.py || { echo "ERROR: beta75 gate failed"; exit 1; }
+    ok  test_v1496: ALL GREEN — THE EDGE-NAV TAP FIX (the plain overlay + the observer + the intercept) + THE REDIRECT
+[168/195] python3 scripts/test_v1497.py || { echo "ERROR: beta76 gate failed"; exit 1; }
+    ok  test_v1497: ALL GREEN — THE HANGING-RESOURCE LOAD-EVENT FIX (the loadslow measure + the grace leg) + THE AD-NE
+[169/195] python3 scripts/test_v1498.py || { echo "ERROR: beta77 gate failed"; exit 1; }
+    ok  test_v1498: ALL GREEN — THE MONOTONIC REDIRECT-BAR (the hop never resets the width; the frozen GONE->VISIBLE b
+[170/195] python3 scripts/test_v1499.py || { echo "ERROR: beta78 gate failed"; exit 1; }
+    ok  test_v1499: ALL GREEN — THE CONTENT-CUT REVERT (the set + the classifier + the consult gate + the grace machin
+[171/195] python3 scripts/test_v1500.py || { echo "ERROR: beta79 gate failed"; exit 1; }
+    ok  test_v1500: ALL GREEN — THE FINAL PERF ROUND (the completed-bar guard at both show sites + the diagnostic diet
+[172/195] python3 scripts/test_v1501.py || { echo "ERROR: beta80 gate failed"; exit 1; }
+    ok  ok:   the arena visual fidelity gate is GREEN on the merged tree (the fidelity pins read the reference trio; R
+[173/195] python3 scripts/test_arena_visuals.py || { echo "ERROR: arena visual gate failed"; exit 1; }
+    ok  Arena visual fidelity gate: PASS
+[174/195] python3 scripts/test_v1502.py || { echo "ERROR: beta81 gate failed"; exit 1; }
+    ok  ok:   the probe is GREEN on this tree (instant_load_probe_beta96 — the RED-on-pristine-beta95 instrument; the 
+[175/195] python3 scripts/test_v1503.py || { echo "ERROR: beta82 gate failed"; exit 1; }
+    ok  ok:   the probe is GREEN on this tree (instant_load_probe_beta96 — the RED-on-pristine-beta95 instrument; the 
+[176/195] python3 scripts/test_v1504.py || { echo "ERROR: beta83 gate failed"; exit 1; }
+    ok  ok:   the probe is GREEN on this tree (instant_load_probe_beta96 — the RED-on-pristine-beta95 instrument)
+[177/195] python3 scripts/test_v1505.py || { echo "ERROR: beta84 gate failed"; exit 1; }
+    ok  ok:   H5 the probe is GREEN on this tree (instant_load_probe_beta96 — the RED-on-pristine-beta95 instrument)
+[178/195] python3 scripts/test_v1506.py || { echo "ERROR: beta85 gate failed"; exit 1; }
+    ok  ok:   F10 the probe is GREEN on this tree (instant_load_probe_beta96 — the RED-on-pristine-beta95 instrument; 
+[179/195] python3 scripts/test_v1507.py || { echo "ERROR: beta86 gate failed"; exit 1; }
+    ok  v1.4.37-beta86 iron-out P0 gate: GREEN
+[180/195] python3 scripts/test_v1508.py || { echo "ERROR: beta87 gate failed"; exit 1; }
+    ok  v1.4.37-beta87 adblock engine perf + live-apply gate: GREEN
+[181/195] python3 scripts/test_v1509.py || { echo "ERROR: beta88 gate failed"; exit 1; }
+    ok  v1.4.37-beta88 tier-shrink + instant-swap gate: GREEN
+[182/195] python3 scripts/test_v1510.py || { echo "ERROR: beta89 gate failed"; exit 1; }
+    ok  test_v1510: GREEN (the 4-stop pill + the 1:1 feel + the press linger + the swap cleanup + the SponsorBlock rem
+[183/195] python3 scripts/test_v1511.py || { echo "ERROR: beta90 gate failed"; exit 1; }
+    ok  test_v1511: GREEN (the notif next/prev + the container-in-group border + the home-blank kill + the press linge
+[184/195] python3 scripts/test_v1512.py || { echo "ERROR: beta91 gate failed"; exit 1; }
+    ok  ALL GREEN — the v1.4.37-beta91 gate passes
+[185/195] python3 scripts/test_v1513.py || { echo "ERROR: beta92 gate failed"; exit 1; }
+    ok  ALL GREEN — the v1.4.37-beta92 gate passes
+[186/195] python3 scripts/test_v1514.py || { echo "ERROR: beta93 gate failed"; exit 1; }
+    ok  ALL GREEN — the v1.4.37-beta93 gate passes
+[187/195] python3 scripts/test_v1515.py || { echo "ERROR: beta94 gate failed"; exit 1; }
+    ok  ALL GREEN — the v1.4.37-beta94 gate passes
+[188/195] python3 scripts/test_v1516.py || { echo "ERROR: beta95 gate failed"; exit 1; }
+    ok  ALL GREEN — the v1.4.37-beta95 gate passes
+[189/195] python3 scripts/test_v1517.py || { echo "ERROR: beta96 gate failed"; exit 1; }
+    ok  ALL GREEN — the v1.4.37-beta96 gate passes
+[190/195] python3 scripts/test_beta97_round.py || { echo "ERROR: beta97 gate failed"; exit 1; }
+    ok  r rode the main CHANGELOG)
+PASS python3 scripts/test_element_picker_beta93.py
+PASS python3 scripts/check_js.py
+[191/195] python3 scripts/test_beta98_round.py || { echo "ERROR: beta98 gate failed"; exit 1; }
+    ok  ripts/test_element_picker_beta93.py
+PASS python3 scripts/check_js.py
+PASS python3 scripts/test_beta97_round.py
+[192/195] python3 scripts/test_beta99_round.py || { echo "ERROR: beta99 gate failed"; exit 1; }
+    ok  ripts/test_beta97_round.py
+PASS python3 scripts/test_element_picker_beta93.py
+PASS python3 scripts/check_js.py
+[193/195] python3 scripts/test_shield_compat.py || { echo "ERROR: shield-compat gate failed"; exit 1; }
+    ok  test_shield_compat: ALL GREEN
+[194/195] python3 scripts/test_side_downloads_fix.py || { echo "ERROR: side downloads gate failed"; exit 1; }
+    ok  ALL GREEN
+[195/195] python3 scripts/test_side_dropdown_fix.py || { echo "ERROR: side dropdown gate failed"; exit 1; }
+    ok  ALL GREEN
+
+GATE SLICE [1..195]: ALL GREEN
+ladder exit=0
