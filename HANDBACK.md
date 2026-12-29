@@ -468,6 +468,19 @@ beyond the brief's letter, with evidence.
             for (String t : new String[]{"", "-wal", "-shm"}) {
                 if (new java.io.File(destDir, "Cookies" + t).isFile()) files++;
             }
+            // NEVER a half-copied jar: the main DB itself must have landed
+            // (a failed "" copy with a stranded -wal would be a corrupt
+            // read) — a failure deletes our own partial state and leaves
+            // the container EMPTY and isolated
+            if (!dest.isFile() || dest.length() <= 0) {
+                for (String t : new String[]{"", "-journal", "-wal", "-shm"}) {
+                    try { new java.io.File(destDir, "Cookies" + t).delete(); }
+                    catch (Throwable ignored) {}
+                }
+                out[0] = "0";
+                out[4] = "copy-failed";
+                return out;
+            }
             out[0] = String.valueOf(files);
             out[4] = null;
             return out;
@@ -879,14 +892,14 @@ beyond the brief's letter, with evidence.
   ALL GREEN — ladder_pretag.txt), the Robolectric suite 137/0/0/3
   (robo_tally.txt — beta99's 130 - 2 TabCopyFlagTest + 9
   ContainerSeedTest).
-- THE BUILD: APK PENDING-TAG B (HEADROOM PENDING-TAG B against the
+- THE BUILD: APK 2,876,127 B (HEADROOM 123,873 B against the
   3,000,000 B target; the hard cap 6,000,000 B). The signer cert pinned
   BEFORE signing:
   BCD57EB42CA770A340F78AD64B56999D6238F88AB194CC8C787EE46082938AE4.
-- THE PUBLISH: head PENDING-TAG; CI run PENDING-TAG; SOURCE release PENDING-TAG
-  (PENDING-TAG) then RELEASES PENDING-TAG (PENDING-TAG),
+- THE PUBLISH: head b4dd5280; CI run 52561967219; SOURCE release 502664061
+  (https://github.com/arfan1210/bolt-browser/releases/tag/v1.4.37-beta100) then RELEASES 502664253 (https://github.com/arfan1210/bolt-browser-releases/releases/tag/v1.4.37-beta100),
   prerelease=true BOTH; the asset Bolt-v1.4.37-beta100.apk sha256
-  PENDING-TAG (md5 PENDING-TAG); /latest stays v1.4.36 (vc150) on both
+  5e84459bfdc1c338450d8d7b159a0c02c7178234612e945170b2e1f5ead50d38 (md5 93d85ba07a12c70f375114bb7b9c7d52); /latest stays v1.4.36 (vc150) on both
   repos; main UNMOVED.
 
 ## (5) THE GATES
@@ -1012,5 +1025,5 @@ beyond the brief's letter, with evidence.
   purge at c8cf8a0) + the store-password question (the LEGACY password
   opens the store; the rotated offline value fails keytool).
 - MAINTAINER size: the live file carries beta98 + beta99 + beta100
-  records under the 60,000 B law (56,824 B at this build); the
+  records under the 60,000 B law (58,119 B at this build); the
   next round's first records edit moves beta98.
