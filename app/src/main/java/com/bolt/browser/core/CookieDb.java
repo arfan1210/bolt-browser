@@ -7,7 +7,6 @@ import android.webkit.CookieManager;
 
 import java.io.File;
 import java.nio.charset.StandardCharsets;
-import java.security.MessageDigest;
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
 import java.util.Date;
@@ -15,65 +14,32 @@ import java.util.List;
 import java.util.Locale;
 import java.util.TimeZone;
 
-import javax.crypto.Cipher;
-import javax.crypto.SecretKeyFactory;
-import javax.crypto.spec.IvParameterSpec;
-import javax.crypto.spec.PBEKeySpec;
-import javax.crypto.spec.SecretKeySpec;
 
-/** v1.4.37-beta95 (P1) — THE FAITHFUL DECRYPT-COPY. The lossy getCookie
- *  copy returns name=value only (no attributes) and can NEVER carry
- *  HttpOnly / Domain / SameSite faithfully — on the owner's device the
- *  file-level DB clone never fired either ("jar probe=unregistered": the
- *  dest-dir resolution failed), so the lossy copy ran and mangled Google
- *  AND chess.com. THIS carries the jar with its REAL attributes and needs
- *  no directory guessing at all:
- *  (1) LOCATE main's Cookies SQLite DB (the default profile's — the
- *      reliable location: Default/Cookies or the root Cookies, in every
- *      app_webview* root), COPY it + -wal + -shm to a private temp dir
- *      (Chromium holds the original open) and read the copy;
- *  (2) DECRYPT every value: WebView's OSCrypt answers a FIXED key —
- *      upstream components/os_crypt/async/browser/posix_key_provider.cc:
- *      tag "v10", key = PBKDF2-HMAC-SHA1(1 iteration, "peanuts",
- *      "saltysalt") = fd621fe5a2b402539dfa147ca9272778, AES-128-CBC,
- *      IV = 16 × 0x20, PKCS padding (crypto/aes_cbc.cc); DB version >= 24
- *      prefixes the plaintext with SHA256(host_key) (32 bytes — verified
- *      against the row's host, then skipped —
- *      net/extras/sqlite/sqlite_persistent_cookie_store.cc). Current
- *      upstream also retries an "empty password" key (d0d0ec9c…) on a
- *      decrypt failure — the same fallback rides here;
- *  (3) WRITE every row into the CONTAINER's own profile CookieManager as
- *      a real Set-Cookie line built from the COLUMNS (Path / Domain /
- *      Secure / HttpOnly / SameSite / Expires / Partitioned): the native
- *      setCookie path is all-inclusive (HttpOnly is honoured);
- *  (4) ALL hosts ride — not just the visited ones.
+/** v1.4.37-beta96 (P1) — THE MERGE-COPY. History: the lossy getCookie
+ *  copy returns name=value only (no attributes), so it can never carry
+ *  HttpOnly / Domain / SameSite faithfully; beta95 replaced it with a
+ *  DECRYPT of main's Cookies DB — and on the owner's device the AES
+ *  decrypt failed for EVERY row (rows=2315 set=0 fail=1775: the peanuts/
+ *  v10 recipe does not open this WebView build's blobs) and the meta
+ *  version was read from the wrong column ("name" — Chromium's key column
+ *  is "key", sql/meta_table.cc), so dbver read 0. It fell back to the
+ *  lossy copy again.
+ *  THE LAW NOW — MERGE THE TWO SOURCES, each doing what it is good at:
+ *  (A) the DB's ATTRIBUTE columns are PLAINTEXT: host_key, name, path,
+ *      expires_utc, is_secure, is_httponly, samesite,
+ *      top_frame_site_key, has_expires (read from a private temp copy of
+ *      main's DB + -wal + -shm — Chromium holds the original open);
+ *  (B) the VALUES come from MAIN's own CookieManager.getCookie(url) —
+ *      Chromium's own decrypt, all-inclusive (HttpOnly included);
+ *  (C) each row is re-set into the CONTAINER's profile CookieManager as a
+ *      real Set-Cookie line built from (A) with the value from (B).
+ *  NO decrypt happens in this class any more. The lossy copy is the
+ *  fallback only when the DB itself is unreadable.
  *  PRIVACY: counts only ever leave this class — never a host, a name or a
  *  value. */
 public final class CookieDb {
 
     private CookieDb() {}
-
-    // ---- upstream constants (each asserted by CookieDbTest) ------------
-    static final String TAG = "v10";
-    /** PBKDF2-HMAC-SHA1(1, "peanuts", "saltysalt", 128 bits) */
-    static final byte[] V10_KEY = {(byte) 0xfd, 0x62, 0x1f, (byte) 0xe5, (byte) 0xa2,
-            (byte) 0xb4, 0x02, 0x53, (byte) 0x9d, (byte) 0xfa, 0x14, 0x7c, (byte) 0xa9,
-            0x27, 0x27, 0x78};
-    static final byte[] IV = new byte[16];
-    static {
-        for (int i = 0; i < 16; i++) IV[i] = 0x20;
-    }
-
-    static byte[] pbkdf2(String password) throws Exception {
-        PBEKeySpec spec = new PBEKeySpec(password.toCharArray(),
-                "saltysalt".getBytes(StandardCharsets.UTF_8), 1, 128);
-        try {
-            return SecretKeyFactory.getInstance("PBKDF2WithHmacSHA1")
-                    .generateSecret(spec).getEncoded();
-        } finally {
-            spec.clearPassword();
-        }
-    }
 
     /** one cookie row of Chromium's Cookies table (the columns this copy
      *  reads; the schema guards run by version). */
@@ -98,6 +64,10 @@ public final class CookieDb {
         public int fail;
         public int skip;
         public int chips;
+        public int miss;
+        public int plain;
+        public int unread;
+        public int dup;
         public int dbver;
         public String why = "-";
         public boolean aborted;
@@ -244,80 +214,14 @@ public final class CookieDb {
     static int metaVersion(SQLiteDatabase db) {
         Cursor q = null;
         try {
-            q = db.rawQuery("SELECT value FROM meta WHERE name = 'version'", null);
+            // Chromium's sql::MetaTable: CREATE TABLE meta (key … PRIMARY KEY, value …)
+            q = db.rawQuery("SELECT value FROM meta WHERE key = 'version'", null);
             return q.moveToFirst() ? Integer.parseInt(q.getString(0)) : 0;
         } catch (Throwable ignored) {
             return 0;
         } finally {
             if (q != null) { try { q.close(); } catch (Throwable ignored) {} }
         }
-    }
-
-    // ---- (2) the decrypt -------------------------------------------------
-    static final ThreadLocal<Cipher> CIPHER = ThreadLocal.withInitial(() -> {
-        try { return Cipher.getInstance("AES/CBC/NoPadding"); }
-        catch (Throwable t) { return null; }
-    });
-
-    /** the unpadded plaintext bytes; null when they do not decrypt */
-    static byte[] decryptWith(byte[] key, byte[] enc) {
-        try {
-            Cipher cipher = CIPHER.get();
-            if (cipher == null || enc.length == 0 || enc.length % 16 != 0) return null;
-            cipher.init(Cipher.DECRYPT_MODE, new SecretKeySpec(key, "AES"),
-                    new IvParameterSpec(IV));
-            byte[] plain = cipher.doFinal(enc);
-            int pad = plain.length > 0 ? plain[plain.length - 1] & 0xff : 0;
-            if (pad < 1 || pad > 16 || pad > plain.length) return null;
-            for (int i = plain.length - pad; i < plain.length; i++) {
-                if ((plain[i] & 0xff) != pad) return null;   // PKCS padding is uniform
-            }
-            byte[] body = new byte[plain.length - pad];
-            System.arraycopy(plain, 0, body, 0, body.length);
-            return body;
-        } catch (Throwable ignored) {}
-        return null;
-    }
-
-    /** the value of one row; null when it does not decrypt. The
-     *  v >= 24 SHA256(host_key) prefix is VERIFIED on the RAW bytes (a
-     *  hash is never valid UTF-8 text — decoding before comparing would
-     *  mangle it); a wrong key or a mismatched host answers null (a key
-     *  check, never a silent pass). */
-    static String decryptValue(byte[] enc, String hostKey, int dbver) {
-        if (enc == null || enc.length < 3
-                || enc[0] != TAG.charAt(0) || enc[1] != TAG.charAt(1)
-                || enc[2] != TAG.charAt(2)) return null;
-        byte[] body = new byte[enc.length - 3];
-        System.arraycopy(enc, 3, body, 0, body.length);
-        byte[] plain = decryptWith(V10_KEY, body);
-        if (plain == null || verified(plain, hostKey, dbver) == null) {
-            // upstream's own decrypt fallback: the empty-password key
-            plain = decryptWith(EMPTY_KEY, body);
-        }
-        return verified(plain, hostKey, dbver);
-    }
-
-    /** PBKDF2-HMAC-SHA1(1, "", "saltysalt") — upstream's decrypt fallback */
-    static final byte[] EMPTY_KEY = {(byte) 0xd0, (byte) 0xd0, (byte) 0xec, (byte) 0x9c,
-            0x7d, 0x77, (byte) 0xd4, 0x3a, (byte) 0xc5, 0x41, (byte) 0x87, (byte) 0xfa,
-            0x48, 0x18, (byte) 0xd1, 0x7f};
-
-    static String verified(byte[] plain, String hostKey, int dbver) {
-        if (plain == null) return null;
-        int off = 0;
-        if (dbver >= 24 && hostKey != null) {
-            if (plain.length < 32) return null;
-            try {
-                byte[] hash = MessageDigest.getInstance("SHA-256")
-                        .digest(hostKey.getBytes(StandardCharsets.UTF_8));
-                for (int i = 0; i < 32; i++) if (plain[i] != hash[i]) return null;
-            } catch (Throwable ignored) {
-                return null;
-            }
-            off = 32;
-        }
-        return new String(plain, off, plain.length - off, StandardCharsets.UTF_8);
     }
 
     // ---- (3) the Set-Cookie line from the columns ------------------------
@@ -368,8 +272,52 @@ public final class CookieDb {
         boolean navCommitted();
     }
 
+    /** (B) the VALUES: one getCookie read per distinct (host, path) of the
+     *  rows, answered by MAIN's own CookieManager (Chromium's decrypt, all
+     *  inclusive). Keyed by host|name. A read that returns nothing counts
+     *  [unread]; the same name seen twice in one read (a host-only and a
+     *  domain cookie sharing a name) keeps the first and counts [dup]. */
+    static java.util.HashMap<String, String> readValues(CookieManager src, List<Row> rows, Copy k) {
+        java.util.HashMap<String, String> out = new java.util.HashMap<>();
+        java.util.LinkedHashSet<String> targets = new java.util.LinkedHashSet<>();
+        for (Row r : rows) {
+            if (r.host == null || r.host.isEmpty() || r.name == null || r.name.isEmpty()) continue;
+            targets.add(bare(r.host) + "|" + (r.path == null || r.path.isEmpty() ? "/" : r.path));
+        }
+        for (String t : targets) {
+            int bar = t.indexOf('|');
+            String url = "https://" + t.substring(0, bar)
+                    + (t.charAt(bar + 1) == '/' ? t.substring(bar + 1) : "/" + t.substring(bar + 1));
+            String line = null;
+            try { line = src.getCookie(url); } catch (Throwable ignored) {}
+            if (line == null || line.trim().isEmpty()) {
+                k.unread++;
+                continue;
+            }
+            for (String one : line.split(";")) {
+                int eq = one.indexOf('=');
+                if (eq <= 0) continue;
+                String name = one.substring(0, eq).trim();
+                if (name.isEmpty()) continue;
+                String key = t.substring(0, bar) + "|" + name;
+                if (out.putIfAbsent(key, one.substring(eq + 1)) != null) k.dup++;
+            }
+        }
+        return out;
+    }
+
+    static String bare(String host) {
+        return host.startsWith(".") ? host.substring(1) : host;
+    }
+
     /** the copy + the write; returns the counts (never a value). */
     public static Copy copyInto(CookieManager dst, Context c, Abort abort) {
+        return copyInto(dst, c, abort, CookieManager.getInstance());
+    }
+
+    /** [src] = MAIN's own manager (the default profile's); a recorder rides
+     *  here under Robolectric. */
+    public static Copy copyInto(CookieManager dst, Context c, Abort abort, CookieManager src) {
         Copy k = new Copy();
         long t0 = android.os.SystemClock.uptimeMillis();
         try {
@@ -382,6 +330,8 @@ public final class CookieDb {
                 k.ms = android.os.SystemClock.uptimeMillis() - t0;
                 return k;
             }
+            // (A) the live rows first — dead ones (no name/host, CHIPS,
+            // expired) never cost a read
             List<Row> live = new ArrayList<>();
             List<String> liveValues = new ArrayList<>();
             int n = 0;
@@ -407,16 +357,30 @@ public final class CookieDb {
                     k.skip++;
                     continue;
                 }
-                String value = (r.encrypted != null && r.encrypted.length > 0)
-                        ? decryptValue(r.encrypted, r.host, k.dbver)
-                        : (r.value == null ? "" : r.value);
+                live.add(r);
+            }
+            // (B) the values for exactly those rows
+            java.util.HashMap<String, String> values = readValues(src, live, k);
+            // (C) the merge: attribute row + main's value
+            List<Row> out = new ArrayList<>();
+            for (Row r : live) {
+                String value = values.get(bare(r.host) + "|" + r.name);
+                if (value == null && r.value != null && !r.value.isEmpty()) {
+                    // a plaintext row (the pre-encryption era stores the value
+                    // in clear) — never decrypted, simply read
+                    value = r.value;
+                    k.plain++;
+                }
                 if (value == null) {
-                    k.fail++;
+                    // main's own manager did not answer this (host, name):
+                    // no value, no write — never a guess
+                    k.miss++;
                     continue;
                 }
-                live.add(r);
+                out.add(r);
                 liveValues.add(value);
             }
+            live = out;
             // the writes: the callback form answers each verdict off-thread;
             // one latch resolves them all (bounded — never a hang)
             final java.util.concurrent.CountDownLatch done =

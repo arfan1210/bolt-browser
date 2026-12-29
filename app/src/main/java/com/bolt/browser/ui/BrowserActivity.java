@@ -10962,7 +10962,7 @@ public class BrowserActivity extends AppCompatActivity {
      *  host). After the container's seed resolves (the faithful DB clone or
      *  the complete fallback) the container's OWN profile CookieManager
      *  answers what it holds: "container jar readback google=N accounts=N
-     *  chess=N via=<db-clone|lossy|retry>". The profile manager resolves on
+     *  chess=N via=<merge|lossy|retry>". The profile manager resolves on
      *  the UI thread (ProfileStore is a UI-thread API); the three
      *  SYNCHRONOUS reads (CookieManager has no async getCookie) run on a
      *  background thread — never a UI-thread block on the store load. */
@@ -11109,13 +11109,15 @@ public class BrowserActivity extends AppCompatActivity {
                 // names itself (never a silent drop).
                 boolean navDone;
                 synchronized (containerNavDone) { navDone = containerNavDone.contains(n); }
-                // v1.4.37-beta95 (P1) — THE FAITHFUL DECRYPT-COPY is the
-                // PRIMARY carryover: main's own Cookies DB is read, its
-                // values decrypted with the fixed WebView key, and every
-                // cookie re-set into THIS container's profile manager with
-                // its REAL attributes (HttpOnly / Domain / SameSite / expiry).
+                // v1.4.37-beta96 (P1) — THE MERGE-COPY is the PRIMARY carryover:
+                // main's own CookieManager answers each VALUE (Chromium's
+                // own decrypt, HttpOnly included) and main's Cookies DB
+                // answers each row's ATTRIBUTES; together every cookie is
+                // re-set into THIS container's profile manager with its real
+                // Path / Domain / Secure / HttpOnly / SameSite / Expires.
+                // (beta95's AES decrypt failed for every row on the device.)
                 // The lossy getCookie copy is the LAST RESORT: only when the
-                // DB is absent/unreadable or nothing decrypted.
+                // DB is absent/unreadable.
                 final String[] via = {"lossy"};
                 final boolean[] midFlow = {false};
                 if (navDone) {
@@ -11129,9 +11131,11 @@ public class BrowserActivity extends AppCompatActivity {
                                             return containerNavDone.contains(nC);
                                         }
                                     });
-                    com.bolt.browser.util.Diag.log(this, "container decrypt"
-                            + " rows=" + d.rows + " set=" + d.set + " fail=" + d.fail
-                            + " skip=" + d.skip + " chips=" + d.chips
+                    com.bolt.browser.util.Diag.log(this, "container merge"
+                            + " rows=" + d.rows + " set=" + d.set + " miss=" + d.miss
+                            + " chips=" + d.chips + " fail=" + d.fail
+                            + " skip=" + d.skip + " plain=" + d.plain
+                            + " unread=" + d.unread + " dup=" + d.dup
                             + " dbver=" + d.dbver + " why=" + d.why
                             + " ms=" + d.ms);
                     if (d.aborted) {
@@ -11142,8 +11146,8 @@ public class BrowserActivity extends AppCompatActivity {
                         midFlow[0] = true;
                     } else if (d.carried()) {
                         copied = d.set;
-                        verdict = "decrypt";
-                        via[0] = "decrypt";
+                        verdict = "merge";
+                        via[0] = "merge";
                     } else {
                         // the fallback: the DB absent/unreadable or nothing
                         // decrypted
@@ -11194,7 +11198,7 @@ public class BrowserActivity extends AppCompatActivity {
                             // names land Domain=<base> (the scope fix's own
                             // counts; a hostonly= that swallows the __Secure-
                             // family names the beta91 corpse)
-                            if (!"decrypt".equals(v2)) com.bolt.browser.util.Diag.log(this,
+                            if (!"merge".equals(v2)) com.bolt.browser.util.Diag.log(this,
                                     "container copy attrs"
                                     + " domain=" + Math.max(0, domN)
                                     + " hostonly=" + Math.max(0, hostN));

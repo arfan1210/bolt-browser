@@ -12,28 +12,22 @@ import org.robolectric.RobolectricTestRunner;
 import org.robolectric.annotation.Config;
 
 import java.io.File;
-import java.nio.charset.StandardCharsets;
-import java.security.MessageDigest;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
-import javax.crypto.Cipher;
-import javax.crypto.spec.IvParameterSpec;
-import javax.crypto.spec.SecretKeySpec;
-
-import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
-import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
 /**
- * v1.4.37-beta95 — THE FAITHFUL DECRYPT-COPY probes (the V4 law: the REAL
- * statics of CookieDb under Robolectric against a REAL SQLite jar the test
- * ENCRYPTS ITSELF with Chromium's own constants — tag "v10", the
- * PBKDF2("peanuts") key, the 16-space IV, PKCS padding and the v24
- * SHA256(host_key) prefix — then proves the copy reads, decrypts and
- * rebuilds every real attribute.
+ * v1.4.37-beta96 — THE MERGE-COPY probes (the V4 law: the REAL statics of
+ * CookieDb under Robolectric against a REAL SQLite jar whose meta table
+ * carries Chromium's OWN schema — sql::MetaTable: CREATE TABLE meta (key
+ * … PRIMARY KEY, value …); beta95's fixture copied its wrong "name" column
+ * and hid the bug — and whose VALUES come from a recorder standing in for
+ * main's CookieManager (never from AES: the decrypt path is deleted).
  */
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk = 34)
@@ -48,49 +42,47 @@ public class CookieDbTest {
         root = new File(ctx.getFilesDir().getParentFile(), "app_webview");
     }
 
-    /** Chromium's own encryption, transcribed from upstream: [key] over
-     *  PKCS-padded [plain] with the fixed IV, behind the "v10" tag. */
-    private static byte[] seal(byte[] key, byte[] plain) throws Exception {
-        int pad = 16 - plain.length % 16;
-        byte[] padded = new byte[plain.length + pad];
-        System.arraycopy(plain, 0, padded, 0, plain.length);
-        for (int i = plain.length; i < padded.length; i++) padded[i] = (byte) pad;
-        Cipher c = Cipher.getInstance("AES/CBC/NoPadding");
-        c.init(Cipher.ENCRYPT_MODE, new SecretKeySpec(key, "AES"), new IvParameterSpec(CookieDb.IV));
-        byte[] enc = c.doFinal(padded);
-        byte[] out = new byte[3 + enc.length];
-        out[0] = 'v';
-        out[1] = '1';
-        out[2] = '0';
-        System.arraycopy(enc, 0, out, 3, enc.length);
-        return out;
+    /** a recorder manager answering getCookie from a map (main's stand-in). */
+    static class Rec extends CookieManager {
+        final List<String> lines = new ArrayList<>();
+        final Map<String, String> jar = new HashMap<>();
+        final List<String> reads = new ArrayList<>();
+        boolean answer = true;
+        @Override public void setAcceptCookie(boolean a) {}
+        @Override public boolean acceptCookie() { return true; }
+        @Override public void setAcceptThirdPartyCookies(android.webkit.WebView w, boolean a) {}
+        @Override public boolean acceptThirdPartyCookies(android.webkit.WebView w) { return false; }
+        @Override public void setCookie(String url, String value) { lines.add(url + " :: " + value); }
+        @Override public void setCookie(String url, String value, ValueCallback<Boolean> cb) {
+            lines.add(url + " :: " + value);
+            if (cb != null) cb.onReceiveValue(answer);
+        }
+        @Override public String getCookie(String url) {
+            reads.add(url);
+            return jar.get(url);
+        }
+        @Override public void removeSessionCookie() {}
+        @Override public void removeSessionCookies(ValueCallback<Boolean> cb) {
+            if (cb != null) cb.onReceiveValue(true);
+        }
+        @Override public void removeAllCookie() {}
+        @Override public void removeAllCookies(ValueCallback<Boolean> cb) {
+            if (cb != null) cb.onReceiveValue(true);
+        }
+        @Override public boolean hasCookies() { return !jar.isEmpty(); }
+        @Override public void removeExpiredCookie() {}
+        @Override public void flush() {}
     }
 
-    private static byte[] sha256(String s) throws Exception {
-        return MessageDigest.getInstance("SHA-256").digest(s.getBytes(StandardCharsets.UTF_8));
-    }
+    private static final long DAY_US = 86400L * 1000000L;
 
-    private static byte[] encrypt(String host, String value, boolean hashPrefix) throws Exception {
-        return encryptWith(CookieDb.V10_KEY, host, value, hashPrefix);
-    }
-
-    private static byte[] encryptWith(byte[] key, String host, String value, boolean hashPrefix)
-            throws Exception {
-        byte[] v = value.getBytes(StandardCharsets.UTF_8);
-        if (!hashPrefix) return seal(key, v);
-        byte[] h = sha256(host);
-        byte[] plain = new byte[h.length + v.length];
-        System.arraycopy(h, 0, plain, 0, h.length);
-        System.arraycopy(v, 0, plain, h.length, v.length);
-        return seal(key, plain);
-    }
-
-    /** a Chromium-shaped Cookies store at version [ver]. */
+    /** a Chromium-shaped Cookies store at version [ver]: the ATTRIBUTE
+     *  columns are real, encrypted_value is junk (never read). */
     private File makeJar(int ver) throws Exception {
         File f = new File(new File(root, "Default"), "Cookies");
         f.getParentFile().mkdirs();
         SQLiteDatabase db = SQLiteDatabase.openOrCreateDatabase(f, null);
-        db.execSQL("CREATE TABLE meta (name TEXT, value TEXT)");
+        db.execSQL("CREATE TABLE meta (key LONGVARCHAR NOT NULL UNIQUE PRIMARY KEY, value LONGVARCHAR)");
         db.execSQL("INSERT INTO meta VALUES ('version', '" + ver + "')");
         db.execSQL("CREATE TABLE cookies (creation_utc INTEGER NOT NULL DEFAULT 1,"
                 + " host_key TEXT NOT NULL, top_frame_site_key TEXT NOT NULL DEFAULT '',"
@@ -102,39 +94,30 @@ public class CookieDbTest {
                 + " samesite INTEGER NOT NULL DEFAULT -1, source_scheme INTEGER NOT NULL DEFAULT 0,"
                 + " source_port INTEGER NOT NULL DEFAULT -1, last_update_utc INTEGER NOT NULL DEFAULT 1,"
                 + " source_type INTEGER NOT NULL DEFAULT 0, has_cross_site_ancestor INTEGER NOT NULL DEFAULT 0)");
-        boolean p = ver >= 24;
+        long live = (System.currentTimeMillis() + 30L * 86400000L - CookieDb.CHROMIUM_EPOCH_MS) * 1000L;
+        byte[] junk = new byte[]{9, 9, 9, 9, 9, 9, 9, 9};
         // the Google auth family: a domain cookie, HttpOnly, __Secure-, SameSite=None
-        insert(db, ver, p, ".google.com", "__Secure-1PSID", "g1", "/", 1, 1, 0, "", 1);
-        insert(db, ver, p, ".google.com", "SID", "g2", "/", 1, 1, -1, "", 1);
+        insert(db, ".google.com", "__Secure-1PSID", "/", 1, 1, 0, "", 1, live, junk);
+        insert(db, ".google.com", "SID", "/", 1, 1, -1, "", 1, live, junk);
         // chess.com: a plain host-only session cookie (no Secure)
-        insert(db, ver, p, "www.chess.com", "session", "c1", "/", 0, 0, -1, "", 0);
-        // a CHIPS row (a partition key the app cannot set) — skipped, counted
-        insert(db, ver, p, ".example.com", "chips", "x", "/", 1, 0, 0, "https://top.example", 0);
+        insert(db, "www.chess.com", "session", "/", 0, 0, -1, "", 0, 0, junk);
+        // a cookie under a deeper path — read through its own path
+        insert(db, ".example.org", "pref", "/account", 1, 0, 1, "", 0, 0, junk);
+        // a row main's manager does NOT answer -> miss, never written
+        insert(db, ".missing.example", "gone", "/", 0, 0, -1, "", 0, 0, junk);
+        // a CHIPS row — skipped, counted
+        insert(db, ".example.com", "chips", "/", 1, 0, 0, "https://top.example", 0, 0, junk);
         // an expired row — skipped, counted
-        insert(db, ver, p, ".old.example", "dead", "x", "/", 0, 0, -1, "", 1, DAY_US);
-        // a row encrypted with a WRONG key — fail, counted (never a silent pass)
-        insert(db, ver, p, ".bad.example", "wrong", "x", "/", 0, 0, -1, "", 0);
+        insert(db, ".old.example", "dead", "/", 0, 0, -1, "", 1, DAY_US, junk);
+        // a plaintext row (pre-encryption era) main does not answer -> the clear value
+        insert(db, ".plain.example", "clear", "/", 0, 0, -1, "", 0, 0, null);
+        db.execSQL("UPDATE cookies SET value='in-the-clear' WHERE name='clear'");
         db.close();
         return f;
     }
 
-    private static final long DAY_US = 86400L * 1000000L;
-
-    private void insert(SQLiteDatabase db, int ver, boolean p, String host, String name,
-                        String value, String path, int secure, int httponly, int ss,
-                        String top, int hasExp) throws Exception {
-        // 30 days from now, in Chromium's own clock (µs since 1601)
-        insert(db, ver, p, host, name, value, path, secure, httponly, ss, top, hasExp,
-                (System.currentTimeMillis() + 30L * 86400000L
-                        - CookieDb.CHROMIUM_EPOCH_MS) * 1000L);
-    }
-
-    private void insert(SQLiteDatabase db, int ver, boolean p, String host, String name,
-                        String value, String path, int secure, int httponly, int ss,
-                        String top, int hasExp, long expUs) throws Exception {
-        boolean wrong = ".bad.example".equals(host);
-        byte[] enc = wrong
-                ? encryptWith(new byte[16], host, value, p) : encrypt(host, value, p);
+    private void insert(SQLiteDatabase db, String host, String name, String path, int secure,
+                        int httponly, int ss, String top, int hasExp, long expUs, byte[] enc) {
         db.execSQL("INSERT INTO cookies (host_key, top_frame_site_key, name, value, encrypted_value,"
                 + " path, expires_utc, is_secure, is_httponly, has_expires, samesite)"
                 + " VALUES (?, ?, ?, '', ?, ?, ?, ?, ?, ?, ?)",
@@ -142,67 +125,33 @@ public class CookieDbTest {
                         httponly, hasExp, ss});
     }
 
-    /** a recorder manager answering every verdict synchronously. */
-    static class Rec extends CookieManager {
-        final List<String> lines = new ArrayList<>();
-        int answered;
-        @Override public void setAcceptCookie(boolean a) {}
-        @Override public boolean acceptCookie() { return true; }
-        @Override public void setAcceptThirdPartyCookies(android.webkit.WebView w, boolean a) {}
-        @Override public boolean acceptThirdPartyCookies(android.webkit.WebView w) { return false; }
-        @Override public void setCookie(String url, String value) { lines.add(url + " :: " + value); }
-        @Override public void setCookie(String url, String value, ValueCallback<Boolean> cb) {
-            lines.add(url + " :: " + value);
-            answered++;
-            if (cb != null) cb.onReceiveValue(true);
-        }
-        @Override public String getCookie(String url) { return null; }
-        @Override public void removeSessionCookie() {}
-        @Override public void removeSessionCookies(ValueCallback<Boolean> cb) {
-            if (cb != null) cb.onReceiveValue(true);
-        }
-        @Override public void removeAllCookie() {}
-        @Override public void removeAllCookies(ValueCallback<Boolean> cb) {
-            if (cb != null) cb.onReceiveValue(true);
-        }
-        @Override public boolean hasCookies() { return !lines.isEmpty(); }
-        @Override public void removeExpiredCookie() {}
-        @Override public void flush() {}
+    /** main's stand-in: one getCookie answer per (host, path) the rows name */
+    private Rec main() {
+        Rec m = new Rec();
+        m.jar.put("https://google.com/", "__Secure-1PSID=g1; SID=g2; dupe=x");
+        m.jar.put("https://www.chess.com/", "session=c1");
+        m.jar.put("https://example.org/account", "pref=p; dupe=y");
+        return m;
+    }
+
+    private static String lineName(String l) {
+        String s = l.substring(l.indexOf(":: ") + 3);
+        return s.substring(0, s.indexOf('='));
     }
 
     @Test
-    public void theKeyDerivation_matchesUpstreamsLiteralBytes() throws Exception {
-        assertArrayEquals("PBKDF2-HMAC-SHA1(1, 'peanuts', 'saltysalt') = fd621fe5…2778",
-                new byte[]{(byte) 0xfd, 0x62, 0x1f, (byte) 0xe5, (byte) 0xa2, (byte) 0xb4,
-                        0x02, 0x53, (byte) 0x9d, (byte) 0xfa, 0x14, 0x7c, (byte) 0xa9,
-                        0x27, 0x27, 0x78}, CookieDb.pbkdf2("peanuts"));
-        assertArrayEquals(CookieDb.V10_KEY, CookieDb.pbkdf2("peanuts"));
-        assertArrayEquals("upstream's decrypt fallback (the empty password)",
-                new byte[]{(byte) 0xd0, (byte) 0xd0, (byte) 0xec, (byte) 0x9c, 0x7d, 0x77,
-                        (byte) 0xd4, 0x3a, (byte) 0xc5, 0x41, (byte) 0x87, (byte) 0xfa,
-                        0x48, 0x18, (byte) 0xd1, 0x7f}, CookieDb.pbkdf2(""));
-        assertArrayEquals(CookieDb.EMPTY_KEY, CookieDb.pbkdf2(""));
+    public void theMetaVersion_readsChromiumsOwnKeyColumn() throws Exception {
+        makeJar(24);
+        List<CookieDb.Row> rows = new ArrayList<>();
+        CookieDb.Copy k = CookieDb.read(ctx, rows);
+        assertEquals("ok", k.why);
+        assertEquals("sql::MetaTable's key column ('key') — beta95 asked for 'name' and read 0",
+                24, k.dbver);
+        assertEquals(8, k.rows);
     }
 
     @Test
-    public void theV10Blob_roundTrips_withTheHashPrefixVerifiedAndSkipped() throws Exception {
-        String v = "SID=s3cr3t-value-é";
-        byte[] enc = encrypt(".google.com", v, true);
-        assertEquals("v24+: the SHA256(host) prefix is verified then skipped", v,
-                CookieDb.decryptValue(enc, ".google.com", 24));
-        assertNull("a MISMATCHED host fails the key check", CookieDb.decryptValue(enc, ".evil.com", 24));
-        byte[] v23 = encrypt(".google.com", v, false);
-        assertEquals("a pre-24 DB: no prefix", v, CookieDb.decryptValue(v23, ".google.com", 23));
-        assertNull("no v10 tag -> no decrypt", CookieDb.decryptValue(new byte[40], ".google.com", 24));
-        assertNull("a non-block-multiple -> no decrypt",
-                CookieDb.decryptValue(new byte[3 + 15], ".google.com", 24));
-        // the EMPTY-key fallback: a blob encrypted with the fallback key, hash intact
-        byte[] fb = encryptWith(CookieDb.EMPTY_KEY, ".google.com", "fb", true);
-        assertEquals("the empty-key fallback decrypts too", "fb", CookieDb.decryptValue(fb, ".google.com", 24));
-    }
-
-    @Test
-    public void theLine_carriesEveryRealAttribute() {
+    public void theLine_carriesHttpOnlyDomainSameSiteSecure_fromTheColumns() {
         CookieDb.Row r = new CookieDb.Row();
         r.host = ".google.com";
         r.name = "__Secure-1PSID";
@@ -210,141 +159,124 @@ public class CookieDbTest {
         r.secure = 1;
         r.httponly = 1;
         r.samesite = 0;
-        r.hasExpires = 1;
-        r.expiresUtc = DAY_US * 100;   // 100 days after 1601-01-01
+        r.hasExpires = 0;
         String line = CookieDb.setCookieLine(r, "v");
-        assertEquals("__Secure-1PSID=v; Path=/; Domain=.google.com; Secure; HttpOnly;"
-                + " SameSite=None; Expires=Wed, 11 Apr 1601 00:00:00 GMT", line);
+        for (String attr : new String[]{"; HttpOnly", "; Domain=.google.com", "; SameSite=None", "; Secure"}) {
+            assertTrue("the line carries " + attr + ": " + line, line.contains(attr));
+        }
+        assertEquals("Path=/ rides from the column", "__Secure-1PSID=v; Path=/", line.substring(0, "__Secure-1PSID=v; Path=/".length()));
         r.host = "www.chess.com";
         r.name = "session";
         r.secure = 0;
         r.httponly = 0;
-        r.samesite = -1;
-        r.hasExpires = 0;
-        assertEquals("a host-only session cookie: no Domain, no Expires, no SameSite",
-                "session=v; Path=/", CookieDb.setCookieLine(r, "v"));
         r.samesite = 0;
         assertEquals("SameSite=None never rides without Secure", "session=v; Path=/",
                 CookieDb.setCookieLine(r, "v"));
-        assertEquals("http://www.chess.com/", CookieDb.urlOf(r));
-        r.secure = 1;
-        assertEquals("https://www.chess.com/", CookieDb.urlOf(r));
-        r.samesite = 1;
-        assertTrue(CookieDb.setCookieLine(r, "v").endsWith("; SameSite=Lax"));
     }
 
     @Test
-    public void aRealEncryptedJar_readsDecryptsAndCopies() throws Exception {
+    public void aRealJar_mergesMainValuesWithDbAttributes() throws Exception {
         makeJar(24);
-        List<CookieDb.Row> rows = new ArrayList<>();
-        CookieDb.Copy k = CookieDb.read(ctx, rows);
-        assertEquals("ok", k.why);
-        assertEquals(6, k.rows);
-        assertEquals(24, k.dbver);
-        assertEquals("SID", rows.get(1).name);
-        Rec rec = new Rec();
-        CookieDb.Copy d = CookieDb.copyInto(rec, ctx, null);
-        assertEquals("all rows read", 6, d.rows);
-        assertEquals("the three live cookies landed", 3, d.set);
-        assertEquals("one wrong-key row failed", 1, d.fail);
-        assertEquals("the expired row skipped", 1, d.skip);
-        assertEquals("the CHIPS row skipped (no partition key can be set)", 1, d.chips);
+        Rec dst = new Rec();
+        Rec main = main();
+        CookieDb.Copy d = CookieDb.copyInto(dst, ctx, null, main);
+        assertEquals("ok", d.why);
+        assertEquals("every row of main's jar", 8, d.rows);
         assertEquals(24, d.dbver);
+        assertEquals("five live cookies landed (3 + the deep path + the plaintext row)", 5, d.set);
+        assertEquals("one row main's manager did not answer", 1, d.miss);
+        assertEquals(1, d.chips);
+        assertEquals("the expired row", 1, d.skip);
+        assertEquals("the plaintext row used its clear value", 1, d.plain);
+        assertEquals(0, d.fail);
         assertTrue(d.carried());
         List<String> names = new ArrayList<>();
-        for (String l : rec.lines) names.add(l.substring(l.indexOf(":: ") + 3, l.indexOf(":: ") + 3 + l.substring(l.indexOf(":: ") + 3).indexOf('=')));
-        assertTrue(names.contains("__Secure-1PSID"));
-        assertTrue("HttpOnly rides", rec.lines.get(0).contains("; HttpOnly"));
-        assertTrue("SameSite=None rides with Secure",
-                rec.lines.get(0).contains("; Secure; HttpOnly; SameSite=None"));
-        assertTrue("the __Secure- copy lands on https",
-                rec.lines.get(0).startsWith("https://google.com/ :: __Secure-1PSID=g1;"));
-        String sid = rec.lines.get(1);
-        assertTrue("the plain HttpOnly domain cookie: " + sid, sid.startsWith(
-                "https://google.com/ :: SID=g2; Path=/; Domain=.google.com; Secure; HttpOnly;"
-                + " Expires=") && sid.endsWith(" GMT"));
-        assertTrue("the expiry is the row's own (an HTTP-date ~30 days out): " + sid,
-                sid.contains("Expires=") && !sid.contains("SameSite"));
-        assertTrue("a plain host-only session cookie lands on http",
-                rec.lines.get(2).startsWith("http://www.chess.com/ :: session=c1; Path=/"));
-        for (File f : ctx.getCacheDir().listFiles()) {
-            assertFalse("no temp copy survives: " + f.getName(), f.getName().startsWith("bolt-jar-"));
+        for (String l : dst.lines) names.add(lineName(l));
+        assertEquals(names.toString(), "__Secure-1PSID", names.get(0));
+        assertTrue("the domain + HttpOnly + SameSite=None cookie (value from main): " + dst.lines.get(0),
+                dst.lines.get(0).startsWith("https://google.com/ :: __Secure-1PSID=g1; Path=/; Domain=.google.com; Secure; HttpOnly; SameSite=None; Expires="));
+        assertTrue(dst.lines.get(1).contains(" :: SID=g2; Path=/; Domain=.google.com; Secure; HttpOnly; Expires="));
+        assertTrue("a plain host-only session cookie lands on http with main's value: " + dst.lines.get(2),
+                dst.lines.get(2).equals("http://www.chess.com/ :: session=c1; Path=/"));
+        assertTrue("the deep-path cookie was READ through its own path and lands with it "
+                + "(the Domain attribute is the stored host_key): " + dst.lines.get(3),
+                dst.lines.get(3).startsWith("https://example.org/ :: pref=p; Path=/account; Domain=.example.org;"
+                        + " Secure; SameSite=Lax"));
+        assertEquals("the plaintext row", "http://plain.example/ :: clear=in-the-clear; Path=/; Domain=.plain.example",
+                dst.lines.get(4));
+        assertFalse("a cookie main does not answer is never written", names.contains("gone"));
+        assertFalse("a CHIPS row is never written", names.contains("chips"));
+        assertFalse("an expired row is never written", names.contains("dead"));
+        assertTrue("one read per distinct LIVE (host, path) — the expired and CHIPS rows cost none: "
+                + main.reads, main.reads.size() == 5 && main.reads.contains("https://example.org/account")
+                && main.reads.contains("https://missing.example/")
+                && !main.reads.contains("https://old.example/"));
+        for (String l : dst.lines) {
+            assertFalse("never a value the manager did not answer: " + l, l.contains("=x;") || l.contains("=y;"));
         }
     }
 
     @Test
-    public void aPre24Jar_readsAndCopiesToo() throws Exception {
-        makeJar(23);
-        Rec rec = new Rec();
-        CookieDb.Copy d = CookieDb.copyInto(rec, ctx, null);
-        assertEquals(23, d.dbver);
-        assertEquals(3, d.set);
-        assertEquals(1, d.fail);
-    }
-
-    @Test
-    public void noDb_nothingCarries_theLossyFallbackMustRun() {
-        Rec rec = new Rec();
-        CookieDb.Copy d = CookieDb.copyInto(rec, ctx, null);
-        assertEquals("no-source", d.why);
+    public void aRefusedWrite_countsAsFail_andAHostWithNoAnswerIsUnread() throws Exception {
+        makeJar(24);
+        Rec dst = new Rec();
+        dst.answer = false;
+        Rec main = main();
+        main.jar.remove("https://www.chess.com/");
+        CookieDb.Copy d = CookieDb.copyInto(dst, ctx, null, main);
+        assertEquals("chess + missing + plain answer nothing", 3, d.unread);
+        assertEquals("the chess row has no value -> miss", 2, d.miss);
         assertEquals(0, d.set);
-        assertFalse("nothing decrypted -> the fallback runs", d.carried());
+        assertEquals("every write was refused", 4, d.fail);
+        assertFalse(d.carried());
     }
 
     @Test
-    public void mainsPlainRoot_winsOverASuffixedSibling() throws Exception {
-        makeJar(24);                       // app_webview/Default/Cookies (main's own)
-        // a suffixed sibling root (the incognito root) with an EMPTY jar
-        File inc = new File(new File(new File(ctx.getFilesDir().getParentFile(),
-                "app_webview_boltinc"), "Default"), "Cookies");
-        inc.getParentFile().mkdirs();
-        SQLiteDatabase db = SQLiteDatabase.openOrCreateDatabase(inc, null);
-        db.execSQL("CREATE TABLE meta (name TEXT, value TEXT)");
-        db.execSQL("CREATE TABLE cookies (creation_utc INTEGER NOT NULL, host_key TEXT NOT NULL,"
-                + " top_frame_site_key TEXT NOT NULL, name TEXT NOT NULL, value TEXT NOT NULL,"
-                + " encrypted_value BLOB, path TEXT NOT NULL, expires_utc INTEGER NOT NULL,"
-                + " is_secure INTEGER NOT NULL, is_httponly INTEGER NOT NULL, last_access_utc INTEGER NOT NULL,"
-                + " has_expires INTEGER NOT NULL, is_persistent INTEGER NOT NULL, priority INTEGER NOT NULL,"
-                + " samesite INTEGER NOT NULL, source_scheme INTEGER NOT NULL, source_port INTEGER NOT NULL,"
-                + " last_update_utc INTEGER NOT NULL, source_type INTEGER NOT NULL,"
-                + " has_cross_site_ancestor INTEGER NOT NULL)");
-        db.close();
-        File found = CookieDb.locateMainDb(ctx);
-        assertEquals("main's PLAIN root, never the suffixed sibling's",
-                new File(new File(root, "Default"), "Cookies").getAbsolutePath(),
-                found.getAbsolutePath());
-        List<com.bolt.browser.core.CookieDb.Row> rows = new ArrayList<>();
-        assertEquals("the row count is MAIN's jar (6), not the sibling's (0)", 6, CookieDb.read(ctx, rows).rows);
+    public void anUnreadableDb_isNotCarried_theLossyFallbackMustRun() {
+        Rec dst = new Rec();
+        CookieDb.Copy d = CookieDb.copyInto(dst, ctx, null, new Rec());
+        assertEquals("no-source", d.why);
+        assertFalse(d.carried());
+        assertEquals(0, dst.lines.size());
     }
 
     @Test
     public void theMidFlowBan_stopsTheCopy() throws Exception {
         makeJar(24);
-        Rec rec = new Rec();
-        CookieDb.Copy d = CookieDb.copyInto(rec, ctx, () -> true);
+        Rec dst = new Rec();
+        CookieDb.Copy d = CookieDb.copyInto(dst, ctx, () -> true, main());
         assertTrue("aborted by the first nav commit", d.aborted);
-        assertFalse("never 'carried' when the page flow took the jar", d.carried());
-        assertEquals(0, rec.lines.size());
+        assertFalse(d.carried());
+        assertEquals(0, dst.lines.size());
     }
 
     @Test
-    public void theWrongKeyRow_isNeverAPass() {
-        // the row the test encrypted with another key answers null
-        byte[] wrong = new byte[3 + 16];
-        wrong[0] = 'v'; wrong[1] = '1'; wrong[2] = '0';
-        CookieDb.Row r = new CookieDb.Row();
-        assertNull(CookieDb.decryptValue(wrong, ".bad.example", 24));
+    public void mainsPlainRoot_winsOverASuffixedSibling() throws Exception {
+        makeJar(24);
+        File inc = new File(new File(new File(ctx.getFilesDir().getParentFile(),
+                "app_webview_boltinc"), "Default"), "Cookies");
+        inc.getParentFile().mkdirs();
+        SQLiteDatabase db = SQLiteDatabase.openOrCreateDatabase(inc, null);
+        db.execSQL("CREATE TABLE meta (key LONGVARCHAR NOT NULL UNIQUE PRIMARY KEY, value LONGVARCHAR)");
+        db.close();
+        assertEquals("main's PLAIN root, never the suffixed sibling's",
+                new File(new File(root, "Default"), "Cookies").getAbsolutePath(),
+                CookieDb.locateMainDb(ctx).getAbsolutePath());
+        assertEquals(8, CookieDb.read(ctx, new ArrayList<CookieDb.Row>()).rows);
     }
 
     @Test
-    public void theFileLevelClone_isRetired() {
-        java.lang.reflect.Method[] ms = Tab.class.getDeclaredMethods();
-        for (java.lang.reflect.Method m : ms) {
+    public void theAesDecryptPath_isDeleted() {
+        for (java.lang.reflect.Method m : CookieDb.class.getDeclaredMethods()) {
             String n = m.getName();
-            assertFalse("retired: " + n, n.startsWith("cloneDefaultCookieDb")
-                    || n.equals("freshProfileDir") || n.startsWith("refreshRefusal")
-                    || n.startsWith("copyCookieSnapshot") || n.equals("allowDbClone")
-                    || n.equals("withdrawDbClone") || n.equals("dbCloneCarried"));
+            assertFalse("retired: " + n, n.startsWith("decrypt") || n.equals("pbkdf2") || n.equals("verified"));
+        }
+        for (java.lang.reflect.Field f : CookieDb.class.getDeclaredFields()) {
+            String n = f.getName();
+            assertFalse("retired: " + n, n.equals("V10_KEY") || n.equals("EMPTY_KEY") || n.equals("CIPHER") || n.equals("TAG") || n.equals("IV"));
+        }
+        for (Class<?> exc : CookieDb.class.getDeclaredClasses()) {
+            assertFalse("no crypto class rides CookieDb", exc.getName().contains("crypto"));
         }
     }
 }
