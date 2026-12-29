@@ -11149,8 +11149,9 @@ public class BrowserActivity extends AppCompatActivity {
                         verdict = "merge";
                         via[0] = "merge";
                     } else {
-                        // the fallback: the DB absent/unreadable or nothing
-                        // decrypted
+                        // the fallback: the DB absent/unreadable, or the
+                        // merge landed nothing (set=0 — the merge line
+                        // names miss/unread; v1.4.37-beta96)
                         try {
                             copied = copyCookiesToJar(dst, hosts);
                             verdict = "fallback-lossy";
