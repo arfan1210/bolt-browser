@@ -1,0 +1,12 @@
+arfan1210/bolt-browser release_id=502233665 prerelease=True draft=False target=main
+  url https://github.com/arfan1210/bolt-browser/releases/tag/v1.4.37-beta96
+  asset Bolt-v1.4.37-beta96.apk 2892563 sha256:2f6151a3bffc8196a2762cdb317bcf4dfeeba06800af2197372a7f9ab4d220a4 https://github.com/arfan1210/bolt-browser/releases/download/v1.4.37-beta96/Bolt-v1.4.37-beta96.apk
+arfan1210/bolt-browser LATEST v1.4.36
+arfan1210/bolt-browser main 3db44398
+arfan1210/bolt-browser tag_sha 2431996e
+arfan1210/bolt-browser-releases release_id=502233732 prerelease=True draft=False target=main
+  url https://github.com/arfan1210/bolt-browser-releases/releases/tag/v1.4.37-beta96
+  asset Bolt-v1.4.37-beta96.apk 2892563 sha256:2f6151a3bffc8196a2762cdb317bcf4dfeeba06800af2197372a7f9ab4d220a4 https://github.com/arfan1210/bolt-browser-releases/releases/download/v1.4.37-beta96/Bolt-v1.4.37-beta96.apk
+arfan1210/bolt-browser-releases LATEST v1.4.36
+arfan1210/bolt-browser-releases main c87a9d2a
+arfan1210/bolt-browser-releases tag_sha c87a9d2a

@@ -775,16 +775,16 @@ public final class CookieDb {
   ALL GREEN — ladder_final.txt), the Robolectric suite 125/0/0/3
   (robo_tally.txt — the beta95 127 − 2: CookieDbTest 10 → 8 after the
   decrypt probes retired).
-- THE BUILD: APK PENDING-TAG B (HEADROOM
-  PENDING-TAG B against the 3,000,000 B target; the hard cap
+- THE BUILD: APK 2,892,563 B (HEADROOM
+  107,437 B against the 3,000,000 B target; the hard cap
   6,000,000 B). The CI-built asset is the same byte count; its sha256
   differs from the local build only by the signing timestamps. The
   signer cert pinned BEFORE signing:
   BCD57EB42CA770A340F78AD64B56999D6238F88AB194CC8C787EE46082938AE4.
-- THE PUBLISH: head PENDING-TAG; CI run PENDING-TAG; SOURCE release PENDING-TAG
-  (PENDING-TAG) then RELEASES PENDING-TAG (PENDING-TAG),
+- THE PUBLISH: head 2431996e; CI run 52501745246; SOURCE release 502233665
+  (https://github.com/arfan1210/bolt-browser/releases/tag/v1.4.37-beta96) then RELEASES 502233732 (https://github.com/arfan1210/bolt-browser-releases/releases/tag/v1.4.37-beta96),
   prerelease=true BOTH; the asset Bolt-v1.4.37-beta96.apk sha256
-  PENDING-TAG (md5 PENDING-TAG); /latest stays v1.4.36 (vc150) on both
+  2f6151a3bffc8196a2762cdb317bcf4dfeeba06800af2197372a7f9ab4d220a4 (md5 c00a7a04c7d00f146183c7ad6f413db2); /latest stays v1.4.36 (vc150) on both
   repos; main UNMOVED.
 
 ## (5) THE GATES
