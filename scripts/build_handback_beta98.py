@@ -21,18 +21,18 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 # ---- the publish trail (this round's own verified legs) ----
 TRAIL = {
-    "source_id": "PENDING-TAG",
-    "source_url": "PENDING-TAG",
-    "releases_id": "PENDING-TAG",
-    "releases_url": "PENDING-TAG",
-    "asset_sha": "PENDING-TAG",
-    "asset_md5": "PENDING-TAG",
-    "green_run": "PENDING-TAG",
-    "gate_slice": "PENDING-TAG",
-    "robo_tally": "PENDING-TAG",
-    "head": "PENDING-TAG",
-    "local_bytes": "PENDING-TAG",
-    "local_headroom": "PENDING-TAG",
+    "source_id": "502415127",
+    "source_url": "https://github.com/arfan1210/bolt-browser/releases/tag/v1.4.37-beta98",
+    "releases_id": "502415323",
+    "releases_url": "https://github.com/arfan1210/bolt-browser-releases/releases/tag/v1.4.37-beta98",
+    "asset_sha": "2acc1b17bb85b15b1c5ccccc5db64c9ad6ee50cf5a320de1c90f77cf9b419e44",
+    "asset_md5": "198de0989311080012d4bcea0d9ffee7",
+    "green_run": "52528587687",
+    "gate_slice": "197",
+    "robo_tally": "128/0/0/3",
+    "head": "3dff16d1",
+    "local_bytes": "2,892,563",
+    "local_headroom": "107,437",
 }
 
 

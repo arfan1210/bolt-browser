@@ -606,18 +606,18 @@ public final class CookieDb {
 - THE PRISTINE RED: scripts/instant_load_probe_beta98.py on a pristine
   607adeb2 worktree → exit 1, 9 failures naming exactly the beta98 law
   (red_probe_beta98_pristine_607adeb2.txt).
-- THE GREEN SIDE: the FULL ladder on this tree (GATE SLICE [1..PENDING-TAG]
-  ALL GREEN — ladder_final.txt), the Robolectric suite PENDING-TAG
+- THE GREEN SIDE: the FULL ladder on this tree (GATE SLICE [1..197]
+  ALL GREEN — ladder_final.txt), the Robolectric suite 128/0/0/3
   (robo_tally.txt — beta97's 127 + 1: ContainerCookieJarTest 17 -> 18,
   the clobber-guard probe with its control leg).
-- THE BUILD: APK PENDING-TAG B (HEADROOM PENDING-TAG B against the
+- THE BUILD: APK 2,892,563 B (HEADROOM 107,437 B against the
   3,000,000 B target; the hard cap 6,000,000 B). The signer cert pinned
   BEFORE signing:
   BCD57EB42CA770A340F78AD64B56999D6238F88AB194CC8C787EE46082938AE4.
-- THE PUBLISH: head PENDING-TAG; CI run PENDING-TAG; SOURCE release PENDING-TAG
-  (PENDING-TAG) then RELEASES PENDING-TAG (PENDING-TAG),
+- THE PUBLISH: head 3dff16d1; CI run 52528587687; SOURCE release 502415127
+  (https://github.com/arfan1210/bolt-browser/releases/tag/v1.4.37-beta98) then RELEASES 502415323 (https://github.com/arfan1210/bolt-browser-releases/releases/tag/v1.4.37-beta98),
   prerelease=true BOTH; the asset Bolt-v1.4.37-beta98.apk sha256
-  PENDING-TAG (md5 PENDING-TAG); /latest stays v1.4.36 (vc150) on both
+  2acc1b17bb85b15b1c5ccccc5db64c9ad6ee50cf5a320de1c90f77cf9b419e44 (md5 198de0989311080012d4bcea0d9ffee7); /latest stays v1.4.36 (vc150) on both
   repos; main UNMOVED.
 
 ## (5) THE GATES
