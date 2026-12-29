@@ -218,9 +218,9 @@ need("logDarkTcpix(w, host);" not in BA,
      "the tcpix retirement stays")
 
 print("E. THE VERSION PINS + THE ABOUT ORDER + THE WIRING + THE RED")
-need("versionCode 243" in GRADLE
-     and 'versionName "1.4.37-beta96"' in GRADLE,
-     "build.gradle: versionCode 243 / versionName 1.4.37-beta96")
+need("versionCode 244" in GRADLE
+     and 'versionName "1.4.37-beta97"' in GRADLE,
+     "build.gradle: versionCode 244 / versionName 1.4.37-beta97")
 need(CH.find("## [1.4.37-beta79]") < CH.find("## [1.4.37-beta78]")  # v1.4.37-beta85 re-point (2026-12-27): the beta-entry pin rides CHANGELOG.md now — the About array is STABLE-ONLY (the array retirement law); the entries' ORDER lives in the full history file (newest section first)
      and CH.find("## [1.4.37-beta78]") < CH.find("## [1.4.37-beta77]"),
      "the About changelog order (beta79 at [0], beta78 slid to [1], "

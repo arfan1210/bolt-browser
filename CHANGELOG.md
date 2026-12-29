@@ -1,5 +1,77 @@
 # Changelog
 
+## [1.4.37-beta97] — 2026-12-29 (Round 4 HOTFIX 6: THE SYNC MERGE-WRITE — the callback form demanded a Looper the clone thread does not have)
+
+versionCode 244 / "1.4.37-beta97". Base: beta96 vc243. Round 4's sixth
+hotfix. The owner's beta96 log read "container merge rows=2326 set=0
+miss=0 unread=0 fail=1785 dbver=24 why=ok": every READ answered (miss=0
+unread=0 — main's own getCookie worked; dbver=24 — the attribute columns
+read fine) but EVERY write failed (set=0 fail=1785 = live). The merge
+wrote via the CALLBACK form dst.setCookie(url, line, callback);
+Chromium's AwCookieManager wraps that callback in a CookieCallback whose
+constructor remembers the CALLING thread's handler and guards it — if
+(Looper.myLooper() == null) throw new IllegalStateException("new
+CookieCallback should be called on a thread with a running Looper."),
+which setCookie rethrows as "SetCookie must be called on a thread with a
+running Looper." (android_webview/AwCookieManager.java) — and the merge
+runs on the bare "bolt-cookie-clone" thread, which has no Looper. Every
+call threw, was caught by the merge's own per-write catch, counted fail;
+the lossy fallback ran again (445 cookies, mangled attributes). The
+SYNC form has no CookieCallback (it is setCookieSync) — the same
+thread's sync reads and the fallback's 445 sync writes prove it.
+
+(P1) THE SYNC MERGE-WRITE (`core/CookieDb.copyInto`, the write leg only):
+  1. every live row is written with the SYNC form
+     dst.setCookie(url, line) — the callback form, the CountDownLatch and
+     the okCount machinery are DELETED;
+  2. after the writes + flush, the set-count is a READ-BACK through
+     dst's own getCookie — one read per distinct live (host, path), the
+     same target shape readValues reads (a deep-path cookie answers
+     through its own path; HttpOnly cookies answer getCookie, proven by
+     the value reads on the same device). k.set counts only rows the
+     jar answers back; a write that throws counts fail, and a
+     written-but-refused row counts fail too (set + fail = live,
+     beta96's own arithmetic — never a silent loss);
+  3. EVERYTHING ELSE STAYS: the values from readValues(getCookie), the
+     attributes from the DB columns, setCookieLine, the CHIPS/expired/
+     dup filters, the mid-flow Abort, the seed DONE resolution, and the
+     lossy fallback exactly when the merge is not carried (set=0 or the
+     DB unreadable; an abort still writes nothing at all).
+(P2) DIAG: the merge line keeps its shape — `container merge rows=N
+set=M miss=K chips=C fail=K skip=N plain=N unread=N dup=N dbver=V
+why=<word> ms=N` (set is now READ-BACK-VERIFIED, not callback-asserted);
+the readback `container jar readback google=N accounts=N chess=N
+via=merge` — via=merge with set>0 is the device proof.
+
+THE FIELD-RECONCILIATION (the brain's review of beta96 → this round):
+
+| Reported (the owner's beta96 log) | Verdict | The evidence that decides it |
+| --- | --- | --- |
+| `rows=2326 set=0 fail=1785 dbver=24 why=ok` — the merge landed nothing; the fallback ran again (via=lossy) | CONFIRMED + FIXED; the device RED→GREEN is the owner's run | The diagnosis held on every leg: the thread (BrowserActivity's bare "bolt-cookie-clone" Thread — no Looper.prepare anywhere), the mechanism (AwCookieManager.CookieCallback's constructor guard, quoted verbatim from the chromium source), the form split (the same log's miss=0/unread=0 proves sync getCookie worked on that thread; the fallback's 445 sync writes prove the sync write form). SimMerge97 A reproduces the corpse off-Looper (set=0 fail=4) and B is the control (the same callback form on a Looper-armed thread lands all 4 — the Looper is the distinguishing variable). |
+| Google AND chess.com still not carried by the merge | FIXED by design + probes | the write leg now rides the sync form; CookieDbTest `theWritesGoThroughTheSyncForm_theCallbackFormIsGone` (5 sync writes, 0 callback calls) + `aRealJar_mergesMainValuesWithDbAttributes` (set=5 counted by the read-back through dst's own jar). |
+| a row the jar silently refuses must not be a silent loss | NEW LAW, pinned | `aJarRefusedRow_isNotLanded_theReadbackCountsItFail` (set=4 fail=1 — the read-back names it). |
+| Fresh stays clean / a container's own session kept | KEPT | the seed gate untouched (byte-exact); an abort writes nothing. |
+| the beta93 search fix, the seed-once machine, the retry, the await, the mid-flow ban | CONFIRMED; UNTOUCHED | test_v1518 C5/D2/D3. |
+
+THE DIAGNOSTICS (the same DevLog; privacy-safe — counts and reason words):
+  - `container merge rows=<N> set=<M> miss=<K> chips=<C> fail=<K> skip=<N> plain=<N> unread=<N> dup=<N> dbver=<V> why=<ok|no-source|copy-failed|no-tmp|unreadable> ms=<N>`
+    — set = landed AND read-back-verified; fail = a write that threw or
+    a row the jar did not answer back; miss = a row main's own manager
+    did not answer (never written); unread = (host, path) reads that
+    returned nothing.
+  - `container mode=copy cookies=<M> hosts=<N> isolated=1 verdict=<merge|fallback-lossy|…>`
+  - `container jar readback google=<N> accounts=<N> chess=<N> via=<merge|lossy>`
+    — `via=merge` with set>0 is the device proof.
+
+THE GATES: test_v1518 (the 190th rung) pins P1 (the sync write law + the
+read-back verification + the callback/latch RETIREMENT, read in the source
++ the transcribed probe SimMerge97 compiled and run: the beta96 corpse
+reproduced off-Looper, the Looper-armed control, the sync form landing
+off-Looper, the refused-row count) + the fence; the FULL ladder + the
+Robolectric suite run before release. THE PROBE:
+instant_load_probe_beta97 (RED 8 on the pristine beta96 worktree — see
+scripts/v1437b97/).
+
 ## [1.4.37-beta96] — 2026-12-29 (Round 4 HOTFIX 5: THE MERGE-COPY — values from main's own getCookie, attributes from the DB)
 
 versionCode 243 / "1.4.37-beta96". Base: beta95 vc242. Round 4's fifth

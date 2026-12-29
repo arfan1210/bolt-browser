@@ -22,12 +22,17 @@ import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
 /**
- * v1.4.37-beta96 — THE MERGE-COPY probes (the V4 law: the REAL statics of
- * CookieDb under Robolectric against a REAL SQLite jar whose meta table
- * carries Chromium's OWN schema — sql::MetaTable: CREATE TABLE meta (key
- * … PRIMARY KEY, value …); beta95's fixture copied its wrong "name" column
- * and hid the bug — and whose VALUES come from a recorder standing in for
- * main's CookieManager (never from AES: the decrypt path is deleted).
+ * v1.4.37-beta97 — THE SYNC MERGE-WRITE probes (the V4 law: the REAL
+ * statics of CookieDb under Robolectric against a REAL SQLite jar whose
+ * meta table carries Chromium's OWN schema — sql::MetaTable: CREATE TABLE
+ * meta (key … PRIMARY KEY, value …); beta95's fixture copied its wrong
+ * "name" column and hid the bug — and whose VALUES come from a recorder
+ * standing in for main's CookieManager (never from AES: the decrypt path
+ * is deleted). beta97: the writes go through the SYNC setCookie form —
+ * the callback form demanded a running Looper and threw for every write
+ * on the clone thread — and the set-count is a READ-BACK through the
+ * dst recorder's OWN jar (a mini cookie store honoring Domain / Path,
+ * the RFC 6265 host + path-match laws).
  */
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk = 34)
@@ -42,24 +47,82 @@ public class CookieDbTest {
         root = new File(ctx.getFilesDir().getParentFile(), "app_webview");
     }
 
-    /** a recorder manager answering getCookie from a map (main's stand-in). */
+    /** a recorder manager: [jar] answers main's stand-in reads; the mini
+     *  STORE answers the container's own read-back (Domain / Path honored);
+     *  [refuse] makes the sync write THROW; [droppedNames] are accepted
+     *  but never stored — the jar silently refusing the line, exactly the
+     *  case the read-back exists to name. */
     static class Rec extends CookieManager {
         final List<String> lines = new ArrayList<>();
         final Map<String, String> jar = new HashMap<>();
         final List<String> reads = new ArrayList<>();
-        boolean answer = true;
+        int syncForms, callbackForms;
+        boolean refuse = false;
+        final java.util.HashSet<String> droppedNames = new java.util.HashSet<>();
+
+        static final class Stored {
+            boolean domain;
+            String host, path, name, value;
+        }
+        final List<Stored> store = new ArrayList<>();
+
         @Override public void setAcceptCookie(boolean a) {}
         @Override public boolean acceptCookie() { return true; }
         @Override public void setAcceptThirdPartyCookies(android.webkit.WebView w, boolean a) {}
         @Override public boolean acceptThirdPartyCookies(android.webkit.WebView w) { return false; }
-        @Override public void setCookie(String url, String value) { lines.add(url + " :: " + value); }
-        @Override public void setCookie(String url, String value, ValueCallback<Boolean> cb) {
+        @Override public void setCookie(String url, String value) {
+            syncForms++;
             lines.add(url + " :: " + value);
-            if (cb != null) cb.onReceiveValue(answer);
+            if (refuse) throw new IllegalStateException("simulated refusal");
+            Stored s = new Stored();
+            String u = url.substring(url.indexOf("://") + 3);
+            String hostPart = u.contains("/") ? u.substring(0, u.indexOf('/')) : u;
+            String pathPart = u.contains("/") ? u.substring(u.indexOf('/')) : "/";
+            s.host = hostPart;
+            s.path = "/";
+            s.domain = false;
+            s.name = "?";
+            s.value = "";
+            for (String one : value.split(";")) {
+                String p = one.trim();
+                int eq = p.indexOf('=');
+                String k = eq > 0 ? p.substring(0, eq) : p;
+                String v = eq > 0 ? p.substring(eq + 1) : "";
+                if (s.name.equals("?")) { s.name = k; s.value = v; continue; }
+                if (k.equalsIgnoreCase("Domain")) { s.domain = true; s.host = v; }
+                else if (k.equalsIgnoreCase("Path")) s.path = v;
+            }
+            if (!droppedNames.contains(s.name)) store.add(s);
+        }
+        @Override public void setCookie(String url, String value, ValueCallback<Boolean> cb) {
+            // the LOOPER-DEMANDING form (AwCookieManager.CookieCallback) —
+            // the merge must NEVER call it (the form counters pin that)
+            callbackForms++;
+            setCookie(url, value);
+            if (cb != null) cb.onReceiveValue(true);
         }
         @Override public String getCookie(String url) {
             reads.add(url);
-            return jar.get(url);
+            if (jar.containsKey(url)) return jar.get(url);
+            String u = url.substring(url.indexOf("://") + 3);
+            String host = u.contains("/") ? u.substring(0, u.indexOf('/')) : u;
+            String path = u.contains("/") ? u.substring(u.indexOf('/')) : "/";
+            StringBuilder sb = new StringBuilder();
+            for (Stored s : store) {
+                String sh = s.host.startsWith(".") ? s.host.substring(1) : s.host;
+                boolean hostOk = s.domain
+                        ? (host.equals(sh) || host.endsWith("." + sh))
+                        : host.equals(s.host);
+                boolean pathOk = s.path.equals("/")
+                        || path.equals(s.path)
+                        || (path.startsWith(s.path) && (s.path.endsWith("/")
+                            || path.charAt(s.path.length()) == '/'));
+                if (hostOk && pathOk) {
+                    if (sb.length() > 0) sb.append("; ");
+                    sb.append(s.name).append('=').append(s.value);
+                }
+            }
+            return sb.length() == 0 ? null : sb.toString();
         }
         @Override public void removeSessionCookie() {}
         @Override public void removeSessionCookies(ValueCallback<Boolean> cb) {
@@ -69,7 +132,7 @@ public class CookieDbTest {
         @Override public void removeAllCookies(ValueCallback<Boolean> cb) {
             if (cb != null) cb.onReceiveValue(true);
         }
-        @Override public boolean hasCookies() { return !jar.isEmpty(); }
+        @Override public boolean hasCookies() { return !store.isEmpty(); }
         @Override public void removeExpiredCookie() {}
         @Override public void flush() {}
     }
@@ -183,7 +246,8 @@ public class CookieDbTest {
         assertEquals("ok", d.why);
         assertEquals("every row of main's jar", 8, d.rows);
         assertEquals(24, d.dbver);
-        assertEquals("five live cookies landed (3 + the deep path + the plaintext row)", 5, d.set);
+        assertEquals("five live cookies landed (3 + the deep path + the plaintext row) — "
+                + "counted by the READ-BACK through dst's own jar", 5, d.set);
         assertEquals("one row main's manager did not answer", 1, d.miss);
         assertEquals(1, d.chips);
         assertEquals("the expired row", 1, d.skip);
@@ -217,17 +281,42 @@ public class CookieDbTest {
     }
 
     @Test
+    public void theWritesGoThroughTheSyncForm_theCallbackFormIsGone() throws Exception {
+        makeJar(24);
+        Rec dst = new Rec();
+        CookieDb.Copy d = CookieDb.copyInto(dst, ctx, null, main());
+        assertTrue(d.carried());
+        assertEquals("every write rode the SYNC setCookie(url, line) — "
+                + "the Looper-less clone thread's only legal form", 5, dst.syncForms);
+        assertEquals("the callback form (AwCookieManager.CookieCallback — it demands a "
+                + "running Looper and threw set=0 fail=1785 on the owner's beta96 log) "
+                + "is NEVER called by the merge", 0, dst.callbackForms);
+    }
+
+    @Test
+    public void aJarRefusedRow_isNotLanded_theReadbackCountsItFail() throws Exception {
+        makeJar(24);
+        Rec dst = new Rec();
+        dst.droppedNames.add("SID");   // the jar accepts the line but silently drops it
+        CookieDb.Copy d = CookieDb.copyInto(dst, ctx, null, main());
+        assertEquals("5 written, none threw", 5, dst.lines.size());
+        assertEquals("the read-back names only the 4 that answered back", 4, d.set);
+        assertEquals("the silently-refused SID row counts fail (set+fail = live)", 1, d.fail);
+        assertTrue(d.carried());
+    }
+
+    @Test
     public void aRefusedWrite_countsAsFail_andAHostWithNoAnswerIsUnread() throws Exception {
         makeJar(24);
         Rec dst = new Rec();
-        dst.answer = false;
+        dst.refuse = true;
         Rec main = main();
         main.jar.remove("https://www.chess.com/");
         CookieDb.Copy d = CookieDb.copyInto(dst, ctx, null, main);
         assertEquals("chess + missing + plain answer nothing", 3, d.unread);
         assertEquals("the chess row has no value -> miss", 2, d.miss);
         assertEquals(0, d.set);
-        assertEquals("every write was refused", 4, d.fail);
+        assertEquals("every write threw (the sync form raises) — counted fail", 4, d.fail);
         assertFalse(d.carried());
     }
 

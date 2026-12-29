@@ -9090,3 +9090,77 @@ cloned=<0|1> db=<rows> swept=<N> marked=<0|1>`, `container jar
 probe=<reason>`.
 
 **PUBLISHED**: SOURCE 501214979 (https://github.com/arfan1210/bolt-browser/releases/tag/v1.4.37-beta93) + RELEASES 501215044 (https://github.com/arfan1210/bolt-browser-releases/releases/tag/v1.4.37-beta93) (prerelease=true BOTH, the order held), APK 2,892,563 B under the 3,000,000 B law (HEADROOM 107,437 B — the runner's own line), the asset Bolt-v1.4.37-beta93.apk sha256 677b12b6ed31c330420f284c23f2d299a8a23518f43760066f6955004c88651b IDENTICAL on both repos' download-backs (zai's own anonymous download-backs byte-identical, md5 1f099b1c3fe06dab2638b87357fdfaba = the runner's own; the signer cert PINNED on the downloaded-back APK: bcd57eb42ca770a340f78ad64b56999d6238f88ab194cc8c787ee46082938ae4 EXACT; aapt2: 240/1.4.37-beta93); /latest keeps v1.4.36 (vc150) on BOTH; main UNMOVED (bolt-browser 3db44398). THE CI RUN 52344395279 at the tag = the head 470934a2 — ONE run, ZERO corpses: the keystore file hash PINNED + the keytool cert PINNED before any build/sign, GATE SLICE [1..192] ALL GREEN, ROBOLECTRIC TALLY 134/0/0/3, APK HEADROOM 107,437 B, the /latest law OK. THE GATES: rung #186 test_v1514 (A-G) wired after test_v1513 + instant_load_probe_beta93 (RED 12 on the pristine beta92 worktree) + repin_gates_1514 (162 files; idempotent 0) + Sim none this round (the behaviour rides Robolectric). The repo-verifiable trail: scripts/v1437b93/ci_run_52344395279_trail.txt (the local legs: ladder_192_final_470934a2.txt, robo_134.txt, local_build_240.txt; the pristine REDs: red_probe_beta93_pristine_a1575978.txt, red_robo_pristine_settings_google.txt, red_robo_pristine_clone_compile.txt). THE TAG rides at 470934a2; this records commit follows it (the beta92 convention).
+
+
+## THE BETA94 ROUND RECORD (2026-12-29, zai — Round 4 HOTFIX 3: THE FAITHFUL DB-CLONE REFRESH — lossy = complete fallback + the readback diag; v1.4.37-beta94 vc241, the FOURTEENTH GitHub-built beta)
+
+**THE ROUND** (the brain's beta93 review of 2026-12-29, base beta93 vc240 =
+the head 81e22996). THE DECISIVE FINDING (brain-verified, upstream-read):
+WebView's cookie encryption uses a FIXED, process-wide key — Chromium's
+PosixKeyProvider (PBKDF2 "peanuts"/"saltysalt", the v10 tag), initialized
+once in AwBrowserProcess and shared by ALL profiles — so a raw Cookies-DB
+clone between profiles decrypts perfectly and carries EVERY cookie with
+its original attributes. THE LAW: the faithful DB clone IS the carryover;
+the lossy CookieManager copy is an attribute-guessing hack and a COMPLETE
+FALLBACK only. beta93 had strangled the faithful path three ways: its
+clone refused to overwrite an existing dest (the owner's mangled
+container never got the faithful jar), its lossy copy skipped Google, and
+its recovery clear deleted Google rows.
+
+**P1 — THE ONE-TIME DB REFRESH**: on a Copy-of-main open (the one-shot
+want), an EXISTING dest Cookies DB refreshes ONCE per container per
+version (marker ctrDbRefresh241 in the app prefs) and ONLY when no
+sibling tab of this container holds a live WebView (TabManager tabs:
+profileId==n && web!=null; otherwise how=exists-live, never marked — it
+retries once the sibling is gone). The old Cookies/-wal/-journal/-shm are
+deleted BEFORE main's snapshot lands; the marker follows the snapshot.
+NEVER a live DB. A brand-new container clones as before; a restore and a
+Fresh never clone.
+
+**P2 — THE LOSSY = COMPLETE FALLBACK**: the beta93 Google-skip block,
+the Google predicates and the whole recovery clear are DELETED (the
+methods too — a dead Google-only wipe is a loaded footgun); the fallback
+carries every visited site. createContainerWeb records a carried clone
+(Tab.DB_CLONED, dbCloneCarried); the lossy call site then SKIPS the
+lossy copy and resolves the seed DONE + counts the latch
+("container seed skip=db-clone"); the pinned beta91 seed line stays
+byte-exact. A Fresh open withdraws the flag.
+
+**P3 — THE READBACK DIAG**: "container jar readback google=N accounts=N
+chess=N via=<db-clone|lossy|retry>" — the container's OWN profile
+CookieManager (resolved on the UI thread; the three reads on a background
+thread — CookieManager has no async getCookie), three FIXED hosts,
+cookie-NAME counts only, written logSync. It rides all three seed lanes.
+
+**THE ROUND'S OWN DISAGREEMENTS** (the full set rides HANDBACK.md §6):
+(1) THE REFRESH CANNOT TELL MANGLED FROM FINE — beta91's law "a seeded
+container NEVER re-clones (the clobber is dead)" is suspended ONCE by
+this version: every existing container's own session is replaced by
+main's jar at its next Copy-open, including containers that held a
+deliberately different account. The brief's explicit order; the owner's
+decision to live with. (2) the sibling check cannot see a Chromium context
+still closing after its last WebView died (teardown is async) — a copy
+racing that final flush is the honest limit; lock=0 names a copy taken
+without the read lock. (3) test_v1514's retired pins (the skip, the
+recovery clear) got DATED re-points in repin_gates_1515 — never
+green-vacuous pins. (4) the seed machine's own toast ("keeping its
+existing logins") still fires for a jar-on-disk Copy-open while the
+refresh replaces that jar — cosmetic; the seed machine is NOT touched.
+
+**THE HONEST LIMITS**: the device RED->GREEN is the owner's run (no
+device/emulator here): the fixed-key claim is upstream-read (the brain's
+finding) + the owner's own field evidence; the refresh is proven on a
+REAL SQLite file under Robolectric (a stale dest replaced byte-exact, a
+live sibling refused), never on the device's live WebView.
+
+**NEXT FIELD READ** (the owner's direct read on the RMX2020): (1) a
+Copy-of-main open of the EXISTING container (2): the DevLog carries
+`container clone=db files=1 dir=Profile <n> how=refresh lock=<0|1>`,
+`container seed skip=db-clone`, `container jar readback google=<N> accounts=<N>
+chess=<N> via=db-clone` with N > 0 — Google AND chess.com signed in with
+NO re-sign-in, and still signed in after a restart; (2) a FRESH
+container: no clone line / how=nowant, readback all zeros; (3) other
+sites carry as before; (4) a second Copy-open of the same container:
+how=exists (refreshed once, then left alone).
+
+**PUBLISHED**: SOURCE 501831300 (https://github.com/arfan1210/bolt-browser/releases/tag/v1.4.37-beta94) + RELEASES 501831339 (https://github.com/arfan1210/bolt-browser-releases/releases/tag/v1.4.37-beta94) (prerelease=true BOTH, the order held), APK 2,876,175 B under the 3,000,000 B law (HEADROOM 123,825 B — the runner's own line), the asset Bolt-v1.4.37-beta94.apk sha256 4522d73f87c529b40a4a2f0938c70b1b84d998a38e80f5cfa69a239b4dddddd5 IDENTICAL on both repos' download-backs (zai's own anonymous download-backs byte-identical, md5 9bc379a1de91bdc44ac3c23243b331c5 = the runner's own; the signer cert PINNED on the downloaded-back APK: bcd57eb42ca770a340f78ad64b56999d6238f88ab194cc8c787ee46082938ae4 EXACT; aapt2: 241/1.4.37-beta94); /latest keeps v1.4.36 (vc150) on BOTH; main UNMOVED (bolt-browser 3db44398). THE CI RUN 52442056748 at the tag = the head 09acf156 — ONE run, ZERO corpses: the keystore file hash PINNED + the keytool cert PINNED before any build/sign, GATE SLICE [1..193] ALL GREEN, ROBOLECTRIC TALLY 131/0/0/3, APK HEADROOM 123,825 B, the /latest law OK. THE GATES: rung #187 test_v1515 (A-F) wired after test_v1514 + instant_load_probe_beta94 (RED 10 on the pristine beta93 worktree) + repin_gates_1515 (162 files; idempotent 0; test_v1514's retired skip/recovery pins onto ABSENCE pins, test_v1460's exists-gate onto the refresh gate). THE LOOP REVIEW'S CATCH (the first full ladder's ONE failure): test_v1514 G2 still expected the RETIRED recovery slice in the handback — a dated re-point, and the handback now carries the beta93 search-crash fix as STANDING slices (§3.0). The repo-verifiable trail: scripts/v1437b94/ci_run_52442056748_trail.txt (the local legs: ladder_193_final_09acf156.txt, robo_131.txt, local_build_241.txt; the pristine REDs). THE TAG rides at 09acf156; this records commit follows it (the standing convention).

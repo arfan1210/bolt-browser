@@ -1,29 +1,29 @@
-# HANDBACK — v1.4.37-beta96 (Round 4 HOTFIX 5: THE MERGE-COPY)
+# HANDBACK — v1.4.37-beta97 (Round 4 HOTFIX 6: THE SYNC MERGE-WRITE)
 
-versionCode 243 / "1.4.37-beta96" on wip/v1437 (main UNMOVED). Base = the
-beta95 head 8e8e56a0. Written by zai (the HANDS) for Qwen (the BRAINS):
+versionCode 244 / "1.4.37-beta97" on wip/v1437 (main UNMOVED). Base = the
+beta96 head 2431996e. Written by zai (the HANDS) for Qwen (the BRAINS):
 this file is COMMITTED, not chatted. §3 carries anchor-sliced code from
 the LIVE files (no hand-typed code, no placeholder); §4 is the evidence;
-§6 is where the hands disagree with the brief, with evidence.
+§6 is the think-first analysis (the candidates) + where the hands disagree
+with the brief, with evidence.
 
 ## (1) WHAT THE ROUND DID
 
 | P-item | State | The proof |
 | --- | --- | --- |
-| P1 THE MERGE-COPY (core/CookieDb.copyInto) — attributes from main's Cookies DB (plaintext columns), values from main's own CookieManager.getCookie, re-set into the container's manager as real Set-Cookie lines | DONE + probes; the device RED→GREEN is the owner's run | CookieDbTest 8/8 on a REAL SQLite jar with Chromium's own meta schema (meta key column; 5 set / 1 miss / 1 CHIPS / 1 expired / 1 plaintext; a refused write = fail; no DB = not carried; the mid-flow ban; the plain root wins) + SimMerge (compiled + run by the rung: the brief's HttpOnly + Domain=.google.com + SameSite=None + Secure row, value from a stubbed getCookie) |
-| P1 the AES decrypt path DELETED | DONE | `theAesDecryptPath_isDeleted` (a reflection pin: no decryptValue / decryptWith / V10_KEY / EMPTY_KEY / CIPHER, no javax.crypto import) + test_v1517 B15 |
-| P1 metaVersion reads Chromium's key column | DONE | `theMetaVersion_readsChromiumsOwnKeyColumn` (a table that ALSO carries a `name` column, as the beta95 fixture wrongly did — and still reads 0 for it, the live dbver=0 explained) |
-| P2 no other behaviour change (fresh clean; seed-once skip; lossy fallback legs) | KEPT | the seed line byte-exact (test_v1517 C5); the fallback runs when the merge is not carried (C3); an abort writes nothing (C4) |
-| FINAL GATE test_v1517 | GREEN, wired after test_v1516 | sections A-F |
+| P1 THE SYNC MERGE-WRITE (core/CookieDb.copyInto): the writes ride the SYNC form dst.setCookie(url, line); the callback form + the CountDownLatch/okCount machinery are DELETED; the set-count is a READ-BACK through dst's own getCookie | DONE + probes; the device RED→GREEN is the owner's run | CookieDbTest 10/10 on a REAL SQLite jar (5 set READ-BACK-VERIFIED / 1 miss / 1 CHIPS / 1 expired / 1 plaintext; the sync-form pin: 5 sync writes, 0 callback calls; a refused write = fail; a silently-refused row = fail via the read-back; no DB = not carried; the mid-flow ban; the plain root wins) + SimMerge97 compiled + run by the rung (the beta96 corpse reproduced off-Looper: set=0 fail=4; the Looper-armed CONTROL lands 4; the sync form lands 4 off-Looper; the refused row counted) |
+| P1 everything else stays (the values from main's getCookie; the DB attributes; setCookieLine; the CHIPS/expired/dup filters; the mid-flow Abort; the seed DONE resolution; the lossy fallback when the merge is not carried) | KEPT | test_v1518 B5-B11/C1-C7 (byte-exact pins from beta96); the seed line byte-exact (C5) |
+| P2 the diag: the merge line's shape + the readback lane | KEPT, set now READ-BACK-VERIFIED | `container merge rows=N set=M miss=K … dbver=V` (C2); `container jar readback google=N accounts=N chess=N via=merge` (C6) |
+| FINAL GATE test_v1518 | GREEN, wired after test_v1517 | sections A-F |
 
-## (2) THE FIELD-RECONCILIATION (the beta95 review → this round)
+## (2) THE FIELD-RECONCILIATION (the beta96 review → this round)
 
-| Reported (the owner's beta95 log) | Verdict | The evidence that decides it |
+| Reported (the owner's beta96 log) | Verdict | The evidence that decides it |
 | --- | --- | --- |
-| `container decrypt rows=2315 set=0 fail=1775 … dbver=0` → "via=lossy", Google + chess.com mangled | FIXED by design + probes; the device RED→GREEN is the owner's run | Two independent corpses: (a) the AES decrypt opened NO row on the device (fail=1775, the peanuts/v10 recipe does not open this WebView build's blobs — NOT investigated further, the path is deleted); (b) `metaVersion()` read the column "name" (Chromium's key column is "key" — sql/meta_table.cc), so dbver read 0. Now no decrypt exists; values come from Chromium's own getCookie. `aRealJar_mergesMainValuesWithDbAttributes`. |
-| the cookie count is a fraction of the jar | ADDRESSED | every live row with a value is written; `container merge rows=N set=M miss=K` names the real split on the device. |
-| Fresh stays clean / a container's own session kept | KEPT | the seed gate untouched (byte-exact). |
-| the beta93 search fix, the seed-once machine, the retry, the await, the mid-flow ban | CONFIRMED; UNTOUCHED | test_v1517 C5 (the seed line byte-exact), D2/D3. |
+| `container merge rows=2326 set=0 miss=0 unread=0 fail=1785 dbver=24 why=ok` — every read answered, every write failed; the lossy fallback ran again (via=lossy) | CONFIRMED + FIXED; the device RED→GREEN is the owner's run | The diagnosis held on every leg (§6.2): the bare clone thread has no Looper (live code); AwCookieManager's CookieCallback constructor guards `if (Looper.myLooper() == null) throw new IllegalStateException(...)` and setCookie rethrows "SetCookie must be called on a thread with a running Looper." (chromium source, quoted verbatim this round); the same log's miss=0/unread=0 (sync reads) + the fallback's 445 sync writes prove the thread itself is fine — the FORM was the only difference. SimMerge97 reproduces the corpse (A) and its Looper-armed control (B) names the Looper as the distinguishing variable. |
+| Google AND chess.com not carried by the merge | FIXED by design + probes | the writes ride the sync form (CookieDbTest: 5 sync writes, 0 callback calls); the read-back counts what actually landed. |
+| Fresh stays clean / a container's own session kept | KEPT | the seed gate untouched (byte-exact); an abort writes nothing. |
+| the beta93 search fix, the seed-once machine, the retry, the await, the mid-flow ban | CONFIRMED; UNTOUCHED | test_v1518 C5/D2/D3. |
 
 ## (3) THE CODE (anchor-sliced from the live files)
 
@@ -153,7 +153,19 @@ the LIVE files (no hand-typed code, no placeholder); §4 is the evidence;
 
 ### 3.1 P1 — the class law (CookieDb.java)
 ```java
-/** v1.4.37-beta96 (P1) — THE MERGE-COPY. History: the lossy getCookie
+/** v1.4.37-beta97 (P1) — THE SYNC MERGE-WRITE. The beta96 merge read
+ *  everything right (rows=2326 miss=0 unread=0 dbver=24) but wrote via
+ *  the CALLBACK form dst.setCookie(url, line, callback) — and Chromium's
+ *  AwCookieManager requires a running Looper for it (CookieCallback's
+ *  constructor throws IllegalStateException: "SetCookie must be called
+ *  on a thread with a running Looper."), so on the Looper-less clone
+ *  thread EVERY write threw: set=0 fail=1785, the lossy fallback ran.
+ *  The write leg is now the SYNC form dst.setCookie(url, line) — the
+ *  same form the fallback's 445 writes and every getCookie read proved
+ *  on the same thread — and the set-count is a READ-BACK through dst's
+ *  own getCookie (the sync form answers no boolean; carriage is
+ *  verified, never presumed).
+ *  v1.4.37-beta96 (P1) — THE MERGE-COPY. History: the lossy getCookie
  *  copy returns name=value only (no attributes), so it can never carry
  *  HttpOnly / Domain / SameSite faithfully; beta95 replaced it with a
  *  DECRYPT of main's Cookies DB — and on the owner's device the AES
@@ -179,7 +191,7 @@ the LIVE files (no hand-typed code, no placeholder); §4 is the evidence;
 public final class CookieDb {
 ```
 
-### 3.2 P1 — locate main's DB (the PLAIN app_webview root wins over a suffixed sibling)
+### 3.2 STANDING — locate main's DB (the PLAIN app_webview root wins over a suffixed sibling)
 ```java
     /** main's Cookies DB: Default/Cookies first, then the single-layout root
      *  Cookies, in every WebView data root (plain + suffixed siblings). */
@@ -211,7 +223,7 @@ public final class CookieDb {
             return fallback != null ? fallback : suffixed;
 ```
 
-### 3.3 P1 — the temp copy (+ -wal + -shm), the row read, and metaVersion on Chromium's own key column
+### 3.3 STANDING — the temp copy (+ -wal + -shm), the row read, and metaVersion on Chromium's own key column
 ```java
     /** (1) copy the DB + -wal + -shm to a private temp dir, then read every
      *  row + the meta version. [why] names a refusal; rows stays 0. */
@@ -326,7 +338,7 @@ public final class CookieDb {
 
 ```
 
-### 3.4 P1 — the Set-Cookie line from the columns (Path / Domain / Secure / HttpOnly / SameSite / Expires)
+### 3.4 STANDING — the Set-Cookie line from the columns (Path / Domain / Secure / HttpOnly / SameSite / Expires)
 ```java
     /** an RFC 1123 HTTP-date ("EEE, dd MMM yyyy HH:mm:ss 'GMT'") */
     static String httpDate(long unixMs) {
@@ -368,7 +380,7 @@ public final class CookieDb {
 
 ```
 
-### 3.5 P1 — the VALUES: readValues (one https getCookie per distinct live host+path, main's own manager)
+### 3.5 STANDING — the VALUES: readValues (one https getCookie per distinct live host+path, main's own manager)
 ```java
     /** (B) the VALUES: one getCookie read per distinct (host, path) of the
      *  rows, answered by MAIN's own CookieManager (Chromium's decrypt, all
@@ -410,7 +422,7 @@ public final class CookieDb {
 
 ```
 
-### 3.6 P1 — the merge + the copy into the container's manager (live rows first, miss/plain split, the callback writes, the one bounded latch, the mid-flow ban)
+### 3.6 P1 — THE SYNC MERGE-WRITE + THE READ-BACK (CookieDb.copyInto; the filter loop, the sync writes, the read-back count)
 ```java
     /** asked every 32 rows: true once the container's first navigation
      *  committed — the mid-flow ban stops the copy (aborted=true). */
@@ -527,30 +539,64 @@ public final class CookieDb {
                 liveValues.add(value);
             }
             live = out;
-            // the writes: the callback form answers each verdict off-thread;
-            // one latch resolves them all (bounded — never a hang)
-            final java.util.concurrent.CountDownLatch done =
-                    new java.util.concurrent.CountDownLatch(live.size());
-            final int[] okCount = {0};
+            // the writes — v1.4.37-beta97 (P1): the SYNC form
+            // dst.setCookie(url, line). The beta96 callback form threw
+            // IllegalStateException on EVERY write (set=0 fail=1785 on the
+            // owner's log while the same thread's SYNC reads answered
+            // every row): Chromium's AwCookieManager wraps the callback in
+            // a CookieCallback whose constructor demands a running Looper
+            // ("SetCookie must be called on a thread with a running
+            // Looper." — android_webview/AwCookieManager.java), and the
+            // merge runs on the clone thread, which has none. The sync
+            // form is setCookieSync under the hood — no Looper, no
+            // callback, no latch. The verdict comes from the READ-BACK
+            // below, not from an answer the sync form never gives.
+            boolean[] wrote = new boolean[live.size()];
             for (int i = 0; i < live.size(); i++) {
                 final Row r = live.get(i);
-                final String value = liveValues.get(i);
-                final String url = urlOf(r);
-                final String line = setCookieLine(r, value);
                 try {
-                    dst.setCookie(url, line, ok -> {
-                        if (ok != null && ok) okCount[0]++;
-                        done.countDown();
-                    });
+                    dst.setCookie(urlOf(r), setCookieLine(r, liveValues.get(i)));
+                    wrote[i] = true;
                 } catch (Throwable ignored) {
-                    done.countDown();
+                    k.fail++;
                 }
             }
-            try { done.await(15, java.util.concurrent.TimeUnit.SECONDS); }
-            catch (Throwable ignored) {}
-            k.set = okCount[0];
-            k.fail += live.size() - okCount[0];
             try { dst.flush(); } catch (Throwable ignored) {}
+            // THE READ-BACK: the sync form answers no boolean, so carriage
+            // is VERIFIED through dst's own getCookie — one read per
+            // distinct live (host, path), the same target shape
+            // readValues reads (a deep-path cookie answers through its own
+            // path; HttpOnly cookies answer getCookie — proven by the
+            // value reads on the owner's device). k.set counts only rows
+            // the jar answers back; a row written but not answered counts
+            // fail (the jar refused the line — set+fail stays = live).
+            java.util.HashSet<String> landed = new java.util.HashSet<>();
+            java.util.LinkedHashSet<String> targets = new java.util.LinkedHashSet<>();
+            for (Row r : live) {
+                targets.add(bare(r.host) + "|"
+                        + (r.path == null || r.path.isEmpty() ? "/" : r.path));
+            }
+            for (String t : targets) {
+                int bar = t.indexOf('|');
+                String url = "https://" + t.substring(0, bar)
+                        + (t.charAt(bar + 1) == '/' ? t.substring(bar + 1) : "/" + t.substring(bar + 1));
+                String line = null;
+                try { line = dst.getCookie(url); } catch (Throwable ignored) {}
+                if (line == null) continue;
+                for (String one : line.split(";")) {
+                    int eq = one.indexOf('=');
+                    if (eq <= 0) continue;
+                    String name = one.substring(0, eq).trim();
+                    if (!name.isEmpty()) landed.add(t.substring(0, bar) + "|" + name);
+                }
+            }
+            int landedCount = 0;
+            for (int i = 0; i < live.size(); i++) {
+                Row r = live.get(i);
+                if (landed.contains(bare(r.host) + "|" + r.name)) landedCount++;
+                else if (wrote[i]) k.fail++;
+            }
+            k.set = landedCount;
         } catch (Throwable t) {
             k.why = "threw";
         }
@@ -559,7 +605,7 @@ public final class CookieDb {
     }
 ```
 
-### 3.7 P1 wiring — the open-time clone: the merge-copy first, the lossy copy when the merge is not carried (BrowserActivity.java)
+### 3.7 STANDING — the open-time wiring: the merge-copy first, the lossy copy when the merge is not carried (BrowserActivity.java)
 ```java
                 // v1.4.37-beta96 (P1) — THE MERGE-COPY is the PRIMARY carryover:
                 // main's own CookieManager answers each VALUE (Chromium's
@@ -693,7 +739,7 @@ public final class CookieDb {
             } catch (Throwable ignored) {}
 ```
 
-### 3.10 The probes — metaVersion on the key column; the real jar merge; the transcribed Sim
+### 3.10 The probes — metaVersion on the key column; the real-jar merge; the beta97 form + refusal probes
 ```java
     @Test
     public void theMetaVersion_readsChromiumsOwnKeyColumn() throws Exception {
@@ -717,7 +763,8 @@ public final class CookieDb {
         assertEquals("ok", d.why);
         assertEquals("every row of main's jar", 8, d.rows);
         assertEquals(24, d.dbver);
-        assertEquals("five live cookies landed (3 + the deep path + the plaintext row)", 5, d.set);
+        assertEquals("five live cookies landed (3 + the deep path + the plaintext row) — "
+                + "counted by the READ-BACK through dst's own jar", 5, d.set);
         assertEquals("one row main's manager did not answer", 1, d.miss);
         assertEquals(1, d.chips);
         assertEquals("the expired row", 1, d.skip);
@@ -752,126 +799,317 @@ public final class CookieDb {
 
 ```
 ```java
-        System.out.println("B. THE LINE from the attribute columns (the brief's probe row)");
-        String l1 = line(r1.host, r1.name, values.get("google.com|__Secure-1PSID"), "/", 1, 1, 0, 1, r1.expiresUtc);
-        boolean attrs = l1.contains("; HttpOnly") && l1.contains("; Domain=.google.com")
-                && l1.contains("; SameSite=None") && l1.contains("; Secure");
-        need(attrs, "is_httponly=1 + host_key=.google.com + samesite=0 -> HttpOnly + Domain=.google.com + SameSite=None + Secure: " + l1);
-        need(l1.startsWith("__Secure-1PSID=g1;"), "the VALUE in the line is main's answer (g1), not an AES output");
-        String l2 = line(r2.host, r2.name, "c1", "/", 0, 0, -1, 0, 0);
-        need(l2.equals("session=c1; Path=/"), "a plain host-only session cookie: no Domain, no Expires, no SameSite");
-        need(line("www.chess.com", "s", "v", "/", 0, 0, 0, 0, 0).equals("s=v; Path=/"),
-                "SameSite=None never rides without Secure");
+    @Test
+    public void theWritesGoThroughTheSyncForm_theCallbackFormIsGone() throws Exception {
+        makeJar(24);
+        Rec dst = new Rec();
+        CookieDb.Copy d = CookieDb.copyInto(dst, ctx, null, main());
+        assertTrue(d.carried());
+        assertEquals("every write rode the SYNC setCookie(url, line) — "
+                + "the Looper-less clone thread's only legal form", 5, dst.syncForms);
+        assertEquals("the callback form (AwCookieManager.CookieCallback — it demands a "
+                + "running Looper and threw set=0 fail=1785 on the owner's beta96 log) "
+                + "is NEVER called by the merge", 0, dst.callbackForms);
+    }
+
+    @Test
+    public void aJarRefusedRow_isNotLanded_theReadbackCountsItFail() throws Exception {
+        makeJar(24);
+        Rec dst = new Rec();
+        dst.droppedNames.add("SID");   // the jar accepts the line but silently drops it
+        CookieDb.Copy d = CookieDb.copyInto(dst, ctx, null, main());
+        assertEquals("5 written, none threw", 5, dst.lines.size());
+        assertEquals("the read-back names only the 4 that answered back", 4, d.set);
+        assertEquals("the silently-refused SID row counts fail (set+fail = live)", 1, d.fail);
+        assertTrue(d.carried());
+    }
+
 ```
 
-## (4) THE EVIDENCE (the repo-verifiable trail rides scripts/v1437b96/)
+### 3.11 The transcribed Sim — Chromium's CookieCallback law + the A/B/C/D legs (SimMerge97.java)
+```java
+    // ---- Chromium's law, transcribed (AwCookieManager) ---------------
+    interface BoolCallback { void onResult(boolean ok); }
 
-- THE PRISTINE RED: scripts/instant_load_probe_beta96.py on a pristine
-  8e8e56a0 worktree → exit 1 (red_probe_beta96_pristine_8e8e56a0.txt);
-  the Robolectric RED there: the beta96 CookieDbTest does not compile
-  against the beta95 tree (the fixture's meta schema, readValues, the
-  merge probes are new) — red_robo_pristine.txt.
-- THE GREEN SIDE: the FULL ladder on this tree (GATE SLICE [1..195]
-  ALL GREEN — ladder_final.txt), the Robolectric suite 125/0/0/3
-  (robo_tally.txt — the beta95 127 − 2: CookieDbTest 10 → 8 after the
-  decrypt probes retired).
-- THE BUILD: APK 2,892,563 B (HEADROOM
-  107,437 B against the 3,000,000 B target; the hard cap
-  6,000,000 B). The CI-built asset is the same byte count; its sha256
-  differs from the local build only by the signing timestamps. The
-  signer cert pinned BEFORE signing:
+    static final class CookieCallback {
+        final BoolCallback cb;
+        final Object handler;   // the calling thread's handler — needs its Looper
+        CookieCallback(BoolCallback cb) {
+            if (cb != null) {
+                if (HAS_LOOPER.get() != Boolean.TRUE) {
+                    // android_webview/AwCookieManager.java, CookieCallback's
+                    // constructor: new Handler() here throws on a Looper-less
+                    // thread; setCookie rethrows with its own message
+                    throw new IllegalStateException(
+                            "new CookieCallback should be called on "
+                                    + "a thread with a running Looper.");
+                }
+                this.cb = cb;
+                this.handler = new Object();
+            } else { this.cb = null; this.handler = null; }
+        }
+    }
+
+    /** a mini container jar: honors Domain / Path (the RFC 6265 host +
+     *  path-match laws) so a READ-BACK answers what really landed. */
+    static class Jar {
+        static final class Stored { boolean domain; String host, path, name, value; }
+        final List<Stored> store = new ArrayList<>();
+        int syncForms, callbackForms;
+
+        void setCookieSync(String url, String line) {   // the SYNC form (setCookieSync)
+            syncForms++;
+            String u = url.substring(url.indexOf("://") + 3);
+            String host = u.contains("/") ? u.substring(0, u.indexOf('/')) : u;
+            Stored s = new Stored();
+            s.host = host; s.path = "/"; s.domain = false; s.name = "?"; s.value = "";
+            for (String one : line.split(";")) {
+                String p = one.trim();
+                int eq = p.indexOf('=');
+                String k = eq > 0 ? p.substring(0, eq) : p;
+                String v = eq > 0 ? p.substring(eq + 1) : "";
+                if (s.name.equals("?")) { s.name = k; s.value = v; continue; }
+                if (k.equalsIgnoreCase("Domain")) { s.domain = true; s.host = v; }
+                else if (k.equalsIgnoreCase("Path")) s.path = v;
+            }
+            store.add(s);
+        }
+
+        void setCookieCallback(String url, String line, BoolCallback cb) {  // the LOOPER-DEMANDING form
+            callbackForms++;
+            // AwCookieManager.setCookie: the CookieCallback constructor
+            // throws IllegalStateException off-Looper and setCookie rethrows
+            // it ("SetCookie must be called on a thread with a running
+            // Looper.") — the MERGE's own catch then counts the write fail
+            CookieCallback cc = new CookieCallback(cb);
+            setCookieSync(url, line);   // unreachable off-Looper (the guard threw)
+            if (cb != null && cc.handler != null) cb.onResult(true);
+        }
+
+        String getCookie(String url) {
+            String u = url.substring(url.indexOf("://") + 3);
+            String host = u.contains("/") ? u.substring(0, u.indexOf('/')) : u;
+            String path = u.contains("/") ? u.substring(u.indexOf('/')) : "/";
+            StringBuilder sb = new StringBuilder();
+            for (Stored s : store) {
+                String sh = s.host.startsWith(".") ? s.host.substring(1) : s.host;
+                boolean hostOk = s.domain
+                        ? (host.equals(sh) || host.endsWith("." + sh))
+                        : host.equals(s.host);
+                boolean pathOk = s.path.equals("/") || path.equals(s.path)
+                        || (path.startsWith(s.path) && (s.path.endsWith("/")
+                            || path.charAt(s.path.length()) == '/'));
+                if (hostOk && pathOk) {
+                    if (sb.length() > 0) sb.append("; ");
+                    sb.append(s.name).append('=').append(s.value);
+                }
+            }
+            return sb.length() == 0 ? null : sb.toString();
+        }
+    }
+
+```
+```java
+                System.out.println("A. THE BETA96 CORPSE — the callback form on a Looper-less thread");
+                Jar old = new Jar();
+                int[] r = mergeWritesAndReadback(old, live, true);
+                need(r[0] == 0 && r[1] == 4,
+                        "every write threw IllegalStateException, caught per-write by the merge: "
+                                + "set=0 fail=4 (the owner's field signature: set=0 fail=1785)");
+                need(old.store.isEmpty() && old.callbackForms == 4,
+                        "the CookieCallback constructor guard fired on every call "
+                                + "(\"a thread with a running Looper\") — never a landed cookie");
+
+                System.out.println("B. THE CONTROL — the SAME callback form on a Looper-ARMED thread lands all 4");
+                HAS_LOOPER.set(Boolean.TRUE);   // the only variable that changes
+                Jar armed = new Jar();
+                int[] rArm = mergeWritesAndReadback(armed, live, true);
+                need(rArm[0] == 4 && rArm[1] == 0,
+                        "the Looper is the distinguishing variable, not the thread or the jar: "
+                                + "set=4 fail=0 once armed");
+                HAS_LOOPER.set(Boolean.FALSE);  // back to the bare-clone state
+
+                System.out.println("C. THE FIX — the SYNC form lands cookies on the same Looper-less thread");
+                Jar dst = new Jar();
+                int[] r2 = mergeWritesAndReadback(dst, live, false);
+                need(r2[0] == 4 && r2[1] == 0,
+                        "the sync writes land OFF-LOOPER and the read-back counts them: set=4 fail=0");
+                need(dst.syncForms == 4 && dst.callbackForms == 0,
+                        "every write rode the SYNC form; the callback form is gone");
+                String google = dst.getCookie("https://google.com/");
+                need(google != null && google.contains("__Secure-1PSID=g1") && google.contains("SID=g2"),
+                        "the google family answers back through dst's own getCookie: " + google);
+                String deep = dst.getCookie("https://example.org/account");
+                need(deep != null && deep.contains("pref=p"),
+                        "a deep-path cookie answers through its OWN path: " + deep);
+
+                System.out.println("D. THE READ-BACK names a refused row (never a silent loss)");
+                Jar picky = new Jar() {
+                    @Override void setCookieSync(String url, String line) {
+                        if (line.startsWith("SID=")) { syncForms++; return; }  // accepted, silently dropped
+                        super.setCookieSync(url, line);
+                    }
+                };
+                int[] r3 = mergeWritesAndReadback(picky, live, false);
+                need(r3[0] == 3 && r3[1] == 1,
+                        "a written-but-refused row counts fail, set+fail = live: set=3 fail=1");
+            } catch (Throwable e) {
+                ran[0] = e;
+            }
+        }, "bolt-cookie-clone-sim");
+        t.start();
+        t.join(30000);
+        need(ran[0] == null, "the merge legs ran clean on the bare thread (no uncaught corpse)");
+        
+```
+
+## (4) THE EVIDENCE (the repo-verifiable trail rides scripts/v1437b97/)
+
+- THE DIAGNOSIS'S OWN SOURCE: Chromium's AwCookieManager.java fetched
+  verbatim this round — `setCookie(String url, String value)` is
+  "Synchronous version of setCookie" (setCookieSync; no CookieCallback);
+  `setCookie(url, value, callback)` wraps a CookieCallback whose
+  constructor throws `IllegalStateException("new CookieCallback should
+  be called on a thread with a running Looper.")` when
+  `Looper.myLooper() == null`, rethrown by setCookie as "SetCookie must
+  be called on a thread with a running Looper."
+- THE PRISTINE RED: scripts/instant_load_probe_beta97.py on a pristine
+  2431996e worktree → exit 1, 8 failures naming exactly the beta97 law
+  (red_probe_beta97_pristine_2431996e.txt).
+- THE GREEN SIDE: the FULL ladder on this tree (GATE SLICE [1..PENDING-TAG]
+  ALL GREEN — ladder_final.txt), the Robolectric suite PENDING-TAG
+  (robo_tally.txt — beta96's 125 + 2: CookieDbTest re-cut 8 -> 10, the
+  sync-form probe + the refused-row read-back probe).
+- THE BUILD: APK PENDING-TAG B (HEADROOM PENDING-TAG B against the
+  3,000,000 B target; the hard cap 6,000,000 B). The signer cert pinned
+  BEFORE signing:
   BCD57EB42CA770A340F78AD64B56999D6238F88AB194CC8C787EE46082938AE4.
-- THE PUBLISH: head 2431996e; CI run 52501745246; SOURCE release 502233665
-  (https://github.com/arfan1210/bolt-browser/releases/tag/v1.4.37-beta96) then RELEASES 502233732 (https://github.com/arfan1210/bolt-browser-releases/releases/tag/v1.4.37-beta96),
-  prerelease=true BOTH; the asset Bolt-v1.4.37-beta96.apk sha256
-  2f6151a3bffc8196a2762cdb317bcf4dfeeba06800af2197372a7f9ab4d220a4 (md5 c00a7a04c7d00f146183c7ad6f413db2); /latest stays v1.4.36 (vc150) on both
+- THE PUBLISH: head PENDING-TAG; CI run PENDING-TAG; SOURCE release PENDING-TAG
+  (PENDING-TAG) then RELEASES PENDING-TAG (PENDING-TAG),
+  prerelease=true BOTH; the asset Bolt-v1.4.37-beta97.apk sha256
+  PENDING-TAG (md5 PENDING-TAG); /latest stays v1.4.36 (vc150) on both
   repos; main UNMOVED.
 
 ## (5) THE GATES
 
-- test_v1517 (the 189th rung): A the version; B P1 (B1-B15 — the key
-  column, the attribute columns, the temp copy, readValues' https reads
-  + putIfAbsent dup count, the 4-arg copyInto on main's manager, the
-  live-rows-first filter, miss/plain, the line's attributes, the callback
-  + latch, carried/abort, the AES symbols RETIRED, no logging in the
-  class); C the wiring (the merge line, verdict=merge, the abort path,
-  the seed line byte-exact, the readback lane); D the fence + the beta95
-  retirements; E the probes (SimMerge compiled + run; the probe green);
+- test_v1518 (the 190th rung): A the version; B P1 (B1-B15 — the class
+  law, the beta96 merge laws that stay, the SYNC write form (B12a), the
+  callback/latch RETIREMENT (B12b), the read-back verification + the
+  refused-row accounting (B12c/d), carried/abort, the AES symbols
+  RETIRED, no logging in the class); C the wiring (the merge line's
+  shape, verdict=merge, the abort path, the seed line byte-exact, the
+  readback lane); D the fence + the beta95 retirements; E the probes
+  (the beta96 names + the beta97 form/refusal probes, the fixture's
+  chromium schema, SimMerge97 compiled + run, the beta97 probe green);
   F the invariants.
-- instant_load_probe_beta96: RED on the pristine beta95 tree, GREEN here.
-- repin_gates_1517: 242/1.4.37-beta95 → 243/1.4.37-beta96 (idempotent: 0
-  on the second run — a dated comment reads the same with one "#" or a
-  second left by an earlier sweep); dated re-points: test_v1516's
-  decrypt-law section B RETIRED to absence pins, its C/E/F pins and
-  test_v1515's D3/E1/F2 + test_v1514's F1 moved onto the merge probes;
-  the probe family onto the beta96 probe.
-- MAINTAINER.md: the beta93 record MOVED to MAINTAINER-ARCHIVE.md first
-  (the brief's order); the beta96 record rides live.
+- instant_load_probe_beta97: RED 8 on the pristine beta96 tree, GREEN
+  here; every live rung's F-run invocation re-pointed onto it by
+  repin_gates_1518.
+- repin_gates_1518: 243/1.4.37-beta96 → 244/1.4.37-beta97 (165 files;
+  idempotent 0 on the second run); dated re-points: test_v1517's B12
+  (the callback form + latch) onto the SYNC law + absence pins; the
+  probe family onto the beta97 probe; the Robolectric baseline label
+  125/0/0/3 → 127/0/0/3 on both CI copies (byte-identical,
+  test_v1505 pins that).
+- MAINTAINER.md: the beta94 record MOVED to MAINTAINER-ARCHIVE.md first
+  (the brief's order; the live file stood at 52,313 B); the beta97
+  record rides live.
 
-## (6) WHERE THE HANDS DISAGREE WITH THE BRIEF (with evidence)
+## (6) THE THINK-FIRST ANALYSIS + WHERE THE HANDS DIFFER (with evidence)
 
-- (6.1) THE OWNER'S EXISTING CONTAINER IS NOT REPAIRED BY BETA96. Same as
-  beta95 (§6.1 there): the seed-once jar-on-disk skip is kept on purpose,
-  and the owner's existing container has a jar on disk — its next
-  Copy-of-main open reads "container seed skip=jar-on-disk". The merge
-  reaches a NEW Copy-of-main container. The acceptance test must run on a
-  NEW container, not the existing one.
-- (6.2) THE READS ARE PER (host, path), NOT PER HOST. The brief says
-  "per-host value map". Chromium's getCookie(url) answers the cookies that
-  match that URL's path; a deep-path cookie (.example.org /account) is
-  absent from the answer for https://example.org/. readValues issues one
-  read per distinct live (host, path) and keys by host|name — a test
-  (the deep-path row) carries it. Cost: one IPC per distinct (host, path)
-  of the LIVE rows only (dead rows never cost a read — the filter runs
-  first; an earlier cut read for all 2,315 rows, caught in review).
-- (6.3) A NAME SEEN TWICE KEEPS THE FIRST AND COUNTS dup=N. A host-only
-  and a domain cookie can share a name on one host; getCookie's answer
-  does not say which row it belongs to. putIfAbsent keeps the first;
-  dup=N names it on the device. Never a guess written twice.
-- (6.4) THE FALLBACK IS WIDER THAN THE BRIEF. The brief: "FALLBACK: lossy
-  copy only if the DB is unreadable". The code runs the lossy copy
-  whenever the merge is NOT carried — the DB absent/unreadable OR set=0
-  (test_v1517 C3). Reason: a merge that reads the DB and lands nothing
-  (every write refused, or main's manager answering nothing) must not
-  leave the container empty when the lossy copy could still carry
-  something; the lossy copy never overwrites an HttpOnly cookie (Chromium
-  refuses), so it cannot mangle what the merge landed — and it runs only
-  when the merge landed NOTHING. An ABORTED copy writes nothing at all
-  (C4, the mid-flow ban). The merge line's `set=0 miss=N unread=N why=ok`
-  is still the corpse to read if the fallback fires.
-- (6.5) PLAINTEXT ROWS. A row whose value column is non-empty (the
-  pre-encryption era) is written with that value (plain=N) when main's
-  manager does not answer it. The brief is silent on them; deleting a
-  readable value would be a loss, so they ride — counted.
-- (6.6) WHY THE PEANUTS RECIPE FAILED IS NOT INVESTIGATED. The brief says
-  "DO NOT decrypt anymore"; zai deleted the path without spending the
-  round on the key's provenance (a hardware-bound or a build-specific key
-  is the open hypothesis). The question is recorded, not answered.
-- (6.7) THE FIXTURE LESSON (this round's own catch). The beta95 test
-  fixture created `meta` with a `name` column BECAUSE the code read one —
-  a test that mirrors the bug hides the bug. The beta96 fixture carries
-  Chromium's literal schema (pinned by test_v1517 E) and a test feeds the
-  wrong column to prove it reads 0.
-- (6.8) THE BRIEF's PROBE ROW. "is_httponly=1 + host_key=.google.com +
-  samesite=0 → … SameSite=None; Secure": SameSite=None rides ONLY with
-  Secure (Chromium's own law); the test row is secure=1, so the line is
-  as the brief wrote it; an insecure samesite=0 row gets no SameSite
-  attribute (SimMerge pins both).
+- (6.1) THE CANDIDATES (written before the fix, per the loop law):
+  (1) CHOSEN — the SYNC write form + a full read-back verification:
+  every live row written with dst.setCookie(url, line); after the
+  writes + flush, one getCookie per distinct live (host, path) through
+  dst itself; k.set counts only rows the jar answers back; fail counts
+  a write that threw AND a written-but-refused row. PROS: the minimal
+  diff (the write block only); the device-proven form (the fallback's
+  445 sync writes on the very thread); no Looper anywhere; no latch
+  (the sync form blocks until the write lands — one less hang
+  surface); set is VERIFIED, not presumed — the diag line and the
+  fallback decision (carried() = set>0) become read-true. CONS: one
+  extra read pass per distinct (host, path) (the same cost class the
+  value reads already pay — miss=0/unread=0 proved them fast); the
+  sync form answers no per-write boolean (the read-back replaces it).
+  (2) A HandlerThread for the callback form — REJECTED: a THIRD thread
+  in the clone flow (read on one, write on another, the latch bridging
+  them), one Handler per write (CookieCallback constructs one per
+  call), the latch await still needed — more machinery than the corpse
+  it replaces, for no gain the sync form does not already give.
+  (3) Posting the writes to the UI thread (ui.post) — REJECTED: 1785
+  blocking setCookieSync IPCs on the main thread is jank/ANR risk, and
+  the mid-flow ordering races the page loads.
+- (6.2) THE DIAGNOSIS CONFIRMED, NOT TAKEN ON FAITH. The brief asked
+  for confirmation before the fix; all three legs held: (a) the live
+  caller thread is a bare `new Thread("bolt-cookie-clone")` — no
+  Looper.prepare() anywhere in the flow; (b) the chromium source
+  (fetched this round, quoted in §4) shows the CookieCallback
+  constructor guard + setCookie's rethrow — the exact
+  IllegalStateException the brief predicted; (c) the owner's own log is
+  the controlled experiment: on the SAME thread, sync reads answered
+  every row (miss=0 unread=0) and the fallback's 445 sync writes
+  landed, while all 1785 callback writes failed — the FORM is the only
+  variable. No contradiction found; the fix proceeded.
+- (6.3) THE BRIEF'S SUGGESTED PROBE, HONESTLY SCOPED. The brief
+  suggested "a Robolectric probe that calls the callback form
+  off-Looper and observes the throw". Under Robolectric the CookieManager
+  is a SHADOW (an in-memory map) — the Looper guard lives in the
+  WebView PROVIDER (chromium's AwCookieManager), which Robolectric
+  does not load, so the throw cannot be observed there. The honest
+  instruments: the verbatim chromium source (§4), the owner's field
+  log (the controlled experiment), and SimMerge97's TRANSCRIBED guard
+  (the law modeled in plain Java, run by the rung). The Robolectric
+  suite pins what it CAN see: the form used (5 sync, 0 callback) and
+  the read-back counting.
+- (6.4) THE fail= SEMANTICS (a reading of the brief). The brief:
+  "set k.set to the number actually landed; keep k.fail for write
+  exceptions". A row the jar ACCEPTS but silently REFUSES (e.g. a
+  __Host- name with a path the spec forbids) throws nothing and would
+  be invisible — neither set nor fail — a silent loss. zai counted it
+  fail (set + fail = live, beta96's own arithmetic; the read-back
+  exists precisely to catch this row class; CookieDbTest's
+  aJarRefusedRow pins it). The brief's goal (never a silent loss) is
+  served; the letter differs.
+- (6.5) THE OWNER'S EXISTING CONTAINER IS NOT REPAIRED BY BETA97 (the
+  beta96 §6.1 law rides): the seed-once jar-on-disk skip stays — the
+  acceptance test is a NEW Copy-of-main container.
+- (6.6) THE SWEEP CORPSE (the loop review's catch): the first run of
+  repin_gates_1518 wrote test_v1517's re-pointed B12 as a multi-line
+  string literal (a Python SyntaxError) and a comma that made `and`
+  an argument. The loop review caught both via py_compile over EVERY
+  repinned file — now part of the sweep convention (the record rides
+  MAINTAINER's beta97 entry).
+- (6.7) THE DEAD IMPORT: beta97 removes CookieDb's unused
+  `java.nio.charset.StandardCharsets` import (a decrypt-era leftover,
+  unused since beta96 deleted the crypto). No behaviour change.
+- (6.8) THE MID-LOOP ABORT RACE — pre-existing, NAMED not fixed. The
+  Abort check runs every 32 rows INSIDE the filter loop; a nav-commit
+  detected mid-loop still breaks to the write leg with the rows already
+  filtered (the immediate-abort case writes nothing — the pinned test
+  covers only that). A first navigation that commits during the filter's
+  ms-scale window can therefore see a partial seed written after commit
+  — the exact clobber the ban exists to stop, but bounded to <32 rows of
+  drift between checks. beta95/beta96 shipped this shape; the brief's
+  keep-everything-else law forbids re-shaping it on this hotfix — the
+  brain weighs it next round (the clean fix: a single held-check after
+  the filter loop, before the writes).
 
 ## (7) THE ROADMAP
 
 - THE OWNER'S DEVICE READ: a NEW Copy-of-main container — the DevLog's
-  `container merge rows=<N> set=<M> miss=<K> … dbver=<24|…> why=ok`,
-  `verdict=merge`, and the readback line with google/accounts/chess
-  counts > 0 via=merge; Google AND chess.com signed in with no
-  re-sign-in, still signed in after a restart; a Fresh container clean.
-  The corpse to send back if not: the merge line (set/miss/unread/dup/
-  why) — it names which side answered nothing.
+  `container merge rows=<N> set=<M> miss=<K> … dbver=<24|…> why=ok`
+  with M > 0 (READ-BACK-VERIFIED), `verdict=merge`, and the readback
+  line with google/accounts/chess counts > 0 via=merge; Google AND
+  chess.com signed in with no re-sign-in, still signed in after a
+  restart; a Fresh container clean. The corpse to send back if not:
+  the merge line — set=0 with fail=live names a write-side refusal,
+  miss>0 names main's manager answering nothing.
 - THE STABLE v1.4.37 ROUND after that read (main moves only there).
 - The two standing owner decisions (the .so ABI set; the git-history
   purge at c8cf8a0) + the store-password question (the LEGACY password
-  opens the store; the rotated offline value fails keytool — the offline
-  backup file should be re-issued to whichever value the owner means).
-- MAINTAINER size: the live file carries beta94 + beta95 + beta96 under
-  the 60,000 B law (49,987 B at the record); the next round's first
-  records edit moves beta94.
+  opens the store; the rotated offline value fails keytool — the
+  offline backup file should be re-issued to whichever value the owner
+  means).
+- MAINTAINER size: the live file carries beta95 + beta96 + beta97
+  records under the 60,000 B law (52,110 B at this build); the
+  next round's first records edit moves beta95.

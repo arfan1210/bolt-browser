@@ -67,11 +67,11 @@ HAND = rd("HANDBACK.md")
 MAINT = rd("MAINTAINER.md")
 
 print("A. THE VERSION STAMP + THE ROUND'S IDENTITY")
-need("versionCode 243" in GRADLE, "A1 versionCode 243")
-need('versionName "1.4.37-beta96"' in GRADLE, "A2 versionName 1.4.37-beta96")
-need("## [1.4.37-beta96]" in CHANGELOG,
+need("versionCode 244" in GRADLE, "A1 versionCode 244")
+need('versionName "1.4.37-beta97"' in GRADLE, "A2 versionName 1.4.37-beta97")
+need("## [1.4.37-beta97]" in CHANGELOG,
      "A3 the CHANGELOG carries the beta96 entry at the top")
-need("Round 4" in CHANGELOG.split("## [1.4.37-beta96]")[1][:400],
+need("Round 4" in CHANGELOG.split("## [1.4.37-beta97]")[1][:400],
      "A4 the entry names Round 4")
 
 print("B. P1 THE MERGE-COPY (core/CookieDb.java)")
@@ -103,8 +103,11 @@ need('if (r.host.startsWith(".")) sb.append("; Domain=").append(r.host);' in CD
      and 'else if (r.samesite == 0 && secure) sb.append("; SameSite=None");' in CD
      and '"; Expires="' in CD,
      "B11 the Set-Cookie line carries Domain / HttpOnly / SameSite (None only with Secure) / Expires from the columns")
-need("dst.setCookie(url, line, ok -> {" in CD and "done.await(15, java.util.concurrent.TimeUnit.SECONDS)" in CD,
-     "B12 the callback setCookie form + ONE bounded latch")
+need("dst.setCookie(urlOf(r), setCookieLine(r, liveValues.get(i)));" in CD   # # v1.4.37-beta97 re-point (2026-12-29): the callback form + latch RETIRED
+     and "dst.setCookie(url, line, ok -> {" not in CD and "CountDownLatch" not in CD,
+     "B12 the SYNC write form (setCookieSync — the Looper-free form; the callback form"
+     " demanded a running Looper and threw set=0 fail=1785 on the clone thread; "
+     "test_v1518 pins the read-back verification)")
 need("return set > 0 && !aborted;" in CD and "if (stop) {\n                        k.aborted = true;" in CD,
      "B13 carried = landed and not aborted; the ban stops the copy")
 for gone in ("decryptValue", "decryptWith", "V10_KEY", "EMPTY_KEY", "CIPHER", "pbkdf2",
@@ -174,11 +177,11 @@ if os.path.isfile(_javac):
 else:
     need(False, "javac on PATH (the ladder law — the JDK rides PATH at gates)")
 r = subprocess.run([sys.executable,
-                    os.path.join(ROOT, "scripts/instant_load_probe_beta96.py")],
+                    os.path.join(ROOT, "scripts/instant_load_probe_beta97.py")],
                    capture_output=True, text=True)
 need(r.returncode == 0,
-     "E4 the probe is GREEN on this tree (instant_load_probe_beta96 — the "
-     "RED-on-pristine-beta95 instrument; the beta95 probe RETIRES behind "
+     "E4 the probe is GREEN on this tree (instant_load_probe_beta97 — the "
+     "RED-on-pristine-beta96 instrument; the beta96 probe RETIRES behind "
      "it, the standing convention)")
 
 print("F. THE STANDING INVARIANTS")
@@ -188,7 +191,7 @@ need("readValues" in HAND and "copyInto" in HAND and "bindResultRow" in HAND,
 need("1.4.37-beta96" not in ABOUT and "1.4.37-beta95" not in ABOUT,
      "F3 the About array stays stable-only (no beta entries)")
 need(len(MAINT.encode("utf8")) < 60000, "F4 MAINTAINER.md < 60,000 B (the size policy)")
-need("v1.4.37-beta96" in MAINT and "MERGE" in MAINT.split("v1.4.37-beta96")[1][:4000],
+need("v1.4.37-beta96" in MAINT and "MERGE" in MAINT.split("v1.4.37-beta97")[1][:4000],
      "F5 the beta96 record rides MAINTAINER.md")
 
 print()

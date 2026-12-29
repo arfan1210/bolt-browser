@@ -6,7 +6,6 @@ import android.database.sqlite.SQLiteDatabase;
 import android.webkit.CookieManager;
 
 import java.io.File;
-import java.nio.charset.StandardCharsets;
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
 import java.util.Date;
@@ -15,7 +14,19 @@ import java.util.Locale;
 import java.util.TimeZone;
 
 
-/** v1.4.37-beta96 (P1) — THE MERGE-COPY. History: the lossy getCookie
+/** v1.4.37-beta97 (P1) — THE SYNC MERGE-WRITE. The beta96 merge read
+ *  everything right (rows=2326 miss=0 unread=0 dbver=24) but wrote via
+ *  the CALLBACK form dst.setCookie(url, line, callback) — and Chromium's
+ *  AwCookieManager requires a running Looper for it (CookieCallback's
+ *  constructor throws IllegalStateException: "SetCookie must be called
+ *  on a thread with a running Looper."), so on the Looper-less clone
+ *  thread EVERY write threw: set=0 fail=1785, the lossy fallback ran.
+ *  The write leg is now the SYNC form dst.setCookie(url, line) — the
+ *  same form the fallback's 445 writes and every getCookie read proved
+ *  on the same thread — and the set-count is a READ-BACK through dst's
+ *  own getCookie (the sync form answers no boolean; carriage is
+ *  verified, never presumed).
+ *  v1.4.37-beta96 (P1) — THE MERGE-COPY. History: the lossy getCookie
  *  copy returns name=value only (no attributes), so it can never carry
  *  HttpOnly / Domain / SameSite faithfully; beta95 replaced it with a
  *  DECRYPT of main's Cookies DB — and on the owner's device the AES
@@ -382,30 +393,64 @@ public final class CookieDb {
                 liveValues.add(value);
             }
             live = out;
-            // the writes: the callback form answers each verdict off-thread;
-            // one latch resolves them all (bounded — never a hang)
-            final java.util.concurrent.CountDownLatch done =
-                    new java.util.concurrent.CountDownLatch(live.size());
-            final int[] okCount = {0};
+            // the writes — v1.4.37-beta97 (P1): the SYNC form
+            // dst.setCookie(url, line). The beta96 callback form threw
+            // IllegalStateException on EVERY write (set=0 fail=1785 on the
+            // owner's log while the same thread's SYNC reads answered
+            // every row): Chromium's AwCookieManager wraps the callback in
+            // a CookieCallback whose constructor demands a running Looper
+            // ("SetCookie must be called on a thread with a running
+            // Looper." — android_webview/AwCookieManager.java), and the
+            // merge runs on the clone thread, which has none. The sync
+            // form is setCookieSync under the hood — no Looper, no
+            // callback, no latch. The verdict comes from the READ-BACK
+            // below, not from an answer the sync form never gives.
+            boolean[] wrote = new boolean[live.size()];
             for (int i = 0; i < live.size(); i++) {
                 final Row r = live.get(i);
-                final String value = liveValues.get(i);
-                final String url = urlOf(r);
-                final String line = setCookieLine(r, value);
                 try {
-                    dst.setCookie(url, line, ok -> {
-                        if (ok != null && ok) okCount[0]++;
-                        done.countDown();
-                    });
+                    dst.setCookie(urlOf(r), setCookieLine(r, liveValues.get(i)));
+                    wrote[i] = true;
                 } catch (Throwable ignored) {
-                    done.countDown();
+                    k.fail++;
                 }
             }
-            try { done.await(15, java.util.concurrent.TimeUnit.SECONDS); }
-            catch (Throwable ignored) {}
-            k.set = okCount[0];
-            k.fail += live.size() - okCount[0];
             try { dst.flush(); } catch (Throwable ignored) {}
+            // THE READ-BACK: the sync form answers no boolean, so carriage
+            // is VERIFIED through dst's own getCookie — one read per
+            // distinct live (host, path), the same target shape
+            // readValues reads (a deep-path cookie answers through its own
+            // path; HttpOnly cookies answer getCookie — proven by the
+            // value reads on the owner's device). k.set counts only rows
+            // the jar answers back; a row written but not answered counts
+            // fail (the jar refused the line — set+fail stays = live).
+            java.util.HashSet<String> landed = new java.util.HashSet<>();
+            java.util.LinkedHashSet<String> targets = new java.util.LinkedHashSet<>();
+            for (Row r : live) {
+                targets.add(bare(r.host) + "|"
+                        + (r.path == null || r.path.isEmpty() ? "/" : r.path));
+            }
+            for (String t : targets) {
+                int bar = t.indexOf('|');
+                String url = "https://" + t.substring(0, bar)
+                        + (t.charAt(bar + 1) == '/' ? t.substring(bar + 1) : "/" + t.substring(bar + 1));
+                String line = null;
+                try { line = dst.getCookie(url); } catch (Throwable ignored) {}
+                if (line == null) continue;
+                for (String one : line.split(";")) {
+                    int eq = one.indexOf('=');
+                    if (eq <= 0) continue;
+                    String name = one.substring(0, eq).trim();
+                    if (!name.isEmpty()) landed.add(t.substring(0, bar) + "|" + name);
+                }
+            }
+            int landedCount = 0;
+            for (int i = 0; i < live.size(); i++) {
+                Row r = live.get(i);
+                if (landed.contains(bare(r.host) + "|" + r.name)) landedCount++;
+                else if (wrote[i]) k.fail++;
+            }
+            k.set = landedCount;
         } catch (Throwable t) {
             k.why = "threw";
         }

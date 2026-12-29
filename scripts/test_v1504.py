@@ -38,7 +38,7 @@ E. THE PER-SITE LISTS — SiteDesktopActivity (NEW) + the manifest + the
 F. THE OTHER LISTS — Bookmarks / History / Watch Later / TabTrash (the
    one-cycle removeEntries door).
 G. THE PRESERVATION LIST — the beta69-82 laws, none reverted.
-H. THE VERSION PINS + THE WIRING — 230 / 1.4.37-beta96, the About slide,
+H. THE VERSION PINS + THE WIRING — 230 / 1.4.37-beta97, the About slide,
    the rung wiring, the sweep, the RED transcript + the probe GREEN.
 
 RED->GREEN: on the pristine beta82 worktree (the tag v1.4.37-beta82's
@@ -313,8 +313,8 @@ need('"adshield", "barpos", "desktop",' in QT,
      "14. the beta82 fresh-install twelve")
 
 print("H. THE VERSION PINS + THE WIRING")
-need("versionCode 243" in GRADLE and 'versionName "1.4.37-beta96"' in GRADLE,
-     "versionCode 243 / versionName 1.4.37-beta96")
+need("versionCode 244" in GRADLE and 'versionName "1.4.37-beta97"' in GRADLE,
+     "versionCode 244 / versionName 1.4.37-beta97")
 need(CHG.find("## [1.4.37-beta83]") != -1  # v1.4.37-beta85 re-point (2026-12-27): the beta-entry pin rides CHANGELOG.md now — the About array is STABLE-ONLY (the array retirement law); the entries' ORDER lives in the full history file (newest section first)
      and CHG.find("## [1.4.37-beta83]") < CHG.find("## [1.4.37-beta82]")
      < CHG.find("## [1.4.37-beta81]"),
@@ -331,11 +331,11 @@ need(REDTXT != "" and "  FAIL" in REDTXT
      "the RED transcript rides scripts/v1437b83/red_press_batch_probe.txt "
      "(41 failures, the count from the transcript, never prose)")
 r = subprocess.run([sys.executable,
-                    os.path.join(ROOT, "scripts/instant_load_probe_beta96.py")],
+                    os.path.join(ROOT, "scripts/instant_load_probe_beta97.py")],
                    capture_output=True, text=True)
 need(r.returncode == 0,
-     "the probe is GREEN on this tree (instant_load_probe_beta96 — the "
-     "RED-on-pristine-beta95 instrument)")
+     "the probe is GREEN on this tree (instant_load_probe_beta97 — the "
+     "RED-on-pristine-beta96 instrument)")
 
 print()
 if FAILS:

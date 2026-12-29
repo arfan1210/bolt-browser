@@ -1,0 +1,31 @@
+A. the version
+  FAIL: A1 build.gradle 244 / 1.4.37-beta97
+B. P1 THE SYNC MERGE-WRITE (core/CookieDb)
+  FAIL: B1 the class law names the round
+  FAIL: B2 the write rides the SYNC form dst.setCookie(url, line) — the Looper-free form the lossy fallback proved on the same thread
+  FAIL: B3 RETIRED: the callback write form + the latch (AwCookieManager's CookieCallback demands a running Looper — threw set=0 fail=1785)
+  FAIL: B4 the set-count is a READ-BACK through dst's own getCookie (the sync form answers no boolean)
+  ok:   B5 the beta96 merge laws stay (the key column; the values from main's getCookie)
+  FAIL: B6 the beta97 Robolectric probes ride the tree
+  FAIL: B7 the transcribed probe rides the tree (the chromium guard transcribed)
+C. THE WIRING + P2 THE READBACK
+  ok:   C1 container merge rows=N set=M miss=K rides the open-time clone (the line's shape keeps)
+  ok:   C2 verdict + readback lane = merge (via=merge with set>0 is the device proof)
+  ok:   C3 the lossy copy is the fallback when the merge is not carried
+  ok:   C4 the pinned seed line stays byte-exact
+D. THE FENCE (the brief's own: untouched)
+  ok:   D1 the seed-once machine + the bounded await stay
+  ok:   D2 the beta92 domain-scope legs stay (the fallback's legs)
+E. THE STANDING INVARIANTS
+  FAIL: E1 the CHANGELOG carries beta97 ABOVE beta96
+  ok:   E2 the About array stays stable-only (no beta entries)
+
+FAILURES (8):
+  - A1 build.gradle 244 / 1.4.37-beta97
+  - B1 the class law names the round
+  - B2 the write rides the SYNC form dst.setCookie(url, line) — the Looper-free form the lossy fallback proved on the same thread
+  - B3 RETIRED: the callback write form + the latch (AwCookieManager's CookieCallback demands a running Looper — threw set=0 fail=1785)
+  - B4 the set-count is a READ-BACK through dst's own getCookie (the sync form answers no boolean)
+  - B6 the beta97 Robolectric probes ride the tree
+  - B7 the transcribed probe rides the tree (the chromium guard transcribed)
+  - E1 the CHANGELOG carries beta97 ABOVE beta96

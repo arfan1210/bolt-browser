@@ -68,11 +68,11 @@ HAND = rd("HANDBACK.md")
 MAINT = rd("MAINTAINER.md")
 
 print("A. THE VERSION STAMP + THE ROUND'S IDENTITY")
-need("versionCode 243" in GRADLE, "A1 versionCode 243")
-need('versionName "1.4.37-beta96"' in GRADLE, "A2 versionName 1.4.37-beta96")
-need("## [1.4.37-beta96]" in CHANGELOG,
+need("versionCode 244" in GRADLE, "A1 versionCode 244")
+need('versionName "1.4.37-beta97"' in GRADLE, "A2 versionName 1.4.37-beta97")
+need("## [1.4.37-beta97]" in CHANGELOG,
      "A3 the CHANGELOG carries the beta95 entry at the top")
-need("Round 4" in CHANGELOG.split("## [1.4.37-beta96]")[1][:400],
+need("Round 4" in CHANGELOG.split("## [1.4.37-beta97]")[1][:400],
      "A4 the entry names Round 4")
 
 # v1.4.37-beta96 re-point (2026-12-29): THE DECRYPT PATH IS RETIRED — it failed for every row on the owner's
@@ -136,11 +136,11 @@ need("AES/CBC/NoPadding" not in CD,
      "E4 RETIRED: the decrypt Sim no longer runs here (test_v1517's E3 runs SimMerge); "
      "the AES path is gone from CookieDb")
 r = subprocess.run([sys.executable,
-                    os.path.join(ROOT, "scripts/instant_load_probe_beta96.py")],
+                    os.path.join(ROOT, "scripts/instant_load_probe_beta97.py")],
                    capture_output=True, text=True)
 need(r.returncode == 0,
-     "E5 the probe is GREEN on this tree (instant_load_probe_beta96 — the "
-     "RED-on-pristine-beta95 instrument; the beta95 probe RETIRES behind "
+     "E5 the probe is GREEN on this tree (instant_load_probe_beta97 — the "
+     "RED-on-pristine-beta96 instrument; the beta96 probe RETIRES behind "
      "it, the standing convention)")
 
 print("F. THE STANDING INVARIANTS")
@@ -150,7 +150,7 @@ need("readValues" in HAND and "copyInto" in HAND and "bindResultRow" in HAND,   
 need("1.4.37-beta95" not in ABOUT and "1.4.37-beta94" not in ABOUT,
      "F3 the About array stays stable-only (no beta entries)")
 need(len(MAINT.encode("utf8")) < 60000, "F4 MAINTAINER.md < 60,000 B (the size policy)")
-need("v1.4.37-beta95" in MAINT and "DECRYPT" in MAINT.split("v1.4.37-beta96")[1][:4000],
+need("v1.4.37-beta95" in MAINT and "DECRYPT" in MAINT.split("v1.4.37-beta97")[1][:4000],
      "F5 the beta95 record rides MAINTAINER.md")
 
 print()

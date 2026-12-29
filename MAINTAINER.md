@@ -492,78 +492,7 @@ MAINTAINER-ARCHIVE.md; the live era below stays verbatim)
 
 ## THE BETA93 ROUND RECORD (2026-12-29, zai — Round 4 HOTFIX 2: THE SETTINGS-SEARCH CRASH + THE GOOGLE CONTAINER FIX; v1.4.37-beta93 vc240, the THIRTEENTH GitHub-built beta) — the record MOVED to MAINTAINER-ARCHIVE.md per the size policy (the beta96 round's own application, ordered by the brief: the live file stood at 52,782 B); its laws ride THE PRESERVATION LIST and the era rungs)
 
-## THE BETA94 ROUND RECORD (2026-12-29, zai — Round 4 HOTFIX 3: THE FAITHFUL DB-CLONE REFRESH — lossy = complete fallback + the readback diag; v1.4.37-beta94 vc241, the FOURTEENTH GitHub-built beta)
-
-**THE ROUND** (the brain's beta93 review of 2026-12-29, base beta93 vc240 =
-the head 81e22996). THE DECISIVE FINDING (brain-verified, upstream-read):
-WebView's cookie encryption uses a FIXED, process-wide key — Chromium's
-PosixKeyProvider (PBKDF2 "peanuts"/"saltysalt", the v10 tag), initialized
-once in AwBrowserProcess and shared by ALL profiles — so a raw Cookies-DB
-clone between profiles decrypts perfectly and carries EVERY cookie with
-its original attributes. THE LAW: the faithful DB clone IS the carryover;
-the lossy CookieManager copy is an attribute-guessing hack and a COMPLETE
-FALLBACK only. beta93 had strangled the faithful path three ways: its
-clone refused to overwrite an existing dest (the owner's mangled
-container never got the faithful jar), its lossy copy skipped Google, and
-its recovery clear deleted Google rows.
-
-**P1 — THE ONE-TIME DB REFRESH**: on a Copy-of-main open (the one-shot
-want), an EXISTING dest Cookies DB refreshes ONCE per container per
-version (marker ctrDbRefresh241 in the app prefs) and ONLY when no
-sibling tab of this container holds a live WebView (TabManager tabs:
-profileId==n && web!=null; otherwise how=exists-live, never marked — it
-retries once the sibling is gone). The old Cookies/-wal/-journal/-shm are
-deleted BEFORE main's snapshot lands; the marker follows the snapshot.
-NEVER a live DB. A brand-new container clones as before; a restore and a
-Fresh never clone.
-
-**P2 — THE LOSSY = COMPLETE FALLBACK**: the beta93 Google-skip block,
-the Google predicates and the whole recovery clear are DELETED (the
-methods too — a dead Google-only wipe is a loaded footgun); the fallback
-carries every visited site. createContainerWeb records a carried clone
-(Tab.DB_CLONED, dbCloneCarried); the lossy call site then SKIPS the
-lossy copy and resolves the seed DONE + counts the latch
-("container seed skip=db-clone"); the pinned beta91 seed line stays
-byte-exact. A Fresh open withdraws the flag.
-
-**P3 — THE READBACK DIAG**: "container jar readback google=N accounts=N
-chess=N via=<db-clone|lossy|retry>" — the container's OWN profile
-CookieManager (resolved on the UI thread; the three reads on a background
-thread — CookieManager has no async getCookie), three FIXED hosts,
-cookie-NAME counts only, written logSync. It rides all three seed lanes.
-
-**THE ROUND'S OWN DISAGREEMENTS** (the full set rides HANDBACK.md §6):
-(1) THE REFRESH CANNOT TELL MANGLED FROM FINE — beta91's law "a seeded
-container NEVER re-clones (the clobber is dead)" is suspended ONCE by
-this version: every existing container's own session is replaced by
-main's jar at its next Copy-open, including containers that held a
-deliberately different account. The brief's explicit order; the owner's
-decision to live with. (2) the sibling check cannot see a Chromium context
-still closing after its last WebView died (teardown is async) — a copy
-racing that final flush is the honest limit; lock=0 names a copy taken
-without the read lock. (3) test_v1514's retired pins (the skip, the
-recovery clear) got DATED re-points in repin_gates_1515 — never
-green-vacuous pins. (4) the seed machine's own toast ("keeping its
-existing logins") still fires for a jar-on-disk Copy-open while the
-refresh replaces that jar — cosmetic; the seed machine is NOT touched.
-
-**THE HONEST LIMITS**: the device RED->GREEN is the owner's run (no
-device/emulator here): the fixed-key claim is upstream-read (the brain's
-finding) + the owner's own field evidence; the refresh is proven on a
-REAL SQLite file under Robolectric (a stale dest replaced byte-exact, a
-live sibling refused), never on the device's live WebView.
-
-**NEXT FIELD READ** (the owner's direct read on the RMX2020): (1) a
-Copy-of-main open of the EXISTING container (2): the DevLog carries
-`container clone=db files=1 dir=Profile <n> how=refresh lock=<0|1>`,
-`container seed skip=db-clone`, `container jar readback google=<N> accounts=<N>
-chess=<N> via=db-clone` with N > 0 — Google AND chess.com signed in with
-NO re-sign-in, and still signed in after a restart; (2) a FRESH
-container: no clone line / how=nowant, readback all zeros; (3) other
-sites carry as before; (4) a second Copy-open of the same container:
-how=exists (refreshed once, then left alone).
-
-**PUBLISHED**: SOURCE 501831300 (https://github.com/arfan1210/bolt-browser/releases/tag/v1.4.37-beta94) + RELEASES 501831339 (https://github.com/arfan1210/bolt-browser-releases/releases/tag/v1.4.37-beta94) (prerelease=true BOTH, the order held), APK 2,876,175 B under the 3,000,000 B law (HEADROOM 123,825 B — the runner's own line), the asset Bolt-v1.4.37-beta94.apk sha256 4522d73f87c529b40a4a2f0938c70b1b84d998a38e80f5cfa69a239b4dddddd5 IDENTICAL on both repos' download-backs (zai's own anonymous download-backs byte-identical, md5 9bc379a1de91bdc44ac3c23243b331c5 = the runner's own; the signer cert PINNED on the downloaded-back APK: bcd57eb42ca770a340f78ad64b56999d6238f88ab194cc8c787ee46082938ae4 EXACT; aapt2: 241/1.4.37-beta94); /latest keeps v1.4.36 (vc150) on BOTH; main UNMOVED (bolt-browser 3db44398). THE CI RUN 52442056748 at the tag = the head 09acf156 — ONE run, ZERO corpses: the keystore file hash PINNED + the keytool cert PINNED before any build/sign, GATE SLICE [1..193] ALL GREEN, ROBOLECTRIC TALLY 131/0/0/3, APK HEADROOM 123,825 B, the /latest law OK. THE GATES: rung #187 test_v1515 (A-F) wired after test_v1514 + instant_load_probe_beta94 (RED 10 on the pristine beta93 worktree) + repin_gates_1515 (162 files; idempotent 0; test_v1514's retired skip/recovery pins onto ABSENCE pins, test_v1460's exists-gate onto the refresh gate). THE LOOP REVIEW'S CATCH (the first full ladder's ONE failure): test_v1514 G2 still expected the RETIRED recovery slice in the handback — a dated re-point, and the handback now carries the beta93 search-crash fix as STANDING slices (§3.0). The repo-verifiable trail: scripts/v1437b94/ci_run_52442056748_trail.txt (the local legs: ladder_193_final_09acf156.txt, robo_131.txt, local_build_241.txt; the pristine REDs). THE TAG rides at 09acf156; this records commit follows it (the standing convention).
+## THE BETA94 ROUND RECORD (2026-12-29, zai — Round 4 HOTFIX 3: THE FAITHFUL DB-CLONE REFRESH — lossy = complete fallback + the readback diag; v1.4.37-beta94 vc241, the FOURTEENTH GitHub-built beta) — the record MOVED to MAINTAINER-ARCHIVE.md per the size policy (the beta97 round's own application, ordered by the brief); its laws ride THE PRESERVATION LIST and the era rungs)
 
 ## THE BETA95 ROUND RECORD (2026-12-29, zai — Round 4 HOTFIX 4: THE FAITHFUL DECRYPT-COPY; v1.4.37-beta95 vc242, the FIFTEENTH GitHub-built beta)
 
@@ -702,3 +631,94 @@ container stays clean.
 
 **PUBLISHED**: SOURCE 502233665 (https://github.com/arfan1210/bolt-browser/releases/tag/v1.4.37-beta96) + RELEASES 502233732 (https://github.com/arfan1210/bolt-browser-releases/releases/tag/v1.4.37-beta96) (prerelease=true BOTH, the order held), APK 2,892,563 B under the 3,000,000 B law (HEADROOM 107,437 B — the runner's own line), the asset Bolt-v1.4.37-beta96.apk sha256 2f6151a3bffc8196a2762cdb317bcf4dfeeba06800af2197372a7f9ab4d220a4 = GitHub's own asset digest on both repos (zai's download-back byte-identical, md5 c00a7a04c7d00f146183c7ad6f413db2; the signer cert PINNED on the downloaded-back APK: bcd57eb42ca770a340f78ad64b56999d6238f88ab194cc8c787ee46082938ae4 EXACT; aapt2: 243/1.4.37-beta96); /latest keeps v1.4.36 (vc150) on BOTH; main UNMOVED (bolt-browser 3db44398). THE CI RUN 52501745246 at the tag = the head 2431996e — ONE run, ZERO corpses: the keystore file hash PINNED + the signing cert PINNED before any build/sign, GATE SLICE [1..195] ALL GREEN, ROBOLECTRIC TALLY 125/0/0/3, APK 2,892,563 B, the /latest law OK. THE GATES: rung #189 test_v1517 (A-F; SimMerge compiled + run by E) wired after test_v1516 + instant_load_probe_beta96 (RED on the pristine beta95 worktree: the static probe exit 1 + the beta96 CookieDbTest does not COMPILE against the beta95 CookieDb) + repin_gates_1517 (idempotent 0). THE LOOP REVIEW'S CATCH: the records (CHANGELOG, this record, HANDBACK §6.4) stated the fallback rule BACKWARDS — "lossy only when the DB is unreadable" — while the live code falls back whenever the merge is NOT carried (set=0 included, test_v1517 C3); the code is the better law and stayed, the records were corrected in four places (the brief's wording is the disagreement). The repo-verifiable trail: scripts/v1437b96/ (ci_run_52501745246_trail.txt, ci_trail.txt, download_back.txt, ladder_final.txt + ladder_pretag.txt, robo_tally.txt, apk_local.txt + cert_pin.txt, the pristine REDs). THE TAG rides at 2431996e; this records commit follows it (the standing convention).
 
+## THE BETA97 ROUND RECORD (2026-12-29, zai — Round 4 HOTFIX 6: THE SYNC MERGE-WRITE; v1.4.37-beta97 vc244, the SEVENTEENTH GitHub-built beta)
+
+**THE ROUND** (the brain's beta96 review of 2026-12-29, base beta96 vc243 =
+the head 2431996e). THE FIELD FACT: the owner's beta96 log read "container
+merge rows=2326 set=0 miss=0 unread=0 fail=1785 dbver=24 why=ok" — every
+READ answered (miss=0 unread=0: main's own getCookie worked; dbver=24: the
+attribute columns read fine) but EVERY write failed (set=0, fail=1785 =
+the live count). The lossy fallback ran again (445 cookies, mangled
+attributes — the round-4 corpse repeating). The carryover history in one
+line: beta95's AES DECRYPT failed for every row; beta96's merge read
+everything but wrote via the wrong form; beta97 writes the proven one.
+
+**THE DIAGNOSIS — VERIFIED, EVERY LEG** (the brain's, confirmed against
+the LIVE code + the chromium source + the field log; the loop law's
+(a) read (b) confirm-or-refute (c) candidates):
+(1) THE THREAD: BrowserActivity's clone runs on `new Thread(…
+"bolt-cookie-clone")` — a bare thread, no Looper.prepare() anywhere in
+the flow (BrowserActivity.java, the beta91 clone machine).
+(2) THE MECHANISM: the merge wrote via the CALLBACK form
+dst.setCookie(url, line, callback). Chromium's AwCookieManager (the
+WebView provider glue — CookieManagerAdapter forwards to it) wraps the
+callback: `setCookie(url, value, callback)` builds a CookieCallback whose
+constructor guards `if (Looper.myLooper() == null) throw new
+IllegalStateException("new CookieCallback should be called on a thread
+with a running Looper.")` — caught and RETHROWN by setCookie as
+"SetCookie must be called on a thread with a running Looper."
+(android_webview/java/src/org/chromium/android_webview/AwCookieManager.
+java, fetched verbatim this round). On the Looper-less clone thread
+EVERY call threw; the merge's own per-write catch counted it: set=0
+fail=1785 — the field line fully explained.
+(3) THE CONTROLLED COMPARISON (the same log): the SYNC getCookie reads
+answered every row (miss=0 unread=0) and the lossy fallback's SYNC
+writes landed 445 — on the SAME thread. The distinguishing variable is
+the FORM (callback vs sync), not the thread, not the jar. The sync form
+is `setCookieSync` — no CookieCallback, no Handler, no Looper.
+
+**THE FIX (P1, core/CookieDb.copyInto — the write leg only)**: every
+live row is written with the SYNC form dst.setCookie(url, line); the
+callback form, the CountDownLatch and the okCount machinery are DELETED
+(beta96's MERGE-COPY engine is otherwise UNTOUCHED).
+The sync form answers no boolean, so after the writes + flush the
+set-count is a READ-BACK through dst's own getCookie — one read per
+distinct live (host, path), the same target shape readValues reads; k.set
+counts only rows the jar answers back; a write that throws counts fail
+AND a written-but-refused row counts fail (set + fail = live, beta96's
+own arithmetic — never a silent loss). EVERYTHING ELSE STAYS: the values
+from readValues(getCookie), the attributes from the DB columns,
+setCookieLine, the CHIPS/expired/dup filters, the mid-flow Abort, the
+seed DONE resolution, the lossy fallback exactly when the merge is not
+carried.
+
+**THE CANDIDATES (HANDBACK §6.1)**: (1) CHOSEN — the sync write +
+read-back verification (minimal diff; the device-proven form; kills the
+latch — one less hang surface; set is VERIFIED, not presumed). (2) a
+HandlerThread for the callback form — REJECTED (a third thread + the
+latch + one Handler per write; more machinery for no gain). (3) posting
+writes to the UI thread — REJECTED (1785 blocking IPCs on the main
+thread = jank/ANR risk).
+
+**THE GATES**: rung #190 test_v1518 (A-F; SimMerge97 compiled + run by
+E5: the beta96 corpse reproduced off-Looper, the Looper-armed CONTROL,
+the sync form landing off-Looper, the refused-row count) wired after
+test_v1517 + instant_load_probe_beta97 (RED 8 on the pristine beta96
+worktree 2431996e) + repin_gates_1518 (165 files; idempotent 0; the
+sweep's own B12 re-point had a string-literal corpse caught by the loop
+review — py_compile over every repinned file is now part of the
+convention) + CookieDbTest re-cut 8 -> 10 (the sync-form probe + the
+refused-row read-back probe; the Rec recorder now carries a REAL mini
+cookie jar — writes stored, read-backs answered by RFC 6265 host+path
+matching, forms counted). THE ROBOLECTRIC TALLY rides 127/0/0/3.
+
+**THE HONEST LIMITS**: the device RED->GREEN is the owner's run (no
+device here); the Looper law is chromium's current source (the
+CookieCallback guard quoted above), not a device capture — the field
+log's set=0-fail=1785-vs-445 sync-writes split is the device evidence.
+A read-back row count can be fooled only by a different cookie with the
+same (host, name) answering through the same path — counts-only diag,
+accepted. The beta96 §6.1 law rides: the owner's EXISTING container is
+not repaired (jar-on-disk seed-once skip); a NEW Copy-of-main container
+is the acceptance test. A NAMED pre-existing race (HANDBACK §6.8): the
+mid-flow Abort checks every 32 rows inside the filter loop — a nav-commit
+detected mid-loop still writes the rows already filtered (the immediate
+case writes nothing; the clean fix is one held-check before the writes;
+kept as-is per the brief's keep-everything-else law).
+
+**NEXT FIELD READ**: a NEW Copy-of-main container: the DevLog's
+`container merge rows=<N> set=<M> miss=<K> … dbver=<V> why=ok` with
+M > 0 (READ-BACK-VERIFIED now), `verdict=merge`, and `container jar
+readback google=<N> accounts=<N> chess=<N> via=merge` with N > 0 —
+Google AND chess.com signed in with NO re-sign-in, still signed in
+after a restart; a Fresh container stays clean.

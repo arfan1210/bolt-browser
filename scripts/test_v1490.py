@@ -164,9 +164,9 @@ need('e2Allowed = pe.darkEngineE2()' in TAB
      "blind, the beta67 record stands honored)")
 
 print("F. THE VERSION PINS + THE WIRING")
-need('versionCode 243' in GRADLE
-     and 'versionName "1.4.37-beta96"' in GRADLE,
-     "versionCode 243 / versionName 1.4.37-beta96")
+need('versionCode 244' in GRADLE
+     and 'versionName "1.4.37-beta97"' in GRADLE,
+     "versionCode 244 / versionName 1.4.37-beta97")
 need(CHG.find("## [1.4.37-beta69]") != -1  # v1.4.37-beta85 re-point (2026-12-27): the beta-entry pin rides CHANGELOG.md now — the About array is STABLE-ONLY (the array retirement law); the entries' ORDER lives in the full history file (newest section first)
      and CHG.find("## [1.4.37-beta69]") < CHG.find("## [1.4.37-beta68]"),
      "the About changelog order (beta69 at [0], beta68 slid to [1])")

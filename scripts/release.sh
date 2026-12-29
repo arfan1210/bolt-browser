@@ -2445,6 +2445,21 @@ python3 scripts/test_v1516.py || { echo "ERROR: beta95 gate failed"; exit 1; }
 # ban and the beta93 search fix are UNTOUCHED.
 python3 scripts/test_v1517.py || { echo "ERROR: beta96 gate failed"; exit 1; }
 
+# v1.4.37-beta97 (Round 4 hotfix 6, 2026-12-29) — THE SYNC MERGE-WRITE:
+# the beta96 merge read everything right (rows=2326 miss=0 unread=0
+# dbver=24) but wrote via the CALLBACK form, which Chromium's
+# AwCookieManager refuses on a thread without a running Looper
+# ("SetCookie must be called on a thread with a running Looper." — the
+# CookieCallback constructor guard): set=0 fail=1785 on the owner's log,
+# the lossy fallback ran again. The writes now ride the SYNC form
+# (setCookieSync — Looper-free, the same form the fallback's 445 writes
+# proved on the same thread) and the set-count is a READ-BACK through
+# dst's own getCookie; the callback form + latch are deleted. Everything
+# else (the values from main's getCookie, the DB attributes, the CHIPS/
+# expired filters, the mid-flow Abort, the seed machine, the fallback
+# rule) stays.
+python3 scripts/test_v1518.py || { echo "ERROR: beta97 gate failed"; exit 1; }
+
 # v1.4.37-beta85 (the feat/features-fixes -> wip/v1437 merge, 2026-12-27)
 # — THE FEAT GATE FAMILY WIRES THE MERGED TREE: the beta97/98/99 round
 # gates (each dated-re-pointed onto 232/beta85 + the stable-only About
