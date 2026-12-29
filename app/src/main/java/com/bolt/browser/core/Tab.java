@@ -1450,12 +1450,13 @@ public class Tab {
                 if (ps != null) ps.getOrCreateProfile(name);
             } catch (Throwable ignored) {}
             int files = cloneDefaultCookieDb(c, name);
-            if (files > 0) {
+            if (files > 0) markDbCloneCarried(n);
+            if (files > 0 || "refresh".equals(sCloneMeta[1])
+                    || "exists-live".equals(sCloneMeta[1])) {
                 com.bolt.browser.util.Diag.log(c, "container clone=db files=" + files
                         + " dir=" + sCloneMeta[0] + " how=" + sCloneMeta[1]
                         + " lock=" + sCloneMeta[2]);
             }
-            int recDb = googleRecoveryDb(c, n, name, files > 0);
             MutableContextWrapper wctx =
                     new MutableContextWrapper(nightCfgContext(c, night));
             WebView w = new com.bolt.browser.ui.BoltWeb(wctx);
@@ -1473,9 +1474,6 @@ public class Tab {
                         + " scheme=" + (night ? "night" : "day")
                         + " renderer=" + (night ? 1 : 0)
                         + " algdark_supported=" + (algDarkeningSupported() ? 1 : 0));
-            } catch (Throwable ignored) {}
-            try {
-                googleRecoverySweep(c, n, name, files > 0, recDb);
             } catch (Throwable ignored) {}
             return w;
         } catch (Throwable t) {
@@ -1507,6 +1505,7 @@ public class Tab {
     public static void withdrawDbClone(int n) {
         if (n <= 0) return;
         synchronized (DB_CLONE_WANTED) { DB_CLONE_WANTED.remove(Integer.valueOf(n)); }
+        synchronized (DB_CLONED) { DB_CLONED.remove(Integer.valueOf(n)); }
     }
 
     private static boolean takeDbCloneWant(int n) {
@@ -1520,28 +1519,6 @@ public class Tab {
      *  pinned two-arg cloneDefaultCookieDb(c, name) call rides these. */
     private static long sRegisterT0 = 0L;
     private static final String[] sCloneMeta = {"-", "nowant", "-"};
-
-    /** v1.4.37-beta93 (P2 leg 2) — the Google auth family the LOSSY copy
-     *  never touches: every google.<tld> base (google.com + the ccTLDs,
-     *  accounts.google.com, www.google.com, myaccount.google.com,
-     *  ogs.google.com — all one base) + youtube.com. */
-    /** the host-level predicate (the loop review): Fx.baseDomain keeps a
-     *  two-part suffix only when its list knows it, so google.com.bd
-     *  reduces to "com.bd" — the HOST is matched as well. */
-    static final java.util.regex.Pattern GOOGLE_AUTH_HOST =
-            java.util.regex.Pattern.compile("(?:[a-z0-9-]+\\.)*google\\.[a-z0-9.-]+"
-                    + "|(?:[a-z0-9-]+\\.)*youtube\\.com|(?:[a-z0-9-]+\\.)*youtu\\.be");
-
-    public static boolean isGoogleAuthHost(String host) {
-        if (host == null || host.isEmpty()) return false;
-        return GOOGLE_AUTH_HOST.matcher(host.toLowerCase(java.util.Locale.ROOT)).matches();
-    }
-
-    public static boolean isGoogleAuthBase(String base) {
-        if (base == null || base.isEmpty()) return false;
-        if ("youtube.com".equals(base)) return true;
-        return base.startsWith("google.");
-    }
 
     /** v1.4.37-beta40 (P6) — THE FILE-LEVEL COOKIE-DB CLONE (the brief's
      *  leg 2): copy the default profile's Cookies SQLite DB into the named
@@ -1563,8 +1540,12 @@ public class Tab {
      *  that is not the next counter) answers UNRESOLVED and the clone is
      *  SKIPPED — never a guess. THE GATES: (a) the open must have WANTED
      *  the clone (a Copy-of-main; a Fresh open never does); (b) the
-     *  destination never had a Cookies DB (a live Chromium's DB is never
-     *  overwritten); (c) the source must exist (the default profile's own
+     *  destination is brand new OR — v1.4.37-beta94 (P1) — a STALE DB
+     *  refreshes ONCE per container per version (marker ctrDbRefresh241)
+     *  and only when no sibling tab of this container holds a live WebView:
+     *  a LIVE Chromium's DB is never overwritten (how=exists-live); the old
+     *  Cookies/-wal/-journal/-shm are deleted BEFORE the snapshot lands;
+     *  (c) the source must exist (the default profile's own
      *  Cookies — Default/Cookies or the single-layout root Cookies, in every
      *  app_webview* root). THE COPY is a SNAPSHOT: a read-only SQLite
      *  cursor holds a read transaction on the source while the DB file +
@@ -1573,10 +1554,13 @@ public class Tab {
      *  rebuilds it. The OSCrypt key: WebView's PosixKeyProvider answers a
      *  FIXED key (upstream posix_key_provider.cc — the "peanuts" v10
      *  derivation, no keystore, no per-profile or per-install salt), so the
-     *  cloned values decrypt in the container profile; the field log's
-     *  re-login behaviour stays the proof, and leg 3 (the recovery clear) is
-     *  the floor. The verdict line rides the caller: "container clone=db
-     *  files=N dir=<Profile n> how=registry|fresh lock=1|0".
+     *  cloned values decrypt in the container profile — a process-wide
+     *  FIXED key (AwBrowserProcess), so the clone carries EVERY cookie with
+     *  its original attributes (beta94: the faithful clone is THE carryover;
+     *  the lossy CookieManager copy is the complete fallback only). The
+     *  verdict line rides the caller: "container clone=db files=N
+     *  dir=<Profile n> how=registry|fresh|refresh|exists|exists-live|
+     *  nowant|unresolved|no-source lock=1|0".
      *  Returns the file count copied (0 = nothing cloned); metaOut (when
      *  non-null) receives [dir, how, lock] for the verdict line. */
     public static int cloneDefaultCookieDb(Context c, String profileName) {
@@ -1629,18 +1613,33 @@ public class Tab {
                     return 0;
                 }
                 meta[0] = rel;
-                meta[1] = how;
                 java.io.File destRoot = new java.io.File(root, rel);
                 java.io.File dest = new java.io.File(destRoot, "Cookies");
-                if (dest.exists()) {          // never overwrite a live DB
-                    meta[1] = "exists";
-                    return 0;
+                if (dest.exists()) {
+                    // NEVER overwrite a live DB. A STALE one (a container
+                    // jar an earlier version's lossy copy left mangled)
+                    // refreshes ONCE per container, this version only, and
+                    // only when no sibling tab of this container holds a
+                    // live WebView (the DB is not open in this process).
+                    String refusal = refreshRefusal(c, n, dest);
+                    if (refusal != null) {
+                        meta[1] = refusal;
+                        return 0;
+                    }
+                    for (String t : new String[]{"", "-wal", "-journal", "-shm"}) {
+                        try { new java.io.File(destRoot, "Cookies" + t).delete(); }
+                        catch (Throwable ignored) {}
+                    }
+                    how = "refresh";
                 }
+                meta[1] = how;
                 if (!destRoot.isDirectory()) {
                     try { destRoot.mkdirs(); } catch (Throwable ignored) {}
                 }
                 if (!destRoot.isDirectory()) return 0;
-                return copyCookieSnapshot(src, destRoot, meta) ? countFiles(destRoot) : 0;
+                if (!copyCookieSnapshot(src, destRoot, meta)) return 0;
+                if ("refresh".equals(how)) markDbRefresh(c, n);
+                return countFiles(destRoot);
             }
             meta[1] = "no-source";
             return 0;
@@ -1648,6 +1647,63 @@ public class Tab {
             meta[1] = "threw";
             return 0;
         }
+    }
+
+    /** v1.4.37-beta94 (P1) — THE ONE-TIME DB REFRESH's gate. Returns the
+     *  refusal word ("exists-live": a sibling tab of this container holds a
+     *  live WebView, the DB is open; "exists": this container was already
+     *  refreshed by this version), or null when the refresh may run. The
+     *  marker rides the app prefs, so it survives restarts. */
+    static final String DB_REFRESH_MARKER = "ctrDbRefresh241";
+
+    static String refreshRefusal(Context c, int n, java.io.File dest) {
+        try {
+            if (containerSiblingLive(c, n)) return "exists-live";
+            com.bolt.browser.util.Prefs prefs = com.bolt.browser.util.Prefs.get(c);
+            String done = prefs.s(DB_REFRESH_MARKER, "");
+            if (done != null && done.contains("|" + n + "|")) return "exists";
+        } catch (Throwable ignored) {}
+        return null;
+    }
+
+    /** any OTHER tab of container [n] with a live WebView? (the tab being
+     *  built has web == null while its web is being constructed). */
+    static boolean containerSiblingLive(Context c, int n) {
+        try {
+            if (n <= 0) return false;
+            java.util.List<Tab> tabs = TabManager.get(c).tabs;
+            synchronized (tabs) {
+                for (Tab t : tabs) {
+                    if (t != null && t.profileId == n && t.web != null) return true;
+                }
+            }
+        } catch (Throwable ignored) {}
+        return false;
+    }
+
+    static void markDbRefresh(Context c, int n) {
+        try {
+            com.bolt.browser.util.Prefs prefs = com.bolt.browser.util.Prefs.get(c);
+            String done = prefs.s(DB_REFRESH_MARKER, "");
+            if (done == null) done = "";
+            String mark = "|" + n + "|";
+            if (!done.contains(mark)) prefs.set(DB_REFRESH_MARKER, done + mark);
+        } catch (Throwable ignored) {}
+    }
+
+    /** v1.4.37-beta94 (P2c) — THE DB-CLONE CARRIED: the construction that
+     *  just copied main's jar into the container reports it HERE; the
+     *  lossy-copy call site then skips the lossy copy and resolves the seed
+     *  (a guessed-attribute copy over a faithful jar is the clobber the
+     *  owner's falling cookie count named). A Fresh open withdraws it. */
+    private static final java.util.HashSet<Integer> DB_CLONED = new java.util.HashSet<>();
+
+    public static void markDbCloneCarried(int n) {
+        synchronized (DB_CLONED) { DB_CLONED.add(n); }
+    }
+
+    public static boolean dbCloneCarried(int n) {
+        synchronized (DB_CLONED) { return DB_CLONED.contains(n); }
     }
 
     private static int containerNumberOf(String profileName) {
@@ -1748,246 +1804,6 @@ public class Tab {
             return found.getName();
         } catch (Throwable ignored) {}
         return null;
-    }
-
-    /** v1.4.37-beta93 (P2 leg 3) — THE RECOVERY CLEAR, version-gated + ONCE
-     *  per container. A container whose jar predates this version may carry
-     *  the half-state the beta91/92 lossy Google copy left behind (a
-     *  "problem with cookies" loop that never heals): its Google-family
-     *  cookies are cleared ONCE so Google starts CLEAN, a normal sign-in
-     *  completes, and the seed-once law persists it.
-     *  TWO MECHANISMS, because Google's auth cookies are HttpOnly and
-     *  Chromium REFUSES an app setCookie over an HttpOnly cookie
-     *  (cookie_monster.cc MaybeDeleteEquivalentCookieAndUpdateStatus:
-     *  skip_httponly && IsHttpOnly -> EXCLUDE_OVERWRITE_HTTP_ONLY), so an
-     *  expire-line sweep can never remove SID/__Secure-*PSID:
-     *  (A) googleRecoveryDb — the ROW DELETE in the container's own Cookies
-     *      DB, BEFORE its WebView constructs (nothing has the jar loaded);
-     *  (B) googleRecoverySweep — the CookieManager belt (non-HttpOnly
-     *      in-memory) + the marker.
-     *  THE GATES: the marker pref (this version's key) names every
-     *  container already handled; a container whose DB clone ran NOW is
-     *  marked and NEVER wiped (its Google set is the faithful clone); a DB
-     *  clear that FAILED (locked) is never marked (it retries); ONLY Google
-     *  family rows are addressed — every other site's jar is untouched. */
-    static final String GOOGLE_RECOVERY_MARKER = "ctrGoogleRecovery240";
-    static final java.util.HashSet<String> sDeletedGoogleRows = new java.util.HashSet<>();
-    static final String GOOGLE_ROW_WHERE = "(host_key LIKE 'google.%'"
-            + " OR host_key LIKE '%.google.%' OR host_key LIKE '%youtube.com'"
-            + " OR host_key LIKE 'youtu.be')";
-
-    /** phase A: -2 = not due / a fresh clone, -1 = the jar could not be
-     *  cleared (locked or unreadable), >= 0 = Google rows deleted. */
-    static int googleRecoveryDb(Context c, int n, String name, boolean clonedNow) {
-        try {
-            com.bolt.browser.util.Prefs prefs = com.bolt.browser.util.Prefs.get(c);
-            String done = prefs.s(GOOGLE_RECOVERY_MARKER, "");
-            if (done == null) done = "";
-            if (done.contains("|" + n + "|") || clonedNow) return -2;
-            return deleteGoogleRows(c, name);
-        } catch (Throwable t) {
-            return -1;
-        }
-    }
-
-    /** the row delete, on the container's own jar (registry-resolved); an
-     *  absent jar has nothing to clear. */
-    static int deleteGoogleRows(Context c, String name) {
-        android.database.sqlite.SQLiteDatabase db = null;
-        try {
-            java.io.File jar = containerJarFile(c, name);
-            if (jar == null || !jar.isFile() || jar.length() <= 0) return 0;
-            db = android.database.sqlite.SQLiteDatabase.openDatabase(
-                    jar.getAbsolutePath(), null,
-                    android.database.sqlite.SQLiteDatabase.OPEN_READWRITE);
-            sDeletedGoogleRows.clear();
-            android.database.Cursor cur = db.rawQuery("SELECT host_key, path, name, is_secure"
-                    + " FROM cookies WHERE " + GOOGLE_ROW_WHERE, null);
-            while (cur.moveToNext()) {
-                // host|path|name|secure — the exact pass's own shape
-                sDeletedGoogleRows.add(cur.getString(0) + "|" + cur.getString(1) + "|"
-                        + cur.getString(2) + "|" + (cur.getInt(3) != 0 ? 1 : 0) + "|d");
-            }
-            cur.close();
-            int gone = db.delete("cookies", GOOGLE_ROW_WHERE, null);
-            return Math.max(0, gone);
-        } catch (Throwable t) {
-            return -1;
-        } finally {
-            if (db != null) { try { db.close(); } catch (Throwable ignored) {} }
-        }
-    }
-
-    /** phase B (after the profile is live): the CookieManager belt + the
-     *  marker + the proving line. */
-    static void googleRecoverySweep(Context c, int n, String name,
-                                     boolean clonedNow, int recDb) {
-        try {
-            if (recDb == -2 && !clonedNow) return;
-            int swept = 0;
-            if (!clonedNow) swept = clearGoogleFamily(c, n, name);
-            boolean marked = clonedNow || recDb >= 0;
-            if (marked) {
-                com.bolt.browser.util.Prefs prefs = com.bolt.browser.util.Prefs.get(c);
-                String done = prefs.s(GOOGLE_RECOVERY_MARKER, "");
-                if (done == null) done = "";
-                String mark = "|" + n + "|";
-                if (!done.contains(mark)) prefs.set(GOOGLE_RECOVERY_MARKER, done + mark);
-            }
-            com.bolt.browser.util.Diag.log(c, "container recovery google n=" + n
-                    + " cloned=" + (clonedNow ? 1 : 0) + " db=" + (recDb == -2 ? 0 : recDb)
-                    + " swept=" + swept + " marked=" + (marked ? 1 : 0));
-        } catch (Throwable ignored) {}
-    }
-
-    /** the container's jar file, resolved through Chromium's registry (the
-     *  beta92 resolver; null when it cannot be resolved). */
-    static java.io.File containerJarFile(Context c, String name) {
-        try {
-            java.io.File dataRoot = c.getFilesDir().getParentFile();
-            if (dataRoot == null) return null;
-            java.io.File[] kids = dataRoot.listFiles();
-            if (kids == null) return null;
-            for (java.io.File root : kids) {
-                if (!root.isDirectory()) continue;
-                String rn = root.getName();
-                if (!(rn.equals("app_webview") || rn.startsWith("app_webview_"))) continue;
-                java.io.File registry = new java.io.File(root, "pref_store");
-                if (!registry.isFile()) continue;
-                String rel = com.bolt.browser.ui.BrowserActivity
-                        .containerProfileDirFromRegistry(registry, name);
-                if (rel == null) continue;
-                return new java.io.File(new java.io.File(root, rel), "Cookies");
-            }
-        } catch (Throwable ignored) {}
-        return null;
-    }
-
-    /** THE GOOGLE AUTH HOSTS the known-host sweep reads (every
-     *  accounts/www/myaccount/ogs host is one .google.com base cookie set;
-     *  youtube is its own base). */
-    static final String[] GOOGLE_RECOVERY_HOSTS = {
-        "google.com", "www.google.com", "accounts.google.com",
-        "myaccount.google.com", "ogs.google.com", "youtube.com"};
-
-    /** clears the Google-family cookies of container [n] through its own
-     *  CookieManager (Chromium's own jar state stays coherent). TWO passes:
-     *  (1) the EXACT pass — the container's Cookies DB (when readable)
-     *  names every google.<tld> / youtube.com row's (host, name,
-     *  path, secure), so
-     *  each deletion line matches its cookie exactly (host-only vs Domain,
-     *  any path); (2) the KNOWN-HOST sweep — getCookie at the auth hosts,
-     *  every name expired in all its forms (the expireCookies pattern: the
-     *  plain twin + both Domain spellings + the CHIPS twin) — the floor
-     *  when the DB lags the live jar or cannot be read. Returns the number
-     *  of distinct (host, name) pairs addressed. */
-    static int clearGoogleFamily(Context c, int n, String name) {
-        try {
-            // v1.4.37-beta93 (the loop review): NEVER the DEFAULT
-            // profile's manager — a fallback would expire Google cookies in
-            // the user's MAIN jar. No profile manager -> no sweep (the row
-            // delete on the jar did the work).
-            CookieManager cm = null;
-            try {
-                androidx.webkit.ProfileStore ps = androidx.webkit.ProfileStore.getInstance();
-                androidx.webkit.Profile prof = ps == null ? null
-                        : ps.getOrCreateProfile("bolt-container-" + n);
-                if (prof != null) cm = prof.getCookieManager();
-            } catch (Throwable ignored) {}
-            if (cm == null) return 0;
-            java.util.HashSet<String> extra = new java.util.HashSet<>();
-            extra.addAll(googleRows(c, name));
-            extra.addAll(sDeletedGoogleRows);
-            return clearGoogleFamily(cm, extra);
-        } catch (Throwable ignored) {}
-        return 0;
-    }
-
-    /** the sweep itself (the V4 law: the real loop, a recorder manager). */
-    static int clearGoogleFamily(CookieManager cm, java.util.HashSet<String> extra) {
-        try {
-            java.util.HashSet<String> hit = new java.util.HashSet<>();
-            for (String row : extra) {
-                // host|path|name|secure|domainCookie
-                String[] f = row.split("\\|", -1);
-                if (f.length < 5) continue;
-                String scheme = "1".equals(f[3]) ? "https" : "http";
-                String bare = f[0].startsWith(".") ? f[0].substring(1) : f[0];
-                String url = scheme + "://" + bare + "/";
-                String line = f[2] + "=; Expires=Thu, 01 Jan 1970 00:00:00 GMT"
-                        + "; Max-Age=0; Path=" + f[1]
-                        + ("1".equals(f[3]) ? "; Secure" : "")
-                        + (f[0].startsWith(".") ? "; Domain=" + bare : "");
-                cm.setCookie(url, line);
-                if ("https".equals(scheme)) cm.setCookie(url, line + "; Partitioned");
-                hit.add(f[0] + "|" + f[2]);
-            }
-            for (String host : GOOGLE_RECOVERY_HOSTS) {
-                for (String scheme : new String[]{"https", "http"}) {
-                    String u = scheme + "://" + host + "/";
-                    String cookies = cm.getCookie(u);
-                    if (cookies == null) continue;
-                    for (String ck : cookies.split(";")) {
-                        String nm = ck.split("=", 2)[0].trim();
-                        if (nm.isEmpty()) continue;
-                        boolean secureOnly = nm.startsWith("__Secure-")
-                                || nm.startsWith("__Host-");
-                        boolean hostOnly = nm.startsWith("__Host-");
-                        String secAttr = (secureOnly || scheme.equals("https")) ? "; Secure" : "";
-                        cm.setCookie(u, nm + "=; Expires=Thu, 01 Jan 1970 00:00:00 GMT; "
-                                + "Max-Age=0; Path=/" + secAttr);
-                        if (!hostOnly) {
-                            String b = com.bolt.browser.util.Fx.baseDomain(host);
-                            cm.setCookie(u, nm + "=; Expires=Thu, 01 Jan 1970 00:00:00 GMT; "
-                                    + "Max-Age=0; Path=/; Domain=" + b + secAttr);
-                            cm.setCookie(u, nm + "=; Expires=Thu, 01 Jan 1970 00:00:00 GMT; "
-                                    + "Max-Age=0; Path=/; Domain=." + b + secAttr);
-                        }
-                        if (scheme.equals("https")) {
-                            cm.setCookie(u, nm + "=; Expires=Thu, 01 Jan 1970 00:00:00 GMT; "
-                                    + "Max-Age=0; Path=/" + secAttr + "; Partitioned");
-                            if (!hostOnly) {
-                                String b = com.bolt.browser.util.Fx.baseDomain(host);
-                                cm.setCookie(u, nm + "=; Expires=Thu, 01 Jan 1970 00:00:00 GMT; "
-                                        + "Max-Age=0; Path=/; Domain=" + b + secAttr + "; Partitioned");
-                            }
-                        }
-                        hit.add(host + "|" + nm);
-                    }
-                }
-            }
-            try { cm.flush(); } catch (Throwable ignored) {}
-            return hit.size();
-        } catch (Throwable ignored) {}
-        return 0;
-    }
-
-    /** (host|path|name|secure|domain) for every google.<tld>/youtube.com
-     *  row of the container's Cookies DB, read-only; EMPTY when the jar
-     *  cannot be resolved or read (the known-host sweep still runs). */
-    static java.util.HashSet<String> googleRows(Context c, String name) {
-        java.util.HashSet<String> out = new java.util.HashSet<>();
-        android.database.sqlite.SQLiteDatabase db = null;
-        android.database.Cursor cur = null;
-        try {
-            java.io.File jar = containerJarFile(c, name);
-            if (jar == null || !jar.isFile() || jar.length() <= 0) return out;
-            db = android.database.sqlite.SQLiteDatabase.openDatabase(
-                    jar.getAbsolutePath(), null,
-                    android.database.sqlite.SQLiteDatabase.OPEN_READONLY);
-            cur = db.rawQuery("SELECT host_key, name, path, is_secure FROM cookies"
-                    + " WHERE host_key LIKE '%google.%' OR host_key LIKE '%youtube.com'",
-                    null);
-            while (cur.moveToNext()) {
-                out.add(cur.getString(0) + "|" + cur.getString(2) + "|"
-                        + cur.getString(1) + "|" + (cur.getInt(3) != 0 ? 1 : 0) + "|d");
-            }
-        } catch (Throwable ignored) {
-        } finally {
-            if (cur != null) { try { cur.close(); } catch (Throwable ignored) {} }
-            if (db != null) { try { db.close(); } catch (Throwable ignored) {} }
-        }
-        return out;
     }
 
     public JSONObject toJson() {
