@@ -13,7 +13,7 @@ the LIVE files (no hand-typed code, no placeholder); §4 is the evidence;
 | P1 THE MERGE-COPY (core/CookieDb.copyInto) — attributes from main's Cookies DB (plaintext columns), values from main's own CookieManager.getCookie, re-set into the container's manager as real Set-Cookie lines | DONE + probes; the device RED→GREEN is the owner's run | CookieDbTest 8/8 on a REAL SQLite jar with Chromium's own meta schema (meta key column; 5 set / 1 miss / 1 CHIPS / 1 expired / 1 plaintext; a refused write = fail; no DB = not carried; the mid-flow ban; the plain root wins) + SimMerge (compiled + run by the rung: the brief's HttpOnly + Domain=.google.com + SameSite=None + Secure row, value from a stubbed getCookie) |
 | P1 the AES decrypt path DELETED | DONE | `theAesDecryptPath_isDeleted` (a reflection pin: no decryptValue / decryptWith / V10_KEY / EMPTY_KEY / CIPHER, no javax.crypto import) + test_v1517 B15 |
 | P1 metaVersion reads Chromium's key column | DONE | `theMetaVersion_readsChromiumsOwnKeyColumn` (a table that ALSO carries a `name` column, as the beta95 fixture wrongly did — and still reads 0 for it, the live dbver=0 explained) |
-| P2 no other behaviour change (fresh clean; seed-once skip; lossy fallback legs) | KEPT | the seed line byte-exact (test_v1517 C5); the fallback runs only on why != ok (C4) |
+| P2 no other behaviour change (fresh clean; seed-once skip; lossy fallback legs) | KEPT | the seed line byte-exact (test_v1517 C5); the fallback runs when the merge is not carried (C3); an abort writes nothing (C4) |
 | FINAL GATE test_v1517 | GREEN, wired after test_v1516 | sections A-F |
 
 ## (2) THE FIELD-RECONCILIATION (the beta95 review → this round)
@@ -600,8 +600,9 @@ public final class CookieDb {
                         verdict = "merge";
                         via[0] = "merge";
                     } else {
-                        // the fallback: the DB absent/unreadable or nothing
-                        // decrypted
+                        // the fallback: the DB absent/unreadable, or the
+                        // merge landed nothing (set=0 — the merge line
+                        // names miss/unread; v1.4.37-beta96)
                         try {
                             copied = copyCookiesToJar(dst, hosts);
                             verdict = "fallback-lossy";
@@ -826,13 +827,17 @@ public final class CookieDb {
   and a domain cookie can share a name on one host; getCookie's answer
   does not say which row it belongs to. putIfAbsent keeps the first;
   dup=N names it on the device. Never a guess written twice.
-- (6.4) set=0 WITH MISSES DOES NOT FALL BACK. The brief: "FALLBACK: lossy
-  copy only if the DB is unreadable". Followed literally — and it means a
-  merge that reads the DB, finds main's manager answering NOTHING
-  (set=0 miss=N, e.g. the jar just flushed to disk but the manager
-  empty) does NOT run the lossy copy either. zai followed the brief (the
-  lossy copy would land the same nothing) and names the case: the line
-  `set=0 miss=N why=ok` is the corpse to read next if it appears.
+- (6.4) THE FALLBACK IS WIDER THAN THE BRIEF. The brief: "FALLBACK: lossy
+  copy only if the DB is unreadable". The code runs the lossy copy
+  whenever the merge is NOT carried — the DB absent/unreadable OR set=0
+  (test_v1517 C3). Reason: a merge that reads the DB and lands nothing
+  (every write refused, or main's manager answering nothing) must not
+  leave the container empty when the lossy copy could still carry
+  something; the lossy copy never overwrites an HttpOnly cookie (Chromium
+  refuses), so it cannot mangle what the merge landed — and it runs only
+  when the merge landed NOTHING. An ABORTED copy writes nothing at all
+  (C4, the mid-flow ban). The merge line's `set=0 miss=N unread=N why=ok`
+  is still the corpse to read if the fallback fires.
 - (6.5) PLAINTEXT ROWS. A row whose value column is non-empty (the
   pre-encryption era) is written with that value (plain=N) when main's
   manager does not answer it. The brief is silent on them; deleting a

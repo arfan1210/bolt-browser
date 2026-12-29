@@ -29,7 +29,12 @@ lossy copy ran again and mangled the attributes.
      resolution stay. Diag: `container merge rows=N set=M miss=K chips=C
      fail=K skip=N plain=N unread=N dup=N dbver=V why=<word> ms=N`; the
      readback's lane is `via=merge`;
-  5. FALLBACK: the lossy copy runs only when the DB itself is unreadable.
+  5. FALLBACK: the lossy copy runs when the merge is NOT carried — the DB
+     absent/unreadable, or set=0 (the merge line names miss=/unread= so the
+     corpse stays readable). An aborted copy writes nothing, not even the
+     fallback. The brief said "only when the DB is unreadable"; zai kept
+     the wider net (a merge that lands nothing must not leave the container
+     empty) — HANDBACK §6.4.
 (P2) No other behaviour change: Fresh stays clean; the seed-once skip is
 unchanged; the lossy fallback keeps its `__Host-` / `__Secure-` legs.
 

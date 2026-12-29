@@ -19,8 +19,8 @@ again and mangled the attributes.
      Set-Cookie line built from (A) with the value from (B). A row main
      does not answer is a MISS and is never written. The AES decrypt path
      is DELETED. The mid-flow Abort, the bounded write latch and the seed
-     DONE resolution stay; the lossy copy is the fallback only when the DB
-     itself is unreadable.
+     DONE resolution stay; the lossy copy is the fallback whenever the
+     merge is NOT carried (the DB unreadable, or set=0).
 (P3) THE READBACK: "container jar readback google=N accounts=N chess=N
      via=<merge|lossy>" + "container merge rows=N set=M miss=K chips=C
      fail=K skip=N plain=N unread=N dup=N dbver=V why=<word> ms=N".

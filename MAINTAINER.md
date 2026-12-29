@@ -660,7 +660,8 @@ from (A) with the value from (B). A row main does not answer is a MISS and
 is never written; a plaintext (pre-encryption-era) row uses its clear value.
 THE AES DECRYPT PATH IS DELETED (a reflection pin keeps it gone). The
 mid-flow Abort, the bounded write latch and the seed DONE resolution stay;
-the lossy copy is the fallback only when the DB itself is unreadable.
+the lossy copy is the fallback whenever the merge is NOT carried (the DB
+absent/unreadable, or set=0); an aborted copy writes nothing at all.
 
 **THE LAW THIS ROUND LEARNED**: A TEST FIXTURE THAT MIRRORS THE BUG HIDES
 THE BUG. beta95's fixture created the meta table with a "name" column
@@ -677,9 +678,12 @@ read returns secure AND non-secure cookies, and a cookie under Path=
 /account is invisible to a "/" read, so the path rides the lookup URL.
 (2) A HOST-ONLY AND A DOMAIN COOKIE SHARING A NAME (and a host) both come
 back in one read: the first answer is kept and counted (dup=N) — an edge
-the log names. (3) the set=0-with-misses case does NOT fall back to lossy
-(the brief: fallback only when the DB is unreadable) — the log's miss= /
-unread= counts name it instead.
+the log names. (3) THE FALLBACK IS WIDER THAN THE BRIEF: the brief says
+"lossy only when the DB is unreadable"; the code falls back whenever the
+merge is NOT carried — set=0 included (test_v1517 C3) — so a merge that
+lands nothing never leaves the container empty; the merge line's miss= /
+unread= counts still name the corpse. (zai's first record stated the
+opposite; the loop review caught it against the live code.)
 
 **THE HONEST LIMITS**: the device RED->GREEN is the owner's run (no
 device/emulator here); whether the DEVICE's setCookie honours HttpOnly from
