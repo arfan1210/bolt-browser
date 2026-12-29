@@ -1,0 +1,37 @@
+name: tag-bootstrap
+on:
+  push:
+    branches:
+      - ci/mktag-b102
+permissions:
+  contents: write
+  actions: write
+jobs:
+  bootstrap:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Create the release tag at the beta102 code commit
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git tag -f v1.4.37-beta102 d252b23b3c1642b2828df2e83ec8308dfe5946e4
+          git push -f origin refs/tags/v1.4.37-beta102
+          git ls-remote origin refs/tags/v1.4.37-beta102
+      - name: Dispatch the release workflow for the tag
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          curl -sf -X POST \
+            -H "Authorization: Bearer $GH_TOKEN" \
+            -H "Accept: application/vnd.github+json" \
+            "https://api.github.com/repos/arfan1210/bolt-browser/actions/workflows/release.yml/dispatches" \
+            -d '{"ref":"wip/v1437","inputs":{"tag":"v1.4.37-beta102"}}'
+          echo "dispatched release workflow for v1.4.37-beta102"
