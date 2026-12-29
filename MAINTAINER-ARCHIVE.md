@@ -9164,3 +9164,76 @@ sites carry as before; (4) a second Copy-open of the same container:
 how=exists (refreshed once, then left alone).
 
 **PUBLISHED**: SOURCE 501831300 (https://github.com/arfan1210/bolt-browser/releases/tag/v1.4.37-beta94) + RELEASES 501831339 (https://github.com/arfan1210/bolt-browser-releases/releases/tag/v1.4.37-beta94) (prerelease=true BOTH, the order held), APK 2,876,175 B under the 3,000,000 B law (HEADROOM 123,825 B — the runner's own line), the asset Bolt-v1.4.37-beta94.apk sha256 4522d73f87c529b40a4a2f0938c70b1b84d998a38e80f5cfa69a239b4dddddd5 IDENTICAL on both repos' download-backs (zai's own anonymous download-backs byte-identical, md5 9bc379a1de91bdc44ac3c23243b331c5 = the runner's own; the signer cert PINNED on the downloaded-back APK: bcd57eb42ca770a340f78ad64b56999d6238f88ab194cc8c787ee46082938ae4 EXACT; aapt2: 241/1.4.37-beta94); /latest keeps v1.4.36 (vc150) on BOTH; main UNMOVED (bolt-browser 3db44398). THE CI RUN 52442056748 at the tag = the head 09acf156 — ONE run, ZERO corpses: the keystore file hash PINNED + the keytool cert PINNED before any build/sign, GATE SLICE [1..193] ALL GREEN, ROBOLECTRIC TALLY 131/0/0/3, APK HEADROOM 123,825 B, the /latest law OK. THE GATES: rung #187 test_v1515 (A-F) wired after test_v1514 + instant_load_probe_beta94 (RED 10 on the pristine beta93 worktree) + repin_gates_1515 (162 files; idempotent 0; test_v1514's retired skip/recovery pins onto ABSENCE pins, test_v1460's exists-gate onto the refresh gate). THE LOOP REVIEW'S CATCH (the first full ladder's ONE failure): test_v1514 G2 still expected the RETIRED recovery slice in the handback — a dated re-point, and the handback now carries the beta93 search-crash fix as STANDING slices (§3.0). The repo-verifiable trail: scripts/v1437b94/ci_run_52442056748_trail.txt (the local legs: ladder_193_final_09acf156.txt, robo_131.txt, local_build_241.txt; the pristine REDs). THE TAG rides at 09acf156; this records commit follows it (the standing convention).
+
+
+## THE BETA95 ROUND RECORD (2026-12-29, zai — Round 4 HOTFIX 4: THE FAITHFUL DECRYPT-COPY; v1.4.37-beta95 vc242, the FIFTEENTH GitHub-built beta)
+
+**THE ROUND** (the brain's beta94 review of 2026-12-29, base beta94 vc241 =
+the head 01671bf5). THE DECISIVE FIELD FACT: the owner's beta94 log read
+"container jar readback … via=lossy" with NO "container clone=db" line —
+the file-level DB clone never fired on the device (its dest-dir resolution
+failed: "jar probe=unregistered"), so the lossy getCookie copy ran, and
+getCookie returns name=value only: it can NEVER carry HttpOnly / Domain /
+SameSite faithfully. Google AND chess.com were mangled again.
+
+**P1 — THE FAITHFUL DECRYPT-COPY (core/CookieDb, the PRIMARY carryover)**:
+main's own Cookies SQLite DB (the reliable location: Default/Cookies, then
+the root Cookies, every app_webview* root) is copied with -wal + -shm to a
+private temp dir, read row by row, every value DECRYPTED with WebView's
+FIXED OSCrypt key — upstream posix_key_provider.cc: tag "v10", key =
+PBKDF2-HMAC-SHA1(1, "peanuts", "saltysalt") = fd621fe5a2b402539dfa147ca9272778,
+AES-128-CBC, IV = 16 spaces, PKCS padding (crypto/aes_cbc.cc); a v24 row's
+SHA256(host_key) prefix is VERIFIED ON THE RAW BYTES then skipped
+(sqlite_persistent_cookie_store.cc); current Chromium's empty-password
+decrypt fallback rides too — and every live cookie is re-set into the
+CONTAINER's own profile CookieManager as a real Set-Cookie line built from
+the columns (Path / Domain / Secure / HttpOnly / SameSite / Expires). THE
+LAWS THIS ROUND LEARNED: (a) the hash prefix is raw bytes — decoding it
+as UTF-8 text BEFORE comparing mangles it (zai's own first cut failed its
+own round-trip test on exactly that); (b) CookieManager.setCookie(url,
+line) returns VOID — the boolean verdict exists only on the callback form
+(the copy issues it and ONE bounded latch answers every verdict); (c) the
+temp copy opens READWRITE (ours), so SQLite may rebuild a stale wal-index.
+The lossy getCookie copy is the LAST RESORT only (DB absent/unreadable or
+nothing decrypted); the mid-flow ban asks every 32 rows and an ABORT
+writes nothing, not even the fallback.
+
+**P2 — THE FRAGILE PATHS RETIRED**: the file-level dest-dir clone
+(cloneDefaultCookieDb / freshProfileDir / the beta94 refresh / the want
+doors / the carried flag) is deleted from Tab + its wiring; the decrypt-
+copy needs no directory at all. The seed-once skip (already-seeded /
+jar-on-disk) stays.
+
+**P3 — THE READBACK**: "container jar readback google=N accounts=N
+chess=N via=<decrypt|lossy>" + "container decrypt rows=N set=M fail=K
+skip=N chips=N dbver=V why=<word> ms=N" — counts only.
+
+**THE ROUND'S OWN DISAGREEMENTS** (the full set rides HANDBACK.md §6):
+(1) THE OWNER'S EXISTING MANGLED CONTAINER IS NOT REPAIRED by beta95: the
+seed-once jar-on-disk skip keeps it as is (the brief keeps that skip on
+purpose); the fix reaches a NEW Copy-of-main container (or the old one
+after a Fresh clear + an app restart). (2) CHIPS rows are SKIPPED, not
+written with a bare "Partitioned" (the brief's shape): the partition key
+cannot be set from the app, so the write would land in the wrong
+partition or be refused. (3) the beta94 one-time refresh — the only
+mechanism that repaired an EXISTING container — is gone with the clone.
+(4) six older rungs (test_v1460..v1463 in spirit, v1514, v1515) pinned
+the retired clone as law: dated ABSENCE re-points, never green-vacuous.
+
+**THE HONEST LIMITS**: the device RED->GREEN is the owner's run (no
+device/emulator here); the crypto is upstream-read + proven on a REAL
+SQLite jar the test encrypts itself; whether the DEVICE's setCookie path
+honours HttpOnly from the app is the brain's upstream reading
+(cookie_manager.cc, MakeAllInclusive) — the readback + a Google sign-in
+that STICKS is the proof. The temp copy of a LIVE WAL database can race
+Chromium's own checkpoint (a torn copy answers why=unreadable, then the
+lossy fallback).
+
+**NEXT FIELD READ**: a NEW Copy-of-main container: the DevLog carries
+`container decrypt rows=<~800> set=<N> fail=<small> dbver=<V> why=ok`,
+`container mode=copy … verdict=decrypt`, and `container jar readback
+google=<N> accounts=<N> chess=<N> via=decrypt` with N > 0 — Google AND
+chess.com signed in with NO re-sign-in, and still signed in after a
+restart; a Fresh container stays clean; other sites carry.
+
+**PUBLISHED**: SOURCE 501974616 (https://github.com/arfan1210/bolt-browser/releases/tag/v1.4.37-beta95) + RELEASES 501974672 (https://github.com/arfan1210/bolt-browser-releases/releases/tag/v1.4.37-beta95) (prerelease=true BOTH, the order held), APK 2,892,559 B under the 3,000,000 B law (HEADROOM 107,441 B — the runner's own line), the asset Bolt-v1.4.37-beta95.apk sha256 d67e33fe9eba8e07caf9d827d53d7e413f0aeea52b0975362f7e8c30fc3ea688 IDENTICAL on both repos' download-backs (zai's own anonymous download-backs byte-identical, md5 6c6d3347aa16336100a57537d9ccca13 = the runner's own; the signer cert PINNED on the downloaded-back APK: bcd57eb42ca770a340f78ad64b56999d6238f88ab194cc8c787ee46082938ae4 EXACT; aapt2: 242/1.4.37-beta95); /latest keeps v1.4.36 (vc150) on BOTH; main UNMOVED (bolt-browser 3db44398). THE CI RUN 52464789397 at the tag = the head e46194f0 — ONE run, ZERO corpses: the keystore file hash PINNED + the keytool cert PINNED before any build/sign, GATE SLICE [1..194] ALL GREEN, ROBOLECTRIC TALLY 127/0/0/3, APK HEADROOM 107,441 B, the /latest law OK. THE GATES: rung #188 test_v1516 (A-F, SimDecrypt compiled + run by E4) wired after test_v1515 + instant_load_probe_beta95 (RED 17 on the pristine beta94 worktree) + repin_gates_1516 (idempotent 0; THREE older rungs' clone sections onto ABSENCE pins — test_v1460, test_v1514, test_v1515). THE LOOP REVIEW'S CATCH (P4): locateMainDb could read a suffixed (incognito) root's jar as main's — the PLAIN app_webview root now wins, with a test. The repo-verifiable trail: scripts/v1437b95/ci_run_52464789397_trail.txt (the local legs: ladder_194_final_e46194f0.txt, robo_127.txt, local_build_242.txt; the pristine REDs). THE TAG rides at e46194f0; this records commit follows it (the standing convention).

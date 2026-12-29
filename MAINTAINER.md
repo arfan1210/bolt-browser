@@ -494,77 +494,7 @@ MAINTAINER-ARCHIVE.md; the live era below stays verbatim)
 
 ## THE BETA94 ROUND RECORD (2026-12-29, zai — Round 4 HOTFIX 3: THE FAITHFUL DB-CLONE REFRESH — lossy = complete fallback + the readback diag; v1.4.37-beta94 vc241, the FOURTEENTH GitHub-built beta) — the record MOVED to MAINTAINER-ARCHIVE.md per the size policy (the beta97 round's own application, ordered by the brief); its laws ride THE PRESERVATION LIST and the era rungs)
 
-## THE BETA95 ROUND RECORD (2026-12-29, zai — Round 4 HOTFIX 4: THE FAITHFUL DECRYPT-COPY; v1.4.37-beta95 vc242, the FIFTEENTH GitHub-built beta)
-
-**THE ROUND** (the brain's beta94 review of 2026-12-29, base beta94 vc241 =
-the head 01671bf5). THE DECISIVE FIELD FACT: the owner's beta94 log read
-"container jar readback … via=lossy" with NO "container clone=db" line —
-the file-level DB clone never fired on the device (its dest-dir resolution
-failed: "jar probe=unregistered"), so the lossy getCookie copy ran, and
-getCookie returns name=value only: it can NEVER carry HttpOnly / Domain /
-SameSite faithfully. Google AND chess.com were mangled again.
-
-**P1 — THE FAITHFUL DECRYPT-COPY (core/CookieDb, the PRIMARY carryover)**:
-main's own Cookies SQLite DB (the reliable location: Default/Cookies, then
-the root Cookies, every app_webview* root) is copied with -wal + -shm to a
-private temp dir, read row by row, every value DECRYPTED with WebView's
-FIXED OSCrypt key — upstream posix_key_provider.cc: tag "v10", key =
-PBKDF2-HMAC-SHA1(1, "peanuts", "saltysalt") = fd621fe5a2b402539dfa147ca9272778,
-AES-128-CBC, IV = 16 spaces, PKCS padding (crypto/aes_cbc.cc); a v24 row's
-SHA256(host_key) prefix is VERIFIED ON THE RAW BYTES then skipped
-(sqlite_persistent_cookie_store.cc); current Chromium's empty-password
-decrypt fallback rides too — and every live cookie is re-set into the
-CONTAINER's own profile CookieManager as a real Set-Cookie line built from
-the columns (Path / Domain / Secure / HttpOnly / SameSite / Expires). THE
-LAWS THIS ROUND LEARNED: (a) the hash prefix is raw bytes — decoding it
-as UTF-8 text BEFORE comparing mangles it (zai's own first cut failed its
-own round-trip test on exactly that); (b) CookieManager.setCookie(url,
-line) returns VOID — the boolean verdict exists only on the callback form
-(the copy issues it and ONE bounded latch answers every verdict); (c) the
-temp copy opens READWRITE (ours), so SQLite may rebuild a stale wal-index.
-The lossy getCookie copy is the LAST RESORT only (DB absent/unreadable or
-nothing decrypted); the mid-flow ban asks every 32 rows and an ABORT
-writes nothing, not even the fallback.
-
-**P2 — THE FRAGILE PATHS RETIRED**: the file-level dest-dir clone
-(cloneDefaultCookieDb / freshProfileDir / the beta94 refresh / the want
-doors / the carried flag) is deleted from Tab + its wiring; the decrypt-
-copy needs no directory at all. The seed-once skip (already-seeded /
-jar-on-disk) stays.
-
-**P3 — THE READBACK**: "container jar readback google=N accounts=N
-chess=N via=<decrypt|lossy>" + "container decrypt rows=N set=M fail=K
-skip=N chips=N dbver=V why=<word> ms=N" — counts only.
-
-**THE ROUND'S OWN DISAGREEMENTS** (the full set rides HANDBACK.md §6):
-(1) THE OWNER'S EXISTING MANGLED CONTAINER IS NOT REPAIRED by beta95: the
-seed-once jar-on-disk skip keeps it as is (the brief keeps that skip on
-purpose); the fix reaches a NEW Copy-of-main container (or the old one
-after a Fresh clear + an app restart). (2) CHIPS rows are SKIPPED, not
-written with a bare "Partitioned" (the brief's shape): the partition key
-cannot be set from the app, so the write would land in the wrong
-partition or be refused. (3) the beta94 one-time refresh — the only
-mechanism that repaired an EXISTING container — is gone with the clone.
-(4) six older rungs (test_v1460..v1463 in spirit, v1514, v1515) pinned
-the retired clone as law: dated ABSENCE re-points, never green-vacuous.
-
-**THE HONEST LIMITS**: the device RED->GREEN is the owner's run (no
-device/emulator here); the crypto is upstream-read + proven on a REAL
-SQLite jar the test encrypts itself; whether the DEVICE's setCookie path
-honours HttpOnly from the app is the brain's upstream reading
-(cookie_manager.cc, MakeAllInclusive) — the readback + a Google sign-in
-that STICKS is the proof. The temp copy of a LIVE WAL database can race
-Chromium's own checkpoint (a torn copy answers why=unreadable, then the
-lossy fallback).
-
-**NEXT FIELD READ**: a NEW Copy-of-main container: the DevLog carries
-`container decrypt rows=<~800> set=<N> fail=<small> dbver=<V> why=ok`,
-`container mode=copy … verdict=decrypt`, and `container jar readback
-google=<N> accounts=<N> chess=<N> via=decrypt` with N > 0 — Google AND
-chess.com signed in with NO re-sign-in, and still signed in after a
-restart; a Fresh container stays clean; other sites carry.
-
-**PUBLISHED**: SOURCE 501974616 (https://github.com/arfan1210/bolt-browser/releases/tag/v1.4.37-beta95) + RELEASES 501974672 (https://github.com/arfan1210/bolt-browser-releases/releases/tag/v1.4.37-beta95) (prerelease=true BOTH, the order held), APK 2,892,559 B under the 3,000,000 B law (HEADROOM 107,441 B — the runner's own line), the asset Bolt-v1.4.37-beta95.apk sha256 d67e33fe9eba8e07caf9d827d53d7e413f0aeea52b0975362f7e8c30fc3ea688 IDENTICAL on both repos' download-backs (zai's own anonymous download-backs byte-identical, md5 6c6d3347aa16336100a57537d9ccca13 = the runner's own; the signer cert PINNED on the downloaded-back APK: bcd57eb42ca770a340f78ad64b56999d6238f88ab194cc8c787ee46082938ae4 EXACT; aapt2: 242/1.4.37-beta95); /latest keeps v1.4.36 (vc150) on BOTH; main UNMOVED (bolt-browser 3db44398). THE CI RUN 52464789397 at the tag = the head e46194f0 — ONE run, ZERO corpses: the keystore file hash PINNED + the keytool cert PINNED before any build/sign, GATE SLICE [1..194] ALL GREEN, ROBOLECTRIC TALLY 127/0/0/3, APK HEADROOM 107,441 B, the /latest law OK. THE GATES: rung #188 test_v1516 (A-F, SimDecrypt compiled + run by E4) wired after test_v1515 + instant_load_probe_beta95 (RED 17 on the pristine beta94 worktree) + repin_gates_1516 (idempotent 0; THREE older rungs' clone sections onto ABSENCE pins — test_v1460, test_v1514, test_v1515). THE LOOP REVIEW'S CATCH (P4): locateMainDb could read a suffixed (incognito) root's jar as main's — the PLAIN app_webview root now wins, with a test. The repo-verifiable trail: scripts/v1437b95/ci_run_52464789397_trail.txt (the local legs: ladder_194_final_e46194f0.txt, robo_127.txt, local_build_242.txt; the pristine REDs). THE TAG rides at e46194f0; this records commit follows it (the standing convention).
+## THE BETA95 ROUND RECORD (2026-12-29, zai — Round 4 HOTFIX 4: THE FAITHFUL DECRYPT-COPY; v1.4.37-beta95 vc242, the FIFTEENTH GitHub-built beta) — the record MOVED to MAINTAINER-ARCHIVE.md per the size policy (the beta98 round's own application, ordered by the brief); its laws ride THE PRESERVATION LIST and the era rungs)
 
 ## THE BETA96 ROUND RECORD (2026-12-29, zai — Round 4 HOTFIX 5: THE MERGE-COPY; v1.4.37-beta96 vc243, the SIXTEENTH GitHub-built beta)
 
@@ -724,3 +654,75 @@ Google AND chess.com signed in with NO re-sign-in, still signed in
 after a restart; a Fresh container stays clean.
 
 **PUBLISHED**: SOURCE 502331294 (https://github.com/arfan1210/bolt-browser/releases/tag/v1.4.37-beta97) + RELEASES 502331531 (https://github.com/arfan1210/bolt-browser-releases/releases/tag/v1.4.37-beta97) (prerelease=true BOTH, the order held), APK 2,892,559 B under the 3,000,000 B law (HEADROOM 107,441 B — the runner's own line), the asset Bolt-v1.4.37-beta97.apk sha256 6a934cd6c8d173dbb78dc0a3094559d5c2deee9fabd73880c94ee5d4b9ec3650 (md5 2588a8374da62045a559f22a030fa79a; zai's own anonymous download-back byte-identical); the signer cert PINNED on the staged APK: bcd57eb42ca770a340f78ad64b56999d6238f88ab194cc8c787ee46082938ae4 EXACT (apksigner, verified before + after); /latest keeps v1.4.36 (vc150) on BOTH; main UNMOVED (bolt-browser 3db44398). THE CI RUN 52517035577 at the tag = the head 607adeb2 — ONE run, ZERO corpses, completed success: GATE SLICE [1..196] ALL GREEN, the launch smoke + the full Robolectric suite 127/0/0/3, APK 2,892,559 B, the /latest law OK. THE GATES: rung #190 test_v1518 (A-F; SimMerge97 compiled + run by E5) wired after test_v1517 + instant_load_probe_beta97 (RED 8 on the pristine beta96 worktree 2431996e) + repin_gates_1518 (165 files; idempotent 0; test_v1517's B12 dated-re-pointed onto the SYNC law + absence pins; the Robolectric baseline label 125/0/0/3 → 127/0/0/3 on both CI copies). THE LOOP REVIEW'S CATCHES: (1) the sweep's first run wrote test_v1517's re-pointed B12 as a broken multi-line string literal + a misplaced comma — py_compile over EVERY repinned file is now part of the convention; (2) the blind version-flip moved test_v1515/1516's F5 split anchor onto the beta97 record (which lacked the DECRYPT keyword) — the beta97 record's carryover-history line now carries it naturally, and the wart (a historical split anchor riding each round's blind flip) is named for the brain to weigh. The repo-verifiable trail: scripts/v1437b97/ (release_run.txt, trail_extract.txt, red_probe_beta97_pristine_2431996e.txt, ladder_pretag.txt, robo_tally.txt, apk_local.txt, cert_pin.txt). THE TAG rides at 607adeb2; this records commit follows it (the standing convention).
+
+## THE BETA98 ROUND RECORD (2026-12-29, zai — Round 4 HOTFIX 7: THE CLOBBER GUARD — the carried jar is sealed; v1.4.37-beta98 vc245, the EIGHTEENTH GitHub-built beta)
+
+**THE ROUND** (the brain's beta98 review of 2026-12-29, base beta97 vc244 =
+the head 607adeb2). THE FIELD FACT: the owner's beta97 log read "container
+merge rows=2104 set=1781 … verdict=merge" — the beta97 sync merge-write
+CARRIED 1781 faithful cookies (the round-6 fix worked) — then "container
+clone=manager cookies=444 … retry=1" and "container jar readback …
+via=retry": the construction-time LOSSY retry ran OVER the carried jar.
+
+**THE ROOT CAUSE — VERIFIED IN THE LIVE CODE (the loop law's (a) read (b)
+confirm (c) candidates)**: the clone thread's seed resolution
+`seedOk = "ok".equals(v2) && !held` accepted only the word "ok". Git
+archaeology: beta91 introduced the line with a lossy-only clone (verdict
+stayed "ok" on success — the law worked); beta95 gave the carried verdict
+its own word ("decrypt"), beta96 renamed it ("merge") and added
+"fallback-lossy" — nobody updated seedOk. So a CARRIED merge resolved the
+seed FAILED; the construction-time retry's guard (wantsCopy && seedState
+== SEED_FAILED) passed; retryContainerManagerClone resolved the manager
+(it existed — the merge used it) and ran the LEGACY LOSSY copy
+(copyCookiesToJar — guessed attributes: Domain=<base> blanket, blanket
+Secure/SameSite) over the 1781 faithful cookies → duplicate rows with
+wrong attributes → "problem with cookies" / "logged out".
+
+**THE FIX (P1)**: (1) THE SEED LAW RESTORED — `seedOk = !held &&
+!"threw".equals(v2)`: any completed copy (merge carried, fallback, even
+0 cookies — the beta91 law) resolves DONE, only a throw fails; (2) THE
+CARRIED BRANCH SEALS THE JAR — seed DONE + the wants flag retired + the
+new containerCarried flag; (3) the construction-time retry guard skips a
+carried container; (4) retryContainerManagerClone's own HEAD no-ops for
+a carried jar or a DONE seed; (5) THE RETRY'S LEGITIMATE CLASS LIVES —
+a container whose OPEN-TIME PROBE failed (the manager materializes only
+after a WebView attaches — the beta40/91 ordering law's device class)
+keeps the retry as its only leg (no merge ever ran there; the jar is
+empty). The brief's stated preference — removing the retry call
+outright — was REFUTED by the live code (HANDBACK §6.2): the open-time
+fallback never runs when the probe failed (dst == null returns early),
+so removal would regress that class to NO seed at all.
+
+**THE SECONDARY (readValues' dup=359)**: NOT changed. The collision needs
+a host-only and a domain cookie sharing bare(host)|name; getCookie's
+answer ("SID=a; SID=b") cannot be attributed to either row — the API's
+own limit — so re-keying cannot fix what it cannot see; not proven to
+mis-carry (values usually identical). Recorded, not guessed (§6.5).
+
+**THE GATES**: rung #191 test_v1519 (A-F) wired after test_v1518 +
+instant_load_probe_beta98 (RED 9 on the pristine beta97 worktree 607adeb2)
++ SimRetryGuard (the state machine transcribed: the beta97 corpse
+reproduced — the carried merge resolved FAILED, the retry fired over it;
+the beta98 law seals; the probe-failed class keeps the retry; a throw
+still owns the retry) + the Robolectric clobber-guard probe
+(ContainerCookieJarTest 17 -> 18: the carried no-op, the DONE no-op, and
+the CONTROL — the retry still runs for its own class, so the no-op is
+never green-vacuous). THE ROBOLECTRIC TALLY rides 128/0/0/3.
+
+**THE HONEST LIMITS**: the device RED->GREEN is the owner's run; the
+state-machine law is pinned statically + by the Sim + by the Robolectric
+probe, but the full open->clone->retry choreography (the real profile
+store, the real latch timing) is the device's. The in-memory carried flag
+dies with the process — aligned with the in-memory seed machine (the
+jar-on-disk probe covers the restart). The beta96 §6.1 law rides: the
+owner's EXISTING container is not repaired; a NEW Copy-of-main container
+is the acceptance test.
+
+**NEXT FIELD READ**: a NEW Copy-of-main container: `container merge
+rows=<N> set=<M> … verdict=merge` with M > 0, then `container mode=copy
+cookies=<M> … verdict=merge` (the seed DONE line) and the readback
+`google=<N> accounts=<N> chess=<N> via=merge` — and NO "container
+clone=manager … retry=1" line anywhere after the merge; Google AND
+chess.com signed in with NO re-sign-in, still signed in after a restart;
+a Fresh container stays clean. via=retry can now only appear for a
+container whose open-time probe failed (no merge ran).

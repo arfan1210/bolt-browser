@@ -45,11 +45,11 @@ TJ = rd("app/src/test/java/com/bolt/browser/ui/ContainerCookieJarTest.java")
 HAND = rd("HANDBACK.md")
 
 print("A. THE VERSION STAMP + THE ROUND'S IDENTITY")
-need("versionCode 244" in GRADLE, "A1 versionCode 244")
-need('versionName "1.4.37-beta97"' in GRADLE, "A2 versionName 1.4.37-beta97")
-need("## [1.4.37-beta97]" in CHANGELOG,
+need("versionCode 245" in GRADLE, "A1 versionCode 245")
+need('versionName "1.4.37-beta98"' in GRADLE, "A2 versionName 1.4.37-beta98")
+need("## [1.4.37-beta98]" in CHANGELOG,
      "A3 the CHANGELOG carries the beta92 entry at the top")
-need("Round 4" in CHANGELOG.split("## [1.4.37-beta97]")[1][:400],
+need("Round 4" in CHANGELOG.split("## [1.4.37-beta98]")[1][:400],
      "A4 the entry names Round 4")
 
 print("B. P1 THE __Secure- DOMAIN-SCOPE FIX")
@@ -119,9 +119,10 @@ need("if (copyMain && seedState(n) == SEED_PENDING) cloneMainCookiesIntoContaine
 need("else if (seedState(n) == SEED_NONE && containerJarOnDisk(n)) {" in BA
      and '"container seed skip=already-seeded"' in BA,
      "D3 the skip legs (the probe's call site is byte-identical)")
-need("wantsCopy && seedState(t.profileId) == SEED_FAILED) {" in BA
+need("wantsCopy && seedState(t.profileId) == SEED_FAILED\n" in BA
+     and "&& !containerCarried(t.profileId)) {" in BA   # # # v1.4.37-beta98 re-point (2026-12-29): the CLOBBER GUARD — the retry may never fire over a carried jar
      and "retryContainerManagerClone(t.profileId);" in BA,
-     "D4 the CONDITIONAL construction retry (never after a successful seed)")
+     "D4 the CONDITIONAL construction retry (never after a successful seed) — never over a carried jar")
 need("protected void awaitContainerSeed(int n)" in BA
      and "l.await(1500, java.util.concurrent.TimeUnit.MILLISECONDS);" in BA,
      "D5 the bounded wait (<=1500ms, never a hang)")
@@ -164,11 +165,11 @@ else:
 
 print("F. THE ROUND'S PROBE + THE STANDING INVARIANTS")
 r = subprocess.run([sys.executable,
-                    os.path.join(ROOT, "scripts/instant_load_probe_beta97.py")],
+                    os.path.join(ROOT, "scripts/instant_load_probe_beta98.py")],
                    capture_output=True, text=True)
 need(r.returncode == 0,
-     "F1 the probe is GREEN on this tree (instant_load_probe_beta97 — the "
-     "RED-on-pristine-beta96 instrument; the beta96 probe RETIRES behind "
+     "F1 the probe is GREEN on this tree (instant_load_probe_beta98 — the "
+     "RED-on-pristine-beta97 instrument; the beta97 probe RETIRES behind "
      "it, the standing convention)")
 need("public class ContainerCookieJarTest" in TJ
      and "secureCopiesLandDomainScoped_hostCopiesStayHostOnly" in TJ

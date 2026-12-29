@@ -73,11 +73,11 @@ HAND = rd("HANDBACK.md")
 MAINT = rd("MAINTAINER.md")
 
 print("A. THE VERSION STAMP + THE ROUND'S IDENTITY")
-need("versionCode 244" in GRADLE, "A1 versionCode 244")
-need('versionName "1.4.37-beta97"' in GRADLE, "A2 versionName 1.4.37-beta97")
-need("## [1.4.37-beta97]" in CHANGELOG,
+need("versionCode 245" in GRADLE, "A1 versionCode 245")
+need('versionName "1.4.37-beta98"' in GRADLE, "A2 versionName 1.4.37-beta98")
+need("## [1.4.37-beta98]" in CHANGELOG,
      "A3 the CHANGELOG carries the beta97 entry at the top")
-need("Round 4" in CHANGELOG.split("## [1.4.37-beta97]")[1][:400],
+need("Round 4" in CHANGELOG.split("## [1.4.37-beta98]")[1][:400],
      "A4 the entry names Round 4")
 
 print("B. P1 THE SYNC MERGE-WRITE (core/CookieDb.java)")
@@ -161,7 +161,8 @@ need("firstPooledBindDoesNotThrow_andThePoolRebindsWithoutReinflate" in SSPT
      and "row.setTag(R.id.sh_pool_icon, ic);" in SHA,
      "D2 the beta93 search-crash fix is UNTOUCHED")
 need("SEED_NONE = 0, SEED_PENDING = 1, SEED_DONE = 2, SEED_FAILED = 3" in BA
-     and "wantsCopy && seedState(t.profileId) == SEED_FAILED) {" in BA
+     and "wantsCopy && seedState(t.profileId) == SEED_FAILED\n" in BA
+     and "&& !containerCarried(t.profileId)) {" in BA   # # v1.4.37-beta98 re-point (2026-12-29): the CLOBBER GUARD — the retry may never fire over a carried jar
      and "retryContainerManagerClone(t.profileId);" in BA
      and "l.await(1500, java.util.concurrent.TimeUnit.MILLISECONDS);" in BA
      and "containerNavDone.add(mc.profileId);" in BA,
@@ -203,11 +204,11 @@ if os.path.isfile(_javac):
 else:
     need(False, "javac on PATH (the ladder law — the JDK rides PATH at gates)")
 r = subprocess.run([sys.executable,
-                    os.path.join(ROOT, "scripts/instant_load_probe_beta97.py")],
+                    os.path.join(ROOT, "scripts/instant_load_probe_beta98.py")],
                    capture_output=True, text=True)
 need(r.returncode == 0,
-     "E6 the probe is GREEN on this tree (instant_load_probe_beta97 — the "
-     "RED-on-pristine-beta96 instrument; the beta96 probe RETIRES behind "
+     "E6 the probe is GREEN on this tree (instant_load_probe_beta98 — the "
+     "RED-on-pristine-beta97 instrument; the beta97 probe RETIRES behind "
      "it, the standing convention)")
 
 print("F. THE STANDING INVARIANTS")

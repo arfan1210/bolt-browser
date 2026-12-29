@@ -1,5 +1,77 @@
 # Changelog
 
+## [1.4.37-beta98] — 2026-12-29 (Round 4 HOTFIX 7: THE CLOBBER GUARD — the carried jar is sealed)
+
+versionCode 245 / "1.4.37-beta98". Base: beta97 vc244. Round 4's seventh
+hotfix. The owner's beta97 log was DECISIVE: `container merge rows=2104
+set=1781 … verdict=merge` — the beta97 merge CARRIED 1781 faithful
+cookies — then `container clone=manager cookies=444 … retry=1` and
+`container jar readback … via=retry`: the construction-time LOSSY retry
+ran OVER the carried jar. THE ROOT CAUSE (BrowserActivity, the clone
+thread): the seed resolution `seedOk = "ok".equals(v2) && !held`
+accepted only the word "ok" — beta95/96 gave the carried verdicts their
+own words ("merge", "fallback-lossy") but never updated the line, so a
+CARRIED merge resolved the seed FAILED and the retry's guard (wantsCopy
+&& seedState == SEED_FAILED) fired the legacy lossy copy
+(copyCookiesToJar — guessed attributes) over the faithful jar →
+duplicate rows with wrong attributes → "problem with cookies" /
+"logged out".
+
+(P1) THE CLOBBER GUARD:
+  1. THE SEED LAW RESTORED (the root cause): any completed copy (the
+     merge carried, the fallback, even a 0-cookie copy — the beta91 law:
+     a successful copy seeds the jar) resolves the seed DONE; only a
+     throw fails. This alone stops the beta97 clobber (the carried
+     merge → DONE → the retry's guard never passes).
+  2. THE CARRIED BRANCH SEALS THE JAR: when the merge carries, the seed
+     is DONE, the wants flag retires and the new containerCarried flag
+     is set — the jar must never be written over.
+  3. THE CONSTRUCTION-TIME RETRY GUARD: the retry fires only for a
+     container whose merge did NOT carry and whose seed is not DONE.
+  4. retryContainerManagerClone's OWN HEAD no-ops for a carried jar or
+     a DONE seed (defense in depth).
+  5. THE RETRY'S LEGITIMATE CLASS LIVES: a container whose OPEN-TIME
+     PROBE failed (the manager materializes only after a WebView
+     attaches — the ordering law's device class) holds a seed that
+     legitimately FAILED — no merge ever ran, nothing carries, the jar
+     is empty; the retry keeps seeding it. (Removing the retry outright
+     — the brief's stated preference — would regress that class: the
+     open-time fallback never ran, dst was null. The brief's premise
+     was contradicted by the live code; see HANDBACK §6.2.)
+(P2) DIAG: the readback reads via=merge with set>0 when the merge
+carried; NO "container clone=manager … retry=1" line may follow a
+carried merge (the seed law + the two guards make it impossible).
+(P3) THE SECONDARY (readValues' dup=359): NOT changed — the collision
+(bare-host|name) needs a host-only and a domain cookie sharing a name,
+and getCookie's answer cannot be attributed to either row (the API's
+own limit), so re-keying cannot fix what it cannot see; not proven to
+mis-carry a value. Recorded in HANDBACK §6.5.
+
+THE FIELD-RECONCILIATION (the brain's review of beta97 → this round):
+
+| Reported (the owner's beta97 log) | Verdict | The evidence that decides it |
+| --- | --- | --- |
+| merge set=1781 verdict=merge, then clone=manager cookies=444 retry=1, readback via=retry | CONFIRMED + FIXED; the device RED→GREEN is the owner's run | The chain verified in the live code: the seedOk line (git: introduced "ok"-only at beta91; beta95/96 added the carried verdicts without updating it) → the carried merge resolved FAILED → the retry guard passed → copyCookiesToJar over the carried jar. ContainerCookieJarTest `theRetry_neverRuns_overACarriedOrSeededJar` (carried no-op + DONE no-op + the CONTROL: the retry still runs for the probe-failed class) + SimRetryGuard (the corpse reproduced, the law seals, the class lives). |
+| Google/chess see mangled duplicate cookies ("problem with cookies" / "logged out") | FIXED by design | the retry never runs over a carried jar; the merge's 1781 faithful cookies are the ONLY carryover when it carries. |
+| the merge itself is correct and must be the ONLY carryover when it carries | CONFIRMED | CookieDb untouched (test_v1519 D3); the lossy copy stays the merge's open-time fallback ONLY (C3). |
+| Fresh stays clean / the seed-once machine / the bounded await / the mid-flow ban / the beta93 search fix | KEPT | test_v1519 B8/C4-C6/D2. |
+
+THE DIAGNOSTICS (the same DevLog; privacy-safe — counts and reason words):
+  - `container merge rows=<N> set=<M> … dbver=<V> why=<word> ms=<N>` —
+    the merge's own line (set READ-BACK-VERIFIED, beta97).
+  - `container mode=copy cookies=<M> hosts=<N> isolated=1 verdict=<merge|fallback-lossy|…>`
+    — the clone's verdict line (a carried merge now reads verdict=merge
+    AND resolves the seed DONE).
+  - `container jar readback google=<N> accounts=<N> chess=<N> via=<merge|lossy|retry>`
+    — via=merge with set>0 is the device proof; via=retry can now only
+    appear for a container whose open-time PROBE failed (no merge ran).
+
+THE GATES: test_v1519 (the 191st rung) pins P1 (the seed law + the seal
++ the two guards + the retry's legitimate class) + the fence; the FULL
+ladder + the Robolectric suite run before release. THE PROBE:
+instant_load_probe_beta98 (RED 9 on the pristine beta97 worktree — see
+scripts/v1437b98/).
+
 ## [1.4.37-beta97] — 2026-12-29 (Round 4 HOTFIX 6: THE SYNC MERGE-WRITE — the callback form demanded a Looper the clone thread does not have)
 
 versionCode 244 / "1.4.37-beta97". Base: beta96 vc243. Round 4's sixth

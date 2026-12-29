@@ -84,11 +84,11 @@ checks = [
      'payload.replace(\n                            "if(window.__boltCosmeticArmed)return;", "");' in BA),
     ("old picker gate expectations stay (tap-to-select + stable IDs)",
      "Tap an element to outline it, then choose Block" in BA),
-    ("version pins 232 / 1.4.37-beta97 (the WIP numbering law; dated re-point beta85)",
-     "versionCode 244" in GR and 'versionName "1.4.37-beta97"' in GR),
+    ("version pins 232 / 1.4.37-beta98 (the WIP numbering law; dated re-point beta85)",
+     "versionCode 245" in GR and 'versionName "1.4.37-beta98"' in GR),
     ("the beta97 entry retired behind the STABLE-ONLY law (the "
      "side chain never rode the main CHANGELOG)",
-     "1.4.37-beta97|" not in ST and "## [1.4.37-beta97]" in CHG),
+     "1.4.37-beta97|" not in ST and "## [1.4.37-beta98]" in CHG),
 ]
 
 failed = 0

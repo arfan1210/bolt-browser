@@ -10353,7 +10353,12 @@ public class BrowserActivity extends AppCompatActivity {
                 synchronized (containerWantsCopy) {
                     wantsCopy = containerWantsCopy.remove(t.profileId);
                 }
-                if (wantsCopy && seedState(t.profileId) == SEED_FAILED) {
+                // v1.4.37-beta98 (P1) — THE CLOBBER GUARD: the retry may
+                // only fire for a container whose merge did NOT carry and
+                // whose seed is not DONE (a carried jar is sealed — the
+                // beta97 lossy retry over 1781 faithful cookies is dead).
+                if (wantsCopy && seedState(t.profileId) == SEED_FAILED
+                        && !containerCarried(t.profileId)) {
                     try { retryContainerManagerClone(t.profileId); } catch (Throwable ignored) {}
                 }
             }
@@ -10859,6 +10864,9 @@ public class BrowserActivity extends AppCompatActivity {
                 }
             } else {
                 synchronized (containerWantsCopy) { containerWantsCopy.remove(n); }
+                // v1.4.37-beta98 (P1) — a Fresh open resets the jar: the
+                // carried seal lifts with it (the fresh clear wipes the jar).
+                synchronized (containerCarried) { containerCarried.remove(n); }
                 // Clear any leftover cookies/storage on this container id (only
                 // when no sibling tab shares it) so Fresh truly starts empty.
                 boolean shared = false;
@@ -11148,6 +11156,19 @@ public class BrowserActivity extends AppCompatActivity {
                         copied = d.set;
                         verdict = "merge";
                         via[0] = "merge";
+                        // v1.4.37-beta98 (P1) — THE CARRIED JAR IS SEALED:
+                        // the merge wrote faithful cookies, so the seed is
+                        // DONE (the beta91 law — a successful copy seeds the
+                        // jar), the wants flag retires and the carried flag
+                        // is set — the construction-time lossy retry may
+                        // NEVER fire over a carried jar. (The beta97 corpse:
+                        // the seedOk line below accepted only "ok", so a
+                        // carried merge resolved the seed FAILED and the
+                        // lossy retry wrote 444 guessed-attribute cookies
+                        // over the 1781 faithful ones — via=retry.)
+                        seedSet(n, SEED_DONE);
+                        synchronized (containerWantsCopy) { containerWantsCopy.remove(n); }
+                        synchronized (containerCarried) { containerCarried.add(n); }
                     } else {
                         // the fallback: the DB absent/unreadable, or the
                         // merge landed nothing (set=0 — the merge line
@@ -11174,7 +11195,13 @@ public class BrowserActivity extends AppCompatActivity {
                 // line carries the honest count) marks DONE + counts the
                 // latch (the load doors' bounded wait ends); a throw marks
                 // FAILED (the construction-time retry owns the next try).
-                boolean seedOk = "ok".equals(v2) && !held;
+                // v1.4.37-beta98 (P1) — the law RESTORED: beta95/96 gave
+                // the carried verdicts their own words ("merge",
+                // "fallback-lossy") but this line still accepted only
+                // "ok" — a CARRIED merge resolved the seed FAILED and the
+                // construction-time lossy retry fired over it. Any
+                // completed copy seeds DONE; only a throw fails.
+                boolean seedOk = !held && !"threw".equals(v2);
                 if (seedOk) seedSet(n, SEED_DONE);
                 else if (seedState(n) == SEED_PENDING) seedSet(n, SEED_FAILED);
                 seedCountdown(n);
@@ -11327,6 +11354,18 @@ public class BrowserActivity extends AppCompatActivity {
     // Fresh and isolateLoginNow containers are NEVER added here.
     protected final java.util.HashSet<Integer> containerWantsCopy =
             new java.util.HashSet<>();
+    // v1.4.37-beta98 (P1) — the containers whose Copy-of-main jar the MERGE
+    // carried (set>0, not aborted): the sealed jar that must never be
+    // written over — the construction-time retry's guard and the retry's
+    // own head both check it. Cleared wherever the wants flag clears
+    // (a Fresh open resets the container's jar).
+    protected final java.util.HashSet<Integer> containerCarried =
+            new java.util.HashSet<>();
+
+    /** true once this container's jar was carried by the merge (sealed). */
+    protected boolean containerCarried(int n) {
+        synchronized (containerCarried) { return containerCarried.contains(n); }
+    }
     // v1.4.37-beta91 (P6) — THE SEED-ONCE LAW (the owner's exact race:
     // "open Copy of main -> IMMEDIATELY navigate to a Google-sign-in site
     // -> login carries; open a SECOND copy container of the same id -> the
@@ -11652,6 +11691,16 @@ public class BrowserActivity extends AppCompatActivity {
      *  manager here confirms the WebView build's own wall and the
      *  inject fallback stays armed. */
     protected void retryContainerManagerClone(final int n) {
+        // v1.4.37-beta98 (P1) — NEVER over a carried jar: a sealed jar
+        // (the merge carried) or a DONE seed makes the whole retry a
+        // no-op (the beta97 clobber: the construction-time lossy retry
+        // wrote 444 guessed-attribute cookies over the merge's 1781
+        // faithful ones — the readback read via=retry). The retry's own
+        // legitimate class is untouched: a container whose OPEN-TIME
+        // PROBE failed (the manager materializes only after a WebView
+        // attaches — the ordering law's device class) holds a seed that
+        // legitimately FAILED, no merge ever ran, the jar is not carried.
+        if (containerCarried(n) || seedState(n) == SEED_DONE) return;
         final String profileName = "bolt-container-" + n;
         final Runnable onUi = () -> {
             final String[] err = new String[1];

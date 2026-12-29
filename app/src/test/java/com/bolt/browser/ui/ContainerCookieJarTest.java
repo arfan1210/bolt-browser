@@ -492,4 +492,45 @@ public class ContainerCookieJarTest {
         assertEquals(0, com.bolt.browser.ui.BrowserActivity.countNames(null));
         assertEquals(0, com.bolt.browser.ui.BrowserActivity.countNames(""));
     }
+
+    /** v1.4.37-beta98 (P1) — THE CLOBBER GUARD: the construction-time
+     *  retry must NEVER run over a carried jar or a DONE seed (the beta97
+     *  corpse: the seedOk line accepted only "ok", so a CARRIED merge
+     *  resolved the seed FAILED and the lossy retry wrote 444
+     *  guessed-attribute cookies over the merge's 1781 faithful ones —
+     *  the readback read via=retry). The retry's own legitimate class —
+     *  a seed that FAILED at the OPEN-TIME PROBE (the manager
+     *  materializes only after a WebView attaches) — still runs (the
+     *  control leg proves the no-op is the flag's doing, never a dead
+     *  method). */
+    @Test
+    public void theRetry_neverRuns_overACarriedOrSeededJar() {
+        synchronized (a.containerCarried) { a.containerCarried.add(7); }
+        a.seedSet(7, BrowserActivity.SEED_FAILED);   // carried wins even over a FAILED seed
+        synchronized (a.containerCookieInject) { a.containerCookieInject.remove(7); }
+        a.retryContainerManagerClone(7);
+        synchronized (a.containerCookieInject) {
+            assertFalse("a carried jar is sealed — the retry no-ops "
+                    + "(no fallback arms)", a.containerCookieInject.contains(7));
+        }
+        synchronized (a.containerCarried) { a.containerCarried.remove(7); }
+        a.seedSet(7, BrowserActivity.SEED_DONE);
+        a.retryContainerManagerClone(7);
+        synchronized (a.containerCookieInject) {
+            assertFalse("a DONE seed never gets the retry either",
+                    a.containerCookieInject.contains(7));
+        }
+        // the CONTROL: a legitimately-FAILED container (the open-time
+        // probe failed — the retry's own class) still arms the honest
+        // document.cookie fallback under Robolectric (no profile was ever
+        // created, so the manager resolves null)
+        a.seedSet(8, BrowserActivity.SEED_FAILED);
+        synchronized (a.containerCookieInject) { a.containerCookieInject.remove(8); }
+        a.retryContainerManagerClone(8);
+        synchronized (a.containerCookieInject) {
+            assertTrue("the retry still runs for its own class (the probe failed)",
+                    a.containerCookieInject.contains(8));
+        }
+        synchronized (a.containerCookieInject) { a.containerCookieInject.remove(8); }
+    }
 }

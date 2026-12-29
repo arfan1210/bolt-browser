@@ -75,11 +75,11 @@ CCT = rd("app/src/test/java/com/bolt/browser/core/CookieDbTest.java")
 CJ = rd("app/src/test/java/com/bolt/browser/ui/ContainerCookieJarTest.java")
 
 print("A. THE VERSION STAMP + THE ROUND'S IDENTITY")
-need("versionCode 244" in GRADLE, "A1 versionCode 244")
-need('versionName "1.4.37-beta97"' in GRADLE, "A2 versionName 1.4.37-beta97")
-need("## [1.4.37-beta97]" in CHANGELOG,
+need("versionCode 245" in GRADLE, "A1 versionCode 245")
+need('versionName "1.4.37-beta98"' in GRADLE, "A2 versionName 1.4.37-beta98")
+need("## [1.4.37-beta98]" in CHANGELOG,
      "A3 the CHANGELOG carries the beta93 entry at the top")
-need("Round 4" in CHANGELOG.split("## [1.4.37-beta97]")[1][:400],
+need("Round 4" in CHANGELOG.split("## [1.4.37-beta98]")[1][:400],
      "A4 the entry names Round 4")
 
 print("B. P1 THE SETTINGS-SEARCH CRASH (application-id keyed tags)")
@@ -147,11 +147,11 @@ need("lossyFallbackCarriesGoogle_andEveryOtherSite" in CJ
      and "theReadbackDi_countsNames_onlyAndRidesOneLine" in CJ,   # v1.4.37-beta94 re-point (2026-12-29)
      "F2 the complete-fallback + readback probes ride ContainerCookieJarTest")
 r = subprocess.run([sys.executable,
-                    os.path.join(ROOT, "scripts/instant_load_probe_beta97.py")],
+                    os.path.join(ROOT, "scripts/instant_load_probe_beta98.py")],
                    capture_output=True, text=True)
 need(r.returncode == 0,
-     "F3 the probe is GREEN on this tree (instant_load_probe_beta97 — the "
-     "RED-on-pristine-beta96 instrument; the beta96 probe RETIRES behind "
+     "F3 the probe is GREEN on this tree (instant_load_probe_beta98 — the "
+     "RED-on-pristine-beta97 instrument; the beta97 probe RETIRES behind "
      "it, the standing convention)")
 
 print("G. THE STANDING INVARIANTS")
@@ -161,7 +161,7 @@ need("bindResultRow" in HAND and "copyInto" in HAND,   # # v1.4.37-beta95 re-poi
 need("1.4.37-beta93" not in ABOUT and "1.4.37-beta92" not in ABOUT,
      "G3 the About array stays stable-only (no beta entries)")
 need(len(MAINT.encode("utf8")) < 60000, "G4 MAINTAINER.md < 60,000 B (the size policy)")
-need("v1.4.37-beta93" in MAINT and "P1" in MAINT.split("v1.4.37-beta97")[1][:3000],
+need("v1.4.37-beta93" in MAINT and "P1" in MAINT.split("v1.4.37-beta98")[1][:3000],
      "G5 the beta93 record rides MAINTAINER.md")
 need("if (hostPrefix) {" in BA and "securePrefix" not in BA,
      "G6 the beta92 __Secure- domain-scope fix is UNTOUCHED")

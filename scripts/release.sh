@@ -2460,6 +2460,18 @@ python3 scripts/test_v1517.py || { echo "ERROR: beta96 gate failed"; exit 1; }
 # rule) stays.
 python3 scripts/test_v1518.py || { echo "ERROR: beta97 gate failed"; exit 1; }
 
+# v1.4.37-beta98 (Round 4 hotfix 7, 2026-12-29) — THE CLOBBER GUARD: the
+# owner's beta97 log read merge set=1781 verdict=merge then clone=manager
+# cookies=444 retry=1 (readback via=retry) — the construction-time LOSSY
+# retry ran OVER the carried jar. Root cause: the seed resolution accepted
+# only the word "ok", so a CARRIED merge resolved the seed FAILED and the
+# retry's guard passed. The law now: any completed copy seeds DONE (only a
+# throw fails); the carried branch seals the jar (seed DONE + wants
+# retired + the containerCarried flag); the construction guard and the
+# retry's own head both skip a carried/DONE container; the retry keeps its
+# legitimate class (the open-time probe failed — no merge ran, empty jar).
+python3 scripts/test_v1519.py || { echo "ERROR: beta98 gate failed"; exit 1; }
+
 # v1.4.37-beta85 (the feat/features-fixes -> wip/v1437 merge, 2026-12-27)
 # — THE FEAT GATE FAMILY WIRES THE MERGED TREE: the beta97/98/99 round
 # gates (each dated-re-pointed onto 232/beta85 + the stable-only About
