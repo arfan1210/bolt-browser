@@ -11117,6 +11117,7 @@ public class BrowserActivity extends AppCompatActivity {
                 // The lossy getCookie copy is the LAST RESORT: only when the
                 // DB is absent/unreadable or nothing decrypted.
                 final String[] via = {"lossy"};
+                final boolean[] midFlow = {false};
                 if (navDone) {
                     copied = -1;   // the skip marker: nothing was written
                 } else {
@@ -11138,7 +11139,7 @@ public class BrowserActivity extends AppCompatActivity {
                         // belongs to the page flow — NOTHING else is
                         // written, not even the fallback (read as nav-committed)
                         copied = -1;
-                        navDone = true;
+                        midFlow[0] = true;
                     } else if (d.carried()) {
                         copied = d.set;
                         verdict = "decrypt";
@@ -11156,24 +11157,25 @@ public class BrowserActivity extends AppCompatActivity {
                     }
                 }
                 final int n2 = copied;
+                final boolean held = navDone || midFlow[0];
                 // v1.4.37-beta92 (P1) — the per-leg counts for the proving
                 // line (this thread's own tally; counts only, never a name)
-                final int domN = navDone ? 0 : containerCopyAttrs.get()[0];
-                final int hostN = navDone ? 0 : containerCopyAttrs.get()[1];
-                final String v2 = navDone ? "ok" : verdict;
+                final int domN = held ? 0 : containerCopyAttrs.get()[0];
+                final int hostN = held ? 0 : containerCopyAttrs.get()[1];
+                final String v2 = held ? "ok" : verdict;
                 final String e2 = cloneErr;
                 // v1.4.37-beta91 (P6) — the seed resolves HERE: SUCCESS
                 // (even a 0-cookie copy — the jar is seeded; the verdict
                 // line carries the honest count) marks DONE + counts the
                 // latch (the load doors' bounded wait ends); a throw marks
                 // FAILED (the construction-time retry owns the next try).
-                boolean seedOk = "ok".equals(v2) && !navDone;
+                boolean seedOk = "ok".equals(v2) && !held;
                 if (seedOk) seedSet(n, SEED_DONE);
                 else if (seedState(n) == SEED_PENDING) seedSet(n, SEED_FAILED);
                 seedCountdown(n);
                 ui.post(() -> {
                     try {
-                        if (navDone) {
+                        if (held) {
                             com.bolt.browser.util.Diag.log(this, "container seed"
                                     + " skip=nav-committed cookies=" + Math.max(0, n2)
                                     + " hosts=" + hosts.size());
