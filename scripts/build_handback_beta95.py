@@ -21,18 +21,18 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 # ---- the publish trail (this round's own verified legs) ----
 TRAIL = {
-    "source_id": "PENDING-TAG",
+    "source_id": "501974616",
     "source_url": "https://github.com/arfan1210/bolt-browser/releases/tag/v1.4.37-beta95",
-    "releases_id": "PENDING-TAG",
+    "releases_id": "501974672",
     "releases_url": "https://github.com/arfan1210/bolt-browser-releases/releases/tag/v1.4.37-beta95",
-    "asset_sha": "PENDING-TAG",
-    "asset_md5": "PENDING-TAG",
-    "green_run": "PENDING-TAG",
+    "asset_sha": "d67e33fe9eba8e07caf9d827d53d7e413f0aeea52b0975362f7e8c30fc3ea688",
+    "asset_md5": "6c6d3347aa16336100a57537d9ccca13",
+    "green_run": "52464789397",
     "gate_slice": "194",
     "robo_tally": "127/0/0/3",
-    "head": "PENDING-TAG",
-    "local_bytes": "PENDING-BUILD",
-    "local_headroom": "PENDING-BUILD",
+    "head": "e46194f0",
+    "local_bytes": "2,892,559",
+    "local_headroom": "107,441",
 }
 
 
@@ -328,8 +328,9 @@ the LIVE files (no hand-typed code, no placeholder); §4 is the evidence;
   opens the store; the rotated offline value fails keytool — the offline
   backup file should be re-issued to whichever value the owner means).
 - MAINTAINER size: the live file carries beta93 + beta94 + beta95 under
-  the 60,000 B law with the published paragraph in (no further move this
-  round; the next round's first records edit moves beta93).
+  the 60,000 B law with the published paragraph in (51,000 B at the
+  record + the paragraph — no further move this round; the next round's
+  first records edit moves beta93).
 """
 
 out = HANDBACK

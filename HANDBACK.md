@@ -713,16 +713,16 @@ the LIVE files (no hand-typed code, no placeholder); §4 is the evidence;
   ALL GREEN — ladder_final.txt), the Robolectric suite 127/0/0/3
   (robo_tally.txt — the beta94 131 − the retired ContainerCloneTest 14 +
   CookieDbTest 10).
-- THE BUILD: APK PENDING-BUILD B (HEADROOM
-  PENDING-BUILD B against the 3,000,000 B target; the hard cap
+- THE BUILD: APK 2,892,559 B (HEADROOM
+  107,441 B against the 3,000,000 B target; the hard cap
   6,000,000 B). The CI-built asset is the same byte count; its sha256
   differs from the local build only by the signing timestamps. The
   signer cert pinned BEFORE signing:
   BCD57EB42CA770A340F78AD64B56999D6238F88AB194CC8C787EE46082938AE4.
-- THE PUBLISH: head PENDING-TAG; CI run PENDING-TAG; SOURCE release PENDING-TAG
-  (https://github.com/arfan1210/bolt-browser/releases/tag/v1.4.37-beta95) then RELEASES PENDING-TAG (https://github.com/arfan1210/bolt-browser-releases/releases/tag/v1.4.37-beta95),
+- THE PUBLISH: head e46194f0; CI run 52464789397; SOURCE release 501974616
+  (https://github.com/arfan1210/bolt-browser/releases/tag/v1.4.37-beta95) then RELEASES 501974672 (https://github.com/arfan1210/bolt-browser-releases/releases/tag/v1.4.37-beta95),
   prerelease=true BOTH; the asset Bolt-v1.4.37-beta95.apk sha256
-  PENDING-TAG (md5 PENDING-TAG); /latest stays v1.4.36 (vc150) on both
+  d67e33fe9eba8e07caf9d827d53d7e413f0aeea52b0975362f7e8c30fc3ea688 (md5 6c6d3347aa16336100a57537d9ccca13); /latest stays v1.4.36 (vc150) on both
   repos; main UNMOVED.
 
 ## (5) THE GATES
@@ -817,5 +817,6 @@ the LIVE files (no hand-typed code, no placeholder); §4 is the evidence;
   opens the store; the rotated offline value fails keytool — the offline
   backup file should be re-issued to whichever value the owner means).
 - MAINTAINER size: the live file carries beta93 + beta94 + beta95 under
-  the 60,000 B law with the published paragraph in (no further move this
-  round; the next round's first records edit moves beta93).
+  the 60,000 B law with the published paragraph in (51,000 B at the
+  record + the paragraph — no further move this round; the next round's
+  first records edit moves beta93).
