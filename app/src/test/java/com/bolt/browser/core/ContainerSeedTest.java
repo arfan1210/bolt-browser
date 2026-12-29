@@ -1,0 +1,286 @@
+package com.bolt.browser.core;
+
+import android.content.Context;
+import android.database.sqlite.SQLiteDatabase;
+
+import org.junit.Before;
+import org.junit.Test;
+import org.junit.runner.RunWith;
+import org.robolectric.RobolectricTestRunner;
+import org.robolectric.annotation.Config;
+
+import java.io.File;
+import java.io.FileInputStream;
+import java.util.HashMap;
+import java.util.HashSet;
+
+import static org.junit.Assert.assertArrayEquals;
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertTrue;
+
+/**
+ * v1.4.37-beta100 (P2) — THE FILE-CLONE SEED probes (the V4 law: the REAL
+ * statics of Tab under Robolectric against REAL Chromium-shaped SQLite jars
+ * — the same fixture law as CookieDbTest: the meta table carries
+ * sql::MetaTable's OWN schema, the cookies table the real column set). The
+ * seed's every law is pinned: the deterministic DIR-DIFF resolution (exactly
+ * ONE new "Profile &lt;n&gt;" dir → via=new-dir), the registry leg for a
+ * pre-existing profile (via=registry), the GATE (a populated dest is NEVER
+ * overwritten — the container's own session is sacred; only OUR OWN
+ * zero-row jar in a profile created THIS session is replaced), the
+ * read-only-cursor snapshot copy, the one-shot want (never armed → null),
+ * and the honest skips (no-source, ambiguous). Every test uses its OWN
+ * profile number + dir names — the static session state of one probe never
+ * leaks into another.
+ */
+@RunWith(RobolectricTestRunner.class)
+@Config(sdk = 34)
+public class ContainerSeedTest {
+
+    private Context ctx;
+    private File dataRoot;
+    private File webviewRoot;
+
+    @Before
+    public void setUp() throws Exception {
+        ctx = org.robolectric.RuntimeEnvironment.getApplication();
+        dataRoot = ctx.getFilesDir().getParentFile();
+        webviewRoot = new File(dataRoot, "app_webview");
+        // a clean app_webview root per test (Robolectric gives each test
+        // its own data dir; this is the belt under that brace)
+        deleteRecursively(webviewRoot);
+        deleteRecursively(new File(dataRoot, "app_webview_spare"));
+    }
+
+    private static void deleteRecursively(File f) {
+        if (f == null || !f.exists()) return;
+        File[] kids = f.listFiles();
+        if (kids != null) {
+            for (File k : kids) deleteRecursively(k);
+        }
+        if (!f.delete() && f.exists()) {
+            throw new IllegalStateException("fixture could not clean " + f);
+        }
+    }
+
+    /** a Chromium-shaped Cookies store with [rows] google rows — main's
+     *  own jar (the meta table carries Chromium's sql::MetaTable schema). */
+    private File makeMainJar(int rows) throws Exception {
+        File f = new File(new File(webviewRoot, "Default"), "Cookies");
+        f.getParentFile().mkdirs();
+        makeChromiumJar(f, rows);
+        return f;
+    }
+
+    private void makeChromiumJar(File f, int rows) {
+        SQLiteDatabase db = SQLiteDatabase.openOrCreateDatabase(f, null);
+        db.execSQL("CREATE TABLE meta (key LONGVARCHAR NOT NULL UNIQUE PRIMARY KEY, value LONGVARCHAR)");
+        db.execSQL("INSERT INTO meta VALUES ('version', '24')");
+        db.execSQL("CREATE TABLE cookies (creation_utc INTEGER NOT NULL DEFAULT 1,"
+                + " host_key TEXT NOT NULL, top_frame_site_key TEXT NOT NULL DEFAULT '',"
+                + " name TEXT NOT NULL, value TEXT NOT NULL DEFAULT '', encrypted_value BLOB,"
+                + " path TEXT NOT NULL DEFAULT '/', expires_utc INTEGER NOT NULL DEFAULT 0,"
+                + " is_secure INTEGER NOT NULL DEFAULT 0, is_httponly INTEGER NOT NULL DEFAULT 0,"
+                + " last_access_utc INTEGER NOT NULL DEFAULT 1, has_expires INTEGER NOT NULL DEFAULT 0,"
+                + " is_persistent INTEGER NOT NULL DEFAULT 1, priority INTEGER NOT NULL DEFAULT 1,"
+                + " samesite INTEGER NOT NULL DEFAULT -1, source_scheme INTEGER NOT NULL DEFAULT 0,"
+                + " source_port INTEGER NOT NULL DEFAULT -1, last_update_utc INTEGER NOT NULL DEFAULT 1,"
+                + " source_type INTEGER NOT NULL DEFAULT 0, has_cross_site_ancestor INTEGER NOT NULL DEFAULT 0)");
+        for (int i = 0; i < rows; i++) {
+            db.execSQL("INSERT INTO cookies (host_key, top_frame_site_key, name, value,"
+                    + " encrypted_value, path, expires_utc, is_secure, is_httponly, has_expires,"
+                    + " samesite) VALUES (?, '', ?, '', ?, '/', 0, 1, 1, 1, 0)",
+                    new Object[]{".google.com", "cookie" + i,
+                            new byte[]{9, 9, 9, 9, 9, 9, 9, 9}});
+        }
+        db.close();
+    }
+
+    private static long rowCount(File jar) {
+        SQLiteDatabase db = SQLiteDatabase.openDatabase(jar.getAbsolutePath(), null,
+                SQLiteDatabase.OPEN_READONLY);
+        try (android.database.Cursor c = db.rawQuery("SELECT COUNT(*) FROM cookies", null)) {
+            return c.moveToFirst() ? c.getLong(0) : -1L;
+        } finally {
+            db.close();
+        }
+    }
+
+    private static byte[] bytes(File f) throws Exception {
+        byte[] out = new byte[(int) f.length()];
+        try (FileInputStream in = new FileInputStream(f)) {
+            int off = 0;
+            while (off < out.length) {
+                int r = in.read(out, off, out.length - off);
+                if (r < 0) break;
+                off += r;
+            }
+        }
+        return out;
+    }
+
+    /** pref_store's profile.list: name → "Profile K" (the registry leg). */
+    private void writeRegistry(String name, String rel) throws Exception {
+        File prefStore = new File(webviewRoot, "pref_store");
+        prefStore.getParentFile().mkdirs();
+        java.io.FileWriter w = new java.io.FileWriter(prefStore);
+        w.write("{\"profile.counter\": 99, \"profile.list\":"
+                + " [{\"name\": \"Default\", \"path\": \"Default\"},"
+                + " {\"name\": \"" + name + "\", \"path\": \"" + rel + "\"}]}");
+        w.close();
+    }
+
+    private static HashMap<String, HashSet<String>> before(String rootName,
+            String... dirs) {
+        HashMap<String, HashSet<String>> out = new HashMap<>();
+        HashSet<String> set = new HashSet<>();
+        for (String d : dirs) set.add(d);
+        out.put(rootName, set);
+        return out;
+    }
+
+    private static HashMap<String, HashSet<String>> emptyBefore() {
+        return new HashMap<>();
+    }
+
+    /** ONE new dir between before and now → via=new-dir; the jar lands
+     *  BYTE-EXACT and the outcome names it. */
+    @Test
+    public void aNewProfileDir_resolvesByDirDiff_andClonesMainJar() throws Exception {
+        makeMainJar(4);
+        new File(webviewRoot, "Profile 31").mkdirs();   // the registration just made it
+        Tab.armSeedClone(31);
+        String[] out = Tab.seedContainerFromMain(ctx, 31, emptyBefore());
+        assertNotNull(out);
+        assertNull("the clone succeeded (no skip reason): " + out[4], out[4]);
+        assertEquals("files copied", "1", out[0]);
+        assertEquals("Profile 31", out[1]);
+        assertEquals("new-dir", out[2]);
+        assertEquals("the read-only cursor held the source", "1", out[3]);
+        File dest = new File(new File(webviewRoot, "Profile 31"), "Cookies");
+        assertTrue(dest.isFile());
+        assertEquals("byte-exact copy", 4, rowCount(dest));
+        assertArrayEquals(bytes(new File(new File(webviewRoot, "Default"), "Cookies")),
+                bytes(dest));
+    }
+
+    /** a POPULATED dest jar is NEVER overwritten (the container's own
+     *  session is sacred) — even when the dir-diff would call it new. */
+    @Test
+    public void aPopulatedDest_isNeverOverwritten() throws Exception {
+        makeMainJar(4);
+        File destDir = new File(webviewRoot, "Profile 32");
+        destDir.mkdirs();
+        makeChromiumJar(new File(destDir, "Cookies"), 2);   // the container's OWN session
+        Tab.armSeedClone(32);
+        String[] out = Tab.seedContainerFromMain(ctx, 32, emptyBefore());
+        assertNotNull(out);
+        assertEquals("the skip reason", "exists", out[4]);
+        assertEquals("the own jar is untouched", 2L, rowCount(new File(destDir, "Cookies")));
+    }
+
+    /** a ZERO-ROW jar in a profile created THIS session is our own empty
+     *  jar — it is replaced by main's. */
+    @Test
+    public void aZeroRowSessionDest_isReplaced() throws Exception {
+        makeMainJar(4);
+        File destDir = new File(webviewRoot, "Profile 33");
+        destDir.mkdirs();
+        makeChromiumJar(new File(destDir, "Cookies"), 0);   // Chromium's empty at-registration jar
+        Tab.armSeedClone(33);
+        String[] out = Tab.seedContainerFromMain(ctx, 33, emptyBefore());
+        assertNotNull(out);
+        assertNull("replaced, not skipped: " + out[4], out[4]);
+        assertEquals("main's rows landed", 4L, rowCount(new File(destDir, "Cookies")));
+    }
+
+    /** a ZERO-ROW jar in a profile that existed BEFORE this session is
+     *  FOREIGN — never replaced (the gate never guesses ownership). */
+    @Test
+    public void aZeroRowForeignDest_isNeverTouched() throws Exception {
+        makeMainJar(4);
+        File destDir = new File(webviewRoot, "Profile 34");
+        destDir.mkdirs();
+        makeChromiumJar(new File(destDir, "Cookies"), 0);
+        writeRegistry("bolt-container-34", "Profile 34");
+        Tab.armSeedClone(34);
+        String[] out = Tab.seedContainerFromMain(ctx, 34,
+                before("app_webview", "Profile 34"));   // existed before
+        assertNotNull(out);
+        assertEquals("the skip reason", "exists", out[4]);
+        assertEquals("registry", out[2]);
+        assertEquals("the foreign jar is untouched", 0L,
+                rowCount(new File(destDir, "Cookies")));
+    }
+
+    /** the registry leg clones into a pre-existing profile whose jar is
+     *  ABSENT (a container whose earlier seed failed — the re-seed path). */
+    @Test
+    public void theRegistryLeg_clonesWhenDestAbsent() throws Exception {
+        makeMainJar(3);
+        File destDir = new File(webviewRoot, "Profile 35");
+        destDir.mkdirs();   // no Cookies file at all
+        writeRegistry("bolt-container-35", "Profile 35");
+        Tab.armSeedClone(35);
+        String[] out = Tab.seedContainerFromMain(ctx, 35,
+                before("app_webview", "Profile 35"));
+        assertNotNull(out);
+        assertNull("cloned via registry: " + out[4], out[4]);
+        assertEquals("Profile 35", out[1]);
+        assertEquals("registry", out[2]);
+        assertEquals("main's rows landed", 3L, rowCount(new File(destDir, "Cookies")));
+    }
+
+    /** TWO new dirs at once → ambiguous → an honest skip, never a guess. */
+    @Test
+    public void twoNewDirs_isAmbiguous() throws Exception {
+        makeMainJar(2);
+        new File(webviewRoot, "Profile 36").mkdirs();
+        new File(webviewRoot, "Profile 37").mkdirs();
+        Tab.armSeedClone(36);
+        String[] out = Tab.seedContainerFromMain(ctx, 36, emptyBefore());
+        assertNotNull(out);
+        assertEquals("the skip reason", "ambiguous", out[4]);
+        assertTrue("nothing landed",
+                !new File(new File(webviewRoot, "Profile 36"), "Cookies").exists()
+                        && !new File(new File(webviewRoot, "Profile 37"), "Cookies").exists());
+    }
+
+    /** never armed (a Fresh open, a restore, a rebuild) → null: this
+     *  construction is not a seeded open. */
+    @Test
+    public void notArmed_returnsNull() throws Exception {
+        makeMainJar(2);
+        new File(webviewRoot, "Profile 38").mkdirs();
+        String[] out = Tab.seedContainerFromMain(ctx, 38, emptyBefore());
+        assertNull(out);
+        assertTrue("nothing landed",
+                !new File(new File(webviewRoot, "Profile 38"), "Cookies").exists());
+    }
+
+    /** main has no jar at all → an honest skip with a reason. */
+    @Test
+    public void noMainJar_skips() throws Exception {
+        new File(webviewRoot, "Profile 39").mkdirs();
+        Tab.armSeedClone(39);
+        String[] out = Tab.seedContainerFromMain(ctx, 39, emptyBefore());
+        assertNotNull(out);
+        assertEquals("the skip reason", "no-source", out[4]);
+    }
+
+    /** the arm is one-shot: a second construction of the same container
+     *  never re-seeds (the outcome was consumed with the first). */
+    @Test
+    public void theWantIsOneShot() throws Exception {
+        makeMainJar(2);
+        new File(webviewRoot, "Profile 40").mkdirs();
+        Tab.armSeedClone(40);
+        assertNotNull(Tab.seedContainerFromMain(ctx, 40, emptyBefore()));
+        // the second construction: nothing armed anymore
+        assertNull(Tab.seedContainerFromMain(ctx, 40, emptyBefore()));
+        assertEquals("the first clone's rows are still there (never re-seeded)", 2L,
+                rowCount(new File(new File(webviewRoot, "Profile 40"), "Cookies")));
+    }
+}

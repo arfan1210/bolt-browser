@@ -45,11 +45,11 @@ TJ = rd("app/src/test/java/com/bolt/browser/ui/ContainerCookieJarTest.java")
 HAND = rd("HANDBACK.md")
 
 print("A. THE VERSION STAMP + THE ROUND'S IDENTITY")
-need("versionCode 246" in GRADLE, "A1 versionCode 246")
-need('versionName "1.4.37-beta99"' in GRADLE, "A2 versionName 1.4.37-beta99")
-need("## [1.4.37-beta99]" in CHANGELOG,
+need("versionCode 247" in GRADLE, "A1 versionCode 247")
+need('versionName "1.4.37-beta100"' in GRADLE, "A2 versionName 1.4.37-beta100")
+need("## [1.4.37-beta100]" in CHANGELOG,
      "A3 the CHANGELOG carries the beta92 entry at the top")
-need("Round 4" in CHANGELOG.split("## [1.4.37-beta99]")[1][:400],
+need("Round 4" in CHANGELOG.split("## [1.4.37-beta100]")[1][:400],
      "A4 the entry names Round 4")
 
 print("B. P1 THE __Secure- DOMAIN-SCOPE FIX")
@@ -115,15 +115,15 @@ print("D. THE SEED-ONCE STATE MACHINE UNTOUCHED (the brief's own fence)")
 need("SEED_NONE = 0, SEED_PENDING = 1, SEED_DONE = 2, SEED_FAILED = 3" in BA,
      "D1 the seed state machine")
 need("if (copyMain && seedState(n) == SEED_PENDING) cloneMainCookiesIntoContainer(n);" not in BA   # # v1.4.37-beta99 re-point (2026-12-29): the copy-time clone is RETIRED (a copy container shares main's live jar — nothing to clone)
-     and "t.containerIsCopy = true;" in BA and "seedSet(n, SEED_DONE);" in BA,
-     "D2 the clone fires ONLY on a fresh arm (the clobber is dead) — the copy open retires the clone (the shared jar)")
+     and "Tab.armSeedClone(n);" in BA and "seedSet(n, SEED_PENDING);" in BA,   # # v1.4.37-beta100 re-point (2026-12-29): the copy open ARMS the file-clone seed (the beta99 shared-jar flag is reverted)
+     "D2 the clone fires ONLY on a fresh arm (the clobber is dead) — the copy open arms the seed (the isolated, seeded jar)")
 need("else if (seedState(n) == SEED_NONE && containerJarOnDisk(n)) {" not in BA   # # v1.4.37-beta99 re-point (2026-12-29): the copy-mode skip legs RETIRE
      and '"container seed skip=already-seeded"' not in BA,
      "D3 the skip legs (the probe's call site is byte-identical)")
-need("wantsCopy && seedState(t.profileId) == SEED_FAILED\n" in BA
-     and "&& !containerCarried(t.profileId)) {" in BA   # # # v1.4.37-beta98 re-point (2026-12-29): the CLOBBER GUARD — the retry may never fire over a carried jar
-     and "retryContainerManagerClone(t.profileId);" in BA,
-     "D4 the CONDITIONAL construction retry (never after a successful seed) — never over a carried jar")
+need("wantsCopy && seedState(t.profileId) == SEED_FAILED\n" not in BA   # # v1.4.37-beta100 re-point (2026-12-29): the retry guard is RETIRED (the block became the seed resolution)
+     and "&& !containerCarried(t.profileId)) {" not in BA   # # v1.4.37-beta100 re-point (2026-12-29): the retry guard is RETIRED (the block became the seed resolution)
+     and "retryContainerManagerClone(t.profileId);" not in BA,   # # v1.4.37-beta100 re-point (2026-12-29): the lossy construction-time retry is RETIRED (the seed is the construction-time file clone)
+     "D4 the construction retry — RETIRED at beta100: the seed resolution block owns the first construction")
 need("protected void awaitContainerSeed(int n)" in BA
      and "l.await(1500, java.util.concurrent.TimeUnit.MILLISECONDS);" in BA,
      "D5 the bounded wait (<=1500ms, never a hang)")
@@ -166,11 +166,11 @@ else:
 
 print("F. THE ROUND'S PROBE + THE STANDING INVARIANTS")
 r = subprocess.run([sys.executable,
-                    os.path.join(ROOT, "scripts/instant_load_probe_beta99.py")],
+                    os.path.join(ROOT, "scripts/instant_load_probe_beta100.py")],
                    capture_output=True, text=True)
 need(r.returncode == 0,
-     "F1 the probe is GREEN on this tree (instant_load_probe_beta99 — the "
-     "RED-on-pristine-beta98 instrument; the beta98 probe RETIRES behind "
+     "F1 the probe is GREEN on this tree (instant_load_probe_beta100 — the "
+     "RED-on-pristine-beta99 instrument; the beta99 probe RETIRES behind "
      "it, the standing convention)")
 need("public class ContainerCookieJarTest" in TJ
      and "secureCopiesLandDomainScoped_hostCopiesStayHostOnly" in TJ

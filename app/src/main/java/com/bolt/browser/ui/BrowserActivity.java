@@ -10334,32 +10334,25 @@ public class BrowserActivity extends AppCompatActivity {
             // re-add replaces the phoenix bridge on the NEXT page load; until
             // then the phoenix bridge keeps forwarding media events (it
             // routes through the static service entry, instance-safe).
-            // v1.4.37-beta40 (P6) — THE MANAGER RETRY AFTER CONSTRUCTION (the
-            // brief's leg 1, the ordering law): the per-profile
-            // CookieManager may materialize only AFTER a WebView attaches to
-            // the profile (setProfile) — the open-time probe ran on a HOME
-            // tab with no WebView. The first construction moment retries
-            // the manager probe; the verdict line names which leg won
-            // (container clone=manager|db|inject).
+            // v1.4.37-beta40 (P6) — the first-construction moment (the
+            // per-profile CookieManager materializes only AFTER a WebView
+            // attaches to the profile — setProfile). v1.4.37-beta100 (P2):
+            // THE SEED RESOLUTION — the file clone ran INSIDE buildWeb
+            // (register → dest → clone → THEN the WebView; nothing touches
+            // the profile's CookieManager before the clone), so the
+            // clone's outcome is already on the table here: the seed
+            // resolves DONE (the first nav was gated on the latch — it
+            // opens now) and the readback asks the container's OWN manager
+            // what the seed left. The lossy construction-time retry is
+            // RETIRED (the beta95-98 poison — a skip leaves the container
+            // EMPTY and isolated; sign-in works).
             if (t.profileId > 0) {
-                // v1.4.37-beta91 (P6) — THE CONDITIONAL RETRY (the brief's
-                // leg 2): the construction-time retry fires ONLY when the
-                // open-time clone FAILED to resolve (the ordering law's
-                // device class — the manager materializes only after a
-                // WebView attaches); a SUCCESSFUL seed NEVER re-clones (the
-                // beta40-era unconditional retry was the re-seed-after-
-                // first-nav clobber's second door).
-                boolean wantsCopy;
-                synchronized (containerWantsCopy) {
-                    wantsCopy = containerWantsCopy.remove(t.profileId);
-                }
-                // v1.4.37-beta98 (P1) — THE CLOBBER GUARD: the retry may
-                // only fire for a container whose merge did NOT carry and
-                // whose seed is not DONE (a carried jar is sealed — the
-                // beta97 lossy retry over 1781 faithful cookies is dead).
-                if (wantsCopy && seedState(t.profileId) == SEED_FAILED
-                        && !containerCarried(t.profileId)) {
-                    try { retryContainerManagerClone(t.profileId); } catch (Throwable ignored) {}
+                String[] seed = com.bolt.browser.core.Tab.takeSeedOutcome(t.profileId);
+                if (seed != null) {
+                    int nS = t.profileId;
+                    seedSet(nS, SEED_DONE);
+                    seedCountdown(nS);
+                    containerSeedReadback(nS);
                 }
             }
             if (w.getContext() != this) {
@@ -10834,28 +10827,36 @@ public class BrowserActivity extends AppCompatActivity {
                 containerInjectedHosts.removeIf(k -> k.startsWith(n + "|"));
             }
             if (copyMain) {
-                // v1.4.37-beta99 (P1) — A COPY CONTAINER SHARES MAIN'S LIVE
-                // JAR: no profile, no clone, no seed — its WebView is built
-                // on the DEFAULT profile (main's jar, always current). The
-                // beta91-98 history: every snapshot copy of the rotating
-                // session went stale (Google/chess rejected even a faithful
-                // 1776-cookie merge with real attributes); the jar that
-                // stays valid is the LIVE one. The copy-time bookkeeping
-                // retires for copy mode: nothing to copy, nothing to seed,
-                // nothing to retry — the seed marks DONE (a copy container
-                // is never seeded or clobbered; the load doors' bounded
-                // wait no-ops) and the wants/carried/nav flags clear so no
-                // leftover machinery ever touches it.
-                t.containerIsCopy = true;
+                // v1.4.37-beta100 (P1+P2) — THE OWNER'S LAW: a Copy-of-main
+                // container is ISOLATED, SEEDED ONCE — beta99's shared
+                // default jar broke the feature (no parallel different
+                // accounts on the same site). The isolated jar is seeded with
+                // main's own Cookies DB at the FIRST construction (register
+                // → dest → clone → THEN the WebView — nothing touches the
+                // profile's CookieManager before the clone), then evolves
+                // independently. No open-time manager probe, no clone call
+                // here — the seed rides the construction path inside
+                // createContainerWeb, and the seed-before-first-nav latch
+                // gates the first load on it. When this WebView cannot
+                // isolate at all there is no container construction to
+                // consume an arm — nothing arms, the seed marks DONE.
                 synchronized (containerWantsCopy) { containerWantsCopy.remove(n); }
                 synchronized (containerCarried) { containerCarried.remove(n); }
                 synchronized (containerNavDone) { containerNavDone.remove(n); }
-                seedSet(n, SEED_DONE);
+                if (Tab.containerProfilesSupported(this)) {
+                    Tab.armSeedClone(n);
+                    seedSet(n, SEED_PENDING);
+                    armSeedLatch(n);
+                } else {
+                    Tab.withdrawSeedClone(n);
+                    seedSet(n, SEED_DONE);
+                }
             } else {
-                // v1.4.37-beta99 (P1) — a Fresh container is ISOLATED (its
-                // own profile, cleared empty at open) — the flag stays
-                // false and the beta91 fresh-clear discipline rides on.
-                t.containerIsCopy = false;
+                // v1.4.37-beta100 (P1) — a Fresh container is ISOLATED (its
+                // own profile, cleared empty at open) — beta91's fresh-clear
+                // discipline rides on; the seed arm withdraws (a Fresh open
+                // never clones).
+                Tab.withdrawSeedClone(n);
                 synchronized (containerWantsCopy) { containerWantsCopy.remove(n); }
                 // v1.4.37-beta98 (P1) — a Fresh open resets the jar: the
                 // carried seal lifts with it (the fresh clear wipes the jar).
@@ -10896,13 +10897,18 @@ public class BrowserActivity extends AppCompatActivity {
             // v1.4.37-beta38 (P3) — THE FEATURE-BIT LINE (the brain's diag
             // ask: container multiprofile=0|1 — the field log decides
             // whether containers isolate AT ALL on this WebView) + the
-            // honest toasts. v1.4.37-beta99 (P1): a COPY container shares
-            // main's live jar (no profile API needed — it works on every
-            // WebView build); a Fresh container keeps the isolation toasts.
+            // honest toasts. v1.4.37-beta100 (P1): EVERY container is
+            // isolated — a COPY container is seeded once from main's own
+            // jar at first construction (a copy that skips lands empty +
+            // isolated — sign-in works); a Fresh container starts empty.
             final boolean mp = Tab.containerProfilesSupported(this);
-            if (copyMain) {
+            if (copyMain && mp) {
                 Fx.toast(this, "Container " + n
-                        + " — sharing main's logins (always current)");
+                        + " — isolated, seeded from main's logins");
+            } else if (copyMain) {
+                Fx.toast(this, "Container " + n
+                        + " can't isolate on this WebView — same cookies;"
+                        + " try an incognito tab or update WebView");
             } else if (mp) {
                 Fx.toast(this, "Container " + n
                         + " — empty cookie jar; log into a different account here");
@@ -10913,13 +10919,14 @@ public class BrowserActivity extends AppCompatActivity {
             }
             try {
                 com.bolt.browser.util.Diag.log(this, "container open n=" + n
-                        + " mode=" + (copyMain ? "copy jar=shared" : "fresh jar=isolated")
+                        + " mode=" + (copyMain ? "copy jar=seeded" : "fresh jar=isolated")
                         + " multiprofile=" + (mp ? 1 : 0));
             } catch (Throwable ignored) {}
-            // v1.4.37-beta99 (P1) — THE COPY-TIME CLONE IS RETIRED: a copy
-            // container shares main's live jar (nothing to clone — the
-            // beta91-98 snapshot-copy corpse is dead). A Fresh container
-            // never clones (its seed rides the fresh clear).
+            // v1.4.37-beta100 (P2) — THE LOSSY COPY + MERGE CALL SITES FOR
+            // SEEDING ARE RETIRED (the beta95-98 poison): the seed is the
+            // construction-time FILE CLONE inside createContainerWeb
+            // (Tab.seedContainerFromMain); a Fresh container never clones
+            // (its seed rides the fresh clear).
         } catch (Throwable t) {
             try { Fx.toast(this, "Couldn't open a container tab"); } catch (Throwable ignored) {}
         }
@@ -11005,6 +11012,45 @@ public class BrowserActivity extends AppCompatActivity {
             final android.content.Context logTo, final String via) {
         String line = readbackCounts(cm, via);
         if (line != null) com.bolt.browser.util.Diag.logSync(logTo, line);
+    }
+
+    /** v1.4.37-beta100 (P2) — THE SEED READBACK: after the container's
+     *  WebView attaches, the container's OWN profile manager answers what
+     *  the file clone left — "container seed readback google=N accounts=N
+     *  chess=N" (three FIXED hosts, cookie-NAME counts only; never a
+     *  value). The manager resolves on the UI thread (ProfileStore is a
+     *  UI-thread API); the reads run on a background thread with a
+     *  bounded wait (the cookie store loads async after attach — poll
+     *  <=2s, stop early once a count is non-zero). */
+    protected void containerSeedReadback(final int n) {
+        ui.post(() -> {
+            final String[] err = new String[1];
+            final android.webkit.CookieManager cm =
+                    resolveContainerCookieManager("bolt-container-" + n, false, err);
+            if (cm == null) {
+                try {
+                    com.bolt.browser.util.Diag.log(this, "container seed readback"
+                            + " unavailable=" + (err[0] == null ? "-" : err[0]));
+                } catch (Throwable ignored) {}
+                return;
+            }
+            new Thread(() -> {
+                int g = 0, a = 0, ch = 0;
+                for (int round = 0; round < 8; round++) {
+                    try {
+                        g = Math.max(0, countNames(cm.getCookie("https://www.google.com/")));
+                        a = Math.max(0, countNames(cm.getCookie("https://accounts.google.com/")));
+                        ch = Math.max(0, countNames(cm.getCookie("https://www.chess.com/")));
+                    } catch (Throwable ignored) {}
+                    if (g > 0 || a > 0 || ch > 0) break;
+                    try { Thread.sleep(250L); } catch (Throwable ignored) { break; }
+                }
+                try {
+                    com.bolt.browser.util.Diag.logSync(this, "container seed readback"
+                            + " google=" + g + " accounts=" + a + " chess=" + ch);
+                } catch (Throwable ignored) {}
+            }, "container-seed-readback").start();
+        });
     }
 
     /** cookie NAMES per line ("a=1; b=2" -> 2); never a value rides on. */

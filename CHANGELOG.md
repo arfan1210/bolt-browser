@@ -1,5 +1,110 @@
 # Changelog
 
+## [1.4.37-beta100] — 2026-12-29 (Round 4 HOTFIX 9: THE FILE-CLONE SEED — the owner's law restored; a Copy container is ISOLATED and SEEDED ONCE)
+
+versionCode 247 / "1.4.37-beta100". Base: beta99 vc246. Round 4's ninth
+hotfix. THE OWNER'S LAW (beta99 violated it): a container tab is an
+ISOLATED cookie jar — different accounts on the same site in parallel.
+"Copy of main" = the isolated jar is SEEDED ONCE with main's logins at
+creation, then evolves independently. "Fresh" = isolated, empty. beta99's
+shared default jar made every Copy container BE main — the isolation
+(the feature itself) was gone. THE SECOND CORPSE of the arc: beta95-98
+proved every COPYING defect fixable yet the copies still went stale,
+and beta99's answer (share the jar) destroyed the feature. The correct
+seed is the ONE THING never tried in the arc: a BYTE-EXACT FILE COPY of
+main's own Cookies DB into the container's profile — Chromium's own
+store, Chromium's own encryption, no app-side decrypt, no getCookie
+snapshot, no lossy fallback (they were the poison).
+
+(P1) THE REVERT — every container is isolated again:
+  1. `Tab.containerIsCopy` + the "cic" persistence (toJson + BOTH
+     TabManager restore paths) are GONE. buildWeb's container branch
+     rides for EVERY container (`profileId > 0 && !incognito &&
+     containerProfilesSupported(c)`); the cookie-manager line is
+     `cookieManagerFor(profileId)` again (the static stays byte-exact);
+     createContainerWeb ALWAYS setProfile("bolt-container-N"). NO
+     container ever rides the default profile.
+  2. Fresh unchanged (its own profile, cleared empty at open — the
+     byte-exact beta91 discipline + the seed-once machine).
+(P2) THE FILE-CLONE SEED (copy-of-main only, once per container id):
+  1. THE ORDER (inside createContainerWeb, before the WebView
+     constructs): register the profile (getOrCreateProfile — the
+     "Profile <n>" dir appears synchronously) → resolve the dest dir →
+     clone main's DB → THEN construct the WebView (setProfile) → first
+     nav. NOTHING touches the profile's CookieManager before the clone
+     (no open-time manager probe).
+  2. THE DEST RESOLUTION (deterministic, two legs): list the
+     app_webview*/"Profile <n>" dirs BEFORE getOrCreateProfile and
+     AFTER; exactly ONE new dir → the dest (via=new-dir — the
+     session-created profile). No new dir (the profile existed) →
+     pref_store's profile.list name→path (via=registry; a bounded
+     <=3s poll covers a fresh flush). Ambiguity or nothing found →
+     SKIP with a reason, never a guess.
+  3. THE GATE: the dest has NO Cookies file, or a ZERO-ROW Cookies file
+     in a profile created THIS session (replace only our own empty
+     jar; NEVER a populated one — a container's own session is sacred).
+     The seed arm is one-shot (Tab.armSeedClone at the copy open,
+     consumed at the construction); a restore/rebuild never arms it.
+  4. THE CLONE: main's Cookies DB (Default/Cookies or the root Cookies
+     in the plain app_webview root) + -wal + -shm, copied under a
+     read-only SQLite cursor on the source (beta93/94's
+     copyCookieSnapshot revived — a consistent snapshot even mid-write).
+  5. FAILURE = CLEAN: any skip/failure leaves the container EMPTY and
+     isolated (sign-in works); the honest toast + the skip-reason diag
+     name it; never a half-copied jar. The seed-before-first-nav latch
+     still gates the first load on the clone finishing; the outcome
+     resolves the seed DONE at the first construction
+     (seedSet + seedCountdown + the readback).
+  6. THE LOSSY COPY + MERGE CALL SITES FOR SEEDING ARE RETIRED (the
+     poison): zero callers remain — the construction-time retry block
+     became the seed-resolution block; cloneMainCookiesIntoContainer /
+     retryContainerManagerClone / CookieDb stay on the tree byte-exact
+     as DEAD pinned history.
+THE HONEST LIMITS (the device decides): (a) the OSCrypt-key question —
+the container profile must DECRYPT main's cloned blobs with the same
+key; if the profile's key differs the clone lands unreadable and the
+readback names it (google=0 accounts=0 chess=0 after files=N) — the
+field log decides; (b) the beta99-era copy containers (no jar in their
+profile dirs) restore EMPTY + isolated after this round — the honest
+cost of un-sharing.
+
+THE FIELD-RECONCILIATION (the brain's review of beta99 → this round):
+
+| Reported (the owner's beta99 field) | Verdict | The evidence that decides it |
+| --- | --- | --- |
+| "Copy of main" broke the isolation — no parallel different accounts | CONFIRMED — the beta99 model itself | beta99 made a copy container BE main (the default jar). The owner's law is the FEATURE: this round reverts it wholesale (test_v1521 B1-B6). |
+| the merge/decrypt copy still went stale (beta95-98) | REFUTED as the model — the FILE CLONE replaces it | the arc's corpses: AES decrypt (beta95), merge via the wrong form (beta96), sync merge faithful but refused (beta97/98) — a snapshot re-set through the API is lossy/stale by construction. The seed is now the store itself: a byte-exact DB copy (SimSeedClone + ContainerSeedTest: the clone is byte-identical). |
+| seeded logins must WORK in a NEW copy container | OPEN — the device's run decides | the file clone lands the exact bytes; the OSCrypt-key question is the one unknown (§ THE HONEST LIMITS a). The readback (`container seed readback google=N accounts=N chess=N`) + the owner's run decide it. |
+| Fresh stays empty + isolated | KEPT | the fresh branch byte-exact (its clear + the seed discipline) minus the retired flag line; test_v1521 D6. |
+| the beta93 search fix, the group-open toggle, the workspace restore, the settings font, the media/bg laws, the seed-once machine, the mid-flow ban | UNTOUCHED | test_v1521 F1-F3. |
+
+THE DIAGNOSTICS (the same DevLog; privacy-safe — counts, dir names and
+reason words only, never a value):
+  - `container seed clone files=<N> dir=Profile <K> via=new-dir|registry
+    lock=<0|1>` — the seed's own verdict line (N files copied, the dest
+    dir, which resolution leg won, whether the read-only cursor held).
+  - `container seed clone skip=<reason>` — the honest skips:
+    no-source / ambiguous / unresolved / exists (a populated jar is
+    never touched — the seed-once law) / no-dest / threw.
+  - `container seed readback google=<N> accounts=<N> chess=<N>` — the
+    container's OWN manager answering what the seed left, after the
+    WebView attaches (counts only).
+  - `container open n=<N> mode=copy jar=seeded|fresh jar=isolated
+    multiprofile=<0|1>` — the open's lane (the copy lane is now SEEDED,
+    not shared).
+
+THE GATES: test_v1521 (the 193rd rung) pins P1 (every container
+setProfile; no default-profile container path; the flag gone) + P2 (the
+order, the two-leg resolution, the gate, the clone shape, the one-shot
+want, the diag law, NO lossy seeding call sites) + the fence; the
+Robolectric suite grew 130 → 137 (ContainerSeedTest +9, the beta99 flag
+probes -2). THE PROBE: instant_load_probe_beta100 (RED 20 on the
+pristine beta99 worktree — see scripts/v1437b100/). The sweep
+(repin_gates_1521) re-pointed the eight beta99-era rung shapes onto the
+arm-the-seed law, the retry pins onto absence, test_v1506 A6 onto the
+restored cookie-manager line, and the predecessor rung (test_v1520)
+onto the beta100 law with dated notes.
+
 ## [1.4.37-beta99] — 2026-12-29 (Round 4 HOTFIX 8: THE SHARED JAR — a Copy-of-main container shares main's LIVE cookie jar)
 
 versionCode 246 / "1.4.37-beta99". Base: beta98 vc245. Round 4's eighth

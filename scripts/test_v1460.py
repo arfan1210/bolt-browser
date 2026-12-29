@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """test_v1460.py — the v1.4.37-beta40 gate (THE SECRET-GATE + MEMORY-KILL
-+ RENDERER-SCHEME ROUND; versionCode 246 / versionName "1.4.37-beta99").
++ RENDERER-SCHEME ROUND; versionCode 247 / versionName "1.4.37-beta100").
 The brain's beta40 brief was verified against the LIVE code + a real
 compile before coding (the standing review law); the disagreements are
 named with their evidence and ride the handback:
@@ -492,18 +492,19 @@ GRADLE = rd("app/build.gradle")
 # v1.4.37-beta95 re-point (2026-12-29): the file-level DB clone is RETIRED (the decrypt-copy, core/CookieDb, needs no directory)
 need("cloneDefaultCookieDb" not in TJ and "freshProfileDir" not in TJ,
      "the file-level cookie-DB clone is RETIRED (beta95 P2)")
-db_call = TJ.split("public static WebView createContainerWeb")[1][:1400]
+db_call = TJ.split("public static WebView createContainerWeb")[1][:2600]   # v1.4.37-beta100 re-point (2026-12-30): the seed block rides between the registration and the WebView construction
 need("ps.getOrCreateProfile(name)" in db_call
      and db_call.index("ps.getOrCreateProfile(name)")
-         < db_call.index("new com.bolt.browser.ui.BoltWeb(wctx)"),
+         < db_call.index("seedContainerFromMain(c, n, seedBefore)")
+         < db_call.index("new com.bolt.browser.ui.BoltWeb(wctx)"),   # v1.4.37-beta100 re-point (2026-12-30): register -> the seed -> THEN the WebView
      "the profile is registered BEFORE the container WebView constructs "
-     "(the clone that rode here is RETIRED — beta95)")
+     "(the file-clone seed rides between them — beta100)")
 need("container clone=db" not in TJ,
      "RETIRED: the dest-dir clone's verdict line")
 need("retryContainerManagerClone(final int n)" in BA
-     and "retryContainerManagerClone(t.profileId)" in BA,
-     "the construction-time manager retry (leg 1, the ordering law: "
-     "construct the WebView FIRST, then getCookieManager)")
+     and "retryContainerManagerClone(t.profileId)" not in BA,   # v1.4.37-beta100 re-point (2026-12-30): the lossy construction-time retry is RETIRED (the seed is the construction-time file clone)
+     "RETIRED at beta100: the construction-time manager retry CALL (the method stays as dead pinned history; the seed resolution block owns the first construction — "
+     "the file-clone seed runs BEFORE the WebView constructs)")
 need("copyCookiesToJar(android.webkit.CookieManager dst,\n            java.util.HashSet<String> hosts)" in BA
      and "copied = copyCookiesToJar(dst, hosts);" in BA,  # v1.4.37-beta85 re-point (2026-12-27, the merge): the merged copy loop threads the ONE visited-host set (the keep-list law — the open-time clone + the retry walk share it)
      "the shared copy loop (the open-time clone + the retry walk one "
@@ -567,8 +568,8 @@ need('"theme arm host="' in TJ,
      "the arm record keeps the name, the real read owns theme commit)")
 
 print("K. THE VERSION PINS")
-need("versionCode 246" in GRADLE, "versionCode 246")
-need('versionName "1.4.37-beta99"' in GRADLE, 'versionName "1.4.37-beta99"')
+need("versionCode 247" in GRADLE, "versionCode 247")
+need('versionName "1.4.37-beta100"' in GRADLE, 'versionName "1.4.37-beta100"')
 need("THE SECRET-GATE + MEMORY-KILL + RENDERER-" in GRADLE,
      "the round's narrative rides the version block")
 

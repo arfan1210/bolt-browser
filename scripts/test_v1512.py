@@ -55,11 +55,11 @@ GCARD = rd("app/src/main/res/layout/item_group_card.xml")
 GROW = rd("app/src/main/res/layout/item_group_row.xml")
 
 print("A. THE VERSION STAMP + THE ROUND'S IDENTITY")
-need("versionCode 246" in GRADLE, "A1 versionCode 246")
-need('versionName "1.4.37-beta99"' in GRADLE, "A2 versionName 1.4.37-beta99")
-need("## [1.4.37-beta99]" in CHANGELOG,
+need("versionCode 247" in GRADLE, "A1 versionCode 247")
+need('versionName "1.4.37-beta100"' in GRADLE, "A2 versionName 1.4.37-beta100")
+need("## [1.4.37-beta100]" in CHANGELOG,
      "A3 the CHANGELOG carries the beta91 entry at the top")
-need("Round 4" in CHANGELOG.split("## [1.4.37-beta99]")[1][:400],
+need("Round 4" in CHANGELOG.split("## [1.4.37-beta100]")[1][:400],
      "A4 the entry names Round 4")
 
 print("B. P1 THE SETTINGS-SEARCH PERF")
@@ -191,12 +191,12 @@ need("protected boolean containerJarOnDisk(int n)" in BA   # # v1.4.37-beta99 re
      and "container seed skip=jar-on-disk" not in BA,
      "G3 the on-disk jar probe + its skip leg")
 need("if (copyMain && seedState(n) == SEED_PENDING) cloneMainCookiesIntoContainer(n);" not in BA   # # v1.4.37-beta99 re-point (2026-12-29): the copy-time clone is RETIRED (a copy container shares main's live jar — nothing to clone)
-     and "t.containerIsCopy = true;" in BA and "seedSet(n, SEED_DONE);" in BA,
-     "G4 the clone fires ONLY on a fresh arm (the clobber is dead) — the copy open retires the clone (the shared jar)")
-need("wantsCopy && seedState(t.profileId) == SEED_FAILED\n" in BA
-     and "&& !containerCarried(t.profileId)) {" in BA   # # # v1.4.37-beta98 re-point (2026-12-29): the CLOBBER GUARD — the retry may never fire over a carried jar
-     and "retryContainerManagerClone(t.profileId);" in BA,
-     "G5 the CONDITIONAL construction retry (never after a successful seed) — never over a carried jar")
+     and "Tab.armSeedClone(n);" in BA and "seedSet(n, SEED_PENDING);" in BA,   # # v1.4.37-beta100 re-point (2026-12-29): the copy open ARMS the file-clone seed (the beta99 shared-jar flag is reverted)
+     "G4 the clone fires ONLY on a fresh arm (the clobber is dead) — the copy open arms the seed (the isolated, seeded jar)")
+need("wantsCopy && seedState(t.profileId) == SEED_FAILED\n" not in BA   # # v1.4.37-beta100 re-point (2026-12-29): the retry guard is RETIRED (the block became the seed resolution)
+     and "&& !containerCarried(t.profileId)) {" not in BA   # # v1.4.37-beta100 re-point (2026-12-29): the retry guard is RETIRED (the block became the seed resolution)
+     and "retryContainerManagerClone(t.profileId);" not in BA,   # # v1.4.37-beta100 re-point (2026-12-29): the lossy construction-time retry is RETIRED (the seed is the construction-time file clone)
+     "G5 the construction retry — RETIRED at beta100: the seed resolution block owns the first construction")
 need("protected void awaitContainerSeed(int n)" in BA
      and "l.await(1500, java.util.concurrent.TimeUnit.MILLISECONDS);" in BA,
      "G6 the bounded wait (<=1500ms, never a hang)")
@@ -252,13 +252,13 @@ need('"tester page score pending"' in BA,
 
 print("I. THE PROBE + THE STANDING INVARIANTS")
 r = subprocess.run([sys.executable,
-                    os.path.join(ROOT, "scripts/instant_load_probe_beta99.py")],
+                    os.path.join(ROOT, "scripts/instant_load_probe_beta100.py")],
                    capture_output=True, text=True)
 need(r.returncode == 0,
-     "I1 the probe is GREEN on this tree (instant_load_probe_beta99 — the "
-     "RED-on-pristine-beta98 instrument; the beta98 probe RETIRES behind "
+     "I1 the probe is GREEN on this tree (instant_load_probe_beta100 — the "
+     "RED-on-pristine-beta99 instrument; the beta99 probe RETIRES behind "
      "it, the standing convention)")
-need("versionCode 246" in BA or "246" in GRADLE,
+need("versionCode 247" in BA or "247" in GRADLE,
      "I2 the round stamps its version (the version-chain message)")
 # the About array STAYS STABLE-ONLY (the beta85 dec-4 law: betas ride
 # CHANGELOG.md ONLY; no beta entry enters the About array until stable)

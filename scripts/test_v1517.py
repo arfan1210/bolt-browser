@@ -67,11 +67,11 @@ HAND = rd("HANDBACK.md")
 MAINT = rd("MAINTAINER.md")
 
 print("A. THE VERSION STAMP + THE ROUND'S IDENTITY")
-need("versionCode 246" in GRADLE, "A1 versionCode 246")
-need('versionName "1.4.37-beta99"' in GRADLE, "A2 versionName 1.4.37-beta99")
-need("## [1.4.37-beta99]" in CHANGELOG,
+need("versionCode 247" in GRADLE, "A1 versionCode 247")
+need('versionName "1.4.37-beta100"' in GRADLE, "A2 versionName 1.4.37-beta100")
+need("## [1.4.37-beta100]" in CHANGELOG,
      "A3 the CHANGELOG carries the beta96 entry at the top")
-need("Round 4" in CHANGELOG.split("## [1.4.37-beta99]")[1][:400],
+need("Round 4" in CHANGELOG.split("## [1.4.37-beta100]")[1][:400],
      "A4 the entry names Round 4")
 
 print("B. P1 THE MERGE-COPY (core/CookieDb.java)")
@@ -130,8 +130,8 @@ need("if (d.aborted) {" in BA and "midFlow[0] = true;" in BA
      and "final boolean held = navDone || midFlow[0];" in BA,
      "C4 an ABORTED copy writes nothing, not even the fallback")
 need("if (copyMain && seedState(n) == SEED_PENDING) cloneMainCookiesIntoContainer(n);" not in BA   # # v1.4.37-beta99 re-point (2026-12-29): the copy-time clone is RETIRED (a copy container shares main's live jar — nothing to clone)
-     and "t.containerIsCopy = true;" in BA and "seedSet(n, SEED_DONE);" in BA,
-     "C5 the pinned seed line stays BYTE-EXACT (the fence) — the copy open retires the clone (the shared jar)")
+     and "Tab.armSeedClone(n);" in BA and "seedSet(n, SEED_PENDING);" in BA,   # # v1.4.37-beta100 re-point (2026-12-29): the copy open ARMS the file-clone seed (the beta99 shared-jar flag is reverted)
+     "C5 the pinned seed line stays BYTE-EXACT (the fence) — the copy open arms the seed (the isolated, seeded jar)")
 need("containerJarReadback(n, via[0]);" in BA and '"https://www.chess.com/"' in BA,
      "C6 the readback rides the seed's own lane (via=<merge|lossy>)")
 need('"container decrypt"' not in BA and 'via[0] = "decrypt"' not in BA,
@@ -141,13 +141,19 @@ print("D. THE STANDING RETIREMENTS (beta95) + THE SEARCH FIX")
 for sym in ("cloneDefaultCookieDb", "freshProfileDir", "refreshRefusal", "dbCloneCarried",
             "allowDbClone", "withdrawDbClone"):
     need(sym not in TJ and sym not in BA, "D1 RETIRED: " + sym)
+need("private static String copyCookieSnapshot(java.io.File src, java.io.File destDir)" in TJ   # v1.4.37-beta100 re-point (2026-12-30): REVIVED — the seed's snapshot (the brief's own P2.3)
+     and 'for (String t : new String[]{"", "-wal", "-shm"}) {' in TJ,
+     "D1b REVIVED at beta100: copyCookieSnapshot — the file-clone seed's read-only-cursor snapshot (the beta95 retirement is reverted by the owner's law round)")
+need("private static String copyCookieSnapshot(java.io.File src, java.io.File destDir)" in TJ   # v1.4.37-beta100 re-point (2026-12-30): REVIVED — the seed's snapshot (the brief's own P2.3)
+     and 'for (String t : new String[]{"", "-wal", "-shm"}) {' in TJ,
+     "D1b REVIVED at beta100: copyCookieSnapshot — the file-clone seed's read-only-cursor snapshot (the beta95 retirement is reverted by the owner's law round)")
 need("firstPooledBindDoesNotThrow_andThePoolRebindsWithoutReinflate" in SSPT
      and "row.setTag(R.id.sh_pool_icon, ic);" in SHA,
      "D2 the beta93 search-crash fix is UNTOUCHED")
 need("SEED_NONE = 0, SEED_PENDING = 1, SEED_DONE = 2, SEED_FAILED = 3" in BA
-     and "wantsCopy && seedState(t.profileId) == SEED_FAILED\n" in BA
-     and "&& !containerCarried(t.profileId)) {" in BA   # # v1.4.37-beta98 re-point (2026-12-29): the CLOBBER GUARD — the retry may never fire over a carried jar
-     and "retryContainerManagerClone(t.profileId);" in BA
+     and "wantsCopy && seedState(t.profileId) == SEED_FAILED\n" not in BA   # # v1.4.37-beta100 re-point (2026-12-29): the retry guard is RETIRED (the block became the seed resolution)
+     and "&& !containerCarried(t.profileId)) {" not in BA   # # v1.4.37-beta100 re-point (2026-12-29): the retry guard is RETIRED (the block became the seed resolution)
+     and "retryContainerManagerClone(t.profileId);" not in BA   # # v1.4.37-beta100 re-point (2026-12-29): the lossy construction-time retry is RETIRED (the seed is the construction-time file clone)
      and "l.await(1500, java.util.concurrent.TimeUnit.MILLISECONDS);" in BA
      and "containerNavDone.add(mc.profileId);" in BA,
      "D3 the seed-once machine, the retry, the bounded await, the mid-flow ban")
@@ -179,11 +185,11 @@ if os.path.isfile(_javac):
 else:
     need(False, "javac on PATH (the ladder law — the JDK rides PATH at gates)")
 r = subprocess.run([sys.executable,
-                    os.path.join(ROOT, "scripts/instant_load_probe_beta99.py")],
+                    os.path.join(ROOT, "scripts/instant_load_probe_beta100.py")],
                    capture_output=True, text=True)
 need(r.returncode == 0,
-     "E4 the probe is GREEN on this tree (instant_load_probe_beta99 — the "
-     "RED-on-pristine-beta98 instrument; the beta98 probe RETIRES behind "
+     "E4 the probe is GREEN on this tree (instant_load_probe_beta100 — the "
+     "RED-on-pristine-beta99 instrument; the beta99 probe RETIRES behind "
      "it, the standing convention)")
 
 print("F. THE STANDING INVARIANTS")

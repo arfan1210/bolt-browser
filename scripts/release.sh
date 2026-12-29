@@ -2482,6 +2482,18 @@ python3 scripts/test_v1519.py || { echo "ERROR: beta98 gate failed"; exit 1; }
 # profile + clear; the copy-time clone/seed/retry bookkeeping retires.
 python3 scripts/test_v1520.py || { echo "ERROR: beta99 gate failed"; exit 1; }
 
+# v1.4.37-beta100 (Round 4 hotfix 9, 2026-12-29) — THE FILE-CLONE SEED
+# (the owner's law restored): a container tab is an ISOLATED cookie jar —
+# beta99's shared default jar broke the feature (no parallel different
+# accounts). EVERY container gets its own profile again (the beta99
+# revert: no containerIsCopy, no "cic"); a Copy-of-main's isolated jar is
+# SEEDED ONCE at the first construction with a byte-exact file copy of
+# main's own Cookies DB (register → the deterministic dir-diff/registry
+# dest → the read-only-cursor clone → THEN the WebView; the dest gate
+# never touches a populated jar; failure leaves the container empty +
+# isolated); the lossy copy + merge call sites for seeding are retired.
+python3 scripts/test_v1521.py || { echo "ERROR: beta100 gate failed"; exit 1; }
+
 # v1.4.37-beta85 (the feat/features-fixes -> wip/v1437 merge, 2026-12-27)
 # — THE FEAT GATE FAMILY WIRES THE MERGED TREE: the beta97/98/99 round
 # gates (each dated-re-pointed onto 232/beta85 + the stable-only About

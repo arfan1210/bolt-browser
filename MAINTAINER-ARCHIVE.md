@@ -9239,6 +9239,100 @@ restart; a Fresh container stays clean; other sites carry.
 **PUBLISHED**: SOURCE 501974616 (https://github.com/arfan1210/bolt-browser/releases/tag/v1.4.37-beta95) + RELEASES 501974672 (https://github.com/arfan1210/bolt-browser-releases/releases/tag/v1.4.37-beta95) (prerelease=true BOTH, the order held), APK 2,892,559 B under the 3,000,000 B law (HEADROOM 107,441 B — the runner's own line), the asset Bolt-v1.4.37-beta95.apk sha256 d67e33fe9eba8e07caf9d827d53d7e413f0aeea52b0975362f7e8c30fc3ea688 IDENTICAL on both repos' download-backs (zai's own anonymous download-backs byte-identical, md5 6c6d3347aa16336100a57537d9ccca13 = the runner's own; the signer cert PINNED on the downloaded-back APK: bcd57eb42ca770a340f78ad64b56999d6238f88ab194cc8c787ee46082938ae4 EXACT; aapt2: 242/1.4.37-beta95); /latest keeps v1.4.36 (vc150) on BOTH; main UNMOVED (bolt-browser 3db44398). THE CI RUN 52464789397 at the tag = the head e46194f0 — ONE run, ZERO corpses: the keystore file hash PINNED + the keytool cert PINNED before any build/sign, GATE SLICE [1..194] ALL GREEN, ROBOLECTRIC TALLY 127/0/0/3, APK HEADROOM 107,441 B, the /latest law OK. THE GATES: rung #188 test_v1516 (A-F, SimDecrypt compiled + run by E4) wired after test_v1515 + instant_load_probe_beta95 (RED 17 on the pristine beta94 worktree) + repin_gates_1516 (idempotent 0; THREE older rungs' clone sections onto ABSENCE pins — test_v1460, test_v1514, test_v1515). THE LOOP REVIEW'S CATCH (P4): locateMainDb could read a suffixed (incognito) root's jar as main's — the PLAIN app_webview root now wins, with a test. The repo-verifiable trail: scripts/v1437b95/ci_run_52464789397_trail.txt (the local legs: ladder_194_final_e46194f0.txt, robo_127.txt, local_build_242.txt; the pristine REDs). THE TAG rides at e46194f0; this records commit follows it (the standing convention).
 
 
+## THE BETA97 ROUND RECORD (2026-12-29, zai — Round 4 HOTFIX 6: THE SYNC MERGE-WRITE; v1.4.37-beta97 vc244, the SEVENTEENTH GitHub-built beta)
+
+**THE ROUND** (the brain's beta96 review of 2026-12-29, base beta96 vc243 =
+the head 2431996e). THE FIELD FACT: the owner's beta96 log read "container
+merge rows=2326 set=0 miss=0 unread=0 fail=1785 dbver=24 why=ok" — every
+READ answered (miss=0 unread=0: main's own getCookie worked; dbver=24: the
+attribute columns read fine) but EVERY write failed (set=0, fail=1785 =
+the live count). The lossy fallback ran again (445 cookies, mangled
+attributes — the round-4 corpse repeating). The carryover history in one
+line: beta95's AES DECRYPT failed for every row; beta96's merge read
+everything but wrote via the wrong form; beta97 writes the proven one.
+
+**THE DIAGNOSIS — VERIFIED, EVERY LEG** (the brain's, confirmed against
+the LIVE code + the chromium source + the field log; the loop law's
+(a) read (b) confirm-or-refute (c) candidates):
+(1) THE THREAD: BrowserActivity's clone runs on `new Thread(…
+"bolt-cookie-clone")` — a bare thread, no Looper.prepare() anywhere in
+the flow (BrowserActivity.java, the beta91 clone machine).
+(2) THE MECHANISM: the merge wrote via the CALLBACK form
+dst.setCookie(url, line, callback). Chromium's AwCookieManager (the
+WebView provider glue — CookieManagerAdapter forwards to it) wraps the
+callback: `setCookie(url, value, callback)` builds a CookieCallback whose
+constructor guards `if (Looper.myLooper() == null) throw new
+IllegalStateException("new CookieCallback should be called on a thread
+with a running Looper.")` — caught and RETHROWN by setCookie as
+"SetCookie must be called on a thread with a running Looper."
+(android_webview/java/src/org/chromium/android_webview/AwCookieManager.
+java, fetched verbatim this round). On the Looper-less clone thread
+EVERY call threw; the merge's own per-write catch counted it: set=0
+fail=1785 — the field line fully explained.
+(3) THE CONTROLLED COMPARISON (the same log): the SYNC getCookie reads
+answered every row (miss=0 unread=0) and the lossy fallback's SYNC
+writes landed 445 — on the SAME thread. The distinguishing variable is
+the FORM (callback vs sync), not the thread, not the jar. The sync form
+is `setCookieSync` — no CookieCallback, no Handler, no Looper.
+
+**THE FIX (P1, core/CookieDb.copyInto — the write leg only)**: every
+live row is written with the SYNC form dst.setCookie(url, line); the
+callback form, the CountDownLatch and the okCount machinery are DELETED
+(beta96's MERGE-COPY engine is otherwise UNTOUCHED).
+The sync form answers no boolean, so after the writes + flush the
+set-count is a READ-BACK through dst's own getCookie — one read per
+distinct live (host, path), the same target shape readValues reads; k.set
+counts only rows the jar answers back; a write that throws counts fail
+AND a written-but-refused row counts fail (set + fail = live, beta96's
+own arithmetic — never a silent loss). EVERYTHING ELSE STAYS: the values
+from readValues(getCookie), the attributes from the DB columns,
+setCookieLine, the CHIPS/expired/dup filters, the mid-flow Abort, the
+seed DONE resolution, the lossy fallback exactly when the merge is not
+carried.
+
+**THE CANDIDATES (HANDBACK §6.1)**: (1) CHOSEN — the sync write +
+read-back verification (minimal diff; the device-proven form; kills the
+latch — one less hang surface; set is VERIFIED, not presumed). (2) a
+HandlerThread for the callback form — REJECTED (a third thread + the
+latch + one Handler per write; more machinery for no gain). (3) posting
+writes to the UI thread — REJECTED (1785 blocking IPCs on the main
+thread = jank/ANR risk).
+
+**THE GATES**: rung #190 test_v1518 (A-F; SimMerge97 compiled + run by
+E5: the beta96 corpse reproduced off-Looper, the Looper-armed CONTROL,
+the sync form landing off-Looper, the refused-row count) wired after
+test_v1517 + instant_load_probe_beta97 (RED 8 on the pristine beta96
+worktree 2431996e) + repin_gates_1518 (165 files; idempotent 0; the
+sweep's own B12 re-point had a string-literal corpse caught by the loop
+review — py_compile over every repinned file is now part of the
+convention) + CookieDbTest re-cut 8 -> 10 (the sync-form probe + the
+refused-row read-back probe; the Rec recorder now carries a REAL mini
+cookie jar — writes stored, read-backs answered by RFC 6265 host+path
+matching, forms counted). THE ROBOLECTRIC TALLY rides 127/0/0/3.
+
+**THE HONEST LIMITS**: the device RED->GREEN is the owner's run (no
+device here); the Looper law is chromium's current source (the
+CookieCallback guard quoted above), not a device capture — the field
+log's set=0-fail=1785-vs-445 sync-writes split is the device evidence.
+A read-back row count can be fooled only by a different cookie with the
+same (host, name) answering through the same path — counts-only diag,
+accepted. The beta96 §6.1 law rides: the owner's EXISTING container is
+not repaired (jar-on-disk seed-once skip); a NEW Copy-of-main container
+is the acceptance test. A NAMED pre-existing race (HANDBACK §6.8): the
+mid-flow Abort checks every 32 rows inside the filter loop — a nav-commit
+detected mid-loop still writes the rows already filtered (the immediate
+case writes nothing; the clean fix is one held-check before the writes;
+kept as-is per the brief's keep-everything-else law).
+
+**NEXT FIELD READ**: a NEW Copy-of-main container: the DevLog's
+`container merge rows=<N> set=<M> miss=<K> … dbver=<V> why=ok` with
+M > 0 (READ-BACK-VERIFIED now), `verdict=merge`, and `container jar
+readback google=<N> accounts=<N> chess=<N> via=merge` with N > 0 —
+Google AND chess.com signed in with NO re-sign-in, still signed in
+after a restart; a Fresh container stays clean.
+
+**PUBLISHED**: SOURCE 502331294 (https://github.com/arfan1210/bolt-browser/releases/tag/v1.4.37-beta97) + RELEASES 502331531 (https://github.com/arfan1210/bolt-browser-releases/releases/tag/v1.4.37-beta97) (prerelease=true BOTH, the order held), APK 2,892,559 B under the 3,000,000 B law (HEADROOM 107,441 B — the runner's own line), the asset Bolt-v1.4.37-beta97.apk sha256 6a934cd6c8d173dbb78dc0a3094559d5c2deee9fabd73880c94ee5d4b9ec3650 (md5 2588a8374da62045a559f22a030fa79a; zai's own anonymous download-back byte-identical); the signer cert PINNED on the staged APK: bcd57eb42ca770a340f78ad64b56999d6238f88ab194cc8c787ee46082938ae4 EXACT (apksigner, verified before + after); /latest keeps v1.4.36 (vc150) on BOTH; main UNMOVED (bolt-browser 3db44398). THE CI RUN 52517035577 at the tag = the head 607adeb2 — ONE run, ZERO corpses, completed success: GATE SLICE [1..196] ALL GREEN, the launch smoke + the full Robolectric suite 127/0/0/3, APK 2,892,559 B, the /latest law OK. THE GATES: rung #190 test_v1518 (A-F; SimMerge97 compiled + run by E5) wired after test_v1517 + instant_load_probe_beta97 (RED 8 on the pristine beta96 worktree 2431996e) + repin_gates_1518 (165 files; idempotent 0; test_v1517's B12 dated-re-pointed onto the SYNC law + absence pins; the Robolectric baseline label 125/0/0/3 → 127/0/0/3 on both CI copies). THE LOOP REVIEW'S CATCHES: (1) the sweep's first run wrote test_v1517's re-pointed B12 as a broken multi-line string literal + a misplaced comma — py_compile over EVERY repinned file is now part of the convention; (2) the blind version-flip moved test_v1515/1516's F5 split anchor onto the beta97 record (which lacked the DECRYPT keyword) — the beta97 record's carryover-history line now carries it naturally, and the wart (a historical split anchor riding each round's blind flip) is named for the brain to weigh. The repo-verifiable trail: scripts/v1437b97/ (release_run.txt, trail_extract.txt, red_probe_beta97_pristine_2431996e.txt, ladder_pretag.txt, robo_tally.txt, apk_local.txt, cert_pin.txt). THE TAG rides at 607adeb2; this records commit follows it (the standing convention).
+
 ## THE BETA96 ROUND RECORD (2026-12-29, zai — Round 4 HOTFIX 5: THE MERGE-COPY; v1.4.37-beta96 vc243, the SIXTEENTH GitHub-built beta)
 
 **THE ROUND** (the brain's beta95 review of 2026-12-29, base beta95 vc242 =

@@ -114,9 +114,8 @@ need("clickCounterJs() + \"\\n\"" in MH,
 need("s.id='bolt-adcss'" in MH and "new MutationObserver" in MH
      and "pageCss(location.href)" in MH,
      "A5 feat's first-frame cosmetic door rides (beta97/98)")
-need("CookieManager cm = containerIsCopy ? CookieManager.getInstance()" in TAB   # # v1.4.37-beta99 re-point (2026-12-29): the copy tab reads the DEFAULT jar
-     and ": cookieManagerFor(profileId);" in TAB,
-     "A6 the container cookie (a copy tab -> the default jar; a Fresh tab -> cookieManagerFor)")
+need("CookieManager cm = cookieManagerFor(profileId);" in TAB,   # # v1.4.37-beta100 re-point (2026-12-29): the beta99 ternary is reverted (every container reads its OWN profile manager)
+     "A6 the container cookie (buildWeb -> cookieManagerFor(profileId))")
 need("public boolean fastAllow(" in FE
      and "AD-NETWORK HOST SET IS RETIRED" in FE,
      "A7 the FEAT-start engine + wip fastAllow + the content-integrity law")
@@ -215,7 +214,7 @@ need("THE STABLE-ONLY ARRAY RETIREMENT" in STRS,
      "D3 the retirement banner")
 need("for (e in entries.take(9))" in AB,
      "D4 the nine-line law (the newest nine stables)")
-need(CHG.startswith("# Changelog\n\n## [1.4.37-beta99]"),
+need(CHG.startswith("# Changelog\n\n## [1.4.37-beta100]"),
      "D5 beta85 rides CHANGELOG.md ONLY (the dec-4 law)")
 need(CHG.find("## [1.4.37-beta69]") != -1
      and CHG.find("## [1.4.36]") != -1,
@@ -250,15 +249,15 @@ need('prefs.set("darkEngineE2", nativeOn);' in APP
      "E4 the engine row's PAIR law + the E2 default true")
 
 print("F. THE VERSION STAMP + THE WIRING")
-need("versionCode 246" in GRADLE
-     and 'versionName "1.4.37-beta99"' in GRADLE,
-     "F1 the source of truth: build.gradle 232 / 1.4.37-beta99")
+need("versionCode 247" in GRADLE
+     and 'versionName "1.4.37-beta100"' in GRADLE,
+     "F1 the source of truth: build.gradle 232 / 1.4.37-beta100")
 need(('CHG.find("## [1.4.37-' in rd("scripts/test_v1505.py"))
      or ('"## [1.4.37-beta69]" in CHG' in rd("scripts/test_v1505.py")),
      "F2 test_v1505's beta-entry pins ride CHANGELOG.md")
-need('"versionCode 246" in GR' in rd("scripts/test_beta97_round.py")
-     and '"versionCode 246" in GR' in rd("scripts/test_beta98_round.py")
-     and '"versionCode 246" in GR' in rd("scripts/test_beta99_round.py"),
+need('"versionCode 247" in GR' in rd("scripts/test_beta97_round.py")
+     and '"versionCode 247" in GR' in rd("scripts/test_beta98_round.py")
+     and '"versionCode 247" in GR' in rd("scripts/test_beta99_round.py"),
      "F3 the feat gates ride the WIP numbering (232/beta85)")
 need("python3 scripts/test_v1506.py" in REL,
      "F4 this rung wired into release.sh (after test_v1505, before the "
@@ -281,11 +280,11 @@ need(REDTXT != "" and "  FAIL" in REDTXT,
      "F9 the RED transcript rides scripts/v1437b85/red_merge_tactile_"
      "probe.txt (the count from the transcript, never prose)")
 r = subprocess.run([sys.executable,
-                    os.path.join(ROOT, "scripts/instant_load_probe_beta99.py")],
+                    os.path.join(ROOT, "scripts/instant_load_probe_beta100.py")],
                    capture_output=True, text=True)
 need(r.returncode == 0,
-     "F10 the probe is GREEN on this tree (instant_load_probe_beta99 — the "
-     "RED-on-pristine-beta98 instrument; the beta98 probe RETIRES behind "
+     "F10 the probe is GREEN on this tree (instant_load_probe_beta100 — the "
+     "RED-on-pristine-beta99 instrument; the beta99 probe RETIRES behind "
      "it, the standing convention)")
 need(WF == rd("scripts/ci/release.yml"),
      "F11 the two workflow copies stay byte-identical (the beta81 law)")

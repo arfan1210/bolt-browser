@@ -187,17 +187,6 @@ public class Tab {
      *  (Chromium 135+; a 0 on an unsupported build degrades to the
      *  default jar honestly — buildWeb ignores it then). */
     public int profileId = 0;
-    /** v1.4.37-beta99 (P1) — TRUE when this tab is a COPY-OF-MAIN
-     *  container: it keeps profileId > 0 (the container dot + grouping
-     *  key off it) but its WebView is built on the DEFAULT profile — it
-     *  shares main's LIVE cookie jar (the beta91-98 history: every
-     *  snapshot copy of the rotating session went stale — even a
-     *  faithful 1776-cookie merge with real attributes was rejected;
-     *  the jar that stays valid is the LIVE one). FALSE (a Fresh
-     *  container, or any ordinary tab) keeps the isolated profile /
-     *  the default jar. Persisted ("cic") so it survives restart +
-     *  workspace switch. */
-    public boolean containerIsCopy = false;
     /** v1.3.31 — epoch ms when the tab was created ("sort by newest opened").
      *  Persisted; sessions restored from old saves carry 0 and fall back to
      *  list-position order as the final tiebreaker. */
@@ -511,12 +500,13 @@ public class Tab {
         // honestly to the default-jar path — the tab still browses.
         // v1.4.37-beta35 (P4/P8): the container carries the scheme too.
         WebView w = null;
-        // v1.4.37-beta99 (P1) — A COPY-OF-MAIN CONTAINER SHARES MAIN'S LIVE
-        // JAR: it skips the container branch entirely (no setProfile — the
-        // default-profile construction below IS main's jar, always
-        // current). A Fresh container keeps its isolated profile.
-        if (profileId > 0 && !containerIsCopy && !incognito
-                && containerProfilesSupported(c)) {
+        // v1.4.37-beta100 (P1) — THE OWNER'S LAW RESTORED: a container tab
+        // is an ISOLATED cookie jar (different accounts on the same site
+        // in parallel — beta99's shared default jar violated the feature).
+        // EVERY container (copy AND fresh) is born into its own profile;
+        // a Copy-of-main is SEEDED once at creation by the file clone
+        // inside createContainerWeb, then evolves independently.
+        if (profileId > 0 && !incognito && containerProfilesSupported(c)) {
             w = createContainerWeb(c, profileId, schemeDark);
         }
         if (w == null) {
@@ -772,11 +762,9 @@ public class Tab {
         w.setWebViewClient(vc);
         w.setWebChromeClient(cc);
         if (jsBridge != null) w.addJavascriptInterface(jsBridge, "Bolt");
-        // v1.4.37-beta99 (P1) — a copy container reads main's jar (the
-        // DEFAULT manager, always current); a Fresh container keeps its
-        // profile manager (the static cookieManagerFor stays byte-exact)
-        CookieManager cm = containerIsCopy ? CookieManager.getInstance()
-                : cookieManagerFor(profileId);
+        // v1.4.37-beta100 (P1) — every container reads its OWN profile
+        // manager (the static cookieManagerFor stays byte-exact)
+        CookieManager cm = cookieManagerFor(profileId);
         cm.setAcceptCookie(true);
         if (android.os.Build.VERSION.SDK_INT >= 21) cm.setAcceptThirdPartyCookies(w, true);
         w.setLayoutParams(new ViewGroup.LayoutParams(
@@ -1457,22 +1445,335 @@ public class Tab {
         }
     }
 
+    // ---- v1.4.37-beta100 (P2) — THE FILE-CLONE SEED ---------------------
+    // THE OWNER'S LAW: a container tab is an ISOLATED cookie jar (different
+    // accounts on the same site in parallel). "Copy of main" = the isolated
+    // jar is SEEDED ONCE with main's logins at creation, then evolves
+    // independently. The seed is a BYTE-EXACT file copy of main's own
+    // Cookies DB (no app-side decryption, no getCookie snapshot, no lossy
+    // fallback — beta95-98's decrypt/merge seeds were the poison; beta99's
+    // shared jar broke the isolation). It runs INSIDE createContainerWeb —
+    // register the profile (getOrCreateProfile — the dir appears
+    // synchronously) → resolve the dest dir → clone main's DB → THEN
+    // construct the WebView (setProfile) → first nav. NOTHING touches the
+    // profile's CookieManager before the clone (no open-time manager probe).
+
+    /** the containers whose Copy-of-main open armed the seed (one-shot:
+     *  consumed by the construction-time clone; a Fresh open, a restore
+     *  or a rebuild never arms it). */
+    private static final java.util.HashSet<Integer> SEED_WANT =
+            new java.util.HashSet<>();
+
+    /** the profile dirs a registration created THIS SESSION (the dir-diff's
+     *  new-dir legs) — only such a dir may have its OWN zero-row jar
+     *  replaced; a jar from an earlier session is never touched. */
+    private static final java.util.HashSet<String> SESSION_NEW_DIRS =
+            new java.util.HashSet<>();
+
+    /** the last clone outcome per container id: {files, dir, via, lock,
+     *  reason-or-null}; consumed once by the construction-time seed
+     *  resolution (BrowserActivity). */
+    private static final java.util.HashMap<Integer, String[]> SEED_OUTCOME =
+            new java.util.HashMap<>();
+
+    /** v1.4.37-beta100 (P2) — openContainerTab's copy branch arms the seed
+     *  (the FIRST Copy-of-main construction clones; a re-open that finds
+     *  the jar already on disk skips honestly — the container's own
+     *  session is sacred). */
+    public static void armSeedClone(int n) {
+        if (n <= 0) return;
+        synchronized (SEED_WANT) { SEED_WANT.add(n); }
+    }
+
+    /** a Fresh open (or any path that must never clone) withdraws the arm. */
+    public static void withdrawSeedClone(int n) {
+        if (n <= 0) return;
+        synchronized (SEED_WANT) { SEED_WANT.remove(n); }
+    }
+
+    /** the one-shot take (false = this construction is not a seeded open). */
+    static boolean takeSeedWant(int n) {
+        synchronized (SEED_WANT) { return SEED_WANT.remove(n); }
+    }
+
+    static void putSeedOutcome(int n, String[] outcome) {
+        synchronized (SEED_OUTCOME) { SEED_OUTCOME.put(n, outcome); }
+    }
+
+    /** the construction-time seed resolution consumes the clone's outcome
+     *  once (null = no seed ran for this construction). */
+    public static String[] takeSeedOutcome(int n) {
+        synchronized (SEED_OUTCOME) { return SEED_OUTCOME.remove(n); }
+    }
+
+    /** the "Profile <n>" dirs of every app_webview* root (the dir-diff's
+     *  before/after sets; key = the root's name so the diff is root-local). */
+    private static java.util.HashMap<String, java.util.HashSet<String>> listProfileDirs(
+            java.io.File dataRoot) {
+        java.util.HashMap<String, java.util.HashSet<String>> out =
+                new java.util.HashMap<>();
+        try {
+            if (dataRoot == null) return out;
+            java.io.File[] kids = dataRoot.listFiles();
+            if (kids == null) return out;
+            for (java.io.File root : kids) {
+                String dirs = profileDirsOfRoot(root);
+                if (dirs != null) out.put(root.getName(), stringSetOf(dirs));
+            }
+        } catch (Throwable ignored) {}
+        return out;
+    }
+
+    private static boolean isWebViewRootName(String name) {
+        return name != null && (name.equals("app_webview")
+                || name.startsWith("app_webview_"));
+    }
+
+    /** the root's "Profile <n>" dir names, ';'-joined (null = not an
+     *  app_webview* root or unreadable). */
+    private static String profileDirsOfRoot(java.io.File root) {
+        try {
+            if (root == null || !root.isDirectory()
+                    || !isWebViewRootName(root.getName())) return null;
+            StringBuilder sb = new StringBuilder();
+            java.io.File[] kids = root.listFiles();
+            if (kids != null) {
+                for (java.io.File d : kids) {
+                    if (d.isDirectory() && com.bolt.browser.ui.BrowserActivity
+                            .CONTAINER_PROFILE_DIR.matcher(d.getName()).matches()) {
+                        if (sb.length() > 0) sb.append(';');
+                        sb.append(d.getName());
+                    }
+                }
+            }
+            return sb.toString();
+        } catch (Throwable ignored) {}
+        return null;
+    }
+
+    private static java.util.HashSet<String> stringSetOf(String joined) {
+        java.util.HashSet<String> out = new java.util.HashSet<>();
+        if (joined == null || joined.isEmpty()) return out;
+        for (String one : joined.split(";")) {
+            if (!one.isEmpty()) out.add(one);
+        }
+        return out;
+    }
+
+    /** v1.4.37-beta100 (P2) — THE SEED. Deterministic, two legs:
+     *  (1) DIR-DIFF: exactly ONE new "Profile <n>" dir appeared across the
+     *  app_webview* roots between the before-listing and now → that is the
+     *  dest (via=new-dir; a session-new dir). (2) REGISTRY: no new dir (the
+     *  profile already existed) → pref_store's profile.list name→path
+     *  (via=registry; a bounded <=3s poll covers a fresh flush). Ambiguity
+     *  or nothing found → skip with a reason, NEVER a guess. Then the GATE:
+     *  the dest has NO Cookies file, or a ZERO-ROW Cookies file in a
+     *  profile created THIS session (replace only our own empty jar; NEVER
+     *  a populated one). Any skip/failure leaves the container EMPTY and
+     *  isolated — sign-in works; never a half-copied jar.
+     *  Returns null when this construction never armed the seed; else the
+     *  outcome {files, dir, via, lock, reason-or-null}. */
+    static String[] seedContainerFromMain(Context c, int n,
+            java.util.HashMap<String, java.util.HashSet<String>> before) {
+        String[] out = new String[]{"0", "-", "-", "0", "threw"};
+        try {
+            if (c == null || n <= 0 || !takeSeedWant(n)) return null;
+            java.io.File dataRoot = c.getFilesDir().getParentFile();
+            if (dataRoot == null || !dataRoot.isDirectory()) {
+                out[4] = "no-root"; return out;
+            }
+            // THE SOURCE: main's own Cookies DB — the PLAIN app_webview root,
+            // "Default/Cookies" or the root "Cookies"
+            java.io.File webviewRoot = new java.io.File(dataRoot, "app_webview");
+            java.io.File src = null;
+            for (java.io.File cand : new java.io.File[]{
+                    new java.io.File(new java.io.File(webviewRoot, "Default"), "Cookies"),
+                    new java.io.File(webviewRoot, "Cookies")}) {
+                if (cand.isFile() && cand.length() > 0) { src = cand; break; }
+            }
+            if (src == null) { out[4] = "no-source"; return out; }
+            // THE DEST — leg 1: the dir-diff (deterministic)
+            String rel = null, via = null;
+            java.io.File destRoot = null;
+            java.io.File[] kids = dataRoot.listFiles();
+            if (kids != null) {
+                for (java.io.File root : kids) {
+                    if (!root.isDirectory() || !isWebViewRootName(root.getName())) continue;
+                    String now = profileDirsOfRoot(root);
+                    java.util.HashSet<String> was = before.get(root.getName());
+                    if (now == null) continue;
+                    for (String d : stringSetOf(now)) {
+                        if (was != null && was.contains(d)) continue;
+                        if (rel != null) { out[4] = "ambiguous"; return out; }
+                        rel = d; via = "new-dir"; destRoot = root;
+                    }
+                }
+            }
+            // THE DEST — leg 2: the registry (the profile pre-existed)
+            if (rel == null) {
+                long deadline = android.os.SystemClock.elapsedRealtime() + 3000L;
+                while (true) {
+                    if (kids != null) {
+                        for (java.io.File root : kids) {
+                            if (!root.isDirectory()
+                                    || !isWebViewRootName(root.getName())) continue;
+                            String found = com.bolt.browser.ui.BrowserActivity
+                                    .containerProfileDirFromRegistry(
+                                            new java.io.File(root, "pref_store"),
+                                            "bolt-container-" + n);
+                            if (found != null) {
+                                rel = found; via = "registry"; destRoot = root;
+                                break;
+                            }
+                        }
+                    }
+                    if (rel != null
+                            || android.os.SystemClock.elapsedRealtime() >= deadline) break;
+                    try { Thread.sleep(250L); } catch (Throwable ignored) { break; }
+                }
+            }
+            if (rel == null || destRoot == null) { out[4] = "unresolved"; return out; }
+            out[1] = rel;
+            out[2] = via;
+            if ("new-dir".equals(via)) {
+                synchronized (SESSION_NEW_DIRS) { SESSION_NEW_DIRS.add(rel); }
+            }
+            java.io.File destDir = new java.io.File(destRoot, rel);
+            java.io.File dest = new java.io.File(destDir, "Cookies");
+            // THE GATE: never a populated jar; only our own empty one
+            if (dest.isFile()) {
+                boolean sessionNew = false;
+                synchronized (SESSION_NEW_DIRS) {
+                    sessionNew = SESSION_NEW_DIRS.contains(rel);
+                }
+                if (!sessionNew || !isZeroRowDb(dest)) {
+                    out[4] = "exists"; return out;
+                }
+                for (String t : new String[]{"", "-journal", "-wal", "-shm"}) {
+                    try { new java.io.File(destDir, "Cookies" + t).delete(); }
+                    catch (Throwable ignored) {}
+                }
+            }
+            if (!destDir.isDirectory()) {
+                try { destDir.mkdirs(); } catch (Throwable ignored) {}
+                if (!destDir.isDirectory()) { out[4] = "no-dest"; return out; }
+            }
+            // THE CLONE (beta93/94's copyCookieSnapshot revived: a read-only
+            // SQLite cursor holds the source while the DB + -wal + -shm copy)
+            String lock = copyCookieSnapshot(src, destDir);
+            out[3] = lock;
+            int files = 0;
+            for (String t : new String[]{"", "-wal", "-shm"}) {
+                if (new java.io.File(destDir, "Cookies" + t).isFile()) files++;
+            }
+            // NEVER a half-copied jar: the main DB itself must have landed
+            // (a failed "" copy with a stranded -wal would be a corrupt
+            // read) — a failure deletes our own partial state and leaves
+            // the container EMPTY and isolated
+            if (!dest.isFile() || dest.length() <= 0) {
+                for (String t : new String[]{"", "-journal", "-wal", "-shm"}) {
+                    try { new java.io.File(destDir, "Cookies" + t).delete(); }
+                    catch (Throwable ignored) {}
+                }
+                out[0] = "0";
+                out[4] = "copy-failed";
+                return out;
+            }
+            out[0] = String.valueOf(files);
+            out[4] = null;
+            return out;
+        } catch (Throwable t) {
+            out[4] = "threw";
+            return out;
+        }
+    }
+
+    /** v1.4.37-beta100 (P2) — THE SNAPSHOT (beta93/94's copyCookieSnapshot
+     *  revived): a read-only SQLite cursor takes a read transaction on the
+     *  SOURCE while the DB + its -wal + -shm siblings copy (a consistent
+     *  snapshot even mid-write). lock=1 when the cursor held it, 0 when it
+     *  could not (the copy still ran; the diag names it). */
+    private static String copyCookieSnapshot(java.io.File src, java.io.File destDir) {
+        android.database.sqlite.SQLiteDatabase db = null;
+        android.database.Cursor cur = null;
+        boolean locked = false;
+        try {
+            db = android.database.sqlite.SQLiteDatabase.openDatabase(
+                    src.getAbsolutePath(), null,
+                    android.database.sqlite.SQLiteDatabase.OPEN_READONLY);
+            cur = db.rawQuery("SELECT * FROM cookies", null);
+            locked = cur.moveToFirst();
+        } catch (Throwable ignored) {}
+        try {
+            for (String t : new String[]{"", "-wal", "-shm"}) {
+                java.io.File s = new java.io.File(src.getParentFile(), "Cookies" + t);
+                if (!s.isFile()) continue;
+                try {
+                    java.nio.file.Files.copy(s.toPath(),
+                            new java.io.File(destDir, "Cookies" + t).toPath());
+                } catch (Throwable ignored) {}
+            }
+        } finally {
+            if (cur != null) { try { cur.close(); } catch (Throwable ignored) {} }
+            if (db != null) { try { db.close(); } catch (Throwable ignored) {} }
+        }
+        return locked ? "1" : "0";
+    }
+
+    /** a dest jar with ZERO cookie rows (Chromium sometimes lays an empty
+     *  DB down at registration — only such a jar is ever replaced, and
+     *  only in a profile created THIS session). Corrupt or busy → NOT
+     *  zero (never a guess; the gate then refuses). */
+    private static boolean isZeroRowDb(java.io.File dbf) {
+        android.database.sqlite.SQLiteDatabase db = null;
+        android.database.Cursor cur = null;
+        try {
+            db = android.database.sqlite.SQLiteDatabase.openDatabase(
+                    dbf.getAbsolutePath(), null,
+                    android.database.sqlite.SQLiteDatabase.OPEN_READONLY);
+            cur = db.rawQuery("SELECT COUNT(*) FROM cookies", null);
+            return cur.moveToFirst() && cur.getLong(0) == 0L;
+        } catch (Throwable t) {
+            return false;
+        } finally {
+            if (cur != null) { try { cur.close(); } catch (Throwable ignored) {} }
+            if (db != null) { try { db.close(); } catch (Throwable ignored) {} }
+        }
+    }
+
     public static WebView createContainerWeb(Context c, int n, boolean night) {
         try {
             String name = "bolt-container-" + n;
-            // v1.4.37-beta95 (P2): THE FILE-LEVEL DB CLONE IS RETIRED. It
-            // needed the profile's "Profile <n>" dir, which this device's
-            // registry never resolved ("jar probe=unregistered") — so the
-            // clone never fired and the lossy getCookie copy ran instead.
-            // The carryover is now THE DECRYPT-COPY (core/CookieDb: main's
-            // own Cookies DB read + decrypted + re-set with real attributes
-            // into the container's profile CookieManager — no directory at
-            // all). The profile is still registered BEFORE the WebView
-            // constructs, so the view is born into it.
+            // v1.4.37-beta100 (P2) — THE FILE-CLONE SEED rides the
+            // construction, in the owner's-law order: register the profile
+            // (getOrCreateProfile — the "Profile <n>" dir appears
+            // synchronously) → resolve the dest dir (the deterministic
+            // dir-diff, registry fallback) → clone main's Cookies DB → THEN
+            // construct the WebView (setProfile) → first nav. NOTHING
+            // touches the profile's CookieManager before the clone (no
+            // open-time manager probe). The beta95-98 decrypt/merge seeds —
+            // the poison — are retired; beta99's shared default jar is
+            // reverted: every container is ISOLATED, a Copy-of-main SEEDED
+            // once at creation.
+            java.util.HashMap<String, java.util.HashSet<String>> seedBefore =
+                    listProfileDirs(c == null ? null : c.getFilesDir().getParentFile());
             try {
                 androidx.webkit.ProfileStore ps =
                         androidx.webkit.ProfileStore.getInstance();
                 if (ps != null) ps.getOrCreateProfile(name);
+            } catch (Throwable ignored) {}
+            try {
+                String[] seed = seedContainerFromMain(c, n, seedBefore);
+                if (seed != null) {
+                    putSeedOutcome(n, seed);
+                    try {
+                        com.bolt.browser.util.Diag.log(c, seed[4] == null
+                                ? "container seed clone files=" + seed[0]
+                                        + " dir=" + seed[1] + " via=" + seed[2]
+                                        + " lock=" + seed[3]
+                                : "container seed clone skip=" + seed[4]);
+                    } catch (Throwable ignored) {}
+                }
             } catch (Throwable ignored) {}
             MutableContextWrapper wctx =
                     new MutableContextWrapper(nightCfgContext(c, night));
@@ -1523,9 +1824,6 @@ public class Tab {
             // itself is persistent in the WebView's data dir; the tab must
             // re-find it after a process death)
             if (profileId > 0) o.put("pid", profileId);
-            // v1.4.37-beta99 (P1) — the copy-container flag persists (the
-            // shared jar must survive restart + workspace switch)
-            if (profileId > 0 && containerIsCopy) o.put("cic", true);
             // v1.3.88: the download-repair pair persists ONLY while the tab
             // is genuinely stranded (url == dlUrl) — a kill mid-download
             // then restores the real page (TabManager's constructor swap)

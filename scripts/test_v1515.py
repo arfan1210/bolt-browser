@@ -67,11 +67,11 @@ CCT = rd("app/src/test/java/com/bolt/browser/core/CookieDbTest.java")
 CJ = rd("app/src/test/java/com/bolt/browser/ui/ContainerCookieJarTest.java")
 
 print("A. THE VERSION STAMP + THE ROUND'S IDENTITY")
-need("versionCode 246" in GRADLE, "A1 versionCode 246")
-need('versionName "1.4.37-beta99"' in GRADLE, "A2 versionName 1.4.37-beta99")
-need("## [1.4.37-beta99]" in CHANGELOG,
+need("versionCode 247" in GRADLE, "A1 versionCode 247")
+need('versionName "1.4.37-beta100"' in GRADLE, "A2 versionName 1.4.37-beta100")
+need("## [1.4.37-beta100]" in CHANGELOG,
      "A3 the CHANGELOG carries the beta94 entry at the top")
-need("Round 4" in CHANGELOG.split("## [1.4.37-beta99]")[1][:400],
+need("Round 4" in CHANGELOG.split("## [1.4.37-beta100]")[1][:400],
      "A4 the entry names Round 4")
 
 # v1.4.37-beta95 re-point (2026-12-29): THE FAITHFUL DB-CLONE REFRESH IS RETIRED — the file-level clone never
@@ -99,8 +99,8 @@ need("googleRecovery" not in TJ and "deleteGoogleRows" not in TJ
 need("dbCloneCarried" not in TJ and "dbCloneCarried" not in BA,
      "C4 RETIRED: the carried-clone flag is gone (# v1.4.37-beta95 re-point (2026-12-29): the decrypt-copy needs none)")
 need("if (copyMain && seedState(n) == SEED_PENDING) cloneMainCookiesIntoContainer(n);" not in BA   # # v1.4.37-beta99 re-point (2026-12-29): the copy-time clone is RETIRED (a copy container shares main's live jar — nothing to clone)
-     and "t.containerIsCopy = true;" in BA and "seedSet(n, SEED_DONE);" in BA,
-     "C5 the lossy call site is the pinned beta91 line again (beta95: the decrypt-copy rides inside it) — the copy open retires the clone (the shared jar)")
+     and "Tab.armSeedClone(n);" in BA and "seedSet(n, SEED_PENDING);" in BA,   # # v1.4.37-beta100 re-point (2026-12-29): the copy open ARMS the file-clone seed (the beta99 shared-jar flag is reverted)
+     "C5 the lossy call site is the pinned beta91 line again (beta95: the decrypt-copy rides inside it) — the copy open arms the seed (the isolated, seeded jar)")
 need('name.startsWith("__Host-")' in BA and "if (hostPrefix) {" in BA
      and "securePrefix" not in BA,
      "C7 the fallback keeps the beta92 legs (__Host- host-only, __Secure- domain)")
@@ -134,18 +134,18 @@ need("firstPooledBindDoesNotThrow_andThePoolRebindsWithoutReinflate" in SSPT
      and "row.setTag(R.id.sh_pool_icon, ic);" in SHA,
      "E3 the beta93 search-crash fix is UNTOUCHED")
 need("SEED_NONE = 0, SEED_PENDING = 1, SEED_DONE = 2, SEED_FAILED = 3" in BA
-     and "wantsCopy && seedState(t.profileId) == SEED_FAILED\n" in BA
-     and "&& !containerCarried(t.profileId)) {" in BA   # # v1.4.37-beta98 re-point (2026-12-29): the CLOBBER GUARD — the retry may never fire over a carried jar
-     and "retryContainerManagerClone(t.profileId);" in BA
+     and "wantsCopy && seedState(t.profileId) == SEED_FAILED\n" not in BA   # # v1.4.37-beta100 re-point (2026-12-29): the retry guard is RETIRED (the block became the seed resolution)
+     and "&& !containerCarried(t.profileId)) {" not in BA   # # v1.4.37-beta100 re-point (2026-12-29): the retry guard is RETIRED (the block became the seed resolution)
+     and "retryContainerManagerClone(t.profileId);" not in BA   # # v1.4.37-beta100 re-point (2026-12-29): the lossy construction-time retry is RETIRED (the seed is the construction-time file clone)
      and "l.await(1500, java.util.concurrent.TimeUnit.MILLISECONDS);" in BA
      and "containerNavDone.add(mc.profileId);" in BA,
      "E4 the seed-once machine, the retry, the bounded await, the mid-flow ban")
 r = subprocess.run([sys.executable,
-                    os.path.join(ROOT, "scripts/instant_load_probe_beta99.py")],
+                    os.path.join(ROOT, "scripts/instant_load_probe_beta100.py")],
                    capture_output=True, text=True)
 need(r.returncode == 0,
-     "E5 the probe is GREEN on this tree (instant_load_probe_beta99 — the "
-     "RED-on-pristine-beta98 instrument; the beta98 probe RETIRES behind "
+     "E5 the probe is GREEN on this tree (instant_load_probe_beta100 — the "
+     "RED-on-pristine-beta99 instrument; the beta99 probe RETIRES behind "
      "it, the standing convention)")
 
 print("F. THE STANDING INVARIANTS")
