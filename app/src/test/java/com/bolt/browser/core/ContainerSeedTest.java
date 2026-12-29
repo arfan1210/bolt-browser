@@ -359,6 +359,71 @@ public class ContainerSeedTest {
         assertEquals(n, sp.getString("p53", null));
     }
 
+    /** v1.4.37-beta102 (P1) — THE ORPHAN SWEEP: a registered bolt-cv2-*
+     *  profile that is NOT any slot's current mapping is deleted; the mapped
+     *  name, the legacy names and unregistered dirs are untouched. */
+    @Test
+    public void orphanedContainerProfiles_arePruned_mappedOnesKept() throws Exception {
+        // the slot's current mapping, persisted straight (no alloc → no
+        // background sweep racing this fixture)
+        String kept = Tab.CONTAINER_PROFILE_PREFIX + "61-kept-0";
+        ctx.getSharedPreferences("bolt_container_profiles", Context.MODE_PRIVATE)
+                .edit().putString("p61", kept).commit();
+        File prefStore = new File(webviewRoot, "pref_store");
+        prefStore.getParentFile().mkdirs();
+        java.io.FileWriter w = new java.io.FileWriter(prefStore);
+        w.write("{\"profile.counter\": 99, \"profile.list\":["
+                + "{\"name\": \"Default\", \"path\": \"Default\"},"
+                + "{\"name\": \"" + kept + "\", \"path\": \"Profile 60\"},"
+                + "{\"name\": \"bolt-cv2-60-old-1\", \"path\": \"Profile 61\"},"
+                + "{\"name\": \"bolt-container-60\", \"path\": \"Profile 62\"},"
+                + "{\"name\": \"some-other-profile\", \"path\": \"Profile 63\"}]}");
+        w.close();
+        for (int k = 60; k <= 63; k++) {
+            writeText(new File(new File(webviewRoot, "Profile " + k), "Cookies"), "x");
+        }
+        new File(webviewRoot, "Profile 64").mkdirs();   // unregistered stray
+        int removed = Tab.pruneContainerProfiles(ctx);
+        assertEquals("exactly the one orphan was pruned", 1, removed);
+        assertTrue("the orphan dir is gone",
+                !new File(webviewRoot, "Profile 61").exists());
+        assertTrue("the mapped profile stays",
+                new File(new File(webviewRoot, "Profile 60"), "Cookies").isFile());
+        assertTrue("the legacy bolt-container-* profile stays",
+                new File(new File(webviewRoot, "Profile 62"), "Cookies").isFile());
+        assertTrue("a foreign namespace profile stays",
+                new File(new File(webviewRoot, "Profile 63"), "Cookies").isFile());
+        assertTrue("an unregistered stray dir stays",
+                new File(webviewRoot, "Profile 64").isDirectory());
+    }
+
+    /** v1.4.37-beta102 (P1) — an unreadable registry skips that root: the
+     *  sweep never guesses and never deletes on a bad read. */
+    @Test
+    public void prune_skipsUnreadableRegistry_neverDeletes() throws Exception {
+        writeText(new File(webviewRoot, "pref_store"), "not json at all");
+        writeText(new File(new File(webviewRoot, "Profile 71"), "Cookies"), "x");
+        assertEquals("nothing pruned from an unreadable registry", 0,
+                Tab.pruneContainerProfiles(ctx));
+        assertTrue("the dir stays", new File(webviewRoot, "Profile 71").isDirectory());
+    }
+
+    /** v1.4.37-beta102 (P2) — seedCopyArmed reflects the one-shot copy want
+     *  (the no-wait door reads it): false -> armed true -> consumed false;
+     *  a withdrawn (Fresh) arm reads false too. */
+    @Test
+    public void seedCopyArmed_tracksTheOneShotWant() throws Exception {
+        int n = 72;
+        assertTrue("nothing armed yet", !Tab.seedCopyArmed(n));
+        Tab.armSeedClone(n);
+        assertTrue("armed", Tab.seedCopyArmed(n));
+        assertTrue("the one-shot take consumes it", Tab.takeSeedWant(n));
+        assertTrue("consumed -> not armed", !Tab.seedCopyArmed(n));
+        Tab.armSeedClone(n);
+        Tab.withdrawSeedClone(n);
+        assertTrue("withdrawn (Fresh) -> not armed", !Tab.seedCopyArmed(n));
+    }
+
     private static void writeText(File f, String s) throws Exception {
         f.getParentFile().mkdirs();
         java.io.FileWriter w = new java.io.FileWriter(f);

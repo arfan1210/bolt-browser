@@ -1258,7 +1258,112 @@ public class Tab {
                 if (sp != null) sp.edit().putString("p" + n, name).commit();
             }
         } catch (Throwable ignored) {}
+        // v1.4.37-beta102 (P1) — every open leaves the previous profile
+        // orphaned on disk; sweep the orphans off the UI thread.
+        scheduleContainerPrune(c);
         return name;
+    }
+
+    // v1.4.37-beta102 (P1) — THE ORPHAN SWEEP: every container open
+    // allocates a brand-new profile, so old "bolt-cv2-*" profiles pile up
+    // on disk (a Copy open also writes up to ~48 MB of main's storage into
+    // each). Sweep the orphans: a profile registered in a WebView root's
+    // pref_store (profile.list) whose name is in OUR namespace and is NOT
+    // any slot's current mapping (persisted p<n> + the in-memory cache) →
+    // its "Profile <k>" dir is deleted. Never a guess: unregistered dirs,
+    // non-namespace names (legacy bolt-container-* and Default) and every
+    // mapped name are untouched; a missing/big/unparsable registry skips
+    // that root; at most 32 deletions per sweep. Runs on a background
+    // thread (scheduleContainerPrune) — never on the UI thread.
+
+    public static int pruneContainerProfiles(Context c) {
+        int removed = 0;
+        try {
+            if (c == null) return 0;
+            java.io.File dataRoot = c.getFilesDir().getParentFile();
+            if (dataRoot == null || !dataRoot.isDirectory()) return 0;
+            java.util.HashSet<String> kept = new java.util.HashSet<>();
+            synchronized (CONTAINER_PROFILE_NAMES) {
+                kept.addAll(CONTAINER_PROFILE_NAMES.values());
+            }
+            try {
+                android.content.SharedPreferences sp = c.getSharedPreferences(
+                        "bolt_container_profiles", Context.MODE_PRIVATE);
+                if (sp != null) {
+                    for (java.util.Map.Entry<String, ?> e : sp.getAll().entrySet()) {
+                        if (e.getKey() != null && e.getKey().startsWith("p")
+                                && e.getValue() instanceof String) {
+                            String v = (String) e.getValue();
+                            if (v.startsWith(CONTAINER_PROFILE_PREFIX)) kept.add(v);
+                        }
+                    }
+                }
+            } catch (Throwable ignored) {}
+            java.io.File[] kids = dataRoot.listFiles();
+            if (kids == null) return 0;
+            for (java.io.File root : kids) {
+                if (removed >= 32) break;
+                if (!root.isDirectory() || !isWebViewRootName(root.getName())) continue;
+                java.io.File registry = new java.io.File(root, "pref_store");
+                if (!registry.isFile() || registry.length() <= 0
+                        || registry.length() > 2L * 1024 * 1024) continue;
+                org.json.JSONArray list = null;
+                try {
+                    byte[] raw = new byte[(int) registry.length()];
+                    int off = 0;
+                    java.io.FileInputStream in = new java.io.FileInputStream(registry);
+                    try {
+                        while (off < raw.length) {
+                            int r = in.read(raw, off, raw.length - off);
+                            if (r < 0) break;
+                            off += r;
+                        }
+                    } finally { try { in.close(); } catch (Throwable ignored) {} }
+                    org.json.JSONObject o = new org.json.JSONObject(
+                            new String(raw, 0, off, java.nio.charset.StandardCharsets.UTF_8));
+                    list = o.optJSONArray("profile.list");
+                } catch (Throwable ignored) {}
+                if (list == null) continue;
+                int lim = Math.min(list.length(), 512);
+                for (int i = 0; i < lim && removed < 32; i++) {
+                    org.json.JSONObject e = list.optJSONObject(i);
+                    if (e == null) continue;
+                    String name = e.optString("name");
+                    if (name == null || !name.startsWith(CONTAINER_PROFILE_PREFIX)) continue;
+                    if (kept.contains(name)) continue;
+                    String path = e.optString("path");
+                    if (path == null || !com.bolt.browser.ui.BrowserActivity
+                            .CONTAINER_PROFILE_DIR.matcher(path).matches()) continue;
+                    java.io.File dir = new java.io.File(root, path);
+                    if (!dir.isDirectory()) continue;
+                    boolean live = false;
+                    synchronized (CONTAINER_PROFILE_NAMES) {
+                        live = CONTAINER_PROFILE_NAMES.containsValue(name);
+                    }
+                    if (live) continue;
+                    deleteTree(dir);
+                    if (!dir.exists()) removed++;
+                }
+            }
+        } catch (Throwable ignored) {}
+        return removed;
+    }
+
+    /** prune off the UI thread (allocContainerProfileName calls this). */
+    private static void scheduleContainerPrune(final Context c) {
+        try {
+            final Context app = c.getApplicationContext() == null
+                    ? c : c.getApplicationContext();
+            Thread th = new Thread(() -> {
+                int r = pruneContainerProfiles(app);
+                try {
+                    com.bolt.browser.util.Diag.log(app,
+                            "container profiles prune removed=" + r);
+                } catch (Throwable ignored) {}
+            }, "bolt-profile-prune");
+            th.setDaemon(true);
+            th.start();
+        } catch (Throwable ignored) {}
     }
 
     /** v1.4.37-beta35 (P4/P8) — THE SCHEME-TRUTH RESOLVER: the tab's
@@ -1570,6 +1675,18 @@ public class Tab {
     /** the one-shot take (false = this construction is not a seeded open). */
     static boolean takeSeedWant(int n) {
         synchronized (SEED_WANT) { return SEED_WANT.remove(n); }
+    }
+
+    /** v1.4.37-beta102 (P2) — IS A COPY SEED STILL ARMED (not yet run)?
+     *  true = the one-shot want sits in SEED_WANT: its clone lands
+     *  synchronously inside the WebView construction (createContainerWeb:
+     *  register -> clone -> THEN the WebView + the first load), so the
+     *  bounded wait at the navigation door has nothing to wait for and can
+     *  skip straight through (the beta101 field log: `container seed
+     *  wait=1501 state=cap` before the clone — 1.5 s burned for nothing). */
+    public static boolean seedCopyArmed(int n) {
+        if (n <= 0) return false;
+        synchronized (SEED_WANT) { return SEED_WANT.contains(n); }
     }
 
     static void putSeedOutcome(int n, String[] outcome) {

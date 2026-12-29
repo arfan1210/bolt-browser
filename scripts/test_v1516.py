@@ -68,11 +68,11 @@ HAND = rd("HANDBACK.md")
 MAINT = rd("MAINTAINER.md")
 
 print("A. THE VERSION STAMP + THE ROUND'S IDENTITY")
-need("versionCode 248" in GRADLE, "A1 versionCode 248")
-need('versionName "1.4.37-beta101"' in GRADLE, "A2 versionName 1.4.37-beta101")
-need("## [1.4.37-beta101]" in CHANGELOG,
+need("versionCode 249" in GRADLE, "A1 versionCode 249")
+need('versionName "1.4.37-beta102"' in GRADLE, "A2 versionName 1.4.37-beta102")
+need("## [1.4.37-beta102]" in CHANGELOG,
      "A3 the CHANGELOG carries the beta95 entry at the top")
-need("Round 4" in CHANGELOG.split("## [1.4.37-beta101]")[1][:400],
+need("Round 4" in CHANGELOG.split("## [1.4.37-beta102]")[1][:400],
      "A4 the entry names Round 4")
 
 # v1.4.37-beta96 re-point (2026-12-29): THE DECRYPT PATH IS RETIRED — it failed for every row on the owner's
@@ -142,11 +142,11 @@ need("AES/CBC/NoPadding" not in CD,
      "E4 RETIRED: the decrypt Sim no longer runs here (test_v1517's E3 runs SimMerge); "
      "the AES path is gone from CookieDb")
 r = subprocess.run([sys.executable,
-                    os.path.join(ROOT, "scripts/instant_load_probe_beta101.py")],
+                    os.path.join(ROOT, "scripts/instant_load_probe_beta102.py")],
                    capture_output=True, text=True)
 need(r.returncode == 0,
-     "E5 the probe is GREEN on this tree (instant_load_probe_beta101 — the "
-     "RED-on-pristine-beta100 instrument; the beta100 probe RETIRES behind "
+     "E5 the probe is GREEN on this tree (instant_load_probe_beta102 — the "
+     "RED-on-pristine-beta101 instrument; the beta101 probe RETIRES behind "
      "it, the standing convention)")
 
 print("F. THE STANDING INVARIANTS")

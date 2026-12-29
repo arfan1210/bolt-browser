@@ -81,12 +81,12 @@ WF = rd_opt(".github/workflows/release.yml")
 WF2 = rd_opt("scripts/ci/release.yml")
 
 print("A. THE VERSION STAMP + THE ROUND'S IDENTITY")
-need("versionCode 248" in GRADLE, "A1 versionCode 248")
-need('versionName "1.4.37-beta101"' in GRADLE, "A2 versionName 1.4.37-beta101")
-need("## [1.4.37-beta101]" in CHANGELOG
-     and CHANGELOG.index("## [1.4.37-beta101]") < CHANGELOG.index("## [1.4.37-beta100]"),
+need("versionCode 249" in GRADLE, "A1 versionCode 249")
+need('versionName "1.4.37-beta102"' in GRADLE, "A2 versionName 1.4.37-beta102")
+need("## [1.4.37-beta102]" in CHANGELOG
+     and CHANGELOG.index("## [1.4.37-beta102]") < CHANGELOG.index("## [1.4.37-beta100]"),
      "A3 the CHANGELOG carries the beta101 entry at the top")
-need("Round 4" in CHANGELOG.split("## [1.4.37-beta101]")[1][:400],
+need("Round 4" in CHANGELOG.split("## [1.4.37-beta102]")[1][:400],
      "A4 the entry names Round 4")
 
 print("B. P1 THE NEW PROFILE NAMESPACE — Tab.java")
@@ -182,11 +182,11 @@ if os.path.isfile(_javac):
 else:
     need(False, "javac on PATH (the ladder law — the JDK rides PATH at gates)")
 r = subprocess.run([sys.executable,
-                    os.path.join(ROOT, "scripts/instant_load_probe_beta101.py")],
+                    os.path.join(ROOT, "scripts/instant_load_probe_beta102.py")],
                    capture_output=True, text=True)
 need(r.returncode == 0,
-     "E4 the probe is GREEN on this tree (instant_load_probe_beta101 — the "
-     "RED-on-pristine-beta100 instrument)")
+     "E4 the probe is GREEN on this tree (instant_load_probe_beta102 — the "
+     "RED-on-pristine-beta101 instrument)")
 
 print("F. THE FENCE + THE STANDING INVARIANTS")
 need("firstPooledBindDoesNotThrow_andThePoolRebindsWithoutReinflate" in SSPT
@@ -209,9 +209,9 @@ need("THE BETA101 ROUND RECORD" in MAINT
      and "WHOLE-PROFILE" in MAINT.split("THE BETA101 ROUND RECORD")[1][:4000],
      "F7 the beta101 record rides MAINTAINER.md")
 need(WF == WF2 and WF != ""
-     and "(the local baseline: 140/0/0/3; beta101: the whole-profile seed + "
-         "profile-namespace probes (ContainerSeedTest))" in WF,
-     "F8 both CI workflow copies are byte-identical with the 140/0/0/3 label")
+     and "(the local baseline: 143/0/0/3; beta102: the orphan-profile prune + "
+         "the no-wait door probes (ContainerSeedTest))" in WF,
+     "F8 both CI workflow copies are byte-identical with the 143/0/0/3 label")
 need("python3 scripts/test_v1522.py" in RELSH,
      "F9 the ladder wires test_v1522 (scripts/release.sh)")
 

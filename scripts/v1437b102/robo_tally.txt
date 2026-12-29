@@ -1,0 +1,2 @@
+Robolectric XML tally: 143 tests / 0 failures / 0 errors / 3 skipped over 28 classes
+ContainerSeedTest 15/0/0/0 (12 old + 3 new)

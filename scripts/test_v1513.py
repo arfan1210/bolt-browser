@@ -45,11 +45,11 @@ TJ = rd("app/src/test/java/com/bolt/browser/ui/ContainerCookieJarTest.java")
 HAND = rd("HANDBACK.md")
 
 print("A. THE VERSION STAMP + THE ROUND'S IDENTITY")
-need("versionCode 248" in GRADLE, "A1 versionCode 248")
-need('versionName "1.4.37-beta101"' in GRADLE, "A2 versionName 1.4.37-beta101")
-need("## [1.4.37-beta101]" in CHANGELOG,
+need("versionCode 249" in GRADLE, "A1 versionCode 249")
+need('versionName "1.4.37-beta102"' in GRADLE, "A2 versionName 1.4.37-beta102")
+need("## [1.4.37-beta102]" in CHANGELOG,
      "A3 the CHANGELOG carries the beta92 entry at the top")
-need("Round 4" in CHANGELOG.split("## [1.4.37-beta101]")[1][:400],
+need("Round 4" in CHANGELOG.split("## [1.4.37-beta102]")[1][:400],
      "A4 the entry names Round 4")
 
 print("B. P1 THE __Secure- DOMAIN-SCOPE FIX")
@@ -166,11 +166,11 @@ else:
 
 print("F. THE ROUND'S PROBE + THE STANDING INVARIANTS")
 r = subprocess.run([sys.executable,
-                    os.path.join(ROOT, "scripts/instant_load_probe_beta101.py")],
+                    os.path.join(ROOT, "scripts/instant_load_probe_beta102.py")],
                    capture_output=True, text=True)
 need(r.returncode == 0,
-     "F1 the probe is GREEN on this tree (instant_load_probe_beta101 — the "
-     "RED-on-pristine-beta100 instrument; the beta100 probe RETIRES behind "
+     "F1 the probe is GREEN on this tree (instant_load_probe_beta102 — the "
+     "RED-on-pristine-beta101 instrument; the beta101 probe RETIRES behind "
      "it, the standing convention)")
 need("public class ContainerCookieJarTest" in TJ
      and "secureCopiesLandDomainScoped_hostCopiesStayHostOnly" in TJ

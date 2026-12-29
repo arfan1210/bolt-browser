@@ -1,5 +1,45 @@
 # Changelog
 
+## [1.4.37-beta102] — 2026-12-30 (Round 4 HOTFIX 11: THE ORPHAN SWEEP + THE NO-WAIT DOOR — container storage stops growing; the dead seed wait is skipped)
+
+versionCode 249 / "1.4.37-beta102". Base: beta101 vc248. Round 4's eleventh
+hotfix. THE FIELD FACT (beta101 log, owner: everything works): `container
+open n=2 mode=copy ...` → `container seed wait=1501 state=cap` → `container
+seed clone files=20 dir=Profile 6 via=new-dir lock=1 store=19` → `container
+seed readback google=17 accounts=24 chess=30`. Logins carry over and stay
+isolated. TWO costs remained: (a) every open creates a brand-new profile
+folder with a copy of main's storage (up to ~48 MB) and the old folders
+are never deleted — app storage grows with every container open; (b) the
+first navigation waited the full 1500 ms cap for a seed that had not
+started yet (the clone runs synchronously inside the WebView construction
+that follows; the wait only burned time).
+
+(P1) THE ORPHAN SWEEP — `Tab.pruneContainerProfiles(Context)` deletes the
+  registered `bolt-cv2-*` profile dirs that no slot maps any more. The kept
+  set = every slot's persisted mapping (SharedPreferences
+  `bolt_container_profiles` p<n>) + the in-memory cache. Only names in OUR
+  namespace, registered in a WebView root's pref_store (profile.list) with
+  a "Profile <k>" path, and NOT mapped → deleted. Unregistered dirs, legacy
+  `bolt-container-*`, foreign names, Default and every mapped profile stay.
+  A missing/big/unparsable registry skips that root (never a guess).
+  Bounded: 512 entries and 32 deletions per sweep. Runs off the UI thread
+  (daemon thread), scheduled by `allocContainerProfileName`; diag
+  `container profiles prune removed=<N>`.
+(P2) THE NO-WAIT DOOR — `Tab.seedCopyArmed(int)` reads the one-shot copy
+  want; `awaitContainerSeed` returns at once while the copy seed is still
+  ARMED (its clone lands synchronously in buildWeb → createContainerWeb
+  before the WebView + first load). The 1500 ms latch still bounds a
+  truly async seed (the fresh clear). Kills the `wait=1501 state=cap` delay.
+
+PROBES/GATES: ContainerSeedTest +3 (Robolectric 143/0/0/3 locally; 28
+classes): orphanedContainerProfiles_arePruned_mappedOnesKept,
+prune_skipsUnreadableRegistry_neverDeletes,
+seedCopyArmed_tracksTheOneShotWant; rung #195 test_v1523 (A-F);
+instant_load_probe_beta102 (RED on pristine beta101 5ec553ef, GREEN here);
+repin_gates_1523 (idempotent; 248/beta101 → 249/beta102; probe re-points;
+CI Robolectric label 143/0/0/3 on both byte-identical workflow copies);
+CHANGELOG entry; MAINTAINER beta99 record moved to the archive (60 KB law).
+
 ## [1.4.37-beta101] — 2026-12-29 (Round 4 HOTFIX 10: THE WHOLE-PROFILE SEED + THE NEW PROFILE NAMESPACE — container logins carry over from main and stay isolated)
 
 versionCode 248 / "1.4.37-beta101". Base: beta100 vc247. Round 4's tenth

@@ -9472,3 +9472,75 @@ container whose open-time probe failed (no merge ran).
 
 **PUBLISHED**: SOURCE 502415127 (https://github.com/arfan1210/bolt-browser/releases/tag/v1.4.37-beta98) + RELEASES 502415323 (https://github.com/arfan1210/bolt-browser-releases/releases/tag/v1.4.37-beta98) (prerelease=true BOTH, the order held), APK 2,892,563 B under the 3,000,000 B law (HEADROOM 107,437 B — the runner's own line), the asset Bolt-v1.4.37-beta98.apk sha256 2acc1b17bb85b15b1c5ccccc5db64c9ad6ee50cf5a320de1c90f77cf9b419e44 (md5 198de0989311080012d4bcea0d9ffee7; zai's own anonymous download-back byte-identical); the signer cert PINNED on the staged APK: bcd57eb42ca770a340f78ad64b56999d6238f88ab194cc8c787ee46082938ae4 EXACT (apksigner, verified before + after); /latest keeps v1.4.36 (vc150) on BOTH; main UNMOVED (bolt-browser 3db44398). THE CI RUN 52528587687 at the tag = the head 3dff16d1. THE GATES: rung #191 test_v1519 (A-F) wired after test_v1518 + instant_load_probe_beta98 (RED 9 on the pristine beta97 worktree 607adeb2) + SimRetryGuard (the transcribed state machine: the corpse reproduced, the law seals, the class lives) + repin_gates_1519 (166 files; idempotent 0; the four retry-guard pins + test_v1516's seedOk pin dated-re-pointed; THE KEYWORD WART RETIRED — the three era-record F5 pins title-anchored; the Robolectric baseline label 127/0/0/3 → 128/0/0/3 on both CI copies). THE LOOP REVIEW'S CATCHES: (1) the sweep's first run re-committed the beta97 round's comma-before-`and` corpse in the guard re-point — caught by the py_compile-over-everything convention (the beta97 lesson held); (2) the ladder caught TWO MORE guard-pin shapes the sweep missed (test_v1512 G5 + test_v1513 D4 — the need-leading shape) — both dated-re-pointed, and the sweep now carries the second shape; (3) the Sim's leg-A message contains the honest word "FAILED", which trips a naive `"FAIL" not in stdout` check — test_v1519's E2 pins the precise failure marker ("FAIL:"). The repo-verifiable trail: scripts/v1437b98/ (release_run.txt, trail_extract.txt, red_probe_beta98_pristine_607adeb2.txt, ladder_pretag.txt, robo_tally.txt, apk_local.txt, cert_pin.txt). THE TAG rides at 3dff16d1; this records commit follows it (the standing convention).
 
+## THE BETA99 ROUND RECORD (2026-12-29, zai — Round 4 HOTFIX 8: THE SHARED JAR — a Copy-of-main container shares main's LIVE cookie jar; v1.4.37-beta99 vc246, the NINETEENTH GitHub-built beta)
+
+**THE ROUND** (the brain's beta99 review of 2026-12-29, base beta98 vc245 =
+the head e7ef7f31). THE FIELD FACT: the owner's beta98 log read "container
+merge rows=2104 set=1776 … verdict=merge" — the beta97/98 fixes
+DEMONSTRABLY worked (1776 faithful cookies, real attributes, read-back
+verified, NO retry clobber) — and Google AND chess still rejected them.
+The verdict: a SNAPSHOT copy of a live, rotating session can never stay
+valid; the copying MODEL is the corpse. The correct model for "Copy of
+main = keep my logins" is to SHARE main's LIVE jar. Isolation belongs
+ONLY to Fresh.
+
+**THE ARCHITECTURE (P1, verified against the live code before any edit)**:
+Tab's own profileId doc states the law — "0 = the default profile (the
+ordinary cookie jar every tab shares)" — so a container WebView built
+WITHOUT setProfile shares main's jar by construction. (1)
+`Tab.containerIsCopy`: TRUE for a copy container — it keeps profileId > 0
+(the dot + grouping key) but buildWeb SKIPS the container branch (the
+`!containerIsCopy` clause; the default-profile construction — the same
+path main tabs ride, the WebPool take included — IS main's jar) and the
+cookie-manager line resolves the DEFAULT manager (the static
+cookieManagerFor stays byte-exact for the Fresh path — its ONE caller is
+buildWeb). (2) The flag persists ("cic" in tabs.json, BOTH restore
+paths). (3) The copy open retires the bookkeeping: seed DONE, wants/
+carried/nav cleared — containerWantsCopy loses its only producer, so the
+construction-time retry can never arm. The clone machinery stays on the
+tree byte-exact — DEAD for copy mode, pinned history. (4) The diag:
+"container open n= mode=copy jar=shared" / "mode=fresh jar=isolated";
+the copy toast reads "sharing main's logins (always current)". BONUS:
+the shared jar needs NO profile API — copy mode now works on every
+WebView build (the old multiprofile wall only ever bound Fresh).
+
+**THE CANDIDATES (HANDBACK §6.1)**: (1) CHOSEN — the per-tab share flag
+(the brief's P1): skip setProfile for copy tabs + persist the flag.
+PROS: the live jar by construction (nothing to go stale); the smallest
+diff that kills the whole corpse class; the dot/grouping untouched;
+works on non-multiprofile WebViews. CONS: the share is not isolated (any
+site in the copy container sees main's cookies — WHICH IS THE MODEL).
+(2) Overload the profile id's sign (negative = copy) — REJECTED: pid is
+the persisted grouping key; overloading its sign is fragile and the
+brief names the per-tab boolean. (3) Keep profiles + continuous re-sync
+— REJECTED: the beta91-98 history IS that class (a rotating session
+cannot be tracked by copies; races + staleness are the corpse).
+
+**THE GATES**: rung #192 test_v1520 (A-F) wired after test_v1519 +
+instant_load_probe_beta99 (RED 11 on the pristine beta98 worktree
+3dff16d1) + SimCopyShare (the model probe: the snapshot goes STALE while
+the share stays LIVE; the copy tab never setProfile; a Fresh tab still
+does; the flag round-trips; a pre-beta99 save keeps its era; the copy
+open retires the clone/seed/retry) + TabCopyFlagTest (the REAL Tab.toJson
++ the REAL TabManager restore, 2 tests — the Robolectric tally rides
+130/0/0/3).
+
+**THE HONEST LIMITS**: a pre-beta99 save (profileId>0, no "cic") keeps
+its era's behavior — the owner's EXISTING copy containers stay
+isolated-with-stale-jar; a NEW Copy-of-main container is the acceptance
+test. The share means a copy container is NOT isolated (any site there
+reads/writes main's cookies) — the requested model, recorded plainly.
+The device RED->GREEN is the owner's run. buildWeb's branch law is
+pinned statically + by the Sim; asserting the live profile under
+Robolectric (WebViewCompat.getProfile on a shadow WebView) is not
+reliable — not attempted (§6.6).
+
+**NEXT FIELD READ**: a NEW Copy-of-main container — the DevLog's
+`container open n=<N> mode=copy jar=shared multiprofile=<0|1>` (and NO
+merge/clone/readback lines — there is nothing to copy), Google AND
+chess.com signed in with NO re-sign-in, STILL signed in after a restart
+(flag persistence) and after main rotates a token (any main-tab Google
+activity); the container dot still shows; a Fresh container clean and
+isolated (a second account works there).
+
+**PUBLISHED**: SOURCE 502549810 (https://github.com/arfan1210/bolt-browser/releases/tag/v1.4.37-beta99) + RELEASES 502550000 (https://github.com/arfan1210/bolt-browser-releases/releases/tag/v1.4.37-beta99) (prerelease=true BOTH, the order held), APK 2,876,127 B under the 3,000,000 B law (HEADROOM 123,873 B — the copy-branch retirement SHRANK the APK 16 KB), the asset Bolt-v1.4.37-beta99.apk sha256 6b82053ae1fa1cf19eb66ddc350eb67a4cd940b5be0de4fae997fdfabe8c1871 (md5 7e23208e17d9d740eb9176928733a042; zai's own anonymous download-back byte-identical); the signer cert PINNED on the staged APK: bcd57eb42ca770a340f78ad64b56999d6238f88ab194cc8c787ee46082938ae4 EXACT (apksigner, verified before + after); /latest keeps v1.4.36 (vc150) on BOTH; main UNMOVED (bolt-browser 3db44398). THE CI RUN 52546428494 at the tag = the head f45a0d27. THE GATES: rung #192 test_v1520 (A-F) wired after test_v1519 + instant_load_probe_beta99 (RED 11 on the pristine beta98 worktree 3dff16d1) + SimCopyShare + TabCopyFlagTest (the REAL Tab.toJson + TabManager restore) + repin_gates_1520 (167 files; idempotent 0; the copy-clone seed line retired to absence pins across the eight rungs that pinned it + the beta98 probe; the seed-once skip legs retired in test_v1512/1513; test_v1506's cookieManagerFor call-site pin onto the copy-branch law; the Robolectric baseline 128/0/0/3 → 130/0/0/3). THE LOOP REVIEW'S CATCH: the seven era gates' F2 pins demand their standing slices in every HANDBACK — the beta99 builder now carries the beta92/97/98 fence slices (§3.0b) beside the new P1 code; GATE SLICE [1..198] ALL GREEN + Robolectric 130/0/0/3 before the release. The repo-verifiable trail: scripts/v1437b99/ (release_run.txt, trail_extract.txt, red_probe_beta99_pristine_3dff16d1.txt, ladder_pretag.txt, robo_tally.txt, apk_local.txt, cert_pin.txt). THE TAG rides at f45a0d27; this records commit follows it (the standing convention).

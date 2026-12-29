@@ -2507,6 +2507,17 @@ python3 scripts/test_v1521.py || { echo "ERROR: beta100 gate failed"; exit 1; }
 # "bolt-container-<n>" jars are never reused.
 python3 scripts/test_v1522.py || { echo "ERROR: beta101 gate failed"; exit 1; }
 
+# v1.4.37-beta102 (Round 4 hotfix 11, 2026-12-30) — THE ORPHAN SWEEP + THE
+# NO-WAIT DOOR: the beta101 field log (logins carry over, isolated) showed
+# two costs — every container open left the previous "Profile <n>" dir (a
+# seeded copy up to ~48 MB) on disk forever, and the first nav burned the
+# 1500 ms seed-wait cap for a clone that had not started (it runs
+# synchronously inside the WebView construction that follows). Tab now
+# sweeps registered bolt-cv2-* orphans off the UI thread on every alloc
+# (mapped slots + legacy names + foreign names untouched) and
+# awaitContainerSeed returns at once while the copy seed is still armed.
+python3 scripts/test_v1523.py || { echo "ERROR: beta102 gate failed"; exit 1; }
+
 # v1.4.37-beta85 (the feat/features-fixes -> wip/v1437 merge, 2026-12-27)
 # — THE FEAT GATE FAMILY WIRES THE MERGED TREE: the beta97/98/99 round
 # gates (each dated-re-pointed onto 232/beta85 + the stable-only About

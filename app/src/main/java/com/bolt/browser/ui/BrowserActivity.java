@@ -11627,6 +11627,15 @@ public class BrowserActivity extends AppCompatActivity {
             java.util.concurrent.CountDownLatch l;
             synchronized (containerSeed) { l = containerSeedLatch.get(n); }
             if (l == null) return;
+            // v1.4.37-beta102 (P2) — THE NO-WAIT DOOR: a copy seed still
+            // ARMED has not run yet — its clone lands synchronously inside
+            // the WebView construction that follows this door (loadInTab ->
+            // showTab -> buildWeb -> createContainerWeb: register -> clone
+            // -> THEN the WebView + the first load). Waiting on the latch
+            // here can only burn the full cap (the beta101 field log:
+            // `container seed wait=1501 state=cap` before the clone). The
+            // wait stays for a truly async seed (the fresh clear).
+            if (com.bolt.browser.core.Tab.seedCopyArmed(n)) return;
             long t0 = android.os.SystemClock.uptimeMillis();
             try { l.await(1500, java.util.concurrent.TimeUnit.MILLISECONDS); }
             catch (Throwable ignored) {}
