@@ -2407,6 +2407,19 @@ python3 scripts/test_v1513.py || { echo "ERROR: beta92 gate failed"; exit 1; }
 # retry, the bounded await and the mid-flow ban are UNTOUCHED (pinned).
 python3 scripts/test_v1514.py || { echo "ERROR: beta93 gate failed"; exit 1; }
 
+# ---- v1.4.37-beta94 — the 187th rung: Round 4 HOTFIX 3 (the faithful
+# DB-clone refresh). WebView's cookie key is a FIXED process-wide key, so
+# the file-level Cookies-DB clone carries EVERY cookie with its original
+# attributes — it IS the carryover. An EXISTING container jar refreshes
+# ONCE per container (marker ctrDbRefresh241) and only when no sibling
+# tab of the container holds a live WebView (how=exists-live otherwise).
+# The beta93 Google skip + recovery clear are RETIRED; the lossy
+# CookieManager copy is the COMPLETE fallback, skipped when the DB clone
+# carried. The readback diag counts names at three fixed hosts. The
+# seed-once machine, the retry, the await and the mid-flow ban are
+# UNTOUCHED (pinned).
+python3 scripts/test_v1515.py || { echo "ERROR: beta94 gate failed"; exit 1; }
+
 # v1.4.37-beta85 (the feat/features-fixes -> wip/v1437 merge, 2026-12-27)
 # — THE FEAT GATE FAMILY WIRES THE MERGED TREE: the beta97/98/99 round
 # gates (each dated-re-pointed onto 232/beta85 + the stable-only About

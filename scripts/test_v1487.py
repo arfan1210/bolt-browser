@@ -264,9 +264,9 @@ need('presetScriptlets(String preset)' in FE,
      "the scriptlet/proc gates untouched")
 
 print("F. THE VERSION PINS + THE PROBE")
-need('versionCode 240' in GRADLE
-     and 'versionName "1.4.37-beta93"' in GRADLE,
-     "versionCode 240 / versionName 1.4.37-beta93")
+need('versionCode 241' in GRADLE
+     and 'versionName "1.4.37-beta94"' in GRADLE,
+     "versionCode 241 / versionName 1.4.37-beta94")
 need(CHG.find("## [1.4.37-beta66]") != -1
      and CHG.find("## [1.4.37-beta66]") < CHG.find("## [1.4.37-beta65]"),
      "the About changelog order (beta66 at [0], beta65 slid to [1])")

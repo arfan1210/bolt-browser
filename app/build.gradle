@@ -449,8 +449,16 @@ android {
         // auth cookies are HttpOnly and never fall to an app setCookie).
         // Full mechanics: scripts/test_v1514.py (the 186th rung) +
         // scripts/instant_load_probe_beta93.py.
-        versionCode 240
-        versionName "1.4.37-beta93"
+        // v1.4.37-beta94 (2026-12-29) (Round 4 HOTFIX 3): the faithful
+        // DB clone IS the carryover — an existing container jar refreshes
+        // once from main's Cookies DB (never while a sibling WebView is
+        // live); the beta93 Google skip + recovery clear are retired; the
+        // lossy copy is the COMPLETE fallback (skipped when the DB clone
+        // carried); the readback diag names what the container holds.
+        // Full mechanics: scripts/test_v1515.py (the 187th rung) +
+        // scripts/instant_load_probe_beta94.py.
+        versionCode 241
+        versionName "1.4.37-beta94"
         // v1.3.73 — THE SIZE LAW (user-set): the base APK must stay super
         // light (≤ 5-6 MB). v1.3.72 shipped ML Kit's bundled OCR models and
         // hit 23.4 MB — that is out of budget. OCR is now on-demand

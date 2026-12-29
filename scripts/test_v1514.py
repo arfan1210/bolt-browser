@@ -75,11 +75,11 @@ CCT = rd("app/src/test/java/com/bolt/browser/core/ContainerCloneTest.java")
 CJ = rd("app/src/test/java/com/bolt/browser/ui/ContainerCookieJarTest.java")
 
 print("A. THE VERSION STAMP + THE ROUND'S IDENTITY")
-need("versionCode 240" in GRADLE, "A1 versionCode 240")
-need('versionName "1.4.37-beta93"' in GRADLE, "A2 versionName 1.4.37-beta93")
-need("## [1.4.37-beta93]" in CHANGELOG,
+need("versionCode 241" in GRADLE, "A1 versionCode 241")
+need('versionName "1.4.37-beta94"' in GRADLE, "A2 versionName 1.4.37-beta94")
+need("## [1.4.37-beta94]" in CHANGELOG,
      "A3 the CHANGELOG carries the beta93 entry at the top")
-need("Round 4" in CHANGELOG.split("## [1.4.37-beta93]")[1][:400],
+need("Round 4" in CHANGELOG.split("## [1.4.37-beta94]")[1][:400],
      "A4 the entry names Round 4")
 
 print("B. P1 THE SETTINGS-SEARCH CRASH (application-id keyed tags)")
@@ -118,13 +118,13 @@ need("static String freshProfileDir(java.io.File root, java.io.File registry,"
      "C2 the fresh-dir rule (a brand-new profile's dir, never a guess)")
 need("if (!takeDbCloneWant(n)) {" in TJ and 'meta[1] = "nowant";' in TJ,
      "C3 the clone is gated on a Copy-of-main want (one-shot)")
-need("if (dest.exists()) {" in TJ and "// never overwrite a live DB" in TJ
-     and 'meta[1] = "exists";' in TJ,
-     "C4 the first-time gate (a live Chromium's DB is never overwritten)")
+need("if (dest.exists()) {" in TJ          # v1.4.37-beta94 re-point (2026-12-29): a STALE dest refreshes once; a live one never
+     and "refreshRefusal(c, n, dest)" in TJ and "// NEVER overwrite a live DB" in TJ,
+     "C4 the gate (a live Chromium's DB is never overwritten)")
 need('for (String t : new String[]{"", "-journal", "-wal"})' in TJ
-     and '"-shm"' not in TJ,
-     "C5 the snapshot copies Cookies + -journal + -wal (never -shm: SQLite "
-     "rebuilds the wal-index)")
+     and 'new String[]{"", "-wal", "-journal", "-shm"}' in TJ   # v1.4.37-beta94 re-point: -shm appears in the REFRESH's delete list
+     and 'rawQuery("SELECT * FROM cookies"' in TJ,
+     "C5 the snapshot copies Cookies + -journal + -wal (never -shm); the refresh deletes the -shm sibling")
 need("SQLiteDatabase.OPEN_READONLY" in TJ and 'rawQuery("SELECT * FROM cookies"' in TJ
      and "locked = cur.moveToFirst();" in TJ,
      "C6 the copy rides a read-only SQLite read transaction (lock=1/0)")
@@ -140,23 +140,19 @@ need("cloneDefaultCookieDb(c, name)" in web
      < web.index("new com.bolt.browser.ui.BoltWeb(wctx)"),
      "C9 the clone runs BEFORE the container WebView constructs (v1460's law)")
 
-print("D. P2 LEG 2 THE LOSSY COPY SKIPS GOOGLE")
-need('public static boolean isGoogleAuthBase(String base)' in TJ
-     and '"youtube.com".equals(base)) return true;' in TJ
-     and 'return base.startsWith("google.");' in TJ,
-     "D1 the Google-family predicate (google.<tld> + youtube.com)")
-skip = BA.index("if (com.bolt.browser.core.Tab.isGoogleAuthBase(base)\n")
-win = BA[skip:skip + 400]
-need(win.count("attrs[2]++;") == 1
-     and win.index("attrs[2]++;") < win.index("continue;")
-     < win.index("for (String hh : new String[]{h, base})"),
-     "D2 the copy loop skips the Google family BEFORE any read (counted)")
-need("attrs[2] = 0;" in BA and "new int[3]" in BA
-     and "java.lang.ThreadLocal<int[]> containerCopyAttrs" in BA,
-     "D3 the tally's [2] slot (reset per call; the signature never changed)")
-need(BA.count('+ " google-skipped=1 hosts=" + gN') == 2
-     and BA.count('"container copy"\n                                        + " google-skipped=1 hosts=" + gN') == 2,
-     "D4 the proving line rides BOTH clone legs (open-time + retry)")
+# v1.4.37-beta94 re-point (2026-12-29): the beta93 Google skip + the
+# recovery clear are RETIRED (the faithful DB clone is the carryover;
+# test_v1515 pins the new law) — every retired pin is re-pointed onto
+# an ABSENCE pin, never left green-vacuous.
+print("D. P2 THE LOSSY = COMPLETE FALLBACK (beta94 re-point)")
+need("isGoogleAuthBase" not in BA and "isGoogleAuthHost" not in BA
+     and "GOOGLE_AUTH_HOST" not in TJ,
+     "D1 RETIRED: the Google-skip block + predicates are gone")
+need("attrs[2]" not in BA and "google-skipped" not in BA and "new int[2]" in BA,
+     "D2 RETIRED: the tally's [2] slot + the google-skipped lines")
+need("if (copyMain && com.bolt.browser.core.Tab.dbCloneCarried(n)) {" in BA
+     and '"container seed skip=db-clone"' in BA,
+     "D3 the lossy copy is SKIPPED when the DB clone carried (beta94 P2c)")
 need("Tab.allowDbClone(n);" in BA and "containerWantsCopy.add(n);" in BA
      and BA.index("containerWantsCopy.add(n);") < BA.index("Tab.allowDbClone(n);")
      and BA.index("Tab.allowDbClone(n);") - BA.index("containerWantsCopy.add(n);") < 400,
@@ -166,59 +162,34 @@ need("Tab.withdrawDbClone(n);" in BA and "containerWantsCopy.remove(n)" in BA,
 need("public static void allowDbClone(int n)" in TJ
      and "public static void withdrawDbClone(int n)" in TJ,
      "D7 the want's two doors ride Tab")
+need("googleRecovery" not in TJ and "clearGoogleFamily" not in TJ
+     and "GOOGLE_RECOVERY" not in TJ,
+     "D9 RETIRED: the sweep (and its default-manager guard) is gone")
 
-need("|| com.bolt.browser.core.Tab.isGoogleAuthHost(h)) {" in BA
-     and "static final java.util.regex.Pattern GOOGLE_AUTH_HOST" in TJ,
-     "D8 the HOST-level Google predicate rides the skip too (the ccTLDs the "
-     "two-label base rule misses — the loop review's catch)")
-clear = TJ.split("static int clearGoogleFamily(Context c, int n, String name) {")[1]
-clear = clear[:clear.index("static int clearGoogleFamily(CookieManager cm")]
-need("cookieManagerFor(n)" not in clear
-     and 'ps.getOrCreateProfile("bolt-container-" + n)' in clear
-     and "if (cm == null) return 0;" in clear,
-     "D9 the sweep NEVER falls back to the DEFAULT profile's manager (the "
-     "main jar's Google cookies are never touched — the loop review's catch)")
-
-print("E. P2 LEG 3 THE RECOVERY CLEAR (the DB row delete + the sweep)")
-need('GOOGLE_RECOVERY_MARKER = "ctrGoogleRecovery240"' in TJ,
-     "E1 the marker is version-keyed (once per container, this version)")
-need('db.delete("cookies", GOOGLE_ROW_WHERE, null)' in TJ
-     and "host_key LIKE '%.google.%'" in TJ
-     and "host_key LIKE '%youtube.com'" in TJ,
-     "E2 the ROW DELETE on the container's own jar (the HttpOnly wall's door)")
-need("static int googleRecoveryDb(Context c, int n, String name, boolean clonedNow)" in TJ
-     and "int recDb = googleRecoveryDb(c, n, name, files > 0);" in TJ
-     and web.index("googleRecoveryDb(c, n, name, files > 0)")
-     < web.index("new com.bolt.browser.ui.BoltWeb(wctx)"),
-     "E3 phase A runs BEFORE the WebView loads the jar")
-need("done.contains(\"|\" + n + \"|\") || clonedNow) return -2;" in TJ,
-     "E5 a handled container, or a fresh DB clone, is never wiped")
-need("boolean marked = clonedNow || recDb >= 0;" in TJ,
-     "E6 a FAILED (locked) clear is never marked — it retries")
-need('"container recovery google n=" + n' in TJ and ' + " swept=" + swept + " marked="' in TJ,
-     "E7 the proving line: container recovery google n=<n> cloned=<0|1> db=<rows> swept=<n> marked=<0|1>")
-need("googleRecoveryIfDue" not in TJ,
-     "E8 the expire-line-only corpse is gone (it could never clear HttpOnly)")
+print("E. P2 LEG 3 — RETIRED (beta94 re-point)")
+need("deleteGoogleRows" not in TJ and "googleRows" not in TJ
+     and "DB_REFRESH_MARKER = \"ctrDbRefresh241\"" in TJ
+     and "refreshRefusal(c, n, dest)" in TJ,
+     "E1-E8 RETIRED: the recovery clear is gone; the one-time REFRESH "
+     "replaces the mangled state wholesale (beta94 P1)")
 
 print("F. THE ROBOLECTRIC PROBES + THE ROUND'S PROBE")
 need("public class ContainerCloneTest" in CCT
      and "leg1_freshProfileDir_clonesTheDefaultJar_there" in CCT
-     and "leg1_neverOverwritesALiveDb" in CCT
      and "leg1_theWantIsOneShot_andAFreshOpenNeverClones" in CCT
-     and "leg3_theDbClear_deletesOnlyTheGoogleRows" in CCT
-     and "leg3_aLockedJar_isNeverMarked" in CCT
-     and "leg3_aFreshClone_isMarkedNeverWiped" in CCT
-     and "leg3_theDeletedRows_rideTheSweep_asExactLines" in CCT
-     and "theGoogleFamilyPredicate_alsoMatchesTheHost_ccTldsTheBaseRuleMisses" in CCT,
-     "F1 the clone/gate/recovery probes ride the tree (REAL SQLite jars)")
-need("lossyCopySkipsTheGoogleFamily_otherSitesStillCarryOver" in CJ,
-     "F2 the Google-skip probe rides ContainerCookieJarTest (the REAL loop)")
+     and "leg1_aStaleDest_refreshesOnce_whenNoSiblingIsLive" in CCT
+     and "leg1_aSiblingWithALiveWebView_neverOverwrites" in CCT
+     and "theRetiredBeta93MachineryIsGone" in CCT,   # v1.4.37-beta94 re-point (2026-12-29): the leg-3 probes retired with the recovery clear
+     "F1 the clone/refresh probes ride the tree (REAL SQLite jars)")
+need("lossyFallbackCarriesGoogle_andEveryOtherSite" in CJ
+     and "theReadbackDi_countsNames_onlyAndRidesOneLine" in CJ,   # v1.4.37-beta94 re-point (2026-12-29)
+     "F2 the complete-fallback + readback probes ride ContainerCookieJarTest")
 r = subprocess.run([sys.executable,
-                    os.path.join(ROOT, "scripts/instant_load_probe_beta93.py")],
+                    os.path.join(ROOT, "scripts/instant_load_probe_beta94.py")],
                    capture_output=True, text=True)
 need(r.returncode == 0,
-     "F3 the probe is GREEN on this tree (instant_load_probe_beta93 — the "
-     "RED-on-pristine-beta92 instrument; the beta92 probe RETIRES behind "
+     "F3 the probe is GREEN on this tree (instant_load_probe_beta94 — the "
+     "RED-on-pristine-beta93 instrument; the beta93 probe RETIRES behind "
      "it, the standing convention)")
 
 print("G. THE STANDING INVARIANTS")
@@ -228,7 +199,7 @@ need("bindResultRow" in HAND and "deleteGoogleRows" in HAND,
 need("1.4.37-beta93" not in ABOUT and "1.4.37-beta92" not in ABOUT,
      "G3 the About array stays stable-only (no beta entries)")
 need(len(MAINT.encode("utf8")) < 60000, "G4 MAINTAINER.md < 60,000 B (the size policy)")
-need("v1.4.37-beta93" in MAINT and "P1" in MAINT.split("v1.4.37-beta93")[1][:3000],
+need("v1.4.37-beta93" in MAINT and "P1" in MAINT.split("v1.4.37-beta94")[1][:3000],
      "G5 the beta93 record rides MAINTAINER.md")
 need("if (hostPrefix) {" in BA and "securePrefix" not in BA,
      "G6 the beta92 __Secure- domain-scope fix is UNTOUCHED")

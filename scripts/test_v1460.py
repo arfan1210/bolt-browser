@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """test_v1460.py — the v1.4.37-beta40 gate (THE SECRET-GATE + MEMORY-KILL
-+ RENDERER-SCHEME ROUND; versionCode 240 / versionName "1.4.37-beta93").
++ RENDERER-SCHEME ROUND; versionCode 241 / versionName "1.4.37-beta94").
 The brain's beta40 brief was verified against the LIVE code + a real
 compile before coding (the standing review law); the disagreements are
 named with their evidence and ride the handback:
@@ -497,8 +497,8 @@ need("cloneDefaultCookieDb(c, name)" in db_call  # v1.4.37-beta85 re-point (2026
          < db_call.index("new com.bolt.browser.ui.BoltWeb(wctx)"),
      "the DB clone runs BEFORE the container WebView constructs (the "
      "profile's Chromium adopts the copied DB at startup)")
-need("if (dest.exists()) {" in TJ          # v1.4.37-beta93 re-point (2026-12-29): the registry-aware clone resolves the dest inside a loop over the WebView roots; the gate is a block that tags how=exists
-     and "// never overwrite a live DB" in TJ,
+need("if (dest.exists()) {" in TJ          # v1.4.37-beta94 re-point (2026-12-29): a STALE dest refreshes once (refreshRefusal); a sibling's live WebView refuses
+     and "refreshRefusal(c, n, dest)" in TJ and "// NEVER overwrite a live DB" in TJ,
      "the first-time gate (a live Chromium's DB is never overwritten)")
 need('"container clone=db files="' in TJ,
      "the db verdict line: container clone=db files=N")
@@ -569,8 +569,8 @@ need('"theme arm host="' in TJ,
      "the arm record keeps the name, the real read owns theme commit)")
 
 print("K. THE VERSION PINS")
-need("versionCode 240" in GRADLE, "versionCode 240")
-need('versionName "1.4.37-beta93"' in GRADLE, 'versionName "1.4.37-beta93"')
+need("versionCode 241" in GRADLE, "versionCode 241")
+need('versionName "1.4.37-beta94"' in GRADLE, 'versionName "1.4.37-beta94"')
 need("THE SECRET-GATE + MEMORY-KILL + RENDERER-" in GRADLE,
      "the round's narrative rides the version block")
 

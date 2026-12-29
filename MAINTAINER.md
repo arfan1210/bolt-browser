@@ -486,17 +486,7 @@ MAINTAINER-ARCHIVE.md; the live era below stays verbatim)
 
 ## THE BETA90 ROUND RECORD (2026-12-27, zai — Round 3: THE NOTIF NEXT/PREV + THE CONTAINER-IN-GROUP BORDER + THE HOME-BLANK KILL + THE PRESS LINGER-2 + THE ARM SCOPING + THE STRAY-COALESCE KILL; v1.4.37-beta90 vc237 LIVE, the TENTH GitHub-built beta — the record MOVED to MAINTAINER-ARCHIVE.md per the size policy (the beta92 records commit's own application: the publish trail pushed the live file past 60 KB); its laws ride THE PRESERVATION LIST and the era rungs)
 
-## THE BETA91 ROUND RECORD (2026-12-28, zai — Round 4: THE SETTINGS-SEARCH PERF + THE CONTAINER CORNER DOT + THE OPEN-MY-GROUP-FIRST DOOR + THE WORKSPACES FULL-FIDELITY RESTORE + THE SETTINGS-HOME FONT LAW + THE CONTAINER COOKIE SEED-ONCE + THE TESTER-PROBE HARDENING; v1.4.37-beta91 vc238 LIVE, the ELEVENTH GitHub-built beta — THE LAST MAJOR ROUND before stable)
-
-**PUBLISHED**: SOURCE 500613456 + RELEASES 500613591 (prerelease=true BOTH, the order held), APK 2,876,047 B under the 3,000,000 B law (HEADROOM 123,953 B — the runner's own line), the asset Bolt-v1.4.37-beta91.apk sha256 19b4ed80e1a44223a8be915309ae6025e23791e11ee0b0a506d19ff0a0bbc40a IDENTICAL on both repos' download-backs (this session's own independent download-back — both APKs byte-identical, md5 6dd8e1067e40946a36b827a58facce10) and the signer cert PINNED on the downloaded-back APK (apksigner: bcd57eb42ca770a340f78ad64b56999d6238f88ab194cc8c787ee46082938ae4 EXACT); /latest keeps v1.4.36 on BOTH; main UNMOVED (bolt-browser 3db44398; the releases repo's own main c87a9d2a). THE RUN TRAIL: ONE corpse run FIRST (52260520021 — it died at the Robolectric smoke with a 98/98 fast-fail on a suite that read 98/0/0/3 GREEN on the same tree minutes before the push, AND the workflow's per-test capture died on a LATENT beta88-era indentation corpse before it could name one cause: the inline python3 -c body sat two columns deeper than the YAML block-scalar base — the capture only runs on the failure path, so beta89/90 never exposed it. THE FIX: scripts/robolectric_capture.py, the tracked column-0 capture called by BOTH byte-identical workflow copies + release.sh — the one-source law); NOTHING published on the corpse run (the pipeline law held). The tag re-pointed; THE GREEN RUN 52262788494 at the tag v1.4.37-beta91 = the head f584b597 — ALL GREEN: the cert pins FIRST, GATE SLICE [1..190] ALL GREEN (rung #184 = test_v1512, the run_gates extraction count), ROBOLECTRIC TALLY 98/0/0/3 (the exact baseline; the 98/98 did NOT recur — the environmental cache-restore class, the named suspect in the run-1 record), the live-version guard OK ("live v1.4.36 < releasing v1.4.37-beta91"), the /latest law OK, the runner's download-backs OK, the secret gate CLEAN.
-
-**THE BRAIN'S CORRECTION, MADE LAW** (the round's headline learning): WebView's CookieManager.getCookie() INCLUDES HttpOnly cookies (Chromium's GetCookieListAsyncHelper builds the list CookieOptions::MakeAllInclusive — include_httponly set). The intermittent container-login failure was NEVER an API wall — it was (1) the construction-time retry re-seeding after the first nav, (2) every copy-open re-cloning over the container's own jar, (3) the blanket "Path=/; Secure" copy writing __Host- cookies WITH attributes Chromium rejects (a __Host- cookie written with a Domain attribute is DROPPED — the Google GAPS class died there). THE SEED-ONCE LAW now governs: a container's jar seeds EXACTLY ONCE (the copy-main clone or the fresh clear), the seed completes BEFORE the first navigation (the bounded <=1500ms wait at BOTH load doors — loadInTab the omnibox funnel + showTab's restore block), NO clone thread writes after the first nav commits (the onPageStarted marker + the skip lines), and the copy carries honest attributes (__Host-/__Secure- host-only + Secure; other names Domain=<base> once per name-family; every copy Path=/ + SameSite=None; Secure so the OAuth legs send them). The proving lines ride every leg: "container seed once=1 cookies=N hosts=M", "container seed skip=already-seeded|jar-on-disk|nav-committed", "container seed wait=<ms> state=", "container clone=manager cookies=N hosts=M httponly=- retry=1 attrs=domain+ss".
-
-**THE GATES**: rung #184 test_v1512 (sections A-I) wired after test_v1511 + instant_load_probe_beta91 (RED 63 on the pristine beta90 worktree — scripts/v1437b91/red_settings_dot_workspaces_seed_probe.txt) + repin_gates_1512 (159 files 237->238, IDEMPOTENT; the F-run family onto the beta91 probe; the dated re-points: v1511 B1/B3 rims->dot + v1456's census selector + the teal message + the CHANGELOG-top "NAME in FILE" shape the 1511 sweep had never met) + the beta87 AND beta88 records MOVED to MAINTAINER-ARCHIVE.md (the size policy's own application — this round's own record grew the file past 60 KB, so the TWO oldest live records moved; the live file 54,663 B) + THE SECRET GATE'S OWN PLACEHOLDER LAW (secret_scan.py's R1 loader hunted the scaffolded local.properties placeholder ASK_THE_OWNER as a literal — 12 false hits on a fresh sandbox; the R3 whitelist now gates the loader, the scanner's own P0 commit). THE EVIDENCE: the FULL ladder 190/190 ALL GREEN (the fresh chunked runs; the two mid-run corpses — v1456's census pin + v1511's CHANGELOG-top shape — killed inside the round), compileDebugKotlin + compileDebugJavaWithJavac + assembleRelease BUILD SUCCESSFUL (the local APK 2,876,047 B, headroom 123,953 B; the signer cert PINNED on the local artifact; the keystore file SHA-256 0eadc7c2...edec3948 EXACT, the LEGACY password opens the store — the rotated offline value FAILS again, the store-password rotation question stays OPEN), ROBOLECTRIC 98/0/0/3 (scripts/v1437b91/robolectric_tally.txt). THE TOOLCHAIN RECALL: the recycle ate the JDK/Gradle/SDK trees + the canonical checkout AGAIN — the branch-first order law held (the local stale repos/ clone was left untouched; the canonical /home/z/my-project/bolt-browser rebuilt from local objects then fast-forwarded to 1af59cfe), setup_toolchain rebuilt the rest, and the gradle TRANSFORMS cache needed its own wipe (the metadata.bin corpse — a sibling of the workerMain law, now recorded).
-
-**THE ROUND'S OWN DISAGREEMENTS + CATCHES** (the full set rides HANDBACK.md §6): the task book's "card-options reopen-in-container" door DOES NOT EXIST in the live tree (the seed gates ride the two REAL load doors — recorded so the next premise rides the tree); the P5 "+1sp (NOT 1.5)" reads as old+0.5f+boost (EXACTLY +1sp at the default slider); the probe-splice corpse (the first tjs replacement ate the evaluate callback — rebuilt from git's pristine); the v1460 pin break (the attrs= suffix closed the pinned literal — the concatenation keeps both); the half-applied MultiEdit on the group-row region; the two Kotlin compile corpses; the fresh-clear callback fragility; THE RUN-1 PUBLISH CORPSE (the workflow's latent capture indentation — fixed as the tracked scripts/robolectric_capture.py, the run-2 green + the 98/98 non-recurrence named in the PUBLISHED trail).
-
-**NEXT FIELD READ** (the acceptance list): THE SEARCH READ (fast typing = no lag, ~120ms settle; the "+N more" affordance; every setting still finds); THE FONT READ (the main menu +1sp; the slider moves it); THE DOT READ (the container card's small muted dot — NO rim, NO teal underline; the folder + sheet rows join the dot language; active = halo AND dot); THE GROUP-OPEN READ (a grouped active tab opens the switcher INSIDE its folder sheet — default ON; the Appearance toggle off = the grid); THE SWITCH READ (space A with grouped + container + home tabs -> B -> back: folders, container isolation, home tabs + the last-active tab survive; "workspace switch tabs=N groups=M home=K container=L active=I"); THE CONTAINER READ (the owner's exact race: copy-open -> IMMEDIATE Google sign-in -> the login carries; the second copy-open keeps the first session; Fresh stays clean); THE TESTER READ (adblock-tester + turtlecute read numeric scores; the reason ladder names not-run/dom-empty/regex-miss/rows=0/eval-null). **ROADMAP**: THE STABLE v1.4.37 ROUND (the final regression + the About array's first 1.4.37 entries — the STABLE-ONLY law's own completion; main moves at the stable merge); the two standing owner decisions (the .so ABI set — 81,572 B; the git-history purge at c8cf8a0); the store-password rotation question; the warm-cache round; the OfflinePages batch; the next round moves beta89's record to the archive (beta87 + beta88 moved this round).
+## THE BETA91 ROUND RECORD (2026-12-28, zai — Round 4: THE SETTINGS-SEARCH PERF + THE CONTAINER CORNER DOT + THE OPEN-MY-GROUP-FIRST DOOR + THE WORKSPACES FULL-FIDELITY RESTORE + THE SETTINGS-HOME FONT LAW + THE CONTAINER COOKIE SEED-ONCE + THE TESTER-PROBE HARDENING; v1.4.37-beta91 vc238 LIVE, the ELEVENTH GitHub-built beta — THE LAST MAJOR ROUND before stable) — the record MOVED to MAINTAINER-ARCHIVE.md per the size policy (the beta94 round's own application, ordered by the brief: the live file stood at 59,699 B); its laws ride THE PRESERVATION LIST and the era rungs)
 
 ## THE BETA92 ROUND RECORD (2026-12-28, zai — Round 4 HOTFIX: THE __Secure- DOMAIN-SCOPE FIX + THE JAR-ON-DISK PROBE HARDENING + THE HANDBACK §3 REPAIR; v1.4.37-beta92 vc239, the TWELFTH GitHub-built beta)
 
@@ -596,3 +586,74 @@ cloned=<0|1> db=<rows> swept=<N> marked=<0|1>`, `container jar
 probe=<reason>`.
 
 **PUBLISHED**: SOURCE 501214979 (https://github.com/arfan1210/bolt-browser/releases/tag/v1.4.37-beta93) + RELEASES 501215044 (https://github.com/arfan1210/bolt-browser-releases/releases/tag/v1.4.37-beta93) (prerelease=true BOTH, the order held), APK 2,892,563 B under the 3,000,000 B law (HEADROOM 107,437 B — the runner's own line), the asset Bolt-v1.4.37-beta93.apk sha256 677b12b6ed31c330420f284c23f2d299a8a23518f43760066f6955004c88651b IDENTICAL on both repos' download-backs (zai's own anonymous download-backs byte-identical, md5 1f099b1c3fe06dab2638b87357fdfaba = the runner's own; the signer cert PINNED on the downloaded-back APK: bcd57eb42ca770a340f78ad64b56999d6238f88ab194cc8c787ee46082938ae4 EXACT; aapt2: 240/1.4.37-beta93); /latest keeps v1.4.36 (vc150) on BOTH; main UNMOVED (bolt-browser 3db44398). THE CI RUN 52344395279 at the tag = the head 470934a2 — ONE run, ZERO corpses: the keystore file hash PINNED + the keytool cert PINNED before any build/sign, GATE SLICE [1..192] ALL GREEN, ROBOLECTRIC TALLY 134/0/0/3, APK HEADROOM 107,437 B, the /latest law OK. THE GATES: rung #186 test_v1514 (A-G) wired after test_v1513 + instant_load_probe_beta93 (RED 12 on the pristine beta92 worktree) + repin_gates_1514 (162 files; idempotent 0) + Sim none this round (the behaviour rides Robolectric). The repo-verifiable trail: scripts/v1437b93/ci_run_52344395279_trail.txt (the local legs: ladder_192_final_470934a2.txt, robo_134.txt, local_build_240.txt; the pristine REDs: red_probe_beta93_pristine_a1575978.txt, red_robo_pristine_settings_google.txt, red_robo_pristine_clone_compile.txt). THE TAG rides at 470934a2; this records commit follows it (the beta92 convention).
+
+## THE BETA94 ROUND RECORD (2026-12-29, zai — Round 4 HOTFIX 3: THE FAITHFUL DB-CLONE REFRESH — lossy = complete fallback + the readback diag; v1.4.37-beta94 vc241, the FOURTEENTH GitHub-built beta)
+
+**THE ROUND** (the brain's beta93 review of 2026-12-29, base beta93 vc240 =
+the head 81e22996). THE DECISIVE FINDING (brain-verified, upstream-read):
+WebView's cookie encryption uses a FIXED, process-wide key — Chromium's
+PosixKeyProvider (PBKDF2 "peanuts"/"saltysalt", the v10 tag), initialized
+once in AwBrowserProcess and shared by ALL profiles — so a raw Cookies-DB
+clone between profiles decrypts perfectly and carries EVERY cookie with
+its original attributes. THE LAW: the faithful DB clone IS the carryover;
+the lossy CookieManager copy is an attribute-guessing hack and a COMPLETE
+FALLBACK only. beta93 had strangled the faithful path three ways: its
+clone refused to overwrite an existing dest (the owner's mangled
+container never got the faithful jar), its lossy copy skipped Google, and
+its recovery clear deleted Google rows.
+
+**P1 — THE ONE-TIME DB REFRESH**: on a Copy-of-main open (the one-shot
+want), an EXISTING dest Cookies DB refreshes ONCE per container per
+version (marker ctrDbRefresh241 in the app prefs) and ONLY when no
+sibling tab of this container holds a live WebView (TabManager tabs:
+profileId==n && web!=null; otherwise how=exists-live, never marked — it
+retries once the sibling is gone). The old Cookies/-wal/-journal/-shm are
+deleted BEFORE main's snapshot lands; the marker follows the snapshot.
+NEVER a live DB. A brand-new container clones as before; a restore and a
+Fresh never clone.
+
+**P2 — THE LOSSY = COMPLETE FALLBACK**: the beta93 Google-skip block,
+the Google predicates and the whole recovery clear are DELETED (the
+methods too — a dead Google-only wipe is a loaded footgun); the fallback
+carries every visited site. createContainerWeb records a carried clone
+(Tab.DB_CLONED, dbCloneCarried); the lossy call site then SKIPS the
+lossy copy and resolves the seed DONE + counts the latch
+("container seed skip=db-clone"); the pinned beta91 seed line stays
+byte-exact. A Fresh open withdraws the flag.
+
+**P3 — THE READBACK DIAG**: "container jar readback google=N accounts=N
+chess=N via=<db-clone|lossy|retry>" — the container's OWN profile
+CookieManager (resolved on the UI thread; the three reads on a background
+thread — CookieManager has no async getCookie), three FIXED hosts,
+cookie-NAME counts only, written logSync. It rides all three seed lanes.
+
+**THE ROUND'S OWN DISAGREEMENTS** (the full set rides HANDBACK.md §6):
+(1) THE REFRESH CANNOT TELL MANGLED FROM FINE — beta91's law "a seeded
+container NEVER re-clones (the clobber is dead)" is suspended ONCE by
+this version: every existing container's own session is replaced by
+main's jar at its next Copy-open, including containers that held a
+deliberately different account. The brief's explicit order; the owner's
+decision to live with. (2) the sibling check cannot see a Chromium context
+still closing after its last WebView died (teardown is async) — a copy
+racing that final flush is the honest limit; lock=0 names a copy taken
+without the read lock. (3) test_v1514's retired pins (the skip, the
+recovery clear) got DATED re-points in repin_gates_1515 — never
+green-vacuous pins. (4) the seed machine's own toast ("keeping its
+existing logins") still fires for a jar-on-disk Copy-open while the
+refresh replaces that jar — cosmetic; the seed machine is NOT touched.
+
+**THE HONEST LIMITS**: the device RED->GREEN is the owner's run (no
+device/emulator here): the fixed-key claim is upstream-read (the brain's
+finding) + the owner's own field evidence; the refresh is proven on a
+REAL SQLite file under Robolectric (a stale dest replaced byte-exact, a
+live sibling refused), never on the device's live WebView.
+
+**NEXT FIELD READ** (the owner's direct read on the RMX2020): (1) a
+Copy-of-main open of the EXISTING container (2): the DevLog carries
+`container clone=db files=1 dir=Profile <n> how=refresh lock=<0|1>`,
+`container seed skip=db-clone`, `container jar readback google=<N> accounts=<N>
+chess=<N> via=db-clone` with N > 0 — Google AND chess.com signed in with
+NO re-sign-in, and still signed in after a restart; (2) a FRESH
+container: no clone line / how=nowant, readback all zeros; (3) other
+sites carry as before; (4) a second Copy-open of the same container:
+how=exists (refreshed once, then left alone).

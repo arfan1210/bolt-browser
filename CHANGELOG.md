@@ -1,5 +1,74 @@
 # Changelog
 
+## [1.4.37-beta94] — 2026-12-29 (Round 4 HOTFIX 3: THE FAITHFUL DB-CLONE REFRESH — lossy = complete fallback + the readback diag)
+
+versionCode 241 / "1.4.37-beta94". Base: beta93 vc240. Round 4's third
+hotfix. WebView's cookie encryption uses a FIXED process-wide key
+(Chromium's PosixKeyProvider — the "peanuts"/"saltysalt" v10 derivation,
+initialized once in AwBrowserProcess and shared by every profile), so a
+raw Cookies-DB clone between profiles decrypts perfectly and carries
+EVERY cookie with its original attributes (HttpOnly / Domain / SameSite /
+expiry). THE FAITHFUL DB CLONE IS THE CARRYOVER; the lossy CookieManager
+copy is an attribute-guessing hack and is now a COMPLETE FALLBACK only.
+beta93 had strangled the faithful path: its clone refused to overwrite
+an existing DB (the owner's mangled container never got the faithful
+clone), its lossy copy skipped Google, and its recovery clear deleted
+Google rows.
+
+(P1) THE FAITHFUL DB-CLONE REFRESH — on a Copy-of-main open (the one-shot
+want), a dest Cookies DB that ALREADY EXISTS now refreshes ONCE per
+container per version (marker `ctrDbRefresh241`), and ONLY when no
+sibling tab of this container holds a live WebView (a live DB is NEVER
+overwritten; `how=exists-live`, unmarked so it retries once the sibling
+is gone). The old Cookies / -wal / -journal / -shm are deleted first,
+then main's snapshot lands (the read-only-cursor copy), then the marker.
+A brand-new container clones as before (registry / fresh-dir rule); a
+restore or a Fresh open never clones. The clone still runs BEFORE
+setProfile / the WebView load.
+(P2) THE LOSSY = COMPLETE FALLBACK — (a) the beta93 Google skip is
+deleted: the fallback carries every visited site, Google included (the
+beta92 `__Host-` host-only / `__Secure-` domain legs stay for it);
+(b) the beta93 recovery clear and the Google predicates are deleted —
+the faithful refresh replaces the mangled state wholesale; (c) when the
+DB clone carried (Tab.DB_CLONED) the lossy copy is SKIPPED at its call
+site and the seed resolves DONE (`container seed skip=db-clone`). The
+lossy copy runs only when the DB clone did not carry (no source /
+unresolved dir / a live sibling) — and then it is complete.
+(P3) THE READBACK DIAG — after the container's seed resolves (the DB
+clone, the lossy fallback, or the retry) the container's OWN profile
+CookieManager answers at three FIXED hosts:
+`container jar readback google=N accounts=N chess=N via=<db-clone|lossy|retry>`
+— cookie-NAME counts only; never a value, never a visited host.
+
+THE FIELD-RECONCILIATION (the brain's review of beta93 → this round):
+
+| Reported | Verdict | The evidence that decides it |
+| --- | --- | --- |
+| An existing Copy-of-main container carries no Google and a mangled chess.com (no re-sign-in) | FIXED by design + probes; the device RED→GREEN is the owner's run | beta93's never-overwrite gate kept the mangled jar forever. The one-time refresh replaces it with main's faithful jar: ContainerCloneTest `leg1_aStaleDest_refreshesOnce_whenNoSiblingIsLive` (a stale 7-row dest becomes main's 3-row jar byte-exact, marked, left alone on the second open). |
+| The cookie count fell 775→452→300-600 | EXPLAINED + FIXED | The lossy copy's (name, base) dedup + attribute guessing over the faithful jar — it now never runs over a carried clone (`dbCloneCarried` skips it); the faithful clone keeps every row. |
+| Never overwrite a live DB | KEPT | `leg1_aSiblingWithALiveWebView_neverOverwrites`: a sibling tab with a live WebView → `how=exists-live`, bytes untouched, unmarked. |
+| Fresh stays clean | KEPT | the want gate: no want → `how=nowant` (`leg1_refresh_needsTheWant_aRestoreNeverTouchesTheJar`); `withdrawDbClone` drops the carried flag. |
+| Other sites still carry | KEPT | the fallback is complete: `lossyFallbackCarriesGoogle_andEveryOtherSite` (Google + youtube + the example site, every line on a counted leg). |
+| The beta93 settings-search crash fix, the seed-once machine, the retry, the await, the mid-flow ban | CONFIRMED; UNTOUCHED | test_v1515 E3/E4; the seed line `if (copyMain && seedState(n) == SEED_PENDING) cloneMainCookiesIntoContainer(n);` byte-exact. |
+
+THE DIAGNOSTICS (the same DevLog; privacy-safe — counts and reason words):
+  - `container clone=db files=<N> dir=<Profile N> how=<registry|fresh|refresh|exists|exists-live|nowant|unresolved|no-source> lock=<0|1>`
+    — `how=refresh files=1`: the mangled jar was replaced this open;
+    `how=exists-live files=0`: a sibling tab of the container holds a
+    live WebView — close it and re-open to refresh; `how=exists`:
+    already refreshed by this version.
+  - `container seed skip=db-clone` — the lossy copy did NOT run (the
+    faithful clone carried).
+  - `container jar readback google=<N> accounts=<N> chess=<N> via=<db-clone|lossy|retry>`
+    — cookie-NAME counts at three fixed hosts in the container's own jar
+    (never a value). `google=0 chess=0 via=db-clone` would name a clone
+    that copied nothing.
+
+THE GATES: test_v1515 (the 187th rung) pins P1 + P2 + P3 and the fence;
+the FULL ladder + the Robolectric suite run before release. THE PROBE:
+instant_load_probe_beta94 (RED on the pristine beta93 worktree — see
+scripts/v1437b94/).
+
 ## [1.4.37-beta93] — 2026-12-29 (Round 4 HOTFIX 2: THE SETTINGS-SEARCH CRASH + THE GOOGLE CONTAINER FIX)
 
 versionCode 240 / "1.4.37-beta93". Base: beta92 vc239. Round 4's second
