@@ -1,0 +1,11 @@
+== v1.4.37-beta101 release trail (extracted 2026-12-29T18:16:00Z) ==
+SOURCE release id: 502819667
+RELEASES release id: 502819785
+head (the round commit / the tag): 5ec553ef
+APK: 2876127 B (HEADROOM 123873 B under the 3,000,000 B law; hard cap 6,000,000 B)
+sha256: 32fe194abc2e4f7f4fe6fee6c1038f7d38e0598f531c308b0906abd71e6485fe
+md5: 6940416eaa1164c928a9d62192bf2eb4
+cert: bcd57eb42ca770a340f78ad64b56999d6238f88ab194cc8c787ee46082938ae4 (apksigner, verified on the downloaded APK)
+prerelease=true BOTH; /latest stays v1.4.36 (vc150)
+anonymous download-back verified byte-identical on BOTH repos
+CI run at the tag: 52581256215 (completed SUCCESS)

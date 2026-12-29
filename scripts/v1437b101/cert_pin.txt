@@ -1,0 +1,2 @@
+signer cert PINNED on the downloaded APK (apksigner --print-certs):
+cert OK: bcd57eb42ca770a340f78ad64b56999d6238f88ab194cc8c787ee46082938ae4

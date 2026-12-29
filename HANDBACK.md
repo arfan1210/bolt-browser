@@ -1147,16 +1147,16 @@ think-first analysis + where the hands built beyond the brief's letter.
 
 - THE PRISTINE RED: scripts/instant_load_probe_beta101.py on the pristine
   beta100 tree (effddce4) → exit 1, naming exactly the beta101 laws.
-- THE GREEN SIDE: the FULL ladder on this tree (GATE SLICE [1..PENDING-SLICE]
+- THE GREEN SIDE: the FULL ladder on this tree (GATE SLICE [1..200]
   ALL GREEN — ladder_pretag.txt), the Robolectric suite 140/0/0/3
   (robo_tally.txt — beta100's 137 + 3 ContainerSeedTest).
-- THE BUILD: APK PENDING-BYTES B (HEADROOM PENDING-HEADROOM B against the
+- THE BUILD: APK 2,876,127 B (HEADROOM 123,873 B against the
   3,000,000 B target; the hard cap 6,000,000 B). The signer cert pinned
   BEFORE signing: BCD57EB42CA770A340F78AD64B56999D6238F88AB194CC8C787EE46082938AE4.
-- THE PUBLISH: head PENDING-HEAD; CI run PENDING-RUN; SOURCE release PENDING-SOURCE-ID
-  (https://github.com/arfan1210/bolt-browser/releases/tag/v1.4.37-beta101) then RELEASES PENDING-RELEASES-ID (https://github.com/arfan1210/bolt-browser-releases/releases/tag/v1.4.37-beta101),
+- THE PUBLISH: head 5ec553ef; CI run 52581256215; SOURCE release 502819667
+  (https://github.com/arfan1210/bolt-browser/releases/tag/v1.4.37-beta101) then RELEASES 502819785 (https://github.com/arfan1210/bolt-browser-releases/releases/tag/v1.4.37-beta101),
   prerelease=true BOTH; the asset Bolt-v1.4.37-beta101.apk sha256
-  PENDING-SHA (md5 PENDING-MD5); /latest stays v1.4.36 (vc150) on both
+  32fe194abc2e4f7f4fe6fee6c1038f7d38e0598f531c308b0906abd71e6485fe (md5 6940416eaa1164c928a9d62192bf2eb4); /latest stays v1.4.36 (vc150) on both
   repos; main UNMOVED.
 
 ## (5) THE GATES
@@ -1245,5 +1245,5 @@ think-first analysis + where the hands built beyond the brief's letter.
 - The dead clone machinery's wholesale retirement — an owner-scoped
   cleanup round.
 - MAINTAINER size: the live file carries beta99 + beta100 + beta101
-  records under the 60,000 B law (55,459 B at this build); the next
+  records under the 60,000 B law (56,924 B at this build); the next
   round's first records edit moves beta99.
