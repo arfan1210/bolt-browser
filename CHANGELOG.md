@@ -1,5 +1,63 @@
 # Changelog
 
+## [1.4.37-beta96] — 2026-12-29 (Round 4 HOTFIX 5: THE MERGE-COPY — values from main's own getCookie, attributes from the DB)
+
+versionCode 243 / "1.4.37-beta96". Base: beta95 vc242. Round 4's fifth
+hotfix. The owner's beta95 log read `container decrypt rows=2315 set=0
+fail=1775`: the on-device AES decrypt of `encrypted_value` failed for
+EVERY row (the peanuts/v10 recipe does not open this WebView build's
+blobs), and the meta version was read from the wrong column (`name`;
+Chromium's `sql::MetaTable` key column is `key`), so `dbver` read 0. The
+lossy copy ran again and mangled the attributes.
+
+(P1) THE MERGE-COPY (`core/CookieDb.copyInto` replaces the decrypt path):
+  1. the DB's ATTRIBUTE columns are plaintext — `host_key, name, path,
+     expires_utc, is_secure, is_httponly, samesite, top_frame_site_key,
+     has_expires` — read from a private temp copy of main's DB (+ `-wal`,
+     `-shm`); the meta version now reads `WHERE key='version'`;
+  2. the VALUES come from MAIN's own `CookieManager.getCookie(url)` —
+     Chromium's own decrypt, all-inclusive (HttpOnly included): one read
+     per distinct live (host, path) of the rows, keyed `host|name`. The
+     AES decrypt path (`decryptValue` / `decryptWith` / `V10_KEY` /
+     `EMPTY_KEY` / `CIPHER` / `pbkdf2` and every crypto import) is DELETED;
+  3. each row is re-set into the CONTAINER's profile manager as a real
+     Set-Cookie line built from the columns (Path / Domain / Secure /
+     HttpOnly / SameSite / Expires) with main's value. A row main does not
+     answer is a MISS and is never written; CHIPS rows and expired rows
+     are skipped and counted (and cost no read);
+  4. the mid-flow Abort, the bounded write latch and the seed DONE
+     resolution stay. Diag: `container merge rows=N set=M miss=K chips=C
+     fail=K skip=N plain=N unread=N dup=N dbver=V why=<word> ms=N`; the
+     readback's lane is `via=merge`;
+  5. FALLBACK: the lossy copy runs only when the DB itself is unreadable.
+(P2) No other behaviour change: Fresh stays clean; the seed-once skip is
+unchanged; the lossy fallback keeps its `__Host-` / `__Secure-` legs.
+
+THE FIELD-RECONCILIATION (the brain's review of beta95 → this round):
+
+| Reported | Verdict | The evidence that decides it |
+| --- | --- | --- |
+| `rows=2315 set=0 fail=1775` — no cookie carried by the decrypt | FIXED by design + probes; the device RED→GREEN is the owner's run | The AES path is deleted (a reflection pin keeps it gone); the values come from main's own getCookie: CookieDbTest `aRealJar_mergesMainValuesWithDbAttributes` (5 landed from a stubbed getCookie + the DB's columns; a deep-path cookie read through its own path). |
+| `dbver=0` | FIXED | `theMetaVersion_readsChromiumsOwnKeyColumn` — the fixture's meta table now carries Chromium's own schema (`key` primary key); beta95's fixture had copied the wrong column and hid the bug. |
+| the attributes were mangled by the lossy copy | ADDRESSED for every row the merge lands | the line carries HttpOnly / Domain / SameSite / Expires from the columns (`theLine_carriesHttpOnlyDomainSameSiteSecure_fromTheColumns`). |
+| Fresh stays clean / a container's own session kept | KEPT | the seed gate untouched (byte-exact). |
+| the beta93 search fix, the seed-once machine, the retry, the await, the mid-flow ban | CONFIRMED; UNTOUCHED | test_v1517 D2/D3. |
+
+THE DIAGNOSTICS (the same DevLog; privacy-safe — counts and reason words):
+  - `container merge rows=<N> set=<M> miss=<K> chips=<C> fail=<K> skip=<N> plain=<N> unread=<N> dup=<N> dbver=<V> why=<ok|no-source|copy-failed|no-tmp|unreadable> ms=<N>`
+    — set = landed in the container; miss = a row main's own manager did
+    not answer (never written); unread = (host, path) reads that returned
+    nothing; fail = a refused write.
+  - `container mode=copy cookies=<M> hosts=<N> isolated=1 verdict=<merge|fallback-lossy|…>`
+  - `container jar readback google=<N> accounts=<N> chess=<N> via=<merge|lossy>`
+    — `via=merge` with N > 0 is the device proof.
+
+THE GATES: test_v1517 (the 189th rung) pins P1 (the merge law read in the
+source + the transcribed probe `SimMerge` compiled and run) + the fence;
+the FULL ladder + the Robolectric suite run before release. THE PROBE:
+instant_load_probe_beta96 (RED on the pristine beta95 worktree — see
+scripts/v1437b96/).
+
 ## [1.4.37-beta95] — 2026-12-29 (Round 4 HOTFIX 4: THE FAITHFUL DECRYPT-COPY — the lossy copy becomes the last resort)
 
 versionCode 242 / "1.4.37-beta95". Base: beta94 vc241. Round 4's fourth

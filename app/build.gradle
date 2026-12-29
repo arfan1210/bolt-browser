@@ -464,8 +464,14 @@ android {
         // retired; the lossy getCookie copy is the last resort only.
         // Full mechanics: scripts/test_v1516.py (the 188th rung) +
         // scripts/instant_load_probe_beta95.py.
-        versionCode 242
-        versionName "1.4.37-beta95"
+        // v1.4.37-beta96 (2026-12-29) (Round 4 HOTFIX 5): THE MERGE-COPY —
+        // beta95's AES decrypt failed for every row on the device; the
+        // values now come from main's own CookieManager.getCookie and the
+        // attributes from the Cookies DB's plaintext columns; the decrypt
+        // path is deleted. Full mechanics: scripts/test_v1517.py (the
+        // 189th rung) + scripts/instant_load_probe_beta96.py.
+        versionCode 243
+        versionName "1.4.37-beta96"
         // v1.3.73 — THE SIZE LAW (user-set): the base APK must stay super
         // light (≤ 5-6 MB). v1.3.72 shipped ML Kit's bundled OCR models and
         // hit 23.4 MB — that is out of budget. OCR is now on-demand

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """test_v1448.py — the v1.4.37-beta28 gate (THE WARM-LAW ROUND;
-versionCode 242 / versionName "1.4.37-beta95"). The field's round asks:
+versionCode 243 / versionName "1.4.37-beta96"). The field's round asks:
 
   A  P1 — THE WARM LAW (the field: "the adblocks take a while to load,
      when I started the test first time… the score was below 10%
@@ -192,8 +192,8 @@ need('"snap skip reason=empty' in TX and '"snap sheet parts="' in TX,
      "the snap family writes its evidence + skip lines")
 need('"snap bars skip reason=cooldown"' in TX and '"snap bars armed"' in TX,
      "the bars arm + cooldown carry their lines")
-need("versionCode 242" in GRADLE, "versionCode 242 pinned")
-need('versionName "1.4.37-beta95"' in GRADLE, "versionName beta28 pinned")
+need("versionCode 243" in GRADLE, "versionCode 243 pinned")
+need('versionName "1.4.37-beta96"' in GRADLE, "versionName beta28 pinned")
 need("## [1.4.37-beta28]" in chg85 and "## [1.4.37-beta28]" in chg85,  # v1.4.37-beta85 re-point (2026-12-27, the merge + the STABLE-ONLY array retirement)
      "the About changelog carries the beta28 entry at [0]")
 need("## [1.4.37-beta28]" in CHG, "the CHANGELOG section exists")

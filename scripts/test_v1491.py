@@ -234,9 +234,9 @@ need("prefs.siteBool(pageHost, \"noAds\", false)" in BA
      "the noAds + body-carrier laws stay (the frozen arms)")
 
 print("F. THE VERSION PINS + THE WIRING")
-need('versionCode 242' in GRADLE
-     and 'versionName "1.4.37-beta95"' in GRADLE,
-     "versionCode 242 / versionName 1.4.37-beta95")
+need('versionCode 243' in GRADLE
+     and 'versionName "1.4.37-beta96"' in GRADLE,
+     "versionCode 243 / versionName 1.4.37-beta96")
 need(CHG.find("## [1.4.37-beta70]") != -1  # v1.4.37-beta85 re-point (2026-12-27): the beta-entry pin rides CHANGELOG.md now — the About array is STABLE-ONLY (the array retirement law); the entries' ORDER lives in the full history file (newest section first)
      and CHG.find("## [1.4.37-beta70]") < CHG.find("## [1.4.37-beta69]"),
      "the About changelog order (beta70 at [0], beta69 slid to [1])")

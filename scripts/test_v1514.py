@@ -75,11 +75,11 @@ CCT = rd("app/src/test/java/com/bolt/browser/core/CookieDbTest.java")
 CJ = rd("app/src/test/java/com/bolt/browser/ui/ContainerCookieJarTest.java")
 
 print("A. THE VERSION STAMP + THE ROUND'S IDENTITY")
-need("versionCode 242" in GRADLE, "A1 versionCode 242")
-need('versionName "1.4.37-beta95"' in GRADLE, "A2 versionName 1.4.37-beta95")
-need("## [1.4.37-beta95]" in CHANGELOG,
+need("versionCode 243" in GRADLE, "A1 versionCode 243")
+need('versionName "1.4.37-beta96"' in GRADLE, "A2 versionName 1.4.37-beta96")
+need("## [1.4.37-beta96]" in CHANGELOG,
      "A3 the CHANGELOG carries the beta93 entry at the top")
-need("Round 4" in CHANGELOG.split("## [1.4.37-beta95]")[1][:400],
+need("Round 4" in CHANGELOG.split("## [1.4.37-beta96]")[1][:400],
      "A4 the entry names Round 4")
 
 print("B. P1 THE SETTINGS-SEARCH CRASH (application-id keyed tags)")
@@ -140,18 +140,18 @@ need("refreshRefusal" not in TJ and "DB_REFRESH_MARKER" not in TJ,   # # v1.4.37
      "E1-E8 RETIRED: the recovery clear AND the beta94 refresh are gone")
 
 print("F. THE ROBOLECTRIC PROBES + THE ROUND'S PROBE")
-need("aRealEncryptedJar_readsDecryptsAndCopies" in CCT
-     and "theV10Blob_roundTrips_withTheHashPrefixVerifiedAndSkipped" in CCT,   # # v1.4.37-beta95 re-point (2026-12-29): ContainerCloneTest retired
+need("aRealJar_mergesMainValuesWithDbAttributes" in CCT
+     and "theMetaVersion_readsChromiumsOwnKeyColumn" in CCT,   # # v1.4.37-beta96 re-point (2026-12-29): the decrypt probes retired   # # v1.4.37-beta95 re-point (2026-12-29): ContainerCloneTest retired
      "F1 the decrypt-copy probes ride the tree (a REAL self-encrypted SQLite jar)")
 need("lossyFallbackCarriesGoogle_andEveryOtherSite" in CJ
      and "theReadbackDi_countsNames_onlyAndRidesOneLine" in CJ,   # v1.4.37-beta94 re-point (2026-12-29)
      "F2 the complete-fallback + readback probes ride ContainerCookieJarTest")
 r = subprocess.run([sys.executable,
-                    os.path.join(ROOT, "scripts/instant_load_probe_beta95.py")],
+                    os.path.join(ROOT, "scripts/instant_load_probe_beta96.py")],
                    capture_output=True, text=True)
 need(r.returncode == 0,
-     "F3 the probe is GREEN on this tree (instant_load_probe_beta95 — the "
-     "RED-on-pristine-beta94 instrument; the beta94 probe RETIRES behind "
+     "F3 the probe is GREEN on this tree (instant_load_probe_beta96 — the "
+     "RED-on-pristine-beta95 instrument; the beta95 probe RETIRES behind "
      "it, the standing convention)")
 
 print("G. THE STANDING INVARIANTS")
@@ -161,7 +161,7 @@ need("bindResultRow" in HAND and "copyInto" in HAND,   # # v1.4.37-beta95 re-poi
 need("1.4.37-beta93" not in ABOUT and "1.4.37-beta92" not in ABOUT,
      "G3 the About array stays stable-only (no beta entries)")
 need(len(MAINT.encode("utf8")) < 60000, "G4 MAINTAINER.md < 60,000 B (the size policy)")
-need("v1.4.37-beta93" in MAINT and "P1" in MAINT.split("v1.4.37-beta95")[1][:3000],
+need("v1.4.37-beta93" in MAINT and "P1" in MAINT.split("v1.4.37-beta96")[1][:3000],
      "G5 the beta93 record rides MAINTAINER.md")
 need("if (hostPrefix) {" in BA and "securePrefix" not in BA,
      "G6 the beta92 __Secure- domain-scope fix is UNTOUCHED")

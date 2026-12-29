@@ -490,88 +490,7 @@ MAINTAINER-ARCHIVE.md; the live era below stays verbatim)
 
 ## THE BETA92 ROUND RECORD (2026-12-28, zai — Round 4 HOTFIX: THE __Secure- DOMAIN-SCOPE FIX + THE JAR-ON-DISK PROBE HARDENING + THE HANDBACK §3 REPAIR; v1.4.37-beta92 vc239, the TWELFTH GitHub-built beta) — the record MOVED to MAINTAINER-ARCHIVE.md per the size policy (the beta95 round's own application, ordered by the brief: the live file stood at 58,573 B); its laws ride THE PRESERVATION LIST and the era rungs)
 
-## THE BETA93 ROUND RECORD (2026-12-29, zai — Round 4 HOTFIX 2: THE SETTINGS-SEARCH CRASH + THE GOOGLE CONTAINER FIX; v1.4.37-beta93 vc240, the THIRTEENTH GitHub-built beta)
-
-**THE ROUND** (the brain's beta92 review of 2026-12-29, base beta92 vc239 =
-the head a1575978 — the owner's RMX2020 passed beta92's B/C/D/E; TWO real
-bugs remained. The seed-once machine, the conditional retry, the bounded
-await and the mid-flow ban are UNTOUCHED (the brain's own fence; the
-beta92 rung pins them, the new rung re-pins the head).
-
-**P1 THE SETTINGS-SEARCH CRASH — THE ROOT CAUSE**:
-SettingsHomeActivity.bindResultRow keyed its pooled rows with FRAMEWORK
-ids (android.R.id.icon / title / text1). View.setTag(int, Object) refuses
-any key whose package byte is not 0x7f ("The key must be an
-application-specific resource id") — the FIRST pooled-row rebind (the
-first settings-search keystroke) threw IllegalArgumentException. THE LAW:
-a keyed tag's key is ALWAYS an application id (res/values/ids.xml:
-sh_pool_icon / sh_pool_title / sh_pool_cat), setTag and getTag AGREE, and
-the pool's no-reinflate behaviour stays. WHY beta92's green run missed it:
-the gate built the activity but never typed a SECOND keystroke — a pooled
-rebind was never driven. THE GATE NOW DRIVES IT: SettingsSearchPoolTest
-(2/2) binds a pooled row, rebinds the same slot, reads the tags back, and
-shows the framework ids throwing.
-
-**P2 THE GOOGLE CONTAINER FIX — THE TWO-MECHANISM FINDING**: (a) beta92's
-file-level DB clone was INERT — it wrote `Profiles/<name>` and `<name>`
-under the WebView root, dirs no Chromium layout reads, so a container
-never held a faithful Google set and the lossy loop's guessed copies
-were all it had. The clone is now REGISTRY-AWARE: the profile is
-registered BEFORE the clone; the destination is the REAL `Profile <n>`
-dir — the pref_store registry for an existing profile, else exactly ONE
-fresh unregistered `Profile <n>` dir numbered counter+1 (the registry
-lags ~1 s behind a brand-new profile); it runs ONLY when the destination
-has NO live Cookies DB and ONLY for a Copy-of-main open (allowDbClone /
-withdrawDbClone, one-shot — a Fresh open never clones), under a
-read-only SQLite read transaction (-journal + -wal copied, never -shm).
-(b) Google's auth cookies are HttpOnly and Chromium REFUSES an app
-setCookie over an HttpOnly cookie (upstream cookie_monster.cc,
-MaybeDeleteEquivalentCookieAndUpdateStatus: skip_httponly && IsHttpOnly ->
-EXCLUDE_OVERWRITE_HTTP_ONLY) — an expire-line "clear Google auth cookies"
-could NEVER work. THE LAW: the recovery clear is a ROW DELETE on the
-container's own jar BEFORE its WebView constructs (the jar is not loaded
-yet), once per container per version; the CookieManager sweep stays as the
-non-HttpOnly belt; a fresh clone is marked never wiped; a locked jar is
-never marked (retries). And the lossy copy SKIPS the Google family
-(isGoogleAuthBase: google.<tld> + youtube.com) — every other site keeps
-its carryover. PROOF: ContainerCloneTest 18/18 on REAL SQLite jars +
-Chromium-shaped registries; ContainerCookieJarTest 16/16. THE LOOP
-REVIEW'S TWO CATCHES (zai's own first cut, fixed before the tag): the
-sweep fell back to the DEFAULT profile's CookieManager when the
-container's own was unavailable — it could have expired Google cookies
-in the user's MAIN jar (now: no profile manager -> no sweep); and the
-two-label base rule missed ccTLDs such as google.com.pe (now a host-level
-predicate rides the skip).
-
-**THE ROUND'S OWN DISAGREEMENTS + CATCHES** (the full set rides
-HANDBACK.md §6): (1) the brief's leg 3 rode the CookieManager — refuted
-with the upstream source + the Robolectric probe (the shadow refuses the
-delete too); (2) the brief's clone was unconditional on a Copy-open — a
-Fresh open would have received main's cookies when the cleared jar's file
-appeared late (the want gate); (3) the registry cannot resolve a
-brand-new profile synchronously (the fresh-dir rule, never a wait/guess);
-(4) the brief's test_v1460 pin literal named the retired clone's shape —
-a DATED re-point in repin_gates_1514, the law unchanged.
-
-**THE HONEST LIMITS**: the Google RED->GREEN on the DEVICE is the owner's
-run (no device/emulator here): the registry layout is upstream-read +
-the owner's own "Profile 2=" cache-guard line; the HttpOnly wall is
-upstream-read, not device-measured. A live Chromium context that already
-holds a container's jar in memory keeps its HttpOnly cookies until the
-process restarts (the rows on disk are gone; the next load is clean).
-
-**NEXT FIELD READ** (the acceptance list, the owner's direct read on the
-RMX2020): (1) settings: type a search — no crash, rows rebind; (2) Google:
-signed in to Google in MAIN -> "Copy of main" -> accounts.google.com shows
-the SIGNED-IN state, a sign-in completes and STICKS across a restart;
-(3) a Fresh container starts with NO Google session; (4) other sites
-carry over as before; (5) the DevLog carries `container clone=db
-files=<N> dir=Profile <n> how=<reason> lock=<0|1>`, `container copy
-google-skipped=1 hosts=<N>`, `container recovery google n=<n>
-cloned=<0|1> db=<rows> swept=<N> marked=<0|1>`, `container jar
-probe=<reason>`.
-
-**PUBLISHED**: SOURCE 501214979 (https://github.com/arfan1210/bolt-browser/releases/tag/v1.4.37-beta93) + RELEASES 501215044 (https://github.com/arfan1210/bolt-browser-releases/releases/tag/v1.4.37-beta93) (prerelease=true BOTH, the order held), APK 2,892,563 B under the 3,000,000 B law (HEADROOM 107,437 B — the runner's own line), the asset Bolt-v1.4.37-beta93.apk sha256 677b12b6ed31c330420f284c23f2d299a8a23518f43760066f6955004c88651b IDENTICAL on both repos' download-backs (zai's own anonymous download-backs byte-identical, md5 1f099b1c3fe06dab2638b87357fdfaba = the runner's own; the signer cert PINNED on the downloaded-back APK: bcd57eb42ca770a340f78ad64b56999d6238f88ab194cc8c787ee46082938ae4 EXACT; aapt2: 240/1.4.37-beta93); /latest keeps v1.4.36 (vc150) on BOTH; main UNMOVED (bolt-browser 3db44398). THE CI RUN 52344395279 at the tag = the head 470934a2 — ONE run, ZERO corpses: the keystore file hash PINNED + the keytool cert PINNED before any build/sign, GATE SLICE [1..192] ALL GREEN, ROBOLECTRIC TALLY 134/0/0/3, APK HEADROOM 107,437 B, the /latest law OK. THE GATES: rung #186 test_v1514 (A-G) wired after test_v1513 + instant_load_probe_beta93 (RED 12 on the pristine beta92 worktree) + repin_gates_1514 (162 files; idempotent 0) + Sim none this round (the behaviour rides Robolectric). The repo-verifiable trail: scripts/v1437b93/ci_run_52344395279_trail.txt (the local legs: ladder_192_final_470934a2.txt, robo_134.txt, local_build_240.txt; the pristine REDs: red_probe_beta93_pristine_a1575978.txt, red_robo_pristine_settings_google.txt, red_robo_pristine_clone_compile.txt). THE TAG rides at 470934a2; this records commit follows it (the beta92 convention).
+## THE BETA93 ROUND RECORD (2026-12-29, zai — Round 4 HOTFIX 2: THE SETTINGS-SEARCH CRASH + THE GOOGLE CONTAINER FIX; v1.4.37-beta93 vc240, the THIRTEENTH GitHub-built beta) — the record MOVED to MAINTAINER-ARCHIVE.md per the size policy (the beta96 round's own application, ordered by the brief: the live file stood at 52,782 B); its laws ride THE PRESERVATION LIST and the era rungs)
 
 ## THE BETA94 ROUND RECORD (2026-12-29, zai — Round 4 HOTFIX 3: THE FAITHFUL DB-CLONE REFRESH — lossy = complete fallback + the readback diag; v1.4.37-beta94 vc241, the FOURTEENTH GitHub-built beta)
 
@@ -717,3 +636,63 @@ chess.com signed in with NO re-sign-in, and still signed in after a
 restart; a Fresh container stays clean; other sites carry.
 
 **PUBLISHED**: SOURCE 501974616 (https://github.com/arfan1210/bolt-browser/releases/tag/v1.4.37-beta95) + RELEASES 501974672 (https://github.com/arfan1210/bolt-browser-releases/releases/tag/v1.4.37-beta95) (prerelease=true BOTH, the order held), APK 2,892,559 B under the 3,000,000 B law (HEADROOM 107,441 B — the runner's own line), the asset Bolt-v1.4.37-beta95.apk sha256 d67e33fe9eba8e07caf9d827d53d7e413f0aeea52b0975362f7e8c30fc3ea688 IDENTICAL on both repos' download-backs (zai's own anonymous download-backs byte-identical, md5 6c6d3347aa16336100a57537d9ccca13 = the runner's own; the signer cert PINNED on the downloaded-back APK: bcd57eb42ca770a340f78ad64b56999d6238f88ab194cc8c787ee46082938ae4 EXACT; aapt2: 242/1.4.37-beta95); /latest keeps v1.4.36 (vc150) on BOTH; main UNMOVED (bolt-browser 3db44398). THE CI RUN 52464789397 at the tag = the head e46194f0 — ONE run, ZERO corpses: the keystore file hash PINNED + the keytool cert PINNED before any build/sign, GATE SLICE [1..194] ALL GREEN, ROBOLECTRIC TALLY 127/0/0/3, APK HEADROOM 107,441 B, the /latest law OK. THE GATES: rung #188 test_v1516 (A-F, SimDecrypt compiled + run by E4) wired after test_v1515 + instant_load_probe_beta95 (RED 17 on the pristine beta94 worktree) + repin_gates_1516 (idempotent 0; THREE older rungs' clone sections onto ABSENCE pins — test_v1460, test_v1514, test_v1515). THE LOOP REVIEW'S CATCH (P4): locateMainDb could read a suffixed (incognito) root's jar as main's — the PLAIN app_webview root now wins, with a test. The repo-verifiable trail: scripts/v1437b95/ci_run_52464789397_trail.txt (the local legs: ladder_194_final_e46194f0.txt, robo_127.txt, local_build_242.txt; the pristine REDs). THE TAG rides at e46194f0; this records commit follows it (the standing convention).
+
+## THE BETA96 ROUND RECORD (2026-12-29, zai — Round 4 HOTFIX 5: THE MERGE-COPY; v1.4.37-beta96 vc243, the SIXTEENTH GitHub-built beta)
+
+**THE ROUND** (the brain's beta95 review of 2026-12-29, base beta95 vc242 =
+the head 8e8e56a0). THE FIELD FACT: the owner's beta95 log read "container
+decrypt rows=2315 set=0 fail=1775" — the on-device AES decrypt failed for
+EVERY row (the peanuts/v10 recipe does not open this WebView build's
+blobs), and metaVersion() read the wrong column ("name"; Chromium's
+sql::MetaTable key column is "key" — verified this round in
+sql/meta_table.cc), so dbver read 0. The lossy copy ran again.
+
+**P1 — THE MERGE-COPY (core/CookieDb.copyInto)**: TWO SOURCES, each doing
+what it is good at. (A) the DB's ATTRIBUTE columns are PLAINTEXT (host_key,
+name, path, expires_utc, is_secure, is_httponly, samesite,
+top_frame_site_key, has_expires), read from a private temp copy of main's
+DB + -wal + -shm, the meta version from WHERE key='version'; (B) the VALUES
+come from MAIN's own CookieManager.getCookie — Chromium's own decrypt,
+all-inclusive (HttpOnly included) — one read per distinct LIVE (host,
+path) of the rows (dead rows cost none), keyed host|name; (C) each row is
+re-set into the container's profile manager as a real Set-Cookie line built
+from (A) with the value from (B). A row main does not answer is a MISS and
+is never written; a plaintext (pre-encryption-era) row uses its clear value.
+THE AES DECRYPT PATH IS DELETED (a reflection pin keeps it gone). The
+mid-flow Abort, the bounded write latch and the seed DONE resolution stay;
+the lossy copy is the fallback only when the DB itself is unreadable.
+
+**THE LAW THIS ROUND LEARNED**: A TEST FIXTURE THAT MIRRORS THE BUG HIDES
+THE BUG. beta95's fixture created the meta table with a "name" column
+because the code under test read "name" — the round-trip was green and the
+device read dbver=0. The fixture now carries Chromium's OWN schema
+(sql/meta_table.cc: CREATE TABLE meta (key … PRIMARY KEY, value …)), and
+the test reads the version through it. Write fixtures from the upstream
+schema, never from the code's assumption.
+
+**THE ROUND'S OWN DISAGREEMENTS** (the full set rides HANDBACK.md §6):
+(1) THE READS ARE https ALWAYS, ONE PER DISTINCT LIVE (host, PATH) — the
+brief shaped the lookup URL by the row's is_secure and per host; an https
+read returns secure AND non-secure cookies, and a cookie under Path=
+/account is invisible to a "/" read, so the path rides the lookup URL.
+(2) A HOST-ONLY AND A DOMAIN COOKIE SHARING A NAME (and a host) both come
+back in one read: the first answer is kept and counted (dup=N) — an edge
+the log names. (3) the set=0-with-misses case does NOT fall back to lossy
+(the brief: fallback only when the DB is unreadable) — the log's miss= /
+unread= counts name it instead.
+
+**THE HONEST LIMITS**: the device RED->GREEN is the owner's run (no
+device/emulator here); whether the DEVICE's setCookie honours HttpOnly from
+the app is the brain's upstream reading — the readback (via=merge, counts
+> 0) + a Google sign-in that STICKS is the proof. Why the peanuts key does
+not open this WebView build's blobs was not investigated this round (the
+brain's finding; the path is deleted either way).
+
+**NEXT FIELD READ**: a Copy-of-main container (a NEW one, or one whose
+seed arms — an existing container with a jar on disk is kept by the
+seed-once skip): the DevLog carries `container merge rows=<N> set=<M>
+miss=<K> … dbver=<V> why=ok` with M > 0, `verdict=merge`, and
+`container jar readback google=<N> accounts=<N> chess=<N> via=merge` with
+N > 0 — Google AND chess.com signed in with NO re-sign-in; a Fresh
+container stays clean.
+

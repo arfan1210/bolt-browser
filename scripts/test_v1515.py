@@ -67,11 +67,11 @@ CCT = rd("app/src/test/java/com/bolt/browser/core/CookieDbTest.java")
 CJ = rd("app/src/test/java/com/bolt/browser/ui/ContainerCookieJarTest.java")
 
 print("A. THE VERSION STAMP + THE ROUND'S IDENTITY")
-need("versionCode 242" in GRADLE, "A1 versionCode 242")
-need('versionName "1.4.37-beta95"' in GRADLE, "A2 versionName 1.4.37-beta95")
-need("## [1.4.37-beta95]" in CHANGELOG,
+need("versionCode 243" in GRADLE, "A1 versionCode 243")
+need('versionName "1.4.37-beta96"' in GRADLE, "A2 versionName 1.4.37-beta96")
+need("## [1.4.37-beta96]" in CHANGELOG,
      "A3 the CHANGELOG carries the beta94 entry at the top")
-need("Round 4" in CHANGELOG.split("## [1.4.37-beta95]")[1][:400],
+need("Round 4" in CHANGELOG.split("## [1.4.37-beta96]")[1][:400],
      "A4 the entry names Round 4")
 
 # v1.4.37-beta95 re-point (2026-12-29): THE FAITHFUL DB-CLONE REFRESH IS RETIRED — the file-level clone never
@@ -118,12 +118,12 @@ need("Diag.logSync(logTo, line)" in BA and "static String readbackCounts(" in BA
      "D2 the profile manager resolves on the UI thread; the reads ride a "
      "background thread; the line is written sync")
 need("containerJarReadback(n, via[0]);" in BA
-     and 'via[0] = "decrypt";' in BA,   # # v1.4.37-beta95 re-point (2026-12-29): the readback names the seed's own lane
-     "D3 the readback rides the seed's lane (via=<decrypt|lossy>; the retry lane stays)")
+     and 'via[0] = "merge";' in BA,   # # v1.4.37-beta96 re-point (2026-12-29): the readback lane follows the seed
+     "D3 the readback rides the seed's lane (via=<merge|lossy>; the retry lane stays)")
 
 print("E. THE PROBES + THE FENCE")
-need("aRealEncryptedJar_readsDecryptsAndCopies" in CCT
-     and "theMidFlowBan_stopsTheCopy" in CCT,   # # v1.4.37-beta95 re-point (2026-12-29): ContainerCloneTest retired
+need("aRealJar_mergesMainValuesWithDbAttributes" in CCT
+     and "theMidFlowBan_stopsTheCopy" in CCT,   # # v1.4.37-beta96 re-point (2026-12-29): the decrypt probes retired   # # v1.4.37-beta95 re-point (2026-12-29): ContainerCloneTest retired
      "E1 the decrypt-copy probes ride the tree (a REAL self-encrypted SQLite jar)")
 need("lossyFallbackCarriesGoogle_andEveryOtherSite" in CJ
      and "theReadbackDi_countsNames_onlyAndRidesOneLine" in CJ,
@@ -139,21 +139,21 @@ need("SEED_NONE = 0, SEED_PENDING = 1, SEED_DONE = 2, SEED_FAILED = 3" in BA
      and "containerNavDone.add(mc.profileId);" in BA,
      "E4 the seed-once machine, the retry, the bounded await, the mid-flow ban")
 r = subprocess.run([sys.executable,
-                    os.path.join(ROOT, "scripts/instant_load_probe_beta95.py")],
+                    os.path.join(ROOT, "scripts/instant_load_probe_beta96.py")],
                    capture_output=True, text=True)
 need(r.returncode == 0,
-     "E5 the probe is GREEN on this tree (instant_load_probe_beta95 — the "
-     "RED-on-pristine-beta94 instrument; the beta94 probe RETIRES behind "
+     "E5 the probe is GREEN on this tree (instant_load_probe_beta96 — the "
+     "RED-on-pristine-beta95 instrument; the beta95 probe RETIRES behind "
      "it, the standing convention)")
 
 print("F. THE STANDING INVARIANTS")
 need("{S_" not in HAND, "F1 the HANDBACK §3 carries REAL sliced code (zero {S_ placeholders)")
-need("pbkdf2" in HAND and "copyInto" in HAND,   # # v1.4.37-beta95 re-point (2026-12-29): the retired refresh slice gave way to the decrypt-copy code
+need("readValues" in HAND and "copyInto" in HAND,   # # v1.4.37-beta96 re-point (2026-12-29): the decrypt slice gave way to the merge-copy code
      "F2 the HANDBACK carries the decrypt-copy code (sliced from source)")
 need("1.4.37-beta94" not in ABOUT and "1.4.37-beta93" not in ABOUT,
      "F3 the About array stays stable-only (no beta entries)")
 need(len(MAINT.encode("utf8")) < 60000, "F4 MAINTAINER.md < 60,000 B (the size policy)")
-need("v1.4.37-beta95" in MAINT and "DECRYPT" in MAINT.split("v1.4.37-beta95")[1][:4000],
+need("v1.4.37-beta95" in MAINT and "DECRYPT" in MAINT.split("v1.4.37-beta96")[1][:4000],
      "F5 the beta95 record rides MAINTAINER.md")
 
 print()

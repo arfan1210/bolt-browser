@@ -1,7 +1,7 @@
-# HANDBACK — v1.4.37-beta95 (Round 4 HOTFIX 4: THE FAITHFUL DECRYPT-COPY)
+# HANDBACK — v1.4.37-beta96 (Round 4 HOTFIX 5: THE MERGE-COPY)
 
-versionCode 242 / "1.4.37-beta95" on wip/v1437 (main UNMOVED). Base = the
-beta94 head 01671bf5. Written by zai (the HANDS) for Qwen (the BRAIN):
+versionCode 243 / "1.4.37-beta96" on wip/v1437 (main UNMOVED). Base = the
+beta95 head 8e8e56a0. Written by zai (the HANDS) for Qwen (the BRAINS):
 this file is COMMITTED, not chatted. §3 carries anchor-sliced code from
 the LIVE files (no hand-typed code, no placeholder); §4 is the evidence;
 §6 is where the hands disagree with the brief, with evidence.
@@ -10,20 +10,20 @@ the LIVE files (no hand-typed code, no placeholder); §4 is the evidence;
 
 | P-item | State | The proof |
 | --- | --- | --- |
-| P1 THE FAITHFUL DECRYPT-COPY (core/CookieDb) | DONE + probes; the device RED→GREEN is the owner's run | CookieDbTest 10/10 on a REAL SQLite jar the test ENCRYPTS ITSELF with Chromium's constants (3 set / 1 wrong-key fail / 1 expired / 1 CHIPS; v24 + v23; the key derivation = upstream's literal bytes; the mid-flow ban; no DB → not carried) + SimDecrypt (compiled + run by the rung) |
-| P2 THE FRAGILE PATHS RETIRED | DONE | `theFileLevelClone_isRetired` (a reflection pin) + the absence pins of test_v1460/v1514/v1515 (dated re-points) |
-| P3 THE READBACK DIAG | DONE | `via=<decrypt|lossy>` on the readback line + `container decrypt rows= set= fail= … dbver=` |
-| FINAL GATE test_v1516 | GREEN, wired after test_v1515 | sections A-F |
-| The fence (seed-once / retry / await / mid-flow ban / the beta93 search fix) | UNTOUCHED | test_v1516 C5/E2/E3; the mid-flow ban now stops the decrypt-copy too |
+| P1 THE MERGE-COPY (core/CookieDb.copyInto) — attributes from main's Cookies DB (plaintext columns), values from main's own CookieManager.getCookie, re-set into the container's manager as real Set-Cookie lines | DONE + probes; the device RED→GREEN is the owner's run | CookieDbTest 8/8 on a REAL SQLite jar with Chromium's own meta schema (meta key column; 5 set / 1 miss / 1 CHIPS / 1 expired / 1 plaintext; a refused write = fail; no DB = not carried; the mid-flow ban; the plain root wins) + SimMerge (compiled + run by the rung: the brief's HttpOnly + Domain=.google.com + SameSite=None + Secure row, value from a stubbed getCookie) |
+| P1 the AES decrypt path DELETED | DONE | `theAesDecryptPath_isDeleted` (a reflection pin: no decryptValue / decryptWith / V10_KEY / EMPTY_KEY / CIPHER, no javax.crypto import) + test_v1517 B15 |
+| P1 metaVersion reads Chromium's key column | DONE | `theMetaVersion_readsChromiumsOwnKeyColumn` (a table that ALSO carries a `name` column, as the beta95 fixture wrongly did — and still reads 0 for it, the live dbver=0 explained) |
+| P2 no other behaviour change (fresh clean; seed-once skip; lossy fallback legs) | KEPT | the seed line byte-exact (test_v1517 C5); the fallback runs only on why != ok (C4) |
+| FINAL GATE test_v1517 | GREEN, wired after test_v1516 | sections A-F |
 
-## (2) THE FIELD-RECONCILIATION (the beta94 review → this round)
+## (2) THE FIELD-RECONCILIATION (the beta95 review → this round)
 
-| Reported | Verdict | The evidence that decides it |
+| Reported (the owner's beta95 log) | Verdict | The evidence that decides it |
 | --- | --- | --- |
-| "container jar readback … via=lossy", no "container clone=db" line; Google + chess.com mangled | FIXED by design + probes; the device RED→GREEN is the owner's run | The dest-dir clone could not resolve on the device, so the lossy copy ran. The decrypt-copy needs no directory: `aRealEncryptedJar_readsDecryptsAndCopies`, `theKeyDerivation_matchesUpstreamsLiteralBytes`, SimDecrypt. |
-| the cookie count is a fraction of the jar | ADDRESSED | the decrypt-copy carries every live row; `container decrypt rows=N` names the real count on the device. |
+| `container decrypt rows=2315 set=0 fail=1775 … dbver=0` → "via=lossy", Google + chess.com mangled | FIXED by design + probes; the device RED→GREEN is the owner's run | Two independent corpses: (a) the AES decrypt opened NO row on the device (fail=1775, the peanuts/v10 recipe does not open this WebView build's blobs — NOT investigated further, the path is deleted); (b) `metaVersion()` read the column "name" (Chromium's key column is "key" — sql/meta_table.cc), so dbver read 0. Now no decrypt exists; values come from Chromium's own getCookie. `aRealJar_mergesMainValuesWithDbAttributes`. |
+| the cookie count is a fraction of the jar | ADDRESSED | every live row with a value is written; `container merge rows=N set=M miss=K` names the real split on the device. |
 | Fresh stays clean / a container's own session kept | KEPT | the seed gate untouched (byte-exact). |
-| the beta93 search fix, the seed-once machine, the retry, the await, the mid-flow ban | CONFIRMED; UNTOUCHED | test_v1516 E2/E3. |
+| the beta93 search fix, the seed-once machine, the retry, the await, the mid-flow ban | CONFIRMED; UNTOUCHED | test_v1517 C5/C6, D2-D4. |
 
 ## (3) THE CODE (anchor-sliced from the live files)
 
@@ -151,33 +151,34 @@ the LIVE files (no hand-typed code, no placeholder); §4 is the evidence;
                     if (!seenTargets.add(targetUrl)) continue;
 ```
 
-### 3.1 P1 — the upstream constants + the key derivation (CookieDb.java)
+### 3.1 P1 — the class law (CookieDb.java)
 ```java
-    // ---- upstream constants (each asserted by CookieDbTest) ------------
-    static final String TAG = "v10";
-    /** PBKDF2-HMAC-SHA1(1, "peanuts", "saltysalt", 128 bits) */
-    static final byte[] V10_KEY = {(byte) 0xfd, 0x62, 0x1f, (byte) 0xe5, (byte) 0xa2,
-            (byte) 0xb4, 0x02, 0x53, (byte) 0x9d, (byte) 0xfa, 0x14, 0x7c, (byte) 0xa9,
-            0x27, 0x27, 0x78};
-    static final byte[] IV = new byte[16];
-    static {
-        for (int i = 0; i < 16; i++) IV[i] = 0x20;
-    }
-
-    static byte[] pbkdf2(String password) throws Exception {
-        PBEKeySpec spec = new PBEKeySpec(password.toCharArray(),
-                "saltysalt".getBytes(StandardCharsets.UTF_8), 1, 128);
-        try {
-            return SecretKeyFactory.getInstance("PBKDF2WithHmacSHA1")
-                    .generateSecret(spec).getEncoded();
-        } finally {
-            spec.clearPassword();
-        }
-    }
-
+/** v1.4.37-beta96 (P1) — THE MERGE-COPY. History: the lossy getCookie
+ *  copy returns name=value only (no attributes), so it can never carry
+ *  HttpOnly / Domain / SameSite faithfully; beta95 replaced it with a
+ *  DECRYPT of main's Cookies DB — and on the owner's device the AES
+ *  decrypt failed for EVERY row (rows=2315 set=0 fail=1775: the peanuts/
+ *  v10 recipe does not open this WebView build's blobs) and the meta
+ *  version was read from the wrong column ("name" — Chromium's key column
+ *  is "key", sql/meta_table.cc), so dbver read 0. It fell back to the
+ *  lossy copy again.
+ *  THE LAW NOW — MERGE THE TWO SOURCES, each doing what it is good at:
+ *  (A) the DB's ATTRIBUTE columns are PLAINTEXT: host_key, name, path,
+ *      expires_utc, is_secure, is_httponly, samesite,
+ *      top_frame_site_key, has_expires (read from a private temp copy of
+ *      main's DB + -wal + -shm — Chromium holds the original open);
+ *  (B) the VALUES come from MAIN's own CookieManager.getCookie(url) —
+ *      Chromium's own decrypt, all-inclusive (HttpOnly included);
+ *  (C) each row is re-set into the CONTAINER's profile CookieManager as a
+ *      real Set-Cookie line built from (A) with the value from (B).
+ *  NO decrypt happens in this class any more. The lossy copy is the
+ *  fallback only when the DB itself is unreadable.
+ *  PRIVACY: counts only ever leave this class — never a host, a name or a
+ *  value. */
+public final class CookieDb {
 ```
 
-### 3.2 P1 — locate main's DB (reliable: Default/Cookies, then the root Cookies)
+### 3.2 P1 — locate main's DB (the PLAIN app_webview root wins over a suffixed sibling)
 ```java
     /** main's Cookies DB: Default/Cookies first, then the single-layout root
      *  Cookies, in every WebView data root (plain + suffixed siblings). */
@@ -209,7 +210,7 @@ the LIVE files (no hand-typed code, no placeholder); §4 is the evidence;
             return fallback != null ? fallback : suffixed;
 ```
 
-### 3.3 P1 — the temp copy (+ -wal + -shm) and the row read
+### 3.3 P1 — the temp copy (+ -wal + -shm), the row read, and metaVersion on Chromium's own key column
 ```java
     /** (1) copy the DB + -wal + -shm to a private temp dir, then read every
      *  row + the meta version. [why] names a refusal; rows stays 0. */
@@ -309,74 +310,22 @@ the LIVE files (no hand-typed code, no placeholder); §4 is the evidence;
         }
     }
 
-```
-
-### 3.4 P1 — the decrypt: the v10 blob, the PKCS strip, the SHA256(host_key) prefix verified on the RAW bytes, the empty-key fallback
-```java
-    /** the unpadded plaintext bytes; null when they do not decrypt */
-    static byte[] decryptWith(byte[] key, byte[] enc) {
+    static int metaVersion(SQLiteDatabase db) {
+        Cursor q = null;
         try {
-            Cipher cipher = CIPHER.get();
-            if (cipher == null || enc.length == 0 || enc.length % 16 != 0) return null;
-            cipher.init(Cipher.DECRYPT_MODE, new SecretKeySpec(key, "AES"),
-                    new IvParameterSpec(IV));
-            byte[] plain = cipher.doFinal(enc);
-            int pad = plain.length > 0 ? plain[plain.length - 1] & 0xff : 0;
-            if (pad < 1 || pad > 16 || pad > plain.length) return null;
-            for (int i = plain.length - pad; i < plain.length; i++) {
-                if ((plain[i] & 0xff) != pad) return null;   // PKCS padding is uniform
-            }
-            byte[] body = new byte[plain.length - pad];
-            System.arraycopy(plain, 0, body, 0, body.length);
-            return body;
-        } catch (Throwable ignored) {}
-        return null;
-    }
-
-    /** the value of one row; null when it does not decrypt. The
-     *  v >= 24 SHA256(host_key) prefix is VERIFIED on the RAW bytes (a
-     *  hash is never valid UTF-8 text — decoding before comparing would
-     *  mangle it); a wrong key or a mismatched host answers null (a key
-     *  check, never a silent pass). */
-    static String decryptValue(byte[] enc, String hostKey, int dbver) {
-        if (enc == null || enc.length < 3
-                || enc[0] != TAG.charAt(0) || enc[1] != TAG.charAt(1)
-                || enc[2] != TAG.charAt(2)) return null;
-        byte[] body = new byte[enc.length - 3];
-        System.arraycopy(enc, 3, body, 0, body.length);
-        byte[] plain = decryptWith(V10_KEY, body);
-        if (plain == null || verified(plain, hostKey, dbver) == null) {
-            // upstream's own decrypt fallback: the empty-password key
-            plain = decryptWith(EMPTY_KEY, body);
+            // Chromium's sql::MetaTable: CREATE TABLE meta (key … PRIMARY KEY, value …)
+            q = db.rawQuery("SELECT value FROM meta WHERE key = 'version'", null);
+            return q.moveToFirst() ? Integer.parseInt(q.getString(0)) : 0;
+        } catch (Throwable ignored) {
+            return 0;
+        } finally {
+            if (q != null) { try { q.close(); } catch (Throwable ignored) {} }
         }
-        return verified(plain, hostKey, dbver);
-    }
-
-    /** PBKDF2-HMAC-SHA1(1, "", "saltysalt") — upstream's decrypt fallback */
-    static final byte[] EMPTY_KEY = {(byte) 0xd0, (byte) 0xd0, (byte) 0xec, (byte) 0x9c,
-            0x7d, 0x77, (byte) 0xd4, 0x3a, (byte) 0xc5, 0x41, (byte) 0x87, (byte) 0xfa,
-            0x48, 0x18, (byte) 0xd1, 0x7f};
-
-    static String verified(byte[] plain, String hostKey, int dbver) {
-        if (plain == null) return null;
-        int off = 0;
-        if (dbver >= 24 && hostKey != null) {
-            if (plain.length < 32) return null;
-            try {
-                byte[] hash = MessageDigest.getInstance("SHA-256")
-                        .digest(hostKey.getBytes(StandardCharsets.UTF_8));
-                for (int i = 0; i < 32; i++) if (plain[i] != hash[i]) return null;
-            } catch (Throwable ignored) {
-                return null;
-            }
-            off = 32;
-        }
-        return new String(plain, off, plain.length - off, StandardCharsets.UTF_8);
     }
 
 ```
 
-### 3.5 P1 — the Set-Cookie line from the columns (Path / Domain / Secure / HttpOnly / SameSite / Expires)
+### 3.4 P1 — the Set-Cookie line from the columns (Path / Domain / Secure / HttpOnly / SameSite / Expires)
 ```java
     /** an RFC 1123 HTTP-date ("EEE, dd MMM yyyy HH:mm:ss 'GMT'") */
     static String httpDate(long unixMs) {
@@ -418,7 +367,49 @@ the LIVE files (no hand-typed code, no placeholder); §4 is the evidence;
 
 ```
 
-### 3.6 P1 — the copy into the container's manager (the skips, the callback writes, the one bounded latch, the mid-flow ban)
+### 3.5 P1 — the VALUES: readValues (one https getCookie per distinct live host+path, main's own manager)
+```java
+    /** (B) the VALUES: one getCookie read per distinct (host, path) of the
+     *  rows, answered by MAIN's own CookieManager (Chromium's decrypt, all
+     *  inclusive). Keyed by host|name. A read that returns nothing counts
+     *  [unread]; the same name seen twice in one read (a host-only and a
+     *  domain cookie sharing a name) keeps the first and counts [dup]. */
+    static java.util.HashMap<String, String> readValues(CookieManager src, List<Row> rows, Copy k) {
+        java.util.HashMap<String, String> out = new java.util.HashMap<>();
+        java.util.LinkedHashSet<String> targets = new java.util.LinkedHashSet<>();
+        for (Row r : rows) {
+            if (r.host == null || r.host.isEmpty() || r.name == null || r.name.isEmpty()) continue;
+            targets.add(bare(r.host) + "|" + (r.path == null || r.path.isEmpty() ? "/" : r.path));
+        }
+        for (String t : targets) {
+            int bar = t.indexOf('|');
+            String url = "https://" + t.substring(0, bar)
+                    + (t.charAt(bar + 1) == '/' ? t.substring(bar + 1) : "/" + t.substring(bar + 1));
+            String line = null;
+            try { line = src.getCookie(url); } catch (Throwable ignored) {}
+            if (line == null || line.trim().isEmpty()) {
+                k.unread++;
+                continue;
+            }
+            for (String one : line.split(";")) {
+                int eq = one.indexOf('=');
+                if (eq <= 0) continue;
+                String name = one.substring(0, eq).trim();
+                if (name.isEmpty()) continue;
+                String key = t.substring(0, bar) + "|" + name;
+                if (out.putIfAbsent(key, one.substring(eq + 1)) != null) k.dup++;
+            }
+        }
+        return out;
+    }
+
+    static String bare(String host) {
+        return host.startsWith(".") ? host.substring(1) : host;
+    }
+
+```
+
+### 3.6 P1 — the merge + the copy into the container's manager (live rows first, miss/plain split, the callback writes, the one bounded latch, the mid-flow ban)
 ```java
     /** asked every 32 rows: true once the container's first navigation
      *  committed — the mid-flow ban stops the copy (aborted=true). */
@@ -426,8 +417,52 @@ the LIVE files (no hand-typed code, no placeholder); §4 is the evidence;
         boolean navCommitted();
     }
 
+    /** (B) the VALUES: one getCookie read per distinct (host, path) of the
+     *  rows, answered by MAIN's own CookieManager (Chromium's decrypt, all
+     *  inclusive). Keyed by host|name. A read that returns nothing counts
+     *  [unread]; the same name seen twice in one read (a host-only and a
+     *  domain cookie sharing a name) keeps the first and counts [dup]. */
+    static java.util.HashMap<String, String> readValues(CookieManager src, List<Row> rows, Copy k) {
+        java.util.HashMap<String, String> out = new java.util.HashMap<>();
+        java.util.LinkedHashSet<String> targets = new java.util.LinkedHashSet<>();
+        for (Row r : rows) {
+            if (r.host == null || r.host.isEmpty() || r.name == null || r.name.isEmpty()) continue;
+            targets.add(bare(r.host) + "|" + (r.path == null || r.path.isEmpty() ? "/" : r.path));
+        }
+        for (String t : targets) {
+            int bar = t.indexOf('|');
+            String url = "https://" + t.substring(0, bar)
+                    + (t.charAt(bar + 1) == '/' ? t.substring(bar + 1) : "/" + t.substring(bar + 1));
+            String line = null;
+            try { line = src.getCookie(url); } catch (Throwable ignored) {}
+            if (line == null || line.trim().isEmpty()) {
+                k.unread++;
+                continue;
+            }
+            for (String one : line.split(";")) {
+                int eq = one.indexOf('=');
+                if (eq <= 0) continue;
+                String name = one.substring(0, eq).trim();
+                if (name.isEmpty()) continue;
+                String key = t.substring(0, bar) + "|" + name;
+                if (out.putIfAbsent(key, one.substring(eq + 1)) != null) k.dup++;
+            }
+        }
+        return out;
+    }
+
+    static String bare(String host) {
+        return host.startsWith(".") ? host.substring(1) : host;
+    }
+
     /** the copy + the write; returns the counts (never a value). */
     public static Copy copyInto(CookieManager dst, Context c, Abort abort) {
+        return copyInto(dst, c, abort, CookieManager.getInstance());
+    }
+
+    /** [src] = MAIN's own manager (the default profile's); a recorder rides
+     *  here under Robolectric. */
+    public static Copy copyInto(CookieManager dst, Context c, Abort abort, CookieManager src) {
         Copy k = new Copy();
         long t0 = android.os.SystemClock.uptimeMillis();
         try {
@@ -440,6 +475,8 @@ the LIVE files (no hand-typed code, no placeholder); §4 is the evidence;
                 k.ms = android.os.SystemClock.uptimeMillis() - t0;
                 return k;
             }
+            // (A) the live rows first — dead ones (no name/host, CHIPS,
+            // expired) never cost a read
             List<Row> live = new ArrayList<>();
             List<String> liveValues = new ArrayList<>();
             int n = 0;
@@ -465,16 +502,30 @@ the LIVE files (no hand-typed code, no placeholder); §4 is the evidence;
                     k.skip++;
                     continue;
                 }
-                String value = (r.encrypted != null && r.encrypted.length > 0)
-                        ? decryptValue(r.encrypted, r.host, k.dbver)
-                        : (r.value == null ? "" : r.value);
+                live.add(r);
+            }
+            // (B) the values for exactly those rows
+            java.util.HashMap<String, String> values = readValues(src, live, k);
+            // (C) the merge: attribute row + main's value
+            List<Row> out = new ArrayList<>();
+            for (Row r : live) {
+                String value = values.get(bare(r.host) + "|" + r.name);
+                if (value == null && r.value != null && !r.value.isEmpty()) {
+                    // a plaintext row (the pre-encryption era stores the value
+                    // in clear) — never decrypted, simply read
+                    value = r.value;
+                    k.plain++;
+                }
                 if (value == null) {
-                    k.fail++;
+                    // main's own manager did not answer this (host, name):
+                    // no value, no write — never a guess
+                    k.miss++;
                     continue;
                 }
-                live.add(r);
+                out.add(r);
                 liveValues.add(value);
             }
+            live = out;
             // the writes: the callback form answers each verdict off-thread;
             // one latch resolves them all (bounded — never a hang)
             final java.util.concurrent.CountDownLatch done =
@@ -507,15 +558,17 @@ the LIVE files (no hand-typed code, no placeholder); §4 is the evidence;
     }
 ```
 
-### 3.7 P1 wiring — the open-time clone: the decrypt-copy first, the lossy copy last (BrowserActivity.java)
+### 3.7 P1 wiring — the open-time clone: the merge-copy first, the lossy copy only when the DB is unreadable (BrowserActivity.java)
 ```java
-                // v1.4.37-beta95 (P1) — THE FAITHFUL DECRYPT-COPY is the
-                // PRIMARY carryover: main's own Cookies DB is read, its
-                // values decrypted with the fixed WebView key, and every
-                // cookie re-set into THIS container's profile manager with
-                // its REAL attributes (HttpOnly / Domain / SameSite / expiry).
+                // v1.4.37-beta96 (P1) — THE MERGE-COPY is the PRIMARY carryover:
+                // main's own CookieManager answers each VALUE (Chromium's
+                // own decrypt, HttpOnly included) and main's Cookies DB
+                // answers each row's ATTRIBUTES; together every cookie is
+                // re-set into THIS container's profile manager with its real
+                // Path / Domain / Secure / HttpOnly / SameSite / Expires.
+                // (beta95's AES decrypt failed for every row on the device.)
                 // The lossy getCookie copy is the LAST RESORT: only when the
-                // DB is absent/unreadable or nothing decrypted.
+                // DB is absent/unreadable.
                 final String[] via = {"lossy"};
                 final boolean[] midFlow = {false};
                 if (navDone) {
@@ -529,9 +582,11 @@ the LIVE files (no hand-typed code, no placeholder); §4 is the evidence;
                                             return containerNavDone.contains(nC);
                                         }
                                     });
-                    com.bolt.browser.util.Diag.log(this, "container decrypt"
-                            + " rows=" + d.rows + " set=" + d.set + " fail=" + d.fail
-                            + " skip=" + d.skip + " chips=" + d.chips
+                    com.bolt.browser.util.Diag.log(this, "container merge"
+                            + " rows=" + d.rows + " set=" + d.set + " miss=" + d.miss
+                            + " chips=" + d.chips + " fail=" + d.fail
+                            + " skip=" + d.skip + " plain=" + d.plain
+                            + " unread=" + d.unread + " dup=" + d.dup
                             + " dbver=" + d.dbver + " why=" + d.why
                             + " ms=" + d.ms);
                     if (d.aborted) {
@@ -542,8 +597,8 @@ the LIVE files (no hand-typed code, no placeholder); §4 is the evidence;
                         midFlow[0] = true;
                     } else if (d.carried()) {
                         copied = d.set;
-                        verdict = "decrypt";
-                        via[0] = "decrypt";
+                        verdict = "merge";
+                        via[0] = "merge";
                     } else {
                         // the fallback: the DB absent/unreadable or nothing
                         // decrypted
@@ -560,14 +615,14 @@ the LIVE files (no hand-typed code, no placeholder); §4 is the evidence;
                 final boolean held = navDone || midFlow[0];
 ```
 
-### 3.8 P3 — the readback diag (BrowserActivity.java; via rides the seed's lane)
+### 3.8 STANDING — the readback diag (BrowserActivity.java; via=<merge|lossy|retry> rides the seed's lane)
 ```java
     /** v1.4.37-beta94 (P3) — THE READBACK DIAG (privacy-safe: three FIXED
      *  hosts, cookie-NAME counts only — never a value, never a visited
      *  host). After the container's seed resolves (the faithful DB clone or
      *  the complete fallback) the container's OWN profile CookieManager
      *  answers what it holds: "container jar readback google=N accounts=N
-     *  chess=N via=<db-clone|lossy|retry>". The profile manager resolves on
+     *  chess=N via=<merge|lossy|retry>". The profile manager resolves on
      *  the UI thread (ProfileStore is a UI-thread API); the three
      *  SYNCHRONOUS reads (CookieManager has no async getCookie) run on a
      *  background thread — never a UI-thread block on the store load. */
@@ -615,7 +670,7 @@ the LIVE files (no hand-typed code, no placeholder); §4 is the evidence;
     /** cookie NAMES per line ("a=1; b=2" -> 2); never a value rides on. */
 ```
 
-### 3.9 P2 — createContainerWeb (Tab.java): the profile registers BEFORE the WebView; no clone call
+### 3.9 STANDING — createContainerWeb (Tab.java): the profile registers BEFORE the WebView; no clone call
 ```java
     public static WebView createContainerWeb(Context c, int n, boolean night) {
         try {
@@ -636,187 +691,181 @@ the LIVE files (no hand-typed code, no placeholder); §4 is the evidence;
             } catch (Throwable ignored) {}
 ```
 
-### 3.10 The probes — the round trip, the real encrypted jar, the transcribed Sim
+### 3.10 The probes — metaVersion on the key column; the real jar merge; the transcribed Sim
 ```java
     @Test
-    public void theV10Blob_roundTrips_withTheHashPrefixVerifiedAndSkipped() throws Exception {
-        String v = "SID=s3cr3t-value-é";
-        byte[] enc = encrypt(".google.com", v, true);
-        assertEquals("v24+: the SHA256(host) prefix is verified then skipped", v,
-                CookieDb.decryptValue(enc, ".google.com", 24));
-        assertNull("a MISMATCHED host fails the key check", CookieDb.decryptValue(enc, ".evil.com", 24));
-        byte[] v23 = encrypt(".google.com", v, false);
-        assertEquals("a pre-24 DB: no prefix", v, CookieDb.decryptValue(v23, ".google.com", 23));
-        assertNull("no v10 tag -> no decrypt", CookieDb.decryptValue(new byte[40], ".google.com", 24));
-        assertNull("a non-block-multiple -> no decrypt",
-                CookieDb.decryptValue(new byte[3 + 15], ".google.com", 24));
-        // the EMPTY-key fallback: a blob encrypted with the fallback key, hash intact
-        byte[] fb = encryptWith(CookieDb.EMPTY_KEY, ".google.com", "fb", true);
-        assertEquals("the empty-key fallback decrypts too", "fb", CookieDb.decryptValue(fb, ".google.com", 24));
-```
-```java
-    @Test
-    public void aRealEncryptedJar_readsDecryptsAndCopies() throws Exception {
+    public void theMetaVersion_readsChromiumsOwnKeyColumn() throws Exception {
         makeJar(24);
         List<CookieDb.Row> rows = new ArrayList<>();
         CookieDb.Copy k = CookieDb.read(ctx, rows);
         assertEquals("ok", k.why);
-        assertEquals(6, k.rows);
-        assertEquals(24, k.dbver);
-        assertEquals("SID", rows.get(1).name);
-        Rec rec = new Rec();
-        CookieDb.Copy d = CookieDb.copyInto(rec, ctx, null);
-        assertEquals("all rows read", 6, d.rows);
-        assertEquals("the three live cookies landed", 3, d.set);
-        assertEquals("one wrong-key row failed", 1, d.fail);
-        assertEquals("the expired row skipped", 1, d.skip);
-        assertEquals("the CHIPS row skipped (no partition key can be set)", 1, d.chips);
-        assertEquals(24, d.dbver);
-        assertTrue(d.carried());
+        assertEquals("sql::MetaTable's key column ('key') — beta95 asked for 'name' and read 0",
+                24, k.dbver);
+        assertEquals(8, k.rows);
+    }
+
 ```
 ```java
-        System.out.println("B. THE ROUND TRIP (a v10 blob -> the original value)");
-        String host = ".google.com";
-        String value = "SID=s3cr3t-\u00e9-value";
-        byte[] h = MessageDigest.getInstance("SHA-256").digest(host.getBytes(StandardCharsets.UTF_8));
-        byte[] v = value.getBytes(StandardCharsets.UTF_8);
-        byte[] plain = new byte[h.length + v.length];
-        System.arraycopy(h, 0, plain, 0, h.length);
-        System.arraycopy(v, 0, plain, h.length, v.length);
-        byte[] blob = seal(V10_KEY, plain);
-        need("v10".equals(new String(blob, 0, 3, StandardCharsets.US_ASCII)), "the blob carries the v10 tag");
-        String got = decryptValue(blob, host, 24);
-        need(value.equals(got), "v24: the SHA256(host) prefix is verified then skipped -> the original value");
-        need(decryptValue(blob, "accounts.google.com", 24) == null,
-                "a MISMATCHED host answers null (the key check on the raw bytes)");
-        byte[] old = seal(V10_KEY, v);
-        need(value.equals(decryptValue(old, host, 23)), "a pre-24 blob (no prefix) decrypts on a v23 db");
-        byte[] wrong = seal(new byte[16], plain);
-        need(decryptValue(wrong, host, 24) == null, "a blob sealed with ANOTHER key never decrypts (not a silent pass)");
-        need(decryptValue(new byte[3 + 17], host, 24) == null, "a non-block-multiple answers null");
-        byte[] fb = seal(EMPTY_KEY, plain);
-        need(value.equals(decryptValue(fb, host, 24)),
-                "upstream's empty-password fallback key decrypts its own blob (hash intact)");
-        byte[] notag = seal(V10_KEY, plain);
-        notag[2] = 'x';
-        need(decryptValue(notag, host, 24) == null, "a missing v10 tag answers null");
+    @Test
+    public void aRealJar_mergesMainValuesWithDbAttributes() throws Exception {
+        makeJar(24);
+        Rec dst = new Rec();
+        Rec main = main();
+        CookieDb.Copy d = CookieDb.copyInto(dst, ctx, null, main);
+        assertEquals("ok", d.why);
+        assertEquals("every row of main's jar", 8, d.rows);
+        assertEquals(24, d.dbver);
+        assertEquals("five live cookies landed (3 + the deep path + the plaintext row)", 5, d.set);
+        assertEquals("one row main's manager did not answer", 1, d.miss);
+        assertEquals(1, d.chips);
+        assertEquals("the expired row", 1, d.skip);
+        assertEquals("the plaintext row used its clear value", 1, d.plain);
+        assertEquals(0, d.fail);
+        assertTrue(d.carried());
+        List<String> names = new ArrayList<>();
+        for (String l : dst.lines) names.add(lineName(l));
+        assertEquals(names.toString(), "__Secure-1PSID", names.get(0));
+        assertTrue("the domain + HttpOnly + SameSite=None cookie (value from main): " + dst.lines.get(0),
+                dst.lines.get(0).startsWith("https://google.com/ :: __Secure-1PSID=g1; Path=/; Domain=.google.com; Secure; HttpOnly; SameSite=None; Expires="));
+        assertTrue(dst.lines.get(1).contains(" :: SID=g2; Path=/; Domain=.google.com; Secure; HttpOnly; Expires="));
+        assertTrue("a plain host-only session cookie lands on http with main's value: " + dst.lines.get(2),
+                dst.lines.get(2).equals("http://www.chess.com/ :: session=c1; Path=/"));
+        assertTrue("the deep-path cookie was READ through its own path and lands with it "
+                + "(the Domain attribute is the stored host_key): " + dst.lines.get(3),
+                dst.lines.get(3).startsWith("https://example.org/ :: pref=p; Path=/account; Domain=.example.org;"
+                        + " Secure; SameSite=Lax"));
+        assertEquals("the plaintext row", "http://plain.example/ :: clear=in-the-clear; Path=/; Domain=.plain.example",
+                dst.lines.get(4));
+        assertFalse("a cookie main does not answer is never written", names.contains("gone"));
+        assertFalse("a CHIPS row is never written", names.contains("chips"));
+        assertFalse("an expired row is never written", names.contains("dead"));
+        assertTrue("one read per distinct LIVE (host, path) — the expired and CHIPS rows cost none: "
+                + main.reads, main.reads.size() == 5 && main.reads.contains("https://example.org/account")
+                && main.reads.contains("https://missing.example/")
+                && !main.reads.contains("https://old.example/"));
+        for (String l : dst.lines) {
+            assertFalse("never a value the manager did not answer: " + l, l.contains("=x;") || l.contains("=y;"));
+        }
+    }
+
+```
+```java
+        System.out.println("B. THE LINE from the attribute columns (the brief's probe row)");
+        String l1 = line(r1.host, r1.name, values.get("google.com|__Secure-1PSID"), "/", 1, 1, 0, 1, r1.expiresUtc);
+        boolean attrs = l1.contains("; HttpOnly") && l1.contains("; Domain=.google.com")
+                && l1.contains("; SameSite=None") && l1.contains("; Secure");
+        need(attrs, "is_httponly=1 + host_key=.google.com + samesite=0 -> HttpOnly + Domain=.google.com + SameSite=None + Secure: " + l1);
+        need(l1.startsWith("__Secure-1PSID=g1;"), "the VALUE in the line is main's answer (g1), not an AES output");
+        String l2 = line(r2.host, r2.name, "c1", "/", 0, 0, -1, 0, 0);
+        need(l2.equals("session=c1; Path=/"), "a plain host-only session cookie: no Domain, no Expires, no SameSite");
+        need(line("www.chess.com", "s", "v", "/", 0, 0, 0, 0, 0).equals("s=v; Path=/"),
+                "SameSite=None never rides without Secure");
 ```
 
-## (4) THE EVIDENCE (the repo-verifiable trail rides scripts/v1437b95/)
+## (4) THE EVIDENCE (the repo-verifiable trail rides scripts/v1437b96/)
 
-- THE PRISTINE RED: scripts/instant_load_probe_beta95.py on a pristine
-  01671bf5 worktree → exit 1 (red_probe_beta95_pristine_01671bf5.txt);
-  the Robolectric RED there: the beta95 CookieDbTest does not even compile
-  against the beta94 tree (core/CookieDb does not exist) —
-  red_robo_pristine.txt.
-- THE GREEN SIDE: the FULL ladder on this tree (GATE SLICE [1..194]
-  ALL GREEN — ladder_final.txt), the Robolectric suite 127/0/0/3
-  (robo_tally.txt — the beta94 131 − the retired ContainerCloneTest 14 +
-  CookieDbTest 10).
-- THE BUILD: APK 2,892,559 B (HEADROOM
-  107,441 B against the 3,000,000 B target; the hard cap
+- THE PRISTINE RED: scripts/instant_load_probe_beta96.py on a pristine
+  8e8e56a0 worktree → exit 1 (red_probe_beta96_pristine_8e8e56a0.txt);
+  the Robolectric RED there: the beta96 CookieDbTest does not compile
+  against the beta95 tree (the fixture's meta schema, readValues, the
+  merge probes are new) — red_robo_pristine.txt.
+- THE GREEN SIDE: the FULL ladder on this tree (GATE SLICE [1..195]
+  ALL GREEN — ladder_final.txt), the Robolectric suite 125/0/0/3
+  (robo_tally.txt — the beta95 127 − 2: CookieDbTest 10 → 8 after the
+  decrypt probes retired).
+- THE BUILD: APK PENDING-TAG B (HEADROOM
+  PENDING-TAG B against the 3,000,000 B target; the hard cap
   6,000,000 B). The CI-built asset is the same byte count; its sha256
   differs from the local build only by the signing timestamps. The
   signer cert pinned BEFORE signing:
   BCD57EB42CA770A340F78AD64B56999D6238F88AB194CC8C787EE46082938AE4.
-- THE PUBLISH: head e46194f0; CI run 52464789397; SOURCE release 501974616
-  (https://github.com/arfan1210/bolt-browser/releases/tag/v1.4.37-beta95) then RELEASES 501974672 (https://github.com/arfan1210/bolt-browser-releases/releases/tag/v1.4.37-beta95),
-  prerelease=true BOTH; the asset Bolt-v1.4.37-beta95.apk sha256
-  d67e33fe9eba8e07caf9d827d53d7e413f0aeea52b0975362f7e8c30fc3ea688 (md5 6c6d3347aa16336100a57537d9ccca13); /latest stays v1.4.36 (vc150) on both
+- THE PUBLISH: head PENDING-TAG; CI run PENDING-TAG; SOURCE release PENDING-TAG
+  (PENDING-TAG) then RELEASES PENDING-TAG (PENDING-TAG),
+  prerelease=true BOTH; the asset Bolt-v1.4.37-beta96.apk sha256
+  PENDING-TAG (md5 PENDING-TAG); /latest stays v1.4.36 (vc150) on both
   repos; main UNMOVED.
 
 ## (5) THE GATES
 
-- test_v1516 (the 188th rung): A the version; B P1 (B1-B14, the upstream
-  laws read in the source); C the wiring + the readback (C1-C6); D the
-  retirements (D1-D3); E the probes + the fence (E1-E5 — E4 compiles and
-  runs SimDecrypt); F the invariants (F1-F5).
-- instant_load_probe_beta95: RED on the pristine beta94 tree, GREEN here.
-- repin_gates_1516: 241/1.4.37-beta94 → 242/1.4.37-beta95 (idempotent: 0
-  on the second run); dated re-points: the F-run family onto the beta95
-  probe, and THE RETIRED CLONE pinned as law by THREE older rungs
-  (test_v1460's four beta40-era pins, test_v1514's section C, test_v1515's
-  section B) → ABSENCE pins + the surviving law (the profile registers
-  BEFORE the WebView; the beta92 jar probe's resolver stays in
-  BrowserActivity); their ContainerCloneTest reads moved onto CookieDbTest.
-- MAINTAINER.md: the beta92 record MOVED to MAINTAINER-ARCHIVE.md first
-  (the brief's order — the file stood at 58,573 B); the beta95 record
-  rides live.
+- test_v1517 (the 189th rung): A the version; B P1 (B1-B15 — the key
+  column, the attribute columns, the temp copy, readValues' https reads
+  + putIfAbsent dup count, the 4-arg copyInto on main's manager, the
+  live-rows-first filter, miss/plain, the line's attributes, the callback
+  + latch, carried/abort, the AES symbols RETIRED, no logging in the
+  class); C the wiring (the merge line, verdict=merge, the abort path,
+  the seed line byte-exact, the readback lane); D the fence + the beta95
+  retirements; E the probes (SimMerge compiled + run; the probe green);
+  F the invariants.
+- instant_load_probe_beta96: RED on the pristine beta95 tree, GREEN here.
+- repin_gates_1517: 242/1.4.37-beta95 → 243/1.4.37-beta96 (idempotent: 0
+  on the second run — a dated comment reads the same with one "#" or a
+  second left by an earlier sweep); dated re-points: test_v1516's
+  decrypt-law section B RETIRED to absence pins, its C/E/F pins and
+  test_v1515's D3/E1/F2 + test_v1514's F1 moved onto the merge probes;
+  the probe family onto the beta96 probe.
+- MAINTAINER.md: the beta93 record MOVED to MAINTAINER-ARCHIVE.md first
+  (the brief's order); the beta96 record rides live.
 
 ## (6) WHERE THE HANDS DISAGREE WITH THE BRIEF (with evidence)
 
-- (6.1) THE OWNER'S EXISTING MANGLED CONTAINER IS NOT REPAIRED BY BETA95.
-  The brief keeps the seed-once jar-on-disk skip on purpose ("a
-  container's OWN session is never re-copied after its first seed") — and
-  the owner's existing container HAS a jar on disk (the mangled one), so
-  its next Copy-of-main open reads "container seed skip=jar-on-disk" and
-  nothing is written into it. The fix reaches a NEW Copy-of-main
-  container; the old one only after a Fresh clear + an app restart (the
-  jar-on-disk probe counts ROWS, an emptied jar is not "on disk").
-  beta94's one-time refresh was the only mechanism that ever repaired an
-  EXISTING container, and the brief retires it with the clone. zai
-  followed the brief and flags the consequence: the acceptance test must
-  run on a NEW container, not container 2.
-- (6.2) CHIPS ROWS ARE SKIPPED, NOT WRITTEN WITH A BARE "Partitioned".
-  The brief's line shape ends in "[Partitioned if top_frame_site_key
-  non-empty]" — but the app cannot pass the partition KEY, so such a
-  write lands in the wrong partition or is refused. Rows with a non-empty
-  top_frame_site_key are counted (chips=N) and skipped. Google's auth
-  family is not partitioned.
-- (6.3) THE HASH PREFIX IS COMPARED ON RAW BYTES. The brief: "verify they
-  equal SHA256(host_key)". zai's first cut decoded the plaintext to a
-  String BEFORE comparing — a SHA-256 digest is never valid UTF-8 text,
-  the decode mangled it, and zai's own round-trip test failed. The
-  compare is on bytes, the value decodes after the prefix is skipped.
-- (6.4) setCookie(url, line) RETURNS VOID. The brief's "cm.setCookie(url,
-  line)" cannot answer a verdict; the boolean exists only on the callback
-  form. The copy issues the callback form and ONE bounded latch (15 s)
-  answers every verdict — set=M / fail=K are real counts, not guesses.
-- (6.5) THE TEMP COPY OPENS READWRITE (it is ours). The brief: "open the
-  copy READONLY". A WAL database needs its wal-index; when the copied
-  -shm does not match the copied -wal SQLite rebuilds it — which needs
-  write access to the temp copy. The ORIGINAL is only ever touched by the
-  copy + a read-only cursor.
-- (6.6) "…AND THE RECOVERY CLEAR": the brief lists it among the paths to
-  remove; it was already deleted in beta94 (a reflection pin keeps it
-  gone). No action was possible.
-- (6.7) THE LIVE-WAL COPY RACE. Copying a live WAL database (main's, held
-  open by Chromium) can race Chromium's own checkpoint: a torn copy
-  answers why=unreadable (then the lossy fallback) — counted, named,
-  never silent.
-- (6.8) THE HttpOnly HONOUR is the brain's reading (cookie_manager.cc,
-  MakeAllInclusive). zai verified the key / IV / padding / v24 prefix
-  constants in Chromium's source this round, not the WebView setCookie
-  path; the readback (`via=decrypt`, google>0) + a Google sign-in that
-  STICKS is the device proof.
-- (6.10) THE ROOT ORDER. listFiles() answers the WebView roots in no
-  guaranteed order; a suffixed sibling (the incognito root) carries its
-  own Default/Cookies. The locator now prefers the PLAIN app_webview root
-  (main's own) over any suffixed sibling whatever the order — the loop
-  review's catch, with a test (mainsPlainRoot_winsOverASuffixedSibling).
-- (6.9) THE SWEEP'S OWN FIRST CUTS (three, all caught before any push):
-  a replacer that ended a pin at the first `"\n` — an escape inside a
-  LATER literal — broke test_v1514 (restored from git); the fix ends at
-  the need()'s own closing paren. The first form also warned on EVERY
-  file; the re-points run on their target files only. One replacement
-  lacked its trailing newline and glued two pins. Lesson: after a sweep,
-  parse-check every touched rung (ast.parse) — the count alone lies.
-  (a8863013 also captured a non-compiling intermediate of the abort path;
-  P1b completed it before the tag.)
+- (6.1) THE OWNER'S EXISTING CONTAINER IS NOT REPAIRED BY BETA96. Same as
+  beta95 (§6.1 there): the seed-once jar-on-disk skip is kept on purpose,
+  and the owner's existing container has a jar on disk — its next
+  Copy-of-main open reads "container seed skip=jar-on-disk". The merge
+  reaches a NEW Copy-of-main container. The acceptance test must run on a
+  NEW container, not the existing one.
+- (6.2) THE READS ARE PER (host, path), NOT PER HOST. The brief says
+  "per-host value map". Chromium's getCookie(url) answers the cookies that
+  match that URL's path; a deep-path cookie (.example.org /account) is
+  absent from the answer for https://example.org/. readValues issues one
+  read per distinct live (host, path) and keys by host|name — a test
+  (the deep-path row) carries it. Cost: one IPC per distinct (host, path)
+  of the LIVE rows only (dead rows never cost a read — the filter runs
+  first; an earlier cut read for all 2,315 rows, caught in review).
+- (6.3) A NAME SEEN TWICE KEEPS THE FIRST AND COUNTS dup=N. A host-only
+  and a domain cookie can share a name on one host; getCookie's answer
+  does not say which row it belongs to. putIfAbsent keeps the first;
+  dup=N names it on the device. Never a guess written twice.
+- (6.4) set=0 WITH MISSES DOES NOT FALL BACK. The brief: "FALLBACK: lossy
+  copy only if the DB is unreadable". Followed literally — and it means a
+  merge that reads the DB, finds main's manager answering NOTHING
+  (set=0 miss=N, e.g. the jar just flushed to disk but the manager
+  empty) does NOT run the lossy copy either. zai followed the brief (the
+  lossy copy would land the same nothing) and names the case: the line
+  `set=0 miss=N why=ok` is the corpse to read next if it appears.
+- (6.5) PLAINTEXT ROWS. A row whose value column is non-empty (the
+  pre-encryption era) is written with that value (plain=N) when main's
+  manager does not answer it. The brief is silent on them; deleting a
+  readable value would be a loss, so they ride — counted.
+- (6.6) WHY THE PEANUTS RECIPE FAILED IS NOT INVESTIGATED. The brief says
+  "DO NOT decrypt anymore"; zai deleted the path without spending the
+  round on the key's provenance (a hardware-bound or a build-specific key
+  is the open hypothesis). The question is recorded, not answered.
+- (6.7) THE FIXTURE LESSON (this round's own catch). The beta95 test
+  fixture created `meta` with a `name` column BECAUSE the code read one —
+  a test that mirrors the bug hides the bug. The beta96 fixture carries
+  Chromium's literal schema (pinned by test_v1517 E) and a test feeds the
+  wrong column to prove it reads 0.
+- (6.8) THE BRIEF's PROBE ROW. "is_httponly=1 + host_key=.google.com +
+  samesite=0 → … SameSite=None; Secure": SameSite=None rides ONLY with
+  Secure (Chromium's own law); the test row is secure=1, so the line is
+  as the brief wrote it; an insecure samesite=0 row gets no SameSite
+  attribute (SimMerge pins both).
 
 ## (7) THE ROADMAP
 
 - THE OWNER'S DEVICE READ: a NEW Copy-of-main container — the DevLog's
-  `container decrypt rows=<~800> … why=ok`, `verdict=decrypt`, and the
-  readback line with google/accounts/chess counts > 0 via=decrypt; Google
-  AND chess.com signed in with no re-sign-in, still signed in after a
-  restart; a Fresh container clean.
+  `container merge rows=<N> set=<M> miss=<K> … dbver=<24|…> why=ok`,
+  `verdict=merge`, and the readback line with google/accounts/chess
+  counts > 0 via=merge; Google AND chess.com signed in with no
+  re-sign-in, still signed in after a restart; a Fresh container clean.
+  The corpse to send back if not: the merge line (set/miss/unread/dup/
+  why) — it names which side answered nothing.
 - THE STABLE v1.4.37 ROUND after that read (main moves only there).
 - The two standing owner decisions (the .so ABI set; the git-history
   purge at c8cf8a0) + the store-password question (the LEGACY password
   opens the store; the rotated offline value fails keytool — the offline
   backup file should be re-issued to whichever value the owner means).
-- MAINTAINER size: the live file carries beta93 + beta94 + beta95 under
-  the 60,000 B law with the published paragraph in (51,000 B at the
-  record + the paragraph — no further move this round; the next round's
-  first records edit moves beta93).
+- MAINTAINER size: the live file carries beta94 + beta95 + beta96 under
+  the 60,000 B law (49,987 B at the record); the next round's first
+  records edit moves beta94.

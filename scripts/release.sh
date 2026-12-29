@@ -2432,6 +2432,19 @@ python3 scripts/test_v1515.py || { echo "ERROR: beta94 gate failed"; exit 1; }
 # await, the mid-flow ban and the beta93 search fix are UNTOUCHED.
 python3 scripts/test_v1516.py || { echo "ERROR: beta95 gate failed"; exit 1; }
 
+# ---- v1.4.37-beta96 — the 189th rung: Round 4 HOTFIX 5 (THE MERGE-COPY).
+# beta95's AES decrypt of main's Cookies DB failed for EVERY row on the
+# owner's device (set=0) and the meta version was read from the wrong
+# column. Now core/CookieDb MERGES two sources: the DB's PLAINTEXT
+# attribute columns (Path / Domain / Secure / HttpOnly / SameSite /
+# Expires) with the VALUES of main's own CookieManager.getCookie
+# (Chromium's own decrypt, HttpOnly included) — one read per live row's
+# (host, path), re-set into the container's profile manager. The decrypt
+# path is deleted; the lossy copy is the fallback only when the DB is
+# unreadable. The seed-once machine, the retry, the await, the mid-flow
+# ban and the beta93 search fix are UNTOUCHED.
+python3 scripts/test_v1517.py || { echo "ERROR: beta96 gate failed"; exit 1; }
+
 # v1.4.37-beta85 (the feat/features-fixes -> wip/v1437 merge, 2026-12-27)
 # — THE FEAT GATE FAMILY WIRES THE MERGED TREE: the beta97/98/99 round
 # gates (each dated-re-pointed onto 232/beta85 + the stable-only About

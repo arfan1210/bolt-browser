@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """test_v1469.py — the v1.4.37-beta49 gate (THE BRAND-LOGO RASTER-DATA
-ROUND; versionCode 242 / versionName "1.4.37-beta95"). ONE COHERENT BUG:
+ROUND; versionCode 243 / versionName "1.4.37-beta96"). ONE COHERENT BUG:
 colorful raster data:URI favicons rode the root inversion on google
 search results — the YouTube circle PINK not red, the FB white-f
 BLACK-on-blue not white-on-blue, the IG gradient off. ROOT: monoOf's IMG
@@ -153,9 +153,9 @@ need("darkIsNowJs" in rd("scripts/check_dark_js.py")
      and "darkSmartJs" in rd("scripts/check_dark_js.py"),
      "the standing syntax gate checks the edited walk (a dead probe "
      "never ships twice — the beta48 law)")
-need("versionCode 242" in GRADLE
-     and 'versionName "1.4.37-beta95"' in GRADLE,
-     "the version pins (219 / 1.4.37-beta95-beta72-beta71-beta70-beta69-beta68-beta65-beta64-beta63-beta62-beta61-beta60-beta59-beta58-beta57-beta56-beta55-beta54-beta53-beta52-beta51-beta50)")
+need("versionCode 243" in GRADLE
+     and 'versionName "1.4.37-beta96"' in GRADLE,
+     "the version pins (219 / 1.4.37-beta96-beta72-beta71-beta70-beta69-beta68-beta65-beta64-beta63-beta62-beta61-beta60-beta59-beta58-beta57-beta56-beta55-beta54-beta53-beta52-beta51-beta50)")
 need("## [1.4.37-beta49]" in chg85  # v1.4.37-beta85 re-point (2026-12-27, the merge + the STABLE-ONLY array retirement)
      and chg85.find("## [1.4.37-beta49]") < chg85.find("## [1.4.37-beta48]"),
      "the About changelog carries the beta49 entry at [0]")
