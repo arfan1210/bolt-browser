@@ -25,3 +25,4 @@ Execution failed for task ':app:compileDebugUnitTestJavaWithJavac'.
 
 BUILD FAILED in 1m 18s
 pass A gradle exit=1 (the complete-fallback probe on the beta93 lossy loop)
+note: pass A ran ONE test (the complete-fallback probe) against the beta93 lossy loop; the build failed on that test (gradle exit 1 above) — the beta93 loop skipped Google, so the probe's Google assertions failed. No other test ran in pass A.

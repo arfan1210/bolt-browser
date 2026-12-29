@@ -626,25 +626,25 @@ the LIVE files (no hand-typed code, no placeholder); §4 is the evidence;
 ## (4) THE EVIDENCE (the repo-verifiable trail rides scripts/v1437b94/)
 
 - THE PRISTINE RED: scripts/instant_load_probe_beta94.py on a pristine
-  81e22996 worktree → exit 1 (red_probe_beta94_pristine_81e22996.txt); the
-  Robolectric RED there: the refresh probes do not even compile against
-  the beta93 Tab.java (refreshRefusal / DB_CLONED do not exist), the
-  complete-fallback probe on the beta93 loop sees NO Google line (the
-  skip was live) — red_robo_pristine.txt.
+  81e22996 worktree → exit 1, 10 FAILs (red_probe_beta94_pristine_81e22996.txt);
+  the Robolectric RED there: the complete-fallback probe on the beta93
+  lossy loop FAILS (gradle exit 1, the one selected test — red_robo_pristine.txt)
+  and the beta94 clone probes do not even compile against the beta93 Tab.java
+  (refreshRefusal / DB_CLONED do not exist — red_robo_pristine_compile.txt).
 - THE GREEN SIDE: the FULL ladder on this tree (GATE SLICE [1..193]
   ALL GREEN — ladder_final.txt), the Robolectric suite 131/0/0/3
-  (robo_tally.txt — the beta93 134 − 4 retired recovery/predicate probes −
-  1 retired skip probe + 4 refresh probes + 2 fallback/readback probes).
-- THE BUILD: APK PENDING-BUILD B (HEADROOM
-  PENDING-BUILD B against the 3,000,000 B target; the hard cap
+  (robo_131.txt — the beta93 134 − 4 retired recovery/predicate probes,
+  the skip probe replaced by two (fallback + readback): 131).
+- THE BUILD: APK 2,876,175 B (HEADROOM
+  123,825 B against the 3,000,000 B target; the hard cap
   6,000,000 B). The CI-built asset is the same byte count; its sha256
   differs from the local build only by the signing timestamps. The
   signer cert pinned BEFORE signing:
   BCD57EB42CA770A340F78AD64B56999D6238F88AB194CC8C787EE46082938AE4.
-- THE PUBLISH: head PENDING-TAG; CI run PENDING-TAG; SOURCE release PENDING-TAG
-  (https://github.com/arfan1210/bolt-browser/releases/tag/v1.4.37-beta94) then RELEASES PENDING-TAG (https://github.com/arfan1210/bolt-browser-releases/releases/tag/v1.4.37-beta94),
+- THE PUBLISH: head 09acf156; CI run 52442056748; SOURCE release 501831300
+  (https://github.com/arfan1210/bolt-browser/releases/tag/v1.4.37-beta94) then RELEASES 501831339 (https://github.com/arfan1210/bolt-browser-releases/releases/tag/v1.4.37-beta94),
   prerelease=true BOTH; the asset Bolt-v1.4.37-beta94.apk sha256
-  PENDING-TAG; /latest stays v1.4.36 (vc150) on both repos; main UNMOVED.
+  4522d73f87c529b40a4a2f0938c70b1b84d998a38e80f5cfa69a239b4dddddd5 (md5 9bc379a1de91bdc44ac3c23243b331c5); /latest stays v1.4.36 (vc150) on both repos; main UNMOVED.
 
 ## (5) THE GATES
 
@@ -727,5 +727,5 @@ the LIVE files (no hand-typed code, no placeholder); §4 is the evidence;
   opens the store; the rotated offline value fails keytool — the offline
   backup file should be re-issued to whichever value the owner means).
 - MAINTAINER size: the live file carries beta92 + beta93 + beta94 under
-  the 60,000 B law (the published paragraph decides whether beta92
-  moves next).
+  the 60,000 B law with the published paragraph in (no further move
+  this round; the next round's first records edit moves beta92).

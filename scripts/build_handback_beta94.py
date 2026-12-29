@@ -21,18 +21,18 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 # ---- the publish trail (this round's own verified legs) ----
 TRAIL = {
-    "source_id": "PENDING-TAG",
+    "source_id": "501831300",
     "source_url": "https://github.com/arfan1210/bolt-browser/releases/tag/v1.4.37-beta94",
-    "releases_id": "PENDING-TAG",
+    "releases_id": "501831339",
     "releases_url": "https://github.com/arfan1210/bolt-browser-releases/releases/tag/v1.4.37-beta94",
-    "asset_sha": "PENDING-TAG",
-    "green_run": "PENDING-TAG",
+    "asset_sha": "4522d73f87c529b40a4a2f0938c70b1b84d998a38e80f5cfa69a239b4dddddd5",
+    "green_run": "52442056748",
     "gate_slice": "193",
     "robo_tally": "131/0/0/3",
-    "head": "PENDING-TAG",
-    "local_bytes": "PENDING-BUILD",
-    "local_headroom": "PENDING-BUILD",
-    "asset_md5": "PENDING-TAG",
+    "head": "09acf156",
+    "local_bytes": "2,876,175",
+    "local_headroom": "123,825",
+    "asset_md5": "9bc379a1de91bdc44ac3c23243b331c5",
 }
 
 
@@ -196,15 +196,15 @@ the LIVE files (no hand-typed code, no placeholder); §4 is the evidence;
 ## (4) THE EVIDENCE (the repo-verifiable trail rides scripts/v1437b94/)
 
 - THE PRISTINE RED: scripts/instant_load_probe_beta94.py on a pristine
-  81e22996 worktree → exit 1 (red_probe_beta94_pristine_81e22996.txt); the
-  Robolectric RED there: the refresh probes do not even compile against
-  the beta93 Tab.java (refreshRefusal / DB_CLONED do not exist), the
-  complete-fallback probe on the beta93 loop sees NO Google line (the
-  skip was live) — red_robo_pristine.txt.
+  81e22996 worktree → exit 1, 10 FAILs (red_probe_beta94_pristine_81e22996.txt);
+  the Robolectric RED there: the complete-fallback probe on the beta93
+  lossy loop FAILS (gradle exit 1, the one selected test — red_robo_pristine.txt)
+  and the beta94 clone probes do not even compile against the beta93 Tab.java
+  (refreshRefusal / DB_CLONED do not exist — red_robo_pristine_compile.txt).
 - THE GREEN SIDE: the FULL ladder on this tree (GATE SLICE [1..{gate_slice}]
   ALL GREEN — ladder_final.txt), the Robolectric suite {robo_tally}
-  (robo_tally.txt — the beta93 134 − 4 retired recovery/predicate probes −
-  1 retired skip probe + 4 refresh probes + 2 fallback/readback probes).
+  (robo_131.txt — the beta93 134 − 4 retired recovery/predicate probes,
+  the skip probe replaced by two (fallback + readback): 131).
 - THE BUILD: APK {local_bytes} B (HEADROOM
   {local_headroom} B against the 3,000,000 B target; the hard cap
   6,000,000 B). The CI-built asset is the same byte count; its sha256
@@ -214,7 +214,7 @@ the LIVE files (no hand-typed code, no placeholder); §4 is the evidence;
 - THE PUBLISH: head {head}; CI run {green_run}; SOURCE release {source_id}
   ({source_url}) then RELEASES {releases_id} ({releases_url}),
   prerelease=true BOTH; the asset Bolt-v1.4.37-beta94.apk sha256
-  {asset_sha}; /latest stays v1.4.36 (vc150) on both repos; main UNMOVED.
+  {asset_sha} (md5 {asset_md5}); /latest stays v1.4.36 (vc150) on both repos; main UNMOVED.
 
 ## (5) THE GATES
 
@@ -297,8 +297,8 @@ the LIVE files (no hand-typed code, no placeholder); §4 is the evidence;
   opens the store; the rotated offline value fails keytool — the offline
   backup file should be re-issued to whichever value the owner means).
 - MAINTAINER size: the live file carries beta92 + beta93 + beta94 under
-  the 60,000 B law (the published paragraph decides whether beta92
-  moves next).
+  the 60,000 B law with the published paragraph in (no further move
+  this round; the next round's first records edit moves beta92).
 """
 
 out = HANDBACK
