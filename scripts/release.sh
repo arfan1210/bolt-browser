@@ -2438,10 +2438,10 @@ python3 scripts/test_v1516.py || { echo "ERROR: beta95 gate failed"; exit 1; }
 # column. Now core/CookieDb MERGES two sources: the DB's PLAINTEXT
 # attribute columns (Path / Domain / Secure / HttpOnly / SameSite /
 # Expires) with the VALUES of main's own CookieManager.getCookie
-# (Chromium's own decrypt, HttpOnly included) — one read per live row's
+# (Chromium's own decrypt, HttpOnly included) — one read per distinct live
 # (host, path), re-set into the container's profile manager. The decrypt
-# path is deleted; the lossy copy is the fallback only when the DB is
-# unreadable. The seed-once machine, the retry, the await, the mid-flow
+# path is deleted; the lossy copy is the fallback whenever the merge is not
+# carried (the DB unreadable, or set=0). The seed-once machine, the retry, the await, the mid-flow
 # ban and the beta93 search fix are UNTOUCHED.
 python3 scripts/test_v1517.py || { echo "ERROR: beta96 gate failed"; exit 1; }
 
