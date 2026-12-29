@@ -1,0 +1,16 @@
+== the release.sh run at the tag 607adeb2 (the full transcript rides release_run.txt) ==
+11077:== launch smoke OK ==
+11083:cert OK: bcd57eb42ca770a340f78ad64b56999d6238f88ab194cc8c787ee46082938ae4
+11084:APK size OK: 2892559 B (budget 3,000,000 B)
+11085:APK HEADROOM: 107441 B left under the 3,000,000 B law
+11089:SOURCE   (bolt-browser): release id 502331294
+11091:SOURCE   (bolt-browser): download-back verify OK (md5 match)
+11092:  SOURCE   (bolt-browser): prerelease=true PATCHED (the beta law — /latest keeps the stable)
+11093:RELEASES (bolt-browser-releases): release id 502331531
+11095:RELEASES (bolt-browser-releases): download-back verify OK (md5 match)
+11096:  RELEASES (bolt-browser-releases): prerelease=true PATCHED (the beta law — /latest keeps the stable)
+11098:LIVE OK [RELEASES]: https://github.com/arfan1210/bolt-browser-releases/releases/tag/v1.4.37-beta97
+11099:  asset Bolt-v1.4.37-beta97.apk 2892559 B, anonymous download verified, md5 match
+11100:LIVE OK [RELEASES /latest]: stays on v1.4.36 (the beta law — the checker endpoint keeps the stable; the beta rides its own tag)
+11101:LIVE OK [SOURCE]: https://github.com/arfan1210/bolt-browser/releases/tag/v1.4.37-beta97
+11102:  asset Bolt-v1.4.37-beta97.apk 2892559 B, anonymous download verified, md5 match
