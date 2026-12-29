@@ -195,7 +195,7 @@ the LIVE files (no hand-typed code, no placeholder); §4 is the evidence;
 ```java
 {S_copy}```
 
-### 3.7 P1 wiring — the open-time clone: the merge-copy first, the lossy copy only when the DB is unreadable (BrowserActivity.java)
+### 3.7 P1 wiring — the open-time clone: the merge-copy first, the lossy copy when the merge is not carried (BrowserActivity.java)
 ```java
 {S_wiring}```
 

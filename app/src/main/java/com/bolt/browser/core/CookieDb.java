@@ -34,7 +34,8 @@ import java.util.TimeZone;
  *  (C) each row is re-set into the CONTAINER's profile CookieManager as a
  *      real Set-Cookie line built from (A) with the value from (B).
  *  NO decrypt happens in this class any more. The lossy copy is the
- *  fallback only when the DB itself is unreadable.
+ *  fallback whenever the merge is NOT carried (the DB unreadable, or
+ *  set=0 — the caller's law, BrowserActivity).
  *  PRIVACY: counts only ever leave this class — never a host, a name or a
  *  value. */
 public final class CookieDb {

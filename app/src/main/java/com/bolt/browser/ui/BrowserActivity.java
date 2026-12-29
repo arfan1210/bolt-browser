@@ -11116,8 +11116,8 @@ public class BrowserActivity extends AppCompatActivity {
                 // re-set into THIS container's profile manager with its real
                 // Path / Domain / Secure / HttpOnly / SameSite / Expires.
                 // (beta95's AES decrypt failed for every row on the device.)
-                // The lossy getCookie copy is the LAST RESORT: only when the
-                // DB is absent/unreadable.
+                // The lossy getCookie copy is the LAST RESORT: when the DB is
+                // absent/unreadable or the merge landed nothing (set=0).
                 final String[] via = {"lossy"};
                 final boolean[] midFlow = {false};
                 if (navDone) {

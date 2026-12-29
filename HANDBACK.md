@@ -172,7 +172,8 @@ the LIVE files (no hand-typed code, no placeholder); §4 is the evidence;
  *  (C) each row is re-set into the CONTAINER's profile CookieManager as a
  *      real Set-Cookie line built from (A) with the value from (B).
  *  NO decrypt happens in this class any more. The lossy copy is the
- *  fallback only when the DB itself is unreadable.
+ *  fallback whenever the merge is NOT carried (the DB unreadable, or
+ *  set=0 — the caller's law, BrowserActivity).
  *  PRIVACY: counts only ever leave this class — never a host, a name or a
  *  value. */
 public final class CookieDb {
@@ -558,7 +559,7 @@ public final class CookieDb {
     }
 ```
 
-### 3.7 P1 wiring — the open-time clone: the merge-copy first, the lossy copy only when the DB is unreadable (BrowserActivity.java)
+### 3.7 P1 wiring — the open-time clone: the merge-copy first, the lossy copy when the merge is not carried (BrowserActivity.java)
 ```java
                 // v1.4.37-beta96 (P1) — THE MERGE-COPY is the PRIMARY carryover:
                 // main's own CookieManager answers each VALUE (Chromium's
@@ -567,8 +568,8 @@ public final class CookieDb {
                 // re-set into THIS container's profile manager with its real
                 // Path / Domain / Secure / HttpOnly / SameSite / Expires.
                 // (beta95's AES decrypt failed for every row on the device.)
-                // The lossy getCookie copy is the LAST RESORT: only when the
-                // DB is absent/unreadable.
+                // The lossy getCookie copy is the LAST RESORT: when the DB is
+                // absent/unreadable or the merge landed nothing (set=0).
                 final String[] via = {"lossy"};
                 final boolean[] midFlow = {false};
                 if (navDone) {
