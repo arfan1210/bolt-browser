@@ -292,6 +292,32 @@ public class CookieDbTest {
     }
 
     @Test
+    public void mainsPlainRoot_winsOverASuffixedSibling() throws Exception {
+        makeJar(24);                       // app_webview/Default/Cookies (main's own)
+        // a suffixed sibling root (the incognito root) with an EMPTY jar
+        File inc = new File(new File(new File(ctx.getFilesDir().getParentFile(),
+                "app_webview_boltinc"), "Default"), "Cookies");
+        inc.getParentFile().mkdirs();
+        SQLiteDatabase db = SQLiteDatabase.openOrCreateDatabase(inc, null);
+        db.execSQL("CREATE TABLE meta (name TEXT, value TEXT)");
+        db.execSQL("CREATE TABLE cookies (creation_utc INTEGER NOT NULL, host_key TEXT NOT NULL,"
+                + " top_frame_site_key TEXT NOT NULL, name TEXT NOT NULL, value TEXT NOT NULL,"
+                + " encrypted_value BLOB, path TEXT NOT NULL, expires_utc INTEGER NOT NULL,"
+                + " is_secure INTEGER NOT NULL, is_httponly INTEGER NOT NULL, last_access_utc INTEGER NOT NULL,"
+                + " has_expires INTEGER NOT NULL, is_persistent INTEGER NOT NULL, priority INTEGER NOT NULL,"
+                + " samesite INTEGER NOT NULL, source_scheme INTEGER NOT NULL, source_port INTEGER NOT NULL,"
+                + " last_update_utc INTEGER NOT NULL, source_type INTEGER NOT NULL,"
+                + " has_cross_site_ancestor INTEGER NOT NULL)");
+        db.close();
+        File found = CookieDb.locateMainDb(ctx);
+        assertEquals("main's PLAIN root, never the suffixed sibling's",
+                new File(new File(root, "Default"), "Cookies").getAbsolutePath(),
+                found.getAbsolutePath());
+        List<com.bolt.browser.core.CookieDb.Row> rows = new ArrayList<>();
+        assertEquals("the row count is MAIN's jar (6), not the sibling's (0)", 6, CookieDb.read(ctx, rows).rows);
+    }
+
+    @Test
     public void theMidFlowBan_stopsTheCopy() throws Exception {
         makeJar(24);
         Rec rec = new Rec();

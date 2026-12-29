@@ -10,7 +10,7 @@ the LIVE files (no hand-typed code, no placeholder); §4 is the evidence;
 
 | P-item | State | The proof |
 | --- | --- | --- |
-| P1 THE FAITHFUL DECRYPT-COPY (core/CookieDb) | DONE + probes; the device RED→GREEN is the owner's run | CookieDbTest 9/9 on a REAL SQLite jar the test ENCRYPTS ITSELF with Chromium's constants (3 set / 1 wrong-key fail / 1 expired / 1 CHIPS; v24 + v23; the key derivation = upstream's literal bytes; the mid-flow ban; no DB → not carried) + SimDecrypt (compiled + run by the rung) |
+| P1 THE FAITHFUL DECRYPT-COPY (core/CookieDb) | DONE + probes; the device RED→GREEN is the owner's run | CookieDbTest 10/10 on a REAL SQLite jar the test ENCRYPTS ITSELF with Chromium's constants (3 set / 1 wrong-key fail / 1 expired / 1 CHIPS; v24 + v23; the key derivation = upstream's literal bytes; the mid-flow ban; no DB → not carried) + SimDecrypt (compiled + run by the rung) |
 | P2 THE FRAGILE PATHS RETIRED | DONE | `theFileLevelClone_isRetired` (a reflection pin) + the absence pins of test_v1460/v1514/v1515 (dated re-points) |
 | P3 THE READBACK DIAG | DONE | `via=<decrypt|lossy>` on the readback line + `container decrypt rows= set= fail= … dbver=` |
 | FINAL GATE test_v1516 | GREEN, wired after test_v1515 | sections A-F |
@@ -187,17 +187,26 @@ the LIVE files (no hand-typed code, no placeholder); §4 is the evidence;
             if (dataRoot == null) return null;
             File[] kids = dataRoot.listFiles();
             if (kids == null) return null;
+            // the PLAIN root (main's own profile) wins over any suffixed
+            // sibling (the incognito root) whatever order listFiles() answers
             File fallback = null;
+            File suffixed = null;
             for (File root : kids) {
                 if (!root.isDirectory()) continue;
                 String rn = root.getName();
                 if (!(rn.equals("app_webview") || rn.startsWith("app_webview_"))) continue;
                 File d = new File(new File(root, "Default"), "Cookies");
-                if (d.isFile() && d.length() > 0) return d;
+                if (d.isFile() && d.length() > 0) {
+                    if (rn.equals("app_webview")) return d;
+                    if (suffixed == null) suffixed = d;
+                }
                 File r = new File(root, "Cookies");
-                if (fallback == null && r.isFile() && r.length() > 0) fallback = r;
+                if (r.isFile() && r.length() > 0) {
+                    if (rn.equals("app_webview")) fallback = r;
+                    else if (fallback == null && suffixed == null) suffixed = r;
+                }
             }
-            return fallback;
+            return fallback != null ? fallback : suffixed;
 ```
 
 ### 3.3 P1 — the temp copy (+ -wal + -shm) and the row read
@@ -701,9 +710,9 @@ the LIVE files (no hand-typed code, no placeholder); §4 is the evidence;
   against the beta94 tree (core/CookieDb does not exist) —
   red_robo_pristine.txt.
 - THE GREEN SIDE: the FULL ladder on this tree (GATE SLICE [1..194]
-  ALL GREEN — ladder_final.txt), the Robolectric suite 126/0/0/3
+  ALL GREEN — ladder_final.txt), the Robolectric suite 127/0/0/3
   (robo_tally.txt — the beta94 131 − the retired ContainerCloneTest 14 +
-  CookieDbTest 9).
+  CookieDbTest 10).
 - THE BUILD: APK PENDING-BUILD B (HEADROOM
   PENDING-BUILD B against the 3,000,000 B target; the hard cap
   6,000,000 B). The CI-built asset is the same byte count; its sha256
@@ -780,6 +789,11 @@ the LIVE files (no hand-typed code, no placeholder); §4 is the evidence;
   constants in Chromium's source this round, not the WebView setCookie
   path; the readback (`via=decrypt`, google>0) + a Google sign-in that
   STICKS is the device proof.
+- (6.10) THE ROOT ORDER. listFiles() answers the WebView roots in no
+  guaranteed order; a suffixed sibling (the incognito root) carries its
+  own Default/Cookies. The locator now prefers the PLAIN app_webview root
+  (main's own) over any suffixed sibling whatever the order — the loop
+  review's catch, with a test (mainsPlainRoot_winsOverASuffixedSibling).
 - (6.9) THE SWEEP'S OWN FIRST CUTS (three, all caught before any push):
   a replacer that ended a pin at the first `"\n` — an escape inside a
   LATER literal — broke test_v1514 (restored from git); the fix ends at

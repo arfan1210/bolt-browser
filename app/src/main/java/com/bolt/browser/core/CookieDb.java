@@ -119,17 +119,26 @@ public final class CookieDb {
             if (dataRoot == null) return null;
             File[] kids = dataRoot.listFiles();
             if (kids == null) return null;
+            // the PLAIN root (main's own profile) wins over any suffixed
+            // sibling (the incognito root) whatever order listFiles() answers
             File fallback = null;
+            File suffixed = null;
             for (File root : kids) {
                 if (!root.isDirectory()) continue;
                 String rn = root.getName();
                 if (!(rn.equals("app_webview") || rn.startsWith("app_webview_"))) continue;
                 File d = new File(new File(root, "Default"), "Cookies");
-                if (d.isFile() && d.length() > 0) return d;
+                if (d.isFile() && d.length() > 0) {
+                    if (rn.equals("app_webview")) return d;
+                    if (suffixed == null) suffixed = d;
+                }
                 File r = new File(root, "Cookies");
-                if (fallback == null && r.isFile() && r.length() > 0) fallback = r;
+                if (r.isFile() && r.length() > 0) {
+                    if (rn.equals("app_webview")) fallback = r;
+                    else if (fallback == null && suffixed == null) suffixed = r;
+                }
             }
-            return fallback;
+            return fallback != null ? fallback : suffixed;
         } catch (Throwable ignored) {}
         return null;
     }

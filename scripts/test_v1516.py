@@ -92,8 +92,10 @@ need("0xd0, (byte) 0xd0, (byte) 0xec, (byte) 0x9c," in CD
      and "decryptWith(EMPTY_KEY, body)" in CD,
      "B6 upstream's empty-password decrypt fallback rides (current Chromium)")
 need('new File(new File(root, "Default"), "Cookies")' in CD
-     and 'new File(root, "Cookies")' in CD and 'rn.startsWith("app_webview_")' in CD,
-     "B7 main's DB: Default/Cookies first, then the root Cookies, every app_webview* root")
+     and 'new File(root, "Cookies")' in CD and 'rn.startsWith("app_webview_")' in CD
+     and 'if (rn.equals("app_webview")) return d;' in CD,
+     "B7 main's DB: Default/Cookies first, then the root Cookies — the PLAIN "
+     "app_webview root wins over any suffixed sibling")
 need('{"", "-wal", "-shm"}' in CD and "java.nio.file.Files.copy(" in CD
      and "getCacheDir()" in CD,
      "B8 the DB + -wal + -shm copy to a private temp dir (Chromium holds the original)")

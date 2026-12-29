@@ -29,7 +29,7 @@ TRAIL = {
     "asset_md5": "PENDING-TAG",
     "green_run": "PENDING-TAG",
     "gate_slice": "194",
-    "robo_tally": "126/0/0/3",
+    "robo_tally": "127/0/0/3",
     "head": "PENDING-TAG",
     "local_bytes": "PENDING-BUILD",
     "local_headroom": "PENDING-BUILD",
@@ -104,7 +104,7 @@ S["S_loop"] = slice_between(BA, "    protected int copyCookiesToJar(android.webk
 S["S_keys"] = slice_between(CD, "    // ---- upstream constants (each asserted by CookieDbTest) ------------",
                             "    /** one cookie row of Chromium's Cookies table", "S_keys")
 S["S_locate"] = slice_to_text(CD, "    /** main's Cookies DB: Default/Cookies first,",
-                              "        return fallback;\n        } catch (Throwable ignored) {}\n        return null;\n    }", "S_locate")
+                              "        return fallback != null ? fallback : suffixed;\n        } catch (Throwable ignored) {}\n        return null;\n    }", "S_locate")
 S["S_read"] = slice_between(CD, "    /** (1) copy the DB + -wal + -shm to a private temp dir, then read every",
                               "    static int metaVersion(SQLiteDatabase db) {", "S_read")
 S["S_decrypt"] = slice_between(CD, "    /** the unpadded plaintext bytes; null when they do not decrypt */",
@@ -140,7 +140,7 @@ the LIVE files (no hand-typed code, no placeholder); §4 is the evidence;
 
 | P-item | State | The proof |
 | --- | --- | --- |
-| P1 THE FAITHFUL DECRYPT-COPY (core/CookieDb) | DONE + probes; the device RED→GREEN is the owner's run | CookieDbTest 9/9 on a REAL SQLite jar the test ENCRYPTS ITSELF with Chromium's constants (3 set / 1 wrong-key fail / 1 expired / 1 CHIPS; v24 + v23; the key derivation = upstream's literal bytes; the mid-flow ban; no DB → not carried) + SimDecrypt (compiled + run by the rung) |
+| P1 THE FAITHFUL DECRYPT-COPY (core/CookieDb) | DONE + probes; the device RED→GREEN is the owner's run | CookieDbTest 10/10 on a REAL SQLite jar the test ENCRYPTS ITSELF with Chromium's constants (3 set / 1 wrong-key fail / 1 expired / 1 CHIPS; v24 + v23; the key derivation = upstream's literal bytes; the mid-flow ban; no DB → not carried) + SimDecrypt (compiled + run by the rung) |
 | P2 THE FRAGILE PATHS RETIRED | DONE | `theFileLevelClone_isRetired` (a reflection pin) + the absence pins of test_v1460/v1514/v1515 (dated re-points) |
 | P3 THE READBACK DIAG | DONE | `via=<decrypt|lossy>` on the readback line + `container decrypt rows= set= fail= … dbver=` |
 | FINAL GATE test_v1516 | GREEN, wired after test_v1515 | sections A-F |
@@ -223,7 +223,7 @@ the LIVE files (no hand-typed code, no placeholder); §4 is the evidence;
 - THE GREEN SIDE: the FULL ladder on this tree (GATE SLICE [1..{gate_slice}]
   ALL GREEN — ladder_final.txt), the Robolectric suite {robo_tally}
   (robo_tally.txt — the beta94 131 − the retired ContainerCloneTest 14 +
-  CookieDbTest 9).
+  CookieDbTest 10).
 - THE BUILD: APK {local_bytes} B (HEADROOM
   {local_headroom} B against the 3,000,000 B target; the hard cap
   6,000,000 B). The CI-built asset is the same byte count; its sha256
@@ -300,6 +300,11 @@ the LIVE files (no hand-typed code, no placeholder); §4 is the evidence;
   constants in Chromium's source this round, not the WebView setCookie
   path; the readback (`via=decrypt`, google>0) + a Google sign-in that
   STICKS is the device proof.
+- (6.10) THE ROOT ORDER. listFiles() answers the WebView roots in no
+  guaranteed order; a suffixed sibling (the incognito root) carries its
+  own Default/Cookies. The locator now prefers the PLAIN app_webview root
+  (main's own) over any suffixed sibling whatever the order — the loop
+  review's catch, with a test (mainsPlainRoot_winsOverASuffixedSibling).
 - (6.9) THE SWEEP'S OWN FIRST CUTS (three, all caught before any push):
   a replacer that ended a pin at the first `"\n` — an escape inside a
   LATER literal — broke test_v1514 (restored from git); the fix ends at

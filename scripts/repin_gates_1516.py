@@ -19,7 +19,7 @@ flips).
     ContainerCloneTest reads move onto CookieDbTest (the file is gone).
   - THE 240s BAND: 242 rides it (no join this round).
   - THE ROBOLECTRIC BASELINE LABEL on both CI copies: 131/0/0/3 ->
-    126/0/0/3 (beta95: CookieDbTest); the copies stay byte-identical
+    127/0/0/3 (beta95: CookieDbTest); the copies stay byte-identical
     (test_v1505 pins that).
 NO About-index slide this round — beta95 lives in CHANGELOG.md ONLY
 (the STABLE-ONLY array law).
@@ -336,7 +336,7 @@ def main():
            "scripts/repin_gates_1516.py"]
     # ---- THE ROBOLECTRIC BASELINE LABEL (both CI copies, dated)
     lab_old = "(the local baseline: 131/0/0/3; beta94: the clone/fallback/readback probes)"
-    lab_new = "(the local baseline: 126/0/0/3; beta95: the decrypt-copy probes (CookieDbTest))"
+    lab_new = "(the local baseline: 127/0/0/3; beta95: the decrypt-copy probes (CookieDbTest))"
     for p in (".github/workflows/release.yml", "scripts/ci/release.yml"):
         try:
             src = open(p, encoding="utf8").read()
