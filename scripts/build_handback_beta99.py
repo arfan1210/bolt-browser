@@ -18,18 +18,18 @@ import sys
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 TRAIL = {
-    "source_id": "PENDING-TAG",
-    "source_url": "PENDING-TAG",
-    "releases_id": "PENDING-TAG",
-    "releases_url": "PENDING-TAG",
-    "asset_sha": "PENDING-TAG",
-    "asset_md5": "PENDING-TAG",
-    "green_run": "PENDING-TAG",
-    "gate_slice": "PENDING-TAG",
-    "robo_tally": "PENDING-TAG",
-    "head": "PENDING-TAG",
-    "local_bytes": "PENDING-TAG",
-    "local_headroom": "PENDING-TAG",
+    "source_id": "502549810",
+    "source_url": "https://github.com/arfan1210/bolt-browser/releases/tag/v1.4.37-beta99",
+    "releases_id": "502550000",
+    "releases_url": "https://github.com/arfan1210/bolt-browser-releases/releases/tag/v1.4.37-beta99",
+    "asset_sha": "6b82053ae1fa1cf19eb66ddc350eb67a4cd940b5be0de4fae997fdfabe8c1871",
+    "asset_md5": "7e23208e17d9d740eb9176928733a042",
+    "green_run": "52546428494",
+    "gate_slice": "198",
+    "robo_tally": "130/0/0/3",
+    "head": "f45a0d27",
+    "local_bytes": "2,876,127",
+    "local_headroom": "123,873",
 }
 
 

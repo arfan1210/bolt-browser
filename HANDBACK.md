@@ -652,17 +652,17 @@ with the brief, with evidence.
 - THE PRISTINE RED: scripts/instant_load_probe_beta99.py on a pristine
   e7ef7f31 worktree → exit 1, 11 failures naming exactly the beta99 law
   (red_probe_beta99_pristine_3dff16d1.txt).
-- THE GREEN SIDE: the FULL ladder on this tree (GATE SLICE [1..PENDING-TAG]
-  ALL GREEN — ladder_pretag.txt), the Robolectric suite PENDING-TAG
+- THE GREEN SIDE: the FULL ladder on this tree (GATE SLICE [1..198]
+  ALL GREEN — ladder_pretag.txt), the Robolectric suite 130/0/0/3
   (robo_tally.txt — beta98's 128 + 2: TabCopyFlagTest).
-- THE BUILD: APK PENDING-TAG B (HEADROOM PENDING-TAG B against the
+- THE BUILD: APK 2,876,127 B (HEADROOM 123,873 B against the
   3,000,000 B target; the hard cap 6,000,000 B). The signer cert pinned
   BEFORE signing:
   BCD57EB42CA770A340F78AD64B56999D6238F88AB194CC8C787EE46082938AE4.
-- THE PUBLISH: head PENDING-TAG; CI run PENDING-TAG; SOURCE release PENDING-TAG
-  (PENDING-TAG) then RELEASES PENDING-TAG (PENDING-TAG),
+- THE PUBLISH: head f45a0d27; CI run 52546428494; SOURCE release 502549810
+  (https://github.com/arfan1210/bolt-browser/releases/tag/v1.4.37-beta99) then RELEASES 502550000 (https://github.com/arfan1210/bolt-browser-releases/releases/tag/v1.4.37-beta99),
   prerelease=true BOTH; the asset Bolt-v1.4.37-beta99.apk sha256
-  PENDING-TAG (md5 PENDING-TAG); /latest stays v1.4.36 (vc150) on both
+  6b82053ae1fa1cf19eb66ddc350eb67a4cd940b5be0de4fae997fdfabe8c1871 (md5 7e23208e17d9d740eb9176928733a042); /latest stays v1.4.36 (vc150) on both
   repos; main UNMOVED.
 
 ## (5) THE GATES
