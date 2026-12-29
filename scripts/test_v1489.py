@@ -210,9 +210,9 @@ need('private static WebView spareAlt;' in WP,
      "the two-scheme pool stays")
 need('"startup webview api=removed"' in APP,
      "the beta66 startup revert stays whole")
-need('versionCode 247' in GRADLE
-     and 'versionName "1.4.37-beta100"' in GRADLE,
-     "versionCode 247 / versionName 1.4.37-beta100")
+need('versionCode 248' in GRADLE
+     and 'versionName "1.4.37-beta101"' in GRADLE,
+     "versionCode 248 / versionName 1.4.37-beta101")
 need(CHG.find("## [1.4.37-beta68]") != -1  # v1.4.37-beta85 re-point (2026-12-27): the beta-entry pin rides CHANGELOG.md now — the About array is STABLE-ONLY (the array retirement law); the entries' ORDER lives in the full history file (newest section first)
      and CHG.find("## [1.4.37-beta68]") < CHG.find("## [1.4.37-beta67]"),
      "the About changelog order (beta68 at [0], beta67 slid to [1])")

@@ -67,11 +67,11 @@ CCT = rd("app/src/test/java/com/bolt/browser/core/CookieDbTest.java")
 CJ = rd("app/src/test/java/com/bolt/browser/ui/ContainerCookieJarTest.java")
 
 print("A. THE VERSION STAMP + THE ROUND'S IDENTITY")
-need("versionCode 247" in GRADLE, "A1 versionCode 247")
-need('versionName "1.4.37-beta100"' in GRADLE, "A2 versionName 1.4.37-beta100")
-need("## [1.4.37-beta100]" in CHANGELOG,
+need("versionCode 248" in GRADLE, "A1 versionCode 248")
+need('versionName "1.4.37-beta101"' in GRADLE, "A2 versionName 1.4.37-beta101")
+need("## [1.4.37-beta101]" in CHANGELOG,
      "A3 the CHANGELOG carries the beta94 entry at the top")
-need("Round 4" in CHANGELOG.split("## [1.4.37-beta100]")[1][:400],
+need("Round 4" in CHANGELOG.split("## [1.4.37-beta101]")[1][:400],
      "A4 the entry names Round 4")
 
 # v1.4.37-beta95 re-point (2026-12-29): THE FAITHFUL DB-CLONE REFRESH IS RETIRED — the file-level clone never
@@ -141,11 +141,11 @@ need("SEED_NONE = 0, SEED_PENDING = 1, SEED_DONE = 2, SEED_FAILED = 3" in BA
      and "containerNavDone.add(mc.profileId);" in BA,
      "E4 the seed-once machine, the retry, the bounded await, the mid-flow ban")
 r = subprocess.run([sys.executable,
-                    os.path.join(ROOT, "scripts/instant_load_probe_beta100.py")],
+                    os.path.join(ROOT, "scripts/instant_load_probe_beta101.py")],
                    capture_output=True, text=True)
 need(r.returncode == 0,
-     "E5 the probe is GREEN on this tree (instant_load_probe_beta100 — the "
-     "RED-on-pristine-beta99 instrument; the beta99 probe RETIRES behind "
+     "E5 the probe is GREEN on this tree (instant_load_probe_beta101 — the "
+     "RED-on-pristine-beta100 instrument; the beta100 probe RETIRES behind "
      "it, the standing convention)")
 
 print("F. THE STANDING INVARIANTS")

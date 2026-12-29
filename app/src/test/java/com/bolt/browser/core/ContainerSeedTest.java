@@ -283,4 +283,90 @@ public class ContainerSeedTest {
         assertEquals("the first clone's rows are still there (never re-seeded)", 2L,
                 rowCount(new File(new File(webviewRoot, "Profile 40"), "Cookies")));
     }
+
+    /** v1.4.37-beta101 (P2) — the WHOLE-PROFILE seed: main's DOM/storage
+     *  trees (Local Storage, IndexedDB, Service Worker...) land beside the
+     *  Cookies DB in the dest profile dir; LOCK files are not copied; main's
+     *  own tree is untouched. Cookies alone left Google at "problem with
+     *  your cookies" and chess.com at "you're logged out". */
+    @Test
+    public void wholeProfileSeed_copiesStorageDirsBesideCookies() throws Exception {
+        makeMainJar(2);
+        File srcProfile = new File(webviewRoot, "Default");
+        File local = new File(new File(srcProfile, "Local Storage"), "leveldb");
+        local.mkdirs();
+        writeText(new File(local, "CURRENT"), "MANIFEST-000001\n");
+        writeText(new File(local, "000003.log"), "zai=account-A");
+        writeText(new File(local, "LOCK"), "");
+        File idb = new File(new File(srcProfile, "IndexedDB"),
+                "https_chess.com_0.indexeddb.leveldb");
+        idb.mkdirs();
+        writeText(new File(idb, "CURRENT"), "MANIFEST-000001\n");
+        new File(webviewRoot, "Profile 41").mkdirs();
+        Tab.armSeedClone(41);
+        String[] out = Tab.seedContainerFromMain(ctx, 41, emptyBefore());
+        assertNotNull(out);
+        assertNull("seed succeeded: " + out[4], out[4]);
+        assertEquals("cookies + 3 storage files", "4", out[0]);
+        assertEquals("3 storage files", "3", out[5]);
+        File dest = new File(webviewRoot, "Profile 41");
+        File destLocal = new File(new File(dest, "Local Storage"), "leveldb");
+        assertTrue("Local Storage CURRENT copied", new File(destLocal, "CURRENT").isFile());
+        assertEquals("the log bytes are copied verbatim", "zai=account-A",
+                readText(new File(destLocal, "000003.log")));
+        assertTrue("LOCK files are never copied", !new File(destLocal, "LOCK").exists());
+        assertTrue("IndexedDB copied", new File(new File(dest,
+                "IndexedDB/https_chess.com_0.indexeddb.leveldb"), "CURRENT").isFile());
+        assertEquals("the jar copied too", 2L, rowCount(new File(dest, "Cookies")));
+        assertTrue("main's Local Storage is untouched", new File(local, "LOCK").isFile());
+    }
+
+    /** v1.4.37-beta101 (P1) — EVERY open allocates a BRAND-NEW profile name
+     *  in the beta101 namespace ("bolt-cv2-<slot>-<gen>"), persisted per slot
+     *  (commit) and unique per open — a legacy "bolt-container-<n>" jar is
+     *  never selected for a new open. */
+    @Test
+    public void containerProfileNames_areNewNamespace_uniqueAndPersisted() throws Exception {
+        String a = Tab.allocContainerProfileName(ctx, 51);
+        assertNotNull(a);
+        assertTrue("new namespace: " + a,
+                a.startsWith(Tab.CONTAINER_PROFILE_PREFIX + "51-"));
+        assertTrue("never the legacy name", !a.equals("bolt-container-51"));
+        String b = Tab.allocContainerProfileName(ctx, 51);
+        assertTrue("a second open allocates a NEW name: " + b, !a.equals(b));
+        assertTrue(b.startsWith(Tab.CONTAINER_PROFILE_PREFIX + "51-"));
+        assertEquals("the slot resolves the latest allocated name", b,
+                Tab.containerProfileName(ctx, 51));
+        android.content.SharedPreferences sp = ctx.getSharedPreferences(
+                "bolt_container_profiles", Context.MODE_PRIVATE);
+        assertEquals("persisted synchronously", b, sp.getString("p51", null));
+        String c = Tab.allocContainerProfileName(ctx, 52);
+        assertTrue(c.startsWith(Tab.CONTAINER_PROFILE_PREFIX + "52-"));
+        assertTrue("different slots carry different names", !c.equals(b));
+    }
+
+    /** v1.4.37-beta101 (P1) — a slot restored with NO beta101 mapping (a
+     *  legacy "bolt-container-<n>" tab) lazily allocates a NEW-namespace
+     *  empty profile instead of re-attaching the poisoned legacy jar. */
+    @Test
+    public void unmappedSlot_allocatesANewNamespaceProfile() throws Exception {
+        String n = Tab.containerProfileName(ctx, 53);
+        assertNotNull(n);
+        assertTrue("a restored legacy slot never resolves to the old jar: " + n,
+                n.startsWith(Tab.CONTAINER_PROFILE_PREFIX + "53-"));
+        android.content.SharedPreferences sp = ctx.getSharedPreferences(
+                "bolt_container_profiles", Context.MODE_PRIVATE);
+        assertEquals(n, sp.getString("p53", null));
+    }
+
+    private static void writeText(File f, String s) throws Exception {
+        f.getParentFile().mkdirs();
+        java.io.FileWriter w = new java.io.FileWriter(f);
+        try { w.write(s); } finally { w.close(); }
+    }
+
+    private static String readText(File f) throws Exception {
+        byte[] b = bytes(f);
+        return new String(b, "UTF-8");
+    }
 }

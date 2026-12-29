@@ -1200,6 +1200,67 @@ public class Tab {
         }
     }
 
+    // ------------------------------------------------------------ v1.4.37-beta101 (P1)
+    // THE CONTAINER PROFILE NAMESPACE (the beta100 field read: container id 2
+    // resolved "skip=unresolved" — a REUSED beta92-98 profile whose
+    // "Profile <n>" dir the dir-diff could never find and whose pref_store
+    // entry was never flushed; the container then attached to the poisoned
+    // snapshot jar: google=35 accounts=42 chess=55 readback, Google "problem
+    // with your cookies", chess.com logged out). EVERY open (Copy AND Fresh)
+    // now allocates a BRAND-NEW WebView profile name ("bolt-cv2-<slot>-<gen>"),
+    // persisted per slot in SharedPreferences "bolt_container_profiles".
+    // Chromium creates a brand-new "Profile <n>" dir for a new name
+    // (AwBrowserContext::PrepareNewContext, synchronous), so the pre-attach
+    // whole-profile seed ALWAYS resolves its destination by the dir-diff.
+    // Legacy "bolt-container-<n>" profiles are abandoned — never reused.
+    // Restored tabs re-attach the persisted name.
+
+    public static final String CONTAINER_PROFILE_PREFIX = "bolt-cv2-";
+    private static final java.util.HashMap<Integer, String> CONTAINER_PROFILE_NAMES =
+            new java.util.HashMap<>();
+    private static final java.util.concurrent.atomic.AtomicLong CONTAINER_PROFILE_SEQ =
+            new java.util.concurrent.atomic.AtomicLong(0L);
+
+    /** the slot's persisted beta101 profile name (cached); a slot with no
+     *  mapping (a legacy restored tab) allocates + persists one. */
+    public static String containerProfileName(Context c, int n) {
+        if (n <= 0) return null;
+        synchronized (CONTAINER_PROFILE_NAMES) {
+            String hit = CONTAINER_PROFILE_NAMES.get(n);
+            if (hit != null) return hit;
+        }
+        if (c == null) return "bolt-container-" + n;
+        try {
+            android.content.SharedPreferences sp = c.getSharedPreferences(
+                    "bolt_container_profiles", Context.MODE_PRIVATE);
+            String saved = sp == null ? null : sp.getString("p" + n, null);
+            if (saved != null && saved.startsWith(CONTAINER_PROFILE_PREFIX)) {
+                synchronized (CONTAINER_PROFILE_NAMES) { CONTAINER_PROFILE_NAMES.put(n, saved); }
+                return saved;
+            }
+        } catch (Throwable ignored) {}
+        return allocContainerProfileName(c, n);
+    }
+
+    /** v1.4.37-beta101 (P1) — allocate + persist a BRAND-NEW profile name for
+     *  slot [n] (every open gets a new WebView profile → its "Profile <n>"
+     *  dir is new → the seed's dir-diff resolves it). */
+    public static String allocContainerProfileName(Context c, int n) {
+        if (n <= 0) return null;
+        String name = CONTAINER_PROFILE_PREFIX + n + "-"
+                + Long.toString(System.currentTimeMillis(), 36) + "-"
+                + CONTAINER_PROFILE_SEQ.incrementAndGet();
+        synchronized (CONTAINER_PROFILE_NAMES) { CONTAINER_PROFILE_NAMES.put(n, name); }
+        try {
+            if (c != null) {
+                android.content.SharedPreferences sp = c.getSharedPreferences(
+                        "bolt_container_profiles", Context.MODE_PRIVATE);
+                if (sp != null) sp.edit().putString("p" + n, name).commit();
+            }
+        } catch (Throwable ignored) {}
+        return name;
+    }
+
     /** v1.4.37-beta35 (P4/P8) — THE SCHEME-TRUTH RESOLVER: the tab's
      *  resolved site-dark state (the per-site override else the global
      *  webDark — the SAME expression applyWebDark's canvas law reads, one
@@ -1388,6 +1449,21 @@ public class Tab {
     public static CookieManager cookieManagerFor(int n) {
         if (n > 0) {
             try {
+                // v1.4.37-beta101 (P1) — the slot's mapped beta101 profile
+                // (set by createContainerWeb earlier in this buildWeb); the
+                // legacy name stays as the fallback when no mapping exists.
+                String mapped;
+                synchronized (CONTAINER_PROFILE_NAMES) {
+                    mapped = CONTAINER_PROFILE_NAMES.get(n);
+                }
+                if (mapped != null) {
+                    androidx.webkit.ProfileStore ps =
+                            androidx.webkit.ProfileStore.getInstance();
+                    androidx.webkit.Profile prof = ps == null
+                            ? null : ps.getOrCreateProfile(mapped);
+                    CookieManager pcm = prof == null ? null : prof.getCookieManager();
+                    if (pcm != null) return pcm;
+                }
                 androidx.webkit.ProfileStore ps =
                         androidx.webkit.ProfileStore.getInstance();
                 androidx.webkit.Profile prof = ps == null
@@ -1408,7 +1484,7 @@ public class Tab {
             if (onDone != null) onDone.run();
             return;
         }
-        final String name = "bolt-container-" + n;
+        final String name = containerProfileName(c, n);
         boolean waited = false;
         try {
             androidx.webkit.ProfileStore ps =
@@ -1560,30 +1636,38 @@ public class Tab {
         return out;
     }
 
-    /** v1.4.37-beta100 (P2) — THE SEED. Deterministic, two legs:
+    /** v1.4.37-beta100 (P2) / beta101 (P2) — THE SEED. Deterministic, two legs:
      *  (1) DIR-DIFF: exactly ONE new "Profile <n>" dir appeared across the
      *  app_webview* roots between the before-listing and now → that is the
-     *  dest (via=new-dir; a session-new dir). (2) REGISTRY: no new dir (the
-     *  profile already existed) → pref_store's profile.list name→path
-     *  (via=registry; a bounded <=3s poll covers a fresh flush). Ambiguity
-     *  or nothing found → skip with a reason, NEVER a guess. Then the GATE:
-     *  the dest has NO Cookies file, or a ZERO-ROW Cookies file in a
-     *  profile created THIS session (replace only our own empty jar; NEVER
-     *  a populated one). Any skip/failure leaves the container EMPTY and
-     *  isolated — sign-in works; never a half-copied jar.
+     *  dest (via=new-dir; a session-new dir) — always taken for a beta101
+     *  profile because every open allocates a brand-new profile name.
+     *  (2) REGISTRY: no new dir (the profile already existed) → pref_store's
+     *  profile.list name→path (via=registry; a bounded <=3s poll covers a
+     *  fresh flush). Ambiguity or nothing found → skip with a reason, NEVER
+     *  a guess. Then the GATE: the dest has NO Cookies file, or a ZERO-ROW
+     *  Cookies file in a profile created THIS session (replace only our own
+     *  empty jar; NEVER a populated one). THE CLONE now copies main's WHOLE
+     *  login state — the Cookies DB + -wal + -shm under a read-only cursor
+     *  AND the storage dirs (Local Storage, Session Storage, IndexedDB,
+     *  Service Worker, databases, blob_storage, shared_proto_db): cookies
+     *  alone left Google saying "problem with your cookies" and chess.com
+     *  logged out (sessions bind to DOM/IndexedDB state; CHIPS/attributes
+     *  only survive a store-level copy). Any skip/failure leaves the
+     *  container EMPTY and isolated.
      *  Returns null when this construction never armed the seed; else the
-     *  outcome {files, dir, via, lock, reason-or-null}. */
+     *  outcome {files, dir, via, lock, reason-or-null, store-files}. */
     static String[] seedContainerFromMain(Context c, int n,
             java.util.HashMap<String, java.util.HashSet<String>> before) {
-        String[] out = new String[]{"0", "-", "-", "0", "threw"};
+        String[] out = new String[]{"0", "-", "-", "0", "threw", "0"};
         try {
             if (c == null || n <= 0 || !takeSeedWant(n)) return null;
             java.io.File dataRoot = c.getFilesDir().getParentFile();
             if (dataRoot == null || !dataRoot.isDirectory()) {
                 out[4] = "no-root"; return out;
             }
-            // THE SOURCE: main's own Cookies DB — the PLAIN app_webview root,
-            // "Default/Cookies" or the root "Cookies"
+            // THE SOURCE: main's own profile dir — the PLAIN app_webview root,
+            // "Default/Cookies" or the root "Cookies" (the profile dir is
+            // the Cookies file's parent; it also holds Local Storage etc.)
             java.io.File webviewRoot = new java.io.File(dataRoot, "app_webview");
             java.io.File src = null;
             for (java.io.File cand : new java.io.File[]{
@@ -1592,6 +1676,7 @@ public class Tab {
                 if (cand.isFile() && cand.length() > 0) { src = cand; break; }
             }
             if (src == null) { out[4] = "no-source"; return out; }
+            java.io.File srcDir = src.getParentFile();
             // THE DEST — leg 1: the dir-diff (deterministic)
             String rel = null, via = null;
             java.io.File destRoot = null;
@@ -1611,16 +1696,22 @@ public class Tab {
             }
             // THE DEST — leg 2: the registry (the profile pre-existed)
             if (rel == null) {
+                String mappedName = null;
+                try { mappedName = containerProfileName(c, n); } catch (Throwable ignored) {}
                 long deadline = android.os.SystemClock.elapsedRealtime() + 3000L;
                 while (true) {
                     if (kids != null) {
                         for (java.io.File root : kids) {
                             if (!root.isDirectory()
                                     || !isWebViewRootName(root.getName())) continue;
+                            java.io.File reg = new java.io.File(root, "pref_store");
                             String found = com.bolt.browser.ui.BrowserActivity
-                                    .containerProfileDirFromRegistry(
-                                            new java.io.File(root, "pref_store"),
+                                    .containerProfileDirFromRegistry(reg,
                                             "bolt-container-" + n);
+                            if (found == null && mappedName != null) {
+                                found = com.bolt.browser.ui.BrowserActivity
+                                        .containerProfileDirFromRegistry(reg, mappedName);
+                            }
                             if (found != null) {
                                 rel = found; via = "registry"; destRoot = root;
                                 break;
@@ -1653,33 +1744,48 @@ public class Tab {
                     try { new java.io.File(destDir, "Cookies" + t).delete(); }
                     catch (Throwable ignored) {}
                 }
+            } else {
+                // a session-new dir with no Cookies file but a stray -wal/-shm
+                // (Chromium lays an empty store down lazily): clear the siblings
+                // so the snapshot copy never lands over a foreign WAL
+                boolean snew = false;
+                synchronized (SESSION_NEW_DIRS) {
+                    snew = SESSION_NEW_DIRS.contains(rel);
+                }
+                if (snew) {
+                    for (String t : new String[]{"-journal", "-wal", "-shm"}) {
+                        try { new java.io.File(destDir, "Cookies" + t).delete(); }
+                        catch (Throwable ignored) {}
+                    }
+                }
             }
             if (!destDir.isDirectory()) {
                 try { destDir.mkdirs(); } catch (Throwable ignored) {}
                 if (!destDir.isDirectory()) { out[4] = "no-dest"; return out; }
             }
-            // THE CLONE (beta93/94's copyCookieSnapshot revived: a read-only
-            // SQLite cursor holds the source while the DB + -wal + -shm copy)
+            // THE CLONE — main's WHOLE login state: beta93/94's snapshot
+            // (a read-only SQLite cursor holds the source while the Cookies
+            // DB + -wal + -shm copy) + the storage dirs (DOM/IndexedDB/SW…)
             String lock = copyCookieSnapshot(src, destDir);
             out[3] = lock;
-            int files = 0;
+            int storageFiles = copyProfileStorage(srcDir, destDir);
+            int files = storageFiles;
             for (String t : new String[]{"", "-wal", "-shm"}) {
                 if (new java.io.File(destDir, "Cookies" + t).isFile()) files++;
             }
-            // NEVER a half-copied jar: the main DB itself must have landed
+            // NEVER a half-copied seed: the main DB itself must have landed
             // (a failed "" copy with a stranded -wal would be a corrupt
             // read) — a failure deletes our own partial state and leaves
             // the container EMPTY and isolated
             if (!dest.isFile() || dest.length() <= 0) {
-                for (String t : new String[]{"", "-journal", "-wal", "-shm"}) {
-                    try { new java.io.File(destDir, "Cookies" + t).delete(); }
-                    catch (Throwable ignored) {}
-                }
+                deleteSeedCopy(destDir);
                 out[0] = "0";
+                out[5] = "0";
                 out[4] = "copy-failed";
                 return out;
             }
             out[0] = String.valueOf(files);
+            out[5] = String.valueOf(storageFiles);
             out[4] = null;
             return out;
         } catch (Throwable t) {
@@ -1709,8 +1815,7 @@ public class Tab {
                 java.io.File s = new java.io.File(src.getParentFile(), "Cookies" + t);
                 if (!s.isFile()) continue;
                 try {
-                    java.nio.file.Files.copy(s.toPath(),
-                            new java.io.File(destDir, "Cookies" + t).toPath());
+                    copyFileBytes(s, new java.io.File(destDir, "Cookies" + t));
                 } catch (Throwable ignored) {}
             }
         } finally {
@@ -1733,7 +1838,7 @@ public class Tab {
                     android.database.sqlite.SQLiteDatabase.OPEN_READONLY);
             cur = db.rawQuery("SELECT COUNT(*) FROM cookies", null);
             return cur.moveToFirst() && cur.getLong(0) == 0L;
-        } catch (Throwable t) {
+        } catch (Throwable ignored) {
             return false;
         } finally {
             if (cur != null) { try { cur.close(); } catch (Throwable ignored) {} }
@@ -1741,9 +1846,145 @@ public class Tab {
         }
     }
 
+    /** v1.4.37-beta101 — classic-stream byte copy (API 24-safe; replaces
+     *  java.nio.file.Files.copy, which is API 26+). False on any failure. */
+    private static boolean copyFileBytes(java.io.File s, java.io.File d) {
+        java.io.FileInputStream in = null;
+        java.io.FileOutputStream out = null;
+        try {
+            byte[] buf = new byte[16384];
+            in = new java.io.FileInputStream(s);
+            out = new java.io.FileOutputStream(d);
+            int r;
+            while ((r = in.read(buf)) > 0) out.write(buf, 0, r);
+            try { out.getFD().sync(); } catch (Throwable ignored) {}
+            return true;
+        } catch (Throwable ignored) {
+            return false;
+        } finally {
+            if (out != null) { try { out.close(); } catch (Throwable ignored) {} }
+            if (in != null) { try { in.close(); } catch (Throwable ignored) {} }
+        }
+    }
+
+    // ---- v1.4.37-beta101 (P2) — THE WHOLE-PROFILE STORAGE LEGS ----------
+    // Cookies alone are not a login: Google's accounts flow and chess.com
+    // bind the browser session to DOM storage / IndexedDB state as well as
+    // the cookie jar (the beta100 field: a Cookies-only jar logged Google
+    // out with "problem with your cookies" and chess.com with "you're
+    // logged out"). Copy the storage dirs main's logged-in sites wrote —
+    // byte-level, BEFORE the container WebView attaches. Bounded: a dir
+    // over SEED_DIR_CAP (or the running total over SEED_TOTAL_CAP) is
+    // skipped WHOLE (never a half-copied LevelDB); LOCK/LOG files are not
+    // copied; symlinks are never followed (read through File.isFile).
+
+    private static final String[] SEED_STORAGE_DIRS = {
+            "Local Storage", "Session Storage", "IndexedDB", "databases",
+            "Service Worker", "blob_storage", "shared_proto_db"
+    };
+    private static final long SEED_DIR_CAP = 24L * 1024L * 1024L;
+    private static final long SEED_TOTAL_CAP = 48L * 1024L * 1024L;
+
+    /** copy main's storage dirs into the fresh container profile dir;
+     *  returns the number of files copied. */
+    private static int copyProfileStorage(java.io.File srcDir, java.io.File destDir) {
+        int copied = 0;
+        if (srcDir == null || destDir == null || !srcDir.isDirectory()) return 0;
+        long total = 0L;
+        for (String name : SEED_STORAGE_DIRS) {
+            java.io.File s = new java.io.File(srcDir, name);
+            if (!s.isDirectory()) continue;
+            long sz = dirSize(s, 0L);
+            if (sz <= 0L || sz > SEED_DIR_CAP || total + sz > SEED_TOTAL_CAP) continue;
+            int n = copyTree(s, new java.io.File(destDir, name), 4000);
+            if (n > 0) { copied += n; total += sz; }
+        }
+        return copied;
+    }
+
+    private static long dirSize(java.io.File f, long acc) {
+        try {
+            if (f == null || acc > SEED_DIR_CAP) return acc;
+            if (f.isFile()) return acc + Math.max(0L, f.length());
+            java.io.File[] kids = f.listFiles();
+            if (kids != null) {
+                for (java.io.File k : kids) acc = dirSize(k, acc);
+            }
+        } catch (Throwable ignored) {}
+        return acc;
+    }
+
+    /** the bounded recursive copy (classic streams — API 24-safe; returns
+     *  the number of files copied, never throws). */
+    private static int copyTree(java.io.File s, java.io.File d, int budget) {
+        if (budget <= 0) return 0;
+        int n = 0;
+        try {
+            if (s.isFile()) {
+                String nm = s.getName();
+                if ("LOCK".equals(nm) || "LOG".equals(nm) || "LOG.old".equals(nm)) return 0;
+                if (d.getParentFile() != null && !d.getParentFile().isDirectory()) {
+                    d.getParentFile().mkdirs();
+                }
+                byte[] buf = new byte[16384];
+                java.io.FileInputStream in = new java.io.FileInputStream(s);
+                try {
+                    java.io.FileOutputStream out = new java.io.FileOutputStream(d);
+                    try {
+                        int r;
+                        while ((r = in.read(buf)) > 0) out.write(buf, 0, r);
+                        try { out.getFD().sync(); } catch (Throwable ignored) {}
+                    } finally { try { out.close(); } catch (Throwable ignored) {} }
+                } finally { try { in.close(); } catch (Throwable ignored) {} }
+                return 1;
+            }
+            if (s.isDirectory()) {
+                if (!d.isDirectory()) d.mkdirs();
+                java.io.File[] kids = s.listFiles();
+                if (kids != null) {
+                    for (java.io.File k : kids) {
+                        if (n >= budget) break;
+                        n += copyTree(k, new java.io.File(d, k.getName()), budget - n);
+                    }
+                }
+            }
+        } catch (Throwable ignored) {}
+        return n;
+    }
+
+    /** delete a partial seed (only the paths the seed wrote) so a failed
+     *  copy leaves the container EMPTY and isolated. */
+    private static void deleteSeedCopy(java.io.File destDir) {
+        if (destDir == null) return;
+        for (String t : new String[]{"", "-journal", "-wal", "-shm"}) {
+            try { new java.io.File(destDir, "Cookies" + t).delete(); }
+            catch (Throwable ignored) {}
+        }
+        for (String name : SEED_STORAGE_DIRS) {
+            try { deleteTree(new java.io.File(destDir, name)); } catch (Throwable ignored) {}
+        }
+    }
+
+    private static void deleteTree(java.io.File f) {
+        try {
+            if (f == null || !f.exists()) return;
+            if (f.isDirectory()) {
+                java.io.File[] kids = f.listFiles();
+                if (kids != null) {
+                    for (java.io.File k : kids) deleteTree(k);
+                }
+            }
+            f.delete();
+        } catch (Throwable ignored) {}
+    }
+
     public static WebView createContainerWeb(Context c, int n, boolean night) {
         try {
-            String name = "bolt-container-" + n;
+            // v1.4.37-beta101 (P1) — the slot's NEW-namespace profile name
+            // (allocated at open / persisted across restores). A brand-new
+            // name always creates a brand-new "Profile <n>" dir → the seed's
+            // dir-diff resolves the destination deterministically.
+            String name = containerProfileName(c, n);
             // v1.4.37-beta100 (P2) — THE FILE-CLONE SEED rides the
             // construction, in the owner's-law order: register the profile
             // (getOrCreateProfile — the "Profile <n>" dir appears
@@ -1771,6 +2012,7 @@ public class Tab {
                                 ? "container seed clone files=" + seed[0]
                                         + " dir=" + seed[1] + " via=" + seed[2]
                                         + " lock=" + seed[3]
+                                        + " store=" + seed[5]
                                 : "container seed clone skip=" + seed[4]);
                     } catch (Throwable ignored) {}
                 }

@@ -1,0 +1,6 @@
+local release build (temp local key — NOT shipped; CI signs with the release key):
+apk app/build/outputs/apk/release/app-release.apk
+bytes 2,876,127
+headroom 123,873 (under the 3,000,000 B target)
+versionCode 248 versionName 1.4.37-beta101 (aapt2 badging verified)
+sha256 1ddfc3ef7b66c52792c23f0045ae523be819f0f666820db93d563dacec06e42d (local debug-like key; CI's asset sha differs)

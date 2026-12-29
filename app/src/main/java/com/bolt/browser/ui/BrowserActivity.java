@@ -9565,6 +9565,10 @@ public class BrowserActivity extends AppCompatActivity {
             final int n = nextFreeContainerId();
             int idx = tm.tabs.indexOf(t);
             if (idx < 0) return;
+            // v1.4.37-beta101 (P1) — the forked tab gets a BRAND-NEW profile
+            // name (never a legacy poisoned jar); the clear below then starts
+            // it empty (the user is about to type the second login here).
+            com.bolt.browser.core.Tab.allocContainerProfileName(this, n);
             // close the keyboard before the view swap (the InputConnection
             // dies with the view — never let the IME restart on it)
             try {
@@ -10821,6 +10825,20 @@ public class BrowserActivity extends AppCompatActivity {
             if (t == null) return;
             t.profileId = n;
             t.isHome = true;
+            // v1.4.37-beta101 (P1) — EVERY container open gets a BRAND-NEW
+            // WebView profile name for its slot (persisted): the profile dir
+            // is born new, the directory-diff seed resolves it, and the
+            // legacy beta92-100 "bolt-container-<n>" jars are never reused.
+            boolean sharedSlot = false;
+            synchronized (tm.tabs) {
+                for (int i = 0; i < tm.tabs.size(); i++) {
+                    Tab o = tm.tabs.get(i);
+                    if (o != null && o != t && o.profileId == n) { sharedSlot = true; break; }
+                }
+            }
+            if (!sharedSlot && Tab.containerProfilesSupported(this)) {
+                com.bolt.browser.core.Tab.allocContainerProfileName(this, n);
+            }
             // Always clear stale injection flags for this slot first.
             synchronized (containerCookieInject) { containerCookieInject.remove(n); }
             synchronized (containerInjectedHosts) {
@@ -11025,8 +11043,10 @@ public class BrowserActivity extends AppCompatActivity {
     protected void containerSeedReadback(final int n) {
         ui.post(() -> {
             final String[] err = new String[1];
+            // v1.4.37-beta101 (P1) — read the container's MAPPED profile manager
+            final String pname = com.bolt.browser.core.Tab.containerProfileName(this, n);
             final android.webkit.CookieManager cm =
-                    resolveContainerCookieManager("bolt-container-" + n, false, err);
+                    resolveContainerCookieManager(pname, false, err);
             if (cm == null) {
                 try {
                     com.bolt.browser.util.Diag.log(this, "container seed readback"

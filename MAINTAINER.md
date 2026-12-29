@@ -499,79 +499,7 @@ MAINTAINER-ARCHIVE.md; the live era below stays verbatim)
 ## THE BETA96 ROUND RECORD (2026-12-29, zai — Round 4 HOTFIX 5: THE MERGE-COPY; v1.4.37-beta96 vc243, the SIXTEENTH GitHub-built beta) — the record MOVED to MAINTAINER-ARCHIVE.md per the size policy (the beta99 round's own application, ordered by the brief); its laws ride THE PRESERVATION LIST and the era rungs)
 
 ## THE BETA97 ROUND RECORD (2026-12-29, zai — Round 4 HOTFIX 6: THE SYNC MERGE-WRITE; v1.4.37-beta97 vc244, the SEVENTEENTH GitHub-built beta) — the record MOVED to MAINTAINER-ARCHIVE.md per the size policy (the beta100 round's own application, ordered by the brief); its laws ride THE PRESERVATION LIST and the era rungs)
-## THE BETA98 ROUND RECORD (2026-12-29, zai — Round 4 HOTFIX 7: THE CLOBBER GUARD — the carried jar is sealed; v1.4.37-beta98 vc245, the EIGHTEENTH GitHub-built beta)
-
-**THE ROUND** (the brain's beta98 review of 2026-12-29, base beta97 vc244 =
-the head 607adeb2). THE FIELD FACT: the owner's beta97 log read "container
-merge rows=2104 set=1781 … verdict=merge" — the beta97 sync merge-write
-CARRIED 1781 faithful cookies (the round-6 fix worked) — then "container
-clone=manager cookies=444 … retry=1" and "container jar readback …
-via=retry": the construction-time LOSSY retry ran OVER the carried jar.
-
-**THE ROOT CAUSE — VERIFIED IN THE LIVE CODE (the loop law's (a) read (b)
-confirm (c) candidates)**: the clone thread's seed resolution
-`seedOk = "ok".equals(v2) && !held` accepted only the word "ok". Git
-archaeology: beta91 introduced the line with a lossy-only clone (verdict
-stayed "ok" on success — the law worked); beta95 gave the carried verdict
-its own word ("decrypt"), beta96 renamed it ("merge") and added
-"fallback-lossy" — nobody updated seedOk. So a CARRIED merge resolved the
-seed FAILED; the construction-time retry's guard (wantsCopy && seedState
-== SEED_FAILED) passed; retryContainerManagerClone resolved the manager
-(it existed — the merge used it) and ran the LEGACY LOSSY copy
-(copyCookiesToJar — guessed attributes: Domain=<base> blanket, blanket
-Secure/SameSite) over the 1781 faithful cookies → duplicate rows with
-wrong attributes → "problem with cookies" / "logged out".
-
-**THE FIX (P1)**: (1) THE SEED LAW RESTORED — `seedOk = !held &&
-!"threw".equals(v2)`: any completed copy (merge carried, fallback, even
-0 cookies — the beta91 law) resolves DONE, only a throw fails; (2) THE
-CARRIED BRANCH SEALS THE JAR — seed DONE + the wants flag retired + the
-new containerCarried flag; (3) the construction-time retry guard skips a
-carried container; (4) retryContainerManagerClone's own HEAD no-ops for
-a carried jar or a DONE seed; (5) THE RETRY'S LEGITIMATE CLASS LIVES —
-a container whose OPEN-TIME PROBE failed (the manager materializes only
-after a WebView attaches — the beta40/91 ordering law's device class)
-keeps the retry as its only leg (no merge ever ran there; the jar is
-empty). The brief's stated preference — removing the retry call
-outright — was REFUTED by the live code (HANDBACK §6.2): the open-time
-fallback never runs when the probe failed (dst == null returns early),
-so removal would regress that class to NO seed at all.
-
-**THE SECONDARY (readValues' dup=359)**: NOT changed. The collision needs
-a host-only and a domain cookie sharing bare(host)|name; getCookie's
-answer ("SID=a; SID=b") cannot be attributed to either row — the API's
-own limit — so re-keying cannot fix what it cannot see; not proven to
-mis-carry (values usually identical). Recorded, not guessed (§6.5).
-
-**THE GATES**: rung #191 test_v1519 (A-F) wired after test_v1518 +
-instant_load_probe_beta98 (RED 9 on the pristine beta97 worktree 607adeb2)
-+ SimRetryGuard (the state machine transcribed: the beta97 corpse
-reproduced — the carried merge resolved FAILED, the retry fired over it;
-the beta98 law seals; the probe-failed class keeps the retry; a throw
-still owns the retry) + the Robolectric clobber-guard probe
-(ContainerCookieJarTest 17 -> 18: the carried no-op, the DONE no-op, and
-the CONTROL — the retry still runs for its own class, so the no-op is
-never green-vacuous). THE ROBOLECTRIC TALLY rides 128/0/0/3.
-
-**THE HONEST LIMITS**: the device RED->GREEN is the owner's run; the
-state-machine law is pinned statically + by the Sim + by the Robolectric
-probe, but the full open->clone->retry choreography (the real profile
-store, the real latch timing) is the device's. The in-memory carried flag
-dies with the process — aligned with the in-memory seed machine (the
-jar-on-disk probe covers the restart). The beta96 §6.1 law rides: the
-owner's EXISTING container is not repaired; a NEW Copy-of-main container
-is the acceptance test.
-
-**NEXT FIELD READ**: a NEW Copy-of-main container: `container merge
-rows=<N> set=<M> … verdict=merge` with M > 0, then `container mode=copy
-cookies=<M> … verdict=merge` (the seed DONE line) and the readback
-`google=<N> accounts=<N> chess=<N> via=merge` — and NO "container
-clone=manager … retry=1" line anywhere after the merge; Google AND
-chess.com signed in with NO re-sign-in, still signed in after a restart;
-a Fresh container stays clean. via=retry can now only appear for a
-container whose open-time probe failed (no merge ran).
-
-**PUBLISHED**: SOURCE 502415127 (https://github.com/arfan1210/bolt-browser/releases/tag/v1.4.37-beta98) + RELEASES 502415323 (https://github.com/arfan1210/bolt-browser-releases/releases/tag/v1.4.37-beta98) (prerelease=true BOTH, the order held), APK 2,892,563 B under the 3,000,000 B law (HEADROOM 107,437 B — the runner's own line), the asset Bolt-v1.4.37-beta98.apk sha256 2acc1b17bb85b15b1c5ccccc5db64c9ad6ee50cf5a320de1c90f77cf9b419e44 (md5 198de0989311080012d4bcea0d9ffee7; zai's own anonymous download-back byte-identical); the signer cert PINNED on the staged APK: bcd57eb42ca770a340f78ad64b56999d6238f88ab194cc8c787ee46082938ae4 EXACT (apksigner, verified before + after); /latest keeps v1.4.36 (vc150) on BOTH; main UNMOVED (bolt-browser 3db44398). THE CI RUN 52528587687 at the tag = the head 3dff16d1. THE GATES: rung #191 test_v1519 (A-F) wired after test_v1518 + instant_load_probe_beta98 (RED 9 on the pristine beta97 worktree 607adeb2) + SimRetryGuard (the transcribed state machine: the corpse reproduced, the law seals, the class lives) + repin_gates_1519 (166 files; idempotent 0; the four retry-guard pins + test_v1516's seedOk pin dated-re-pointed; THE KEYWORD WART RETIRED — the three era-record F5 pins title-anchored; the Robolectric baseline label 127/0/0/3 → 128/0/0/3 on both CI copies). THE LOOP REVIEW'S CATCHES: (1) the sweep's first run re-committed the beta97 round's comma-before-`and` corpse in the guard re-point — caught by the py_compile-over-everything convention (the beta97 lesson held); (2) the ladder caught TWO MORE guard-pin shapes the sweep missed (test_v1512 G5 + test_v1513 D4 — the need-leading shape) — both dated-re-pointed, and the sweep now carries the second shape; (3) the Sim's leg-A message contains the honest word "FAILED", which trips a naive `"FAIL" not in stdout` check — test_v1519's E2 pins the precise failure marker ("FAIL:"). The repo-verifiable trail: scripts/v1437b98/ (release_run.txt, trail_extract.txt, red_probe_beta98_pristine_607adeb2.txt, ladder_pretag.txt, robo_tally.txt, apk_local.txt, cert_pin.txt). THE TAG rides at 3dff16d1; this records commit follows it (the standing convention).
+## THE BETA98 ROUND RECORD (2026-12-29, zai — Round 4 HOTFIX 7: THE CLOBBER GUARD — the carried jar is sealed; v1.4.37-beta98 vc245, the EIGHTEENTH GitHub-built beta) — the record MOVED to MAINTAINER-ARCHIVE.md per the size policy (the beta101 round's own application, ordered by the brief); its laws ride THE PRESERVATION LIST and the era rungs)
 
 ## THE BETA99 ROUND RECORD (2026-12-29, zai — Round 4 HOTFIX 8: THE SHARED JAR — a Copy-of-main container shares main's LIVE cookie jar; v1.4.37-beta99 vc246, the NINETEENTH GitHub-built beta)
 
@@ -779,3 +707,62 @@ rotation never leaks in; Fresh stays empty; restart keeps the
 container's OWN session (its jar on disk).
 
 **PUBLISHED**: SOURCE 502664061 (https://github.com/arfan1210/bolt-browser/releases/tag/v1.4.37-beta100) + RELEASES 502664253 (https://github.com/arfan1210/bolt-browser-releases/releases/tag/v1.4.37-beta100) (prerelease=true BOTH, the order held), APK 2,876,127 B under the 3,000,000 B law (HEADROOM 123,873 B), the asset Bolt-v1.4.37-beta100.apk sha256 5e84459bfdc1c338450d8d7b159a0c02c7178234612e945170b2e1f5ead50d38 (md5 93d85ba07a12c70f375114bb7b9c7d52; the anonymous download-back byte-verified on BOTH repos); the signer cert PINNED on the staged APK: bcd57eb42ca770a340f78ad64b56999d6238f88ab194cc8c787ee46082938ae4 EXACT (apksigner, verified before + after); /latest keeps v1.4.36 (vc150) on BOTH; main UNMOVED (bolt-browser 3db44398 — the pipeline's own main push is the verified no-op). THE CI RUN 52561967219 at the tag = the head b4dd5280, completed SUCCESS. GATE SLICE [1..199] ALL GREEN + Robolectric 137/0/0/3 + the launch smoke before the release (scripts/v1437b100/: release_run.txt, trail_extract.txt, red_probe_beta100_pristine_8344a0e0.txt [RED 20], ladder_pretag.txt, robo_tally.txt, apk_local.txt, apk_sha256.txt, cert_pin.txt, probe_green_worktree.txt). THE TAG rides at b4dd5280; this records commit follows it (the standing convention — the wip push carries both).
+
+## THE BETA101 ROUND RECORD (2026-12-29, freebuff — Round 4 HOTFIX 10: THE WHOLE-PROFILE SEED + THE NEW PROFILE NAMESPACE; v1.4.37-beta101 vc248, the TWENTY-FIRST GitHub-built beta)
+
+**THE ROUND** (the owner's beta100 field log, base beta100 vc247 = the head
+effddce4). THE FIELD FACT: `container open n=2 mode=copy jar=seeded
+multiprofile=1` → `container seed wait=1502 state=cap` → `container seed
+clone skip=unresolved` → `webview= door=container name=bolt-container-2
+active=bolt-container-2` → `container seed readback google=35 accounts=42
+chess=55`; Google showed "problem with your cookies" and chess.com "Looks
+like you're logged out!". ROOT CAUSE (confirmed, two parts): (a) the open
+reused the slot's old beta92-98 profile name "bolt-container-2" — its
+"Profile <n>" dir pre-existed, so the dir-diff saw no new dir, and
+pref_store's profile.list is flushed lazily (no entry in-session) → the
+seed skipped and the tab attached to the POISONED half-filled jar; (b) a
+Cookies-only copy is not a login — Google and chess.com bind the session
+to Local Storage / IndexedDB state too, and CHIPS/attributes only survive
+a store-level copy.
+
+**THE FIX** —
+(P1) THE NEW PROFILE NAMESPACE: every container open (Copy AND Fresh)
+allocates a brand-new WebView profile name `bolt-cv2-<slot>-<gen>`
+(Tab.allocContainerProfileName), persisted per slot in SharedPreferences
+`bolt_container_profiles` (key `p<n>`, commit). Chromium's
+PrepareNewContext creates a brand-new "Profile <n>" dir for a new name
+synchronously → the seed's dir-diff ALWAYS resolves the dest. Tab.
+cookieManagerFor(n) resolves the slot's mapped name from the static
+CONTAINER_PROFILE_NAMES map (legacy `bolt-container-<n>` stays as the
+fallback and the pinned line stays byte-exact); clearContainerProfile
+uses the mapped name; containerSeedReadback reads the mapped manager
+(containerJarReadback untouched, dead history). Legacy poisoned jars are
+never reused; a restored legacy container tab lazily allocates a clean
+new profile (allocContainerProfileName). buildWeb's line
+`CookieManager cm = cookieManagerFor(profileId);` stays byte-exact.
+(P2) THE WHOLE-PROFILE SEED: after getOrCreateProfile(name) and BEFORE
+the WebView constructs, seedContainerFromMain copies main's WHOLE login
+state: copyCookieSnapshot (Cookies + -wal + -shm under the read-only
+cursor — unchanged) PLUS copyProfileStorage: recursive copy of Local
+Storage, Session Storage, IndexedDB, databases, Service Worker,
+blob_storage, shared_proto_db from Default/ into the new profile dir
+(bounded 4000 files, 24 MB/dir, 48 MB total; LOCK/LOG/LOG.old skipped;
+classic streams, API 24-safe; never a half-copied dir). The gate is
+unchanged (never a populated jar; only our own zero-row jar in a
+session-new dir is replaced); failure deletes the partial seed
+(deleteSeedCopy) and leaves the container EMPTY + isolated. The diag
+line gains `store=<files>`; outcome array widened to 6 elements
+{files, dir, via, lock, reason, store-files}.
+THE PROBES: ContainerSeedTest +3 (wholeProfileSeed_copiesStorageDirsBeside
+Cookies, containerProfileNames_areNewNamespace_uniqueAndPersisted,
+unmappedSlot_allocatesANewNamespaceProfile) → Robolectric baseline
+140/0/0/3; SimSeedClone rewritten to model the new namespace + whole-
+profile copy (ALL GREEN); the new gate test_v1522 (A–F); the
+RED->GREEN instrument instant_load_probe_beta101 (RED on pristine
+beta100 effddce4); repin_gates_1522 sweeps the 247/beta100 pins to
+248/beta101, re-points every live rung's probe invocation onto
+instant_load_probe_beta101, and relabels both CI copies' Robolectric
+baseline. No About-index slide (stable-only array law).
+
+**PUBLISHED**: PENDING — filled after the GitHub workflow run.
+

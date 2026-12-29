@@ -1,0 +1,23 @@
+A. the version
+  ok:   A1 build.gradle 248 / 1.4.37-beta101
+  ok:   A2 the CHANGELOG carries the beta101 entry
+B. P1 THE NEW PROFILE NAMESPACE
+  ok:   B1 Tab.allocContainerProfileName rides the tree
+  ok:   B2 the new namespace prefix (bolt-cv2-)
+  ok:   B3 the slot's profile name is persisted synchronously
+  ok:   B4 cookieManagerFor resolves the slot's mapped profile
+  ok:   B5 createContainerWeb registers the mapped name (never the legacy name)
+  ok:   B6 clearContainerProfile clears the mapped name
+C. P2 THE WHOLE-PROFILE SEED
+  ok:   C1 Tab.copyProfileStorage rides the tree
+  ok:   C2 the storage dirs ride the seed list
+  ok:   C3 the seed calls the storage leg
+  ok:   C4 bounded copy + LOCK/LOG skip
+  ok:   C5 store=<files> diag + clean failure
+D. THE OPEN + THE READBACK
+  ok:   D1 both opens (isolateLoginNow + openContainerTab) allocate a new name
+  ok:   D2 containerSeedReadback reads the mapped manager
+E. THE PROBES
+  ok:   E1 the three new Robolectric probes ride ContainerSeedTest
+
+GREEN — the beta101 probe passes on this tree

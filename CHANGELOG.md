@@ -1,5 +1,45 @@
 # Changelog
 
+## [1.4.37-beta101] — 2026-12-29 (Round 4 HOTFIX 10: THE WHOLE-PROFILE SEED + THE NEW PROFILE NAMESPACE — container logins carry over from main and stay isolated)
+
+versionCode 248 / "1.4.37-beta101". Base: beta100 vc247. Round 4's tenth
+hotfix. THE FIELD FACT (beta100 log): `container open n=2 mode=copy
+jar=seeded multiprofile=1` → `container seed clone skip=unresolved` →
+`webview= door=container name=bolt-container-2 ...` → `container seed
+readback google=35 accounts=42 chess=55` with Google showing "problem
+with your cookies" and chess.com "you're logged out". Root cause, two
+parts: (a) the container reused the slot's OLD beta92-98 profile
+("bolt-container-2") whose "Profile <n>" dir the directory-diff could
+never find (registry pref_store is lazy-flushed — no entry in-session),
+so the seed skipped and the tab attached to the poison jar the earlier
+lossy betas had half-filled; (b) a Cookies-only copy is not a login:
+Google and chess.com bind the session to DOM storage / IndexedDB too.
+
+(P1) THE NEW PROFILE NAMESPACE — every open allocates a brand-new
+  WebView profile name `bolt-cv2-<slot>-<gen>`, persisted per slot in
+  SharedPreferences `bolt_container_profiles` (commit). Chromium creates
+a brand-new "Profile <n>" dir for a new name synchronously, so the
+  dir-diff dest resolution ALWAYS succeeds. Legacy `bolt-container-<n>`
+  jars are abandoned (never reused, never seeded over); a restored
+  legacy container tab lazily allocates a clean empty profile. A Copy
+  container is still SEEDED ONCE at creation; Fresh is isolated, empty.
+(P2) THE WHOLE-PROFILE SEED — before the WebView attaches, the seed now
+  copies main's WHOLE login state into the new profile dir: the Cookies
+  DB + -wal + -shm under the read-only cursor (unchanged) AND the
+  storage trees `Local Storage`, `Session Storage`, `IndexedDB`,
+  `databases`, `Service Worker`, `blob_storage`, `shared_proto_db`
+  (bounded: 24 MB/dir, 48 MB total, LOCK/LOG skipped, classic streams).
+  The gate is unchanged: never a populated jar; failure deletes the
+  partial seed and leaves the container EMPTY and isolated. The diag
+  line gains `store=<files>` (e.g. `container seed clone files=140
+dir=Profile 3 via=new-dir lock=0 store=128`).
+THE OWNER'S LAW holds: main = account A, container = account B in
+parallel, each survives refresh and restart; main's logins carry into a
+new Copy container with NO re-sign-in. NOTE for upgraders: container
+tabs carried over from beta100 or older restore with a clean jar (their
+old jars were the poisoned ones) — close them and open a new "Copy of
+main" container; it seeds from main's current logins.
+
 ## [1.4.37-beta100] — 2026-12-29 (Round 4 HOTFIX 9: THE FILE-CLONE SEED — the owner's law restored; a Copy container is ISOLATED and SEEDED ONCE)
 
 versionCode 247 / "1.4.37-beta100". Base: beta99 vc246. Round 4's ninth

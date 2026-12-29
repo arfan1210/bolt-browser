@@ -9397,3 +9397,78 @@ N > 0 — Google AND chess.com signed in with NO re-sign-in; a Fresh
 container stays clean.
 
 **PUBLISHED**: SOURCE 502233665 (https://github.com/arfan1210/bolt-browser/releases/tag/v1.4.37-beta96) + RELEASES 502233732 (https://github.com/arfan1210/bolt-browser-releases/releases/tag/v1.4.37-beta96) (prerelease=true BOTH, the order held), APK 2,892,563 B under the 3,000,000 B law (HEADROOM 107,437 B — the runner's own line), the asset Bolt-v1.4.37-beta96.apk sha256 2f6151a3bffc8196a2762cdb317bcf4dfeeba06800af2197372a7f9ab4d220a4 = GitHub's own asset digest on both repos (zai's download-back byte-identical, md5 c00a7a04c7d00f146183c7ad6f413db2; the signer cert PINNED on the downloaded-back APK: bcd57eb42ca770a340f78ad64b56999d6238f88ab194cc8c787ee46082938ae4 EXACT; aapt2: 243/1.4.37-beta96); /latest keeps v1.4.36 (vc150) on BOTH; main UNMOVED (bolt-browser 3db44398). THE CI RUN 52501745246 at the tag = the head 2431996e — ONE run, ZERO corpses: the keystore file hash PINNED + the signing cert PINNED before any build/sign, GATE SLICE [1..195] ALL GREEN, ROBOLECTRIC TALLY 125/0/0/3, APK 2,892,563 B, the /latest law OK. THE GATES: rung #189 test_v1517 (A-F; SimMerge compiled + run by E) wired after test_v1516 + instant_load_probe_beta96 (RED on the pristine beta95 worktree: the static probe exit 1 + the beta96 CookieDbTest does not COMPILE against the beta95 CookieDb) + repin_gates_1517 (idempotent 0). THE LOOP REVIEW'S CATCH: the records (CHANGELOG, this record, HANDBACK §6.4) stated the fallback rule BACKWARDS — "lossy only when the DB is unreadable" — while the live code falls back whenever the merge is NOT carried (set=0 included, test_v1517 C3); the code is the better law and stayed, the records were corrected in four places (the brief's wording is the disagreement). The repo-verifiable trail: scripts/v1437b96/ (ci_run_52501745246_trail.txt, ci_trail.txt, download_back.txt, ladder_final.txt + ladder_pretag.txt, robo_tally.txt, apk_local.txt + cert_pin.txt, the pristine REDs). THE TAG rides at 2431996e; this records commit follows it (the standing convention).
+
+## THE BETA98 ROUND RECORD (2026-12-29, zai — Round 4 HOTFIX 7: THE CLOBBER GUARD — the carried jar is sealed; v1.4.37-beta98 vc245, the EIGHTEENTH GitHub-built beta)
+
+**THE ROUND** (the brain's beta98 review of 2026-12-29, base beta97 vc244 =
+the head 607adeb2). THE FIELD FACT: the owner's beta97 log read "container
+merge rows=2104 set=1781 … verdict=merge" — the beta97 sync merge-write
+CARRIED 1781 faithful cookies (the round-6 fix worked) — then "container
+clone=manager cookies=444 … retry=1" and "container jar readback …
+via=retry": the construction-time LOSSY retry ran OVER the carried jar.
+
+**THE ROOT CAUSE — VERIFIED IN THE LIVE CODE (the loop law's (a) read (b)
+confirm (c) candidates)**: the clone thread's seed resolution
+`seedOk = "ok".equals(v2) && !held` accepted only the word "ok". Git
+archaeology: beta91 introduced the line with a lossy-only clone (verdict
+stayed "ok" on success — the law worked); beta95 gave the carried verdict
+its own word ("decrypt"), beta96 renamed it ("merge") and added
+"fallback-lossy" — nobody updated seedOk. So a CARRIED merge resolved the
+seed FAILED; the construction-time retry's guard (wantsCopy && seedState
+== SEED_FAILED) passed; retryContainerManagerClone resolved the manager
+(it existed — the merge used it) and ran the LEGACY LOSSY copy
+(copyCookiesToJar — guessed attributes: Domain=<base> blanket, blanket
+Secure/SameSite) over the 1781 faithful cookies → duplicate rows with
+wrong attributes → "problem with cookies" / "logged out".
+
+**THE FIX (P1)**: (1) THE SEED LAW RESTORED — `seedOk = !held &&
+!"threw".equals(v2)`: any completed copy (merge carried, fallback, even
+0 cookies — the beta91 law) resolves DONE, only a throw fails; (2) THE
+CARRIED BRANCH SEALS THE JAR — seed DONE + the wants flag retired + the
+new containerCarried flag; (3) the construction-time retry guard skips a
+carried container; (4) retryContainerManagerClone's own HEAD no-ops for
+a carried jar or a DONE seed; (5) THE RETRY'S LEGITIMATE CLASS LIVES —
+a container whose OPEN-TIME PROBE failed (the manager materializes only
+after a WebView attaches — the beta40/91 ordering law's device class)
+keeps the retry as its only leg (no merge ever ran there; the jar is
+empty). The brief's stated preference — removing the retry call
+outright — was REFUTED by the live code (HANDBACK §6.2): the open-time
+fallback never runs when the probe failed (dst == null returns early),
+so removal would regress that class to NO seed at all.
+
+**THE SECONDARY (readValues' dup=359)**: NOT changed. The collision needs
+a host-only and a domain cookie sharing bare(host)|name; getCookie's
+answer ("SID=a; SID=b") cannot be attributed to either row — the API's
+own limit — so re-keying cannot fix what it cannot see; not proven to
+mis-carry (values usually identical). Recorded, not guessed (§6.5).
+
+**THE GATES**: rung #191 test_v1519 (A-F) wired after test_v1518 +
+instant_load_probe_beta98 (RED 9 on the pristine beta97 worktree 607adeb2)
++ SimRetryGuard (the state machine transcribed: the beta97 corpse
+reproduced — the carried merge resolved FAILED, the retry fired over it;
+the beta98 law seals; the probe-failed class keeps the retry; a throw
+still owns the retry) + the Robolectric clobber-guard probe
+(ContainerCookieJarTest 17 -> 18: the carried no-op, the DONE no-op, and
+the CONTROL — the retry still runs for its own class, so the no-op is
+never green-vacuous). THE ROBOLECTRIC TALLY rides 128/0/0/3.
+
+**THE HONEST LIMITS**: the device RED->GREEN is the owner's run; the
+state-machine law is pinned statically + by the Sim + by the Robolectric
+probe, but the full open->clone->retry choreography (the real profile
+store, the real latch timing) is the device's. The in-memory carried flag
+dies with the process — aligned with the in-memory seed machine (the
+jar-on-disk probe covers the restart). The beta96 §6.1 law rides: the
+owner's EXISTING container is not repaired; a NEW Copy-of-main container
+is the acceptance test.
+
+**NEXT FIELD READ**: a NEW Copy-of-main container: `container merge
+rows=<N> set=<M> … verdict=merge` with M > 0, then `container mode=copy
+cookies=<M> … verdict=merge` (the seed DONE line) and the readback
+`google=<N> accounts=<N> chess=<N> via=merge` — and NO "container
+clone=manager … retry=1" line anywhere after the merge; Google AND
+chess.com signed in with NO re-sign-in, still signed in after a restart;
+a Fresh container stays clean. via=retry can now only appear for a
+container whose open-time probe failed (no merge ran).
+
+**PUBLISHED**: SOURCE 502415127 (https://github.com/arfan1210/bolt-browser/releases/tag/v1.4.37-beta98) + RELEASES 502415323 (https://github.com/arfan1210/bolt-browser-releases/releases/tag/v1.4.37-beta98) (prerelease=true BOTH, the order held), APK 2,892,563 B under the 3,000,000 B law (HEADROOM 107,437 B — the runner's own line), the asset Bolt-v1.4.37-beta98.apk sha256 2acc1b17bb85b15b1c5ccccc5db64c9ad6ee50cf5a320de1c90f77cf9b419e44 (md5 198de0989311080012d4bcea0d9ffee7; zai's own anonymous download-back byte-identical); the signer cert PINNED on the staged APK: bcd57eb42ca770a340f78ad64b56999d6238f88ab194cc8c787ee46082938ae4 EXACT (apksigner, verified before + after); /latest keeps v1.4.36 (vc150) on BOTH; main UNMOVED (bolt-browser 3db44398). THE CI RUN 52528587687 at the tag = the head 3dff16d1. THE GATES: rung #191 test_v1519 (A-F) wired after test_v1518 + instant_load_probe_beta98 (RED 9 on the pristine beta97 worktree 607adeb2) + SimRetryGuard (the transcribed state machine: the corpse reproduced, the law seals, the class lives) + repin_gates_1519 (166 files; idempotent 0; the four retry-guard pins + test_v1516's seedOk pin dated-re-pointed; THE KEYWORD WART RETIRED — the three era-record F5 pins title-anchored; the Robolectric baseline label 127/0/0/3 → 128/0/0/3 on both CI copies). THE LOOP REVIEW'S CATCHES: (1) the sweep's first run re-committed the beta97 round's comma-before-`and` corpse in the guard re-point — caught by the py_compile-over-everything convention (the beta97 lesson held); (2) the ladder caught TWO MORE guard-pin shapes the sweep missed (test_v1512 G5 + test_v1513 D4 — the need-leading shape) — both dated-re-pointed, and the sweep now carries the second shape; (3) the Sim's leg-A message contains the honest word "FAILED", which trips a naive `"FAIL" not in stdout` check — test_v1519's E2 pins the precise failure marker ("FAIL:"). The repo-verifiable trail: scripts/v1437b98/ (release_run.txt, trail_extract.txt, red_probe_beta98_pristine_607adeb2.txt, ladder_pretag.txt, robo_tally.txt, apk_local.txt, cert_pin.txt). THE TAG rides at 3dff16d1; this records commit follows it (the standing convention).
+

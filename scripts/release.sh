@@ -2494,6 +2494,19 @@ python3 scripts/test_v1520.py || { echo "ERROR: beta99 gate failed"; exit 1; }
 # isolated); the lossy copy + merge call sites for seeding are retired.
 python3 scripts/test_v1521.py || { echo "ERROR: beta100 gate failed"; exit 1; }
 
+# v1.4.37-beta101 (Round 4 hotfix 10, 2026-12-29) — THE WHOLE-PROFILE SEED
+# + THE NEW PROFILE NAMESPACE: the beta100 field read "container seed clone
+# skip=unresolved ... readback google=35 accounts=42 chess=55" on reused
+# container id 2. EVERY container open now allocates a brand-new profile
+# name (bolt-cv2-<slot>-<gen>, persisted per slot) so Chromium always
+# creates a fresh "Profile <n>" dir and the dir-diff seed resolves it; the
+# seed copies main's WHOLE login state (Cookies + -wal + -shm under the
+# read-only cursor AND Local Storage / Session Storage / IndexedDB /
+# databases / Service Worker / blob_storage / shared_proto_db, bounded);
+# the gate stays, failure deletes the partial seed; legacy poisoned
+# "bolt-container-<n>" jars are never reused.
+python3 scripts/test_v1522.py || { echo "ERROR: beta101 gate failed"; exit 1; }
+
 # v1.4.37-beta85 (the feat/features-fixes -> wip/v1437 merge, 2026-12-27)
 # — THE FEAT GATE FAMILY WIRES THE MERGED TREE: the beta97/98/99 round
 # gates (each dated-re-pointed onto 232/beta85 + the stable-only About
