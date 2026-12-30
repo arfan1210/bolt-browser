@@ -1,5 +1,88 @@
 # Changelog
 
+## [1.4.37-beta107] — 2026-12-31 (Round 4 HOTFIX 16: THE DEFAULT-SIZE TRUTH + SPLIT CONTROL ROUND)
+
+versionCode 254 / "1.4.37-beta107". Base: the wip/v1437 head (8d5f6ff2).
+The owner's asks (with the beta106 field log as evidence pack B): the idle
+"Data" floor of ~148 MB on a fresh install MUST come down to <=50 MB, and
+the split panes need per-pane tab control.
+
+(P1.1) **THE ~100 MB "other" IS NAMED.** The beta106 log carried three
+`storage breakdown` lines with `other=102408kb/102385kb/102227kb` — ~100 MB
+UNCLASSIFIED while the named classes summed to ~40 MB. From the code and the
+device math the hoard is: BOTH voice tiers (`files/voicemodels/` keeps
+moonshine-base-ONNX ~67 MB AND moonshine-tiny-ONNX ~32 MB — `pruneLegacy`
+keeps both, so a tier switch never frees the other), the favicons dir, and
+every unnamed WebView subtree. StorageTruth v2 splits `other` into named
+classes: `voiceModels`, `favicons`, `codeCache`, `gpuCache`, `blob`,
+`localStorage`, `serviceWorker`, `sharedProto`, `fontCache`, `pnacl`,
+`webviewMisc` (a profile's Cache/HTTP Cache — VISIBLE, because it is what
+the trim can free, never buried in `profiles`), `trulyUnknown` (the
+residual). The unnamed share folds into the owner's bucket (`webViewDefault`
+for the flat root, `profiles` for a named profile — beta106 continuity), the
+line names the biggest voice dirs (` voiceTop=moonshine-base-ONNX=…kb`) and
+pref files (` prefsTop=<name>=…kb`, the `.xml` stripped).
+
+(P1.1b) **THE WALK RESUMES.** `partial=1` on every beta106 launch: the
+300 ms deadline hits mid-tree on the Realme (~1-2k nodes) and the next launch
+started over. v2 checkpoints the walk (`files/storage_walk.json`: the
+accumulated categories + the pending queue, max age 6 h); the fast pass
+names every class's EXISTENCE even while the deep pass drains
+(`seen=N classes`), the resumed pass answers `resumed=1 pending=0` and the
+totals reconcile with Android's Data within the walk's own honesty. The
+deadline check is `>=` (a zero-budget pass is partial NOW — a boundary case
+the beta107 probe pins).
+
+(P1.2) **THE VOICE MODELS ROW.** Settings → Advanced → "Voice models"
+(found by one search word; deep-link `pick=voice_models`): per-tier sizes,
+total, a one-tap Delete (model FILES only — the tier choice stays), the
+honest note (voice search falls back to the phone's engine; Bolt's model
+downloads again on next use). The proof: `voice models delete freedBytes=N`
+followed by `storage breakdown phase=afterVoiceDelete` with
+`voiceModels=0kb`.
+
+(P1.3) **RECLAIM THE CACHE-CLASS, NEVER USER DATA.** `filtersDerived`
+(15.9 MB on the owner's log) evicts at shutdown and caps at 8 MB in the
+budget pass (`filters evict files=N freedBytes=N rederive=asset-then-update`
+— the engine rebuilds from the bundled assets and re-updates); the
+dangling per-profile prefs sweep (beta92-105 corpses: `Profile <n>.xml`
+whose dir and registration are both gone — `profile prefs sweep removed=N
+freedBytes=N`); the INACTIVE-CONTAINER DIET (P3): a profile a SAVED tab
+still references but no LIVE tab rides (kept=1 — saved in another
+workspace) loses its cache-class subtrees (Cache, HTTP Cache, Code Cache,
+GPUCache, shader, media) at shutdown and on budget-over — the jar, Local
+Storage, IndexedDB and the Service Worker store stay (the container must
+still be logged in when the workspace returns): `exit profile trim kept=1
+profiles=N freedBytes=N`, `profile trim n=<slot> kept=1 freedBytes=N` per
+profile. The deep-reclaim pass v2 runs all of it once on upgrade with
+before/after breakdowns (`prefsSwept=`, `diet=` in the line).
+
+(P2) **THE SPLIT CONTROL.** The handle band carries the pick chips
+("▲ pick tab" left = top pane, "▼ pick tab" right = bottom pane): the
+tab sheet scoped to that pane, ▲/▼ markers + the container dot, choosing
+mounts it THERE without killing the other pane (`split pick pane=top|bot
+tab=<idx> title=<t>`); choosing the other pane's current tab SWAPS.
+`Swap top ↔ bottom` rides the presets menu and a double-tap on the handle
+(350 ms) swaps: the members exchange, the ratio complements so each tab
+keeps its screen share (the window is symmetric — `clamp(x) + swap-clamp(1-x)
+= 1`, the beta107 SplitRatioTest law), history and containers survive
+(`split swap ratio=top=<pct> bot=<pct>`). PRESERVED from beta106: drag +
+30/50/70 presets + the min-pane law + per-pair persistence + restore.
+
+GATES: `scripts/instant_load_probe_beta107.py` (RED 46 static + the
+behavioural set on the pristine beta106 tree / GREEN here);
+`scripts/test_v1528.py` (the ladder's next rung — storage-truth v2 +
+split-control cases); the Robolectric suite 205/0/0/3 (beta106's 197 + 8
+new: the hoard-named, the sub-class split, prefsTop, the resumable walk,
+the inactive-container diet, the dangling prefs, the filter eviction, the
+swap-complement law); the full gate ladder via `scripts/run_gates.py`.
+
+PRESERVED (owner-verified on beta106): the close reclaim (`delete=1
+freedBytes=… via=tree`), prune with `registry=nested`, the storage
+breakdown line, the budget row + eviction, the caps, shutdown cache clear,
+workspace switch keeps containers+groups, split ratio drag/presets/
+persistence, the Android 12-14 guards, launch ~800 ms.
+
 ## [1.4.37-beta106] — 2026-12-30 (Round 4 HOTFIX 15: THE STORAGE-TRUTH + ADJUSTABLE-SPLIT ROUND)
 
 versionCode 253 / "1.4.37-beta106". Base: the PUBLISHED beta105 vc252
