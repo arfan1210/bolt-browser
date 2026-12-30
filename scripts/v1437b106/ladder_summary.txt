@@ -1,0 +1,1 @@
+Full local ladder: 205 commands, 191 PASS, 14 FAIL (all env-only: /home/z paths x4, zxing/commonmark jars x2, missing cryptography x1, javac/org.json toolchain x4, playwright/chromium probes x3). All beta rungs green including test_v1527.

@@ -56,12 +56,12 @@ WF = rd_opt(".github/workflows/release.yml")
 WF2 = rd_opt("scripts/ci/release.yml")
 
 print("A. THE VERSION STAMP + THE ROUND'S IDENTITY")
-need("versionCode 252" in GRADLE, "A1 versionCode 252")
-need('versionName "1.4.37-beta105"' in GRADLE, "A2 versionName 1.4.37-beta105")
-need("## [1.4.37-beta105]" in CHANGELOG
-     and CHANGELOG.index("## [1.4.37-beta105]") < CHANGELOG.index("## [1.4.37-beta104]"),
+need("versionCode 253" in GRADLE, "A1 versionCode 253")
+need('versionName "1.4.37-beta106"' in GRADLE, "A2 versionName 1.4.37-beta106")
+need("## [1.4.37-beta106]" in CHANGELOG
+     and CHANGELOG.index("## [1.4.37-beta106]") < CHANGELOG.index("## [1.4.37-beta104]"),
      "A3 the CHANGELOG carries the beta105 entry at the top")
-need("Round 4" in CHANGELOG.split("## [1.4.37-beta105]")[1][:400],
+need("Round 4" in CHANGELOG.split("## [1.4.37-beta106]")[1][:400],
      "A4 the entry names Round 4")
 
 print("B. P1 — THE SPLIT VIEW REPAIR")
@@ -132,15 +132,15 @@ need("enterSplit_fromHome_refusesWithoutLeakingATab" in SV
      and "closeBottomMember_exitsSplitCleanly" in SV,
      "D1 SplitViewTest carries the four Robolectric probes")
 r = subprocess.run([sys.executable,
-                    os.path.join(ROOT, "scripts/instant_load_probe_beta105.py")],
+                    os.path.join(ROOT, "scripts/instant_load_probe_beta106.py")],
                    capture_output=True, text=True)
 need(r.returncode == 0,
-     "D2 the probe is GREEN on this tree (instant_load_probe_beta105)")
+     "D2 the probe is GREEN on this tree (instant_load_probe_beta106)")
 
 print("E. THE FENCES")
 need("{S_" not in HAND, "E1 the HANDBACK carries REAL sliced code (zero {S_ placeholders)")
 need(HAND.count("# HANDBACK —") == 1
-     and HAND.startswith("# HANDBACK — v1.4.37-beta105")
+     and HAND.startswith("# HANDBACK — v1.4.37-beta106")
      and "# HANDBACK — v1.4.37-beta104" not in HAND
      and "# HANDBACK — v1.4.37-beta103" not in HAND,
      "E2 HANDBACK is ONE rebuilt beta105 edition (not appended)")
@@ -155,9 +155,9 @@ need("THE BETA105 ROUND RECORD" in MAINT
      and "VOICE SEARCH" in MAINT.split("THE BETA105 ROUND RECORD")[1][:4000],
      "E6 the beta105 record rides MAINTAINER.md")
 need(WF == WF2 and WF != ""
-     and "154/0/0/3; beta105: the split-view repair + voice Tier-A commit + pipe-rebuild probes"
+     and "157/0/0/3; beta106: the close-reclaim + cache-budget probes"
          in WF,
-     "E7 both CI workflow copies are byte-identical with the 154/0/0/3 label")
+     "E7 both CI workflow copies are byte-identical with the 157/0/0/3 label")
 need("python3 scripts/test_v1526.py" in RELSH,
      "E8 the ladder wires test_v1526 (scripts/release.sh)")
 

@@ -740,3 +740,30 @@ CI label 154/0/0/3); HANDBACK.md rebuilt as the beta105 edition by
 scripts/build_handback_beta105.py; integration branch wip/v1437.
 
 **PUBLISHED**: PENDING — not built/published yet (no beta105 tag/run).
+
+## THE BETA106 ROUND RECORD (2026-12-30, freebuff — Round 4 HOTFIX 15: STORAGE RECLAMATION + REOPEN REMOVAL + CACHE BUDGET; v1.4.37-beta106 vc253, the TWENTY-SIXTH GitHub-built beta)
+
+**THE ROUND** (base beta105 vc252): remove the container reopen door, reclaim
+closed container storage immediately, and enforce a cache budget.
+
+(P1) REOPEN REMOVED: picker offers only Copy of main / Fresh; no reopen
+option or reopen toast. TabManager.close captures the container profile,
+clears the closed tab's identity (Undo restores a plain tab), and drops the
+slot mapping so a closed container reserves nothing.
+(P2) IMMEDIATE RECLAIM: `Tab.reclaimContainerProfile` deletes the registered
+profile dir, drops `p<n>`, and logs `container close n=N profile=...
+delete=1|0 freedBytes=...` off the UI thread. `sweepContainerProfiles` also
+reclaims stale mappings with no tabs/workspaces reference.
+(P3) CACHE BUDGET: `CacheGuard.enforceBudget` caps each profile cache at
+50 MB and total app data at 200 MB; named `Profile <n>` dirs join the cache
+walk; page finish calls the throttled pass. DataWipe's Close Bolt and Clear
+browsing data wipe non-open container profiles.
+
+**PROBES/GATES**: ContainerSeedTest +3 (close reclaim, 50 MB profile cap,
+10-container 200 MB budget); rung #199 test_v1527 (A-F); probe
+instant_load_probe_beta106 RED on beta104, GREEN here; repin_gates_1527;
+HANDBACK rebuilt as beta106 edition.
+
+**PUBLISHED**: PENDING — not built/published (no release key in this run).
+Local ladder 191/205 pass (14 env-only); Robolectric 157/0/0/3; probe RED 11
+on beta104 / GREEN here.

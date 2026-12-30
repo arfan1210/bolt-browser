@@ -55,11 +55,11 @@ GCARD = rd("app/src/main/res/layout/item_group_card.xml")
 GROW = rd("app/src/main/res/layout/item_group_row.xml")
 
 print("A. THE VERSION STAMP + THE ROUND'S IDENTITY")
-need("versionCode 252" in GRADLE, "A1 versionCode 252")
-need('versionName "1.4.37-beta105"' in GRADLE, "A2 versionName 1.4.37-beta105")
-need("## [1.4.37-beta105]" in CHANGELOG,
+need("versionCode 253" in GRADLE, "A1 versionCode 253")
+need('versionName "1.4.37-beta106"' in GRADLE, "A2 versionName 1.4.37-beta106")
+need("## [1.4.37-beta106]" in CHANGELOG,
      "A3 the CHANGELOG carries the beta91 entry at the top")
-need("Round 4" in CHANGELOG.split("## [1.4.37-beta105]")[1][:400],
+need("Round 4" in CHANGELOG.split("## [1.4.37-beta106]")[1][:400],
      "A4 the entry names Round 4")
 
 print("B. P1 THE SETTINGS-SEARCH PERF")
@@ -252,13 +252,13 @@ need('"tester page score pending"' in BA,
 
 print("I. THE PROBE + THE STANDING INVARIANTS")
 r = subprocess.run([sys.executable,
-                    os.path.join(ROOT, "scripts/instant_load_probe_beta105.py")],
+                    os.path.join(ROOT, "scripts/instant_load_probe_beta106.py")],
                    capture_output=True, text=True)
 need(r.returncode == 0,
-     "I1 the probe is GREEN on this tree (instant_load_probe_beta105 — the "
-     "RED-on-pristine-beta104 instrument; the beta102 probe RETIRES behind "
+     "I1 the probe is GREEN on this tree (instant_load_probe_beta106 — the "
+     "RED-on-pristine-beta105 instrument; the beta102 probe RETIRES behind "
      "it, the standing convention)")
-need("versionCode 252" in BA or "252" in GRADLE,
+need("versionCode 253" in BA or "253" in GRADLE,
      "I2 the round stamps its version (the version-chain message)")
 # the About array STAYS STABLE-ONLY (the beta85 dec-4 law: betas ride
 # CHANGELOG.md ONLY; no beta entry enters the About array until stable)

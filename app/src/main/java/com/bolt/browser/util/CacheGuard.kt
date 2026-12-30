@@ -96,6 +96,15 @@ object CacheGuard {
      *  gap (the exit doors + the 30-min idle audit keep their legs). */
     private const val MIN_INTERVAL_MS = 5 * 60 * 1000L
 
+    /** v1.4.37-beta106 (P3) — THE CACHE STRATEGY LAW: every WebView
+     *  profile's cache subtrees stay under 50 MB, and the whole app data
+     *  directory stays under 200 MB in normal use. Image/font HTTP-cache
+     *  entries are evicted with the rest (re-download beats storage). */
+    private const val PROFILE_CACHE_CAP = 50L * 1024 * 1024
+    private const val DATA_BUDGET = 200L * 1024 * 1024
+    private const val BUDGET_INTERVAL_MS = 30 * 1000L
+    @Volatile private var lastBudgetAt = 0L
+
     /** v1.3.79 — THE SITE-DATA DIET. The v1.3.78 close-out emptied every
      *  CACHE subtree and the field still read "46 mb in app data": the
      *  grower is Local Storage + IndexedDB + service-worker registrations
@@ -499,6 +508,77 @@ object CacheGuard {
      * anywhere — the work rides its own thread and the only UI-thread
      * touch is the posted `clearCache`.
      */
+    /** v1.4.37-beta106 (P3) — THE CACHE BUDGET ENFORCER. Synchronous (call
+     *  from a worker thread): every profile's cache subtrees are trimmed
+     *  when over 50 MB; when the whole app data dir is over 200 MB every
+     *  allowlisted cache subtree is emptied. Returns bytes freed. */
+    @JvmStatic
+    fun enforceBudget(ctx: Context): Long {
+        val app = ctx.applicationContext ?: ctx
+        visitLeft = Long.MAX_VALUE
+        var freed = 0L
+        try {
+            val dataDir = try {
+                app.applicationInfo.dataDir
+            } catch (_: Throwable) { null } ?: return 0L
+            val roots = File(dataDir).listFiles() ?: return 0L
+            for (root in roots) {
+                val rn = root.name
+                if (!root.isDirectory) continue
+                if (!(rn == "app_webview" || rn.startsWith("app_webview_"))) continue
+                val profiles = ArrayList<File>()
+                val def = File(root, "Default")
+                if (def.isDirectory) profiles.add(def)
+                val kids = try { root.listFiles() } catch (_: Throwable) { null }
+                if (kids != null) for (k in kids) {
+                    if (k.isDirectory && k.name.startsWith("Profile ")) profiles.add(k)
+                }
+                profiles.add(root) // legacy flat layout
+                for (prof in profiles) {
+                    val dirs = ArrayList<File>()
+                    for (sub in SUBTREES) {
+                        val d = File(prof, sub)
+                        if (d.isDirectory) dirs.add(d)
+                    }
+                    if (dirs.isEmpty()) continue
+                    val size = sizeOf(dirs)
+                    if (size > PROFILE_CACHE_CAP) {
+                        val f = emptyAll(dirsOf(dirs, STARTUP_SET))
+                        freed += f
+                        try {
+                            Diag.log(app, "cache evict profile=" + prof.name
+                                    + " bytes=" + f)
+                        } catch (_: Throwable) {}
+                    }
+                }
+            }
+            val before = du(File(dataDir))
+            if (before > DATA_BUDGET) {
+                val f = emptyAll(cacheDirs(app))
+                freed += f
+                try {
+                    Diag.log(app, "cache budget total=" + before
+                            + " freed=" + f)
+                } catch (_: Throwable) {}
+            }
+        } catch (_: Throwable) {}
+        return freed
+    }
+
+    /** v1.4.37-beta106 (P3) — rate-limited budget pass on a daemon thread. */
+    @JvmStatic
+    fun enforceBudgetAsync(ctx: Context) {
+        val app = ctx.applicationContext ?: ctx
+        val now = SystemClock.elapsedRealtime()
+        synchronized(this) {
+            if (lastBudgetAt != 0L && now - lastBudgetAt < BUDGET_INTERVAL_MS) return
+            lastBudgetAt = now
+        }
+        Thread({
+            try { enforceBudget(app) } catch (_: Throwable) {}
+        }, "bolt-cache-budget").apply { isDaemon = true }.start()
+    }
+
     @JvmStatic
     @JvmOverloads
     fun check(app: Context, startup: Boolean, web: WebView? = null) {
@@ -531,6 +611,7 @@ object CacheGuard {
             if (startup) try {
                 Diag.log(ctx, "cache guard ok " + mb(before))
             } catch (_: Throwable) {}
+            try { enforceBudget(ctx) } catch (_: Throwable) {}
             return
         }
         if (startup) {
@@ -540,6 +621,7 @@ object CacheGuard {
             // one of these rebuilds on demand; that is what cache means.
             val freed = emptyAll(dirsOf(dirs, STARTUP_SET))
             Diag.log(ctx, "cache guard start " + mb(before) + "mb freed=" + mb(freed) + "mb")
+            try { enforceBudget(ctx) } catch (_: Throwable) {}
             return
         }
         // mid-session: the API path first — safe with live renderers and it
@@ -569,6 +651,7 @@ object CacheGuard {
                 } catch (_: Throwable) {}
             }
         }
+        try { enforceBudget(ctx) } catch (_: Throwable) {}
     }
 
     /** every allowlisted cache directory that exists, across every
@@ -585,7 +668,14 @@ object CacheGuard {
             val rn = root.name
             if (!root.isDirectory) continue
             if (!(rn == "app_webview" || rn.startsWith("app_webview_"))) continue
-            for (profile in listOf(File(root, "Default"), root)) {
+            val profiles = ArrayList<File>()
+            profiles.add(File(root, "Default"))
+            profiles.add(root)
+            val pk = try { root.listFiles() } catch (_: Throwable) { null }
+            if (pk != null) for (k in pk) {
+                if (k.isDirectory && k.name.startsWith("Profile ")) profiles.add(k)
+            }
+            for (profile in profiles) {
                 for (sub in SUBTREES) {
                     val d = File(profile, sub)
                     if (d.isDirectory) out.add(d)

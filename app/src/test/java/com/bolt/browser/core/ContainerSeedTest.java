@@ -493,6 +493,92 @@ public class ContainerSeedTest {
         assertTrue("withdrawn (Fresh) -> not armed", !Tab.seedCopyArmed(n));
     }
 
+    /** v1.4.37-beta106 (P1) — THE STORAGE RECLAMATION PROBE: closing a
+     *  container tab deletes its WebView profile directory immediately and
+     *  drops its slot identity. The dir must be gone within the 5 s target. */
+    @Test
+    public void closeContainerTab_deletesProfileDir_immediately() throws Exception {
+        final int slot = 90;
+        final String name = Tab.CONTAINER_PROFILE_PREFIX + "90-close-1";
+        ctx.getSharedPreferences("bolt_container_profiles", Context.MODE_PRIVATE)
+                .edit().putString("p" + slot, name).commit();
+        File prefStore = new File(webviewRoot, "pref_store");
+        prefStore.getParentFile().mkdirs();
+        java.io.FileWriter w = new java.io.FileWriter(prefStore);
+        w.write("{\"profile.counter\": 90, \"profile.list\":["
+                + "{\"name\": \"" + name + "\", \"path\": \"Profile 90\"}]}");
+        w.close();
+        File dir = new File(webviewRoot, "Profile 90");
+        writeText(new File(dir, "Cookies"), "cookies");
+        writeText(new File(new File(dir, "Cache"), "blob.bin"), "cache-data");
+        assertTrue("fixture profile dir exists", dir.isDirectory());
+
+        TabManager tm = TabManager.get(ctx);
+        synchronized (tm.tabs) { tm.tabs.clear(); }
+        Tab t = new Tab();
+        t.profileId = slot;
+        t.containerProfile = name;
+        t.isHome = true;
+        tm.addTab(t);
+        tm.close(0);
+
+        long deadline = System.currentTimeMillis() + 5000L;
+        while (dir.exists() && System.currentTimeMillis() < deadline) {
+            Thread.sleep(50L);
+        }
+        assertTrue("profile dir deleted within 5 s of close", !dir.exists());
+        assertTrue("closed container's identity is gone forever",
+                !Tab.hasContainerProfile(ctx, slot));
+    }
+
+    /** v1.4.37-beta106 (P3) — THE PER-PROFILE CACHE CAP: a profile whose
+     *  cache subtrees exceed 50 MB is evicted (images/fonts re-download). */
+    @Test
+    public void cacheBudget_evictsProfileOver50MB() throws Exception {
+        File cache = new File(new File(webviewRoot, "Profile 91"), "Cache");
+        cache.mkdirs();
+        java.io.RandomAccessFile raf = new java.io.RandomAccessFile(
+                new File(cache, "big.bin"), "rw");
+        try { raf.setLength(51L * 1024 * 1024); } finally { raf.close(); }
+        long freed = com.bolt.browser.util.CacheGuard.enforceBudget(ctx);
+        assertTrue("the 50 MB profile cap fired: freed=" + freed,
+                freed >= 50L * 1024 * 1024);
+        assertTrue("the over-cap cache entry was evicted",
+                !new File(cache, "big.bin").exists());
+        assertTrue("the profile dir itself stays", cache.getParentFile().isDirectory());
+    }
+
+    /** v1.4.37-beta106 (P3) — THE 200 MB DATA BUDGET PROBE: ten container
+     *  profiles with 25 MB caches each (250 MB total) are trimmed under the
+     *  total data-dir budget, and the profiles stay registered. */
+    @Test
+    public void cacheBudget_tenContainers_stayUnder200MB() throws Exception {
+        for (int i = 0; i < 10; i++) {
+            File cache = new File(new File(webviewRoot, "Profile " + (92 + i)), "Cache");
+            cache.mkdirs();
+            java.io.RandomAccessFile raf = new java.io.RandomAccessFile(
+                    new File(cache, "video.bin"), "rw");
+            try { raf.setLength(25L * 1024 * 1024); } finally { raf.close(); }
+        }
+        assertTrue("fixture starts over the 200 MB budget",
+                dirBytes(dataRoot) > 200L * 1024 * 1024);
+        com.bolt.browser.util.CacheGuard.enforceBudget(ctx);
+        assertTrue("total app data dir is under 200 MB after the budget pass: "
+                + dirBytes(dataRoot), dirBytes(dataRoot) < 200L * 1024 * 1024);
+        assertTrue("all ten profile dirs still exist",
+                new File(webviewRoot, "Profile 92").isDirectory()
+                        && new File(webviewRoot, "Profile 101").isDirectory());
+    }
+
+    private static long dirBytes(File f) {
+        if (f == null || !f.exists()) return 0L;
+        if (f.isFile()) return f.length();
+        long total = 0L;
+        File[] kids = f.listFiles();
+        if (kids != null) for (File k : kids) total += dirBytes(k);
+        return total;
+    }
+
     private static void writeText(File f, String s) throws Exception {
         f.getParentFile().mkdirs();
         java.io.FileWriter w = new java.io.FileWriter(f);

@@ -2530,6 +2530,14 @@ python3 scripts/test_v1524.py || { echo "ERROR: beta103 gate failed"; exit 1; }
 python3 scripts/test_v1525.py || { echo "ERROR: beta104 gate failed"; exit 1; }
 python3 scripts/test_v1526.py || { echo "ERROR: beta105 gate failed"; exit 1; }
 
+# v1.4.37-beta106 (Round 4 hotfix 15, 2026-12-30) — STORAGE RECLAMATION +
+# REOPEN REMOVAL + CACHE BUDGET: a closed container tab deletes its WebView
+# profile dir immediately (diag container close n=N profile=... delete=1|0
+# freedBytes=...); the picker has no reopen door; stale mappings sweep at
+# app start; CacheGuard enforces a 50 MB per-profile cache cap and a 200 MB
+# total data budget; Close Bolt / Clear browsing data wipe non-open profiles.
+python3 scripts/test_v1527.py || { echo "ERROR: beta106 gate failed"; exit 1; }
+
 # v1.4.37-beta85 (the feat/features-fixes -> wip/v1437 merge, 2026-12-27)
 # — THE FEAT GATE FAMILY WIRES THE MERGED TREE: the beta97/98/99 round
 # gates (each dated-re-pointed onto 232/beta85 + the stable-only About

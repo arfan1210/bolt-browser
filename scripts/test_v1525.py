@@ -65,12 +65,12 @@ WF = rd_opt(".github/workflows/release.yml")
 WF2 = rd_opt("scripts/ci/release.yml")
 
 print("A. THE VERSION STAMP + THE ROUND'S IDENTITY")
-need("versionCode 252" in GRADLE, "A1 versionCode 252")
-need('versionName "1.4.37-beta105"' in GRADLE, "A2 versionName 1.4.37-beta105")
-need("## [1.4.37-beta105]" in CHANGELOG
-     and CHANGELOG.index("## [1.4.37-beta105]") < CHANGELOG.index("## [1.4.37-beta103]"),
+need("versionCode 253" in GRADLE, "A1 versionCode 253")
+need('versionName "1.4.37-beta106"' in GRADLE, "A2 versionName 1.4.37-beta106")
+need("## [1.4.37-beta106]" in CHANGELOG
+     and CHANGELOG.index("## [1.4.37-beta106]") < CHANGELOG.index("## [1.4.37-beta103]"),
      "A3 the CHANGELOG carries the beta104 entry at the top")
-need("Round 4" in CHANGELOG.split("## [1.4.37-beta105]")[1][:400],
+need("Round 4" in CHANGELOG.split("## [1.4.37-beta106]")[1][:400],
      "A4 the entry names Round 4")
 
 print("B. A1/A2 — PERSISTENT CONTAINER IDENTITY")
@@ -93,16 +93,20 @@ need("public static int freshContainerSlot(Context c, boolean[] reserved)" in TA
      and "protected int nextFreshContainerId()" in BA
      and "if (n < 1 || n > 20) {" in BA,
      "B2b Fresh skips persisted slots, never clears an existing identity")
-need("reattached its own saved session" in BA
+# v1.4.37-beta106 re-point (2026-12-30): the reopen toast retired; the
+# closed-container identity is gone forever and the picker has no reopen UI.
+need("reattached its own saved session" not in BA
      and "copy jar=reattached" in BA
      and "seeded from main's logins" in BA
      and "copy jar=seeded" in BA,
-     "B2c reopened container toast/diag says reattached; real first copy says seeded")
+     "B2c no reopen toast; real first copy says seeded")
 need("final int n = nextFreshContainerId();" in BA,
      "B2d isolateLoginNow also uses a fresh slot (never overwrites saved identity)")
-need("Copy of main — new slot, seeded with your logins" in BA
-     and "openContainerTab(copySlot, true);" in BA,
-     "B2e a reused slot keeps the Copy-of-main door on a new slot")
+# v1.4.37-beta106 re-point (2026-12-30): the picker has NO reopen door.
+need("Reopen — keep its own saved logins" not in BA
+     and "openContainerTab(copySlot, true);" not in BA
+     and "openContainerTab(next, pick == 0);" in BA,
+     "B2e picker offers only the new-container doors (no reopen)")
 need("CONTAINER_PROFILE_NAMES.put(profileId, containerProfile);" in TAB,
      "B3 buildWeb registers the tab's own cpn before the container build")
 need('case "cpn":' in TM and 'optString("cpn", "")' in TM,
@@ -238,10 +242,10 @@ need(all(t in TF for t in (
 need("restoreTabIdentity_restoresHistAndContainerProfile" in WT,
      "F1b WorkspacesTabTest probe rides the tree")
 r = subprocess.run([sys.executable,
-                    os.path.join(ROOT, "scripts/instant_load_probe_beta105.py")],
+                    os.path.join(ROOT, "scripts/instant_load_probe_beta106.py")],
                    capture_output=True, text=True)
 need(r.returncode == 0,
-     "F2 the probe is GREEN on this tree (instant_load_probe_beta105)")
+     "F2 the probe is GREEN on this tree (instant_load_probe_beta106)")
 need("public static int pruneContainerProfiles(Context c)" in TAB
      and "public static boolean seedCopyArmed(int n)" in TAB
      and "public static String allocContainerProfileName(Context c, int n)" in TAB
@@ -260,10 +264,10 @@ need("{S_" not in HAND, "F6 the HANDBACK carries REAL sliced code (zero {S_ plac
 need("containerProfile" in HAND and "LEGACY_CONTAINER_PROFILE_PREFIX" in HAND
      and "restoreTabIdentity" in HAND and "RECEIVER_NOT_EXPORTED" in HAND
      and "canScheduleExactAlarms" in HAND and "pruneContainerProfiles" in HAND
-     and "freshContainerSlot" in HAND and "reattached its own saved session" in HAND,
+     and "freshContainerSlot" in HAND and "reclaimContainerProfile" in HAND,
      "F6b the HANDBACK carries the beta104 slices + standing code")
 need(HAND.count("# HANDBACK —") == 1
-     and HAND.startswith("# HANDBACK — v1.4.37-beta105")
+     and HAND.startswith("# HANDBACK — v1.4.37-beta106")
      and "# HANDBACK — v1.4.37-beta103" not in HAND,
      "F6c HANDBACK is ONE rebuilt beta104 edition (not appended to beta103)")
 need("1.4.37-beta104" not in ABOUT and "1.4.37-beta103" not in ABOUT,
@@ -273,9 +277,9 @@ need("THE BETA104 ROUND RECORD" in MAINT
      and "PERSISTENT CONTAINER IDENTITY" in MAINT.split("THE BETA104 ROUND RECORD")[1][:4000],
      "F8b the beta104 record rides MAINTAINER.md")
 need(WF == WF2 and WF != ""
-     and "154/0/0/3; beta105: the split-view repair + voice Tier-A commit + pipe-rebuild probes"
+     and "157/0/0/3; beta106: the close-reclaim + cache-budget probes"
          in WF,
-     "F9 both CI workflow copies are byte-identical with the 154/0/0/3 label")
+     "F9 both CI workflow copies are byte-identical with the 157/0/0/3 label")
 need("python3 scripts/test_v1525.py" in RELSH,
      "F10 the ladder wires test_v1525 (scripts/release.sh)")
 

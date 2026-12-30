@@ -1,5 +1,32 @@
 # Changelog
 
+## [1.4.37-beta106] — 2026-12-30 (Round 4 HOTFIX 15: STORAGE RECLAMATION + REOPEN REMOVAL + CACHE BUDGET)
+
+versionCode 253 / "1.4.37-beta106". Base: beta105 vc252. Round 4's
+fifteenth hotfix. Fixes storage growth and removes the reopen door.
+
+(P1) REOPEN REMOVED — a closed container's identity is gone forever. The
+picker no longer offers "Reopen — keep its own saved logins"; it always
+offers the two new-container doors (Copy of main / Fresh). Closing a
+container tab clears its slot identity and profile mapping before the
+closed tab is remembered, so Undo restores a plain tab. Fresh still gets
+a new slot; workspaces still keep their saved container tabs.
+
+(P2) STORAGE RECLAMATION — closing a container tab now deletes its WebView
+profile directory immediately, off the UI thread, and logs
+`container close n=N profile=<name> delete=1|0 freedBytes=<size>`.
+The app-start sweep also reclaims stale mappings no tab or workspace
+references. Legacy `bolt-container-*` reclaim stays.
+
+(P3) CACHE STRATEGY — CacheGuard now enforces a 50 MB cache cap per
+WebView profile and a 200 MB total app-data budget (allowlisted cache
+subtrees only; images/fonts re-download). Named `Profile <n>` dirs join
+the cache walk. "Close Bolt" and "Clear browsing data" wipe every
+container profile that is not currently open.
+
+(P4) KEPT FROM BETA104/105: workspace switching + history, Android 12-14
+compat, split view, voice search.
+
 ## [1.4.37-beta105] — 2026-12-30 (Round 4 HOTFIX 14: THE SPLIT-VIEW REPAIR + THE VOICE SEARCH COMMIT)
 
 versionCode 252 / "1.4.37-beta105". Base: beta104 vc251. Round 4's

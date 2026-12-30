@@ -86,6 +86,13 @@ public final class DataWipe {
         if (history) {
             Prefs.get(app).clearHistory();
         }
+        // v1.4.37-beta106 (P1) — THE APP-WIDE CLEAR also wipes every
+        // container profile that is NOT currently open (closed identities
+        // and legacy corpses); open container tabs keep their own profiles.
+        if (cache || cookies || storage) {
+            try { Tab.wipeClosedContainerProfiles(app, openContainerNames(app)); }
+            catch (Throwable ignored) {}
+        }
         if (cache) {
             // clearCache(true) is per-application and needs any live WebView;
             // fall back to a throwaway one when none exists yet
@@ -174,6 +181,10 @@ public final class DataWipe {
             prefs.clearHistory();
         }
 
+        // v1.4.37-beta106 (P1) — THE CLOSE-BOLT CLEAR: every container
+        // profile that is not one of the open tabs is deleted here (the
+        // open ones stay; closed identities are reclaimed as they close).
+        final java.util.HashSet<String> keepContainers = openContainerNames(app);
         // 3. ALWAYS destroy the WebViews on the exit path. Two reasons:
         //    - with the renderers gone nothing re-writes the cache behind the
         //      delete (the wipe would be undone seconds later otherwise);
@@ -194,6 +205,14 @@ public final class DataWipe {
             }
         }
 
+        try {
+            long wiped = Tab.wipeClosedContainerProfiles(app, keepContainers);
+            if (wiped > 0) {
+                try {
+                    Diag.log(app, "container close wipe=1 freedBytes=" + wiped);
+                } catch (Throwable ignored) {}
+            }
+        } catch (Throwable ignored) {}
         if (wCache) {
             // 4. flush Chromium's HTTP-cache bookkeeping with a throwaway WebView
             try {
@@ -220,6 +239,25 @@ public final class DataWipe {
                 android.os.Process.killProcess(android.os.Process.myPid());
             }
         }
+    }
+
+    /** v1.4.37-beta106 (P1) — the profile names of the OPEN container tabs
+     *  (the app-wide clears must never delete these). */
+    private static java.util.HashSet<String> openContainerNames(Context app) {
+        java.util.HashSet<String> keep = new java.util.HashSet<>();
+        try {
+            TabManager tm = TabManager.get(app);
+            synchronized (tm.tabs) {
+                for (Tab t : tm.tabs) {
+                    if (t == null || t.profileId <= 0) continue;
+                    String nm = t.containerProfile != null && t.containerProfile.length() > 0
+                            ? t.containerProfile
+                            : Tab.peekContainerProfileName(app, t.profileId);
+                    if (nm != null) keep.add(nm);
+                }
+            }
+        } catch (Throwable ignored) {}
+        return keep;
     }
 
     /**

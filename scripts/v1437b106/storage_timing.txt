@@ -1,0 +1,5 @@
+v1.4.37-beta106 storage reclamation + cache budget probe timings (Robolectric, ContainerSeedTest)
+- closeContainerTab_deletesProfileDir_immediately: 0.154 s (await loop cap 5.0 s; PASSED)
+- cacheBudget_evictsProfileOver50MB: 0.054 s (56 MB synthetic cache evicted; PASSED)
+- cacheBudget_tenContainers_stayUnder200MB: 0.076 s (10 x 25 MB profiles -> total data dir < 200 MB; PASSED)
+Full suite: 157 tests / 0 failures / 0 errors / 3 skipped over 31 classes.

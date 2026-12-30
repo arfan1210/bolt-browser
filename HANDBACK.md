@@ -1,7 +1,7 @@
-# HANDBACK — v1.4.37-beta105 (Round 4 HOTFIX 14: THE SPLIT-VIEW REPAIR + THE VOICE SEARCH COMMIT)
+# HANDBACK — v1.4.37-beta106 (Round 4 HOTFIX 15: STORAGE RECLAMATION + REOPEN REMOVAL + CACHE BUDGET)
 
-versionCode 252 / "1.4.37-beta105" on wip/v1437 (main UNMOVED). Base =
-beta104 vc251 (77f22cb8). Written by freebuff for the next brain: this
+versionCode 253 / "1.4.37-beta106" on wip/v1437 (main UNMOVED). Base =
+beta105 vc252 (6e384568). Written by freebuff for the next brain: this
 file is COMMITTED, not chatted. §3 carries anchor-sliced code from the LIVE
 files (no hand-typed code, no placeholder); §4 is the evidence; §6 is the
 audit reasoning.
@@ -20,7 +20,10 @@ audit reasoning.
 | Standing beta93/beta100-103 laws + gates | KEPT | test_v1522..test_v1525 |
 | P1 beta105 split view: web top + fresh home bottom mount; home top refused before the tab; focus via SplitPane; object-tracked pair + remount + exit detach | DONE | test_v1526 B1-B9; SplitViewTest |
 | P2 beta105 voice to search: Done/Song commit Tier A words (finishSys + watchdog + no-match retry); voice.html pipe rebuild | DONE | test_v1526 C1-C6 |
-| FINAL GATE test_v1525 | GREEN, wired after test_v1524 | sections A-F |
+| P1 beta106 reopen removed: picker offers only Copy of main / Fresh; closed tab identity cleared before undo | DONE | test_v1527 B1-B4 |
+| P2 beta106 close-time reclaim: profile dir deleted off the UI thread; diag `container close n=N profile=... delete=1|0 freedBytes=...`; stale mappings swept | DONE | test_v1527 C1-C5; ContainerSeedTest.closeContainerTab_deletesProfileDir_immediately |
+| P3 beta106 cache budget: 50 MB per-profile cap + 200 MB data budget; named Profile dirs walked; Close Bolt / Clear browsing data wipe non-open profiles | DONE | test_v1527 D1-D5; ContainerSeedTest cache probes |
+| FINAL GATE test_v1527 | GREEN, wired after test_v1526 | sections A-F |
 
 ## (2) THE AUDIT FINDINGS
 
@@ -33,6 +36,9 @@ audit reasoning.
 | A4 | workspace switch dropped back-history | snapshot captures `hist`, switch restores `histBlob` |
 | C1-C13 | Android 12-14 crashes/limits (receivers, FGS type, exact alarm, PendingIntent, POST_NOTIFICATIONS, MediaStore, channels) | compat sweep + gate section E |
 | Toast/diag | reused slot claimed "seeded from main's logins" | branch on existingProfile: reattached vs seeded |
+| beta106 P1 | container close left reopen UI + identity reserved | reopen door removed; close clears identity + mapping |
+| beta106 P2 | closed container profile dir stayed on disk | immediate reclaim + exact diag; stale mapping sweep |
+| beta106 P3 | cache could outgrow per-profile/total budget; Clear/Close left closed profiles | 50 MB/200 MB budget enforcer + non-open profile wipe |
 
 ## (3) THE CODE (anchor-sliced from the live files)
 
@@ -347,6 +353,24 @@ audit reasoning.
     private static final java.util.concurrent.atomic.AtomicLong CONTAINER_PROFILE_SEQ =
             new java.util.concurrent.atomic.AtomicLong(0L);
 
+    /** v1.4.37-beta106 (P1) — read a slot's mapped profile name WITHOUT
+     *  allocating one (close + reclaim + wipe read it). */
+    public static String peekContainerProfileName(Context c, int n) {
+        if (n <= 0) return null;
+        synchronized (CONTAINER_PROFILE_NAMES) {
+            String hit = CONTAINER_PROFILE_NAMES.get(n);
+            if (hit != null) return hit;
+        }
+        if (c == null) return null;
+        try {
+            android.content.SharedPreferences sp = c.getSharedPreferences(
+                    "bolt_container_profiles", Context.MODE_PRIVATE);
+            String saved = sp == null ? null : sp.getString("p" + n, null);
+            if (saved != null && saved.startsWith(CONTAINER_PROFILE_PREFIX)) return saved;
+        } catch (Throwable ignored) {}
+        return null;
+    }
+
     /** the slot's persisted beta101 profile name (cached); a slot with no
      *  mapping (a legacy restored tab) allocates + persists one. */
     public static String containerProfileName(Context c, int n) {
@@ -399,6 +423,133 @@ audit reasoning.
             return i;
         }
         return 21;
+    }
+
+    /** v1.4.37-beta106 (P1) — THE CLOSE RECLAIM. A closed container's
+     *  WebView profile directory is deleted IMMEDIATELY (its slot mapping is
+     *  dropped too): storage is freed now, not on the next open or sweep.
+     *  Returns {delete(1|0), freedBytes}. The caller runs this off the UI
+     *  thread after the container WebView is destroyed. */
+    public static long[] reclaimContainerProfile(Context c, int n, String name) {
+        long[] out = new long[]{0L, 0L};
+        try {
+            if (name == null || name.isEmpty()) name = peekContainerProfileName(c, n);
+            // drop the slot identity (a closed container reserves nothing)
+            synchronized (CONTAINER_PROFILE_NAMES) { CONTAINER_PROFILE_NAMES.remove(n); }
+            if (c != null) {
+                try {
+                    android.content.SharedPreferences sp = c.getSharedPreferences(
+                            "bolt_container_profiles", Context.MODE_PRIVATE);
+                    if (sp != null) sp.edit().remove("p" + n).commit();
+                } catch (Throwable ignored) {}
+            }
+            if (c == null || name == null
+                    || !name.startsWith(CONTAINER_PROFILE_PREFIX)) return out;
+            java.io.File dataRoot = c.getFilesDir().getParentFile();
+            if (dataRoot == null || !dataRoot.isDirectory()) return out;
+            java.io.File[] kids = dataRoot.listFiles();
+            if (kids == null) return out;
+            boolean any = false;
+            for (java.io.File root : kids) {
+                if (!root.isDirectory() || !isWebViewRootName(root.getName())) continue;
+                java.io.File registry = new java.io.File(root, "pref_store");
+                org.json.JSONArray list = readProfileList(registry);
+                if (list == null) continue;
+                int lim = Math.min(list.length(), 512);
+                for (int i = 0; i < lim; i++) {
+                    org.json.JSONObject e = list.optJSONObject(i);
+                    if (e == null || !name.equals(e.optString("name"))) continue;
+                    String path = e.optString("path");
+                    if (path == null || !com.bolt.browser.ui.BrowserActivity
+                            .CONTAINER_PROFILE_DIR.matcher(path).matches()) continue;
+                    java.io.File dir = new java.io.File(root, path);
+                    if (!dir.isDirectory()) continue;
+                    out[1] += deleteTreeCount(dir);
+                    if (!dir.exists()) { out[0] = 1L; any = true; }
+                }
+            }
+            if (!any) out[0] = 0L;
+        } catch (Throwable ignored) {}
+        return out;
+    }
+
+    /** v1.4.37-beta106 (P1) — reclaim a closed container + write the diary
+     *  line: "container close n=N profile=<name> delete=1|0 freedBytes=<size>". */
+    public static long[] reclaimContainerProfileAndLog(Context c, int n, String name) {
+        long[] r = reclaimContainerProfile(c, n, name);
+        try {
+            com.bolt.browser.util.Diag.log(c, "container close n=" + n
+                    + " profile=" + (name == null || name.isEmpty() ? "-" : name)
+                    + " delete=" + (r[0] == 1L ? 1 : 0)
+                    + " freedBytes=" + r[1]);
+        } catch (Throwable ignored) {}
+        return r;
+    }
+
+    /** v1.4.37-beta106 (P1) — THE APP-WIDE CLEAR: delete every registered
+     *  container profile that is NOT one of [keepNames] (the currently open
+     *  container tabs). Legacy bolt-container-* dirs always go. Returns
+     *  bytes freed. */
+    public static long wipeClosedContainerProfiles(Context c, java.util.Set<String> keepNames) {
+        long freed = 0L;
+        try {
+            if (c == null) return 0L;
+            java.io.File dataRoot = c.getFilesDir().getParentFile();
+            if (dataRoot == null || !dataRoot.isDirectory()) return 0L;
+            java.io.File[] kids = dataRoot.listFiles();
+            if (kids == null) return 0L;
+            boolean[] changed = new boolean[]{false};
+            for (java.io.File root : kids) {
+                if (!root.isDirectory() || !isWebViewRootName(root.getName())) continue;
+                org.json.JSONArray list = readProfileList(new java.io.File(root, "pref_store"));
+                if (list == null) continue;
+                int lim = Math.min(list.length(), 512);
+                for (int i = 0; i < lim; i++) {
+                    org.json.JSONObject e = list.optJSONObject(i);
+                    if (e == null) continue;
+                    String name = e.optString("name");
+                    if (name == null || !(name.startsWith(CONTAINER_PROFILE_PREFIX)
+                            || name.startsWith(LEGACY_CONTAINER_PROFILE_PREFIX))) continue;
+                    if (keepNames != null && keepNames.contains(name)) continue;
+                    String path = e.optString("path");
+                    if (path == null || !com.bolt.browser.ui.BrowserActivity
+                            .CONTAINER_PROFILE_DIR.matcher(path).matches()) continue;
+                    java.io.File dir = new java.io.File(root, path);
+                    if (!dir.isDirectory()) continue;
+                    freed += deleteTreeCount(dir);
+                    if (!dir.exists()) changed[0] = true;
+                }
+            }
+            // drop persisted mappings whose profile is not kept (closed slots)
+            try {
+                android.content.SharedPreferences sp = c.getSharedPreferences(
+                        "bolt_container_profiles", Context.MODE_PRIVATE);
+                if (sp != null) {
+                    android.content.SharedPreferences.Editor ed = sp.edit();
+                    boolean anyRemoved = false;
+                    for (java.util.Map.Entry<String, ?> en : sp.getAll().entrySet()) {
+                        String k = en.getKey();
+                        Object v = en.getValue();
+                        if (k == null || !k.startsWith("p") || !(v instanceof String)) continue;
+                        String nm = (String) v;
+                        if (keepNames != null && keepNames.contains(nm)) continue;
+                        int slot;
+                        try { slot = Integer.parseInt(k.substring(1)); } catch (Throwable ignored) { continue; }
+                        ed.remove(k);
+                        synchronized (CONTAINER_PROFILE_NAMES) { CONTAINER_PROFILE_NAMES.remove(slot); }
+                        anyRemoved = true;
+                    }
+                    if (anyRemoved) ed.commit();
+                }
+            } catch (Throwable ignored) {}
+            if (changed[0]) {
+                try {
+                    com.bolt.browser.util.Diag.log(c,
+                            "container wipe closed freedBytes=" + freed);
+                } catch (Throwable ignored) {}
+            }
+        } catch (Throwable ignored) {}
+        return freed;
     }
 
     /** v1.4.37-beta101 (P1) — allocate + persist a BRAND-NEW profile name for
@@ -633,9 +784,116 @@ audit reasoning.
     }
 
     /** v1.4.37-beta104 (A3) — app-start sweep (reclaims legacy corpses even
-     *  before the next container open; still off the UI thread). */
+     *  before the next container open; still off the UI thread).
+     *  v1.4.37-beta106 (P1): also drops stale slot mappings that no tab or
+     *  workspace references (closed-container identities from older builds). */
     public static void sweepContainerProfiles(Context c) {
-        scheduleContainerPrune(c);
+        try {
+            final Context app = c.getApplicationContext() == null
+                    ? c : c.getApplicationContext();
+            Thread th = new Thread(() -> {
+                try { reclaimStaleMappings(app); } catch (Throwable ignored) {}
+                int r = pruneContainerProfiles(app);
+                try {
+                    com.bolt.browser.util.Diag.log(app,
+                            "container profiles prune removed=" + r);
+                } catch (Throwable ignored) {}
+            }, "bolt-profile-prune");
+            th.setDaemon(true);
+            th.start();
+        } catch (Throwable ignored) {}
+    }
+
+    /** v1.4.37-beta106 (P1) — stale persisted mappings (no tabs.json /
+     *  workspaces.json reference) are abandoned identities: reclaim them. */
+    public static int reclaimStaleMappings(Context c) {
+        int removed = 0;
+        try {
+            if (c == null) return 0;
+            java.io.File tabs = new java.io.File(c.getFilesDir(), "tabs.json");
+            java.io.File ws = new java.io.File(c.getFilesDir(), "workspaces.json");
+            if (!tabs.isFile() && !ws.isFile()) return 0;
+            String tabsTxt = readTextBounded(tabs, 12L * 1024 * 1024);
+            String wsTxt = readTextBounded(ws, 12L * 1024 * 1024);
+            if (tabsTxt.isEmpty() && wsTxt.isEmpty()) return 0;
+            android.content.SharedPreferences sp = c.getSharedPreferences(
+                    "bolt_container_profiles", Context.MODE_PRIVATE);
+            if (sp == null) return 0;
+            java.util.List<String[]> stale = new java.util.ArrayList<>();
+            for (java.util.Map.Entry<String, ?> e : sp.getAll().entrySet()) {
+                String k = e.getKey();
+                Object v = e.getValue();
+                if (k == null || !k.startsWith("p") || !(v instanceof String)) continue;
+                String name = (String) v;
+                if (!name.startsWith(CONTAINER_PROFILE_PREFIX)) continue;
+                int slot;
+                try { slot = Integer.parseInt(k.substring(1)); } catch (Throwable ignored) { continue; }
+                boolean live;
+                synchronized (CONTAINER_PROFILE_NAMES) {
+                    live = CONTAINER_PROFILE_NAMES.containsValue(name);
+                }
+                if (live) continue;
+                if (referenced(tabsTxt, name, slot) || referenced(wsTxt, name, slot)) continue;
+                stale.add(new String[]{Integer.toString(slot), name});
+            }
+            for (String[] one : stale) {
+                long[] r = reclaimContainerProfile(c, Integer.parseInt(one[0]), one[1]);
+                if (r[0] == 1L) removed++;
+            }
+        } catch (Throwable ignored) {}
+        return removed;
+    }
+
+    private static boolean referenced(String txt, String name, int slot) {
+        if (txt == null || txt.isEmpty()) return false;
+        if (name != null && txt.contains('"' + name + '"')) return true;
+        return txt.contains("\"pid\":" + slot) || txt.contains("\"pid\": " + slot);
+    }
+
+    private static String readTextBounded(java.io.File f, long max) {
+        try {
+            if (f == null || !f.isFile() || f.length() <= 0) return "";
+            long n = Math.min(f.length(), max);
+            byte[] raw = new byte[(int) n];
+            int off = 0;
+            java.io.FileInputStream in = new java.io.FileInputStream(f);
+            try {
+                while (off < raw.length) {
+                    int r = in.read(raw, off, raw.length - off);
+                    if (r < 0) break;
+                    off += r;
+                }
+            } finally { try { in.close(); } catch (Throwable ignored) {} }
+            return new String(raw, 0, off, java.nio.charset.StandardCharsets.UTF_8);
+        } catch (Throwable ignored) {}
+        return "";
+    }
+
+    private static org.json.JSONArray readProfileList(java.io.File registry) {
+        try {
+            if (registry == null || !registry.isFile() || registry.length() <= 0
+                    || registry.length() > 2L * 1024 * 1024) return null;
+            String txt = readTextBounded(registry, 2L * 1024 * 1024);
+            if (txt.isEmpty()) return null;
+            return new org.json.JSONObject(txt).optJSONArray("profile.list");
+        } catch (Throwable ignored) {}
+        return null;
+    }
+
+    private static long deleteTreeCount(java.io.File f) {
+        long freed = 0L;
+        try {
+            if (f == null || !f.exists()) return 0L;
+            if (f.isDirectory()) {
+                java.io.File[] kids = f.listFiles();
+                if (kids != null) {
+                    for (java.io.File k : kids) freed += deleteTreeCount(k);
+                }
+            }
+            long len = f.isFile() ? f.length() : 0L;
+            if (f.delete()) freed += len;
+        } catch (Throwable ignored) {}
+        return freed;
     }
 
     /** prune off the UI thread (allocContainerProfileName calls this). */
@@ -724,9 +982,116 @@ audit reasoning.
 ```
 ```java
     /** v1.4.37-beta104 (A3) — app-start sweep (reclaims legacy corpses even
-     *  before the next container open; still off the UI thread). */
+     *  before the next container open; still off the UI thread).
+     *  v1.4.37-beta106 (P1): also drops stale slot mappings that no tab or
+     *  workspace references (closed-container identities from older builds). */
     public static void sweepContainerProfiles(Context c) {
-        scheduleContainerPrune(c);
+        try {
+            final Context app = c.getApplicationContext() == null
+                    ? c : c.getApplicationContext();
+            Thread th = new Thread(() -> {
+                try { reclaimStaleMappings(app); } catch (Throwable ignored) {}
+                int r = pruneContainerProfiles(app);
+                try {
+                    com.bolt.browser.util.Diag.log(app,
+                            "container profiles prune removed=" + r);
+                } catch (Throwable ignored) {}
+            }, "bolt-profile-prune");
+            th.setDaemon(true);
+            th.start();
+        } catch (Throwable ignored) {}
+    }
+
+    /** v1.4.37-beta106 (P1) — stale persisted mappings (no tabs.json /
+     *  workspaces.json reference) are abandoned identities: reclaim them. */
+    public static int reclaimStaleMappings(Context c) {
+        int removed = 0;
+        try {
+            if (c == null) return 0;
+            java.io.File tabs = new java.io.File(c.getFilesDir(), "tabs.json");
+            java.io.File ws = new java.io.File(c.getFilesDir(), "workspaces.json");
+            if (!tabs.isFile() && !ws.isFile()) return 0;
+            String tabsTxt = readTextBounded(tabs, 12L * 1024 * 1024);
+            String wsTxt = readTextBounded(ws, 12L * 1024 * 1024);
+            if (tabsTxt.isEmpty() && wsTxt.isEmpty()) return 0;
+            android.content.SharedPreferences sp = c.getSharedPreferences(
+                    "bolt_container_profiles", Context.MODE_PRIVATE);
+            if (sp == null) return 0;
+            java.util.List<String[]> stale = new java.util.ArrayList<>();
+            for (java.util.Map.Entry<String, ?> e : sp.getAll().entrySet()) {
+                String k = e.getKey();
+                Object v = e.getValue();
+                if (k == null || !k.startsWith("p") || !(v instanceof String)) continue;
+                String name = (String) v;
+                if (!name.startsWith(CONTAINER_PROFILE_PREFIX)) continue;
+                int slot;
+                try { slot = Integer.parseInt(k.substring(1)); } catch (Throwable ignored) { continue; }
+                boolean live;
+                synchronized (CONTAINER_PROFILE_NAMES) {
+                    live = CONTAINER_PROFILE_NAMES.containsValue(name);
+                }
+                if (live) continue;
+                if (referenced(tabsTxt, name, slot) || referenced(wsTxt, name, slot)) continue;
+                stale.add(new String[]{Integer.toString(slot), name});
+            }
+            for (String[] one : stale) {
+                long[] r = reclaimContainerProfile(c, Integer.parseInt(one[0]), one[1]);
+                if (r[0] == 1L) removed++;
+            }
+        } catch (Throwable ignored) {}
+        return removed;
+    }
+
+    private static boolean referenced(String txt, String name, int slot) {
+        if (txt == null || txt.isEmpty()) return false;
+        if (name != null && txt.contains('"' + name + '"')) return true;
+        return txt.contains("\"pid\":" + slot) || txt.contains("\"pid\": " + slot);
+    }
+
+    private static String readTextBounded(java.io.File f, long max) {
+        try {
+            if (f == null || !f.isFile() || f.length() <= 0) return "";
+            long n = Math.min(f.length(), max);
+            byte[] raw = new byte[(int) n];
+            int off = 0;
+            java.io.FileInputStream in = new java.io.FileInputStream(f);
+            try {
+                while (off < raw.length) {
+                    int r = in.read(raw, off, raw.length - off);
+                    if (r < 0) break;
+                    off += r;
+                }
+            } finally { try { in.close(); } catch (Throwable ignored) {} }
+            return new String(raw, 0, off, java.nio.charset.StandardCharsets.UTF_8);
+        } catch (Throwable ignored) {}
+        return "";
+    }
+
+    private static org.json.JSONArray readProfileList(java.io.File registry) {
+        try {
+            if (registry == null || !registry.isFile() || registry.length() <= 0
+                    || registry.length() > 2L * 1024 * 1024) return null;
+            String txt = readTextBounded(registry, 2L * 1024 * 1024);
+            if (txt.isEmpty()) return null;
+            return new org.json.JSONObject(txt).optJSONArray("profile.list");
+        } catch (Throwable ignored) {}
+        return null;
+    }
+
+    private static long deleteTreeCount(java.io.File f) {
+        long freed = 0L;
+        try {
+            if (f == null || !f.exists()) return 0L;
+            if (f.isDirectory()) {
+                java.io.File[] kids = f.listFiles();
+                if (kids != null) {
+                    for (java.io.File k : kids) freed += deleteTreeCount(k);
+                }
+            }
+            long len = f.isFile() ? f.length() : 0L;
+            if (f.delete()) freed += len;
+        } catch (Throwable ignored) {}
+        return freed;
     }
 
     /** prune off the UI thread (allocContainerProfileName calls this). */
@@ -1076,6 +1441,11 @@ audit reasoning.
         } catch (Throwable ignored) {}
     }
 
+    /** v1.4.37-beta106 (P1) — delete a tree and return the bytes freed. */
+    private static long wipeTreeCount(java.io.File f) {
+        return deleteTreeCount(f);
+    }
+
 ```
 ```java
             // v1.4.37-beta100 (P2) — THE FILE-CLONE SEED rides the
@@ -1161,55 +1531,23 @@ audit reasoning.
                 Fx.toast(this, "All 20 containers are in use — close a container tab first");
                 return;
             }
-            final boolean reopen = Tab.hasContainerProfile(this, next);
-            // v1.4.37-beta38 (P3) — THE HONEST DOOR (the brain's
-            // feature-detect ask, verified against the field log's
-            // verdict=no-profile-cookie-manager): when this WebView build
-            // lacks MULTI_PROFILE, a "container" tab CANNOT isolate —
-            // buildWeb degrades it to the DEFAULT cookie jar silently and
-            // the old toast's "isolated from now on" was a lie on such a
-            // build. The sheet itself now names the limitation BEFORE the
-            // user chooses (the choice stays theirs), the open line logs
-            // the feature bit, and the honest escape hatch (incognito tabs
-            // — their own data dir — or updating the system WebView) rides
-            // the toast.
+            // v1.4.37-beta106 (P1) — THE REOPEN DOOR IS RETIRED (owner's
+            // law: undo tab is enough for accidental closes; a closed
+            // container's storage is reclaimed and its identity is gone).
+            // The picker always offers the two NEW-container doors only.
+            // v1.4.37-beta38 (P3) — THE HONEST DOOR: when this WebView build
+            // lacks MULTI_PROFILE, a "container" tab CANNOT isolate.
             final boolean mp = Tab.containerProfilesSupported(this);
             String title = "Container " + next
                     + (mp ? "" : " — this WebView can't isolate (same cookies)");
-            String[] opts = reopen
-                    ? new String[]{
-                            "Reopen — keep its own saved logins",
-                            "Copy of main — new slot, seeded with your logins",
-                            "Fresh — empty cookie jar (new slot)"
-                    }
-                    : new String[]{
-                            "Copy of main — keep your logins, isolated from main",
-                            "Fresh — an empty cookie jar (log into another account)"
-                    };
+            String[] opts = new String[]{
+                    "Copy of main — keep your logins, isolated from main",
+                    "Fresh — an empty cookie jar (log into another account)"
+            };
             com.bolt.browser.util.Ui.choiceSheet(this, title, opts,
                     -1, pick -> {
                         if (pick < 0) return;
-                        if (!reopen) {
-                            openContainerTab(next, pick == 0);
-                            return;
-                        }
-                        if (pick == 0) {
-                            openContainerTab(next, true);
-                            return;
-                        }
-                        if (pick == 1) {
-                            // v1.4.37-beta104 (A1 review): a reused slot still
-                            // keeps the Copy-of-main door — it opens a NEW
-                            // slot so the saved account is never touched.
-                            int copySlot = nextFreshContainerId();
-                            if (copySlot > 20) {
-                                Fx.toast(this, "All 20 containers have saved logins — reopen one first");
-                                return;
-                            }
-                            openContainerTab(copySlot, true);
-                            return;
-                        }
-                        openContainerTab(next, false);
+                        openContainerTab(next, pick == 0);
                     });
         } catch (Throwable t) {
             try { Fx.toast(this, "Couldn't open a container tab"); } catch (Throwable ignored) {}
@@ -1243,7 +1581,7 @@ audit reasoning.
             if (!copyMain && existingProfile) {
                 int fresh = nextFreshContainerId();
                 if (fresh > 20) {
-                    Fx.toast(this, "All 20 containers have saved logins — reopen one, or close a container tab first");
+                    Fx.toast(this, "All 20 container slots are in use — close a container tab first");
                     return;
                 }
                 n = fresh;
@@ -1362,7 +1700,7 @@ audit reasoning.
             final boolean mp = Tab.containerProfilesSupported(this);
             if (copyMain && mp && existingProfile) {
                 Fx.toast(this, "Container " + n
-                        + " — reattached its own saved session");
+                        + " — isolated, kept its own saved session");
             } else if (copyMain && mp) {
                 Fx.toast(this, "Container " + n
                         + " — isolated, seeded from main's logins");
@@ -2706,33 +3044,522 @@ public class SplitViewTest {
         assertTrue("the surviving web tab stays in the list", a.tm.tabs.contains(web));
 ```
 
-## (4) THE EVIDENCE (the publish trail rides scripts/v1437b105/)
+### 3.10 v1.4.37-beta106 — storage reclamation + reopen removal + cache budget
+```java
+    /** v1.4.37-beta106 (P1) — THE CLOSE RECLAIM. A closed container's
+     *  WebView profile directory is deleted IMMEDIATELY (its slot mapping is
+     *  dropped too): storage is freed now, not on the next open or sweep.
+     *  Returns {delete(1|0), freedBytes}. The caller runs this off the UI
+     *  thread after the container WebView is destroyed. */
+    public static long[] reclaimContainerProfile(Context c, int n, String name) {
+        long[] out = new long[]{0L, 0L};
+        try {
+            if (name == null || name.isEmpty()) name = peekContainerProfileName(c, n);
+            // drop the slot identity (a closed container reserves nothing)
+            synchronized (CONTAINER_PROFILE_NAMES) { CONTAINER_PROFILE_NAMES.remove(n); }
+            if (c != null) {
+                try {
+                    android.content.SharedPreferences sp = c.getSharedPreferences(
+                            "bolt_container_profiles", Context.MODE_PRIVATE);
+                    if (sp != null) sp.edit().remove("p" + n).commit();
+                } catch (Throwable ignored) {}
+            }
+            if (c == null || name == null
+                    || !name.startsWith(CONTAINER_PROFILE_PREFIX)) return out;
+            java.io.File dataRoot = c.getFilesDir().getParentFile();
+            if (dataRoot == null || !dataRoot.isDirectory()) return out;
+            java.io.File[] kids = dataRoot.listFiles();
+            if (kids == null) return out;
+            boolean any = false;
+            for (java.io.File root : kids) {
+                if (!root.isDirectory() || !isWebViewRootName(root.getName())) continue;
+                java.io.File registry = new java.io.File(root, "pref_store");
+                org.json.JSONArray list = readProfileList(registry);
+                if (list == null) continue;
+                int lim = Math.min(list.length(), 512);
+                for (int i = 0; i < lim; i++) {
+                    org.json.JSONObject e = list.optJSONObject(i);
+                    if (e == null || !name.equals(e.optString("name"))) continue;
+                    String path = e.optString("path");
+                    if (path == null || !com.bolt.browser.ui.BrowserActivity
+                            .CONTAINER_PROFILE_DIR.matcher(path).matches()) continue;
+                    java.io.File dir = new java.io.File(root, path);
+                    if (!dir.isDirectory()) continue;
+                    out[1] += deleteTreeCount(dir);
+                    if (!dir.exists()) { out[0] = 1L; any = true; }
+                }
+            }
+            if (!any) out[0] = 0L;
+        } catch (Throwable ignored) {}
+        return out;
+    }
 
-- PRE-PUBLISH: this is the beta105 pre-tag build. The PENDING-TAG trail
+    /** v1.4.37-beta106 (P1) — reclaim a closed container + write the diary
+     *  line: "container close n=N profile=<name> delete=1|0 freedBytes=<size>". */
+    public static long[] reclaimContainerProfileAndLog(Context c, int n, String name) {
+        long[] r = reclaimContainerProfile(c, n, name);
+        try {
+            com.bolt.browser.util.Diag.log(c, "container close n=" + n
+                    + " profile=" + (name == null || name.isEmpty() ? "-" : name)
+                    + " delete=" + (r[0] == 1L ? 1 : 0)
+                    + " freedBytes=" + r[1]);
+        } catch (Throwable ignored) {}
+        return r;
+    }
+
+    /** v1.4.37-beta106 (P1) — THE APP-WIDE CLEAR: delete every registered
+     *  container profile that is NOT one of [keepNames] (the currently open
+     *  container tabs). Legacy bolt-container-* dirs always go. Returns
+     *  bytes freed. */
+    public static long wipeClosedContainerProfiles(Context c, java.util.Set<String> keepNames) {
+        long freed = 0L;
+        try {
+            if (c == null) return 0L;
+            java.io.File dataRoot = c.getFilesDir().getParentFile();
+            if (dataRoot == null || !dataRoot.isDirectory()) return 0L;
+            java.io.File[] kids = dataRoot.listFiles();
+            if (kids == null) return 0L;
+            boolean[] changed = new boolean[]{false};
+            for (java.io.File root : kids) {
+                if (!root.isDirectory() || !isWebViewRootName(root.getName())) continue;
+                org.json.JSONArray list = readProfileList(new java.io.File(root, "pref_store"));
+                if (list == null) continue;
+                int lim = Math.min(list.length(), 512);
+                for (int i = 0; i < lim; i++) {
+                    org.json.JSONObject e = list.optJSONObject(i);
+                    if (e == null) continue;
+                    String name = e.optString("name");
+                    if (name == null || !(name.startsWith(CONTAINER_PROFILE_PREFIX)
+                            || name.startsWith(LEGACY_CONTAINER_PROFILE_PREFIX))) continue;
+                    if (keepNames != null && keepNames.contains(name)) continue;
+                    String path = e.optString("path");
+                    if (path == null || !com.bolt.browser.ui.BrowserActivity
+                            .CONTAINER_PROFILE_DIR.matcher(path).matches()) continue;
+                    java.io.File dir = new java.io.File(root, path);
+                    if (!dir.isDirectory()) continue;
+                    freed += deleteTreeCount(dir);
+                    if (!dir.exists()) changed[0] = true;
+                }
+            }
+            // drop persisted mappings whose profile is not kept (closed slots)
+            try {
+                android.content.SharedPreferences sp = c.getSharedPreferences(
+                        "bolt_container_profiles", Context.MODE_PRIVATE);
+                if (sp != null) {
+                    android.content.SharedPreferences.Editor ed = sp.edit();
+                    boolean anyRemoved = false;
+                    for (java.util.Map.Entry<String, ?> en : sp.getAll().entrySet()) {
+                        String k = en.getKey();
+                        Object v = en.getValue();
+                        if (k == null || !k.startsWith("p") || !(v instanceof String)) continue;
+                        String nm = (String) v;
+                        if (keepNames != null && keepNames.contains(nm)) continue;
+                        int slot;
+                        try { slot = Integer.parseInt(k.substring(1)); } catch (Throwable ignored) { continue; }
+                        ed.remove(k);
+                        synchronized (CONTAINER_PROFILE_NAMES) { CONTAINER_PROFILE_NAMES.remove(slot); }
+                        anyRemoved = true;
+                    }
+                    if (anyRemoved) ed.commit();
+                }
+            } catch (Throwable ignored) {}
+            if (changed[0]) {
+                try {
+                    com.bolt.browser.util.Diag.log(c,
+                            "container wipe closed freedBytes=" + freed);
+                } catch (Throwable ignored) {}
+            }
+        } catch (Throwable ignored) {}
+        return freed;
+    }
+
+```
+```java
+    /** v1.4.37-beta106 (P1) — stale persisted mappings (no tabs.json /
+     *  workspaces.json reference) are abandoned identities: reclaim them. */
+    public static int reclaimStaleMappings(Context c) {
+        int removed = 0;
+        try {
+            if (c == null) return 0;
+            java.io.File tabs = new java.io.File(c.getFilesDir(), "tabs.json");
+            java.io.File ws = new java.io.File(c.getFilesDir(), "workspaces.json");
+            if (!tabs.isFile() && !ws.isFile()) return 0;
+            String tabsTxt = readTextBounded(tabs, 12L * 1024 * 1024);
+            String wsTxt = readTextBounded(ws, 12L * 1024 * 1024);
+            if (tabsTxt.isEmpty() && wsTxt.isEmpty()) return 0;
+            android.content.SharedPreferences sp = c.getSharedPreferences(
+                    "bolt_container_profiles", Context.MODE_PRIVATE);
+            if (sp == null) return 0;
+            java.util.List<String[]> stale = new java.util.ArrayList<>();
+            for (java.util.Map.Entry<String, ?> e : sp.getAll().entrySet()) {
+                String k = e.getKey();
+                Object v = e.getValue();
+                if (k == null || !k.startsWith("p") || !(v instanceof String)) continue;
+                String name = (String) v;
+                if (!name.startsWith(CONTAINER_PROFILE_PREFIX)) continue;
+                int slot;
+                try { slot = Integer.parseInt(k.substring(1)); } catch (Throwable ignored) { continue; }
+                boolean live;
+                synchronized (CONTAINER_PROFILE_NAMES) {
+                    live = CONTAINER_PROFILE_NAMES.containsValue(name);
+                }
+                if (live) continue;
+                if (referenced(tabsTxt, name, slot) || referenced(wsTxt, name, slot)) continue;
+                stale.add(new String[]{Integer.toString(slot), name});
+            }
+            for (String[] one : stale) {
+                long[] r = reclaimContainerProfile(c, Integer.parseInt(one[0]), one[1]);
+                if (r[0] == 1L) removed++;
+            }
+        } catch (Throwable ignored) {}
+        return removed;
+    }
+
+    private static boolean referenced(String txt, String name, int slot) {
+        if (txt == null || txt.isEmpty()) return false;
+        if (name != null && txt.contains('"' + name + '"')) return true;
+        return txt.contains("\"pid\":" + slot) || txt.contains("\"pid\": " + slot);
+    }
+
+    private static String readTextBounded(java.io.File f, long max) {
+        try {
+            if (f == null || !f.isFile() || f.length() <= 0) return "";
+            long n = Math.min(f.length(), max);
+            byte[] raw = new byte[(int) n];
+            int off = 0;
+            java.io.FileInputStream in = new java.io.FileInputStream(f);
+            try {
+                while (off < raw.length) {
+                    int r = in.read(raw, off, raw.length - off);
+                    if (r < 0) break;
+                    off += r;
+                }
+            } finally { try { in.close(); } catch (Throwable ignored) {} }
+            return new String(raw, 0, off, java.nio.charset.StandardCharsets.UTF_8);
+        } catch (Throwable ignored) {}
+        return "";
+    }
+
+    private static org.json.JSONArray readProfileList(java.io.File registry) {
+        try {
+            if (registry == null || !registry.isFile() || registry.length() <= 0
+                    || registry.length() > 2L * 1024 * 1024) return null;
+            String txt = readTextBounded(registry, 2L * 1024 * 1024);
+            if (txt.isEmpty()) return null;
+            return new org.json.JSONObject(txt).optJSONArray("profile.list");
+        } catch (Throwable ignored) {}
+        return null;
+    }
+
+    private static long deleteTreeCount(java.io.File f) {
+        long freed = 0L;
+        try {
+            if (f == null || !f.exists()) return 0L;
+            if (f.isDirectory()) {
+                java.io.File[] kids = f.listFiles();
+                if (kids != null) {
+                    for (java.io.File k : kids) freed += deleteTreeCount(k);
+                }
+            }
+            long len = f.isFile() ? f.length() : 0L;
+            if (f.delete()) freed += len;
+        } catch (Throwable ignored) {}
+        return freed;
+    }
+
+```
+```java
+        // v1.4.37-beta106 (P1) — THE CLOSE RECLAIM: a closed container's
+        // identity is gone forever. Capture the profile, check a sibling,
+        // then clear the closed tab's identity (undo restores a plain tab).
+        final int closePid = t.profileId;
+        final String closeProfile = (t.containerProfile != null
+                && t.containerProfile.length() > 0)
+                ? t.containerProfile : Tab.peekContainerProfileName(appCtx, closePid);
+        boolean closeShared = false;
+        if (closePid > 0 || closeProfile != null) {
+            synchronized (tabs) {
+                for (Tab o : tabs) {
+                    if (o == null) continue;
+                    if ((closePid > 0 && o.profileId == closePid)
+                            || (closeProfile != null
+                                && closeProfile.equals(o.containerProfile))) {
+                        closeShared = true;
+                        break;
+                    }
+                }
+            }
+        }
+        final boolean closeIsContainer = closePid > 0 || closeProfile != null;
+        t.profileId = 0;
+        t.containerProfile = null;
+```
+```java
+        // v1.4.37-beta106 (P1) — reclaim NOW (off the UI thread): delete the
+        // closed container's profile dir + drop its slot mapping, then hold
+        // the cache budget line. One profile per slot; never a shared one.
+        if (closeIsContainer && !closeShared && appCtx != null) {
+            final android.content.Context appC = appCtx;
+            final int pid = closePid;
+            final String pname = closeProfile;
+            Thread th = new Thread(() -> {
+                try {
+                    Tab.reclaimContainerProfileAndLog(appC, pid, pname);
+                } catch (Throwable ignored) {}
+                try {
+                    com.bolt.browser.util.CacheGuard.enforceBudget(appC);
+                } catch (Throwable ignored) {}
+            }, "bolt-container-close");
+            th.setDaemon(true);
+            th.start();
+        }
+```
+```java
+            // v1.4.37-beta106 (P1) — THE REOPEN DOOR IS RETIRED (owner's
+            // law: undo tab is enough for accidental closes; a closed
+            // container's storage is reclaimed and its identity is gone).
+            // The picker always offers the two NEW-container doors only.
+            // v1.4.37-beta38 (P3) — THE HONEST DOOR: when this WebView build
+            // lacks MULTI_PROFILE, a "container" tab CANNOT isolate.
+            final boolean mp = Tab.containerProfilesSupported(this);
+            String title = "Container " + next
+                    + (mp ? "" : " — this WebView can't isolate (same cookies)");
+            String[] opts = new String[]{
+                    "Copy of main — keep your logins, isolated from main",
+                    "Fresh — an empty cookie jar (log into another account)"
+            };
+            com.bolt.browser.util.Ui.choiceSheet(this, title, opts,
+                    -1, pick -> {
+                        if (pick < 0) return;
+                        openContainerTab(next, pick == 0);
+                    });
+        } catch (Throwable t) {
+            try { Fx.toast(this, "Couldn't open a container tab"); } catch (Throwable ignored) {}
+        }
+    }
+
+```
+```kotlin
+    /** v1.4.37-beta106 (P3) — THE CACHE BUDGET ENFORCER. Synchronous (call
+     *  from a worker thread): every profile's cache subtrees are trimmed
+     *  when over 50 MB; when the whole app data dir is over 200 MB every
+     *  allowlisted cache subtree is emptied. Returns bytes freed. */
+    @JvmStatic
+    fun enforceBudget(ctx: Context): Long {
+        val app = ctx.applicationContext ?: ctx
+        visitLeft = Long.MAX_VALUE
+        var freed = 0L
+        try {
+            val dataDir = try {
+                app.applicationInfo.dataDir
+            } catch (_: Throwable) { null } ?: return 0L
+            val roots = File(dataDir).listFiles() ?: return 0L
+            for (root in roots) {
+                val rn = root.name
+                if (!root.isDirectory) continue
+                if (!(rn == "app_webview" || rn.startsWith("app_webview_"))) continue
+                val profiles = ArrayList<File>()
+                val def = File(root, "Default")
+                if (def.isDirectory) profiles.add(def)
+                val kids = try { root.listFiles() } catch (_: Throwable) { null }
+                if (kids != null) for (k in kids) {
+                    if (k.isDirectory && k.name.startsWith("Profile ")) profiles.add(k)
+                }
+                profiles.add(root) // legacy flat layout
+                for (prof in profiles) {
+                    val dirs = ArrayList<File>()
+                    for (sub in SUBTREES) {
+                        val d = File(prof, sub)
+                        if (d.isDirectory) dirs.add(d)
+                    }
+                    if (dirs.isEmpty()) continue
+                    val size = sizeOf(dirs)
+                    if (size > PROFILE_CACHE_CAP) {
+                        val f = emptyAll(dirsOf(dirs, STARTUP_SET))
+                        freed += f
+                        try {
+                            Diag.log(app, "cache evict profile=" + prof.name
+                                    + " bytes=" + f)
+                        } catch (_: Throwable) {}
+                    }
+                }
+            }
+            val before = du(File(dataDir))
+            if (before > DATA_BUDGET) {
+                val f = emptyAll(cacheDirs(app))
+                freed += f
+                try {
+                    Diag.log(app, "cache budget total=" + before
+                            + " freed=" + f)
+                } catch (_: Throwable) {}
+            }
+        } catch (_: Throwable) {}
+        return freed
+    }
+
+    /** v1.4.37-beta106 (P3) — rate-limited budget pass on a daemon thread. */
+    @JvmStatic
+    fun enforceBudgetAsync(ctx: Context) {
+        val app = ctx.applicationContext ?: ctx
+        val now = SystemClock.elapsedRealtime()
+        synchronized(this) {
+            if (lastBudgetAt != 0L && now - lastBudgetAt < BUDGET_INTERVAL_MS) return
+            lastBudgetAt = now
+        }
+        Thread({
+            try { enforceBudget(app) } catch (_: Throwable) {}
+        }, "bolt-cache-budget").apply { isDaemon = true }.start()
+    }
+
+```
+```java
+        // v1.4.37-beta106 (P1) — THE APP-WIDE CLEAR also wipes every
+        // container profile that is NOT currently open (closed identities
+        // and legacy corpses); open container tabs keep their own profiles.
+        if (cache || cookies || storage) {
+            try { Tab.wipeClosedContainerProfiles(app, openContainerNames(app)); }
+            catch (Throwable ignored) {}
+        }
+```
+```java
+    /** v1.4.37-beta106 (P1) — the profile names of the OPEN container tabs
+     *  (the app-wide clears must never delete these). */
+    private static java.util.HashSet<String> openContainerNames(Context app) {
+        java.util.HashSet<String> keep = new java.util.HashSet<>();
+        try {
+            TabManager tm = TabManager.get(app);
+            synchronized (tm.tabs) {
+                for (Tab t : tm.tabs) {
+                    if (t == null || t.profileId <= 0) continue;
+                    String nm = t.containerProfile != null && t.containerProfile.length() > 0
+                            ? t.containerProfile
+                            : Tab.peekContainerProfileName(app, t.profileId);
+                    if (nm != null) keep.add(nm);
+                }
+            }
+        } catch (Throwable ignored) {}
+        return keep;
+    }
+
+```
+```java
+    /** v1.4.37-beta106 (P1) — THE STORAGE RECLAMATION PROBE: closing a
+     *  container tab deletes its WebView profile directory immediately and
+     *  drops its slot identity. The dir must be gone within the 5 s target. */
+    @Test
+    public void closeContainerTab_deletesProfileDir_immediately() throws Exception {
+        final int slot = 90;
+        final String name = Tab.CONTAINER_PROFILE_PREFIX + "90-close-1";
+        ctx.getSharedPreferences("bolt_container_profiles", Context.MODE_PRIVATE)
+                .edit().putString("p" + slot, name).commit();
+        File prefStore = new File(webviewRoot, "pref_store");
+        prefStore.getParentFile().mkdirs();
+        java.io.FileWriter w = new java.io.FileWriter(prefStore);
+        w.write("{\"profile.counter\": 90, \"profile.list\":["
+                + "{\"name\": \"" + name + "\", \"path\": \"Profile 90\"}]}");
+        w.close();
+        File dir = new File(webviewRoot, "Profile 90");
+        writeText(new File(dir, "Cookies"), "cookies");
+        writeText(new File(new File(dir, "Cache"), "blob.bin"), "cache-data");
+        assertTrue("fixture profile dir exists", dir.isDirectory());
+
+        TabManager tm = TabManager.get(ctx);
+        synchronized (tm.tabs) { tm.tabs.clear(); }
+        Tab t = new Tab();
+        t.profileId = slot;
+        t.containerProfile = name;
+        t.isHome = true;
+        tm.addTab(t);
+        tm.close(0);
+
+        long deadline = System.currentTimeMillis() + 5000L;
+        while (dir.exists() && System.currentTimeMillis() < deadline) {
+            Thread.sleep(50L);
+        }
+        assertTrue("profile dir deleted within 5 s of close", !dir.exists());
+        assertTrue("closed container's identity is gone forever",
+                !Tab.hasContainerProfile(ctx, slot));
+    }
+
+    /** v1.4.37-beta106 (P3) — THE PER-PROFILE CACHE CAP: a profile whose
+     *  cache subtrees exceed 50 MB is evicted (images/fonts re-download). */
+    @Test
+    public void cacheBudget_evictsProfileOver50MB() throws Exception {
+        File cache = new File(new File(webviewRoot, "Profile 91"), "Cache");
+        cache.mkdirs();
+        java.io.RandomAccessFile raf = new java.io.RandomAccessFile(
+                new File(cache, "big.bin"), "rw");
+        try { raf.setLength(51L * 1024 * 1024); } finally { raf.close(); }
+        long freed = com.bolt.browser.util.CacheGuard.enforceBudget(ctx);
+        assertTrue("the 50 MB profile cap fired: freed=" + freed,
+                freed >= 50L * 1024 * 1024);
+        assertTrue("the over-cap cache entry was evicted",
+                !new File(cache, "big.bin").exists());
+        assertTrue("the profile dir itself stays", cache.getParentFile().isDirectory());
+    }
+
+    /** v1.4.37-beta106 (P3) — THE 200 MB DATA BUDGET PROBE: ten container
+     *  profiles with 25 MB caches each (250 MB total) are trimmed under the
+     *  total data-dir budget, and the profiles stay registered. */
+    @Test
+    public void cacheBudget_tenContainers_stayUnder200MB() throws Exception {
+        for (int i = 0; i < 10; i++) {
+            File cache = new File(new File(webviewRoot, "Profile " + (92 + i)), "Cache");
+            cache.mkdirs();
+            java.io.RandomAccessFile raf = new java.io.RandomAccessFile(
+                    new File(cache, "video.bin"), "rw");
+            try { raf.setLength(25L * 1024 * 1024); } finally { raf.close(); }
+        }
+        assertTrue("fixture starts over the 200 MB budget",
+                dirBytes(dataRoot) > 200L * 1024 * 1024);
+        com.bolt.browser.util.CacheGuard.enforceBudget(ctx);
+        assertTrue("total app data dir is under 200 MB after the budget pass: "
+                + dirBytes(dataRoot), dirBytes(dataRoot) < 200L * 1024 * 1024);
+        assertTrue("all ten profile dirs still exist",
+                new File(webviewRoot, "Profile 92").isDirectory()
+                        && new File(webviewRoot, "Profile 101").isDirectory());
+    }
+
+    private static long dirBytes(File f) {
+        if (f == null || !f.exists()) return 0L;
+        if (f.isFile()) return f.length();
+        long total = 0L;
+        File[] kids = f.listFiles();
+        if (kids != null) for (File k : kids) total += dirBytes(k);
+        return total;
+    }
+
+```
+
+## (4) THE EVIDENCE (the publish trail rides scripts/v1437b106/)
+
+- PRE-PUBLISH: this is the beta106 pre-tag build. The PENDING-TAG trail
   values below fill in the records commit after the GitHub workflow run.
-- THE PRISTINE RED: scripts/instant_load_probe_beta105.py on the pristine
-  beta104 tree (77f22cb8) -> exit 1, naming the beta105 laws.
-- THE GREEN SIDE: the full ladder on this tree (GATE SLICE [1..PENDING-SLICE]
-  ALL GREEN), the Robolectric suite 154/0/0/3 (beta104's 150 + 4
-  beta105 SplitViewTest probes).
+- THE PRISTINE RED: scripts/instant_load_probe_beta106.py on the pristine
+  beta104 tree (77f22cb8) -> exit 1, naming the beta106 laws.
+- THE GREEN SIDE: the local ladder 191/205 pass — the 14 local-only
+  failures are env-only (toolchain/jar/playwright paths, the same class as
+  the beta103/beta104 baselines); every beta rung including test_v1527 is
+  GREEN. The Robolectric suite 157/0/0/3 (beta105's 154 + 3 beta106
+  reclaim/cache probes).
 - THE BUILD: APK PENDING-BYTES B (HEADROOM PENDING-HEADROOM B against the
   3,000,000 B target; the hard cap 6,000,000 B). The signer cert pinned
   BEFORE signing: BCD57EB42CA770A340F78AD64B56999D6238F88AB194CC8C787EE46082938AE4.
 - THE PUBLISH: head PENDING-HEAD; CI run PENDING-RUN; SOURCE release PENDING-SOURCE-ID
-  (https://github.com/arfan1210/bolt-browser/releases/tag/v1.4.37-beta105) then RELEASES PENDING-RELEASES-ID (https://github.com/arfan1210/bolt-browser-releases/releases/tag/v1.4.37-beta105),
-  prerelease=true BOTH; the asset Bolt-v1.4.37-beta105.apk sha256
+  (https://github.com/arfan1210/bolt-browser/releases/tag/v1.4.37-beta106) then RELEASES PENDING-RELEASES-ID (https://github.com/arfan1210/bolt-browser-releases/releases/tag/v1.4.37-beta106),
+  prerelease=true BOTH; the asset Bolt-v1.4.37-beta106.apk sha256
   PENDING-SHA (md5 PENDING-MD5); /latest stays v1.4.36 (vc150) on both
   repos; main UNMOVED.
 
 ## (5) THE GATES
 
-- test_v1526 (the 198th rung): A version/changelog; B P1 split repair;
-  C P2 voice search commit + pipe rebuild; D behavioral probes + probe;
-  E fences; F standing beta104 laws untouched.
-- instant_load_probe_beta105: RED on the pristine beta104 tree, GREEN here.
-- repin_gates_1526 (251/beta104 -> 252/beta105, CI label 154/0/0/3 on
+- test_v1527 (the 199th rung): A version/changelog; B P1 reopen removed;
+  C P2 close-time reclaim + stale sweep; D P3 cache budget; E probes +
+  fences; F standing beta104/105 laws untouched.
+- instant_load_probe_beta106: RED on the pristine beta104 tree, GREEN here.
+- repin_gates_1527 (252/beta105 -> 253/beta106, CI label 157/0/0/3 on
   both byte-identical CI copies).
-- HANDBACK.md REBUILT as the beta105 edition by this builder (not appended).
+- HANDBACK.md REBUILT as the beta106 edition by this builder (not appended).
 
 ## (6) THE AUDIT REASONING
 
@@ -2755,14 +3582,23 @@ public class SplitViewTest {
   optional hygiene (not changed this round); dead clone machinery stays as
   pinned history.
 
+- (6.7) beta106: a closed container's storage is deleted immediately, so
+  a closed identity is gone forever. Undo restores a plain tab (the tab's
+  identity is cleared before it enters `lastClosed`). Workspaces keep
+  their own saved container tabs (their `cpn`/`pid` references protect
+  the mapping from the stale sweep).
+- (6.8) The WebView platform has no public per-profile HTTP-cache size
+  setter; the 50 MB profile cap / 200 MB total budget is enforced by
+  measuring and emptying the allowlisted cache subtrees (CacheGuard).
+
 ## (7) THE ROADMAP
 
-- THE OWNER'S DEVICE READ: normal daily use — close+reopen a container keeps
-  its login; Fresh never wipes a closed container; workspace switches keep
-  each container's jar and back-history; Android 12-14 media/watchdog work.
+- THE OWNER'S DEVICE READ: open 5 containers, close them all, wait 10 s,
+  check storage reclamation + the `container close n=... delete=1
+  freedBytes=...` diag; browse 10 containers and check app data < 200 MB;
+  confirm no reopen door and that workspace switching still works.
 - THE STABLE v1.4.37 ROUND after that read (main moves only there).
 - The dead clone machinery's wholesale retirement — an owner-scoped
   cleanup round.
-- MAINTAINER size: the live file carries beta102 + beta103 + beta104
-  records under the 60,000 B law (56,088 B at this build); the next
-  round's first records edit moves beta102.
+- MAINTAINER size: the live file carries beta103 + beta104 + beta105 +
+  beta106 records under the 60,000 B law (57,676 B at this build).

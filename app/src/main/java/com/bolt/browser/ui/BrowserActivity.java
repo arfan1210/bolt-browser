@@ -9566,7 +9566,7 @@ public class BrowserActivity extends AppCompatActivity {
             // never overwrite a closed container's saved identity.
             final int n = nextFreshContainerId();
             if (n > 20) {
-                Fx.toast(this, "All 20 containers have saved logins — reopen one first");
+                Fx.toast(this, "All 20 container slots are in use — close a container tab first");
                 return;
             }
             int idx = tm.tabs.indexOf(t);
@@ -11028,55 +11028,23 @@ public class BrowserActivity extends AppCompatActivity {
                 Fx.toast(this, "All 20 containers are in use — close a container tab first");
                 return;
             }
-            final boolean reopen = Tab.hasContainerProfile(this, next);
-            // v1.4.37-beta38 (P3) — THE HONEST DOOR (the brain's
-            // feature-detect ask, verified against the field log's
-            // verdict=no-profile-cookie-manager): when this WebView build
-            // lacks MULTI_PROFILE, a "container" tab CANNOT isolate —
-            // buildWeb degrades it to the DEFAULT cookie jar silently and
-            // the old toast's "isolated from now on" was a lie on such a
-            // build. The sheet itself now names the limitation BEFORE the
-            // user chooses (the choice stays theirs), the open line logs
-            // the feature bit, and the honest escape hatch (incognito tabs
-            // — their own data dir — or updating the system WebView) rides
-            // the toast.
+            // v1.4.37-beta106 (P1) — THE REOPEN DOOR IS RETIRED (owner's
+            // law: undo tab is enough for accidental closes; a closed
+            // container's storage is reclaimed and its identity is gone).
+            // The picker always offers the two NEW-container doors only.
+            // v1.4.37-beta38 (P3) — THE HONEST DOOR: when this WebView build
+            // lacks MULTI_PROFILE, a "container" tab CANNOT isolate.
             final boolean mp = Tab.containerProfilesSupported(this);
             String title = "Container " + next
                     + (mp ? "" : " — this WebView can't isolate (same cookies)");
-            String[] opts = reopen
-                    ? new String[]{
-                            "Reopen — keep its own saved logins",
-                            "Copy of main — new slot, seeded with your logins",
-                            "Fresh — empty cookie jar (new slot)"
-                    }
-                    : new String[]{
-                            "Copy of main — keep your logins, isolated from main",
-                            "Fresh — an empty cookie jar (log into another account)"
-                    };
+            String[] opts = new String[]{
+                    "Copy of main — keep your logins, isolated from main",
+                    "Fresh — an empty cookie jar (log into another account)"
+            };
             com.bolt.browser.util.Ui.choiceSheet(this, title, opts,
                     -1, pick -> {
                         if (pick < 0) return;
-                        if (!reopen) {
-                            openContainerTab(next, pick == 0);
-                            return;
-                        }
-                        if (pick == 0) {
-                            openContainerTab(next, true);
-                            return;
-                        }
-                        if (pick == 1) {
-                            // v1.4.37-beta104 (A1 review): a reused slot still
-                            // keeps the Copy-of-main door — it opens a NEW
-                            // slot so the saved account is never touched.
-                            int copySlot = nextFreshContainerId();
-                            if (copySlot > 20) {
-                                Fx.toast(this, "All 20 containers have saved logins — reopen one first");
-                                return;
-                            }
-                            openContainerTab(copySlot, true);
-                            return;
-                        }
-                        openContainerTab(next, false);
+                        openContainerTab(next, pick == 0);
                     });
         } catch (Throwable t) {
             try { Fx.toast(this, "Couldn't open a container tab"); } catch (Throwable ignored) {}
@@ -11111,7 +11079,7 @@ public class BrowserActivity extends AppCompatActivity {
             if (!copyMain && existingProfile) {
                 int fresh = nextFreshContainerId();
                 if (fresh > 20) {
-                    Fx.toast(this, "All 20 containers have saved logins — reopen one, or close a container tab first");
+                    Fx.toast(this, "All 20 container slots are in use — close a container tab first");
                     return;
                 }
                 n = fresh;
@@ -11224,7 +11192,7 @@ public class BrowserActivity extends AppCompatActivity {
             final boolean mp = Tab.containerProfilesSupported(this);
             if (copyMain && mp && existingProfile) {
                 Fx.toast(this, "Container " + n
-                        + " — reattached its own saved session");
+                        + " — isolated, kept its own saved session");
             } else if (copyMain && mp) {
                 Fx.toast(this, "Container " + n
                         + " — isolated, seeded from main's logins");
@@ -19245,6 +19213,10 @@ public class BrowserActivity extends AppCompatActivity {
                             });
                 }
             } catch (Throwable ignored) {}
+            // v1.4.37-beta106 (P3) — THE CACHE BUDGET LINE at page finish:
+            // rate-limited profile cap (50 MB) + total data budget (200 MB).
+            try { com.bolt.browser.util.CacheGuard.enforceBudgetAsync(BrowserActivity.this); }
+            catch (Throwable ignored) {}
             // WIP 6 P2: the Volt sparkline retires with the same moment
             // v1.4.37-beta70 (T1): the sparkline retires at the USABLE
             // point too — its frozen last tick is the subtle 'still

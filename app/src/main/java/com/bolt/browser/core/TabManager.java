@@ -800,6 +800,30 @@ public class TabManager {
             if (active >= 0 && active < tabs.size()) wasActive = tabs.get(active);
             t = tabs.remove(idx);
         }
+        // v1.4.37-beta106 (P1) — THE CLOSE RECLAIM: a closed container's
+        // identity is gone forever. Capture the profile, check a sibling,
+        // then clear the closed tab's identity (undo restores a plain tab).
+        final int closePid = t.profileId;
+        final String closeProfile = (t.containerProfile != null
+                && t.containerProfile.length() > 0)
+                ? t.containerProfile : Tab.peekContainerProfileName(appCtx, closePid);
+        boolean closeShared = false;
+        if (closePid > 0 || closeProfile != null) {
+            synchronized (tabs) {
+                for (Tab o : tabs) {
+                    if (o == null) continue;
+                    if ((closePid > 0 && o.profileId == closePid)
+                            || (closeProfile != null
+                                && closeProfile.equals(o.containerProfile))) {
+                        closeShared = true;
+                        break;
+                    }
+                }
+            }
+        }
+        final boolean closeIsContainer = closePid > 0 || closeProfile != null;
+        t.profileId = 0;
+        t.containerProfile = null;
         // v1.3.39 TAB TRASH (menu-3 #7, default on): the closed tab drops
         // into the 7-day bin before its WebView dies.
         // v1.4.37-beta17 (P5): the write rides the trash's own IO thread —
@@ -834,6 +858,24 @@ public class TabManager {
             if (t.web.getParent() instanceof android.view.ViewGroup)
                 ((android.view.ViewGroup) t.web.getParent()).removeView(t.web);
             t.web.destroy();
+        }
+        // v1.4.37-beta106 (P1) — reclaim NOW (off the UI thread): delete the
+        // closed container's profile dir + drop its slot mapping, then hold
+        // the cache budget line. One profile per slot; never a shared one.
+        if (closeIsContainer && !closeShared && appCtx != null) {
+            final android.content.Context appC = appCtx;
+            final int pid = closePid;
+            final String pname = closeProfile;
+            Thread th = new Thread(() -> {
+                try {
+                    Tab.reclaimContainerProfileAndLog(appC, pid, pname);
+                } catch (Throwable ignored) {}
+                try {
+                    com.bolt.browser.util.CacheGuard.enforceBudget(appC);
+                } catch (Throwable ignored) {}
+            }, "bolt-container-close");
+            th.setDaemon(true);
+            th.start();
         }
         synchronized (tabs) {
             if (active >= tabs.size()) active = tabs.size() - 1;
