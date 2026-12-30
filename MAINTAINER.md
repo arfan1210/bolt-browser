@@ -594,177 +594,103 @@ the beta100 record archived.
 
 ## THE BETA104 ROUND RECORD (2026-12-30, freebuff — Round 4 HOTFIX 13: PERSISTENT CONTAINER IDENTITY + LEGACY RECLAIM + WORKSPACE HISTORY + ANDROID 12–14 COMPAT; v1.4.37-beta104 vc251, the TWENTY-FOURTH GitHub-built beta) — the record MOVED to MAINTAINER-ARCHIVE.md per the size policy (the beta105 integration round's own application: the live file stood at 57,988 B with the beta105 record on it); its laws ride THE PRESERVATION LIST and the era rungs
 
-## THE BETA105 ROUND RECORD (2026-12-30, freebuff — Round 4 HOTFIX 14: THE SPLIT-VIEW REPAIR + THE VOICE SEARCH COMMIT; v1.4.37-beta105 vc252, the TWENTY-FIFTH GitHub-built beta)
+## THE BETA105 ROUND RECORD (2026-12-30, freebuff — Round 4 HOTFIX 14: THE SPLIT-VIEW REPAIR + THE VOICE SEARCH COMMIT; v1.4.37-beta105 vc252, the TWENTY-FIFTH GitHub-built beta) — the record MOVED to MAINTAINER-ARCHIVE.md per the size policy (the beta106 round's own application: the live file stood at 57,705 B with the beta105 record on it); its laws ride THE PRESERVATION LIST and the era rungs
 
-**THE ROUND** (base beta104 vc251; the owner's two named features).
-(P1) SPLIT VIEW: beta34's split read `Tab.homeView` for the fresh bottom
-home tab — never populated (the start page is the activity's shared
-`homeView` singleton) — so the bottom view was always null and split
-ALWAYS answered "Can't split this tab" after leaking a new tab. Now
-`splitViewOf` returns the shared home view; a home top tab is refused
-BEFORE creating the fresh tab; any failure closes the fresh tab; focus
-rides `SplitPane.dispatchTouchEvent` (the old `setOnTouchListener(null)`
-wiped the WebView touch recorder); pair members are tracked by OBJECT
-(`splitTopTab`/`splitBotTab`) and validated in `showTab`; view changes
-remount via the ordinary `showTab` pass (`remountSplitFor`); `exitSplitView`
-detaches pane children first (home tab `addView` no longer throws);
-`showTab`'s home branch detaches the singleton before adding; bottom-pane
-omnibox navigation builds the web INTO the bottom pane.
-(P2) VOICE TO SEARCH: Tier A (phone recognizer) Done/Song called
-`stopAndDecode()`, saw `capture == null` and closed the card — the spoken
-words were lost. Now `commitNow()` routes Done/Song: Tier B finalizes the
-capture, Tier A `finishSys()` stops the recognizer and commits its final
-or best live partial (2.5 s watchdog), else retries; no-match/timeout
-retries the phone engine up to two misses (`sysNoMatch`) instead of
-jumping to the download offer; `startSys` resets `wantsWasm`; the
-Fast-live chip uses `capture.cancel()` (no blocking stop on UI).
-`assets/voice.html` gains `__buildPipe()`; a rejected build resets `pipe`
-+ the warm flag so later decodes rebuild instead of failing forever.
+## THE BETA106 ROUND RECORD (2026-12-30, zai — THE STORAGE-TRUTH + ADJUSTABLE-SPLIT ROUND; v1.4.37-beta106 vc253, the TWENTY-SIXTH GitHub-built beta)
 
-**PROBES/GATES**: SplitViewTest +4 Robolectric probes (freebuff's label
-said 154 — it never ran the suite; the measured merge baseline was 155);
-rung #198 test_v1526 (A-F); instant_load_probe_beta105 (RED on pristine
-beta104 vc251, GREEN here); repin_gates_1526 (251/beta104 -> 252/beta105);
-HANDBACK.md rebuilt as the beta105 edition by scripts/build_handback_beta105.py.
+**ROLE / ORDER (the handoff law)**: Freebuff executes first, zai reviews and
+co-executes; neither tags nor publishes until the other's review is green.
+Freebuff's branch tip c6323cf3 ("v1.4.37-beta106 (vc253): storage reclamation
++ reopen removal + cache budget") was the PREVIOUS brief's scope with this
+round's label, on its own line, not on wip: reviewed against the beta105
+integration and NOT merged — (1) `TabManager.close()` has no keep-identity
+mode, so the workspace switch (which empties the live list through the same
+close) would have wiped every saved workspace container — the feature the
+owner verified; (2) the dir lookup was registry-only WITH the flat-shape
+bug (below); (3) it never called `ProfileStore.deleteProfile`; (4) it removed
+`p<n>` unguarded; (5) its file names (probe, gate, handback, evidence dir)
+collide with this round's. Findings live in HANDBACK §0.4. Built on the
+PUBLISHED beta105 (94087959).
 
-**THE INTEGRATION (zai, 2026-12-30 — THE STORAGE RECLAMATION + CLEANUP
-ROUND; freebuff's split/voice work merged, reviewed and shipped with it)**:
-freebuff's beta105 commit 6e384568 rode its PR #4 branch on
-77f22cb8/0a700ccb — NOT on the PUBLISHED beta104 (54210e11). A true 3-way
-merge (fe4fdc28; 13 conflicts by hand: the two picker hunks kept the
-published beta104 picker — the superset — the records kept the real beta104
-publish facts, the gate pins re-pointed). Baseline on the merged tree:
-compiles; Robolectric 155/0/0/3.
-(1) THE REOPEN FEATURE IS RETIRED: no "Reopen"/"reattach" literal in any
-picker, sheet or strings.xml (probe E1 scans every UI file, comments
-stripped); the picker offers Copy / Fresh on a FREE slot; a Copy on a slot
-that already holds an identity says "joined an existing container's
-session"; the full-table toasts say "close a container tab first" / "close
-one first" — true now, because a close frees its slot.
-(2) THE CLOSE LAW (the owner's: "undo tab is enough for accidental
-closes"): `TabManager.close(idx, keepIdentity)`. A user close — the X, the
-swipe, close-others, close-group, the session "replace" restore — reclaims
-the profile AT ONCE through `Tab.reclaimContainerProfile`: the shared-slot
-check FIRST (a sibling tab keeps profile AND mapping — a bug in the first
-draft, caught by its own probe), the mapping forgotten name-guarded, the
-dir measured, `ProfileStore.deleteProfile(String)` on the UI thread (the
-beta85 @UiThread law; androidx.webkit 1.15 carries getAllProfileNames +
-deleteProfile(String), NOT getAllProfiles — javap-verified), a 1.5 s wait
-on the post, a 2 s head start for the API's own removal, then the direct
-tree delete. The line: `container close n=N profile=<name> delete=1|0
-freedBytes=<bytes> via=api|tree|none ms=<n>` (+ `shared=1` / `kept=1`
-variants). close-all reclaims every container (the list is emptied FIRST,
-one job per distinct name). UNDO restores the tab on a BRAND-NEW empty jar
-with an honest toast — never the deleted name (the reclaim thread may
-still be running). THE ONE EXCEPTION — THE TRAP IN THE BRIEF: the
-workspace switch empties the live list through the SAME `tm.close()` as
-the X (WorkspacesActivity.kt) AFTER `Workspaces.switchTo` saved every tab's
-cpn into the space's record; a naive reclaim-on-close would have wiped
-every saved workspace container — the feature the owner verified working.
-The switch is the one keepIdentity=true caller (probe E8 counts callers);
-a keep-close is never undoable (nothing crosses a switch).
-THE SWEEP IS REFERENCE-BASED NOW (the edge-case catcher, and the beta104
-upgrade path): kept = live tabs (`TabManager.peek()`, a new non-constructing
-accessor — a workspace-restored container is not cached until its first
-build and not on disk until the debounced save) ∪ saved tabs' cpn (tabs.json
-+ workspaces.json — both written atomically: temp + fsync + rename) ∪ a
-legacy pid-only tab's slot (the mapping IS that tab's identity) ∪ the
-in-memory cache. A mapped-but-unreferenced profile is an orphan: its dir
-AND its stale mapping go (name-guarded — a slot re-mapped since is never
-touched); a file that exists but will not parse keeps EVERYTHING (never a
-guess). On the owner's device this reclaims the beta104-era dormant jars at
-the first beta105 launch (`container profiles prune removed=<n>`).
-ContainerSeedTest's beta102 "mapped = kept" probe re-pointed to a SAVED tab
-(dated in the test). The tab trash keeps URLs only — restoring from it
-yields a plain tab, so it was never a container reopen (unchanged).
-(3) THE CACHE BUDGET: CacheGuard walked `listOf(File(root,"Default"),
-root)` ONLY — every container profile was invisible to the 24/40 MB cache
-budget, the startup sweep, the exit sweep, the deep-clean diet and the
-breakdown. `profileDirs(root)` now covers every `Profile <n>` in all four
-walks (the breakdown names "Profile 7/Cache=41mb"). THE 200 MB APP-DATA
-PASS rides every guard pass: `storage budget total=<mb>mb over=0|1
-evicted=<mb>mb after=<mb>mb orphans=<n> dormant=<n> open=<n> overAfter=0|1`
-— over budget it escalates: orphan profiles whole → every cache subtree of
-every not-open profile (no renderer holds them) → the open containers'
-HTTP caches through clearCache(true) (per profile, posted to main); when
-site data alone holds the dir over budget the line says so
-(over=1 overAfter=1) and ONE toast advises closing unused containers —
-nothing of the user's is deleted. A 50 MB per-profile pass was written and
-then REMOVED: the shared 24/40 MB budget IS the brief's "or less"; that
-pass could never fire first (decoration — probe G3 bans its return).
-CLOSE BOLT (DataWipe.performExitClear — it never closes tabs; the session
-restores next launch): orphan container profiles reclaimed SYNCHRONOUSLY
-before the process may die, and the checklist's cookies/storage now reach
-every container's OWN jar (beta104 wiped the default jar only — a
-container's logins survived an exit whose checklist promised they would
-not); `exit clear containers orphans=<n> freedBytes=<n> jars=<n> cookies=…
-storage=… cache=…`. The deep-clean-on-close diet (default ON, the standing
-law) now covers container profiles like Default — cookies kept there too.
+**THE ROOT CAUSE (the owner's two flagged lines)**: `container close …
+delete=0 freedBytes=0 via=none` x7 and `container profiles prune removed=0`.
+WebView's `pref_store` is a JsonPrefStore and stores every pref BY DOTTED
+PATH (`components/prefs/json_pref_store.cc`: `prefs_.SetByDottedPath(key, …)`),
+so `kProfileListPref = "profile.list"` (aw_browser_context_store.h) lives
+NESTED: `{"profile":{"list":[{"name":…,"path":"Profile 15"}],"counter":N}}`.
+beta92-105 read a flat top-level `"profile.list"` in all four readers
+(Tab.containerProfileDir / the prune sweep / registeredProfileNames /
+BrowserActivity.containerProfileDirFromRegistry): null on every real device;
+the Robolectric fixtures wrote the flat shape (they confirmed the app's
+belief, not Chromium). containerProfileDir() null → the beta105 close job
+RETURNED BEFORE ProfileStore.deleteProfile; the sweep's candidates came from
+that registry alone. Upstream facts pinned this round: the stored path is
+RELATIVE (`CHECK_EQ(path_string.find_first_of(kSeparators), npos)`), the
+default profile is implicit (never listed), the list is in the persistent
+allowlist since the feature landed, the commit interval is 1 s on Android,
+`deleteProfile` deletes the dir AND `<cacheDir>/<relative>/` synchronously
+on the UI thread (a container's ~7 MB of Android "Cache" per open — gone at
+shutdown, never part of "Data").
+(1.3) FIXED: one reader (nested first, flat fallback, 8 MB cap); the proof
+line `container registry root= bytes= shape= entries= counter= paths=`;
+Bolt's OWN record `name → dir` at every construction (the beta100 dir-diff);
+the API delete never gated on the dir; freedBytes = measured before-minus-
+after in BLOCKS (+ `dir=known|unknown`, `why=`); the sweep sees UNTRACKED
+`Profile <n>` dirs (not in a readable registry, not a kept name's record,
+older than a 15 s grace) — the beta104-era corpses go at first launch.
+(1.1) STORAGE TRUTH: beta105's budget summed File.length() over the WHOLE
+data dir incl. cache/ and code_cache/ (167 "mb" vs Android's 185 MB Data).
+StorageTruth measures like installd (Os.lstat st_blocks*512, bounded 300 ms,
+off-UI; data = data dir minus the two cache dirs + external files; cache =
+the two + external cache), categorized; `storage breakdown phase=startup|
+shutdown|close|deepReclaim-* …` at startup, at shutdown (joined before the
+kill), after each container close, before/after the deep reclaim.
+(1.2) THE TRUE BUDGET: evict-to <=64 MB (Prefs.storageEvictMb; 32/64/128),
+hard warning >=96 MB; oldest-first HTTP-cache eviction (whole Simple-Cache
+entry groups) before whole empties; `biggest=<class>`; HARD 40 -> 32 MB.
+ONE row "Storage budget": Settings > Advanced (2 taps) + the search index
+(1 search: pick=storage_budget).
+(1.4) DEEP RECLAIM once per versionCode (flag first): exit sweep, orphan +
+legacy + untracked profiles, snapshots over cap, derived filter data over
+16 MB, crash dumps; before/after breakdowns. NEVER: vault, bookmarks,
+history db, tabs.json/workspaces.json, live jars, downloads.
+(1.5) CAPS: hist blob 128 -> 64 KB/tab + 4 MB/session (oldest tab first,
+TabManager.capHistBlobs); snapshots 40 -> 20 files / 8 MB; http cache 32 MB.
+The ultra precompile is RAM-only (no disk artefact).
+(P2) THE DIVIDER: 28 dp handle + grip (was 6 dp), live drag, 120 dp min
+pane (SplitRatio.clamp; re-applied on height change — rotation/IME/bars),
+long-press presets 30/50/70, persisted (global default + per-pair by the
+two tabs' tid, bounded 16), `split ratio top= bot= src=drag|preset|restore|
+layout pair=0|1`; the pair stays object-tracked (tabs/containers/history).
 
-**PROBES/GATES (the integration)**: ContainerReclaimTest +12 (the storage
-probe, the shared slot, close-all, the undo law, the reference sweep ×6),
-ContainerIdentityTest +2 (the keep-identity close survives a sweep; the
-byte tally), CacheBudgetTest +6 (the guard sees containers; caches trimmed
-/ site data kept; over-budget-on-site-data names it and deletes nothing;
-THE ACCEPTANCE — ten containers opened, browsed (20 MB of cache each),
-closed → the data dir tiny; the exit sweep) → Robolectric 175/0/0/3 (155 +
-19; the CI label corrected 154 → 174 on both byte-identical copies). RED →
-GREEN, static: the probe RED 40 on the pristine PUBLISHED beta104
-(54210e11), RED 27 on freebuff's 6e384568 (= exactly this round's E1-H4),
-GREEN 42 here. RED → GREEN, behavioural: ContainerReclaimTest +
-CacheBudgetTest run UNCHANGED on a pristine beta104 worktree → 11 of 17
-RED — every probe that encodes a new law (the six passes are the
-keeps-laws beta104 satisfied by keeping everything). Evidence:
-scripts/v1437b105/ (red_probe_beta105_pristine_beta104_54210e11.txt,
-red_probe_beta105_freebuff_6e384568.txt,
-red_robolectric_beta105_pristine_beta104.txt, probe_green_worktree.txt,
-ladder_pretag.txt, robo_tally.txt). GATES: test_v1526 (the 198th rung) F2
-re-pointed to the PUBLISHED guard form + section G (the integration);
-test_v1525 F9, test_v1522-1524 F8, test_v1526 E7 → the 174 label; the
-probe's sections E-H; HANDBACK rebuilt as the ONE beta105 edition
-(build_handback_beta105.py + 12 slices; three beta104 slices re-anchored
-past the close-law block); the beta104 MAINTAINER record MOVED to the
-archive (the size law). NOTE FOR THE NEXT PROBE WRITER (the beta104 flake's
-sibling): under Robolectric `TabManager.instance`, Tab's name cache and
-`Diag.APPCTX` outlive every test's Application — a probe reclaims into a
-dead dir and reads an empty tail unless it resets all three by reflection
-(both new probe classes do, before and after each test).
+**DISAGREEMENTS WITH THE BRIEF (reality wins)**: (a) the brief's expected
+line says `via=close`; the line keeps `via=api|tree|gone|none` (the MECHANISM)
+and adds `why=close` (the trigger) — richer, and the acceptance grep is
+`delete=1`; (b) the breakdown prints KB (finer than MB: a 20 KB vault would
+read 0 MB) with the brief's class names; (c) `histBlobs` is counted in chars
+(they live inside tabs.json) while the other classes are blocks; (d) the
+"orphan hist blobs of dead tabs" item: blobs are fields of saved tabs, not
+files — the cap applies at the next session write, the files are never
+rewritten by the deep reclaim (the brief's NEVER-TOUCH list); (e) the
+"derived filter precompile <=16 MB" cap: the precompile is RAM-only — the
+cap is applied to the filter files on disk (10.9 MB on the owner's device);
+(f) `blobs=23 blobN=10` in the launch line are ms + a count, not MB; (g)
+the owner's log carries `tunnel on … v1.4.37-beta106` beside `app start
+v1.4.37-beta105 vc=252`: the diag log spans launches (rotate-keep-tail), so
+a build labelled 1.4.37-beta106 ran on the device at some point — Freebuff's
+mislabelled c6323cf3 build (vc253) is the likely one; an equal-vc install
+is allowed, so beta106 vc253 installs over either. (h) "totalMB must match
+Android's Data within +/-5%": the DEFINITION now matches; the device's number
+can only be proven on the device (checklist §0.5).
 
-**FREEBUFF'S SPLIT/VOICE WORK, REVIEWED (zai)**: the split-view repair
-holds — WebViews are `PressFx.reserve()`d at creation (the pane reserves it
-removed were redundant; the `setOnTouchListener(null)` wrapper it deleted
-was the real bug: it wiped the WebView's house touch recorder); the
-ordinary showTab pass detaches a pane-parented WebView before re-attaching
-(remountSplitFor is safe); `showTab(idx, false)` in the remount re-stamps
-lastVisitedAt like every deliberate switch. Verified by reading + the 4
-SplitViewTest probes — NOT on a device this round.
+**PROBES/GATES**: instant_load_probe_beta106 RED 46 on pristine 94087959 ->
+GREEN; ContainerRegistryTest +8 (the NESTED registry reclaims — RED on
+beta105), StorageTruthTest +6, SplitRatioTest +6; CacheBudgetTest's fixture
+re-pointed to the nested shape; ContainerReclaimTest/ContainerIdentityTest
+freedBytes re-pointed to blocks-as-floor. Robolectric 195/0/0/3 (175 + 20).
+Rung #199 test_v1527 (A-G) after test_v1526; repin_gates_1527 (174 files,
+idempotent 0; the beta105 probe carried and GREEN here); CI label
+195/0/0/3; beta106 on both byte-identical copies. Evidence under
+scripts/v1437b106/.
 
-**PUBLISHED (GitHub-built, the standing convention)**: the tag
-v1.4.37-beta105 rides at fd96df76 (wip/v1437: the published beta104 8daf9a5f
-→ the merge fe4fdc28 → the integration commit). GITHUB ACTIONS RUN
-52740071364 (https://github.com/arfan1210/bolt-browser/actions/runs/52740071364
-— event=push, the workflow's own `on: push: tags` law; no workflow_dispatch
-sent): every step SUCCESS — the secret gate, the keystore hash pin, the
-keytool cert pin BEFORE any build, the build, the FULL ladder GATE SLICE
-[1..204] ALL GREEN, Robolectric 175/0/0/3, the signer + size law (APK
-HEADROOM 107,277 B), the SOURCE publish, the RELEASES publish, the live
-verify (download-back md5 + the /latest law). SOURCE release 503839873
-(https://github.com/arfan1210/bolt-browser/releases/tag/v1.4.37-beta105,
-11:37:21Z) then RELEASES 503839927
-(https://github.com/arfan1210/bolt-browser-releases/releases/tag/v1.4.37-beta105,
-11:37:24Z), prerelease=true BOTH, the order held. THE ASSET
-Bolt-v1.4.37-beta105.apk 2,892,723 B, sha256
-dac86d2acef1037ef93af29258592c031fb5d302f41657a4b767ccec2b55be2a, md5
-833505bed8d7d7c692520f731c9874b8 — downloaded back ANONYMOUSLY from BOTH
-repos (HTTP 200), BYTE-IDENTICAL. aapt2: versionCode 252 / versionName
-1.4.37-beta105, minSdk 24, targetSdk 34. THE IDENTITY INVARIANT: apksigner
---print-certs on both downloaded assets =
-bcd57eb42ca770a340f78ad64b56999d6238f88ab194cc8c787ee46082938ae4 EXACT
-(CN=Bolt Browser). /latest = v1.4.36 on BOTH repos (the HTML redirect).
-main UNMOVED (3db44398). THE RECORDS: this commit (HANDBACK's verified
-trail; scripts/v1437b105/: publish_meta.json, apk_sha256.txt, apk_md5.txt,
-cert_pin.txt, release_run.txt, the red/green probes, the behavioural RED,
-robo_tally.txt, storage_reclaim_timing.txt, ladder_pretag.txt). NOTE FOR
-THE NEXT BRAIN: PR #3 (base ci/mktag-b103) and PR #4 (base wip/v1437; its
-head 6e384568 is now an ancestor of wip — GitHub marks it merged) — #3
-should be CLOSED as superseded; nothing in the brief asked to touch PRs.
+**PUBLISHED**: PENDING — not built/published yet (no beta106 tag/run).

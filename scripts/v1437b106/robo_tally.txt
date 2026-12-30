@@ -1,0 +1,2 @@
+# Robolectric full suite on wip/v1437 @ 23a3ebd7 — 2026-12-30T13:56Z
+classes 37 — tally 195/0/0/3

@@ -1,4 +1,1159 @@
-# HANDBACK — v1.4.37-beta105 (Round 4 HOTFIX 14: THE SPLIT-VIEW REPAIR + THE VOICE SEARCH COMMIT + THE STORAGE RECLAMATION + CLEANUP ROUND)
+# HANDBACK — v1.4.37-beta106 (THE STORAGE-TRUTH + ADJUSTABLE-SPLIT ROUND)
+
+versionCode 253 / "1.4.37-beta106" on wip/v1437 (main UNMOVED). Base = the
+PUBLISHED beta105 vc252 (94087959). Written by zai (reviewer first, then
+co-executor under the handoff law) for the next brain: this file is
+COMMITTED, not chatted. §0 is this round; the beta105 edition follows as
+history (§0.8 is the evidence; §0.5 is the owner's device checklist).
+
+## (0) THE BETA106 ROUND
+
+### 0.1 WHAT THE ROUND DID
+
+| Law | Status | Proof |
+|---|---|---|
+| **THE REGISTRY TRUTH (P1.3)**: all four pref_store readers read Chromium's NESTED `profile.list` (flat = fallback); a once-per-process proof line `container registry root= bytes= shape= entries= counter= paths=` | DONE | probe B1-B3; ContainerRegistryTest |
+| **THE CLOSE NEVER GATES ON THE DIR**: `ProfileStore.deleteProfile` always runs when no live tab rides the name; Bolt's OWN record `name → dir` is written at every construction; freedBytes = measured before-minus-after in BLOCKS; the line adds `dir=known|unknown` + `why=` | DONE | probe B4-B7; ContainerRegistryTest (nested / flat / no-registry / unknown) |
+| **THE UNTRACKED-DIR SWEEP**: a `Profile <n>` dir no readable registry lists (not a kept name's record, older than 15 s) is reclaimed — the beta104-era corpses; `container profiles prune removed=N cands= untracked= grace= registry= freedBytes=` | DONE | probe B8; ContainerRegistryTest.sweep_untrackedDirsGo… |
+| **STORAGE TRUTH (P1.1)**: a block-accurate, bounded, off-UI breakdown in Android's own Data/Cache definition, by class, at startup / shutdown / after each close / around the deep reclaim | DONE (the DEFINITION; the device's number is the owner's to read) | probe C1-C5; StorageTruthTest |
+| **THE TRUE BUDGET (P1.2)**: evict-to <=64 MB of cache-class, hard warning >=96 MB, oldest-first HTTP-cache eviction, `biggest=<class>`; ONE row "Storage budget" (Advanced = 2 taps; search = 1) | DONE | probe D1-D5 |
+| **DEEP RECLAIM on upgrade (P1.4)**: once per versionCode — exit sweep, orphan/legacy/untracked profiles, snapshots over cap, derived filter data over 16 MB, crash dumps; before/after breakdowns | DONE | probe E1-E3 |
+| **CAPS (P1.5)**: hist blob 64 KB/tab + 4 MB/session (oldest first); snapshots <=20 files AND <=8 MB; http cache <=32 MB | DONE | probe E4-E6; StorageTruthTest |
+| **THE ADJUSTABLE DIVIDER (P2)**: 28 dp handle + grip, live drag, 120 dp min pane (re-applied on resize), long-press presets 30/50/70, persisted global + per-pair, `split ratio top= bot= src=…` | DONE (Robolectric: the pure logic; the touch path is the owner's to feel) | probe F1-F6; SplitRatioTest |
+| PRESERVED (P3): containers, workspace switch keeps containers + groups, split enter/exit, voice, Android 12-14 guards, bar/IME, launch path | UNTOUCHED | the beta105 probe GREEN here; Robolectric 195/0/0/3 |
+
+### 0.2 FIELD RECONCILIATION — the owner's beta105 log, line by line
+
+| The owner's line / reading | Verdict | The evidence that decides it |
+|---|---|---|
+| `container close n=11 profile=bolt-cv2-11-mya36hyi-7 delete=0 freedBytes=0 via=none` (x7) — "close-time reclaim never fires" | **PROVEN FIXED (root cause found)** | `via=none` was Tab.reclaimContainerProfile's early return when `containerProfileDir()` answered null — and it ALWAYS did: the registry reader asked the TOP-LEVEL object for `profile.list` while Chromium stores it NESTED (§0.3). The Robolectric fixtures wrote the flat shape, so beta105's 12 probes passed while every real device answered none. Now: the API delete runs regardless; with a nested fixture the dir is gone and the line reads `delete=1 … dir=known why=close` (ContainerRegistryTest.nestedRegistry_close_reclaimsTheProfile — RED on the beta105 tree). DEVICE PROOF PENDING: the first close on the owner's device. |
+| `container profiles prune removed=0` at every open and at restart — "reconcile with the seeded Profile dirs that DID exist" | **PROVEN FIXED** | Same cause: the sweep's candidates came from that registry alone, and it read nothing. Now the sweep ALSO sees every untracked `Profile <n>` dir; the first beta106 launch reclaims them (`removed=N untracked=N registry=nested`). |
+| `storage budget total=167mb over=0` vs Android's Data 185 MB — "blind to >=18 MB" | **PROVEN FIXED (the definition)** | beta105 summed `File.length()` over the WHOLE data dir INCLUDING `cache/` and `code_cache/`; Android's Data counts BLOCKS, excludes both cache dirs and includes the external files dir. StorageTruth measures like installd. DEVICE PROOF PENDING: `storage breakdown phase=startup data=<kb>` vs the Settings figure (±5% = ±9 MB at 185). |
+| "THE COMPLAINT IS THE PERSISTENT 181–185 MB DATA FLOOR" | **OPEN — now MEASURABLE** | No sandbox can know what the floor is; this round names it: `storage breakdown phase=deepReclaim-before … webViewDefault= profiles= crash= dbs= …` is the first line of the owner's next log, and the deep reclaim takes every cache-class item in it (orphan profiles, crash dumps, over-cap snapshots/filter data). If the floor is site data of live/saved containers (`webViewDefault`/`profiles`), it is the user's and the line says so. |
+| Android Cache 3.15 -> 52.65 MB during 7 container opens -> 0.729 after shutdown | **EXPLAINED** | Each named profile's HTTP cache is `<cacheDir>/Profile <n>/HTTP Cache` (Chromium `BuildCachePath`): ~7 MB per container, "Cache" (never "Data"), emptied by the exit sweep (the owner's reading). The 32 MB hard cap now trims it mid-session too. |
+| `snap retain disk=40` ("how many MB?") | **ANSWERED + CAPPED** | 40 snapshot files on disk under the old 40-file / 8 MB budget (<= 8 MB). Now <=20 files AND <=8 MB; the breakdown's `snaps=<kb>` names the real figure. |
+| `perf launch ms=801 … blobs=23 blobN=10` ("hist blobs MB?") | **REFUTED (a misread of the field names)** | `blobs=` is MILLISECONDS to refill the saved histories, `blobN=` the COUNT of tabs refilled — not MB. The per-tab blob cap is a constant (`HIST_BLOB_CAP`, 128 KB -> 64 KB this round; 4 MB per session); `storage breakdown … histBlobs=<kb>` is the real figure. launch ms=801 is the owner's baseline (P3). |
+| `filters state el=2220KB/0d … hz=5420KB/6d ak=71KB/0d`, `preset precompile tier=ultra rules=126603 ms=1817` ("derived — cache-class?") | **PARTLY** | The lists on disk (`files/filters/builtin_*.txt`, ~10.9 MB total on the owner's device) are the SOURCE lists — re-fetchable but needed offline: measured as `filtersDerived`, capped at 16 MB (oldest built-in list first). The ultra precompile is RAM-only (`precompileH`/volatile flags; no disk write) — nothing to cap on disk. `ms=1817` is the compile time on an idle spare thread. |
+| `split enter top=132 bot=133` ("fixed 50/50") | **PROVEN FIXED** | The pair now restores its own ratio (or the global default) on enter: `split ratio top=<pct> bot=<pct> src=restore pair=0|1`; drag -> `src=drag`, long-press 30/50/70 -> `src=preset:30`. |
+| `tunnel on port=35233 v1.4.37-beta106` beside `app start v1.4.37-beta105 vc=252` | **EXPLAINED** | The tunnel line prints `BuildConfig.VERSION_NAME`; the diag log spans launches (rotate-keep-tail), so a build labelled 1.4.37-beta106 ran on the device at some point — Freebuff's mislabelled c6323cf3 build (vc253) is the likely one (§0.4). An equal-versionCode install is allowed; beta106 vc253 installs over either. |
+
+### 0.3 THE ROOT CAUSE, WITH FILE:LINE
+
+- `components/prefs/json_pref_store.cc` (upstream, read this round): `SetValue`
+  → `prefs_.SetByDottedPath(key, std::move(value))`; `RemoveByDottedPath`.
+- `android_webview/browser/aw_browser_context_store.h`:
+  `constexpr char kProfileListPref[] = "profile.list"; kProfileCounterPref[] = "profile.counter"`.
+  → on disk: `{"profile":{"list":[{"name":…,"path":"Profile 15"}],"counter":N}, …}`.
+- The beta105 tree (94087959): `Tab.java` `containerProfileDir()` line ~1614
+  `list = o.optJSONArray("profile.list");` (the sweep ~1412, `registeredProfileNames`
+  ~1883) and `BrowserActivity.containerProfileDirFromRegistry` ~11906 — four
+  top-level reads; `reclaimContainerProfile` lines ~1726-1731: `if (dir == null) {
+  log "… delete=0 freedBytes=0 via=none"; return; }` BEFORE the `PROFILE_MAIN.post`
+  that calls `deleteProfile`.
+- Also pinned upstream this round (so nobody re-chases it): the stored path is
+  RELATIVE (`CHECK_EQ(path_string.find_first_of(kSeparators), npos)`), the
+  default profile is implicit (never listed), the list is in the persistent
+  allowlist since the feature landed (`aw_feature_list_creator.cc`
+  `kPersistentPrefsAllowlist`), `ImportantFileWriter`'s commit interval is 1 s on
+  Android, and `DeleteContext` removes the dir AND `<cacheDir>/<relative>/`
+  synchronously on the UI thread.
+
+### 0.4 FREEBUFF'S BRANCH, REVIEWED (the handoff law)
+
+`origin/freebuff/a783cc09899430780c05ac00-wip` tip **c6323cf3** — "v1.4.37-beta106
+(vc253): storage reclamation + reopen removal + cache budget", on 6e384568,
+NOT on wip: the PREVIOUS brief's scope with this round's label. Reviewed, NOT merged:
+1. `TabManager.close()` has no keep-identity mode — the workspace switch
+   empties the live list through that same close (WorkspacesActivity.kt), so it
+   would have wiped every saved workspace container, the feature the owner
+   verified on beta105.
+2. The dir lookup was registry-only, with the flat-shape bug (§0.3) — on the
+   owner's device it would have answered `via=none` exactly like beta105.
+3. It never called `ProfileStore.deleteProfile` (tree delete only): Chromium's
+   registry entry and in-memory profile stayed behind.
+4. It removed the `p<n>` mapping unguarded (a slot re-mapped since is never
+   touched in the published law).
+5. Its file names (`instant_load_probe_beta106.py`, `test_v1527.py`,
+   `build_handback_beta106.py`, `scripts/v1437b106/*`) collide with this
+   round's — a merge would have forced renames on one side.
+What was right in it (and is in this round independently): storage
+reclamation at close, the reopen removal, a cache budget. REVIEW STATUS OF
+THIS ROUND: Freebuff's review of zai's commits is PENDING at the time of this
+edition — per the law, no tag / publish until it is green (the owner is told
+so in the final report).
+
+### 0.5 OWNER DEVICE-ACCEPTANCE CHECKLIST (Realme RMX2020, Android 10 — run blind)
+
+1. Install beta106 over the current build (Settings > Apps > Bolt > install
+   from the APK; the version must read 1.4.37-beta106 / 253). Do NOT clear data.
+2. Open Bolt ONCE and leave it on the home page for ~15 s. Then open the
+   container picker once (no container needed). Export the DevLog (crash-notice
+   page > copy diagnostics) and check these lines exist:
+   - `container registry root=app_webview … shape=nested entries=<n>` — the
+     proof the registry is read now (shape=nested is the expected word);
+   - `container profiles prune removed=<n> … untracked=<n> registry=nested freedBytes=<n>`
+     — the beta104-era corpses going (removed may be > 0 the first time only);
+   - `storage deepReclaim freedMB=<n> items=… before=<n> after=<n>` with its
+     `storage breakdown phase=deepReclaim-before` / `-after` lines — WHAT the
+     floor was (the class with the biggest kb is the answer);
+   - `storage breakdown phase=startup data=<kb> cache=<kb> …` and
+     `storage budget total=<n>mb over=0|1 … evictTo=64mb warn=96mb`.
+3. **The storage readings** (Settings > Apps > Bolt > Storage, after "Force
+   stop" so the figure settles): Data should be at least ~half of the old
+   181-185 MB unless the breakdown names `webViewDefault`/`profiles` (site data
+   of live/saved logins — never touched by design); Cache <= 5 MB. Compare the
+   Settings "Data" figure with `data=<kb>` of the last breakdown: within
+   ±5 % (±9 MB) is the pass.
+4. **Close-time reclaim**: open a container (Copy or Fresh), visit one page,
+   close it with the X. Within ~5 s the log shows
+   `container close n=<n> profile=… delete=1 freedBytes=<n> via=api|tree dir=known why=close`
+   — `delete=1` is the pass (`via=none dir=unknown` is the corpse to send).
+   The Settings "Data" figure drops by about freedBytes (±blocks).
+5. **Shutdown**: use the power tile > Close Bolt. Reopen Settings: Cache <= 5 MB;
+   the log's last line before the kill is `storage breakdown phase=shutdown …`.
+6. **The divider**: open a page, Split view. Drag the handle: the panes resize
+   live; neither pane gets smaller than 120 dp. Long-press the handle: pick
+   "Top 30% · bottom 70%". Exit split, split the SAME tab pair again: the 30/70
+   comes back (`split ratio … src=restore pair=1`). Rotate the phone: the ratio
+   holds (`src=layout` only if the min-pane law had to clamp). Switch workspace
+   and back, split again: the last ratio is the default (`src=restore`).
+7. **Workspace switch keeps containers + groups** (regression): open two
+   containers in a group, switch workspace, switch back: both containers keep
+   their logins and the group; the log shows `container close … delete=0 … kept=1`
+   only (never `delete=1` on a switch).
+8. **The Storage budget row**: Settings > search "Storage budget" > one tap: the
+   sheet shows Android Data / Cache and where it lives. Pick 32 MB, Clean now,
+   reopen: the figure is smaller; the log has `storage budget set evictTo=32mb
+   door=settings` and `storage budget clean door=user`.
+Send the DevLog back; `storage breakdown phase=deepReclaim-before` is the
+line the next round starts from.
+
+### 0.6 DISAGREEMENTS WITH THE BRIEF (reality wins; noted, not hidden)
+
+- `via=close` -> the line keeps `via=api|tree|gone|none` (the mechanism) and
+  adds `why=close` (the trigger). The acceptance is `delete=1`.
+- The breakdown prints KB, not MB (a 20 KB vault would read "0 MB"), with the
+  brief's class names; `histBlobs` is chars (they live inside tabs.json), the
+  other classes are blocks.
+- "Orphan hist blobs of dead tabs": blobs are FIELDS of saved tabs, not files;
+  the cap applies at the next session write; tabs.json / workspaces.json are
+  never rewritten by the deep reclaim (the brief's own NEVER-TOUCH list).
+- "Derived filter precompile <=16 MB": the precompile is RAM-only; the cap is on
+  the filter files on disk.
+- "totalMB must match Android's Data within ±5 %": the definition matches; the
+  proof is the owner's Settings figure (step 3).
+- "Neither tags nor publishes until the other's review is green": honored —
+  see the report's publish status.
+
+### 0.7 THE CODE (anchor-sliced from the live files)
+
+Tab.readProfileList (the Chromium-true reader) + the proof line:
+```java
+    public static org.json.JSONArray readProfileList(org.json.JSONObject o) {
+        try {
+            if (o == null) return null;
+            org.json.JSONObject p = o.optJSONObject("profile");
+            if (p != null) {
+                org.json.JSONArray l = p.optJSONArray("list");
+                if (l != null) return l;
+            }
+        } catch (Throwable ignored) {}
+        return o.optJSONArray("profile.list");
+    }```
+```java
+    public static void logRegistryOnce(Context c) {
+        try {
+            if (c == null) return;
+            java.io.File dataRoot = c.getFilesDir().getParentFile();
+            java.io.File[] kids = dataRoot == null ? null : dataRoot.listFiles();
+            if (kids == null) return;
+            for (java.io.File root : kids) {
+                if (!root.isDirectory() || !isWebViewRootName(root.getName())) continue;
+                synchronized (REGISTRY_LOGGED) {
+                    if (!REGISTRY_LOGGED.add(root.getName())) continue;
+                }
+                java.io.File registry = new java.io.File(root, "pref_store");
+                org.json.JSONObject o = readRegistry(root);
+                org.json.JSONArray list = o == null ? null : readProfileList(o);
+                int n = list == null ? 0 : list.length();
+                int rel = 0, abs = 0;
+                int lim = Math.min(n, 512);
+                for (int i = 0; i < lim; i++) {
+                    org.json.JSONObject e = list.optJSONObject(i);
+                    String p = e == null ? null : e.optString("path", "");
+                    if (p == null || p.isEmpty()) continue;
+                    if (com.bolt.browser.ui.BrowserActivity.CONTAINER_PROFILE_DIR
+                            .matcher(p).matches()) rel++;
+                    else abs++;
+                }
+                long bytes = registry.isFile() ? registry.length() : -1L;
+                com.bolt.browser.util.Diag.log(c, "container registry root=" + root.getName()
+                        + " bytes=" + bytes + " shape=" + registryShape(root)
+                        + " entries=" + n
+                        + " counter=" + (o == null ? -1 : o.optInt("profile.counter",
+                                o.optJSONObject("profile") == null ? -1
+                                        : o.optJSONObject("profile").optInt("counter", -1)))
+                        + " paths=" + (abs == 0 ? "rel" : rel == 0 ? "abs" : "mixed"));
+            }
+        } catch (Throwable ignored) {}
+    }```
+THE CLOSE JOB (the API delete never gated on the dir; measured freed bytes):
+```java
+    public static void reclaimContainerProfile(final Context c, final int n,
+            final String name, final String why) {
+        if (c == null || name == null || n <= 0
+                || !name.startsWith(CONTAINER_PROFILE_PREFIX)) return;
+        final Context app = c.getApplicationContext() == null ? c : c.getApplicationContext();
+        try {
+            Thread th = new Thread(() -> {
+                final long t0 = android.os.SystemClock.elapsedRealtime();
+                try {
+                    logRegistryOnce(app);   // beta106: the shape proof, once per process
+                    // the shared-slot check comes FIRST: a sibling tab still
+                    // riding the name keeps the profile AND its mapping
+                    if (liveTabUsesProfile(name)) {
+                        com.bolt.browser.util.Diag.log(app, "container close n=" + n
+                                + " profile=" + name + " delete=0 freedBytes=0 shared=1"
+                                + " via=kept ms=" + (android.os.SystemClock.elapsedRealtime() - t0));
+                        return;
+                    }
+                    forgetContainerProfile(app, n, name);
+                    final java.io.File dir = containerProfileDir(app, name);
+                    final boolean known = dir != null;
+                    // THE MEASURE, BEFORE: real bytes on disk (the profile's
+                    // own dir when it is known; the whole "Profile <n>" family
+                    // when it is not — the delta is still a measurement, never
+                    // an estimate)
+                    final long before = known ? treeBytes(dir)
+                            : profileDirsBytes(app.getFilesDir().getParentFile());
+                    final java.util.concurrent.CountDownLatch done =
+                            new java.util.concurrent.CountDownLatch(1);
+                    final boolean[] api = {false};
+                    boolean posted = false;
+                    try {
+                        posted = PROFILE_MAIN.post(() -> {
+                            try {
+                                // the list mutates on the UI thread only: a tab that
+                                // re-entered between the worker's check and this call
+                                // (an undo, a switch back) keeps its profile
+                                if (!liveTabUsesProfile(name)) {
+                                    androidx.webkit.ProfileStore ps =
+                                            androidx.webkit.ProfileStore.getInstance();
+                                    api[0] = ps != null && ps.deleteProfile(name);
+                                }
+                            } catch (Throwable ignored) {
+                            } finally { done.countDown(); }
+                        });
+                    } catch (Throwable ignored) {}
+                    if (posted) {
+                        try { done.await(1500L, java.util.concurrent.TimeUnit.MILLISECONDS); }
+                        catch (InterruptedException ignored) {}
+                    }
+                    String via;
+                    boolean gone;
+                    long after;
+                    if (known) {
+                        // the API may finish its directory removal on its own
+                        // thread — give it a bounded head start before the tree
+                        long deadline = android.os.SystemClock.elapsedRealtime() + 2000L;
+                        while (api[0] && dir.exists()
+                                && android.os.SystemClock.elapsedRealtime() < deadline) {
+                            try { Thread.sleep(40L); } catch (InterruptedException ignored) {}
+                        }
+                        if (dir.exists()) {
+                            if (liveTabUsesProfile(name)) {
+                                com.bolt.browser.util.Diag.log(app, "container close n=" + n
+                                        + " profile=" + name + " delete=0 freedBytes=0 shared=1"
+                                        + " via=race ms=" + (android.os.SystemClock.elapsedRealtime() - t0));
+                                return;
+                            }
+                            deleteTree(dir);
+                            via = dir.exists() ? "tree-partial" : "tree";
+                        } else {
+                            via = api[0] ? "api" : "gone";
+                        }
+                        gone = !dir.exists();
+                        after = gone ? 0L : treeBytes(dir);
+                    } else {
+                        gone = api[0];
+                        after = profileDirsBytes(app.getFilesDir().getParentFile());
+                        via = api[0] ? "api" : "none";
+                    }
+                    final long freed = Math.max(0L, before - after);
+                    if (gone) forgetContainerProfileDir(app, name);
+                    com.bolt.browser.util.Diag.log(app, "container close n=" + n
+                            + " profile=" + name
+                            + " delete=" + (gone ? 1 : 0)
+                            + " freedBytes=" + freed
+                            + " via=" + via
+                            + " api=" + (api[0] ? 1 : 0)
+                            + " dir=" + (known ? "known" : "unknown")
+                            + " why=" + why
+                            + " ms=" + (android.os.SystemClock.elapsedRealtime() - t0));
+                    // v1.4.37-beta106 (P1.1) — the breakdown AFTER each
+                    // container close (off this thread's back: parked 1.2 s,
+                    // rate-limited; the owner's "Data after close" reading)
+                    if (gone) com.bolt.browser.util.StorageTruth.breakdown(app, "close", 1200L);
+                } catch (Throwable t) {
+                    try {
+                        com.bolt.browser.util.Diag.log(app, "container close n=" + n
+                                + " failed cls=" + t.getClass().getSimpleName());
+                    } catch (Throwable ignored) {}
+                }
+            }, "bolt-profile-reclaim");
+            th.setDaemon(true);
+            th.start();
+        } catch (Throwable ignored) {}
+    }```
+OUR OWN RECORD (name -> dir at every construction):
+```java
+    static void recordContainerProfileDir(Context c, String name,
+            java.util.HashMap<String, java.util.HashSet<String>> before) {
+        try {
+            if (c == null || name == null || before == null) return;
+            java.io.File dir = newestProfileDirSince(c.getFilesDir().getParentFile(), before);
+            if (dir == null || dir.getParentFile() == null) return;
+            String rec = dir.getParentFile().getName() + "/" + dir.getName();
+            if (!RECORD_DIR.matcher(rec).matches()) return;
+            android.content.SharedPreferences sp = dirPrefs(c);
+            if (sp != null) sp.edit().putString(name, rec).apply();
+        } catch (Throwable ignored) {}
+    }
+
+    /** the "Profile <n>" dir that appeared since [before] across every
+     *  app_webview* root (the newest when several did), or null. */
+    static java.io.File newestProfileDirSince(java.io.File dataRoot,
+            java.util.HashMap<String, java.util.HashSet<String>> before) {
+        java.io.File best = null;
+        long bestAt = -1L;
+        try {
+            java.io.File[] kids = dataRoot == null ? null : dataRoot.listFiles();
+            if (kids == null) return null;
+            for (java.io.File root : kids) {
+                if (!root.isDirectory() || !isWebViewRootName(root.getName())) continue;
+                java.util.HashSet<String> was = before.get(root.getName());
+                java.io.File[] ds = root.listFiles();
+                if (ds == null) continue;
+                for (java.io.File d : ds) {
+                    if (!d.isDirectory() || !com.bolt.browser.ui.BrowserActivity
+                            .CONTAINER_PROFILE_DIR.matcher(d.getName()).matches()) continue;
+                    if (was != null && was.contains(d.getName())) continue;
+                    long at = d.lastModified();
+                    if (at > bestAt) { bestAt = at; best = d; }
+                }
+            }
+        } catch (Throwable ignored) {}
+        return best;
+    }```
+THE UNTRACKED-DIR SWEEP:
+```java
+                // v1.4.37-beta106 (P1.3) — UNTRACKED DIRS. A "Profile <n>"
+                // dir this registry does not list is not a profile Chromium
+                // can reach: its store is rebuilt from this very file, so on
+                // the next open of that name it creates a NEW dir — the old
+                // one is dead weight forever (the beta92-105 sweep never
+                // saw them: its candidates came from the registry alone,
+                // and it read the registry wrong). Law: readable registry +
+                // readable session → every unlisted "Profile <n>" dir goes,
+                // EXCEPT a dir our own record ties to a referenced name and
+                // a dir younger than the grace window (Chromium flushes a
+                // new entry within ~1 s; 15 s is the margin).
+                java.util.HashSet<String> tracked = new java.util.HashSet<>();
+                for (int i = 0; i < lim; i++) {
+                    org.json.JSONObject e = list.optJSONObject(i);
+                    if (e != null) tracked.add(e.optString("path"));
+                }
+                java.util.HashSet<String> recordedKept = new java.util.HashSet<>();
+                try {
+                    android.content.SharedPreferences rp = dirPrefs(c);
+                    if (rp != null) {
+                        for (java.util.Map.Entry<String, ?> e : rp.getAll().entrySet()) {
+                            if (e.getValue() instanceof String && kept.contains(e.getKey())) {
+                                String r = (String) e.getValue();
+                                int sl = r.lastIndexOf('/');
+                                if (sl > 0) recordedKept.add(r.substring(sl + 1));
+                            }
+                        }
+                    }
+                } catch (Throwable ignored) {}
+                java.io.File[] ds = root.listFiles();
+                if (ds != null && refs != null) {
+                    long now = System.currentTimeMillis();
+                    for (java.io.File d : ds) {
+                        if (removed >= 32) break;
+                        if (!d.isDirectory() || !com.bolt.browser.ui.BrowserActivity
+                                .CONTAINER_PROFILE_DIR.matcher(d.getName()).matches()) continue;
+                        if (tracked.contains(d.getName()) || recordedKept.contains(d.getName())) continue;
+                        long age = now - d.lastModified();
+                        if (age >= 0 && age < PRUNE_GRACE_MS) { tally[2]++; continue; }
+                        if (bytesOut != null) bytesOut[0] += treeBytes(d);
+                        deleteTree(d);
+                        if (!d.exists()) { removed++; tally[1]++; }
+                    }
+                }```
+StorageTruth — the measurement, the classes, the line:
+```kotlin
+    /** the measurement (off the UI thread; bounded by [budgetMs]). */
+    @JvmStatic fun measure(ctx: Context, budgetMs: Long = 300L): Snap {
+        val s = Snap()
+        val t0 = SystemClock.elapsedRealtime()
+        val w = Walker(t0 + budgetMs)
+        for (k in CATEGORIES) s.cat[k] = 0L
+        try {
+            val root = ctx.filesDir.parentFile
+            if (root != null) {
+                // the data categories FIRST (Android's "Data" classes) —
+                // the cache tree (tens of thousands of Chromium cache
+                // entries) walks LAST inside the same deadline
+                val cacheRoots = ArrayList<File>()
+                root.listFiles()?.sortedBy { it.name }?.forEach { top ->
+                    val n = top.name
+                    when {
+                        n == "cache" || n == "code_cache" -> cacheRoots += top
+                        else -> measureData(top, n, w, s)
+                    }
+                }
+                for (c in cacheRoots) {
+                    val b = w.du(c)
+                    s.add("httpCache", b)
+                    s.cache += b
+                }
+                // the data dir's own blocks + its loose files
+                s.add("other", loose(top = root, w = w))
+            }
+            // the external files dir is part of Android's "Data"
+            try {
+                val exts = ctx.getExternalFilesDirs(null)
+                if (exts != null) for (e in exts) {
+                    if (e == null || !e.isDirectory) continue
+                    val b = w.du(e)
+                    val dl = logicalDownloadsIn(e)
+                    s.ext += b
+                    s.add("downloads", dl)
+                    s.add("other", b - dl)
+                }
+            } catch (t: Throwable) {}
+            try {
+                val ecs = ctx.getExternalCacheDirs()
+                if (ecs != null) for (e in ecs) {
+                    if (e == null || !e.isDirectory) continue
+                    s.cache += w.du(e)
+                }
+            } catch (t: Throwable) {}
+        } catch (t: Throwable) {}
+        s.files = w.files
+        s.dirs = w.dirs
+        s.partial = if (w.partial) 1 else 0
+        // data = every category except httpCache (cache/ and code_cache/)
+        for ((k, v) in s.cat) if (k != "httpCache") s.data += v
+        s.ms = SystemClock.elapsedRealtime() - t0
+        return s
+    }```
+```kotlin
+    private fun measureData(top: File, n: String, w: Walker, s: Snap) {
+        when {
+            isWebViewRoot(n) -> {
+                top.listFiles()?.sortedBy { it.name }?.forEach { c ->
+                    val cn = c.name
+                    val cat = when {
+                        PROFILE_DIR.matches(cn) -> "profiles"
+                        cn == "Crashpad" -> "crash"
+                        else -> "webViewDefault"
+                    }
+                    s.add(cat, w.du(c))
+                }
+                s.add("webViewDefault", loose(top, w))   // the root's own blocks + loose files
+            }
+            n == "files" -> {
+                top.listFiles()?.sortedBy { it.name }?.forEach { c ->
+                    val cn = c.name
+                    val cat = when {
+                        cn == "switch_snaps" -> "snaps"
+                        cn == "filters" -> "filtersDerived"
+                        cn == "databases" || cn == "db" -> "dbs"
+                        cn == "offline" -> "offline"
+                        cn.equals("Download", true) || cn.equals("Downloads", true) -> "downloads"
+                        VAULT_FILE.matches(cn) -> "vault"
+                        cn == "tabs.json" || cn == "workspaces.json" -> "other"   // the blob share is split out below
+                        else -> "other"
+                    }
+                    s.add(cat, w.du(c))
+                }
+                // the history blobs live INSIDE tabs.json / workspaces.json
+                // ("hist": a per-tab string, capped) — split their share out
+                var blob = 0L
+                var tabs = 0
+                for (fn in arrayOf("tabs.json", "workspaces.json")) {
+                    val f = File(top, fn)
+                    if (!f.isFile) continue
+                    val pair = histBlobBytes(f)
+                    blob += pair.first
+                    tabs += pair.second
+                }
+                if (blob > 0) { s.add("histBlobs", blob); s.add("other", -blob) }
+                s.histTabs = tabs
+                s.add("other", loose(top, w))
+            }
+            n == "databases" || n == "db" -> s.add("dbs", w.du(top))
+            n == "shared_prefs" -> s.add("prefs", w.du(top))
+            n == "no_backup" -> {
+                top.listFiles()?.forEach { c ->
+                    s.add(if (VAULT_FILE.matches(c.name)) "vault" else "prefs", w.du(c))
+                }
+            }
+            else -> s.add("other", w.du(top))
+        }
+    }```
+```kotlin
+    /** the diag line (privacy-safe: sizes, counts, timings only). */
+    @JvmStatic fun line(phase: String, s: Snap): String {
+        val sb = StringBuilder("storage breakdown phase=")
+        sb.append(phase)
+                .append(" data=").append(kb(s.data)).append("kb")
+                .append(" cache=").append(kb(s.cache)).append("kb")
+                .append(" total=").append(kb(s.total())).append("kb")
+                .append(" ext=").append(kb(s.ext)).append("kb")
+        for (k in CATEGORIES) sb.append(' ').append(k).append('=').append(kb(s.cat[k] ?: 0L)).append("kb")
+        sb.append(" histTabs=").append(s.histTabs)
+                .append(" files=").append(s.files)
+                .append(" dirs=").append(s.dirs)
+                .append(" ms=").append(s.ms)
+                .append(" partial=").append(s.partial)
+        return sb.toString()
+    }```
+CacheGuard.budgetPass (the true figure, 64/96, oldest-first) + the eviction:
+```kotlin
+    private fun budgetPass(ctx: Context, startup: Boolean, web: WebView?) {
+        try {
+            // v1.4.37-beta106 (P1.2) — THE TRUE MEASUREMENT. beta105 summed
+            // File.length() over the WHOLE data dir (cache/ and code_cache/
+            // included): 167 "mb" against Android's 185 MB Data — blind to
+            // blocks, directory blocks and the external files dir, and
+            // counting a class Android does not. StorageTruth measures the
+            // way installd does (bounded, 300 ms).
+            val before = StorageTruth.measure(ctx, 300L)
+            val total = before.data
+            val evictToMb = try { com.bolt.browser.util.Prefs.get(ctx).storageEvictMb() }
+                            catch (_: Throwable) { EVICT_TO_DEFAULT_MB }
+            val evictTo = evictToMb * 1024 * 1024
+            val warnAt = evictTo + WARN_ABOVE_MB * 1024 * 1024
+            val unit = " blocks=1 evictTo=" + evictToMb + "mb warn=" + (warnAt / (1024 * 1024)) + "mb"
+            if (total <= evictTo) {
+                if (startup) Diag.log(ctx, "storage budget total=" + mb(total) + "mb over=0"
+                        + " cache=" + mb(before.cache) + "mb" + unit)
+                return
+            }
+            if (visitLeft <= 0) return
+            var evicted = 0L
+            var orphans = 0
+            var oldestFirst = 0L
+            try {
+                val r = com.bolt.browser.core.Tab.reclaimOrphanContainerProfiles(ctx)
+                orphans = r[0].toInt(); evicted += r[1]
+            } catch (_: Throwable) {}
+            val open = openPaths(ctx, web)
+            // not-open = the flat layout / an open-less Default (key null) OR a named
+            // profile no renderer holds (a key not in the open set)
+            val dormant = dirsOf(cacheDirs(ctx), STARTUP_SET)
+                    .filter { profileKey(it, open)?.let { it in open } != true }
+            // v1.4.37-beta106 (P1.5) — OLDEST FIRST: the not-open profiles'
+            // HTTP caches give up their oldest entries before anything is
+            // emptied whole (a rolling cap keeps the newest pages fast)
+            for (d in dormant) {
+                if (d.name == "Cache") oldestFirst += trimHttpCacheOldestFirst(d, TRIM_KEEP)
+            }
+            evicted += oldestFirst
+            var afterSnap = StorageTruth.measure(ctx, 300L)
+            if (afterSnap.data > evictTo) {
+                evicted += emptyAll(dormant)
+                clearOpenContainerCaches(openProfiles(ctx, live = true))
+                if (web != null) main.post { try { web.clearCache(true) } catch (_: Throwable) {} }
+                afterSnap = StorageTruth.measure(ctx, 300L)
+            }
+            val after = afterSnap.data
+            Diag.log(ctx, "storage budget total=" + mb(total) + "mb over=1 evicted=" +
+                    mb(evicted) + "mb after=" + mb(after) + "mb orphans=" + orphans +
+                    " dormant=" + dormant.size + " open=" + open.size +
+                    " overAfter=" + (if (after > evictTo) 1 else 0) +
+                    " cache=" + mb(before.cache) + "mb oldestFirst=" + mb(oldestFirst) + "mb" +
+                    " biggest=" + biggest(afterSnap) + unit +
+                    (if (startup) " startup=1" else ""))
+            if (after > evictTo && !budgetToasted) {
+                budgetToasted = true
+                val big = biggest(afterSnap)
+                val hard = after >= warnAt
+                main.post {
+                    try {
+                        Fx.toast(ctx, "Storage is " + mb(after) + " MB — over the " +
+                                evictToMb + " MB budget" + (if (hard) " (hard warning)" else "") +
+                                ", mostly " + big + ". Close unused container tabs")
+                    } catch (_: Throwable) {}
+                }
+            }
+        } catch (_: Throwable) {}
+    }```
+```kotlin
+    fun trimHttpCacheOldestFirst(dir: File, target: Long): Long {
+        try {
+            val files = dir.listFiles() ?: return 0L
+            class Grp(val key: String, var bytes: Long, var at: Long)
+            val groups = HashMap<String, Grp>()
+            var total = 0L
+            for (f in files) {
+                if (!f.isFile) continue
+                val nm = f.name
+                val i = nm.lastIndexOf('_')
+                if (i < 8) continue                      // the index, a stray file
+                val key = nm.substring(0, i)
+                val g = groups.getOrPut(key) { Grp(key, 0L, 0L) }
+                val len = f.length()
+                g.bytes += len
+                g.at = maxOf(g.at, f.lastModified())
+                total += len
+            }
+            if (total <= target) return 0L
+            var left = total
+            var freed = 0L
+            for (g in groups.values.sortedBy { it.at }) {
+                if (left <= target) break
+                for (f in files) {
+                    val nm = f.name
+                    val i = nm.lastIndexOf('_')
+                    if (i < 8 || nm.substring(0, i) != g.key || !f.isFile) continue
+                    val len = f.length()
+                    if (f.delete()) { freed += len; left -= len }
+                }
+            }
+            return freed
+        } catch (_: Throwable) { return 0L }
+    }```
+DeepReclaim.run (the items; never the user's data):
+```java
+            StorageTruth.Snap before = StorageTruth.measure(app, 1500L);
+            Diag.log(app, StorageTruth.line("deepReclaim-before", before));
+
+            // (1) cache-class: the exit sweep, joined (bounded)
+            long cache = 0L;
+            try {
+                Thread[] ex = {null};
+                CacheGuard.exit(app, "update");
+                long deadline = SystemClock.elapsedRealtime() + 4000L;
+                while (SystemClock.elapsedRealtime() < deadline) {
+                    Thread live = null;
+                    for (Thread t : Thread.getAllStackTraces().keySet()) {
+                        if ("bolt-cache-exit".equals(t.getName()) && t.isAlive()) { live = t; break; }
+                    }
+                    if (live == null) break;
+                    try { live.join(100L); } catch (InterruptedException ignored) {}
+                }
+                StorageTruth.Snap mid = StorageTruth.measure(app, 1500L);
+                cache = Math.max(0L, before.getCache() - mid.getCache());
+                freed += cache;
+            } catch (Throwable ignored) {}
+
+            // (2) orphan + legacy + untracked container profiles (the sweep sees them now)
+            long[] p = {0L, 0L};
+            try {
+                p[0] = com.bolt.browser.core.Tab.pruneContainerProfiles(app, p);
+            } catch (Throwable ignored) {}
+            freed += p[1];
+
+            // (3) snapshots over the cap (oldest first)
+            int snaps = 0;
+            try {
+                File dir = new File(Prefs.get(app).filesDir(), "switch_snaps");
+                long b0 = StorageTruth.nodeBytes(dir);
+                snaps = SwitchSnapDisk.pruneDisk(dir);
+                freed += Math.max(0L, b0 - StorageTruth.nodeBytes(dir));
+            } catch (Throwable ignored) {}
+
+            // (4) derived filter data over the cap — the downloaded built-in
+            // lists only (builtin_<key>.txt), oldest first; the user's own
+            // lists and the catalog are never touched
+            long filters = 0L;
+            try {
+                File fd = Prefs.get(app).filtersDir();
+                File[] fs = fd.listFiles();
+                if (fs != null) {
+                    long total = 0L;
+                    java.util.ArrayList<File> lists = new java.util.ArrayList<>();
+                    for (File f : fs) {
+                        long b = StorageTruth.nodeBytes(f);
+                        total += b;
+                        if (f.isFile() && f.getName().startsWith("builtin_")) lists.add(f);
+                    }
+                    if (total > FILTERS_CAP) {
+                        java.util.Collections.sort(lists, (a, b) ->
+                                Long.compare(a.lastModified(), b.lastModified()));
+                        for (File f : lists) {
+                            if (total <= FILTERS_CAP) break;
+                            long b = StorageTruth.nodeBytes(f);
+                            if (f.delete()) { filters += b; total -= b; }
+                        }
+                    }
+                }
+            } catch (Throwable ignored) {}
+            freed += filters;
+
+            // (5) Chromium crash dumps (diagnostic data; re-created on demand)
+            long crash = 0L;
+            try {
+                File dataRoot = app.getFilesDir().getParentFile();
+                File[] kids = dataRoot == null ? null : dataRoot.listFiles();
+                if (kids != null) for (File root : kids) {
+                    String n = root.getName();
+                    if (!root.isDirectory() || !(n.equals("app_webview") || n.startsWith("app_webview_"))) continue;
+                    File cp = new File(root, "Crashpad");
+                    if (!cp.isDirectory()) continue;
+                    long b = StorageTruth.nodeBytes(cp);
+                    if (deleteTree(cp)) crash += b;
+                }
+            } catch (Throwable ignored) {}
+            freed += crash;
+
+            StorageTruth.Snap after = StorageTruth.measure(app, 1500L);
+            long measured = Math.max(0L, before.total() - after.total());
+            Diag.log(app, "storage deepReclaim freedMB=" + (measured / StorageTruth.MB)
+                    + " items=cache=" + (cache / StorageTruth.MB)
+                    + "mb profiles=" + p[0] + "/" + (p[1] / StorageTruth.MB) + "mb"
+                    + " snaps=" + snaps
+                    + " filters=" + (filters / StorageTruth.MB) + "mb"
+                    + " crash=" + (crash / StorageTruth.MB) + "mb"
+                    + " before=" + (before.total() / StorageTruth.MB)
+                    + " after=" + (after.total() / StorageTruth.MB)
+                    + " dataBefore=" + (before.getData() / StorageTruth.MB)
+                    + " dataAfter=" + (after.getData() / StorageTruth.MB)
+                    + " ms=" + (SystemClock.elapsedRealtime() - t0));
+            Diag.log(app, StorageTruth.line("deepReclaim-after", after));```
+The session's blob total:
+```java
+    public static final long HIST_TOTAL_CAP = 4L * 1024 * 1024;
+
+    public static void capHistBlobs(JSONArray a) {
+        try {
+            long total = 0L;
+            for (int i = 0; i < a.length(); i++) {
+                JSONObject o = a.optJSONObject(i);
+                if (o == null) continue;
+                String h = o.optString("hist", "");
+                total += h.length();
+            }
+            while (total > HIST_TOTAL_CAP) {
+                int victim = -1;
+                long oldest = Long.MAX_VALUE;
+                for (int i = 0; i < a.length(); i++) {
+                    JSONObject o = a.optJSONObject(i);
+                    if (o == null || !o.has("hist")) continue;
+                    long at = o.optLong("lv", o.optLong("ca", 0L));
+                    if (at < oldest) { oldest = at; victim = i; }
+                }
+                if (victim < 0) break;
+                JSONObject o = a.optJSONObject(victim);
+                total -= o.optString("hist", "").length();
+                o.remove("hist");
+            }
+        } catch (Throwable ignored) {}
+    }```
+SplitRatio (the pure logic) + the handle + the commit/presets:
+```java
+    /** the top's weight for a finger at [w] (0..1 of the pair's height)
+     *  when the pair is [hPx] tall and each pane needs [minPanePx]. */
+    public static float clamp(float w, int hPx, int minPanePx) {
+        float minW = MIN_W, maxW = MAX_W;
+        if (hPx > 0 && minPanePx > 0) {
+            minW = Math.max(MIN_W, (float) minPanePx / (float) hPx);
+            maxW = Math.min(MAX_W, 1f - (float) minPanePx / (float) hPx);
+        }
+        if (maxW < minW) return 0.5f;
+        if (w < minW) return minW;
+        if (w > maxW) return maxW;
+        return w;
+    }
+
+    /** a preset's weight: the top's share in percent (30, 50, 70). */
+    public static float preset(int topPct) {
+        return clamp(topPct / 100f, 0, 0);
+    }
+
+    /** percent for the diag line (rounded; the pair always sums to 100). */
+    public static int pct(float w) {
+        return Math.round(w * 100f);
+    }
+
+    /** the order-independent pair key of two tab ids ("a x b", smaller first). */
+    public static String key(long a, long b) {
+        return Math.min(a, b) + "x" + Math.max(a, b);
+    }```
+```java
+            final FrameLayout divider = new FrameLayout(this);
+            divider.setBackgroundColor(Fx.dim(this));
+            try {
+                View grip = new View(this);
+                android.graphics.drawable.GradientDrawable gd =
+                        new android.graphics.drawable.GradientDrawable();
+                gd.setCornerRadius(Fx.dp(this, 2));
+                gd.setColor(Fx.txt(this));
+                grip.setBackground(gd);
+                FrameLayout.LayoutParams glp = new FrameLayout.LayoutParams(
+                        Fx.dp(this, 36), Fx.dp(this, 4));
+                glp.gravity = android.view.Gravity.CENTER;
+                divider.addView(grip, glp);
+                divider.setContentDescription(
+                        "Split divider — drag to resize, long-press for 30/50/70");
+            } catch (Throwable ignored) {}
+            LinearLayout.LayoutParams topLp = new LinearLayout.LayoutParams(-1, 0, 0.5f);
+            LinearLayout.LayoutParams divLp = new LinearLayout.LayoutParams(-1, Fx.dp(this, 28));
+            LinearLayout.LayoutParams botLp = new LinearLayout.LayoutParams(-1, 0, 0.5f);
+            ll.addView(splitTopPane, topLp);
+            ll.addView(divider, divLp);
+            ll.addView(splitBotPane, botLp);
+            final int minPanePx = Fx.dp(this, 120);
+            final String pairKey = com.bolt.browser.util.SplitRatio.key(tTop.tid, tBot.tid);
+            final float[] downY = {0f};
+            final boolean[] moved = {false};
+            final Runnable[] lp = {null};
+            // v1.4.37-beta85 (P1) — RESERVE-BEFORE-ATTACHTREE: the divider
+            // owns the drag feed; PressFx must never replace it.
+            com.bolt.browser.util.PressFx.reserve(divider);
+            divider.setOnTouchListener((v2, ev) -> {
+                try {
+                    int act = ev.getActionMasked();
+                    if (act == android.view.MotionEvent.ACTION_DOWN) {
+                        downY[0] = ev.getRawY();
+                        moved[0] = false;
+                        final Runnable fire = () -> showSplitPresets(
+                                divider, ll, topLp, botLp, minPanePx, pairKey);
+                        lp[0] = fire;
+                        divider.postDelayed(fire,
+                                android.view.ViewConfiguration.getLongPressTimeout());
+                        return true;
+                    }
+                    if (act == android.view.MotionEvent.ACTION_MOVE) {
+                        if (!moved[0] && Math.abs(ev.getRawY() - downY[0])
+                                > android.view.ViewConfiguration.get(divider.getContext())
+                                        .getScaledTouchSlop()) {
+                            moved[0] = true;
+                            if (lp[0] != null) { divider.removeCallbacks(lp[0]); lp[0] = null; }
+                        }
+                        if (!moved[0]) return true;
+                        float fy = ev.getY() + divider.getTop() + ll.getTop();
+                        float h = ll.getHeight();
+                        if (h > 0) {
+                            splitWeight = com.bolt.browser.util.SplitRatio.clamp(fy / h, (int) h, minPanePx);
+                            topLp.weight = splitWeight;
+                            botLp.weight = 1f - splitWeight;
+                            ll.requestLayout();
+                        }
+                        return true;
+                    }
+                    if (act == android.view.MotionEvent.ACTION_UP
+                            || act == android.view.MotionEvent.ACTION_CANCEL) {
+                        if (lp[0] != null) { divider.removeCallbacks(lp[0]); lp[0] = null; }
+                        if (moved[0] && act == android.view.MotionEvent.ACTION_UP)
+                            commitSplitRatio(pairKey, "drag");
+                        return true;
+                    }
+                } catch (Throwable ignored) {}
+                return false;
+            });
+            // rotation / IME / bar changes: the min-pane law re-applies on
+            // the pair's new height (the ratio itself survives untouched)
+            ll.addOnLayoutChangeListener((v2, l, t, r, bt, ol, ot, or2, ob) -> {
+                if (bt - t != ob - ot) applySplitRatioClamped(ll, topLp, botLp, minPanePx);
+            });```
+```java
+    /** commit the live ratio: the global default + the pair's memory +
+     *  the diag line. */
+    private void commitSplitRatio(String pairKey, String src) {
+        try {
+            prefs.setSplitRatio(splitWeight);
+            com.bolt.browser.util.SplitRatio.remember(pairKey, splitWeight);
+            prefs.setSplitPairs(com.bolt.browser.util.SplitRatio.toJson());
+            splitRatioLine(src, pairKey);
+        } catch (Throwable ignored) {}
+    }
+
+    /** `split ratio top=<pct> bot=<pct> src=drag|preset:30|restore|layout pair=0|1` */
+    private void splitRatioLine(String src, String pairKey) {
+        try {
+            int top = com.bolt.browser.util.SplitRatio.pct(splitWeight);
+            com.bolt.browser.util.Diag.log(this, "split ratio top=" + top
+                    + " bot=" + (100 - top) + " src=" + src
+                    + " pair=" + (com.bolt.browser.util.SplitRatio.recall(pairKey, -1f) >= 0f ? 1 : 0));
+        } catch (Throwable ignored) {}
+    }
+
+    /** the min-pane law on the pair's new height (no commit, no default change). */
+    private void applySplitRatioClamped(LinearLayout ll, LinearLayout.LayoutParams topLp,
+            LinearLayout.LayoutParams botLp, int minPanePx) {
+        try {
+            float w = com.bolt.browser.util.SplitRatio.clamp(splitWeight, ll.getHeight(), minPanePx);
+            if (w != splitWeight) {
+                splitWeight = w;
+                topLp.weight = w;
+                botLp.weight = 1f - w;
+                ll.requestLayout();
+                splitRatioLine("layout", null);
+            }
+        } catch (Throwable ignored) {}
+    }```
+```java
+    private void showSplitPresets(View anchor, final LinearLayout ll,
+            final LinearLayout.LayoutParams topLp, final LinearLayout.LayoutParams botLp,
+            final int minPanePx, final String pairKey) {
+        try {
+            android.widget.PopupMenu pm = new android.widget.PopupMenu(this, anchor);
+            android.view.Menu m = pm.getMenu();
+            m.add("Top 30% · bottom 70%");
+            m.add("50 / 50");
+            m.add("Top 70% · bottom 30%");
+            pm.setOnMenuItemClickListener(item -> {
+                try {
+                    String t = String.valueOf(item.getTitle());
+                    int pct = t.startsWith("Top 30") ? 30 : t.startsWith("Top 70") ? 70 : 50;
+                    splitWeight = com.bolt.browser.util.SplitRatio.clamp(com.bolt.browser.util.SplitRatio.preset(pct), ll.getHeight(), minPanePx);
+                    topLp.weight = splitWeight;
+                    botLp.weight = 1f - splitWeight;
+                    ll.requestLayout();
+                    commitSplitRatio(pairKey, "preset:" + pct);
+                } catch (Throwable ignored) {}
+                return true;
+            });
+            pm.show();
+        } catch (Throwable ignored) {}
+    }```
+The Storage budget row + its search entry:
+```java
+        Row sb = action(R.drawable.ic_dl_arch, "Storage budget", null, this::showStorageBudget);
+        sb.sub = "Keep data under " + prefs.storageEvictMb() + " MB · see where it lives";
+        rows.add(sb);```
+```java
+        // v1.4.37-beta106 (P1.2) — THE STORAGE BUDGET: one search opens the sheet
+        out.add(new Entry(R.drawable.ic_dl_arch, "Storage budget", getString(R.string.cat_advanced), () -> {
+            Intent i = new Intent(this, SettingsItemsActivity.class);
+            i.putExtra(DeepSettingsActivity.CAT, "advanced");
+            i.putExtra("pick", "storage_budget");
+            startActivity(i);
+        }));```
+The probes (the nested registry = the behavioural RED on beta105):
+```java
+    public void nestedRegistry_close_reclaimsTheProfile() throws Exception {
+        String n = name(31);
+        writeNestedRegistry(n, "Profile 31");
+        makeProfile("Profile 31");
+        int idx = liveContainerTab(31, n);
+        assertTrue(new File(webviewRoot, "Profile 31").isDirectory());
+
+        tm.close(idx);
+        joinThread("bolt-profile-reclaim");
+
+        assertFalse("the profile dir is reclaimed", new File(webviewRoot, "Profile 31").exists());
+        String t = tail();
+        assertTrue(t, t.contains("container close n=31 profile=" + n + " delete=1"));
+        assertTrue(t, t.contains("dir=known") && t.contains("why=close"));
+        assertTrue(t, t.contains("container registry root=app_webview") && t.contains("shape=nested"));
+    }```
+```java
+    public void sweep_untrackedDirsGo_trackedAndYoungStay() throws Exception {
+        String a = name(41), b = name(42);
+        writeNestedRegistry(a, "Profile 41", b, "Profile 42");
+        makeProfile("Profile 41");          // referenced by a live tab
+        makeProfile("Profile 42");          // a tracked orphan
+        makeProfile("Profile 77");          // untracked, old
+        makeProfile("Profile 78");          // untracked, just born
+        long now = System.currentTimeMillis();
+        assertTrue(new File(webviewRoot, "Profile 77").setLastModified(now - 60000L));
+        assertTrue(new File(webviewRoot, "Profile 78").setLastModified(now));
+        liveContainerTab(41, a);
+
+        int removed = Tab.pruneContainerProfiles(ctx);
+
+        assertEquals("the tracked orphan + the old untracked dir", 2, removed);
+        assertTrue("referenced stays", new File(webviewRoot, "Profile 41").isDirectory());
+        assertFalse("tracked orphan goes", new File(webviewRoot, "Profile 42").exists());
+        assertFalse("old untracked goes", new File(webviewRoot, "Profile 77").exists());
+        assertTrue("young untracked stays (grace)", new File(webviewRoot, "Profile 78").isDirectory());
+        String x = Tab.pruneExtra();
+        assertTrue(x, x.contains("untracked=1") && x.contains("registry=nested"));
+    }```
+
+### 0.8 THE EVIDENCE (scripts/v1437b106/)
+
+- THE PRISTINE RED (static): instant_load_probe_beta106.py on the pristine
+  PUBLISHED beta105 tree (94087959):
+```
+# instant_load_probe_beta106.py on the PRISTINE published beta105 tree (94087959) — 2026-12-30T13:56Z
+# worktree: git worktree add --detach /tmp/b105_pristine 94087959
+
+A. the version
+  FAIL: A1 versionCode 253 / 1.4.37-beta106
+  FAIL: A2 the CHANGELOG carries the beta106 entry
+B. THE REGISTRY TRUTH (P1.3 — the close-time reclaim fires on device)
+  FAIL: B1 one Chromium-true registry reader: the NESTED profile.list (+ the flat fallback)
+  FAIL: B2 no reader asks the TOP-LEVEL object for profile.list (3 left)
+  FAIL: B3 the proof line names the registry's shape once per process (counts only)
+  FAIL: B4 the API delete is never gated on the dir (beta105: via=none before deleteProfile)
+  FAIL: B5 the close line names dir=known|unknown and its trigger why=
+  FAIL: B6 freedBytes is the measured before-minus-after (never an estimate)
+  FAIL: B7 OUR OWN name->dir record rides every construction
+  FAIL: B8 the sweep sees untracked Profile dirs (grace window) and its line says so
+C. STORAGE TRUTH (P1.1 — measure the way Android does)
+  FAIL: C1 StorageTruth counts BLOCKS (st_blocks * 512 — installd's unit)
+  FAIL: C2 the breakdown names the class: webViewDefault
+  FAIL: C2 the breakdown names the class: profiles
+  FAIL: C2 the breakdown names the class: httpCache
+  FAIL: C2 the breakdown names the class: snaps
+  FAIL: C2 the breakdown names the class: histBlobs
+  FAIL: C2 the breakdown names the class: filtersDerived
+  FAIL: C2 the breakdown names the class: dbs
+  FAIL: C2 the breakdown names the class: prefs
+  FAIL: C2 the breakdown names the class: vault
+  FAIL: C2 the breakdown names the class: downloads
+  FAIL: C2 the breakdown names the class: other
+  FAIL: C3 the line: storage breakdown phase= data= cache= … partial=
+  FAIL: C4 the triggers: startup, shutdown (joined before the kill), after each container close
+  FAIL: C5 off the UI thread, bounded (300 ms)
+D. THE BUDGET (P1.2 — the true figure, 64 / 96, one row)
+  FAIL: D1 the budget pass judges Android's Data: evict-to <=64 MB, hard warning >=96 MB
+  FAIL: D2 the http cache hard cap is 32 MB
+  FAIL: D3 oldest-first eviction before whole empties; the line names the biggest class
+  FAIL: D4 the budget is a preference (default 64)
+  FAIL: D5 ONE "Storage budget" row: in Advanced (2 taps) + in the search index (1 search)
+E. DEEP RECLAIM + CAPS (P1.4 / P1.5)
+  FAIL: E1 the one-time deep reclaim on upgrade, with before/after breakdowns
+  FAIL: E2 the flag is written first (never a loop)
+  FAIL: E3 items: snapshots over cap, crash dumps, derived filter data over 16 MB
+  FAIL: E4 hist blobs <= 64 KB per tab and <= 4 MB per session (oldest tab first)
+  FAIL: E5 snapshots on disk <= 20 files AND <= 8 MB
+  FAIL: E6 Tab.treeBytes counts blocks (diag honesty)
+F. THE ADJUSTABLE SPLIT DIVIDER (P2)
+  FAIL: F1 SplitRatio: the min-pane clamp, the presets, the order-independent pair key
+  FAIL: F2 the handle: a 28 dp band with a visible grip; each pane >= 120 dp
+  FAIL: F3 presets 30/50/70 on long-press (a drag cancels it)
+  FAIL: F4 the line split ratio top=<pct> bot=<pct> src=drag|preset|restore (layout on resize)
+  FAIL: F5 persisted: the global default + the per-pair memory (restored on enter)
+  FAIL: F6 the min-pane law re-applies on every height change (rotation / IME / bars)
+G. THE BEHAVIOURAL PROBES
+  ok:   G1 ContainerRegistryTest rides the tree (the nested registry = RED on beta105)
+  FAIL: G2 StorageTruthTest rides the tree
+  FAIL: G3 SplitRatioTest rides the tree
+  ok:   G4 CacheBudgetTest's fixture writes Chromium's NESTED registry
+
+RED 44 — the beta106 laws are absent (pristine beta105 tree)
+exit=1```
+- THE PRISTINE RED (behavioural): the round's probes run on the pristine beta105
+  worktree (a copy of ContainerRegistryTest that still compiles there — see
+  scripts/v1437b106/make_red_copy.py — plus CacheBudgetTest with the NESTED
+  fixture):
+```
+# The round's Robolectric probes run UNCHANGED on the PRISTINE beta105 worktree (94087959) — 2026-12-30T13:56Z
+# ContainerRegistryTest: the copy that still compiles on beta105 (scripts/v1437b106/make_red_copy.py: 5 of 8 probes ride beta105-present APIs)
+# CacheBudgetTest: the beta106 file (its fixture writes Chromium's NESTED registry)
+# gradle :app:testDebugUnitTest --tests ContainerRegistryTest --tests CacheBudgetTest  -> exit=1
+
+pass ContainerRegistryTest.flatRegistry_close_stillReclaims
+RED  ContainerRegistryTest.noRegistry_ourRecord_resolvesTheDir — java.lang.AssertionError
+RED  ContainerRegistryTest.nestedRegistry_close_reclaimsTheProfile — java.lang.AssertionError: the profile dir is reclaimed
+RED  ContainerRegistryTest.registryLine_namesTheShape_countsOnly — java.lang.AssertionError: once per process expected:<1> but was:<0>
+RED  ContainerRegistryTest.sweep_untrackedDirsGo_trackedAndYoungStay — java.lang.AssertionError: the tracked orphan + the old untracked dir expected:<2> but was:<0>
+RED  ContainerRegistryTest.unknownDir_lineNamesIt_andTheTrigger — java.lang.AssertionError: 12-30 21:55:41.793 startup webview api=removed 12-30 21:55:41.797 app start v1.4.37-
+pass CacheBudgetTest.midSession_overBudget_dormantProfilesLoseTheirFullCache
+pass CacheBudgetTest.exitSweep_emptiesContainerCaches_keepsTheJars
+pass CacheBudgetTest.startupSweep_seesContainerProfiles_andEmptiesTheirCaches
+pass CacheBudgetTest.overBudget_siteDataOnly_namesItAndDeletesNothing
+RED  CacheBudgetTest.tenContainers_openedBrowsedClosed_stayUnderBudget — java.lang.AssertionError: profile 30 reclaimed
+pass CacheBudgetTest.overBudget_cachesAreTrimmed_siteDataIsNeverTouched
+RESULT 6 of 12 RED — every probe that encodes a beta106 law (the six passes are the compat/keeps laws beta105 satisfied by keeping everything)```
+- THE GREEN SIDE: the probe GREEN; the Robolectric suite 195/0/0/3 (beta105's 175
+  + ContainerRegistryTest 8 + StorageTruthTest 6 + SplitRatioTest 6):
+```
+# instant_load_probe_beta106.py on THIS tree (wip/v1437 @ 23a3ebd7) — 2026-12-30T13:56Z
+
+A. the version
+  ok:   A1 versionCode 253 / 1.4.37-beta106
+  ok:   A2 the CHANGELOG carries the beta106 entry
+B. THE REGISTRY TRUTH (P1.3 — the close-time reclaim fires on device)
+  ok:   B1 one Chromium-true registry reader: the NESTED profile.list (+ the flat fallback)
+  ok:   B2 no reader asks the TOP-LEVEL object for profile.list (0 left)
+  ok:   B3 the proof line names the registry's shape once per process (counts only)
+  ok:   B4 the API delete is never gated on the dir (beta105: via=none before deleteProfile)
+  ok:   B5 the close line names dir=known|unknown and its trigger why=
+  ok:   B6 freedBytes is the measured before-minus-after (never an estimate)
+  ok:   B7 OUR OWN name->dir record rides every construction
+  ok:   B8 the sweep sees untracked Profile dirs (grace window) and its line says so
+C. STORAGE TRUTH (P1.1 — measure the way Android does)
+  ok:   C1 StorageTruth counts BLOCKS (st_blocks * 512 — installd's unit)
+  ok:   C2 the breakdown names the class: webViewDefault
+  ok:   C2 the breakdown names the class: profiles
+  ok:   C2 the breakdown names the class: httpCache
+  ok:   C2 the breakdown names the class: snaps
+  ok:   C2 the breakdown names the class: histBlobs
+  ok:   C2 the breakdown names the class: filtersDerived
+  ok:   C2 the breakdown names the class: dbs
+  ok:   C2 the breakdown names the class: prefs
+  ok:   C2 the breakdown names the class: vault
+  ok:   C2 the breakdown names the class: downloads
+  ok:   C2 the breakdown names the class: other
+  ok:   C3 the line: storage breakdown phase= data= cache= … partial=
+  ok:   C4 the triggers: startup, shutdown (joined before the kill), after each container close
+  ok:   C5 off the UI thread, bounded (300 ms)
+D. THE BUDGET (P1.2 — the true figure, 64 / 96, one row)
+  ok:   D1 the budget pass judges Android's Data: evict-to <=64 MB, hard warning >=96 MB
+  ok:   D2 the http cache hard cap is 32 MB
+  ok:   D3 oldest-first eviction before whole empties; the line names the biggest class
+  ok:   D4 the budget is a preference (default 64)
+  ok:   D5 ONE "Storage budget" row: in Advanced (2 taps) + in the search index (1 search)
+E. DEEP RECLAIM + CAPS (P1.4 / P1.5)
+  ok:   E1 the one-time deep reclaim on upgrade, with before/after breakdowns
+  ok:   E2 the flag is written first (never a loop)
+  ok:   E3 items: snapshots over cap, crash dumps, derived filter data over 16 MB
+  ok:   E4 hist blobs <= 64 KB per tab and <= 4 MB per session (oldest tab first)
+  ok:   E5 snapshots on disk <= 20 files AND <= 8 MB
+  ok:   E6 Tab.treeBytes counts blocks (diag honesty)
+F. THE ADJUSTABLE SPLIT DIVIDER (P2)
+  ok:   F1 SplitRatio: the min-pane clamp, the presets, the order-independent pair key
+  ok:   F2 the handle: a 28 dp band with a visible grip; each pane >= 120 dp
+  ok:   F3 presets 30/50/70 on long-press (a drag cancels it)
+  ok:   F4 the line split ratio top=<pct> bot=<pct> src=drag|preset|restore (layout on resize)
+  ok:   F5 persisted: the global default + the per-pair memory (restored on enter)
+  ok:   F6 the min-pane law re-applies on every height change (rotation / IME / bars)
+G. THE BEHAVIOURAL PROBES
+  ok:   G1 ContainerRegistryTest rides the tree (the nested registry = RED on beta105)
+  ok:   G2 StorageTruthTest rides the tree
+  ok:   G3 SplitRatioTest rides the tree
+  ok:   G4 CacheBudgetTest's fixture writes Chromium's NESTED registry
+
+GREEN — the beta106 probe passes on this tree
+exit=0
+
+# instant_load_probe_beta105.py (the standing laws; its pins re-pointed to 253/beta106):
+GREEN — the beta105 probe passes on this tree```
+- GATE Ladder (pre-tag): PENDING
+- PUBLISH TRAIL: SOURCE release PENDING-TAG / RELEASES release
+  PENDING-TAG / CI run PENDING-TAG / gate slice PENDING-TAG / head PENDING-TAG /
+  apk PENDING-TAG B (headroom PENDING-TAG) — filled by the records commit.
+- apk sha256: (PENDING — apk_sha256.txt not written yet)
+- signer cert: (PENDING — cert_pin.txt not written yet)
+
+### 0.9 NEXT-ROUND CANDIDATES
+
+- The owner's `storage breakdown phase=deepReclaim-before` decides the next
+  storage move: a `webViewDefault`-heavy floor is main-profile site data (a
+  per-site "clear this site's data" door), a `crash`-heavy one is renderer
+  crashes to chase, a `dbs`-heavy one is our own history to prune by age.
+- The breakdown's `other` class can be split further (bookmarks, offline
+  pages, scripts) once a device log says it matters.
+- Close Bolt's checklist could offer "evict to <budget> now" (the sheet's
+  Clean now does it interactively).
+- A per-container "forget this container's site data" action (the owner's
+  "close = bye-bye" law, applied to a saved workspace container without
+  closing it).
+- Freebuff's review of this round (the handoff law's other half).
+
+---
+
+### (history) the beta105 edition follows — Round 4 HOTFIX 14 + THE STORAGE RECLAMATION + CLEANUP ROUND
+
 
 versionCode 252 / "1.4.37-beta105" on wip/v1437 (main UNMOVED). Base =
 the PUBLISHED beta104 vc251 (54210e11) + freebuff's beta105 split/voice

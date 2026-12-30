@@ -1,0 +1,59 @@
+# instant_load_probe_beta106.py on the PRISTINE published beta105 tree (94087959) — 2026-12-30T13:56Z
+# worktree: git worktree add --detach /tmp/b105_pristine 94087959
+
+A. the version
+  FAIL: A1 versionCode 253 / 1.4.37-beta106
+  FAIL: A2 the CHANGELOG carries the beta106 entry
+B. THE REGISTRY TRUTH (P1.3 — the close-time reclaim fires on device)
+  FAIL: B1 one Chromium-true registry reader: the NESTED profile.list (+ the flat fallback)
+  FAIL: B2 no reader asks the TOP-LEVEL object for profile.list (3 left)
+  FAIL: B3 the proof line names the registry's shape once per process (counts only)
+  FAIL: B4 the API delete is never gated on the dir (beta105: via=none before deleteProfile)
+  FAIL: B5 the close line names dir=known|unknown and its trigger why=
+  FAIL: B6 freedBytes is the measured before-minus-after (never an estimate)
+  FAIL: B7 OUR OWN name->dir record rides every construction
+  FAIL: B8 the sweep sees untracked Profile dirs (grace window) and its line says so
+C. STORAGE TRUTH (P1.1 — measure the way Android does)
+  FAIL: C1 StorageTruth counts BLOCKS (st_blocks * 512 — installd's unit)
+  FAIL: C2 the breakdown names the class: webViewDefault
+  FAIL: C2 the breakdown names the class: profiles
+  FAIL: C2 the breakdown names the class: httpCache
+  FAIL: C2 the breakdown names the class: snaps
+  FAIL: C2 the breakdown names the class: histBlobs
+  FAIL: C2 the breakdown names the class: filtersDerived
+  FAIL: C2 the breakdown names the class: dbs
+  FAIL: C2 the breakdown names the class: prefs
+  FAIL: C2 the breakdown names the class: vault
+  FAIL: C2 the breakdown names the class: downloads
+  FAIL: C2 the breakdown names the class: other
+  FAIL: C3 the line: storage breakdown phase= data= cache= … partial=
+  FAIL: C4 the triggers: startup, shutdown (joined before the kill), after each container close
+  FAIL: C5 off the UI thread, bounded (300 ms)
+D. THE BUDGET (P1.2 — the true figure, 64 / 96, one row)
+  FAIL: D1 the budget pass judges Android's Data: evict-to <=64 MB, hard warning >=96 MB
+  FAIL: D2 the http cache hard cap is 32 MB
+  FAIL: D3 oldest-first eviction before whole empties; the line names the biggest class
+  FAIL: D4 the budget is a preference (default 64)
+  FAIL: D5 ONE "Storage budget" row: in Advanced (2 taps) + in the search index (1 search)
+E. DEEP RECLAIM + CAPS (P1.4 / P1.5)
+  FAIL: E1 the one-time deep reclaim on upgrade, with before/after breakdowns
+  FAIL: E2 the flag is written first (never a loop)
+  FAIL: E3 items: snapshots over cap, crash dumps, derived filter data over 16 MB
+  FAIL: E4 hist blobs <= 64 KB per tab and <= 4 MB per session (oldest tab first)
+  FAIL: E5 snapshots on disk <= 20 files AND <= 8 MB
+  FAIL: E6 Tab.treeBytes counts blocks (diag honesty)
+F. THE ADJUSTABLE SPLIT DIVIDER (P2)
+  FAIL: F1 SplitRatio: the min-pane clamp, the presets, the order-independent pair key
+  FAIL: F2 the handle: a 28 dp band with a visible grip; each pane >= 120 dp
+  FAIL: F3 presets 30/50/70 on long-press (a drag cancels it)
+  FAIL: F4 the line split ratio top=<pct> bot=<pct> src=drag|preset|restore (layout on resize)
+  FAIL: F5 persisted: the global default + the per-pair memory (restored on enter)
+  FAIL: F6 the min-pane law re-applies on every height change (rotation / IME / bars)
+G. THE BEHAVIOURAL PROBES
+  ok:   G1 ContainerRegistryTest rides the tree (the nested registry = RED on beta105)
+  FAIL: G2 StorageTruthTest rides the tree
+  FAIL: G3 SplitRatioTest rides the tree
+  ok:   G4 CacheBudgetTest's fixture writes Chromium's NESTED registry
+
+RED 44 — the beta106 laws are absent (pristine beta105 tree)
+exit=1
