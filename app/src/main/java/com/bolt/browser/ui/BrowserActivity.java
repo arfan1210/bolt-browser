@@ -10856,6 +10856,119 @@ public class BrowserActivity extends AppCompatActivity {
         } catch (Throwable ignored) {}
     }
 
+    /** v1.4.37-beta107 (P2) — THE PER-PANE PICKER: the tab sheet scoped to
+     *  one pane. Choosing a tab mounts it THERE; the other pane is
+     *  untouched; choosing the OTHER pane's current tab swaps the two
+     *  (the same gesture as the handle's Swap). */
+    private void showSplitPanePicker(final boolean botPane) {
+        try {
+            if (!splitOn()) return;
+            LinearLayout body = com.bolt.browser.util.Ui.sheetBody(this);
+            final android.app.Dialog[] dRef = new android.app.Dialog[1];
+            TextView ttl = new TextView(this);
+            ttl.setText(botPane ? "Choose the tab for the bottom pane"
+                    : "Choose the tab for the top pane");
+            ttl.setTextSize(16);
+            ttl.setTypeface(com.bolt.browser.util.Ui.medium());
+            ttl.setTextColor(Fx.txt(this));
+            ttl.setPadding(Fx.dp(this, 4), Fx.dp(this, 8), Fx.dp(this, 4), Fx.dp(this, 8));
+            body.addView(ttl, new LinearLayout.LayoutParams(-1, -2));
+            android.widget.ScrollView sc = new android.widget.ScrollView(this);
+            LinearLayout list = new LinearLayout(this);
+            list.setOrientation(LinearLayout.VERTICAL);
+            sc.addView(list, new android.view.ViewGroup.LayoutParams(-1, -2));
+            synchronized (tm.tabs) {
+                for (int i = 0; i < tm.tabs.size(); i++) {
+                    final int idx = i;
+                    final Tab t = tm.tabs.get(i);
+                    TextView row = new TextView(this);
+                    String title = t.title == null || t.title.isEmpty()
+                            ? (t.isHome ? "Start page" : "Tab " + (i + 1)) : t.title;
+                    if (title.length() > 44) title = title.substring(0, 44) + "…";
+                    String mark = "";
+                    if (t.containerProfile != null) mark = "  •";   // the container dot
+                    boolean isTop = t == splitTopTab, isBot = t == splitBotTab;
+                    row.setText((isTop ? "▲ " : isBot ? "▼ " : "") + title + mark);
+                    row.setTextSize(15);
+                    row.setTextColor(isTop || isBot ? Fx.txt(this) : Fx.dim(this));
+                    row.setPadding(Fx.dp(this, 8), Fx.dp(this, 12), Fx.dp(this, 8), Fx.dp(this, 12));
+                    row.setOnClickListener(v -> {
+                        com.bolt.browser.util.Ui.tap(v);
+                        try { dRef[0].dismiss(); } catch (Throwable ignored) {}
+                        pickTabForPane(botPane, idx);
+                    });
+                    list.addView(row, new LinearLayout.LayoutParams(-1, -2));
+                }
+            }
+            body.addView(sc, new LinearLayout.LayoutParams(-1, Fx.dp(this, 360)));
+            dRef[0] = com.bolt.browser.util.Ui.showSheet(this, body);
+        } catch (Throwable ignored) {}
+    }
+
+    /** mount [idx] into [botPane]'s slot (the other pane untouched); the
+     *  ordinary showTab pass builds/wires the view, remountSplitFor re-pairs
+     *  (both panes keep tabs, containers and back-history — the law). */
+    private void pickTabForPane(boolean botPane, int idx) {
+        try {
+            if (!splitOn()) return;
+            synchronized (tm.tabs) {
+                if (idx < 0 || idx >= tm.tabs.size()) return;
+            }
+            Tab chosen = tm.tabs.get(idx);
+            Tab other = botPane ? splitTopTab : splitBotTab;
+            if (chosen == other) { swapSplitPanes(); return; }   // picking the other pane's tab = the swap
+            if (botPane) splitBotTab = chosen; else splitTopTab = chosen;
+            String title = chosen.title == null ? "" : chosen.title;
+            if (title.length() > 28) title = title.substring(0, 28) + "…";
+            com.bolt.browser.util.Diag.log(this, "split pick pane=" + (botPane ? "bot" : "top")
+                    + " tab=" + idx + " title=" + title);
+            remountSplitFor(idx);
+        } catch (Throwable ignored) {}
+    }
+
+    /** v1.4.37-beta107 (P2) — SWAP: the two members exchange places, the
+     *  ratio complements (each tab keeps its screen share), state, history
+     *  and containers survive (the same two tabs, re-paired). */
+    protected void swapSplitPanes() {
+        try {
+            if (!splitOn()) return;
+            Tab t = splitTopTab;
+            splitTopTab = splitBotTab;
+            splitBotTab = t;
+            splitTopIdx = splitIndexOf(splitTopTab);
+            splitBotIdx = splitIndexOf(splitBotTab);
+            // the ratio complement: what the top held the bottom holds now
+            LinearLayout.LayoutParams tl = (LinearLayout.LayoutParams)
+                    splitLL.getChildAt(0).getLayoutParams();
+            LinearLayout.LayoutParams bl = (LinearLayout.LayoutParams)
+                    splitLL.getChildAt(2).getLayoutParams();
+            splitWeight = com.bolt.browser.util.SplitRatio.clamp(1f - splitWeight, splitLL.getHeight(), Fx.dp(this, 120));
+            tl.weight = splitWeight;
+            bl.weight = 1f - splitWeight;
+            splitLL.requestLayout();
+            mountSplitPanes();
+            setSplitFocus(tm.active == splitBotIdx);
+            shownTabRef = activeTab();
+            shownTabIndex = Math.max(0, tm.active);
+            updateBars();
+            try { applyContentInsets(); } catch (Throwable ignored) {}
+            try {
+                String pairKey = com.bolt.browser.util.SplitRatio.key(
+                        splitTopTab != null ? splitTopTab.tid : 0L,
+                        splitBotTab != null ? splitBotTab.tid : 0L);
+                prefs.setSplitRatio(splitWeight);
+                com.bolt.browser.util.SplitRatio.remember(pairKey, splitWeight);
+                prefs.setSplitPairs(com.bolt.browser.util.SplitRatio.toJson());
+            } catch (Throwable ignored) {}
+            int top = com.bolt.browser.util.SplitRatio.pct(splitWeight);
+            com.bolt.browser.util.Diag.log(this, "split swap ratio=top=" + top
+                    + " bot=" + (100 - top));
+        } catch (Throwable t) {
+            try { com.bolt.browser.util.Diag.log(this, "split swap failed cls="
+                    + t.getClass().getSimpleName()); } catch (Throwable ignored) {}
+        }
+    }
+
     /** the 30/50/70 presets (the top's share), anchored on the handle. */
     private void showSplitPresets(View anchor, final LinearLayout ll,
             final LinearLayout.LayoutParams topLp, final LinearLayout.LayoutParams botLp,
@@ -10866,9 +10979,11 @@ public class BrowserActivity extends AppCompatActivity {
             m.add("Top 30% · bottom 70%");
             m.add("50 / 50");
             m.add("Top 70% · bottom 30%");
+            m.add("Swap top ↔ bottom");
             pm.setOnMenuItemClickListener(item -> {
                 try {
                     String t = String.valueOf(item.getTitle());
+                    if (t.startsWith("Swap")) { swapSplitPanes(); return true; }
                     int pct = t.startsWith("Top 30") ? 30 : t.startsWith("Top 70") ? 70 : 50;
                     splitWeight = com.bolt.browser.util.SplitRatio.clamp(com.bolt.browser.util.SplitRatio.preset(pct), ll.getHeight(), minPanePx);
                     topLp.weight = splitWeight;
@@ -10962,7 +11077,32 @@ public class BrowserActivity extends AppCompatActivity {
                 glp.gravity = android.view.Gravity.CENTER;
                 divider.addView(grip, glp);
                 divider.setContentDescription(
-                        "Split divider — drag to resize, long-press for 30/50/70");
+                        "Split divider — drag to resize, long-press for 30/50/70, "
+                        + "double-tap to swap the panes");
+                // v1.4.37-beta107 (P2) — THE PER-PANE PICK CHIPS: pick any tab
+                // into either pane (tap the chip, choose the tab — the other
+                // pane is untouched). They live INSIDE the handle band: no
+                // page-content overlap, nothing for mountPane to evict.
+                android.widget.TextView topChip = new android.widget.TextView(this);
+                topChip.setText("▲ pick tab");
+                topChip.setTextSize(11);
+                topChip.setTextColor(Fx.txt(this));
+                topChip.setPadding(Fx.dp(this, 10), 0, Fx.dp(this, 10), 0);
+                topChip.setContentDescription("Choose the tab for the top pane");
+                FrameLayout.LayoutParams tclp = new FrameLayout.LayoutParams(-2, -1);
+                tclp.gravity = android.view.Gravity.START | android.view.Gravity.CENTER_VERTICAL;
+                divider.addView(topChip, tclp);
+                topChip.setOnClickListener(v -> showSplitPanePicker(false));
+                android.widget.TextView botChip = new android.widget.TextView(this);
+                botChip.setText("▼ pick tab");
+                botChip.setTextSize(11);
+                botChip.setTextColor(Fx.txt(this));
+                botChip.setPadding(Fx.dp(this, 10), 0, Fx.dp(this, 10), 0);
+                botChip.setContentDescription("Choose the tab for the bottom pane");
+                FrameLayout.LayoutParams bclp = new FrameLayout.LayoutParams(-2, -1);
+                bclp.gravity = android.view.Gravity.END | android.view.Gravity.CENTER_VERTICAL;
+                divider.addView(botChip, bclp);
+                botChip.setOnClickListener(v -> showSplitPanePicker(true));
             } catch (Throwable ignored) {}
             LinearLayout.LayoutParams topLp = new LinearLayout.LayoutParams(-1, 0, 0.5f);
             LinearLayout.LayoutParams divLp = new LinearLayout.LayoutParams(-1, Fx.dp(this, 28));
@@ -10974,6 +11114,7 @@ public class BrowserActivity extends AppCompatActivity {
             final String pairKey = com.bolt.browser.util.SplitRatio.key(tTop.tid, tBot.tid);
             final float[] downY = {0f};
             final boolean[] moved = {false};
+            final long[] lastHandleUp = {0L};
             final Runnable[] lp = {null};
             // v1.4.37-beta85 (P1) — RESERVE-BEFORE-ATTACHTREE: the divider
             // owns the drag feed; PressFx must never replace it.
@@ -11012,6 +11153,18 @@ public class BrowserActivity extends AppCompatActivity {
                     if (act == android.view.MotionEvent.ACTION_UP
                             || act == android.view.MotionEvent.ACTION_CANCEL) {
                         if (lp[0] != null) { divider.removeCallbacks(lp[0]); lp[0] = null; }
+                        if (act == android.view.MotionEvent.ACTION_UP && !moved[0]) {
+                            // v1.4.37-beta107 (P2) — a DOUBLE-TAP on the handle
+                            // swaps the panes (a single tap is just a touch)
+                            long now = android.os.SystemClock.uptimeMillis();
+                            if (now - lastHandleUp[0] < 350L) {
+                                lastHandleUp[0] = 0L;
+                                swapSplitPanes();
+                            } else {
+                                lastHandleUp[0] = now;
+                            }
+                            return true;
+                        }
                         if (moved[0] && act == android.view.MotionEvent.ACTION_UP)
                             commitSplitRatio(pairKey, "drag");
                         return true;
@@ -11061,7 +11214,7 @@ public class BrowserActivity extends AppCompatActivity {
                         + " bot=" + botIdx);
             } catch (Throwable ignored) {}
             splitRatioLine("restore", pairKey);
-            Fx.toast(this, "Split view — drag the divider (long-press: 30/50/70), tap a pane to focus it");
+            Fx.toast(this, "Split view — drag to resize · long-press: 30/50/70 + Swap · ▲/▼ picks a tab for a pane · tap a pane to focus it");
         } catch (Throwable t) {
             try { unmountSplit(); } catch (Throwable ignored) {}
             try { showTab(Math.max(0, tm.active)); } catch (Throwable ignored) {}
