@@ -3840,6 +3840,48 @@ public class FilterEngine {
     }
 
     /** where a built-in list update lands (filtersDir/builtin_<key>.txt). */
+    /** v1.4.37-beta107 (P1.3) — EVICT the downloaded built-in lists (the
+     *  re-derivable cache-class of the owner's storage law): the engine
+     *  falls back to the BUNDLED ASSETS on the next read and the update
+     *  job re-downloads on its next run (the `missing` leg). The user's
+     *  own lists (custom_*, sitefix) are NEVER touched. Returns the freed
+     *  bytes (measured, blocks). */
+    public static long evictDownloadedLists(android.content.Context c) {
+        long freed = 0L;
+        try {
+            Prefs p = Prefs.get(c);
+            java.io.File dir = p.filtersDir();
+            java.io.File[] fs = dir.listFiles();
+            if (fs == null) return 0L;
+            int n = 0;
+            for (java.io.File f : fs) {
+                String nm = f.getName();
+                if (!f.isFile() || !nm.startsWith("builtin_") || !nm.endsWith(".txt")) continue;
+                long b = com.bolt.browser.util.StorageTruth.nodeBytes(f);
+                if (f.delete()) { freed += b; n++; }
+            }
+            if (n > 0) com.bolt.browser.util.Diag.log(c, "filters evict files=" + n
+                    + " freedBytes=" + freed + " rederive=asset-then-update");
+        } catch (Throwable ignored) {}
+        return freed;
+    }
+
+    /** v1.4.37-beta107 (P1.3) — the downloaded lists' on-disk bytes (the
+     *  8 MB idle cap's measure; the bundled assets are not on this disk). */
+    public static long downloadedListsBytes(android.content.Context c) {
+        long n = 0L;
+        try {
+            java.io.File[] fs = Prefs.get(c).filtersDir().listFiles();
+            if (fs == null) return 0L;
+            for (java.io.File f : fs) {
+                String nm = f.getName();
+                if (f.isFile() && nm.startsWith("builtin_") && nm.endsWith(".txt"))
+                    n += com.bolt.browser.util.StorageTruth.nodeBytes(f);
+            }
+        } catch (Throwable ignored) {}
+        return n;
+    }
+
     public static File builtinUpdateFile(Prefs p, String key) {
         return new File(p.filtersDir(), "builtin_" + key + ".txt");
     }

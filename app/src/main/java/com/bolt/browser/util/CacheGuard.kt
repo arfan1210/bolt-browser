@@ -738,6 +738,18 @@ object CacheGuard {
                 val r = com.bolt.browser.core.Tab.reclaimOrphanContainerProfiles(ctx)
                 orphans = r[0].toInt(); evicted += r[1]
             } catch (_: Throwable) {}
+            // v1.4.37-beta107 (P1.3/P3) — the 8 MB filter cap (re-derivable
+            // lists go whole; the engine re-reads from the bundled assets)
+            // and the inactive-container diet (kept=1 profiles' caches)
+            try {
+                if (com.bolt.browser.adblock.FilterEngine.downloadedListsBytes(ctx) >
+                        com.bolt.browser.util.DeepReclaim.FILTERS_CAP)
+                    evicted += com.bolt.browser.adblock.FilterEngine.evictDownloadedLists(ctx)
+            } catch (_: Throwable) {}
+            try {
+                val t = com.bolt.browser.core.Tab.trimSavedContainerCaches(ctx)
+                evicted += t[1]
+            } catch (_: Throwable) {}
             val open = openPaths(ctx, web)
             // not-open = the flat layout / an open-less Default (key null) OR a named
             // profile no renderer holds (a key not in the open set)

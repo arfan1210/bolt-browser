@@ -224,6 +224,20 @@ public final class DataWipe {
                     + " cache=" + (wCache ? 1 : 0));
         } catch (Throwable ignored) {}
 
+        // v1.4.37-beta107 (P1.3/P3) — cache-class leaves with the app: the
+        // re-derivable filter lists (the engine falls back to the bundled
+        // assets and the update job re-downloads) and the caches INSIDE
+        // every saved-but-not-live container profile (kept=1: the jar and
+        // site data stay — the container must log in again on return)
+        try {
+            long f = com.bolt.browser.adblock.FilterEngine.evictDownloadedLists(app);
+            com.bolt.browser.util.Diag.log(app, "exit filters evict freedBytes=" + f);
+        } catch (Throwable ignored) {}
+        try {
+            long[] r = Tab.trimSavedContainerCaches(app);
+            com.bolt.browser.util.Diag.log(app, "exit profile trim kept=1 profiles=" + r[0]
+                    + " freedBytes=" + r[1]);
+        } catch (Throwable ignored) {}
         if (wCache) {
             // 4. flush Chromium's HTTP-cache bookkeeping with a throwaway WebView
             try {

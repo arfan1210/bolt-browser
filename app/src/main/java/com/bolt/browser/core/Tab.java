@@ -2025,6 +2025,150 @@ public class Tab {
      *  the measured before-minus-after of the profile's dir (dir=known) or
      *  of the whole "Profile <n>" family (dir=unknown); the line names its
      *  trigger (why=close|close-all|…). */
+    /** v1.4.37-beta107 (P1.3) — THE DANGLING PROFILE PREFS: Chromium keeps
+     *  a SharedPreferences file per profile (named by its relative path,
+     *  e.g. "Profile 15"); profiles deleted before the close law called
+     *  deleteProfile (the beta92-105 era) left their prefs files behind.
+     *  A prefs file whose profile dir is gone AND whose name no registry
+     *  or record names is dead weight — it goes. Never touches the
+     *  default profile's prefs. Returns the freed bytes. */
+    public static long sweepDanglingProfilePrefs(Context c) {
+        long freed = 0L;
+        try {
+            if (c == null) return 0L;
+            java.io.File dataRoot = c.getFilesDir().getParentFile();
+            if (dataRoot == null) return 0L;
+            // every dir name a registry or OUR record can still name
+            java.util.HashSet<String> known = new java.util.HashSet<>();
+            java.io.File[] roots = dataRoot.listFiles();
+            if (roots != null) for (java.io.File root : roots) {
+                if (!root.isDirectory() || !isWebViewRootName(root.getName())) continue;
+                org.json.JSONObject reg = readRegistry(root);
+                org.json.JSONArray list = reg == null ? null : readProfileList(reg);
+                if (list != null) {
+                    for (int i = 0; i < Math.min(list.length(), 512); i++) {
+                        org.json.JSONObject e = list.optJSONObject(i);
+                        if (e != null) known.add(e.optString("path"));
+                    }
+                }
+                java.io.File[] kids = root.listFiles();
+                if (kids != null) for (java.io.File k : kids) known.add(k.getName());
+            }
+            android.content.SharedPreferences rp = dirPrefs(c);
+            if (rp != null) {
+                for (java.util.Map.Entry<String, ?> e : rp.getAll().entrySet()) {
+                    if (e.getValue() instanceof String) {
+                        String r = (String) e.getValue();
+                        int sl = r.lastIndexOf('/');
+                        if (sl > 0) known.add(r.substring(sl + 1));
+                    }
+                }
+            }
+            java.io.File sp = new java.io.File(dataRoot, "shared_prefs");
+            java.io.File[] fs = sp.listFiles();
+            if (fs == null) return 0L;
+            int n = 0;
+            for (java.io.File f : fs) {
+                String nm = f.getName();
+                if (!f.isFile() || !nm.endsWith(".xml")) continue;
+                String dirName = nm.substring(0, nm.length() - 4);
+                if (!com.bolt.browser.ui.BrowserActivity.CONTAINER_PROFILE_DIR
+                        .matcher(dirName).matches()) continue;
+                if (known.contains(dirName)) continue;
+                long b = com.bolt.browser.util.StorageTruth.nodeBytes(f);
+                if (f.delete()) { freed += b; n++; }
+            }
+            if (n > 0) try {
+                com.bolt.browser.util.Diag.log(c, "profile prefs sweep removed=" + n
+                        + " freedBytes=" + freed);
+            } catch (Throwable ignored) {}
+        } catch (Throwable ignored) {}
+        return freed;
+    }
+
+    /** v1.4.37-beta107 (P3) — THE INACTIVE-CONTAINER DIET: a profile a
+     *  SAVED tab still references but no LIVE tab rides (kept=1 — saved in
+     *  another workspace) keeps its LOGIN STATE but not its caches. The
+     *  cache-class subtrees INSIDE its profile dir go (Cache, Code Cache,
+     *  GPU/shader, media — never Cookies, Local Storage, IndexedDB or the
+     *  Service Worker store: the container must still be logged in when
+     *  the workspace comes back). Returns {profiles trimmed, bytes freed}. */
+    public static long[] trimSavedContainerCaches(Context c) {
+        long trimmed = 0L, freed = 0L;
+        try {
+            if (c == null) return new long[]{0L, 0L};
+            java.util.HashSet<String> live = liveTabProfileNames();
+            java.util.HashSet<Integer> legacySlots = new java.util.HashSet<>();
+            java.util.HashSet<String> refs = savedContainerProfileRefs(c, legacySlots);
+            if (refs == null) return new long[]{0L, 0L};   // unreadable session: never a guess
+            android.content.SharedPreferences sp = c.getSharedPreferences(
+                    "bolt_container_profiles", Context.MODE_PRIVATE);
+            // the mapped slots first (their diag line names the slot), then
+            // any referenced name whose mapping is gone (slot=-1)
+            java.util.LinkedHashMap<Integer, String> slots = new java.util.LinkedHashMap<>();
+            try {
+                for (java.util.Map.Entry<String, ?> e : sp.getAll().entrySet()) {
+                    String k = e.getKey();
+                    if (k == null || !k.startsWith("p") || !(e.getValue() instanceof String)) continue;
+                    try { slots.put(Integer.parseInt(k.substring(1)), (String) e.getValue()); }
+                    catch (Throwable ignored) {}
+                }
+            } catch (Throwable ignored) {}
+            java.util.HashSet<String> done = new java.util.HashSet<>();
+            for (java.util.Map.Entry<Integer, String> e : slots.entrySet()) {
+                String name = e.getValue();
+                if (name == null || !name.startsWith(CONTAINER_PROFILE_PREFIX)) continue;
+                if (live.contains(name) || !refs.contains(name) || !done.add(name)) continue;
+                java.io.File dir = containerProfileDir(c, name);
+                if (dir == null) continue;
+                long f = trimProfileCaches(dir);
+                if (f > 0) {
+                    trimmed++;
+                    freed += f;
+                    try {
+                        com.bolt.browser.util.Diag.log(c, "profile trim n=" + e.getKey()
+                                + " kept=1 freedBytes=" + f);
+                    } catch (Throwable ignored) {}
+                }
+            }
+            for (String name : refs) {
+                if (name == null || live.contains(name) || done.contains(name)) continue;
+                java.io.File dir = containerProfileDir(c, name);
+                if (dir == null) continue;
+                long f = trimProfileCaches(dir);
+                if (f > 0) {
+                    trimmed++;
+                    freed += f;
+                    try {
+                        com.bolt.browser.util.Diag.log(c, "profile trim n=-1 kept=1 freedBytes=" + f);
+                    } catch (Throwable ignored) {}
+                }
+            }
+        } catch (Throwable ignored) {}
+        return new long[]{trimmed, freed};
+    }
+
+    /** the cache-class subtrees INSIDE one profile dir (the login state
+     *  survives: Cookies, Local Storage, IndexedDB, Service Worker). */
+    static long trimProfileCaches(java.io.File profileDir) {
+        long freed = 0L;
+        try {
+            java.io.File[] kids = profileDir.listFiles();
+            if (kids == null) return 0L;
+            for (java.io.File k : kids) {
+                String n = k.getName();
+                boolean cacheClass = n.equals("Cache") || n.equals("HTTP Cache")
+                        || n.equals("Code Cache") || n.equals("GPUCache")
+                        || n.equals("GrShaderCache") || n.equals("ShaderCache")
+                        || n.equals("Media Cache") || n.equals("GraphiteDawnCache");
+                if (!cacheClass || !k.isDirectory()) continue;
+                freed += treeBytes(k);
+                deleteTree(k);
+            }
+        } catch (Throwable ignored) {}
+        return freed;
+    }
+
     /** v1.4.37-beta106 — the profile's CACHE dir: Chromium lays a named
      *  profile's HTTP cache at <cacheDir>/<relative path> (BuildCachePath) —
      *  Android "Cache", ~7 MB per container on the owner's device. Only a

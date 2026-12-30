@@ -37,8 +37,9 @@ public final class DeepReclaim {
     private DeepReclaim() {}
 
     static final String PREFS = "bolt_deep_reclaim";
-    /** the derived filter data cap (the brief's 16 MB) */
-    static final long FILTERS_CAP = 16L * 1024 * 1024;
+    /** the derived filter data cap (beta107: 16 -> 8 MB — the owner's law;
+     *  the lists re-download from the net, which is what cache-class means) */
+    static final long FILTERS_CAP = 8L * 1024 * 1024;
 
     /** runs once per versionCode; the flag is written FIRST (a crash
      *  mid-pass leaves the rest to the standing sweeps — never a loop). */
@@ -86,6 +87,27 @@ public final class DeepReclaim {
                 cache = Math.max(0L, before.getCache() - mid.getCache());
                 freed += cache;
             } catch (Throwable ignored) {}
+
+            // v1.4.37-beta107 (P1.3) — the dangling per-profile prefs files
+            // (Chromium keeps one per profile; the beta92-105 deletes never
+            // removed them) and the re-derivable filter lists over the 8 MB
+            // cap, oldest first
+            long prefsSwept = 0L;
+            try { prefsSwept = Tab_sweepDanglingProfilePrefs(app); freed += prefsSwept; }
+            catch (Throwable ignored) {}
+            long listsOver = 0L;
+            try {
+                if (com.bolt.browser.adblock.FilterEngine.downloadedListsBytes(app) > FILTERS_CAP)
+                    listsOver = com.bolt.browser.adblock.FilterEngine.evictDownloadedLists(app);
+            } catch (Throwable ignored) {}
+            freed += listsOver;
+            // v1.4.37-beta107 (P3) — the inactive-container diet
+            long diet = 0L, dietN = 0L;
+            try {
+                long[] r = com.bolt.browser.core.Tab.trimSavedContainerCaches(app);
+                dietN = r[0]; diet = r[1];
+            } catch (Throwable ignored) {}
+            freed += diet;
 
             // (2) orphan + legacy + untracked container profiles (the sweep sees them now)
             long[] p = {0L, 0L};
@@ -153,7 +175,9 @@ public final class DeepReclaim {
                     + " items=cache=" + (cache / StorageTruth.MB)
                     + "mb profiles=" + p[0] + "/" + (p[1] / StorageTruth.MB) + "mb"
                     + " snaps=" + snaps
-                    + " filters=" + (filters / StorageTruth.MB) + "mb"
+                    + " filters=" + ((filters + listsOver) / StorageTruth.MB) + "mb"
+                    + " prefsSwept=" + (prefsSwept / StorageTruth.KB) + "kb"
+                    + " diet=" + dietN + "/" + (diet / StorageTruth.KB) + "kb"
                     + " crash=" + (crash / StorageTruth.MB) + "mb"
                     + " before=" + (before.total() / StorageTruth.MB)
                     + " after=" + (after.total() / StorageTruth.MB)
@@ -168,6 +192,11 @@ public final class DeepReclaim {
     }
 
     /** recursive delete that reports whether the tree is gone */
+    private static long Tab_sweepDanglingProfilePrefs(Context app) {
+        try { return com.bolt.browser.core.Tab.sweepDanglingProfilePrefs(app); }
+        catch (Throwable ignored) { return 0L; }
+    }
+
     static boolean deleteTree(File f) {
         try {
             if (f == null || !f.exists()) return true;
