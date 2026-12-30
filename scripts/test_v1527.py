@@ -185,7 +185,7 @@ need(HB.startswith("# HANDBACK — v1.4.37-beta107") or "# HANDBACK — v1.4.37-
 need(HB.count("# HANDBACK — v1.4.37-beta") == 1, "F2 exactly one edition header")
 need("THE BETA106 ROUND RECORD" in MAINT and len(MAINT.encode("utf8")) < 60000,
      "F3 MAINTAINER.md carries the beta106 record and stays under 60,000 B (%d B)" % len(MAINT.encode("utf8")))
-_m = re.search(r"(\d+)/0/0/3; beta106", CI1)
+_m = re.search(r"(\d+)/0/0/3; beta107", CI1)
 need(_m is not None and "beta106" in CI2, "F4 the CI label carries beta106 on both copies")
 if _m:
     need(_m.group(1) in CI2 and CI1.count(_m.group(1) + "/0/0/3") == CI2.count(_m.group(1) + "/0/0/3"),

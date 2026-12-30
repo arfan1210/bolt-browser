@@ -67,6 +67,10 @@ def dated_repoints(s):
         ('"FILTERS_CAP = 16L * 1024 * 1024" in DR',
          '"FILTERS_CAP = 8L * 1024 * 1024" in DR'),
         ('derived filter data over 16 MB', 'derived filter data over 8 MB'),
+        # the label-regex form the beta106 rung wrote: the label's HEAD is
+        # now beta107's (the older rungs assert the CURRENT label — the
+        # standing pattern; the full-text form re-points via LAB_OLD)
+        ('r"(\\d+)/0/0/3; beta106", CI1', 'r"(\\d+)/0/0/3; beta107", CI1'),
         (LAB_OLD, LAB_NEW),
     ):
         s = s.replace(old, new)

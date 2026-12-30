@@ -365,8 +365,12 @@ HANDBACK = HANDBACK.replace("{t_diet}", S["t_diet"]).replace("{t_swap}", S["t_sw
 for k, v in TRAIL.items():
     HANDBACK = HANDBACK.replace("{" + k + "}", str(v))
 HANDBACK = HANDBACK.replace("{MARKER}", MARKER)
+HANDBACK = HANDBACK.replace("{rest}", rest)
 
 open("HANDBACK.md", "w", encoding="utf8").write(HANDBACK)
 print("HANDBACK.md rebuilt as the beta107 edition:",
       len(HANDBACK.encode("utf8")), "bytes; status:", TRAIL["status"])
+print("history carried:", len(rest.encode("utf8")), "bytes below the marker")
 assert "{S_" not in HANDBACK and "{classify}" not in HANDBACK, "unfilled placeholder"
+assert "{rest}" not in HANDBACK and "{MARKER}" not in HANDBACK, "unfilled structural placeholder"
+assert len(rest.encode("utf8")) > 100000, "the edition stack is missing (the history is the law)"
