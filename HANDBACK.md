@@ -1227,6 +1227,7 @@ audit reasoning.
                 sharedSlot = false;
                 existingProfile = false;
             }
+            final int slot = n;
             Tab t = tm.newTabAt(at + 1);
             if (t == null) return;
             t.profileId = n;

@@ -204,7 +204,10 @@ public class ContainerSeedTest {
         File destDir = new File(webviewRoot, "Profile 34");
         destDir.mkdirs();
         makeChromiumJar(new File(destDir, "Cookies"), 0);
-        writeRegistry("bolt-container-34", "Profile 34");
+        String name34 = Tab.CONTAINER_PROFILE_PREFIX + "34-foreign-0";
+        ctx.getSharedPreferences("bolt_container_profiles", Context.MODE_PRIVATE)
+                .edit().putString("p34", name34).commit();
+        writeRegistry(name34, "Profile 34");
         Tab.armSeedClone(34);
         String[] out = Tab.seedContainerFromMain(ctx, 34,
                 before("app_webview", "Profile 34"));   // existed before
@@ -222,7 +225,10 @@ public class ContainerSeedTest {
         makeMainJar(3);
         File destDir = new File(webviewRoot, "Profile 35");
         destDir.mkdirs();   // no Cookies file at all
-        writeRegistry("bolt-container-35", "Profile 35");
+        String name35 = Tab.CONTAINER_PROFILE_PREFIX + "35-reseed-1";
+        ctx.getSharedPreferences("bolt_container_profiles", Context.MODE_PRIVATE)
+                .edit().putString("p35", name35).commit();
+        writeRegistry(name35, "Profile 35");
         Tab.armSeedClone(35);
         String[] out = Tab.seedContainerFromMain(ctx, 35,
                 before("app_webview", "Profile 35"));

@@ -10895,6 +10895,7 @@ public class BrowserActivity extends AppCompatActivity {
                 sharedSlot = false;
                 existingProfile = false;
             }
+            final int slot = n;
             Tab t = tm.newTabAt(at + 1);
             if (t == null) return;
             t.profileId = n;
@@ -10912,7 +10913,7 @@ public class BrowserActivity extends AppCompatActivity {
             // Always clear stale injection flags for this slot first.
             synchronized (containerCookieInject) { containerCookieInject.remove(n); }
             synchronized (containerInjectedHosts) {
-                containerInjectedHosts.removeIf(k -> k.startsWith(n + "|"));
+                containerInjectedHosts.removeIf(k -> k.startsWith(slot + "|"));
             }
             if (copyMain) {
                 // v1.4.37-beta100 (P1+P2) — THE OWNER'S LAW: a Copy-of-main
