@@ -100,10 +100,12 @@ need("if (name == null || !name.startsWith(CONTAINER_PROFILE_PREFIX)) continue;"
      and "if (kept.contains(name)) continue;" in TAB
      and ".CONTAINER_PROFILE_DIR.matcher(path).matches()) continue;" in TAB,
      "B3 only OUR namespace, only unmapped, only a registry \"Profile <k>\" path")
+# v1.4.37-beta106 re-point (zai): the list pref is read through Tab.readProfileList
+# (Chromium stores "profile.list" NESTED — the flat read answered null on every device)
 need('new java.io.File(root, "pref_store")' in TAB
-     and 'list = o.optJSONArray("profile.list");' in TAB
+     and "list = readProfileList(o);" in TAB
      and "if (list == null) continue;" in TAB,
-     "B4 the registry read: pref_store JSON profile.list; a bad read skips the root")
+     "B4 the registry read: pref_store JSON profile.list (Chromium-true reader since beta106); a bad read skips the root")
 need("if (live) continue;" in TAB
      and "deleteTree(dir);" in TAB
      and "int lim = Math.min(list.length(), 512);" in TAB

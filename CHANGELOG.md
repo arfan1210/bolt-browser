@@ -1,6 +1,6 @@
 # Changelog
 
-## [1.4.37-beta106] — 2026-12-30 (THE STORAGE-TRUTH + ADJUSTABLE-SPLIT ROUND)
+## [1.4.37-beta106] — 2026-12-30 (Round 4 HOTFIX 15: THE STORAGE-TRUTH + ADJUSTABLE-SPLIT ROUND)
 
 versionCode 253 / "1.4.37-beta106". Base: the PUBLISHED beta105 vc252
 (94087959). The owner's two asks: the 181-185 MB Android "Data" floor on a

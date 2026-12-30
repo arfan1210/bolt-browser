@@ -114,7 +114,7 @@ for sym in ("cloneDefaultCookieDb", "freshProfileDir", "refreshRefusal",
 need("private static String copyCookieSnapshot(java.io.File src, java.io.File destDir)" in TJ   # v1.4.37-beta100 re-point (2026-12-30): REVIVED — the seed's snapshot (the brief's own P2.3)
      and 'for (String t : new String[]{"", "-wal", "-shm"}) {' in TJ,
      "D1b REVIVED at beta100: copyCookieSnapshot — the file-clone seed's read-only-cursor snapshot (the beta95 retirement is reverted by the owner's law round)")
-web = TJ.split("public static WebView createContainerWeb")[1][:2600]   # v1.4.37-beta100 re-point (2026-12-30): the seed block rides between the registration and the WebView construction
+web = TJ.split("public static WebView createContainerWeb")[1][:3400]   # v1.4.37-beta106 re-point (zai): the record call rides before the WebView too   # v1.4.37-beta100 re-point (2026-12-30): the seed block rides between the registration and the WebView construction
 need("ps.getOrCreateProfile(name)" in web
      and web.index("ps.getOrCreateProfile(name)")
      < web.index("seedContainerFromMain(c, n, seedBefore)")

@@ -492,7 +492,7 @@ GRADLE = rd("app/build.gradle")
 # v1.4.37-beta95 re-point (2026-12-29): the file-level DB clone is RETIRED (the decrypt-copy, core/CookieDb, needs no directory)
 need("cloneDefaultCookieDb" not in TJ and "freshProfileDir" not in TJ,
      "the file-level cookie-DB clone is RETIRED (beta95 P2)")
-db_call = TJ.split("public static WebView createContainerWeb")[1][:2600]   # v1.4.37-beta100 re-point (2026-12-30): the seed block rides between the registration and the WebView construction
+db_call = TJ.split("public static WebView createContainerWeb")[1][:3400]   # v1.4.37-beta106 re-point (zai): the record call rides before the WebView too   # v1.4.37-beta100 re-point (2026-12-30): the seed block rides between the registration and the WebView construction
 need("ps.getOrCreateProfile(name)" in db_call
      and db_call.index("ps.getOrCreateProfile(name)")
          < db_call.index("seedContainerFromMain(c, n, seedBefore)")

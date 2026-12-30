@@ -59,8 +59,10 @@ def main():
     if "24L * 1024 * 1024" not in cg:
         print("FAIL: the SOFT budget (24 MB) is missing")
         return 1
-    if "40L * 1024 * 1024" not in cg:
-        print("FAIL: the HARD budget (40 MB) is missing")
+    # v1.4.37-beta106 re-point (zai): the owner's cap — WebView http cache
+    # <=32 MB rolling (HARD 40 -> 32; the SOFT 24 MB trim law is unchanged)
+    if "40L * 1024 * 1024" not in cg and "HARD = 32L * 1024 * 1024" not in cg:
+        print("FAIL: the HARD budget (40 MB, or 32 MB since beta106) is missing")
         return 1
     # v1.4.32 re-point (2026-11-26): the QUIET PACK moved the mid-session
     # re-measure gap 2 min -> 5 min (a trim storm's back-to-back checks

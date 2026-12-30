@@ -204,9 +204,11 @@ public class Wip4GateRun {
             boolean ok = d1 instanceof int[]
                     && ((int[]) d1)[0] <= 270 && ((int[]) d1)[1] <= 600;
             Method cap = m(sd, "withinDiskBudget", long.class, int.class);
-            Boolean b1 = cap == null ? null : bi(cap, null, 7_500_000L, 40);
-            Boolean b2 = cap == null ? null : bi(cap, null, 8_500_000L, 40);
-            Boolean b3 = cap == null ? null : bi(cap, null, 100_000L, 41);
+            // v1.4.37-beta106 re-point (zai): the owner's cap — snapshots on disk
+            // <= 20 files AND <= 8 MB (was 40 files); the byte half is unchanged
+            Boolean b1 = cap == null ? null : bi(cap, null, 7_500_000L, 20);
+            Boolean b2 = cap == null ? null : bi(cap, null, 8_500_000L, 20);
+            Boolean b3 = cap == null ? null : bi(cap, null, 100_000L, 21);
             ok = ok && b1 != null && b1 && b2 != null && !b2 && b3 != null && !b3;
             if (!ok) { fail++; out.append("DISK=bad\n"); } else out.append("DISK=ok\n");
         }
