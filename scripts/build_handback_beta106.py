@@ -351,9 +351,11 @@ The probes (the nested registry = the behavioural RED on beta105):
 {probe_green}```
 - GATE Ladder (pre-tag): {ladder}
 - STATUS: {status}
-- PUBLISH TRAIL: SOURCE release {source_release} / RELEASES release {releases_release}
+- PUBLISH TRAIL: SOURCE release {source_release} / RELEASES release
   {releases_release} / CI run {run} / gate slice {gate_slice} / head {head} /
-  apk {bytes} B (headroom {headroom}) — filled by the records commit.
+  apk {bytes} B (headroom {headroom}) — the local signed build for device
+  acceptance: 2,909,243 B, sha256 in apk_sha256.txt (the CI artifact is built
+  at tag time and fills this trail in the records commit).
 - apk sha256: {sha256}
 - signer cert: {cert}
 

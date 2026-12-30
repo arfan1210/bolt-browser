@@ -1157,9 +1157,11 @@ GREEN — the beta106 probe passes on this tree
 exit=0```
 - GATE Ladder (pre-tag): exit=0
 - STATUS: HELD — NOT TAGGED, NOT PUBLISHED (the handoff law: Freebuff's review of zai's commits is absent at this edition)
-- PUBLISH TRAIL: SOURCE release HELD (no tag, no publish) / RELEASES release HELD (no tag, no publish)
+- PUBLISH TRAIL: SOURCE release HELD (no tag, no publish) / RELEASES release
   HELD (no tag, no publish) / CI run HELD (no tag, no publish) / gate slice 205 / head HELD (no tag, no publish) /
-  apk HELD (no tag, no publish) B (headroom HELD (no tag, no publish)) — filled by the records commit.
+  apk HELD (no tag, no publish) B (headroom HELD (no tag, no publish)) — the local signed build for device
+  acceptance: 2,909,243 B, sha256 in apk_sha256.txt (the CI artifact is built
+  at tag time and fills this trail in the records commit).
 - apk sha256: f6d3878cf2aa9e990c0efab83a4f2a6b2d34e2ee607074d55a384c4d1e013b14
 - signer cert: LOCAL BUILD (not the CI artifact): signer cert SHA-256 bcd57eb42ca770a340f78ad64b56999d6238f88ab194cc8c787ee46082938ae4 — the pin EXACT (apksigner verify --print-certs)
 
