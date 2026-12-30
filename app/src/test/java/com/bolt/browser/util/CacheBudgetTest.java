@@ -62,6 +62,7 @@ public class CacheBudgetTest {
         joinThread("bolt-cache-exit");
         joinThread("bolt-profile-prune");
         joinThread("bolt-profile-reclaim");
+        joinThread("bolt-storage-truth");   // beta106: the delayed close breakdown must not rebind Diag.APPCTX into the next test
         resetSingletons();
         tm = TabManager.get(ctx);
         synchronized (tm.tabs) { tm.tabs.clear(); }
@@ -73,6 +74,7 @@ public class CacheBudgetTest {
         joinThread("bolt-cache-exit");
         joinThread("bolt-profile-prune");
         joinThread("bolt-profile-reclaim");
+        joinThread("bolt-storage-truth");   // beta106: the delayed close breakdown must not rebind Diag.APPCTX into the next test
         resetSingletons();
     }
 
@@ -321,6 +323,7 @@ public class CacheBudgetTest {
 
         tm.closeAll();
         joinThread("bolt-profile-reclaim");
+        joinThread("bolt-storage-truth");   // beta106: the delayed close breakdown must not rebind Diag.APPCTX into the next test
 
         for (int i = 0; i < names.length; i++) {
             assertFalse("profile " + (30 + i) + " reclaimed",

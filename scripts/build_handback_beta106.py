@@ -16,11 +16,17 @@ os.chdir(ROOT)
 TRAIL = dict(source_release="PENDING-TAG", releases_release="PENDING-TAG", run="PENDING-TAG",
              gate_slice="PENDING-TAG", robo="197/0/0/3", head="PENDING-TAG",
              bytes="PENDING-TAG", headroom="PENDING-TAG")
+TRAIL["status"] = "PENDING — not tagged, not published"
 try:
     import json
     meta = json.load(open("scripts/v1437b106/publish_meta.json", encoding="utf8"))
-    TRAIL.update({k: meta.get(k, v) for k in ("source_release", "releases_release", "run",
-                                               "gate_slice", "robo", "head", "bytes", "headroom")})
+    for k in ("source_release", "releases_release", "run", "gate_slice", "robo", "head", "bytes", "headroom"):
+        v = meta.get(k)
+        if v not in (None, ""):
+            TRAIL[k] = v
+        elif str(meta.get("status", "")).startswith("HELD"):
+            TRAIL[k] = "HELD (no tag, no publish)"
+    TRAIL["status"] = meta.get("status", TRAIL["status"])
 except Exception:
     pass
 
@@ -344,7 +350,8 @@ The probes (the nested registry = the behavioural RED on beta105):
 ```
 {probe_green}```
 - GATE Ladder (pre-tag): {ladder}
-- PUBLISH TRAIL: SOURCE release {source_release} / RELEASES release
+- STATUS: {status}
+- PUBLISH TRAIL: SOURCE release {source_release} / RELEASES release {releases_release}
   {releases_release} / CI run {run} / gate slice {gate_slice} / head {head} /
   apk {bytes} B (headroom {headroom}) — filled by the records commit.
 - apk sha256: {sha256}
@@ -383,7 +390,7 @@ vals["sha256"] = ev("apk_sha256.txt")
 vals["cert"] = ev("cert_pin.txt")
 vals["rest"] = rest
 out = HANDBACK
-for k in ("red_probe", "red_robo", "probe_green", "ladder", "sha256", "cert", "rest", "robo",
+for k in ("red_probe", "red_robo", "probe_green", "ladder", "sha256", "cert", "rest", "robo", "status",
           "source_release", "releases_release", "run", "gate_slice", "head", "bytes", "headroom"):
     out = out.replace("{" + k + "}", vals[k])
 for k in S:

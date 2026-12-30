@@ -52,6 +52,7 @@ public class ContainerIdentityTest {
                 .edit().clear().commit();
         joinThread("bolt-profile-prune");
         joinThread("bolt-profile-reclaim");
+        joinThread("bolt-storage-truth");   // beta106: the delayed close breakdown must not rebind Diag.APPCTX into the next test
         resetSingletons();
         tm = TabManager.get(ctx);
         synchronized (tm.tabs) { tm.tabs.clear(); }
@@ -63,6 +64,7 @@ public class ContainerIdentityTest {
     public void tearDown() throws Exception {
         joinThread("bolt-profile-prune");
         joinThread("bolt-profile-reclaim");
+        joinThread("bolt-storage-truth");   // beta106: the delayed close breakdown must not rebind Diag.APPCTX into the next test
         resetSingletons();
     }
 
@@ -204,6 +206,7 @@ public class ContainerIdentityTest {
 
         tm.close(0, true);
         joinThread("bolt-profile-reclaim");
+        joinThread("bolt-storage-truth");   // beta106: the delayed close breakdown must not rebind Diag.APPCTX into the next test
 
         assertTrue("the profile dir stays", new File(webviewRoot, "Profile 4").exists());
         assertTrue("the mapping stays", name.equals(prefs().getString("p4", null)));

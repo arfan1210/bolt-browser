@@ -60,6 +60,7 @@ public class ContainerReclaimTest {
                 .edit().clear().commit();
         joinThread("bolt-profile-prune");
         joinThread("bolt-profile-reclaim");
+        joinThread("bolt-storage-truth");   // beta106: the delayed close breakdown must not rebind Diag.APPCTX into the next test
         resetSingletons();
         tm = TabManager.get(ctx);
         synchronized (tm.tabs) { tm.tabs.clear(); }
@@ -71,6 +72,7 @@ public class ContainerReclaimTest {
     public void tearDown() throws Exception {
         joinThread("bolt-profile-prune");
         joinThread("bolt-profile-reclaim");
+        joinThread("bolt-storage-truth");   // beta106: the delayed close breakdown must not rebind Diag.APPCTX into the next test
         resetSingletons();
     }
 
@@ -214,6 +216,7 @@ public class ContainerReclaimTest {
         long t0 = System.currentTimeMillis();
         tm.close(0);
         joinThread("bolt-profile-reclaim");
+        joinThread("bolt-storage-truth");   // beta106: the delayed close breakdown must not rebind Diag.APPCTX into the next test
         long ms = System.currentTimeMillis() - t0;
 
         assertFalse("the profile dir is gone", dir.exists());
@@ -251,6 +254,7 @@ public class ContainerReclaimTest {
 
         tm.close(0);
         joinThread("bolt-profile-reclaim");
+        joinThread("bolt-storage-truth");   // beta106: the delayed close breakdown must not rebind Diag.APPCTX into the next test
         assertTrue("the sibling still rides it", dir.exists());
         assertTrue("still mapped", name.equals(prefs().getString("p5", null)));
         assertTrue(tail().contains("container close n=5 profile=" + name
@@ -258,6 +262,7 @@ public class ContainerReclaimTest {
 
         tm.close(0);
         joinThread("bolt-profile-reclaim");
+        joinThread("bolt-storage-truth");   // beta106: the delayed close breakdown must not rebind Diag.APPCTX into the next test
         assertFalse("the last close reclaims it", dir.exists());
         assertNullMapping("p5");
     }
@@ -283,6 +288,7 @@ public class ContainerReclaimTest {
 
         tm.closeAll();
         joinThread("bolt-profile-reclaim");
+        joinThread("bolt-storage-truth");   // beta106: the delayed close breakdown must not rebind Diag.APPCTX into the next test
 
         for (int i = 0; i < 3; i++) {
             assertFalse("profile " + (10 + i) + " gone",
@@ -307,6 +313,7 @@ public class ContainerReclaimTest {
 
         tm.close(0);
         joinThread("bolt-profile-reclaim");
+        joinThread("bolt-storage-truth");   // beta106: the delayed close breakdown must not rebind Diag.APPCTX into the next test
         assertTrue("undo is offered", tm.undoAvailable());
         Tab back = tm.reopenLast();
         joinThread("bolt-profile-prune");
