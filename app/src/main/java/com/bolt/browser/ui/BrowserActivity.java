@@ -10941,8 +10941,16 @@ public class BrowserActivity extends AppCompatActivity {
             // presets. The pair's ratio is restored on enter (the pair's
             // own memory, else the global default) and committed on release.
             final FrameLayout divider = new FrameLayout(this);
-            divider.setBackgroundColor(Fx.dim(this));
+            // the band itself is transparent (a 28 dp solid bar would read as a
+            // slab between the panes): a hairline separates them, the grip is
+            // the visible handle — the touch target is the whole band
+            divider.setBackgroundColor(android.graphics.Color.TRANSPARENT);
             try {
+                View hair = new View(this);
+                hair.setBackgroundColor(Fx.dim(this));
+                FrameLayout.LayoutParams hlp = new FrameLayout.LayoutParams(-1, Math.max(1, Fx.dp(this, 1)));
+                hlp.gravity = android.view.Gravity.CENTER;
+                divider.addView(hair, hlp);
                 View grip = new View(this);
                 android.graphics.drawable.GradientDrawable gd =
                         new android.graphics.drawable.GradientDrawable();
