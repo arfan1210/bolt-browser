@@ -609,8 +609,15 @@ close) would have wiped every saved workspace container — the feature the
 owner verified; (2) the dir lookup was registry-only WITH the flat-shape
 bug (below); (3) it never called `ProfileStore.deleteProfile`; (4) it removed
 `p<n>` unguarded; (5) its file names (probe, gate, handback, evidence dir)
-collide with this round's. Findings live in HANDBACK §0.4. Built on the
-PUBLISHED beta105 (94087959).
+collide with this round's. Findings live in HANDBACK §0.4. DURING this
+round Freebuff pushed five beta106 commits on that line (tip faff3534): the
+same brief executed in parallel — REVIEWED, RED, not merged: (1) its registry
+reader still asks the TOP-LEVEL object for profile.list (the owner's bug
+reproduces), (2) deleteProfile is never called, (3) no keep-identity close —
+the workspace switch would reclaim every saved container (the beta105 law
+regressed), (4) it sits on 6e384568 (CI label 162, pre-beta105). Their review
+of zai's commits is absent; the publish is HELD (the handoff law). Built on
+the PUBLISHED beta105 (94087959).
 
 **THE ROOT CAUSE (the owner's two flagged lines)**: `container close …
 delete=0 freedBytes=0 via=none` x7 and `container profiles prune removed=0`.

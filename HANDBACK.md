@@ -79,7 +79,33 @@ NOT on wip: the PREVIOUS brief's scope with this round's label. Reviewed, NOT me
    `build_handback_beta106.py`, `scripts/v1437b106/*`) collide with this
    round's — a merge would have forced renames on one side.
 What was right in it (and is in this round independently): storage
-reclamation at close, the reopen removal, a cache budget. REVIEW STATUS OF
+reclamation at close, the reopen removal, a cache budget.
+
+**FREEBUFF'S beta106 EXECUTION, REVIEWED (tip faff3534, five commits pushed
+during this round: 9cf4cbb2 "storage truth breakdown, deep reclaim, caps,
+budget UI, adjustable split divider" … faff3534 "add zai review note in
+HANDBACK"). VERDICT: RED — not a base to ship; the wip line carries the
+round. Blocking findings, each checked against their tree:**
+1. THE ROOT CAUSE IS NOT FIXED. Their `Tab.readProfileList(File registry)`
+   ends in `new JSONObject(txt).optJSONArray("profile.list")` (and a bare
+   `o.optJSONArray("profile.list")` remains at ~1636) — the flat top-level
+   read. On the owner's device that answers null exactly as beta92-105 did:
+   `container close … via=none` x7 and `container profiles prune removed=0`
+   would REPRODUCE. (Chromium stores the list NESTED — §0.3; their
+   ContainerRegistry-equivalent has no nested fixture.)
+2. `ProfileStore.deleteProfile` appears NOWHERE in their Tab.java: Chromium's
+   registry entry and in-memory profile are never closed.
+3. THE WORKSPACE-SWITCH TRAP IS BACK. Their TabManager has no
+   `close(idx, keepIdentity)`, and WorkspacesActivity.kt (~345) empties the
+   live list through the plain user close — a switch would treat every saved
+   container tab as a user close and reclaim its profile: the beta105 feature
+   the owner verified (PRESERVE list), regressed.
+4. Their line sits on 6e384568 (pre-beta105 integration): CI label
+   162/0/0/3 — it lacks the published beta105's close law, reference sweep
+   and cache budget (175/0/0/3) that this round builds on.
+Not merged. REVERSE REVIEW (their review of zai's commits): ABSENT at this
+edition — no commit, PR or comment addresses the wip line. Per the law the
+publish is HELD until it is green. REVIEW STATUS OF
 THIS ROUND: Freebuff's review of zai's commits is PENDING at the time of this
 edition — per the law, no tag / publish until it is green (the owner is told
 so in the final report).
