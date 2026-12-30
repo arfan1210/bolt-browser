@@ -1,12 +1,15 @@
 {
- "status": "PENDING \u2014 not tagged, not published (the records commit follows the tag)",
+ "status": "PUBLISHED \u2014 v1.4.37-beta107 vc254, GitHub Actions run 52796459192 (L1: the tag push auto-ran release.yml; no dispatch, no local build), SOURCE first then RELEASES, both prerelease=true, /latest stays v1.4.36 on both (verified authenticated), anonymous download-back byte-identical on both repos",
  "robo": "205/0/0/3",
- "head": "PENDING-TAG",
- "source_release": "PENDING-TAG",
- "releases_release": "PENDING-TAG",
- "run": "PENDING-TAG",
- "gate_slice": "PENDING-TAG",
- "bytes": "PENDING-TAG",
- "headroom": "PENDING-TAG",
- "cert_pin": "bcd57eb42ca770a340f78ad64b56999d6238f88ab194cc8c787ee46082938ae4"
+ "gate_slice": "GATE SLICE [1..206] ALL GREEN",
+ "head": "135e5074",
+ "run": "https://github.com/arfan1210/bolt-browser/actions/runs/52796459192 (run id 52796459192)",
+ "source_release": "https://github.com/arfan1210/bolt-browser/releases/tag/v1.4.37-beta107 (isPrerelease=true)",
+ "releases_release": "https://github.com/arfan1210/bolt-browser-releases/releases/tag/v1.4.37-beta107 (isPrerelease=true)",
+ "bytes": "2909239 B (sha256 23692959746f6b315007735125f7c090fd752c089f96fbc136f31e4f4b7d597f, md5 ad93d1cdf7a3004bb7bd871e2efecab9)",
+ "headroom": "3000000 - 2909239 = 90761 B",
+ "cert_pin": "bcd57eb42ca770a340f78ad64b56999d6238f88ab194cc8c787ee46082938ae4 (verified THREE times: keytool pre-build in CI, apksigner on the final APK in CI, apksigner on the anonymous download-back locally)",
+ "badging": "versionCode='254' versionName='1.4.37-beta107' (aapt2 on the download-back)",
+ "main": "3db44398 \u2014 UNMOVED",
+ "tag": "v1.4.37-beta107 @ 135e5074 (the final wip head; this records commit follows the tag)"
 }

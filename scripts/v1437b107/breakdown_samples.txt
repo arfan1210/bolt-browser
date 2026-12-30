@@ -1,0 +1,38 @@
+THE BREAKDOWN LINE — anatomy + how to read it (v1.4.37-beta107)
+=====================================================================
+FORMAT (StorageTruth.line(), pinned by StorageTruthTest.line_namesEveryCategory):
+
+storage breakdown phase=startup|shutdown|close|deepReclaim-before|deepReclaim-after|afterVoiceDelete
+  data=<kb> cache=<kb> total=<kb> ext=<kb>
+  webViewDefault=<kb> profiles=<kb> httpCache=<kb> snaps=<kb> histBlobs=<kb>
+  filtersDerived=<kb> dbs=<kb> prefs=<kb> vault=<kb> downloads=<kb> crash=<kb>
+  offline=<kb> other=<kb> voiceModels=<kb> favicons=<kb> codeCache=<kb>
+  gpuCache=<kb> blob=<kb> localStorage=<kb> serviceWorker=<kb> sharedProto=<kb>
+  fontCache=<kb> pnacl=<kb> webviewMisc=<kb> trulyUnknown=<kb>
+  histTabs=<n> files=<n> dirs=<n> seen=<n> ms=<n> partial=<0|1> resumed=<0|1>
+  [pending=<n> while >0] [prefsTop=<name>=<kb>;… up to 4, .xml stripped]
+  [voiceTop=<name>=<kb>;… up to 4]
+
+HOW TO READ (the owner's beta106 log lines this round answers):
+- beta106's `other=102408kb/102385kb/102227kb` (~100 MB UNCLASSIFIED) now
+  names: voiceModels (BOTH moonshine tiers — files/voicemodels/), favicons,
+  and the split-out sub-classes. Expect on the owner's device:
+  voiceModels ~= 95000-105000 kb (base ~67 MB + tiny ~32 MB), other dropping
+  to the low tens of MB.
+- beta106's `partial=1` (every launch) now ends: the SECOND launch prints
+  resumed=1 and converges (the checkpoint files/storage_walk.json carries
+  the pending queue across launches; a partial=1 line means the deep pass
+  still owes bytes — read it after the next launch, not as the total).
+- prefsTop= names the biggest pref files (the 8 MB prefs question — the
+  dangling `Profile <n>.xml` corpses go at the first deep reclaim /
+  shutdown sweep: `profile prefs sweep removed=<n> freedBytes=<n>`).
+- voiceTop=moonshine-base-ONNX=…kb names the tier dirs (the Settings >
+  Advanced > Voice models row shows the same numbers with a one-tap Delete).
+- webviewMisc = the Cache/HTTP Cache INSIDE container profiles (the
+  diet-trimmable class); a kept=1 profile's diet line:
+  `profile trim n=<slot> kept=1 freedBytes=<n>`.
+- afterVoiceDelete: voiceModels=0kb and data= drops by the freed amount —
+  the proof the Delete worked.
+
+FIELD RECONCILIATION TABLE: HANDBACK.md §0.2 (each beta106 log line ->
+PROVEN FIXED / STILL OPEN / DEVICE-PENDING with the deciding evidence).

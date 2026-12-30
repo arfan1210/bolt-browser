@@ -743,10 +743,15 @@ dated-re-pointed 16->8 MB — the beta107 law change, never a weaken); CI
 label 205/0/0/3; beta107 on both byte-identical copies. Evidence under
 scripts/v1437b107/.
 
-**PUBLISH (L1, the first Actions-only round)**: tag v1.4.37-beta107 at the
-final wip head; release via release.yml ONLY (the workflow's own triggers
-inspected before the tag: a push of the tag auto-runs it — no second
-dispatch), the LEGACY keystore password (the one in the offline "Bolt
+**PUBLISHED (L1, the first Actions-only round — the tag push auto-ran
+release.yml, run 52796459192, no dispatch, no local build)**: cert pinned
+THREE times (keytool pre-build + apksigner on the final APK in CI +
+apksigner on the anonymous download-back locally), APK 2,909,239 B
+(sha256 23692959…597f, md5 ad93d1cd…cab9), aapt2 badging vc254/
+1.4.37-beta107, SOURCE then RELEASES (both isPrerelease=true), /latest
+stays v1.4.36 on both, download-back byte-identical on both, main
+unmoved. The records commit follows the tag (this commit). The LEGACY
+keystore password (the one in the offline "Bolt
 Signing Backup from ZAi" file — PKCS12, alias bolt; the rotated
 Bolt-Keystore-Password.txt value is STALE; the literal never rides this
 repo — it lives in GitHub secrets + the offline backup), cert pin

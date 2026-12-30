@@ -923,14 +923,14 @@ the behavioural probes:
 - ladder.txt — the full gate ladder (see below)
 - publish_meta.json + the records commit (follows the tag)
 
-PUBLISH TRAIL (L1 — Actions-only): PENDING — not tagged, not published (the records commit follows the tag)
+PUBLISH TRAIL (L1 — Actions-only): PUBLISHED — v1.4.37-beta107 vc254, GitHub Actions run 52796459192 (L1: the tag push auto-ran release.yml; no dispatch, no local build), SOURCE first then RELEASES, both prerelease=true, /latest stays v1.4.36 on both (verified authenticated), anonymous download-back byte-identical on both repos
 - Robolectric: 205/0/0/3
-- gate slice: PENDING-TAG
-- CI run: PENDING-TAG
-- source repo release: PENDING-TAG
-- releases repo release: PENDING-TAG
-- final wip head: PENDING-TAG
-- APK: PENDING-TAG
+- gate slice: GATE SLICE [1..206] ALL GREEN
+- CI run: https://github.com/arfan1210/bolt-browser/actions/runs/52796459192 (run id 52796459192)
+- source repo release: https://github.com/arfan1210/bolt-browser/releases/tag/v1.4.37-beta107 (isPrerelease=true)
+- releases repo release: https://github.com/arfan1210/bolt-browser-releases/releases/tag/v1.4.37-beta107 (isPrerelease=true)
+- final wip head: 135e5074
+- APK: 2909239 B (sha256 23692959746f6b315007735125f7c090fd752c089f96fbc136f31e4f4b7d597f, md5 ad93d1cdf7a3004bb7bd871e2efecab9)
 - /latest stays v1.4.36 on both repos (a beta is NEVER /latest)
 - cert pin: bcd57eb42ca770a340f78ad64b56999d6238f88ab194cc8c787ee46082938ae4
   (verified against the CI run's own printout BEFORE any release object)
@@ -947,7 +947,6 @@ honest. (6) If Freebuff's beta107 execution arrives, it reviews into
 beta108 (their branch was empty at this round's end — recorded honestly).
 
 ### (history) the beta106 edition follows
-
 
 versionCode 253 / "1.4.37-beta106" on wip/v1437 (main UNMOVED). Base = the
 PUBLISHED beta105 vc252 (94087959). Written by zai (reviewer first, then
