@@ -241,7 +241,10 @@ def main():
            "REQUEST_IGNORE_BATTERY_OPTIMIZATIONS",
            # v1.3.78: the APK-open fix (Android 8+ blocks install intents
            # without it; the user still flips the per-app switch once)
-           "REQUEST_INSTALL_PACKAGES"}
+           "REQUEST_INSTALL_PACKAGES",
+           # v1.4.37-beta104: the watchdog exact alarm (C8; falls back to
+           # inexact when the permission is denied on Android 12+)
+           "SCHEDULE_EXACT_ALARM"}
     added = have - pre
     if added:
         print(f"FAIL: screen translate (or this release) added permissions: {sorted(added)}")

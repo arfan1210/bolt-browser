@@ -25,7 +25,8 @@ main tab also uses a fresh slot. When all 20 slots hold saved logins, Fresh
 refuses with an honest toast instead of wiping. A reopened container's
 toast and diag now say "reattached its own saved session" /
 `copy jar=reattached`; only a real first copy claims "seeded from main's
-logins". The picker distinguishes Reopen from New.
+logins". The picker distinguishes Reopen from New and keeps the
+Copy-of-main door (it opens a new slot).
 
 (A3) LEGACY RECLAIM — `Tab.pruneContainerProfiles` now also deletes
 registered legacy `bolt-container-*` profile dirs (the beta92–100 jars

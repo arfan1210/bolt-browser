@@ -161,8 +161,8 @@ need("bindResultRow" in HAND and "copyInto" in HAND,   # # v1.4.37-beta95 re-poi
 need("1.4.37-beta93" not in ABOUT and "1.4.37-beta92" not in ABOUT,
      "G3 the About array stays stable-only (no beta entries)")
 need(len(MAINT.encode("utf8")) < 60000, "G4 MAINTAINER.md < 60,000 B (the size policy)")
-need("v1.4.37-beta93" in MAINT and "P1" in MAINT.split("v1.4.37-beta104")[1][:3000],
-     "G5 the beta93 record rides MAINTAINER.md")
+need("v1.4.37-beta93" in MAINT and "A1/A2" in MAINT.split("v1.4.37-beta104")[1][:3000],
+     "G5 the beta93 + beta104 records ride MAINTAINER.md")
 need("if (hostPrefix) {" in BA and "securePrefix" not in BA,
      "G6 the beta92 __Secure- domain-scope fix is UNTOUCHED")
 need("if (copyMain && seedState(n) == SEED_PENDING) cloneMainCookiesIntoContainer(n);" not in BA   # # v1.4.37-beta99 re-point (2026-12-29): the copy-time clone is RETIRED (a copy container shares main's live jar — nothing to clone)

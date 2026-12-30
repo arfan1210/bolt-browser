@@ -10844,7 +10844,8 @@ public class BrowserActivity extends AppCompatActivity {
             String[] opts = reopen
                     ? new String[]{
                             "Reopen — keep its own saved logins",
-                            "New container — empty cookie jar (new slot)"
+                            "Copy of main — new slot, seeded with your logins",
+                            "Fresh — empty cookie jar (new slot)"
                     }
                     : new String[]{
                             "Copy of main — keep your logins, isolated from main",
@@ -10853,7 +10854,27 @@ public class BrowserActivity extends AppCompatActivity {
             com.bolt.browser.util.Ui.choiceSheet(this, title, opts,
                     -1, pick -> {
                         if (pick < 0) return;
-                        openContainerTab(next, pick == 0);
+                        if (!reopen) {
+                            openContainerTab(next, pick == 0);
+                            return;
+                        }
+                        if (pick == 0) {
+                            openContainerTab(next, true);
+                            return;
+                        }
+                        if (pick == 1) {
+                            // v1.4.37-beta104 (A1 review): a reused slot still
+                            // keeps the Copy-of-main door — it opens a NEW
+                            // slot so the saved account is never touched.
+                            int copySlot = nextFreshContainerId();
+                            if (copySlot > 20) {
+                                Fx.toast(this, "All 20 containers have saved logins — reopen one first");
+                                return;
+                            }
+                            openContainerTab(copySlot, true);
+                            return;
+                        }
+                        openContainerTab(next, false);
                     });
         } catch (Throwable t) {
             try { Fx.toast(this, "Couldn't open a container tab"); } catch (Throwable ignored) {}

@@ -671,7 +671,8 @@ route Fresh to a new slot/profile without a persisted identity; the
 `clearContainerProfile` call is guarded `!shared && !existingProfile`;
 `isolateLoginNow` also picks a fresh slot; when all 20 slots hold saved
 logins Fresh refuses with a toast instead of wiping. The picker labels a
-reused slot as Reopen/New; the reopen toast/diag now say "reattached its
+reused slot as Reopen/New and keeps the Copy-of-main door (a new slot);
+the reopen toast/diag now say "reattached its
 own saved session" / `copy jar=reattached`, and only a genuine first copy
 says "seeded from main's logins" / `copy jar=seeded`.
 (A3) LEGACY RECLAIM: `Tab.pruneContainerProfiles` now also deletes
@@ -697,6 +698,8 @@ WorkspacesTabTest +1 (workspace hist/cpn restore); rung #197 test_v1525
 (A–F) with the C1–C13 sweep + B2b/B2c/B2d Fresh guard and honest-toast
 pins; instant_load_probe_beta104 (RED on pristine beta103 vc250, GREEN
 here); repin_gates_1525 (250/beta103 → 251/beta104, CI label 150/0/0/3);
+dated gate re-points for test_v1389 (versionName), test_screen
+(SCHEDULE_EXACT_ALARM allowed) and test_v1514 G5 (beta104 markers);
 HANDBACK.md REBUILT as the beta104 edition by scripts/build_handback_beta104.py
 (one current-round header, anchor-sliced standing + beta104 code, no
 append); integration branch is wip/v1437 without tag-bootstrap.yml.

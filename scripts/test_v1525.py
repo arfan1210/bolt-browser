@@ -100,6 +100,9 @@ need("reattached its own saved session" in BA
      "B2c reopened container toast/diag says reattached; real first copy says seeded")
 need("final int n = nextFreshContainerId();" in BA,
      "B2d isolateLoginNow also uses a fresh slot (never overwrites saved identity)")
+need("Copy of main — new slot, seeded with your logins" in BA
+     and "openContainerTab(copySlot, true);" in BA,
+     "B2e a reused slot keeps the Copy-of-main door on a new slot")
 need("CONTAINER_PROFILE_NAMES.put(profileId, containerProfile);" in TAB,
      "B3 buildWeb registers the tab's own cpn before the container build")
 need('case "cpn":' in TM and 'optString("cpn", "")' in TM,
