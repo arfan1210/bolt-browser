@@ -231,6 +231,32 @@ THE LAW, binding Qwen/BRAIN and especially zai/HANDS:
 )
 
 
+## THE WORKFLOW LAW (L1 — the owner's standing law, recorded 2026-12-31,
+## ordered by the beta107 brief after the beta106 violation case)
+
+Every beta/stable APK is built, signed and published ONLY by GitHub
+Actions (release.yml). LOCAL APK BUILDS ARE FORBIDDEN for all future
+work — no gradle assembleRelease + apksigner outside CI, no
+hand-delivered "device acceptance" APKs. THE VIOLATION CASE, recorded
+honestly: beta106 (vc253) reached the owner's device as a LOCAL zai build
+on 2026-12-30 while its publish was HELD under the handoff law — the
+Held status was respected for the RELEASE but the round's own letter (the
+owner's device acceptance) was served by a local signed build instead of
+waiting for the workflow. From beta107 on: a held publish means NO build
+leaves the sandbox at all; device acceptance waits for a workflow-built
+asset (or an explicit owner override in the round brief).
+
+## THE LIVE-PUSH LAW (L2 — the owner's standing law, recorded 2026-12-31)
+
+Every agent pushes its work to the repository as it goes — small, frequent
+commits on the round's consultation branch (beta107: freebuff/b107, created
+from the wip/v1437 head) — so the other agent can review LIVE. Local-only
+branches/commits are forbidden; consultation happens ON the branch (commits,
+review notes in a HANDBACK-style REVIEW TRAIL, PR comments), not in private
+local state. RELEASE AUTHORITY RESTS WITH ZAI ONLY: both agents build and
+review; zai alone integrates to wip/v1437 and publishes (with L1).
+
+
 ## THE PRESERVATION LIST (standing since the beta83 gate; beta84 writes
 it down as a section)
 

@@ -7,24 +7,32 @@ import java.io.File
 
 /**
  * v1.4.37-beta106 (P1.1) — STORAGE TRUTH.
+ * v1.4.37-beta107 (P1.1) — THE DEFAULT-SIZE TRUTH, v2.
  *
- * The owner's Android 10 readings (Realme RMX2020): Data 181-185 MB on a
- * long-used install, while beta105's budget line said `storage budget
- * total=167mb over=0` — a measurement blind to >=18 MB, and blind to
- * WHERE the floor lives. Three reasons, all fixed here:
+ * The owner's beta106 log ended every breakdown with `partial=1` (the
+ * bounded 300 ms walk never finished: ~1-2k nodes walked per pass on the
+ * Realme) and left `other=102408kb` — ~100 MB UNCLASSIFIED, the hoard. This
+ * version:
  *
- *  1. UNITS. CacheGuard.du sums File.length() — LOGICAL bytes. Android's
- *     Settings figure counts BLOCKS (installd's tree walk: st_blocks * 512
- *     for every node, directories included). A Chromium profile is
- *     thousands of small files; each rounds up to its allocation units.
- *  2. SCOPE. Android's "Data" EXCLUDES cache/ and code_cache/ (those are
- *     "Cache") and INCLUDES the external files dir. beta105's total did
- *     the opposite on both legs.
- *  3. CATEGORIES. One number cannot name a grower. This walk says which
- *     class holds the bytes — the owner's "what is the 185 MB floor".
+ *  1. TWO PASSES. The FAST pass (no deep sums) classifies every top-level
+ *     entry, so every class is always NAMED. The DEEP pass (the byte walk)
+ *     is a resumable work queue: when its deadline trips, the remaining
+ *     queue + the accumulated categories are checkpointed to
+ *     files/storage_walk.json and the NEXT breakdown resumes them —
+ *     partial=1 only while a checkpoint is pending, and the totals
+ *     reconcile with Android's Data figure once it drains (the ±5% law).
+ *  2. THE HOARD IS NAMED: voiceModels (files/voicemodels — BOTH tier dirs
+ *     are keepers on a tier switch: moonshine-base ~67 MB + tiny ~47 MB),
+ *     favicons (re-fetchable), and the WebView sub-classes (codeCache,
+ *     gpuCache, blob, localStorage, serviceWorker, sharedProto, fontCache,
+ *     pnacl, webviewMisc) split out of the old webViewDefault/profiles
+ *     totals. trulyUnknown is the residual and must end <=10 MB.
+ *  3. THE NAMERS: prefsTop= and voiceTop= name the biggest shared_prefs
+ *     files and model dirs by size (app/platform names, never user data) —
+ *     the owner's 8 MB of SharedPreferences gets a name in the log.
  *
- * Laws: never on the UI thread; bounded (the walk stops at [budgetMs] and
- * says so — partial=1); never logs a path, URL, host or file name.
+ * Laws: never on the UI thread; never logs a path, URL, host or user file
+ * name; blocks are the unit (st_blocks * 512 — installd's arithmetic).
  */
 object StorageTruth {
     const val KB = 1024L
@@ -32,6 +40,8 @@ object StorageTruth {
 
     private val PROFILE_DIR = Regex("Profile [0-9]{1,9}")
     private val VAULT_FILE = Regex("(?i).*(password|vault|passw).*")
+    /** a name safe to print (app/platform names only, never user data) */
+    private val SAFE_NAME = Regex("[A-Za-z0-9_. -]{1,48}")
 
     /** one measurement. Every figure in BYTES (block-accurate). */
     class Snap {
@@ -44,8 +54,17 @@ object StorageTruth {
         var dirs = 0
         var ms = 0L
         var partial = 0
+        var resumed = 0
+        /** work items the deep pass did not reach (checkpointed) */
+        var pending = 0
         var histTabs = 0
+        /** the classes the FAST pass saw, byte-known or not */
+        var classesSeen = 0
         val cat = LinkedHashMap<String, Long>()
+        /** the biggest shared_prefs files, "name=kb" (top 4) */
+        var prefsTop = ""
+        /** the biggest voicemodel dirs, "name=kb" (top 4) */
+        var voiceTop = ""
         fun add(k: String, v: Long) { cat[k] = (cat[k] ?: 0L) + v }
         fun total() = data + cache
     }
@@ -65,7 +84,12 @@ object StorageTruth {
         }
     }
 
-    private class Walker(val deadline: Long) {
+    // ------------------------------------------------------------ the walk
+
+    /** the deep pass's byte walker. When the deadline trips it unwinds: the
+     *  in-flight subtree's partial bytes are discarded (the item is retried
+     *  on the resumed pass — never a half count). */
+    private class Walker(var deadline: Long) {
         var partial = false
         var files = 0
         var dirs = 0
@@ -74,123 +98,311 @@ object StorageTruth {
             var n = nodeBytes(f)
             if (f.isDirectory) dirs++ else files++
             val kids = f.listFiles() ?: return n
-            for (k in kids) n += du(k)
+            for (k in kids) {
+                if (partial) return 0L
+                n += du(k)
+            }
             return n
         }
     }
 
+    /** a deep-pass work item: [dir] walked into [category] (an "@…" marker
+     *  expands into more items instead of summing). */
+    private class Item(val dir: File, val category: String)
+
     private fun isWebViewRoot(n: String) = n == "app_webview" || n.startsWith("app_webview_")
 
-    /** the measurement (off the UI thread; bounded by [budgetMs]). */
-    @JvmStatic fun measure(ctx: Context, budgetMs: Long = 300L): Snap {
-        val s = Snap()
-        val t0 = SystemClock.elapsedRealtime()
-        val w = Walker(t0 + budgetMs)
-        for (k in CATEGORIES) s.cat[k] = 0L
-        try {
-            val root = ctx.filesDir.parentFile
-            if (root != null) {
-                // the data categories FIRST (Android's "Data" classes) —
-                // the cache tree (tens of thousands of Chromium cache
-                // entries) walks LAST inside the same deadline
-                val cacheRoots = ArrayList<File>()
-                root.listFiles()?.sortedBy { it.name }?.forEach { top ->
-                    val n = top.name
-                    when {
-                        n == "cache" || n == "code_cache" -> cacheRoots += top
-                        else -> measureData(top, n, w, s)
-                    }
-                }
-                for (c in cacheRoots) {
-                    val b = w.du(c)
-                    s.add("httpCache", b)
-                    s.cache += b
-                }
-                // the data dir's own blocks + its loose files
-                s.add("other", loose(top = root, w = w))
-            }
-            // the external files dir is part of Android's "Data"
-            try {
-                val exts = ctx.getExternalFilesDirs(null)
-                if (exts != null) for (e in exts) {
-                    if (e == null || !e.isDirectory) continue
-                    val b = w.du(e)
-                    val dl = logicalDownloadsIn(e)
-                    s.ext += b
-                    s.add("downloads", dl)
-                    s.add("other", b - dl)
-                }
-            } catch (t: Throwable) {}
-            try {
-                val ecs = ctx.getExternalCacheDirs()
-                if (ecs != null) for (e in ecs) {
-                    if (e == null || !e.isDirectory) continue
-                    s.cache += w.du(e)
-                }
-            } catch (t: Throwable) {}
-        } catch (t: Throwable) {}
-        s.files = w.files
-        s.dirs = w.dirs
-        s.partial = if (w.partial) 1 else 0
-        // data = every category except httpCache (cache/ and code_cache/)
-        for ((k, v) in s.cat) if (k != "httpCache") s.data += v
-        s.ms = SystemClock.elapsedRealtime() - t0
-        return s
+    /** the sub-class of one child INSIDE a WebView root or profile dir. */
+    private fun webviewChildClass(cn: String): String = when (cn) {
+        "Code Cache" -> "codeCache"
+        "GPUCache", "GrShaderCache", "ShaderCache", "GraphiteDawnCache" -> "gpuCache"
+        "blob_storage" -> "blob"
+        "Local Storage", "IndexedDB", "Session Storage" -> "localStorage"
+        "Service Worker" -> "serviceWorker"
+        "shared_proto_db" -> "sharedProto"
+        "Font Cache", "Fonts" -> "fontCache"
+        "PnaclTranslationCache" -> "pnacl"
+        else -> "webviewMisc"          // Cache, HTTP Cache, Cookies, Network, Web Data…
     }
 
-    private fun measureData(top: File, n: String, w: Walker, s: Snap) {
-        when {
-            isWebViewRoot(n) -> {
-                top.listFiles()?.sortedBy { it.name }?.forEach { c ->
-                    val cn = c.name
-                    val cat = when {
-                        PROFILE_DIR.matches(cn) -> "profiles"
-                        cn == "Crashpad" -> "crash"
-                        else -> "webViewDefault"
+    /** the class of one child of files/ ("@…" markers expand). */
+    private fun filesChildClass(cn: String): String = when {
+        cn == "switch_snaps" -> "snaps"
+        cn == "filters" -> "filtersDerived"
+        cn == "voicemodels" -> "@voiceModels"
+        cn == "favicons" -> "favicons"
+        cn == "databases" || cn == "db" -> "dbs"
+        cn == "offline" -> "offline"
+        cn.equals("Download", true) || cn.equals("Downloads", true) -> "downloads"
+        VAULT_FILE.matches(cn) -> "vault"
+        KNOWN_APP_FILES.contains(cn) -> "other"
+        else -> "trulyUnknown"
+    }
+
+    /** the app's own small files under files/ — named, not worth a class */
+    private val KNOWN_APP_FILES = setOf("tabs.json", "workspaces.json", "sessions.json",
+            "prefs.json", "sites.json", "bookmarks.json", "history.json", "groups.json",
+            "speeddial.json", "customLists.json", "engines.json", "gmstore.json",
+            "watchlater.json", "tabtrash.json", "scriptState.json", "wallpaper.jpg",
+            "diag.log", "diag.log.1", "storage_walk.json")
+
+    private fun topClass(n: String): String = when {
+        n == "cache" || n == "code_cache" -> "httpCache"
+        isWebViewRoot(n) -> "@webview"
+        n == "files" -> "@files"
+        n == "databases" || n == "db" -> "dbs"
+        n == "shared_prefs" -> "@prefs"
+        n == "no_backup" -> "@prefs"
+        else -> "trulyUnknown"
+    }
+
+    /** the fast pass: classify the top level so every class is NAMED even
+     *  while the deep pass is still draining (byte shares may be pending). */
+    private fun fastPass(root: File, s: Snap) {
+        val seen = HashSet<String>()
+        try {
+            root.listFiles()?.forEach { top ->
+                val c = topClass(top.name)
+                if (c.startsWith("@")) seen.addAll(expandNames(top, c))
+                else seen.add(c)
+            }
+        } catch (t: Throwable) {}
+        s.classesSeen = seen.size
+    }
+
+    /** the class names an expansion marker would produce (existence only). */
+    private fun expandNames(dir: File, marker: String): List<String> {
+        val out = ArrayList<String>()
+        try {
+            dir.listFiles()?.forEach { c ->
+                when (marker) {
+                    "@webview" -> {
+                        val cn = c.name
+                        val cls = when {
+                            PROFILE_DIR.matches(cn) -> "profiles"
+                            cn == "Crashpad" -> "crash"
+                            else -> webviewChildClass(cn)
+                        }
+                        // the flat root IS the default profile: its unnamed
+                        // share is webViewDefault (a Profile's is "profiles")
+                        out.add(if (cls == "webviewMisc" && !PROFILE_DIR.matches(cn)) "webViewDefault" else cls)
                     }
-                    s.add(cat, w.du(c))
-                }
-                s.add("webViewDefault", loose(top, w))   // the root's own blocks + loose files
-            }
-            n == "files" -> {
-                top.listFiles()?.sortedBy { it.name }?.forEach { c ->
-                    val cn = c.name
-                    val cat = when {
-                        cn == "switch_snaps" -> "snaps"
-                        cn == "filters" -> "filtersDerived"
-                        cn == "databases" || cn == "db" -> "dbs"
-                        cn == "offline" -> "offline"
-                        cn.equals("Download", true) || cn.equals("Downloads", true) -> "downloads"
-                        VAULT_FILE.matches(cn) -> "vault"
-                        cn == "tabs.json" || cn == "workspaces.json" -> "other"   // the blob share is split out below
-                        else -> "other"
+                    "@files" -> {
+                        val f = filesChildClass(c.name)
+                        out.add(if (f == "@voiceModels") "voiceModels" else f)
                     }
-                    s.add(cat, w.du(c))
-                }
-                // the history blobs live INSIDE tabs.json / workspaces.json
-                // ("hist": a per-tab string, capped) — split their share out
-                var blob = 0L
-                var tabs = 0
-                for (fn in arrayOf("tabs.json", "workspaces.json")) {
-                    val f = File(top, fn)
-                    if (!f.isFile) continue
-                    val pair = histBlobBytes(f)
-                    blob += pair.first
-                    tabs += pair.second
-                }
-                if (blob > 0) { s.add("histBlobs", blob); s.add("other", -blob) }
-                s.histTabs = tabs
-                s.add("other", loose(top, w))
-            }
-            n == "databases" || n == "db" -> s.add("dbs", w.du(top))
-            n == "shared_prefs" -> s.add("prefs", w.du(top))
-            n == "no_backup" -> {
-                top.listFiles()?.forEach { c ->
-                    s.add(if (VAULT_FILE.matches(c.name)) "vault" else "prefs", w.du(c))
+                    "@prefs" -> out.add(if (VAULT_FILE.matches(c.name)) "vault" else "prefs")
                 }
             }
-            else -> s.add("other", w.du(top))
+        } catch (t: Throwable) {}
+        return out
+    }
+
+    /** expand an item's children into more work items. */
+    private fun expand(item: Item, out: MutableList<Item>, s: Snap) {
+        try {
+            val kids = item.dir.listFiles() ?: return
+            when (item.category) {
+                "@webview" -> kids.sortedBy { it.name }.forEach { c ->
+                    val cn = c.name
+                    if (PROFILE_DIR.matches(cn)) {
+                        out.add(Item(c, "@webviewProfile"))
+                    } else if (cn == "Crashpad") {
+                        out.add(Item(c, "crash"))
+                    } else {
+                        // the flat root IS the default profile: its unnamed
+                        // share is webViewDefault (a Profile's is "profiles")
+                        val cls = webviewChildClass(cn)
+                        out.add(Item(c, if (cls == "webviewMisc") "webViewDefault" else cls))
+                    }
+                }
+                "@webviewProfile" -> kids.sortedBy { it.name }.forEach { c ->
+                    // a named profile's unnamed share rides "profiles"
+                    val cls = webviewChildClass(c.name)
+                    out.add(Item(c, if (cls == "webviewMisc") "profiles" else cls))
+                }
+                "@files" -> kids.sortedBy { it.name }.forEach { c ->
+                    val f = filesChildClass(c.name)
+                    out.add(if (f == "@voiceModels") Item(c, "@voiceModels") else Item(c, f))
+                }
+                "@voiceModels" -> kids.sortedBy { it.name }.forEach { c ->
+                    out.add(Item(c, "voiceModels"))
+                }
+                "@prefs" -> kids.sortedBy { it.name }.forEach { c ->
+                    out.add(Item(c, if (VAULT_FILE.matches(c.name)) "vault" else "prefs"))
+                }
+            }
+        } catch (t: Throwable) {}
+    }
+
+    // ------------------------------------------------------------ checkpoint
+
+    private val LOCK = Any()
+    private const val STATE_FILE = "storage_walk.json"
+    private const val STATE_MAX_AGE_MS = 6L * 60 * 60 * 1000L
+
+    private fun stateFile(ctx: Context) = File(ctx.filesDir, STATE_FILE)
+
+    /** persist the not-yet-walked queue + the accumulated categories. */
+    private fun save(ctx: Context, s: Snap, queue: MutableList<Item>, w: Walker) {
+        try {
+            val o = org.json.JSONObject()
+            o.put("t", System.currentTimeMillis())
+            val cat = org.json.JSONObject()
+            for ((k, v) in s.cat) cat.put(k, v)
+            o.put("cat", cat)
+            val q = org.json.JSONArray()
+            for (i in queue) q.put(org.json.JSONArray().put(i.dir.absolutePath).put(i.category))
+            o.put("q", q)
+            o.put("files", w.files)
+            o.put("dirs", w.dirs)
+            stateFile(ctx).writeText(o.toString())
+        } catch (t: Throwable) {}
+    }
+
+    /** load a fresh checkpoint (null when none / stale / unparsable). */
+    private fun load(ctx: Context, s: Snap, queue: MutableList<Item>): Walker? {
+        try {
+            val f = stateFile(ctx)
+            if (!f.isFile) return null
+            val o = org.json.JSONObject(Fx.readText(f) ?: return null)
+            if (System.currentTimeMillis() - o.optLong("t", 0L) > STATE_MAX_AGE_MS) return null
+            val cat = o.optJSONObject("cat") ?: return null
+            for (k in cat.keys()) s.add(k, cat.optLong(k, 0L))
+            val q = o.optJSONArray("q") ?: return null
+            for (i in 0 until q.length()) {
+                val e = q.optJSONArray(i) ?: continue
+                val d = File(e.optString(0))
+                if (d.absolutePath.startsWith(ctx.filesDir.parentFile?.absolutePath ?: "/"))
+                    queue.add(Item(d, e.optString(1)))
+            }
+            val w = Walker(Long.MAX_VALUE)
+            w.files = o.optInt("files", 0)
+            w.dirs = o.optInt("dirs", 0)
+            return w
+        } catch (t: Throwable) { return null }
+    }
+
+    // ------------------------------------------------------------ measure
+
+    /** the measurement (off the UI thread; the deep pass bounded by
+     *  [budgetMs] and RESUMED across launches while it does not drain). */
+    @JvmStatic fun measure(ctx: Context, budgetMs: Long = 300L): Snap {
+        synchronized(LOCK) {
+            val s = Snap()
+            val t0 = SystemClock.elapsedRealtime()
+            for (k in CATEGORIES) s.cat[k] = 0L
+            val queue = ArrayList<Item>()
+            var w: Walker? = null
+            try {
+                val root = ctx.filesDir.parentFile
+                if (root != null) {
+                    fastPass(root, s)
+                    val resumed = load(ctx, s, queue)
+                    if (resumed != null && queue.isNotEmpty()) {
+                        resumed.deadline = t0 + budgetMs
+                        w = resumed
+                        s.resumed = 1
+                    } else {
+                        root.listFiles()?.sortedBy { it.name }?.forEach { top ->
+                            queue.add(Item(top, topClass(top.name)))
+                        }
+                        w = Walker(t0 + budgetMs)
+                    }
+                }
+                if (w != null) {
+                    while (queue.isNotEmpty()) {
+                        val item = queue.removeAt(0)
+                        if (item.category.startsWith("@")) {
+                            expand(item, queue, s)
+                            continue
+                        }
+                        val b = w.du(item.dir)
+                        if (w.partial) {          // deadline: retry this item whole, later
+                            queue.add(0, item)
+                            break
+                        }
+                        s.add(item.category, b)
+                    }
+                    // the data dir's own blocks + its loose files
+                    if (!w.partial && root != null) s.add("other", loose(root, w))
+                    // the external files dir is part of Android's "Data"
+                    try {
+                        val exts = ctx.getExternalFilesDirs(null)
+                        if (exts != null) for (e in exts) {
+                            if (e == null || !e.isDirectory) continue
+                            val b = w.du(e)
+                            if (w.partial) break
+                            val dl = logicalDownloadsIn(e)
+                            s.ext += b
+                            s.add("downloads", dl)
+                            s.add("other", b - dl)
+                        }
+                    } catch (t: Throwable) {}
+                    try {
+                        val ecs = ctx.getExternalCacheDirs()
+                        if (ecs != null) for (e in ecs) {
+                            if (e == null || !e.isDirectory) continue
+                            val b = w.du(e)
+                            if (w.partial) break
+                            s.cache += b
+                        }
+                    } catch (t: Throwable) {}
+                }
+            } catch (t: Throwable) {}
+            val walker = w
+            s.pending = queue.size
+            s.partial = if (walker != null && walker.partial && queue.isNotEmpty()) 1 else 0
+            if (walker != null) { s.files = walker.files; s.dirs = walker.dirs }
+            if (s.partial == 1) {
+                save(ctx, s, queue, walker!!)
+            } else {
+                try { stateFile(ctx).delete() } catch (t: Throwable) {}
+                // the history blobs live INSIDE the session files — split
+                // their share out of "other" (cheap: reads two JSONs)
+                try {
+                    val files = File(ctx.filesDir.parentFile, "files")
+                    var blob = 0L
+                    var tabs = 0
+                    for (fn in arrayOf("tabs.json", "workspaces.json")) {
+                        val f = File(files, fn)
+                        if (!f.isFile) continue
+                        val pair = histBlobBytes(f)
+                        blob += pair.first
+                        tabs += pair.second
+                    }
+                    if (blob > 0) { s.add("histBlobs", blob); s.add("other", -blob) }
+                    s.histTabs = tabs
+                } catch (t: Throwable) {}
+                try { s.prefsTop = topNames(File(ctx.filesDir.parentFile, "shared_prefs"), s) } catch (t: Throwable) {}
+                try { s.voiceTop = topNames(File(ctx.filesDir, "voicemodels"), s) } catch (t: Throwable) {}
+            }
+            // data = every category except httpCache (cache/ and code_cache/)
+            for ((k, v) in s.cat) if (k != "httpCache") s.data += v
+            s.ms = SystemClock.elapsedRealtime() - t0
+            return s
         }
+    }
+
+    /** the biggest children of a dir as "name=kb" (top 4; app names only).
+     *  Only ever pointed at shared_prefs/ and voicemodels/ — small trees. */
+    private fun topNames(dir: File, s: Snap): String {
+        try {
+            val kids = dir.listFiles() ?: return ""
+            val sizes = ArrayList<Pair<String, Long>>()
+            for (k in kids) {
+                if (!k.isDirectory && !k.isFile) continue
+                if (!SAFE_NAME.matches(k.name)) continue
+                sizes.add(Pair(k.name, Walker(Long.MAX_VALUE).du(k)))
+            }
+            sizes.sortByDescending { it.second }
+            val sb = StringBuilder()
+            for ((i, p) in sizes.take(4)) {
+                if (i > 0) sb.append(';')
+                sb.append(p.first).append('=').append(kb(p.second)).append("kb")
+            }
+            return sb.toString()
+        } catch (t: Throwable) { return "" }
     }
 
     /** {blob bytes, tabs carrying one} of a session file (never throws). */
@@ -242,12 +454,16 @@ object StorageTruth {
         return n
     }
 
-    @JvmField val CATEGORIES = arrayOf("webViewDefault", "profiles", "httpCache", "snaps", "histBlobs",
-            "filtersDerived", "dbs", "prefs", "vault", "downloads", "crash", "offline", "other")
+    @JvmField val CATEGORIES = arrayOf(
+            "webViewDefault", "profiles", "httpCache", "snaps", "histBlobs",
+            "filtersDerived", "dbs", "prefs", "vault", "downloads", "crash", "offline",
+            "other", "voiceModels", "favicons", "codeCache", "gpuCache", "blob",
+            "localStorage", "serviceWorker", "sharedProto", "fontCache", "pnacl",
+            "webviewMisc", "trulyUnknown")
 
     fun kb(b: Long) = b / KB
 
-    /** the diag line (privacy-safe: sizes, counts, timings only). */
+    /** the diag line (privacy-safe: sizes, counts, timings, app names). */
     @JvmStatic fun line(phase: String, s: Snap): String {
         val sb = StringBuilder("storage breakdown phase=")
         sb.append(phase)
@@ -259,8 +475,13 @@ object StorageTruth {
         sb.append(" histTabs=").append(s.histTabs)
                 .append(" files=").append(s.files)
                 .append(" dirs=").append(s.dirs)
+                .append(" seen=").append(s.classesSeen)
                 .append(" ms=").append(s.ms)
                 .append(" partial=").append(s.partial)
+                .append(" resumed=").append(s.resumed)
+        if (s.pending > 0) sb.append(" pending=").append(s.pending)
+        if (s.prefsTop.isNotEmpty()) sb.append(" prefsTop=").append(s.prefsTop)
+        if (s.voiceTop.isNotEmpty()) sb.append(" voiceTop=").append(s.voiceTop)
         return sb.toString()
     }
 
@@ -274,7 +495,9 @@ object StorageTruth {
 
     /** measure + log, off the UI thread. [delayMs] parks the walk behind
      *  the event that asked for it (a close: the reclaim job is still
-     *  deleting); a "close" phase is rate-limited to one per 2 s. */
+     *  deleting); a "close" phase is rate-limited to one per 2 s. The deep
+     *  pass gets a bigger budget than beta106 (the queue resumes if it
+     *  still cannot drain). */
     @JvmStatic
     fun breakdown(ctx: Context, phase: String, delayMs: Long = 0L) {
         try {
@@ -284,7 +507,7 @@ object StorageTruth {
                     val now = SystemClock.elapsedRealtime()
                     if (phase == "close" && now - lastAt < 2000L) return@Runnable
                     lastAt = now
-                    val snap = measure(app, 300L)
+                    val snap = measure(app, 900L)
                     last = snap
                     Diag.log(app, line(phase, snap))
                 } catch (t: Throwable) {}
@@ -303,23 +526,27 @@ object StorageTruth {
         val s = measure(ctx, 1500L)
         last = s
         val mb = { b: Long -> String.format(java.util.Locale.US, "%.1f MB", b / 1024.0 / 1024.0) }
+        val cat = { k: String -> mb(s.cat[k] ?: 0L) }
         return StringBuilder()
                 .append("Android Data  ").append(mb(s.data)).append('\n')
                 .append("Android Cache  ").append(mb(s.cache)).append('\n')
                 .append("\nWhere the data lives\n")
-                .append("WebView (main profile)  ").append(mb(s.cat["webViewDefault"] ?: 0L)).append('\n')
-                .append("Containers (Profile dirs)  ").append(mb(s.cat["profiles"] ?: 0L)).append('\n')
-                .append("Snapshots  ").append(mb(s.cat["snaps"] ?: 0L)).append('\n')
-                .append("History (tab blobs)  ").append(mb(s.cat["histBlobs"] ?: 0L)).append('\n')
-                .append("Filter lists  ").append(mb(s.cat["filtersDerived"] ?: 0L)).append('\n')
-                .append("Databases  ").append(mb(s.cat["dbs"] ?: 0L)).append('\n')
-                .append("Settings  ").append(mb(s.cat["prefs"] ?: 0L)).append('\n')
-                .append("Password vault  ").append(mb(s.cat["vault"] ?: 0L)).append('\n')
-                .append("Downloads  ").append(mb(s.cat["downloads"] ?: 0L)).append('\n')
-                .append("Offline pages  ").append(mb(s.cat["offline"] ?: 0L)).append('\n')
-                .append("Crash reports  ").append(mb(s.cat["crash"] ?: 0L)).append('\n')
-                .append("Other  ").append(mb(s.cat["other"] ?: 0L)).append('\n')
-                .append("HTTP cache (Android Cache)  ").append(mb(s.cat["httpCache"] ?: 0L)).append('\n')
+                .append("Voice models  ").append(cat("voiceModels")).append('\n')
+                .append("WebView (main profile)  ").append(cat("webViewDefault")).append('\n')
+                .append("Containers (Profile dirs)  ").append(cat("profiles")).append('\n')
+                .append("Favicons  ").append(cat("favicons")).append('\n')
+                .append("Filter lists  ").append(cat("filtersDerived")).append('\n')
+                .append("Snapshots  ").append(cat("snaps")).append('\n')
+                .append("History (tab blobs)  ").append(cat("histBlobs")).append('\n')
+                .append("Databases  ").append(cat("dbs")).append('\n')
+                .append("Settings  ").append(cat("prefs")).append('\n')
+                .append("Password vault  ").append(cat("vault")).append('\n')
+                .append("Downloads  ").append(cat("downloads")).append('\n')
+                .append("Offline pages  ").append(cat("offline")).append('\n')
+                .append("Crash reports  ").append(cat("crash")).append('\n')
+                .append("App files  ").append(cat("other")).append('\n')
+                .append("Unexplained  ").append(cat("trulyUnknown")).append('\n')
+                .append("HTTP cache (Android Cache)  ").append(cat("httpCache")).append('\n')
                 .toString()
     }
 }
