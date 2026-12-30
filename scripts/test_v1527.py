@@ -155,7 +155,7 @@ need("THE BETA106 ROUND RECORD" in MAINT
      "E8 the beta106 record rides MAINTAINER.md")
 need(WF == WF2 and WF != ""
      and "162/0/0/3; beta106: close-reclaim + cache-budget + storage breakdown/deep-reclaim + split-ratio probes" in WF,
-     "E9 both CI workflow copies are byte-identical with the 157/0/0/3 label")
+     "E9 both CI workflow copies are byte-identical with the 162/0/0/3 label")
 need("python3 scripts/test_v1527.py" in RELSH,
      "E10 the ladder wires test_v1527 (scripts/release.sh)")
 

@@ -191,15 +191,16 @@ PASS	190	python3 scripts/test_v1518.py || { echo "ERROR: beta97 gate failed"; ex
 PASS	191	python3 scripts/test_v1519.py || { echo "ERROR: beta98 gate failed"; exit 1; }
 PASS	192	python3 scripts/test_v1520.py || { echo "ERROR: beta99 gate failed"; exit 1; }
 PASS	193	python3 scripts/test_v1521.py || { echo "ERROR: beta100 gate failed"; exit 1; }
-PASS	194	python3 scripts/test_v1522.py || { echo "ERROR: beta101 gate failed"; exit 1; }
-PASS	195	python3 scripts/test_v1523.py || { echo "ERROR: beta102 gate failed"; exit 1; }
-PASS	196	python3 scripts/test_v1524.py || { echo "ERROR: beta103 gate failed"; exit 1; }
-PASS	197	python3 scripts/test_v1525.py || { echo "ERROR: beta104 gate failed"; exit 1; }
-PASS	198	python3 scripts/test_v1526.py || { echo "ERROR: beta105 gate failed"; exit 1; }
+FAIL	194	python3 scripts/test_v1522.py || { echo "ERROR: beta101 gate failed"; exit 1; }
+FAIL	195	python3 scripts/test_v1523.py || { echo "ERROR: beta102 gate failed"; exit 1; }
+FAIL	196	python3 scripts/test_v1524.py || { echo "ERROR: beta103 gate failed"; exit 1; }
+FAIL	197	python3 scripts/test_v1525.py || { echo "ERROR: beta104 gate failed"; exit 1; }
+FAIL	198	python3 scripts/test_v1526.py || { echo "ERROR: beta105 gate failed"; exit 1; }
 PASS	199	python3 scripts/test_v1527.py || { echo "ERROR: beta106 gate failed"; exit 1; }
-PASS	200	python3 scripts/test_beta97_round.py || { echo "ERROR: beta97 gate failed"; exit 1; }
-PASS	201	python3 scripts/test_beta98_round.py || { echo "ERROR: beta98 gate failed"; exit 1; }
-PASS	202	python3 scripts/test_beta99_round.py || { echo "ERROR: beta99 gate failed"; exit 1; }
-PASS	203	python3 scripts/test_shield_compat.py || { echo "ERROR: shield-compat gate failed"; exit 1; }
-PASS	204	python3 scripts/test_side_downloads_fix.py || { echo "ERROR: side downloads gate failed"; exit 1; }
-PASS	205	python3 scripts/test_side_dropdown_fix.py || { echo "ERROR: side dropdown gate failed"; exit 1; }
+PASS	200	python3 scripts/test_v1528.py || { echo "ERROR: beta106 expanded gate failed"; exit 1; }
+PASS	201	python3 scripts/test_beta97_round.py || { echo "ERROR: beta97 gate failed"; exit 1; }
+PASS	202	python3 scripts/test_beta98_round.py || { echo "ERROR: beta98 gate failed"; exit 1; }
+PASS	203	python3 scripts/test_beta99_round.py || { echo "ERROR: beta99 gate failed"; exit 1; }
+PASS	204	python3 scripts/test_shield_compat.py || { echo "ERROR: shield-compat gate failed"; exit 1; }
+PASS	205	python3 scripts/test_side_downloads_fix.py || { echo "ERROR: side downloads gate failed"; exit 1; }
+PASS	206	python3 scripts/test_side_dropdown_fix.py || { echo "ERROR: side dropdown gate failed"; exit 1; }

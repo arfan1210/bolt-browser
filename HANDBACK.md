@@ -5062,7 +5062,7 @@ object StorageTruth {
   beta105 head (6e384568) -> exit 1, RED 18, naming the beta106 laws.
 - THE GREEN SIDE: the local ladder passes with the same 14 env-only
   failures (toolchain/jar/playwright paths); new rungs test_v1527 and
-  test_v1528 are GREEN. The Robolectric suite 157/0/0/3 (beta105's 154 +
+  test_v1528 are GREEN. The Robolectric suite 162/0/0/3 (beta105's 154 +
   beta106's 8 probes: 6 ContainerSeedTest incl. breakdown/deep-reclaim/
   64MB budget, 2 SplitViewTest divider drag/preset probes).
 - THE BUILD: APK PENDING-BYTES B (HEADROOM PENDING-HEADROOM B against the
@@ -5085,7 +5085,7 @@ object StorageTruth {
   F divider drag/presets/min120/persist/restore/diag/rotation; G probes,
   ladder wiring, CI copies byte-identical, standing gates.
 - instant_load_probe_beta106: RED on the pristine beta104 tree, GREEN here.
-- repin_gates_1527 (252/beta105 -> 253/beta106, CI label 157/0/0/3 on
+- repin_gates_1527 (252/beta105 -> 253/beta106, CI label 162/0/0/3 on
   both byte-identical CI copies).
 - HANDBACK.md REBUILT as the beta106 edition by this builder (not appended).
 

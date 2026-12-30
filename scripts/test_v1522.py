@@ -210,8 +210,8 @@ need("THE BETA101 ROUND RECORD" in MAINT
      and "WHOLE-PROFILE" in MAINT.split("THE BETA101 ROUND RECORD")[1][:4000],
      "F7 the beta101 record rides MAINTAINER.md")
 need(WF == WF2 and WF != ""
-     and "157/0/0/3; beta106: the close-reclaim + cache-budget probes (ContainerSeedTest)" in WF,
-     "F8 both CI workflow copies are byte-identical with the 157/0/0/3 label")
+     and "162/0/0/3; beta106: close-reclaim + cache-budget + storage breakdown/deep-reclaim + split-ratio probes" in WF,
+     "F8 both CI workflow copies are byte-identical with the 162/0/0/3 label")
 need("python3 scripts/test_v1522.py" in RELSH,
      "F9 the ladder wires test_v1522 (scripts/release.sh)")
 

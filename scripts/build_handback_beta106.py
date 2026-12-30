@@ -25,7 +25,7 @@ TRAIL = {
     "asset_md5": "PENDING-MD5",
     "green_run": "PENDING-RUN",
     "gate_slice": "PENDING-SLICE",
-    "robo_tally": "157/0/0/3",
+    "robo_tally": "162/0/0/3",
     "head": "PENDING-HEAD",
     "local_bytes": "PENDING-BYTES",
     "local_headroom": "PENDING-HEADROOM",
@@ -636,7 +636,7 @@ audit reasoning.
   F divider drag/presets/min120/persist/restore/diag/rotation; G probes,
   ladder wiring, CI copies byte-identical, standing gates.
 - instant_load_probe_beta106: RED on the pristine beta104 tree, GREEN here.
-- repin_gates_1527 (252/beta105 -> 253/beta106, CI label 157/0/0/3 on
+- repin_gates_1527 (252/beta105 -> 253/beta106, CI label 162/0/0/3 on
   both byte-identical CI copies).
 - HANDBACK.md REBUILT as the beta106 edition by this builder (not appended).
 

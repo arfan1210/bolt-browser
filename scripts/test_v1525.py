@@ -277,9 +277,9 @@ need("THE BETA104 ROUND RECORD" in MAINT
      and "PERSISTENT CONTAINER IDENTITY" in MAINT.split("THE BETA104 ROUND RECORD")[1][:4000],
      "F8b the beta104 record rides MAINTAINER.md")
 need(WF == WF2 and WF != ""
-     and "157/0/0/3; beta106: the close-reclaim + cache-budget probes"
+     and "162/0/0/3; beta106: close-reclaim + cache-budget + storage breakdown/deep-reclaim + split-ratio probes"
          in WF,
-     "F9 both CI workflow copies are byte-identical with the 157/0/0/3 label")
+     "F9 both CI workflow copies are byte-identical with the 162/0/0/3 label")
 need("python3 scripts/test_v1525.py" in RELSH,
      "F10 the ladder wires test_v1525 (scripts/release.sh)")
 
