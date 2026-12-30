@@ -1,26 +1,37 @@
-# HANDBACK — v1.4.37-beta105 (Round 4 HOTFIX 14: THE SPLIT-VIEW REPAIR + THE VOICE SEARCH COMMIT)
+# HANDBACK — v1.4.37-beta105 (Round 4 HOTFIX 14: THE SPLIT-VIEW REPAIR + THE VOICE SEARCH COMMIT + THE STORAGE RECLAMATION + CLEANUP ROUND)
 
 versionCode 252 / "1.4.37-beta105" on wip/v1437 (main UNMOVED). Base =
-beta104 vc251 (77f22cb8). Written by freebuff for the next brain: this
-file is COMMITTED, not chatted. §3 carries anchor-sliced code from the LIVE
-files (no hand-typed code, no placeholder); §4 is the evidence; §6 is the
-audit reasoning.
+the PUBLISHED beta104 vc251 (54210e11) + freebuff's beta105 split/voice
+commit 6e384568 (a true 3-way merge, fe4fdc28). §3.0-3.9 and the split/voice
+rows are freebuff's work, reviewed and verified by zai (compiles;
+SplitViewTest 4/4; the reviewer's notes in §6.13). §3.10 and the close-law
+rows are zai's integration round (the owner's storage-reclamation brief).
+This file is COMMITTED, not chatted. §3 carries anchor-sliced code from the
+LIVE files (no hand-typed code, no placeholder); §4 is the evidence; §6 is
+the audit reasoning.
 
 ## (1) WHAT THE ROUND DID
 
 | Item | State | The proof |
 | --- | --- | --- |
-| A1 persistent container identity: close+reopen keeps the container's own account; `cpn` persists in tabs.json + workspaces.json | DONE | test_v1525 B1-B6; ContainerSeedTest |
+| A1 persistent container identity: `cpn` persists in tabs.json + workspaces.json (a SAVED tab keeps its jar) — the "close keeps the identity" half is RETIRED by the beta105 close law below | DONE / RETIRED IN PART | test_v1525 B1-B6; ContainerSeedTest |
 | A1 fix Fresh on a reused slot: Fresh never wipes a persisted identity; it routes to a brand-new slot/profile; isolate also uses a fresh slot | DONE | test_v1525 B2b; ContainerSeedTest; S_b104_picker/S_b104_open |
 | A2 workspace switch restores each tab's own `cpn`; slot ids reserved across saved workspace tabs | DONE | test_v1525 B4-B6; WorkspacesTabTest |
 | A3 ~43 MB legacy `bolt-container-*` profiles reclaimed; startup sweep | DONE | test_v1525 C1/C2; ContainerSeedTest |
 | A4 workspace back-history restored (`hist`) on switch | DONE | test_v1525 D1; WorkspacesTabTest |
 | C1-C13 Android 12-14 compat sweep | DONE | test_v1525 E (C1-C13b) |
-| Honest container toasts/diag: reopened container says "reattached its own saved session" + `copy jar=reattached`; only a real first copy says "seeded from main's logins" | DONE | test_v1525 B2b |
+| Honest container toasts/diag: a Copy on a slot that already holds an identity says "joined an existing container's session" + `copy jar=reattached`; only a real first copy says "seeded from main's logins" | DONE (re-worded beta105: no "reopen" vocabulary) | test_v1525 B2c; probe E14 |
 | Standing beta93/beta100-103 laws + gates | KEPT | test_v1522..test_v1525 |
 | P1 beta105 split view: web top + fresh home bottom mount; home top refused before the tab; focus via SplitPane; object-tracked pair + remount + exit detach | DONE | test_v1526 B1-B9; SplitViewTest |
 | P2 beta105 voice to search: Done/Song commit Tier A words (finishSys + watchdog + no-match retry); voice.html pipe rebuild | DONE | test_v1526 C1-C6 |
-| FINAL GATE test_v1525 | GREEN, wired after test_v1524 | sections A-F |
+| FINAL GATE test_v1525 | GREEN (standing), wired after test_v1524 | sections A-F |
+| **THE CLOSE LAW (zai, beta105 P2)**: a container tab's close reclaims its WebView profile dir AT ONCE (measure -> ProfileStore.deleteProfile on the UI thread -> bounded wait -> direct tree delete), frees its slot + mapping, logs `container close n=N profile=<name> delete=1\|0 freedBytes=<bytes> via=api\|tree\|none ms=<n>` | DONE | probe E3-E13; ContainerReclaimTest 12/12 |
+| THE ONE EXCEPTION — the workspace switch closes its (already saved) tabs with keepIdentity=true; nothing is undoable across a switch | DONE | probe E5/E8; ContainerIdentityTest |
+| THE UNDO LAW: undo restores the tab on a BRAND-NEW empty jar (honest toast), never the deleted name | DONE | probe E9; ContainerReclaimTest |
+| THE REFERENCE SWEEP: a profile is kept iff a LIVE tab, a SAVED tab (tabs.json / workspaces.json `cpn`) or a legacy pid-only tab names it; stale mappings leave with their orphans (name-guarded); an unreadable session keeps everything — this reclaims the beta104-era dormant jars on first launch | DONE | probe F1-F5; ContainerReclaimTest + ContainerIdentityTest |
+| THE CACHE BUDGET: CacheGuard walks every `Profile <n>` (Default-only was the gap); the 200 MB app-data pass (orphans whole, not-open caches emptied, open caches via the API, an honest line + toast when site data alone exceeds) | DONE | probe G1-G3; CacheBudgetTest 5/5 |
+| CLOSE BOLT = the app-wide clear: orphans reclaimed synchronously; the checklist's cookies/storage reach every container jar | DONE | probe G4-G5; DataWipe slice |
+| FINAL GATE test_v1526 (sections G = the integration) | GREEN, wired after test_v1525 | sections A-G |
 
 ## (2) THE AUDIT FINDINGS
 
@@ -33,6 +44,15 @@ audit reasoning.
 | A4 | workspace switch dropped back-history | snapshot captures `hist`, switch restores `histBlob` |
 | C1-C13 | Android 12-14 crashes/limits (receivers, FGS type, exact alarm, PendingIntent, POST_NOTIFICATIONS, MediaStore, channels) | compat sweep + gate section E |
 | Toast/diag | reused slot claimed "seeded from main's logins" | branch on existingProfile: reattached vs seeded |
+| **THE SWITCH TRAP (zai)** | the workspace switch empties the live list through the SAME `tm.close()` the X uses (WorkspacesActivity.kt) — a naive "reclaim on close" would have wiped every saved workspace container, the feature the owner verified | `close(idx, keepIdentity)`; the switch is the one keep caller (probe E8) |
+| THE SHARED SLOT (zai) | two tabs ride one profile; the first close must not drop the mapping | the live-tab check precedes the forget (probe E12; a bug in the first draft, caught by the probe) |
+| THE UNDO RACE (zai) | the reclaim thread may still be deleting when undo re-inserts the tab | undo allocates a brand-new name; the forget is name-guarded |
+| THE LIVE LIST (zai) | a workspace-restored container is not cached until its first build and not on disk until the debounced save — a sweep in that window saw it unreferenced | the kept set includes `liveTabProfileNames()` (TabManager.peek) |
+| CACHEGUARD DEFAULT-ONLY (zai) | every walk was `listOf(File(root,"Default"), root)`: a container's caches and site data were invisible to every budget, the startup sweep, the exit sweep and the breakdown | `profileDirs(root)` (probe G1) |
+| THE CHECKLIST'S BLIND SPOT (zai) | "clear cookies/storage on exit" wiped the default jar only; container logins survived an exit that promised they would not | `Tab.wipeContainerJars` (probe G4) |
+| THE WEBKIT API (zai) | `ProfileStore.getAllProfiles()` does not exist on androidx.webkit 1.15 — it is `getAllProfileNames()` / `deleteProfile(String)` (javap-verified) | registry-driven jar wipe (probe G5) |
+| THE DEAD CEILING (zai) | a 50 MB per-profile pass can never fire: the shared 24/40 MB budget is stricter — decoration | removed; documented (probe G3) |
+| TEST SINGLETONS (zai) | under Robolectric `TabManager.instance`, Tab's name cache and `Diag.APPCTX` outlive every test's Application — probes reclaim into a dead dir and read an empty tail | per-test reflection reset in both probe classes (the beta104 flake's sibling) |
 
 ## (3) THE CODE (anchor-sliced from the live files)
 
@@ -526,6 +546,12 @@ audit reasoning.
     // thread (scheduleContainerPrune) — never on the UI thread.
 
     public static int pruneContainerProfiles(Context c) {
+        return pruneContainerProfiles(c, null);
+    }
+
+    /** v1.4.37-beta105 (P2) — the same sweep with its freed-bytes tally
+     *  ([bytesOut][0] += what the deletions removed). */
+    public static int pruneContainerProfiles(Context c, final long[] bytesOut) {
         int removed = 0;
         try {
             if (c == null) return 0;
@@ -535,19 +561,46 @@ audit reasoning.
             synchronized (CONTAINER_PROFILE_NAMES) {
                 kept.addAll(CONTAINER_PROFILE_NAMES.values());
             }
+            // ... a LIVE tab names its profile even before its first build
+            // (a workspace-restored container: not cached until buildWeb,
+            // not on disk until the debounced save lands)
+            kept.addAll(liveTabProfileNames());
+            // v1.4.37-beta105 (P2) — THE REFERENCE LAW. beta104 kept every
+            // profile a p<n> mapping named — but a CLOSED container's mapping
+            // is exactly what goes stale, so dormant beta104 jars lived
+            // forever. A name is now KEPT when something still references
+            // it: a LIVE tab (the in-memory cache), a SAVED tab (tabs.json /
+            // workspaces.json "cpn"), or a legacy saved tab carrying only a
+            // "pid" (the mapping IS that tab's identity). Every other name in
+            // our namespace is an orphan: its dir goes AND its stale mapping
+            // goes with it (name-guarded — a slot re-mapped since is never
+            // touched). An unreadable session file keeps everything: the
+            // sweep never deletes on a guess.
+            java.util.HashSet<Integer> legacySlots = new java.util.HashSet<>();
+            java.util.HashSet<String> refs = savedContainerProfileRefs(c, legacySlots);
+            android.content.SharedPreferences sp = null;
             try {
-                android.content.SharedPreferences sp = c.getSharedPreferences(
+                sp = c.getSharedPreferences(
                         "bolt_container_profiles", Context.MODE_PRIVATE);
-                if (sp != null) {
-                    for (java.util.Map.Entry<String, ?> e : sp.getAll().entrySet()) {
-                        if (e.getKey() != null && e.getKey().startsWith("p")
-                                && e.getValue() instanceof String) {
-                            String v = (String) e.getValue();
-                            if (v.startsWith(CONTAINER_PROFILE_PREFIX)) kept.add(v);
-                        }
-                    }
-                }
             } catch (Throwable ignored) {}
+            java.util.ArrayList<String[]> stale = new java.util.ArrayList<>();
+            if (sp != null) {
+                for (java.util.Map.Entry<String, ?> e : sp.getAll().entrySet()) {
+                    if (e.getKey() == null || !e.getKey().startsWith("p")
+                            || !(e.getValue() instanceof String)) continue;
+                    String v = (String) e.getValue();
+                    if (!v.startsWith(CONTAINER_PROFILE_PREFIX)) continue;
+                    boolean keep = refs == null || kept.contains(v) || refs.contains(v);
+                    if (!keep && e.getKey().length() > 1) {
+                        try {
+                            if (legacySlots.contains(
+                                    Integer.parseInt(e.getKey().substring(1)))) keep = true;
+                        } catch (Throwable ignored) {}
+                    }
+                    if (keep) kept.add(v);
+                    else stale.add(new String[]{e.getKey(), v});
+                }
+            }
             java.io.File[] kids = dataRoot.listFiles();
             if (kids == null) return 0;
             for (java.io.File root : kids) {
@@ -601,6 +654,7 @@ audit reasoning.
                         live = CONTAINER_PROFILE_NAMES.containsValue(name);
                     }
                     if (live) continue;
+                    if (bytesOut != null) bytesOut[0] += treeBytes(dir);
                     deleteTree(dir);
                     if (!dir.exists()) removed++;
                 }
@@ -624,8 +678,21 @@ audit reasoning.
                         liveLegacy = CONTAINER_PROFILE_NAMES.containsValue(lname);
                     }
                     if (liveLegacy) continue;
+                    if (bytesOut != null) bytesOut[0] += treeBytes(ldir);
                     deleteTree(ldir);
                     if (!ldir.exists()) removed++;
+                }
+            }
+            // v1.4.37-beta105 (P2) — the stale mappings follow their orphans
+            // out of the table (freed slots stop reserving an identity)
+            if (sp != null && refs != null) {
+                for (String[] sv : stale) {
+                    try {
+                        String cur = sp.getString(sv[0], null);
+                        if (cur != null && cur.equals(sv[1])) {
+                            sp.edit().remove(sv[0]).commit();
+                        }
+                    } catch (Throwable ignored) {}
                 }
             }
         } catch (Throwable ignored) {}
@@ -653,21 +720,6 @@ audit reasoning.
             th.setDaemon(true);
             th.start();
         } catch (Throwable ignored) {}
-    }
-
-    /** v1.4.37-beta35 (P4/P8) — THE SCHEME-TRUTH RESOLVER: the tab's
-     *  resolved site-dark state (the per-site override else the global
-     *  webDark — the SAME expression applyWebDark's canvas law reads, one
-     *  resolver, one truth). */
-    public static boolean resolvedSiteDark(Context c, String url) {
-        try {
-            Prefs p = Prefs.get(c);
-            return p.siteBool(Fx.hostOf(url == null ? "" : url),
-                    "dark", p.webDark());
-        } catch (Throwable t) {
-            try { return Prefs.get(c).webDark(); } catch (Throwable ignored) {}
-            return false;
-        }
     }
 
 ```
@@ -718,8 +770,21 @@ audit reasoning.
                         liveLegacy = CONTAINER_PROFILE_NAMES.containsValue(lname);
                     }
                     if (liveLegacy) continue;
+                    if (bytesOut != null) bytesOut[0] += treeBytes(ldir);
                     deleteTree(ldir);
                     if (!ldir.exists()) removed++;
+                }
+            }
+            // v1.4.37-beta105 (P2) — the stale mappings follow their orphans
+            // out of the table (freed slots stop reserving an identity)
+            if (sp != null && refs != null) {
+                for (String[] sv : stale) {
+                    try {
+                        String cur = sp.getString(sv[0], null);
+                        if (cur != null && cur.equals(sv[1])) {
+                            sp.edit().remove(sv[0]).commit();
+                        }
+                    } catch (Throwable ignored) {}
                 }
 ```
 ```java
@@ -1146,9 +1211,17 @@ audit reasoning.
             }
         } catch (Throwable ignored) {}
         if (skipPersisted) {
+            // v1.4.37-beta104 (integration) — NEVER A GUESS: the fallback
+            // below returns the lowest merely-unused slot, which may hold a
+            // dormant container's saved identity. A Fresh reroute that
+            // landed there would overwrite p<n>, orphan the identity and
+            // let the next sweep DELETE its jar (the owner's no-data-loss
+            // law). An unscannable table refuses (21) instead.
             try {
                 return com.bolt.browser.core.Tab.freshContainerSlot(this, used);
-            } catch (Throwable ignored) {}
+            } catch (Throwable ignored) {
+                return 21;
+            }
         }
         for (int i = 1; i <= 20; i++) if (!used[i]) return i;
         return 21;
@@ -1161,7 +1234,13 @@ audit reasoning.
                 Fx.toast(this, "All 20 containers are in use — close a container tab first");
                 return;
             }
-            final boolean reopen = Tab.hasContainerProfile(this, next);
+            // v1.4.37-beta105 (P1) — THE CLOSE LAW: there is no "reopen"
+            // door any more. A closed container's identity is gone (its
+            // profile reclaimed at close), so every picker targets a FREE
+            // slot and offers exactly two honest choices; the full table
+            // says so above ("close a container tab first" — true now: a
+            // close frees its slot). beta104's three-way sheet on a saved
+            // slot (Reopen / Copy / Fresh) is retired with it.
             // v1.4.37-beta38 (P3) — THE HONEST DOOR (the brain's
             // feature-detect ask, verified against the field log's
             // verdict=no-profile-cookie-manager): when this WebView build
@@ -1176,40 +1255,17 @@ audit reasoning.
             final boolean mp = Tab.containerProfilesSupported(this);
             String title = "Container " + next
                     + (mp ? "" : " — this WebView can't isolate (same cookies)");
-            String[] opts = reopen
-                    ? new String[]{
-                            "Reopen — keep its own saved logins",
-                            "Copy of main — new slot, seeded with your logins",
-                            "Fresh — empty cookie jar (new slot)"
-                    }
-                    : new String[]{
-                            "Copy of main — keep your logins, isolated from main",
-                            "Fresh — an empty cookie jar (log into another account)"
-                    };
+            // THE TWO HONEST CHOICES on a free slot (beta104's coherent
+            // picker, minus its reopen row): a Copy of main (seeded once
+            // from main's own jar) or a Fresh jar.
+            String[] opts = new String[]{
+                    "Copy of main — keep your logins, isolated from main",
+                    "Fresh — an empty cookie jar (log into another account)"
+            };
             com.bolt.browser.util.Ui.choiceSheet(this, title, opts,
                     -1, pick -> {
                         if (pick < 0) return;
-                        if (!reopen) {
-                            openContainerTab(next, pick == 0);
-                            return;
-                        }
-                        if (pick == 0) {
-                            openContainerTab(next, true);
-                            return;
-                        }
-                        if (pick == 1) {
-                            // v1.4.37-beta104 (A1 review): a reused slot still
-                            // keeps the Copy-of-main door — it opens a NEW
-                            // slot so the saved account is never touched.
-                            int copySlot = nextFreshContainerId();
-                            if (copySlot > 20) {
-                                Fx.toast(this, "All 20 containers have saved logins — reopen one first");
-                                return;
-                            }
-                            openContainerTab(copySlot, true);
-                            return;
-                        }
-                        openContainerTab(next, false);
+                        openContainerTab(next, pick == 0, false);
                     });
         } catch (Throwable t) {
             try { Fx.toast(this, "Couldn't open a container tab"); } catch (Throwable ignored) {}
@@ -1219,6 +1275,16 @@ audit reasoning.
 ```
 ```java
     protected void openContainerTab(int n, boolean copyMain) {
+        openContainerTab(n, copyMain, false);
+    }
+
+    /** [newSlot]: the explicit "a new container" choice on a slot that
+     *  already holds an identity (since v1.4.37-beta105 only a SAVED-space
+     *  or legacy tab's — a closed container frees its slot) — routes BOTH
+     *  Copy and Fresh to a brand-new slot. The 2-arg form keeps its standing
+     *  law: a Fresh never lands on a saved slot (rerouted); a Copy on a
+     *  slot another live tab rides joins that container (shared slot). */
+    protected void openContainerTab(int n, boolean copyMain, boolean newSlot) {
         try {
             if (n < 1 || n > 20) {
                 Fx.toast(this, "All 20 containers are in use — close a container tab first");
@@ -1232,20 +1298,37 @@ audit reasoning.
                     if (o != null && o.profileId == n) { sharedSlot = true; break; }
                 }
             }
-            // v1.4.37-beta104 (A1): a slot WITH a persisted identity reattaches
-            // its own jar (close+reopen keeps the container's own account);
-            // only a brand-new slot allocates a new profile name.
+            // v1.4.37-beta104 (A1), narrowed by v1.4.37-beta105 (P2): a slot
+            // with a persisted identity is a SAVED-space or legacy tab's
+            // (a closed container no longer keeps one); only a brand-new
+            // slot allocates a new profile name.
             boolean existingProfile = sharedSlot
                     || com.bolt.browser.core.Tab.hasContainerProfile(this, n);
-            // v1.4.37-beta104 (A1 fix): a FRESH open must never wipe a
-            // persisted identity. A closed container keeps its slot's saved
-            // logins; Fresh routes to a brand-new slot/profile instead.
-            if (!copyMain && existingProfile) {
+            // v1.4.37-beta104 (A1 fix) — THE FRESH-SLOT GUARD (the owner's
+            // no-data-loss law): a FRESH open must never wipe a persisted
+            // identity — since v1.4.37-beta105 that is a SAVED-space tab's
+            // (workspace switch) or a legacy tab's identity; closed
+            // containers keep none. An explicit "new container" choice
+            // (Copy OR Fresh) on such a slot takes the same road. The reroute runs BEFORE the tab (and
+            // every lambda that captures the slot) exists; the target is
+            // re-verified — a saved identity is never assumed away.
+            final int requested = n;
+            final boolean reroute = existingProfile && (!copyMain || newSlot);
+            if (reroute) {
                 int fresh = nextFreshContainerId();
-                if (fresh > 20) {
-                    Fx.toast(this, "All 20 containers have saved logins — reopen one, or close a container tab first");
+                if (fresh > 20 || fresh < 1
+                        || com.bolt.browser.core.Tab.hasContainerProfile(this, fresh)) {
+                    // v1.4.37-beta105 (P2): a close frees its slot now, so
+                    // "close one first" is an honest way back (beta104 said
+                    // "reopen one instead" because identities were permanent)
+                    Fx.toast(this, "All 20 containers are in use — close one first");
                     return;
                 }
+                try {
+                    com.bolt.browser.util.Diag.log(this, "container fresh reroute n="
+                            + requested + " -> m=" + fresh
+                            + " identity=kept copy=" + (copyMain ? 1 : 0));
+                } catch (Throwable ignored) {}
                 n = fresh;
                 sharedSlot = false;
                 existingProfile = false;
@@ -1360,9 +1443,15 @@ audit reasoning.
 ```
 ```java
             final boolean mp = Tab.containerProfilesSupported(this);
+            // v1.4.37-beta104 (integration, the honest-toast law), re-worded
+            // by v1.4.37-beta105 (P1): a Copy on a slot that already holds
+            // an identity merely JOINS that container's own session (a live
+            // sibling tab, or a saved-space tab's jar) — it is never seeded
+            // from main, so it must not say so; only a real first copy does.
+            // "Reopened" is retired with the reopen door.
             if (copyMain && mp && existingProfile) {
                 Fx.toast(this, "Container " + n
-                        + " — reattached its own saved session");
+                        + " — joined an existing container's session");
             } else if (copyMain && mp) {
                 Fx.toast(this, "Container " + n
                         + " — isolated, seeded from main's logins");
@@ -1384,7 +1473,8 @@ audit reasoning.
                         : "fresh jar=isolated";
                 com.bolt.browser.util.Diag.log(this, "container open n=" + n
                         + " mode=" + mode
-                        + " existing=" + (existingProfile ? 1 : 0)
+                        + " copy=" + (copyMain ? 1 : 0)
+                        + " reattach=" + (existingProfile ? 1 : 0)
                         + " multiprofile=" + (mp ? 1 : 0));
             } catch (Throwable ignored) {}
 ```
@@ -1503,7 +1593,14 @@ audit reasoning.
                 am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP,
                         System.currentTimeMillis() + WATCHDOG_MS, watchdogPi(c));
             } else {
-                am.set(AlarmManager.RTC_WAKEUP,
+                // v1.4.37-beta104 (integration): the fallback keeps the
+                // ALLOW-WHILE-IDLE law this watchdog exists for (its own doc:
+                // it must survive the process while the device idles). Plain
+                // set() is deferred for hours in Doze; setAndAllowWhileIdle
+                // needs NO exact-alarm grant and still wakes (inexact). This
+                // is the LIVE path on Android 14 fresh installs, where the
+                // grant is withheld by default at targetSdk 34.
+                am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP,
                         System.currentTimeMillis() + WATCHDOG_MS, watchdogPi(c));
             }
 ```
@@ -1687,6 +1784,40 @@ audit reasoning.
                 Tab.containerProfileName(ctx, 7));
     }
 
+    /** v1.4.37-beta104 (integration) — THE FRESH-SLOT SCAN's own laws (the
+     *  reroute target): the lowest slot that is neither reserved (a live or
+     *  saved-workspace tab) nor holding a persisted identity; a full table
+     *  REFUSES (21) — it never guesses a slot that holds saved logins. The
+     *  in-memory cache is the only cross-test state; within 1..20 only slot
+     *  7 is ever cached by a sibling probe, so this probe reserves 7
+     *  explicitly and stays order-independent. */
+    @Test
+    public void freshContainerSlot_skipsReservedAndPersisted_refusesWhenFull() {
+        android.content.SharedPreferences sp = ctx.getSharedPreferences(
+                "bolt_container_profiles", Context.MODE_PRIVATE);
+        // saved identities on 2..5; a live/saved tab on 1
+        for (int i = 2; i <= 5; i++) {
+            sp.edit().putString("p" + i, Tab.CONTAINER_PROFILE_PREFIX + i + "-saved-1").commit();
+        }
+        boolean[] reserved = new boolean[21];
+        reserved[1] = true;
+        assertEquals("the lowest free, identity-less slot", 6,
+                Tab.freshContainerSlot(ctx, reserved));
+        // a reserved 6 and 7 → 8; the saved 2..5 stay skipped
+        reserved[6] = true;
+        reserved[7] = true;
+        assertEquals("reserved and saved slots are both skipped", 8,
+                Tab.freshContainerSlot(ctx, reserved));
+        // EVERY slot holds a saved identity → refuse, never a guess
+        for (int i = 1; i <= 20; i++) {
+            sp.edit().putString("p" + i, Tab.CONTAINER_PROFILE_PREFIX + i + "-saved-1").commit();
+        }
+        assertEquals("a full table refuses (21)", 21,
+                Tab.freshContainerSlot(ctx, new boolean[21]));
+        assertEquals("a full table refuses with no reservations too", 21,
+                Tab.freshContainerSlot(ctx, null));
+    }
+
     /** v1.4.37-beta104 (A2) — the container profile name rides Tab.toJson
      *  ("cpn") so workspace snapshots never swap two containers' jars. */
     @Test
@@ -1864,7 +1995,12 @@ audit reasoning.
     /** v1.4.37-beta102 (P1) / beta104 (A3) — THE ORPHAN SWEEP: a registered
      *  bolt-cv2-* profile that is NOT any slot's current mapping is deleted;
      *  the mapped name and foreign/unregistered dirs stay. beta104 also
-     *  reclaims registered legacy bolt-container-* dirs. */
+     *  reclaims registered legacy bolt-container-* dirs.
+     *  v1.4.37-beta105 (P2) re-point: the CLOSE LAW made the sweep
+     *  REFERENCE-based — a mapping alone no longer keeps a profile (that was
+     *  beta104's law, and the reason closed jars lived forever). The kept
+     *  profile here is now a SAVED tab's (tabs.json names its cpn); the
+     *  mapped-but-unreferenced case is pinned by ContainerReclaimTest. */
     @Test
     public void orphanedContainerProfiles_arePruned_mappedOnesKept() throws Exception {
         // the slot's current mapping, persisted straight (no alloc → no
@@ -1872,6 +2008,11 @@ audit reasoning.
         String kept = Tab.CONTAINER_PROFILE_PREFIX + "61-kept-0";
         ctx.getSharedPreferences("bolt_container_profiles", Context.MODE_PRIVATE)
                 .edit().putString("p61", kept).commit();
+        // ...and the saved tab that rides it (the beta105 reference law)
+        java.io.FileWriter tj = new java.io.FileWriter(
+                new java.io.File(ctx.getFilesDir(), "tabs.json"));
+        tj.write("[{\"url\":\"https://saved.example/\",\"pid\":61,\"cpn\":\"" + kept + "\"}]");
+        tj.close();
         File prefStore = new File(webviewRoot, "pref_store");
         prefStore.getParentFile().mkdirs();
         java.io.FileWriter w = new java.io.FileWriter(prefStore);
@@ -1938,6 +2079,40 @@ audit reasoning.
                 Tab.freshContainerSlot(ctx, none) != 7);
         assertEquals("the saved identity is still intact", saved,
                 Tab.containerProfileName(ctx, 7));
+    }
+
+    /** v1.4.37-beta104 (integration) — THE FRESH-SLOT SCAN's own laws (the
+     *  reroute target): the lowest slot that is neither reserved (a live or
+     *  saved-workspace tab) nor holding a persisted identity; a full table
+     *  REFUSES (21) — it never guesses a slot that holds saved logins. The
+     *  in-memory cache is the only cross-test state; within 1..20 only slot
+     *  7 is ever cached by a sibling probe, so this probe reserves 7
+     *  explicitly and stays order-independent. */
+    @Test
+    public void freshContainerSlot_skipsReservedAndPersisted_refusesWhenFull() {
+        android.content.SharedPreferences sp = ctx.getSharedPreferences(
+                "bolt_container_profiles", Context.MODE_PRIVATE);
+        // saved identities on 2..5; a live/saved tab on 1
+        for (int i = 2; i <= 5; i++) {
+            sp.edit().putString("p" + i, Tab.CONTAINER_PROFILE_PREFIX + i + "-saved-1").commit();
+        }
+        boolean[] reserved = new boolean[21];
+        reserved[1] = true;
+        assertEquals("the lowest free, identity-less slot", 6,
+                Tab.freshContainerSlot(ctx, reserved));
+        // a reserved 6 and 7 → 8; the saved 2..5 stay skipped
+        reserved[6] = true;
+        reserved[7] = true;
+        assertEquals("reserved and saved slots are both skipped", 8,
+                Tab.freshContainerSlot(ctx, reserved));
+        // EVERY slot holds a saved identity → refuse, never a guess
+        for (int i = 1; i <= 20; i++) {
+            sp.edit().putString("p" + i, Tab.CONTAINER_PROFILE_PREFIX + i + "-saved-1").commit();
+        }
+        assertEquals("a full table refuses (21)", 21,
+                Tab.freshContainerSlot(ctx, new boolean[21]));
+        assertEquals("a full table refuses with no reservations too", 21,
+                Tab.freshContainerSlot(ctx, null));
     }
 
     /** v1.4.37-beta104 (A2) — the container profile name rides Tab.toJson
@@ -2706,15 +2881,585 @@ public class SplitViewTest {
         assertTrue("the surviving web tab stays in the list", a.tm.tabs.contains(web));
 ```
 
+### 3.10 v1.4.37-beta105 integration (zai) — THE CLOSE LAW, THE REFERENCE SWEEP, THE CACHE BUDGET
+TabManager.close — the keep-identity mode, the reclaim call, the undo law:
+```java
+public void close(int idx) {
+        close(idx, false);
+    }
+
+    /** v1.4.37-beta105 (P2) — THE CLOSE LAW. [keepIdentity] = true for the
+     *  ONE caller that closes tabs which are not being closed for good: the
+     *  workspace switch (WorkspacesActivity saves the live tree into the
+     *  space's record FIRST, then empties the live list through here — those
+     *  tabs keep their container identities). Every other close — the X, the
+     *  swipe, close-others, close-group, the session "replace" restore — is
+     *  final: a container tab's profile is reclaimed AT ONCE
+     *  (Tab.reclaimContainerProfile: the dir gone, the slot freed, the
+     *  `container close …` diag line). */
+    public void close(int idx, boolean keepIdentity) {
+        Tab t;
+        // v1.4.37-beta21 (P4, serial audit) — THE ACTIVE-SAME-OBJECT LAW
+        // (close edition): closing a tab BEFORE the active one shifts
+        // every later tab left, but the old clamp only bounded `active` —
+        // it never re-resolved it, so the user's current tab silently
+        // became the one AFTER it (swipe away tab 2 while on tab 5 -> the
+        // old tab 6 opened on return). The file's own reResolveActive —
+        // honored by every move path since v1.4.5 — now rides close too.
+        Tab wasActive = null;
+        synchronized (tabs) {
+            if (idx < 0 || idx >= tabs.size()) return;
+            if (active >= 0 && active < tabs.size()) wasActive = tabs.get(active);
+            t = tabs.remove(idx);
+        }
+        // v1.3.39 TAB TRASH (menu-3 #7, default on): the closed tab drops
+        // into the 7-day bin before its WebView dies.
+        // v1.4.37-beta17 (P5): the write rides the trash's own IO thread —
+        // one read+prune+write per entry, OFF the UI thread.
+        try { com.bolt.browser.util.TabTrash.onClose(appCtx, t); } catch (Throwable ignored) {}
+        // v1.4.37-beta18 (P3) — THE GROUP-RESIDUE SWEEP (the maintainer's
+        // report: "close tabs does not delete the tab groups"): the
+        // closed tab was its folder's LAST member -> the folder is deleted
+        // with it (a deliberately-CREATED empty folder survives — it never
+        // carried the closed tab's id)
+        if (t.groupId != 0) {
+            java.util.List<Tab> one = new java.util.ArrayList<>(1);
+            one.add(t);
+            pruneGroupsOf(one);
+        }
+        // v1.3.36 — remember the closed tab for UNDO (the snackbar's
+        // action): the WebView is destroyed below, so reopening re-builds it
+        // from the tab's url (exactly like a process-death restore).
+        if (keepIdentity) {
+            // v1.4.37-beta105 (P2) — a saved-space close is NOT a user close:
+            // nothing is undoable across a workspace switch (an undo here
+            // would re-insert another space's tab into the new one — and,
+            // under the close law, re-identify its container over that
+            // space's own slot mapping).
+            lastClosed = null;
+            lastClosedAt = -1;
+        } else {
+            lastClosed = t;
+            lastClosedAt = idx;
+            lastClosedTime = android.os.SystemClock.elapsedRealtime();
+        }
+        if (t.web != null) {
+            // the media service must drop this tab as its playback target
+            // before the WebView dies, or its notification would linger in
+            // "playing" state with nothing left to control (v1.3.13)
+            try { com.bolt.browser.media.MediaControlService.onTabGone(null, idx); }
+            catch (Throwable ignored) {}
+            t.web.stopLoading();
+            t.web.loadUrl("about:blank");
+            // v1.3.19: background tabs are detached (and crashed tabs may have
+            // no parent at all) — the unguarded cast+call NPE'd exactly there
+            if (t.web.getParent() instanceof android.view.ViewGroup)
+                ((android.view.ViewGroup) t.web.getParent()).removeView(t.web);
+            t.web.destroy();
+        }
+        // v1.4.37-beta105 (P2) — THE CLOSE LAW: the WebView is dead above, so
+        // the profile may go now. A saved-space close keeps its identity
+        // (logged, so a field log can tell the two apart).
+        try {
+            if (t.profileId > 0 && t.containerProfile != null
+                    && t.containerProfile.startsWith(Tab.CONTAINER_PROFILE_PREFIX)) {
+                if (keepIdentity) {
+                    com.bolt.browser.util.Diag.log(appCtx, "container close n=" + t.profileId
+                            + " profile=" + t.containerProfile
+                            + " delete=0 freedBytes=0 kept=1");
+                } else {
+                    Tab.reclaimContainerProfile(appCtx, t.profileId,
+                            t.containerProfile, "close");
+                }
+            }
+        } catch (Throwable ignored) {}
+        synchronized (tabs) {
+            if (active >= tabs.size()) active = tabs.size() - 1;
+            if (active < 0) active = 0;
+            reResolveActive(wasActive);
+        }
+        save();
+    }
+
+    // ---------------- v1.3.36 undo-close ----------------
+
+    /** the most recently closed tab (kept for the undo snackbar; the
+     *  WebView is already destroyed — reopen rebuilds it from t.url). */
+    public Tab lastClosed;
+    /** the list index the closed tab had (reinsertion point). */
+    public int lastClosedAt = -1;
+    /** elapsed-realtime of the close; undo is offered for ~8 s only. */
+    public long lastClosedTime;
+
+    /** true when the undo snackbar still has something valid to restore. */
+    public boolean undoAvailable() {
+        return lastClosed != null && !tabs.contains(lastClosed)
+                && android.os.SystemClock.elapsedRealtime() - lastClosedTime < 8000L;
+    }
+
+    /** re-insert the last closed tab at its old position and return it
+     *  (null when nothing undoable is pending). */
+    
+```
+```java
+public Tab reopenLast() {
+        if (!undoAvailable()) return null;
+        Tab t = lastClosed;
+        // the destroyed WebView must never be reused — null it so showTab
+        // builds a fresh one and reloads the page
+        t.web = null;
+        t.homeView = null;
+        // v1.4.37-beta105 (P2) — THE CLOSE LAW, UNDO EDITION: the closed
+        // container's profile was reclaimed at close (it may still be mid-
+        // delete on the reclaim thread), so the restored tab NEVER rides the
+        // old name — it gets a BRAND-NEW, empty identity on its slot (the
+        // honest toast says the logins are gone). When another tab took the
+        // slot meanwhile, the restored tab joins that container instead
+        // (the shared-slot law) — a slot's mapping is never clobbered.
+        boolean freshJar = false;
+        try {
+            if (t.profileId > 0 && t.containerProfile != null
+                    && t.containerProfile.startsWith(Tab.CONTAINER_PROFILE_PREFIX)) {
+                int others = 0;
+                synchronized (tabs) {
+                    for (Tab o : tabs) {
+                        if (o != null && o != t && o.profileId == t.profileId) others++;
+                    }
+                }
+                // (a cv2 name is re-identified whatever this WebView build
+                // supports — the name is the tab's identity; on a build
+                // without MULTI_PROFILE nothing reads it, but a deleted
+                // name is never re-ridden either)
+                if (others == 0) {
+                    String fresh = Tab.allocContainerProfileName(appCtx, t.profileId);
+                    if (fresh != null && fresh.startsWith(Tab.CONTAINER_PROFILE_PREFIX)) {
+                        t.containerProfile = fresh;
+                        freshJar = true;
+                    }
+                } else if (others > 0) {
+                    String cur = Tab.containerProfileName(appCtx, t.profileId);
+                    if (cur != null && cur.startsWith(Tab.CONTAINER_PROFILE_PREFIX)) {
+                        t.containerProfile = cur;
+                    }
+                }
+            }
+        } catch (Throwable ignored) {}
+        int at;
+        synchronized (tabs) {
+            at = Math.max(0, Math.min(tabs.size(), lastClosedAt));
+            tabs.add(at, t);
+            active = at;
+        }
+        lastClosed = null;
+        lastClosedAt = -1;
+        scheduleSave();
+        if (freshJar) {
+            try {
+                com.bolt.browser.util.Diag.log(appCtx, "container undo n=" + t.profileId
+                        + " profile=" + t.containerProfile + " jar=fresh");
+                com.bolt.browser.util.Fx.toast(appCtx, "Container " + t.profileId
+                        + " restored — closed containers lose their logins;"
+                        + " this one starts with a fresh cookie jar");
+            } catch (Throwable ignored) {}
+        }
+        return t;
+    }
+
+    
+```
+the workspace switch — the ONE keep caller:
+```kotlin
+THE CLOSE LAW's one exception: these
+            // tabs were SAVED into their space's record above (switchTo),
+            // so they close with keepIdentity=true — their container
+            // profiles stay on disk for the next switch back. Every other
+            // close in the app reclaims the profile at once.
+            while (tm.tabs.isNotEmpty()) tm.close(tm.tabs.size - 1, true)
+            
+```
+Tab.reclaimContainerProfile (the job) + the name-guarded forget:
+```java
+public static void reclaimContainerProfile(final Context c, final int n,
+            final String name, final String why) {
+        if (c == null || name == null || n <= 0
+                || !name.startsWith(CONTAINER_PROFILE_PREFIX)) return;
+        final Context app = c.getApplicationContext() == null ? c : c.getApplicationContext();
+        try {
+            Thread th = new Thread(() -> {
+                final long t0 = android.os.SystemClock.elapsedRealtime();
+                try {
+                    // the shared-slot check comes FIRST: a sibling tab still
+                    // riding the name keeps the profile AND its mapping
+                    if (liveTabUsesProfile(name)) {
+                        com.bolt.browser.util.Diag.log(app, "container close n=" + n
+                                + " profile=" + name + " delete=0 freedBytes=0 shared=1"
+                                + " via=kept ms=" + (android.os.SystemClock.elapsedRealtime() - t0));
+                        return;
+                    }
+                    forgetContainerProfile(app, n, name);
+                    final java.io.File dir = containerProfileDir(app, name);
+                    if (dir == null) {
+                        com.bolt.browser.util.Diag.log(app, "container close n=" + n
+                                + " profile=" + name + " delete=0 freedBytes=0 via=none"
+                                + " ms=" + (android.os.SystemClock.elapsedRealtime() - t0));
+                        return;
+                    }
+                    final long bytes = treeBytes(dir);
+                    final java.util.concurrent.CountDownLatch done =
+                            new java.util.concurrent.CountDownLatch(1);
+                    final boolean[] api = {false};
+                    boolean posted = false;
+                    try {
+                        posted = PROFILE_MAIN.post(() -> {
+                            try {
+                                // the list mutates on the UI thread only: a tab that
+                                // re-entered between the worker's check and this call
+                                // (an undo, a switch back) keeps its profile
+                                if (!liveTabUsesProfile(name)) {
+                                    androidx.webkit.ProfileStore ps =
+                                            androidx.webkit.ProfileStore.getInstance();
+                                    api[0] = ps != null && ps.deleteProfile(name);
+                                }
+                            } catch (Throwable ignored) {
+                            } finally { done.countDown(); }
+                        });
+                    } catch (Throwable ignored) {}
+                    if (posted) {
+                        try { done.await(1500L, java.util.concurrent.TimeUnit.MILLISECONDS); }
+                        catch (InterruptedException ignored) {}
+                    }
+                    String via = "none";
+                    // the API may finish its directory removal on its own
+                    // thread — give it a bounded head start before the tree
+                    long deadline = android.os.SystemClock.elapsedRealtime() + 2000L;
+                    while (api[0] && dir.exists()
+                            && android.os.SystemClock.elapsedRealtime() < deadline) {
+                        try { Thread.sleep(40L); } catch (InterruptedException ignored) {}
+                    }
+                    if (!dir.exists()) {
+                        via = api[0] ? "api" : "gone";
+                    } else {
+                        if (liveTabUsesProfile(name)) {
+                            com.bolt.browser.util.Diag.log(app, "container close n=" + n
+                                    + " profile=" + name + " delete=0 freedBytes=0 shared=1"
+                                    + " via=race ms=" + (android.os.SystemClock.elapsedRealtime() - t0));
+                            return;
+                        }
+                        deleteTree(dir);
+                        via = "tree";
+                    }
+                    boolean gone = !dir.exists();
+                    com.bolt.browser.util.Diag.log(app, "container close n=" + n
+                            + " profile=" + name
+                            + " delete=" + (gone ? 1 : 0)
+                            + " freedBytes=" + (gone ? bytes : 0)
+                            + " via=" + via
+                            + " api=" + (api[0] ? 1 : 0)
+                            + " ms=" + (android.os.SystemClock.elapsedRealtime() - t0));
+                } catch (Throwable t) {
+                    try {
+                        com.bolt.browser.util.Diag.log(app, "container close n=" + n
+                                + " failed cls=" + t.getClass().getSimpleName());
+                    } catch (Throwable ignored) {}
+                }
+            }, "bolt-profile-reclaim");
+            th.setDaemon(true);
+            th.start();
+        } catch (Throwable ignored) {}
+    }
+
+    /** v1.4.37-beta105 (P3) — THE ORPHAN RECLAIM for the app-wide clear:
+     *  the reference-based sweep, run synchronously on the caller's thread
+     *  (Close Bolt: the process may die right after). Returns
+     *  {profiles removed, bytes freed}. Never deletes a referenced profile. */
+    
+```
+```java
+public static void forgetContainerProfile(Context c, int n, String name) {
+        if (n <= 0 || name == null) return;
+        try {
+            synchronized (CONTAINER_PROFILE_NAMES) {
+                if (name.equals(CONTAINER_PROFILE_NAMES.get(n))) {
+                    CONTAINER_PROFILE_NAMES.remove(n);
+                }
+            }
+            android.content.SharedPreferences sp = c.getSharedPreferences(
+                    "bolt_container_profiles", Context.MODE_PRIVATE);
+            if (sp != null && name.equals(sp.getString("p" + n, null))) {
+                sp.edit().remove("p" + n).commit();
+            }
+        } catch (Throwable ignored) {}
+    }
+
+    /** the profile names every LIVE tab rides (the undo stash excluded —
+     *  its profile is being reclaimed). Never builds the TabManager. */
+    
+```
+the reference-based sweep — the saved-reference reader + the kept set:
+```java
+public static java.util.HashSet<String> savedContainerProfileRefs(Context c,
+            java.util.HashSet<Integer> legacySlotsOut) {
+        java.util.HashSet<String> out = new java.util.HashSet<>();
+        java.io.File dir = null;
+        try { dir = c.getFilesDir(); } catch (Throwable ignored) {}
+        if (dir == null) return null;
+        for (String fn : new String[]{"tabs.json", "workspaces.json"}) {
+            java.io.File f = new java.io.File(dir, fn);
+            if (!f.isFile()) continue;
+            String txt = null;
+            try { txt = com.bolt.browser.util.Fx.readText(f); } catch (Throwable ignored) {}
+            if (txt == null) return null;
+            org.json.JSONArray arr;
+            try {
+                arr = new org.json.JSONArray(txt);
+            } catch (Throwable t) {
+                return null;
+            }
+            for (int i = 0; i < arr.length(); i++) {
+                org.json.JSONObject o = arr.optJSONObject(i);
+                if (o == null) continue;
+                org.json.JSONArray tabs = null;
+                if (o.has("tabs")) tabs = o.optJSONArray("tabs");
+                if (tabs != null) {
+                    for (int k = 0; k < tabs.length(); k++) {
+                        org.json.JSONObject to = tabs.optJSONObject(k);
+                        if (to != null) collectTabRef(to, out, legacySlotsOut);
+                    }
+                } else {
+                    collectTabRef(o, out, legacySlotsOut);
+                }
+            }
+        }
+        return out;
+    }
+
+    
+```
+```java
+java.util.HashSet<Integer> legacySlots = new java.util.HashSet<>();
+            java.util.HashSet<String> refs = savedContainerProfileRefs(c, legacySlots);
+            android.content.SharedPreferences sp = null;
+            try {
+                sp = c.getSharedPreferences(
+                        "bolt_container_profiles", Context.MODE_PRIVATE);
+            } catch (Throwable ignored) {}
+            java.util.ArrayList<String[]> stale = new java.util.ArrayList<>();
+            if (sp != null) {
+                for (java.util.Map.Entry<String, ?> e : sp.getAll().entrySet()) {
+                    if (e.getKey() == null || !e.getKey().startsWith("p")
+                            || !(e.getValue() instanceof String)) continue;
+                    String v = (String) e.getValue();
+                    if (!v.startsWith(CONTAINER_PROFILE_PREFIX)) continue;
+                    boolean keep = refs == null || kept.contains(v) || refs.contains(v);
+                    if (!keep && e.getKey().length() > 1) {
+                        try {
+                            if (legacySlots.contains(
+                                    Integer.parseInt(e.getKey().substring(1)))) keep = true;
+                        } catch (Throwable ignored) {}
+                    }
+                    if (keep) kept.add(v);
+                    else stale.add(new String[]{e.getKey(), v});
+                }
+            }
+            
+```
+CacheGuard — every profile + the 200 MB budget pass; Close Bolt (DataWipe):
+```kotlin
+private fun profileDirs(root: File): List<File> {
+        val out = ArrayList<File>()
+        out.add(File(root, "Default"))
+        out.add(root)
+        try {
+            val cs = root.listFiles() ?: return out
+            for (c in cs) if (c.isDirectory && PROFILE_DIR.matches(c.name)) out.add(c)
+        } catch (_: Throwable) {}
+        return out
+    }
+
+    /** the container profile names live tabs ride ([live] = only tabs whose
+     *  WebView is built — their profile has a renderer). Never builds the
+     *  TabManager (peek). */
+    
+```
+```kotlin
+private fun budgetPass(ctx: Context, startup: Boolean, web: WebView?) {
+        try {
+            val dataDir = try { ctx.applicationInfo.dataDir } catch (_: Throwable) { null } ?: return
+            val total = du(File(dataDir))
+            if (visitLeft <= 0) return
+            if (total <= DATA_BUDGET) {
+                if (startup) Diag.log(ctx, "storage budget total=" + mb(total) + "mb over=0")
+                return
+            }
+            var evicted = 0L
+            var orphans = 0
+            try {
+                val r = com.bolt.browser.core.Tab.reclaimOrphanContainerProfiles(ctx)
+                orphans = r[0].toInt(); evicted += r[1]
+            } catch (_: Throwable) {}
+            val open = openPaths(ctx, web)
+            // not-open = the flat layout / an open-less Default (key null) OR a named
+            // profile no renderer holds (a key not in the open set)
+            val dormant = dirsOf(cacheDirs(ctx), STARTUP_SET)
+                    .filter { profileKey(it, open)?.let { it in open } != true }
+            evicted += emptyAll(dormant)
+            clearOpenContainerCaches(openProfiles(ctx, live = true))
+            if (web != null) main.post { try { web.clearCache(true) } catch (_: Throwable) {} }
+            val after = du(File(dataDir))
+            Diag.log(ctx, "storage budget total=" + mb(total) + "mb over=1 evicted=" +
+                    mb(evicted) + "mb after=" + mb(after) + "mb orphans=" + orphans +
+                    " dormant=" + dormant.size + " open=" + open.size +
+                    " overAfter=" + (if (after > DATA_BUDGET) 1 else 0) +
+                    (if (startup) " startup=1" else ""))
+            if (after > DATA_BUDGET && !budgetToasted) {
+                budgetToasted = true
+                main.post {
+                    try {
+                        Fx.toast(ctx, "Storage is " + mb(after) + " MB — over the 200 MB budget." +
+                                " Close unused container tabs")
+                    } catch (_: Throwable) {}
+                }
+            }
+        } catch (_: Throwable) {}
+    }
+
+    
+```
+```java
+THE APP-WIDE CLEAR, container edition:
+        //  (a) every container profile that NO live or saved tab references
+        //      (tabs.json + workspaces.json + the live list — the reference
+        //      law) is an orphan: reclaimed NOW, synchronously — the process
+        //      may die right below, and this is the one door that runs
+        //      before death by design. A referenced profile is never touched;
+        //      in steady state (every close reclaims at once) there is
+        //      nothing to do here but the registry read.
+        //  (b) the checklist's "cookies" / "storage" reach every container's
+        //      OWN jar too — beta104 wiped the default jar only, so a
+        //      container's logins survived an exit whose checklist promised
+        //      they would not.
+        long orphanBytes = 0L;
+        int orphans = 0, jars = 0;
+        try {
+            long[] r = Tab.reclaimOrphanContainerProfiles(app);
+            orphans = (int) r[0];
+            orphanBytes = r[1];
+        } catch (Throwable ignored) {}
+        if (wCookies || wStorage) {
+            try { jars = Tab.wipeContainerJars(app, wCookies, wStorage); }
+            catch (Throwable ignored) {}
+        }
+        try {
+            com.bolt.browser.util.Diag.log(app, "exit clear containers orphans=" + orphans
+                    + " freedBytes=" + orphanBytes + " jars=" + jars
+                    + " cookies=" + (wCookies ? 1 : 0) + " storage=" + (wStorage ? 1 : 0)
+                    + " cache=" + (wCache ? 1 : 0));
+        } catch (Throwable ignored) {}
+
+        
+```
+the probes (the storage probe; the brief's ten-container acceptance):
+```java
+public void closingAContainerTab_reclaimsItsProfileAtOnce() throws Exception {
+        String name = Tab.CONTAINER_PROFILE_PREFIX + "3-rc-close-1";
+        writeRegistry(name, "Profile 3");
+        long bytes = makeProfile("Profile 3", 3L * 1024 * 1024);
+        prefs().edit().putString("p3", name).commit();
+        File dir = new File(webviewRoot, "Profile 3");
+        assertTrue("the fixture exists", new File(dir, "Cookies").isFile());
+        Tab t = containerTab(3, name);
+        synchronized (tm.tabs) { tm.tabs.add(t); }
+        tm.active = 0;
+        assertTrue("the slot holds an identity before the close",
+                Tab.hasContainerProfile(ctx, 3));
+
+        long t0 = System.currentTimeMillis();
+        tm.close(0);
+        joinThread("bolt-profile-reclaim");
+        long ms = System.currentTimeMillis() - t0;
+
+        assertFalse("the profile dir is gone", dir.exists());
+        assertFalse("the slot is free again", Tab.hasContainerProfile(ctx, 3));
+        assertNullMapping("p3");
+        String line = tail();
+        assertTrue("the diag line names the reclaim: " + line,
+                line.contains("container close n=3 profile=" + name
+                        + " delete=1 freedBytes=" + bytes));
+        assertTrue("within the 5 s law (took " + ms + " ms)", ms < 5000L);
+    }
+
+    
+```
+```java
+public void tenContainers_openedBrowsedClosed_stayUnderBudget() throws Exception {
+        String[] names = makeProfiles(10, 20, 2);
+        android.content.SharedPreferences sp =
+                ctx.getSharedPreferences("bolt_container_profiles", Context.MODE_PRIVATE);
+        for (int i = 0; i < names.length; i++) {
+            sp.edit().putString("p" + (30 + i), names[i]).commit();
+        }
+        liveTabs(names);
+        assertTrue("browsed: over 200 MB while open", du(dataRoot) > 200L * MB);
+
+        tm.closeAll();
+        joinThread("bolt-profile-reclaim");
+
+        for (int i = 0; i < names.length; i++) {
+            assertFalse("profile " + (30 + i) + " reclaimed",
+                    new File(webviewRoot, "Profile " + (30 + i)).exists());
+        }
+        long after = du(dataRoot);
+        assertTrue("closed: the data dir is tiny (" + after + " B)", after < 16L * MB);
+        assertTrue(after < 200L * MB);
+    }
+
+    
+```
+the mid-session budget eviction (the probe that caught the inverted filter):
+```java
+/** MID-SESSION over budget with REFERENCED but not-open container
+     *  profiles (saved-space tabs: no renderer): the budget pass empties
+     *  their FULL cache set. The first draft's "dormant" filter excluded
+     *  exactly these (its key was non-null) — caught in review, pinned here. */
+    @Test
+    public void midSession_overBudget_dormantProfilesLoseTheirFullCache() throws Exception {
+        String[] names = makeProfiles(10, 25, 0);
+        liveTabs(names);                 // referenced (the sweep keeps them), no WebView built
+        resetLastAudit();
+
+        CacheGuard.check(ctx, false);
+        joinThread("bolt-cache-guard");
+
+        assertEquals("the HTTP caches of not-open profiles are gone", 0L, cacheBytesIn(webviewRoot));
+        assertEquals("every profile dir survives (referenced — never deleted)", 10,
+                cookieJarsIn(webviewRoot));
+        assertTrue("under budget: " + du(dataRoot), du(dataRoot) < 200L * MB);
+        String t = tail();
+        assertTrue(t, t.contains("storage budget total=250mb over=1") && t.contains("overAfter=0")
+                && t.contains("dormant=10") && t.contains("orphans=0"));
+    }
+
+    
+```
+
 ## (4) THE EVIDENCE (the publish trail rides scripts/v1437b105/)
 
 - PRE-PUBLISH: this is the beta105 pre-tag build. The PENDING-TAG trail
   values below fill in the records commit after the GitHub workflow run.
-- THE PRISTINE RED: scripts/instant_load_probe_beta105.py on the pristine
-  beta104 tree (77f22cb8) -> exit 1, naming the beta105 laws.
-- THE GREEN SIDE: the full ladder on this tree (GATE SLICE [1..PENDING-SLICE]
-  ALL GREEN), the Robolectric suite 154/0/0/3 (beta104's 150 + 4
-  beta105 SplitViewTest probes).
+- THE PRISTINE RED (static): scripts/instant_load_probe_beta105.py on the
+  pristine PUBLISHED beta104 tree (54210e11) -> RED 40
+  (scripts/v1437b105/red_probe_beta105_pristine_beta104_54210e11.txt); on
+  freebuff's split/voice tree (6e384568) -> RED 27 = exactly this
+  integration's laws E1-H4 (red_probe_beta105_freebuff_6e384568.txt).
+- THE PRISTINE RED (behavioural): the round's Robolectric probes
+  (ContainerReclaimTest 12 + CacheBudgetTest 5) run UNCHANGED on a pristine
+  beta104 worktree -> 11 of 17 RED, every probe that encodes a new law
+  (the six that pass are the keeps-laws beta104 satisfied by keeping
+  everything) — red_robolectric_beta105_pristine_beta104.txt.
+- THE GREEN SIDE: the probe GREEN (42 checks); the full ladder on this tree
+  (GATE SLICE [1..PENDING-SLICE] ALL GREEN), the Robolectric suite
+  175/0/0/3 (beta104's 151 + freebuff's 4 SplitViewTest + zai's 19:
+  ContainerReclaimTest 12, ContainerIdentityTest 2, CacheBudgetTest 5).
 - THE BUILD: APK PENDING-BYTES B (HEADROOM PENDING-HEADROOM B against the
   3,000,000 B target; the hard cap 6,000,000 B). The signer cert pinned
   BEFORE signing: BCD57EB42CA770A340F78AD64B56999D6238F88AB194CC8C787EE46082938AE4.
@@ -2728,10 +3473,16 @@ public class SplitViewTest {
 
 - test_v1526 (the 198th rung): A version/changelog; B P1 split repair;
   C P2 voice search commit + pipe rebuild; D behavioral probes + probe;
-  E fences; F standing beta104 laws untouched.
-- instant_load_probe_beta105: RED on the pristine beta104 tree, GREEN here.
-- repin_gates_1526 (251/beta104 -> 252/beta105, CI label 154/0/0/3 on
-  both byte-identical CI copies).
+  E fences; F standing beta104 laws untouched (F2 re-pointed to the
+  PUBLISHED guard form); G the integration — the probe GREEN + the peek.
+- instant_load_probe_beta105: A-D freebuff's, E-H the integration (the
+  close law, the reference sweep, the cache budget, the probes); RED on
+  both pristine trees, GREEN here.
+- repin_gates_1526 (251/beta104 -> 252/beta105); the CI label
+  175/0/0/3 on both byte-identical CI copies (freebuff's own tree said
+  154 — it never ran the suite; the measured merge baseline was 155).
+- ContainerSeedTest's beta102 mapped-kept probe RE-POINTED to a saved tab
+  (the reference law changed what "kept" means — dated in the test).
 - HANDBACK.md REBUILT as the beta105 edition by this builder (not appended).
 
 ## (6) THE AUDIT REASONING
@@ -2754,15 +3505,70 @@ public class SplitViewTest {
 - (6.6) WHAT ELSE WAS CHECKED: navfail's refusalsIn ledger scoping remains
   optional hygiene (not changed this round); dead clone machinery stays as
   pinned history.
+- (6.7) WHY A KEEP-IDENTITY MODE (zai): "close = identity gone" is right for
+  the X, the swipe, close-others and close-all — and WRONG for the one
+  caller that closes tabs it has just saved: the workspace switch
+  (WorkspacesActivity writes the space's record through switchTo, THEN
+  empties the live list through tm.close). A single close path with one
+  explicit exception beats two near-identical close implementations; the
+  exception is provably the only one (probe E8 counts the callers).
+- (6.8) WHY IMMEDIATE-AND-ASYNC: the reclaim starts at close (not at the
+  next open), but the directory work runs on its own thread — a 48 MB
+  profile is hundreds of files, and the UI thread had just paid
+  WebView.destroy(). The ProfileStore call rides the main thread because
+  androidx.webkit's ProfileStore is a @UiThread API (the beta85 law); a
+  bounded 1.5 s wait on the post, a 2 s head start for the API's own
+  removal, then the direct tree delete. Target "gone within 5 s" holds
+  with margin (the probe's own reclaim completed in ~0 ms; the real device
+  number rides the line's ms=).
+- (6.9) WHY UNDO GETS A FRESH JAR: the profile is already gone when the
+  snackbar shows. Rebuilding the tab on the deleted name would silently
+  create an empty profile under a dead label; worse, undo arriving while
+  the reclaim thread still runs would race it. A brand-new name is the only
+  state that is always correct; the toast says the logins are gone.
+- (6.10) WHY REFERENCE-BASED: beta104 kept every profile a p<n> mapping
+  named — correct while identities were permanent, and exactly what let a
+  closed container's jar live forever (the owner's storage gap). The only
+  things that may keep a profile are things that can still USE it: a live
+  tab, a saved tab's cpn, a legacy pid-only tab's slot. tabs.json and
+  workspaces.json are written atomically (temp + fsync + rename), so the
+  sweep never reads a torn file; a file that exists but will not parse keeps
+  everything — the sweep never deletes on a guess.
+- (6.11) THE PER-PROFILE CEILING WAS REMOVED: the brief asked "50 MB per
+  profile (or less)". A dedicated pass was written and then deleted: with
+  the shared budget at 24/40 MB for ALL profiles together, a 50 MB
+  per-profile ceiling can never fire first. The shared budget is the "or
+  less"; shipping the dead pass would have been decoration (probe G3).
+- (6.12) WHAT THE BUDGET WILL NOT DO: site data (IndexedDB, Local Storage,
+  service-worker registrations) of live or saved containers is the user's;
+  over 200 MB on site data alone the line says so (over=1 overAfter=1) and
+  one toast advises closing unused containers — nothing of the user's is
+  deleted. The deep-clean-on-close diet (default ON, the standing law) now
+  reaches container profiles like Default; cookies are kept there too.
+- (6.13) FREEBUFF'S SPLIT/VOICE WORK, REVIEWED: WebViews are
+  PressFx.reserve()d at creation, so the removed pane reserve calls were
+  redundant and the deleted setOnTouchListener(null) wrapper was the real
+  bug (it wiped the WebView's house touch recorder); the ordinary showTab
+  pass detaches a pane-parented WebView before re-attaching, so
+  remountSplitFor is safe; showTab(idx, false) in the remount re-stamps
+  lastVisitedAt like every deliberate switch. Verified by reading + the 4
+  SplitViewTest probes — NOT on a device this round.
 
 ## (7) THE ROADMAP
 
-- THE OWNER'S DEVICE READ: normal daily use — close+reopen a container keeps
-  its login; Fresh never wipes a closed container; workspace switches keep
-  each container's jar and back-history; Android 12-14 media/watchdog work.
+- THE OWNER'S DEVICE READ: close a container tab -> within 5 s the line
+  `container close n=… delete=1 freedBytes=… via=api` and Android Settings'
+  storage figure drops; a workspace switch -> `delete=0 … kept=1` lines and
+  every container still logged in on the way back; undo -> the fresh-jar
+  toast; the first launch -> `container profiles prune removed=<n>` names
+  the beta104-era jars reclaimed; `storage budget total=… over=0` at start;
+  split view + voice search on-device (Robolectric-only this round).
+- A "forget this container" action is no longer needed for storage (a close
+  frees the slot); a "close without deleting" door would be the only
+  reason to add one.
 - THE STABLE v1.4.37 ROUND after that read (main moves only there).
 - The dead clone machinery's wholesale retirement — an owner-scoped
   cleanup round.
 - MAINTAINER size: the live file carries beta102 + beta103 + beta104
-  records under the 60,000 B law (56,088 B at this build); the next
+  records under the 60,000 B law (55,763 B at this build); the next
   round's first records edit moves beta102.

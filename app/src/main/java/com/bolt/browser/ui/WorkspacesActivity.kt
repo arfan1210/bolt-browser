@@ -342,7 +342,12 @@ class WorkspacesActivity : ZenSubActivity() {
                     Workspaces.liveActive(this))
             // load the target space into THE single live session (same flow
             // the session manager's "replace" restore used)
-            while (tm.tabs.isNotEmpty()) tm.close(tm.tabs.size - 1)
+            // v1.4.37-beta105 (P2) — THE CLOSE LAW's one exception: these
+            // tabs were SAVED into their space's record above (switchTo),
+            // so they close with keepIdentity=true — their container
+            // profiles stay on disk for the next switch back. Every other
+            // close in the app reclaims the profile at once.
+            while (tm.tabs.isNotEmpty()) tm.close(tm.tabs.size - 1, true)
             var homeKept = 0
             var containersKept = 0
             for (o in target?.rawTabs ?: emptyList()) {

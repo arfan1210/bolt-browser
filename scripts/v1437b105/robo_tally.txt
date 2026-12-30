@@ -1,0 +1,36 @@
+# v1.4.37-beta105 — full Robolectric suite on the integration tree (pre-tag): 2026-12-30T11:19Z
+AdblockTesterGateTest                3/0/0/0
+ProbeHostsGateTest                   2/0/0/0
+ContainerIdentityTest                2/0/0/0
+ContainerReclaimTest                12/0/0/0
+ContainerSeedTest                   19/0/0/0
+CookieDbTest                        10/0/0/0
+SchemeContextTest                    4/0/0/0
+SchemeThemeTest                      3/0/0/0
+AddHomeGateTest                      2/0/0/0
+BackdropStaleTest                    3/0/0/0
+ContainerCookieJarTest              18/0/0/0
+LaunchSmokeTest                      2/0/0/0
+NetGuardGateTest                     2/0/0/0
+ReloadStopTest                       5/0/0/0
+SettingsSearchPoolTest               2/0/0/0
+SplitViewTest                        4/0/0/0
+UaHopTest                            2/0/0/0
+ViewResolutionTest                   4/0/0/0
+ViewportGatesTest                    5/0/0/0
+CacheBudgetTest                      6/0/0/0
+CanvasPairTest                       6/0/0/3
+CompatSafeTest                       3/0/0/0
+DustHostGateTest                     2/0/0/0
+GestureGatesTest                    11/0/0/0
+IntentGateTest                       6/0/0/0
+PrefsFollowSystemTest                4/0/0/0
+PrefsSiteHostTest                    5/0/0/0
+QsDockProbe                          8/0/0/0
+TabBackGateTest                      5/0/0/0
+TableRenderTest                      3/0/0/0
+TableScrollTest                      5/0/0/0
+TileLayoutProbe                      2/0/0/0
+TunnelBlockGateTest                  4/0/0/0
+WorkspacesTabTest                    1/0/0/0
+TALLY 175/0/0/3 over 34 classes (beta104 151 + SplitViewTest 4 + ContainerReclaimTest 12 + ContainerIdentityTest 2 + CacheBudgetTest 6)

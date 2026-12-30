@@ -324,7 +324,7 @@ need("omniboxDismiss(lay);" in dup,
 
 print("K — fixes 7-9: find bar, dialog, ghost clean up")
 st = ba[ba.find("protected void showTab(int idx, boolean viaSwipe) {"):]
-st = st[:st.find("protected void showTabHistory")] if "protected void showTabHistory" in st else st[:7000]   # v1.4.37-beta90 re-point (2026-12-28, P3): the display-door heal rides showTab's head — the fallback widens 6000->7000; the find-bar bleed-over laws themselves unchanged
+st = st[:st.find("protected void showTabHistory")] if "protected void showTabHistory" in st else st[:9000]   # v1.4.37-beta105 integration re-point (2026-12-30): showTab's head grew (the beta105 split branch) — the window is a reading aid, the law is unchanged   # v1.4.37-beta90 re-point (2026-12-28, P3): the display-door heal rides showTab's head — the fallback widens 6000->7000; the find-bar bleed-over laws themselves unchanged
 fb = st[st.find("THE FIND-BAR BLEED-OVER" if "THE FIND-BAR BLEED-OVER" in st else "hideQuickPanel();"):]
 need("findbar.setVisibility(View.GONE);" in st
      and st.find("findbar.setVisibility(View.GONE);") > st.find("hideQuickPanel();"),

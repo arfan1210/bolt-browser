@@ -1,0 +1,23 @@
+# v1.4.37-beta105 — BEHAVIOURAL RED: the round's Robolectric probes run UNCHANGED on the pristine v1.4.37-beta104 tree
+# tree: 54210e115cb03f365616813c5416412d9d6ef72b (tag v1.4.37-beta104, vc251) — ContainerReclaimTest (12) + CacheBudgetTest (5) copied in verbatim; 2026-12-30T11:00Z
+# 17 probes: 11 RED (every probe that encodes a new law), 6 pass (the keeps-laws beta104 satisfied trivially by keeping everything)
+ContainerReclaimTest tests=12 fail=6 err=0
+   RED   sweep_reclaimsEveryBeta104EraDormantJar :: java.lang.AssertionError: all three dormant jars expected:<3> but was:<0>
+   RED   closingAContainerTab_reclaimsItsProfileAtOnce :: java.lang.AssertionError: the profile dir is gone
+   RED   undoAfterClose_getsABrandNewJar_neverTheOldName :: java.lang.AssertionError: a brand-new name. Actual: bolt-cv2-6-rc-undo-1
+   pass  sweep_anUnreadableSessionFile_keepsEverything
+   pass  sweep_aWorkspaceTabKeepsItsProfile
+   pass  sweep_neverRemovesARemappedSlot
+   RED   closeAll_reclaimsEveryContainerProfile :: java.lang.AssertionError: profile 10 gone
+   RED   sweep_mappedButUnreferenced_isReclaimed_withItsMapping :: java.lang.AssertionError: the orphan went expected:<1> but was:<0>
+   pass  sweep_aSavedTabKeepsItsProfile
+   RED   aSharedSlot_keepsTheProfileUntilTheLastTabCloses :: java.lang.AssertionError
+   pass  sweep_aLiveTabKeepsItsProfile
+   pass  sweep_aLegacyPidOnlyTab_keepsItsSlotsMapping
+CacheBudgetTest tests=5 fail=5 err=0
+   RED   exitSweep_emptiesContainerCaches_keepsTheJars :: java.lang.AssertionError: container caches emptied at close expected:<0> but was:<25165824
+   RED   startupSweep_seesContainerProfiles_andEmptiesTheirCaches :: java.lang.AssertionError: every container cache emptied expected:<0> but was:<262144000>
+   RED   overBudget_siteDataOnly_namesItAndDeletesNothing :: java.lang.AssertionError: 12-30 18:59:30.510 startup webview api=removed 12-30 18:59:30.51
+   RED   tenContainers_openedBrowsedClosed_stayUnderBudget :: java.lang.AssertionError: profile 30 reclaimed
+   RED   overBudget_cachesAreTrimmed_siteDataIsNeverTouched :: java.lang.AssertionError: caches gone expected:<0> but was:<262144000>
+TOTAL 17 probes, 11 RED on pristine beta104

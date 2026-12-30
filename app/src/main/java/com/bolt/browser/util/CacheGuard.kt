@@ -96,6 +96,24 @@ object CacheGuard {
      *  gap (the exit doors + the 30-min idle audit keep their legs). */
     private const val MIN_INTERVAL_MS = 5 * 60 * 1000L
 
+    /** v1.4.37-beta105 (P3) — THE APP-DATA BUDGET: the whole data dir must
+     *  stay under 200 MB in normal use. Cache subtrees the guard already
+     *  trims at 24/40 MB; what the budget adds is the TOTAL: over 200 MB the
+     *  pass escalates — orphan container profiles go whole, every cache
+     *  subtree of every not-open profile is emptied (no renderer holds
+     *  them), the open containers' HTTP caches go through the API — and the
+     *  line names what remains (site data of live/saved containers is the
+     *  one grower no sweep may delete). */
+    private const val DATA_BUDGET = 200L * 1024 * 1024
+
+    /** Chromium's named-profile directories ("Profile <n>"): one per
+     *  container since beta34. */
+    private val PROFILE_DIR = Regex("Profile [0-9]{1,9}")
+
+    /** v1.4.37-beta105 (P3) — one honest toast per process when the data
+     *  budget cannot be met by eviction alone. */
+    @Volatile private var budgetToasted = false
+
     /** v1.3.79 — THE SITE-DATA DIET. The v1.3.78 close-out emptied every
      *  CACHE subtree and the field still read "46 mb in app data": the
      *  grower is Local Storage + IndexedDB + service-worker registrations
@@ -408,7 +426,7 @@ object CacheGuard {
             val rn = root.name
             if (!root.isDirectory) continue
             if (!(rn == "app_webview" || rn.startsWith("app_webview_"))) continue
-            for (profile in listOf(File(root, "Default"), root)) {
+            for (profile in profileDirs(root)) {
                 for (sub in SITE_DATA) {
                     if (keepLocalStorage && sub == "Local Storage") continue
                     val d = File(profile, sub)
@@ -428,7 +446,7 @@ object CacheGuard {
             for (root in roots) {
                 if (!root.isDirectory) continue
                 if (!(root.name == "app_webview" || root.name.startsWith("app_webview_"))) continue
-                for (profile in listOf(File(root, "Default"), root)) {
+                for (profile in profileDirs(root)) {
                     val d = File(profile, "Local Storage")
                     if (d.isDirectory) out.add(d)
                 }
@@ -454,11 +472,14 @@ object CacheGuard {
                     val key = if (c.isDirectory) c.name else "(files)"
                     kidSizes[key] = (kidSizes[key] ?: 0L) + du(c)
                 }
-                val def = File(root, "Default")
-                if (def.isDirectory) {
-                    val dcs = def.listFiles() ?: continue
+                // v1.4.37-beta105 (P3): the named container profiles' children
+                // ride the breakdown too ("Profile 7/Cache=41mb" names the
+                // grower) — Default's as before
+                for (profile in profileDirs(root)) {
+                    if (!profile.isDirectory || profile == root) continue
+                    val dcs = profile.listFiles() ?: continue
                     for (c in dcs) {
-                        val key = "Default/" + c.name
+                        val key = profile.name + "/" + c.name
                         kidSizes[key] = (kidSizes[key] ?: 0L) + du(c)
                     }
                 }
@@ -531,6 +552,9 @@ object CacheGuard {
             if (startup) try {
                 Diag.log(ctx, "cache guard ok " + mb(before))
             } catch (_: Throwable) {}
+            // v1.4.37-beta105 (P3): a small cache total can still hide a data
+            // dir over budget (site data)
+            budgetPass(ctx, startup, web)
             return
         }
         if (startup) {
@@ -540,6 +564,9 @@ object CacheGuard {
             // one of these rebuilds on demand; that is what cache means.
             val freed = emptyAll(dirsOf(dirs, STARTUP_SET))
             Diag.log(ctx, "cache guard start " + mb(before) + "mb freed=" + mb(freed) + "mb")
+            // v1.4.37-beta105 (P3): the budget is judged AFTER the sweep too
+            // (site data may still hold the data dir over 200 MB)
+            budgetPass(ctx, startup, web)
             return
         }
         // mid-session: the API path first — safe with live renderers and it
@@ -569,12 +596,153 @@ object CacheGuard {
                 } catch (_: Throwable) {}
             }
         }
+        // v1.4.37-beta105 (P3): the open CONTAINER profiles' HTTP caches too
+        // (clearCache is per profile; the single `web` above is the default
+        // profile's) + the app-data budget
+        clearOpenContainerCaches(openProfiles(ctx, live = true))
+        budgetPass(ctx, startup, web)
+    }
+
+    // ---------------------------------------------------------------- v1.4.37-beta105 (P3)
+
+    /** every profile dir under a WebView root: "Default", the root itself
+     *  (the legacy flat layout) and every named container profile. */
+    private fun profileDirs(root: File): List<File> {
+        val out = ArrayList<File>()
+        out.add(File(root, "Default"))
+        out.add(root)
+        try {
+            val cs = root.listFiles() ?: return out
+            for (c in cs) if (c.isDirectory && PROFILE_DIR.matches(c.name)) out.add(c)
+        } catch (_: Throwable) {}
+        return out
+    }
+
+    /** the container profile names live tabs ride ([live] = only tabs whose
+     *  WebView is built — their profile has a renderer). Never builds the
+     *  TabManager (peek). */
+    private fun openProfiles(ctx: Context, live: Boolean): HashSet<String> {
+        val out = HashSet<String>()
+        try {
+            val tm = com.bolt.browser.core.TabManager.peek() ?: return out
+            val tabs = ArrayList<com.bolt.browser.core.Tab>()
+            synchronized(tm.tabs) { tabs.addAll(tm.tabs) }
+            for (t in tabs) {
+                val n = t.containerProfile ?: continue
+                if (!n.startsWith(com.bolt.browser.core.Tab.CONTAINER_PROFILE_PREFIX)) continue
+                if (live && t.web == null) continue
+                out.add(n)
+            }
+        } catch (_: Throwable) {}
+        return out
+    }
+
+    /** the registered dir of every open container profile — a cache dir
+     *  under one of these belongs to a profile a renderer is using. With a
+     *  live default WebView its "Default" dir rides too. */
+    private fun openPaths(ctx: Context, web: WebView?): HashSet<String> {
+        val out = HashSet<String>()
+        for (n in openProfiles(ctx, live = true)) {
+            try {
+                val d = com.bolt.browser.core.Tab.containerProfileDir(ctx, n)
+                if (d != null) out.add(d.absolutePath + File.separator)
+            } catch (_: Throwable) {}
+        }
+        if (web != null) {
+            try {
+                val dataDir = ctx.applicationInfo.dataDir ?: return out
+                for (root in File(dataDir).listFiles() ?: emptyArray()) {
+                    if (!root.isDirectory) continue
+                    if (!(root.name == "app_webview" || root.name.startsWith("app_webview_"))) continue
+                    out.add(File(root, "Default").absolutePath + File.separator)
+                }
+            } catch (_: Throwable) {}
+        }
+        return out
+    }
+
+    /** v1.4.37-beta105 (P3) — clearCache(true) on every OPEN container
+     *  WebView (the API is per profile; posted to main — the instance law). */
+    private fun clearOpenContainerCaches(open: HashSet<String>) {
+        if (open.isEmpty()) return
+        try {
+            val tm = com.bolt.browser.core.TabManager.peek() ?: return
+            val webs = ArrayList<WebView>()
+            synchronized(tm.tabs) {
+                for (t in tm.tabs) {
+                    val w = t.web
+                    if (w != null && open.contains(t.containerProfile)) webs.add(w)
+                }
+            }
+            if (webs.isEmpty()) return
+            main.post {
+                for (w in webs) try { w.clearCache(true) } catch (_: Throwable) {}
+            }
+        } catch (_: Throwable) {}
+    }
+
+    /** the profile a cache dir belongs to: an OPEN profile's registered
+     *  path, or the "<root>/<profile dir>/" prefix of a not-open named
+     *  profile; null = the legacy flat layout or the not-open Default. (The
+     *  brief's "50 MB per profile (or less)" needs no ceiling of its own:
+     *  the shared SOFT/HARD budget — 24/40 MB for ALL profiles together —
+     *  is the "or less".) */
+    private fun profileKey(d: File, open: HashSet<String>): String? {
+        val p = d.absolutePath
+        for (o in open) if (p.startsWith(o)) return o
+        val par = d.parentFile ?: return null
+        return if (PROFILE_DIR.matches(par.name)) par.absolutePath + File.separator else null
+    }
+
+    /** v1.4.37-beta105 (P3) — THE APP-DATA BUDGET pass (see DATA_BUDGET).
+     *  Mid-session the walk rides the pass's file budget — an exhausted
+     *  budget cannot judge the total and the pass stays silent (the
+     *  startup pass is unbounded and exact). */
+    private fun budgetPass(ctx: Context, startup: Boolean, web: WebView?) {
+        try {
+            val dataDir = try { ctx.applicationInfo.dataDir } catch (_: Throwable) { null } ?: return
+            val total = du(File(dataDir))
+            if (visitLeft <= 0) return
+            if (total <= DATA_BUDGET) {
+                if (startup) Diag.log(ctx, "storage budget total=" + mb(total) + "mb over=0")
+                return
+            }
+            var evicted = 0L
+            var orphans = 0
+            try {
+                val r = com.bolt.browser.core.Tab.reclaimOrphanContainerProfiles(ctx)
+                orphans = r[0].toInt(); evicted += r[1]
+            } catch (_: Throwable) {}
+            val open = openPaths(ctx, web)
+            // not-open = the flat layout / an open-less Default (key null) OR a named
+            // profile no renderer holds (a key not in the open set)
+            val dormant = dirsOf(cacheDirs(ctx), STARTUP_SET)
+                    .filter { profileKey(it, open)?.let { it in open } != true }
+            evicted += emptyAll(dormant)
+            clearOpenContainerCaches(openProfiles(ctx, live = true))
+            if (web != null) main.post { try { web.clearCache(true) } catch (_: Throwable) {} }
+            val after = du(File(dataDir))
+            Diag.log(ctx, "storage budget total=" + mb(total) + "mb over=1 evicted=" +
+                    mb(evicted) + "mb after=" + mb(after) + "mb orphans=" + orphans +
+                    " dormant=" + dormant.size + " open=" + open.size +
+                    " overAfter=" + (if (after > DATA_BUDGET) 1 else 0) +
+                    (if (startup) " startup=1" else ""))
+            if (after > DATA_BUDGET && !budgetToasted) {
+                budgetToasted = true
+                main.post {
+                    try {
+                        Fx.toast(ctx, "Storage is " + mb(after) + " MB — over the 200 MB budget." +
+                                " Close unused container tabs")
+                    } catch (_: Throwable) {}
+                }
+            }
+        } catch (_: Throwable) {}
     }
 
     /** every allowlisted cache directory that exists, across every
      *  `app_webview*` root and both on-disk layouts (modern `<root>/Default/
-     *  <sub>` and legacy flat `<root>/<sub>`) — the same walk SiteStorageWipe
-     *  uses, so multi-profile builds are covered for free. */
+     *  <sub>` and legacy flat `<root>/<sub>`) and — v1.4.37-beta105 (P3) —
+     *  every named container profile (`<root>/Profile <n>`): profileDirs. */
     private fun cacheDirs(ctx: Context): List<File> {
         val out = ArrayList<File>()
         val dataDir = try {
@@ -585,7 +753,10 @@ object CacheGuard {
             val rn = root.name
             if (!root.isDirectory) continue
             if (!(rn == "app_webview" || rn.startsWith("app_webview_"))) continue
-            for (profile in listOf(File(root, "Default"), root)) {
+            // v1.4.37-beta105 (P3): every named container profile too — the
+            // beta104 walk saw Default only, so a container's caches were
+            // invisible to every budget here
+            for (profile in profileDirs(root)) {
                 for (sub in SUBTREES) {
                     val d = File(profile, sub)
                     if (d.isDirectory) out.add(d)

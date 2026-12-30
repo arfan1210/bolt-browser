@@ -700,6 +700,13 @@ public class TabManager {
         return instance;
     }
 
+    /** v1.4.37-beta105 (P2) — the live manager WITHOUT constructing one (a
+     *  background sweep may ask who is live; it must never build the
+     *  manager on its own thread). */
+    public static TabManager peek() {
+        return instance;
+    }
+
     public Tab current() {
         synchronized (tabs) {
             if (tabs.isEmpty()) {
@@ -786,6 +793,19 @@ public class TabManager {
     }
 
     public void close(int idx) {
+        close(idx, false);
+    }
+
+    /** v1.4.37-beta105 (P2) — THE CLOSE LAW. [keepIdentity] = true for the
+     *  ONE caller that closes tabs which are not being closed for good: the
+     *  workspace switch (WorkspacesActivity saves the live tree into the
+     *  space's record FIRST, then empties the live list through here — those
+     *  tabs keep their container identities). Every other close — the X, the
+     *  swipe, close-others, close-group, the session "replace" restore — is
+     *  final: a container tab's profile is reclaimed AT ONCE
+     *  (Tab.reclaimContainerProfile: the dir gone, the slot freed, the
+     *  `container close …` diag line). */
+    public void close(int idx, boolean keepIdentity) {
         Tab t;
         // v1.4.37-beta21 (P4, serial audit) — THE ACTIVE-SAME-OBJECT LAW
         // (close edition): closing a tab BEFORE the active one shifts
@@ -818,9 +838,19 @@ public class TabManager {
         // v1.3.36 — remember the closed tab for UNDO (the snackbar's
         // action): the WebView is destroyed below, so reopening re-builds it
         // from the tab's url (exactly like a process-death restore).
-        lastClosed = t;
-        lastClosedAt = idx;
-        lastClosedTime = android.os.SystemClock.elapsedRealtime();
+        if (keepIdentity) {
+            // v1.4.37-beta105 (P2) — a saved-space close is NOT a user close:
+            // nothing is undoable across a workspace switch (an undo here
+            // would re-insert another space's tab into the new one — and,
+            // under the close law, re-identify its container over that
+            // space's own slot mapping).
+            lastClosed = null;
+            lastClosedAt = -1;
+        } else {
+            lastClosed = t;
+            lastClosedAt = idx;
+            lastClosedTime = android.os.SystemClock.elapsedRealtime();
+        }
         if (t.web != null) {
             // the media service must drop this tab as its playback target
             // before the WebView dies, or its notification would linger in
@@ -835,6 +865,22 @@ public class TabManager {
                 ((android.view.ViewGroup) t.web.getParent()).removeView(t.web);
             t.web.destroy();
         }
+        // v1.4.37-beta105 (P2) — THE CLOSE LAW: the WebView is dead above, so
+        // the profile may go now. A saved-space close keeps its identity
+        // (logged, so a field log can tell the two apart).
+        try {
+            if (t.profileId > 0 && t.containerProfile != null
+                    && t.containerProfile.startsWith(Tab.CONTAINER_PROFILE_PREFIX)) {
+                if (keepIdentity) {
+                    com.bolt.browser.util.Diag.log(appCtx, "container close n=" + t.profileId
+                            + " profile=" + t.containerProfile
+                            + " delete=0 freedBytes=0 kept=1");
+                } else {
+                    Tab.reclaimContainerProfile(appCtx, t.profileId,
+                            t.containerProfile, "close");
+                }
+            }
+        } catch (Throwable ignored) {}
         synchronized (tabs) {
             if (active >= tabs.size()) active = tabs.size() - 1;
             if (active < 0) active = 0;
@@ -868,6 +914,41 @@ public class TabManager {
         // builds a fresh one and reloads the page
         t.web = null;
         t.homeView = null;
+        // v1.4.37-beta105 (P2) — THE CLOSE LAW, UNDO EDITION: the closed
+        // container's profile was reclaimed at close (it may still be mid-
+        // delete on the reclaim thread), so the restored tab NEVER rides the
+        // old name — it gets a BRAND-NEW, empty identity on its slot (the
+        // honest toast says the logins are gone). When another tab took the
+        // slot meanwhile, the restored tab joins that container instead
+        // (the shared-slot law) — a slot's mapping is never clobbered.
+        boolean freshJar = false;
+        try {
+            if (t.profileId > 0 && t.containerProfile != null
+                    && t.containerProfile.startsWith(Tab.CONTAINER_PROFILE_PREFIX)) {
+                int others = 0;
+                synchronized (tabs) {
+                    for (Tab o : tabs) {
+                        if (o != null && o != t && o.profileId == t.profileId) others++;
+                    }
+                }
+                // (a cv2 name is re-identified whatever this WebView build
+                // supports — the name is the tab's identity; on a build
+                // without MULTI_PROFILE nothing reads it, but a deleted
+                // name is never re-ridden either)
+                if (others == 0) {
+                    String fresh = Tab.allocContainerProfileName(appCtx, t.profileId);
+                    if (fresh != null && fresh.startsWith(Tab.CONTAINER_PROFILE_PREFIX)) {
+                        t.containerProfile = fresh;
+                        freshJar = true;
+                    }
+                } else if (others > 0) {
+                    String cur = Tab.containerProfileName(appCtx, t.profileId);
+                    if (cur != null && cur.startsWith(Tab.CONTAINER_PROFILE_PREFIX)) {
+                        t.containerProfile = cur;
+                    }
+                }
+            }
+        } catch (Throwable ignored) {}
         int at;
         synchronized (tabs) {
             at = Math.max(0, Math.min(tabs.size(), lastClosedAt));
@@ -877,6 +958,15 @@ public class TabManager {
         lastClosed = null;
         lastClosedAt = -1;
         scheduleSave();
+        if (freshJar) {
+            try {
+                com.bolt.browser.util.Diag.log(appCtx, "container undo n=" + t.profileId
+                        + " profile=" + t.containerProfile + " jar=fresh");
+                com.bolt.browser.util.Fx.toast(appCtx, "Container " + t.profileId
+                        + " restored — closed containers lose their logins;"
+                        + " this one starts with a fresh cookie jar");
+            } catch (Throwable ignored) {}
+        }
         return t;
     }
 
@@ -1073,6 +1163,22 @@ public class TabManager {
         synchronized (tabs) {
             tabs.clear();
             active = -1;
+        }
+        // v1.4.37-beta105 (P2) — THE CLOSE LAW, close-all edition: every
+        // container tab in the snapshot is closed for good (the trash keeps
+        // URLs only) → every profile is reclaimed at once. The list is
+        // emptied FIRST (a reclaim job asks who is still live; a sibling
+        // tab still listed would read as "shared" and keep the profile),
+        // and one job rides each distinct name.
+        java.util.LinkedHashMap<String, Integer> gone = new java.util.LinkedHashMap<>();
+        for (Tab t : snapshot) {
+            if (t.profileId > 0 && t.containerProfile != null
+                    && t.containerProfile.startsWith(Tab.CONTAINER_PROFILE_PREFIX)) {
+                gone.put(t.containerProfile, t.profileId);
+            }
+        }
+        for (java.util.Map.Entry<String, Integer> e : gone.entrySet()) {
+            Tab.reclaimContainerProfile(appCtx, e.getValue(), e.getKey(), "close-all");
         }
         // v1.4.37-beta18 (P3) — THE GROUP-RESIDUE SWEEP (the maintainer's
         // report: "close tabs does not delete the tab groups"): every

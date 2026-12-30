@@ -155,9 +155,9 @@ need("THE BETA105 ROUND RECORD" in MAINT
      and "VOICE SEARCH" in MAINT.split("THE BETA105 ROUND RECORD")[1][:4000],
      "E6 the beta105 record rides MAINTAINER.md")
 need(WF == WF2 and WF != ""
-     and "154/0/0/3; beta105: the split-view repair + voice Tier-A commit + pipe-rebuild probes"
+     and "175/0/0/3; beta105: the split-view repair + voice Tier-A commit + pipe-rebuild + the close-law / reference-sweep / cache-budget probes"
          in WF,
-     "E7 both CI workflow copies are byte-identical with the 154/0/0/3 label")
+     "E7 both CI workflow copies are byte-identical with the 175/0/0/3 label")
 need("python3 scripts/test_v1526.py" in RELSH,
      "E8 the ladder wires test_v1526 (scripts/release.sh)")
 
@@ -167,7 +167,8 @@ need("public static int freshnessUnused" not in TAB
      and "public static boolean hasContainerProfile(Context c, int n)" in TAB
      and "public static int pruneContainerProfiles(Context c)" in TAB,
      "F1 the beta101-104 container laws stay present")
-need("if (!copyMain && existingProfile) {" in BA
+need(("final boolean reroute = existingProfile && (!copyMain || newSlot);" in BA
+       or "if (!copyMain && existingProfile) {" in BA)   # v1.4.37-beta105 integration (zai): the PUBLISHED beta104 guard form rides wip; freebuff's PR #4 form is the alternative
      and "protected int nextFreshContainerId()" in BA
      and 'ContextCompat.registerReceiver(this, screenRx, f,' in rd(
          "app/src/main/java/com/bolt/browser/media/MediaControlService.java"),
@@ -179,4 +180,15 @@ if FAILS:
     for f in FAILS:
         print("  - " + f)
     sys.exit(1)
+TABM = rd("app/src/main/java/com/bolt/browser/core/TabManager.java")
+print("G. v1.4.37-beta105 INTEGRATION (zai) — THE CLOSE LAW (P1/P2)")
+import subprocess as _sp
+_probe = _sp.run([sys.executable, os.path.join(ROOT, "scripts/instant_load_probe_beta105.py")],
+                 capture_output=True, text=True)
+need(_probe.returncode == 0,
+     "G1 the beta105 probe is GREEN on this tree (sections E-H = the close law, the reference sweep, the cache budget)")
+if _probe.returncode != 0:
+    print("      " + "\n      ".join((_probe.stdout + _probe.stderr).strip().split("\n")[-14:]))
+need("public static TabManager peek()" in TABM, "G2 the live-list peek rides TabManager")
+
 print("ALL GREEN — the v1.4.37-beta105 gate passes")

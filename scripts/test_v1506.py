@@ -188,9 +188,13 @@ need("badge.animate().alpha(1f)" in BA and "Motion.ms(" in BA,
 print("C. THE PRESSFX RESERVE LAW (reserve-before-attachTree)")
 need(BA.count("PressFx.reserve(w)") >= 2
      and "PressFx.reserve(divider)" in BA
-     and "PressFx.reserve(focusPair[k])" in BA
-     and "PressFx.reserve(ov)" in BA,
-     "C1 BrowserActivity's five house-listener sites reserve")
+     and "PressFx.reserve(ov)" in BA
+     # v1.4.37-beta105 integration re-point (2026-12-30): the split focus-wrapper's setOnTouchListener + reserve site was RETIRED by the
+     # beta105 split repair (it wiped the WebView's own touch recorder); the SplitPane owns the
+     # route with no child listener, so there is nothing to reserve — the law (every house
+     # listener reserves first) is untouched: the WebViews reserve at creation (PressFx.reserve(w))
+     and "class SplitPane extends FrameLayout" in BA and "focusPair" not in BA,
+     "C1 BrowserActivity's house-listener sites reserve (the split wrapper site retired by the beta105 repair)")
 need("reserveSelf" in MAC and "PressFx.reserve(this)" in MAC,
      "C2 fl_content self-reserves (the attachTree(flRoot) walk)")
 need("PressFx.reserve(sb)" in STK,

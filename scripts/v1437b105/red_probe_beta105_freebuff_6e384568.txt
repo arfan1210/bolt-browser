@@ -1,0 +1,37 @@
+A. the version
+B. SPLIT VIEW REPAIR (P1)
+C. VOICE SEARCH COMMIT (P2)
+D. THE BEHAVIORAL PROBES
+E. THE CLOSE LAW (P1/P2 — a closed container is gone for good)
+  FAIL: E1 no reopen/reattach door in any picker, sheet or string
+  FAIL: E2 the picker offers exactly the two honest choices on a FREE slot
+  FAIL: E3 TabManager.close gained the keep-identity mode; the 1-arg form is a user close
+  FAIL: E4 a user close reclaims the container profile at once
+  FAIL: E5 a saved-space close is never undoable (nothing crosses a workspace switch)
+  FAIL: E6 the kept close names itself in the diag (kept=1)
+  FAIL: E7 close-all reclaims every container profile, the list emptied FIRST, one job per name
+  FAIL: E8 the workspace switch is the ONE keep-identity caller
+  FAIL: E9 undo restores the tab on a BRAND-NEW jar (an honest toast), never the deleted name
+  FAIL: E10 the reclaim line: container close n=N profile=<name> delete=1|0 freedBytes=<size>
+  FAIL: E11 the delete rides the profile API on the UI thread (ProfileStore.deleteProfile(String))
+  FAIL: E12 the shared-slot check precedes the forget; a bounded wait, then the direct tree delete
+  FAIL: E13 the forget is NAME-GUARDED (a slot re-mapped since is never touched)
+  FAIL: E14 honest toasts: a close frees a slot now; a Copy on a live identity joins it
+F. THE REFERENCE SWEEP (the prune catches edge cases; beta104 jars go)
+  FAIL: F1 the sweep keeps what LIVE tabs, SAVED tabs and the cache name
+  FAIL: F2 an unreadable session keeps everything; a legacy pid-only tab keeps its slot's mapping
+  FAIL: F3 tabs.json + workspaces.json are the saved references; a bad parse is never a guess
+  FAIL: F4 stale mappings leave with their orphans, name-guarded
+  FAIL: F5 a background sweep asks who is live without building the manager
+G. THE CACHE BUDGET (P3 — every profile; the app data dir under 200 MB)
+  FAIL: G1 CacheGuard walks every container profile (Default-only was the beta104 gap)
+  FAIL: G2 the 200 MB budget: orphans whole, not-open caches emptied, open caches through the API
+  FAIL: G4 Close Bolt reclaims orphans synchronously; the checklist reaches every container jar
+  FAIL: G5 the webkit API as it really is (1.15: getAllProfileNames / deleteProfile(String))
+H. THE BEHAVIOURAL PROBES
+  FAIL: H1 ContainerReclaimTest rides the tree (the close law + the reference sweep, beta104-runnable)
+  FAIL: H2 ContainerIdentityTest rides the tree (the keep-identity close + the byte tally)
+  FAIL: H3 CacheBudgetTest rides the tree (the brief's acceptance probes)
+  FAIL: H4 the beta102 mapped-kept probe is re-pointed to a SAVED tab (the reference law)
+
+RED 27 — the beta105 laws are absent (pristine beta104 tree)

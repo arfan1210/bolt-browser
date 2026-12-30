@@ -1,0 +1,28 @@
+# v1.4.37-beta105 — STORAGE RECLAMATION TIMING (the close law's proof lines)
+#
+# THE LAW: a container tab's close reclaims its WebView profile dir AT ONCE; target: gone within 5 s.
+# THE LINE: container close n=<slot> profile=<name> delete=1|0 freedBytes=<bytes> via=api|tree|gone|none
+#          [api=0|1] ms=<elapsed from the close to the dir's removal>   (+ shared=1 / kept=1 variants)
+#
+# OBSERVED UNDER ROBOLECTRIC (ContainerReclaimTest, the real job on its real thread; the profile
+# API cannot run without Chromium there, so the direct tree delete is the path exercised):
+#   12-30 18:50:42.197 container close n=3 profile=bolt-cv2-3-rc-close-1 delete=1 freedBytes=3145744 via=tree api=0 ms=0
+#   (a 3 MB profile: measured, deleted and logged in under 1 ms on the worker; the posted UI-thread
+#    call ran on the idled main looper and reported api=0 — no ProfileStore without a WebView)
+#
+# WHAT THE DEVICE WILL SHOW (the on-device timing rides ms=; nothing is uploaded — the owner's
+# exported DevLog is the evidence): the profile API path is expected to log via=api api=1 with
+# ms= in the tens (Chromium deletes the dir on its own sequence; the worker gives it a 2 s head
+# start before the direct delete). via=tree api=1 means the API accepted but had not finished
+# within 2 s — still within the 5 s law. via=tree api=0 means the API refused (a WebView still on
+# the profile, or the build lacks MULTI_PROFILE) and the direct delete took over.
+#
+# THE ACCEPTANCE PROCEDURE (the brief's): open 5 containers, close them all, wait 10 s ->
+# five `container close ... delete=1` lines each with ms= < 5000, and Android Settings > Apps >
+# Bolt > Storage drops by the freedBytes sum. THE ROBOLECTRIC ANALOGUE: closeAll with three
+# container tabs (closeAll_reclaimsEveryContainerProfile) and ten browsed containers
+# (tenContainers_openedBrowsedClosed_stayUnderBudget: 220+ MB -> a 16th of the budget).
+#
+# THE MUTATION CHECK (a probe is only worth something if it fails without its fix):
+# CacheBudgetTest.midSession_overBudget_dormantProfilesLoseTheirFullCache vs the first draft's
+# inverted "dormant" filter -> RED ("expected:<0> but was:<262144000>"); with the fix -> GREEN.

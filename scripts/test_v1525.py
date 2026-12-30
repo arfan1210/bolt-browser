@@ -94,8 +94,8 @@ need("public static int freshContainerSlot(Context c, boolean[] reserved)" in TA
      and "protected int nextFreshContainerId()" in BA
      and "if (n < 1 || n > 20) {" in BA,
      "B2b Fresh skips persisted slots, never clears an existing identity")
-need("— reopened: its own session is intact" in BA   # v1.4.37-beta104 integration re-point (2026-12-30): the toast takes the brief's honest wording (a reattach is never "seeded from main")
-     and "reattached its own saved session" not in BA
+need("— joined an existing container's session" in BA   # v1.4.37-beta105 integration re-point (2026-12-30): the reopen door is retired (the close law) — a Copy on a slot that already holds an identity JOINS it; the "reopened" vocabulary is gone (probe E1)
+     and "reopened: its own session" not in BA and "reattached its own saved session" not in BA
      and "copy jar=reattached" in BA
      and "seeded from main's logins" in BA
      and "copy jar=seeded" in BA
@@ -115,7 +115,7 @@ need('"container fresh reroute n="' in _ba_reroute
      "B2e the reroute logs container fresh reroute n=<old> -> m=<new> identity=kept")
 need("final boolean reroute = existingProfile && (!copyMain || newSlot);" in _ba_reroute
      and "|| com.bolt.browser.core.Tab.hasContainerProfile(this, fresh)) {" in _ba_reroute
-     and '"All 20 containers hold saved logins — reopen one instead"' in _ba_reroute,
+     and '"All 20 containers are in use — close one first"' in _ba_reroute,   # v1.4.37-beta105 integration re-point (2026-12-30): a close frees its slot now — "close one first" is honest
      "B2f the reroute target is RE-VERIFIED (never assumed away) and a full table refuses honestly")
 need('removeIf(k -> k.startsWith(slot + "|"));' in _ba_after
      and 'k.startsWith(n + "|")' not in _ba_after
@@ -134,12 +134,11 @@ NF = BA.split("protected int nextFreeContainerId()", 1)[1][:1400]
 need("o.optInt(\"pid\", 0);" in NF
      and "Workspaces.list(this)" in NF,
      "B5 nextFreeContainerId reserves pids from saved workspaces")
-need('"Copy of main — a new container, seeded from main\'s logins"' in BA
-     and '"Fresh — an empty cookie jar (a new container)"' in BA
-     and '"Reopen — keep its own saved logins"' in BA
-     and "if (pick == 0) openContainerTab(next, true, false);" in BA
-     and "else openContainerTab(next, pick == 1, true);" in BA,
-     "B5b THE COHERENT PICKER: a saved slot offers Reopen / Copy (new slot) / Fresh (new slot) — Copy of main stays reachable")
+need('"Copy of main — keep your logins, isolated from main"' in BA
+     and '"Fresh — an empty cookie jar (log into another account)"' in BA
+     and '"Reopen — keep its own saved logins"' not in BA and "final boolean reopen" not in BA
+     and "openContainerTab(next, pick == 0, false);" in BA,   # v1.4.37-beta105 integration re-point (2026-12-30): THE CLOSE LAW retired the reopen row — every picker targets a FREE slot (a close frees it), so Copy of main is reachable by construction
+     "B5b THE PICKER: exactly Copy / Fresh on a free slot — no reopen door (Copy of main stays reachable)")
 need("NEVER A GUESS" in BA
      and "return com.bolt.browser.core.Tab.freshContainerSlot(this, used);\n"
          "            } catch (Throwable ignored) {\n"
@@ -301,7 +300,7 @@ need("{S_" not in HAND, "F6 the HANDBACK carries REAL sliced code (zero {S_ plac
 need("containerProfile" in HAND and "LEGACY_CONTAINER_PROFILE_PREFIX" in HAND
      and "restoreTabIdentity" in HAND and "RECEIVER_NOT_EXPORTED" in HAND
      and "canScheduleExactAlarms" in HAND and "pruneContainerProfiles" in HAND
-     and "freshContainerSlot" in HAND and "— reopened: its own session is intact" in HAND   # v1.4.37-beta104 integration re-point (2026-12-30): the honest-toast wording
+     and "freshContainerSlot" in HAND and "— joined an existing container's session" in HAND   # v1.4.37-beta105 integration re-point (2026-12-30): the toast wording followed the close law   # v1.4.37-beta104 integration re-point (2026-12-30): the honest-toast wording
      and "container fresh reroute n=" in HAND and "setAndAllowWhileIdle" in HAND,
      "F6b the HANDBACK carries the beta104 slices + standing code")
 need(HAND.count("# HANDBACK —") == 1
@@ -314,10 +313,12 @@ need(len(MAINT.encode("utf8")) < 60000, "F8 MAINTAINER.md < 60,000 B (the size p
 need("THE BETA104 ROUND RECORD" in MAINT
      and "PERSISTENT CONTAINER IDENTITY" in MAINT.split("THE BETA104 ROUND RECORD")[1][:4000],
      "F8b the beta104 record rides MAINTAINER.md")
+# v1.4.37-beta105 integration re-point (2026-12-30): the label follows the MEASURED
+# suite (175/0/0/3 = 151 + SplitViewTest 4 + the beta105 integration's 19 probes)
 need(WF == WF2 and WF != ""
-     and "151/0/0/3; beta104: the persistent container identity + Android 12-14 compat probes + the fresh-slot scan"
-         in WF,
-     "F9 both CI workflow copies are byte-identical with the 151/0/0/3 label")
+     and "175/0/0/3; beta105: the split-view repair + voice Tier-A commit + pipe-rebuild + "
+         "the close-law / reference-sweep / cache-budget probes" in WF,
+     "F9 both CI workflow copies are byte-identical with the 175/0/0/3 label")
 need("python3 scripts/test_v1525.py" in RELSH,
      "F10 the ladder wires test_v1525 (scripts/release.sh)")
 

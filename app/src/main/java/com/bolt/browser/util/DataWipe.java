@@ -194,6 +194,36 @@ public final class DataWipe {
             }
         }
 
+        // v1.4.37-beta105 (P3) — THE APP-WIDE CLEAR, container edition:
+        //  (a) every container profile that NO live or saved tab references
+        //      (tabs.json + workspaces.json + the live list — the reference
+        //      law) is an orphan: reclaimed NOW, synchronously — the process
+        //      may die right below, and this is the one door that runs
+        //      before death by design. A referenced profile is never touched;
+        //      in steady state (every close reclaims at once) there is
+        //      nothing to do here but the registry read.
+        //  (b) the checklist's "cookies" / "storage" reach every container's
+        //      OWN jar too — beta104 wiped the default jar only, so a
+        //      container's logins survived an exit whose checklist promised
+        //      they would not.
+        long orphanBytes = 0L;
+        int orphans = 0, jars = 0;
+        try {
+            long[] r = Tab.reclaimOrphanContainerProfiles(app);
+            orphans = (int) r[0];
+            orphanBytes = r[1];
+        } catch (Throwable ignored) {}
+        if (wCookies || wStorage) {
+            try { jars = Tab.wipeContainerJars(app, wCookies, wStorage); }
+            catch (Throwable ignored) {}
+        }
+        try {
+            com.bolt.browser.util.Diag.log(app, "exit clear containers orphans=" + orphans
+                    + " freedBytes=" + orphanBytes + " jars=" + jars
+                    + " cookies=" + (wCookies ? 1 : 0) + " storage=" + (wStorage ? 1 : 0)
+                    + " cache=" + (wCache ? 1 : 0));
+        } catch (Throwable ignored) {}
+
         if (wCache) {
             // 4. flush Chromium's HTTP-cache bookkeeping with a throwaway WebView
             try {

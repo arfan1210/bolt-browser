@@ -3,7 +3,7 @@
 re-points every gate file's version pins from 251/1.4.37-beta104 to
 252/1.4.37-beta105 in every shape; re-points live rungs onto
 instant_load_probe_beta105; relabels both CI copies' Robolectric baseline
-150/0/0/3 -> 154/0/0/3 (beta105: +4 SplitViewTest probes).
+150/0/0/3 -> 175/0/0/3 (beta105: +4 SplitViewTest probes).
 Idempotent; never touches itself or its own new probe/gate."""
 import glob
 import sys
@@ -42,9 +42,9 @@ def dated_repoints(s):
         ('instant_load_probe_beta104.py', 'instant_load_probe_beta105.py'),
         ('instant_load_probe_beta104', 'instant_load_probe_beta105'),
         ('150/0/0/3; beta104: the persistent container identity + Android 12-14 compat probes',
-         '154/0/0/3; beta105: the split-view repair + voice Tier-A commit + pipe-rebuild probes'),
+         '175/0/0/3; beta105: the split-view repair + voice Tier-A commit + pipe-rebuild + the close-law / reference-sweep / cache-budget probes'),
         ('byte-identical with the 150/0/0/3 label',
-         'byte-identical with the 154/0/0/3 label'),
+         'byte-identical with the 175/0/0/3 label'),
         ('RED-on-pristine-beta103 instrument', 'RED-on-pristine-beta104 instrument'),
         ('the beta104 probe RETIRES', 'the beta105 probe RETIRES'),
         ('m2.group(1) == \"1.4.37-beta104\"', 'm2.group(1) == \"1.4.37-beta105\"'),

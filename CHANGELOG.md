@@ -52,6 +52,54 @@ beta104 vc251, GREEN here); repin_gates_1526 (251/beta104 -> 252/beta105,
 CI label 154/0/0/3); HANDBACK rebuilt as the beta105 edition;
 MAINTAINER beta105 record.
 
+### THE STORAGE RECLAMATION + CLEANUP ROUND (the zai integration — freebuff's split/voice work above merged, reviewed and shipped with it)
+
+Freebuff's split-view + voice commit was merged onto the PUBLISHED beta104
+(a true 3-way merge), then the owner's storage round was built on top:
+
+- **THE REOPEN FEATURE IS RETIRED.** No picker, sheet or string offers to
+  reopen or reattach a closed container. The container picker offers Copy
+  of main / Fresh on a free slot; the full-table toast says "close a
+  container tab first" — true now.
+- **THE CLOSE LAW — storage reclaimed at close.** Closing a container tab
+  deletes its WebView profile directory AT ONCE (target: gone within 5 s;
+  in practice the job starts the moment the WebView dies) and frees its
+  slot. Diag: `container close n=N profile=<name> delete=1|0
+  freedBytes=<bytes> via=api|tree ms=<n>`. Close-all reclaims every
+  container. A slot two tabs share keeps its profile until the LAST tab
+  closes. **Undo** still restores the tab — on a brand-new empty cookie jar
+  (an honest toast says the logins are gone).
+- **The one exception — workspace switching is untouched.** The switch
+  saves every tab (with its container identity) into the space's record
+  BEFORE the live list is emptied, and those closes keep the identity:
+  `container close … delete=0 kept=1`. Saved workspace containers stay
+  logged in, exactly as in beta104.
+- **The startup sweep is reference-based** (the edge-case catcher): a
+  profile is kept only while a live tab, a saved tab (tabs.json /
+  workspaces.json) or a legacy tab names it. On a device coming from
+  beta104 this reclaims the dormant jars earlier closes left behind at the
+  FIRST beta105 launch: `container profiles prune removed=<n>`.
+- **THE CACHE BUDGET.** The cache guard now sees every container profile
+  (beta104: the default profile only), so the standing 24/40 MB cache
+  budget, the startup sweep and the exit sweep cover containers. A 200 MB
+  app-data budget rides every pass: over it, orphan profiles go whole,
+  not-open profiles' caches are emptied and open containers' HTTP caches
+  are cleared; when site data alone exceeds it the line says so
+  (`storage budget … over=1 overAfter=1`) and nothing of yours is deleted.
+  No separate 50 MB per-profile cap: the shared budget is stricter.
+- **Close Bolt is the app-wide clear.** Profiles no live or saved tab
+  references are reclaimed synchronously before the app leaves, and the
+  "clear cookies / storage on exit" checklist now reaches every
+  container's own jar (beta104 wiped the default jar only).
+  `exit clear containers orphans=<n> freedBytes=<n> jars=<n>`.
+- Probes: ContainerReclaimTest (12), ContainerIdentityTest (2),
+  CacheBudgetTest (5) — the brief's storage probe, the ten-container
+  acceptance, the workspace-keep regression and the no-reopen-door scan
+  (the static probe). Robolectric 175/0/0/3 (freebuff's 154 label was
+  never measured; the merged baseline ran 155). Gate: test_v1526 (A-G);
+  the probe `instant_load_probe_beta105.py` is RED 40 on the pristine
+  published beta104 and RED 27 on freebuff's tree, GREEN here.
+
 ## [1.4.37-beta104] — 2026-12-30 (Round 4 HOTFIX 13: PERSISTENT CONTAINER IDENTITY + LEGACY RECLAIM + WORKSPACE HISTORY + ANDROID 12–14 COMPAT)
 
 versionCode 251 / "1.4.37-beta104". Base: beta103 vc250. Round 4's

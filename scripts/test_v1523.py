@@ -91,10 +91,11 @@ need("public static int pruneContainerProfiles(Context c)" in TAB
 need(TAB.index("scheduleContainerPrune(c);")
      < TAB.index("public static int pruneContainerProfiles(Context c)"),
      "B1b the alloc hook calls scheduleContainerPrune (which is defined once)")
-need("if (e.getKey() != null && e.getKey().startsWith(\"p\")" in TAB
-     and "if (v.startsWith(CONTAINER_PROFILE_PREFIX)) kept.add(v);" in TAB
-     and "kept.addAll(CONTAINER_PROFILE_NAMES.values());" in TAB,
-     "B2 the kept set reads the persisted p<n> mappings + the in-memory cache")
+need("if (e.getKey() == null || !e.getKey().startsWith(\"p\")" in TAB   # v1.4.37-beta105 integration re-point (2026-12-30): the same filter, inverted-continue form
+     and "boolean keep = refs == null || kept.contains(v) || refs.contains(v);" in TAB
+     and "kept.addAll(CONTAINER_PROFILE_NAMES.values());" in TAB
+     and "kept.addAll(liveTabProfileNames());" in TAB,   # v1.4.37-beta105 integration re-point (2026-12-30): THE CLOSE LAW made the sweep reference-based — a mapping alone keeps nothing; the probe's own test (orphanedContainerProfiles_arePruned_mappedOnesKept) now references a SAVED tab
+     "B2 the kept set reads the in-memory cache + LIVE tabs + SAVED references (the beta105 reference law)")
 need("if (name == null || !name.startsWith(CONTAINER_PROFILE_PREFIX)) continue;" in TAB
      and "if (kept.contains(name)) continue;" in TAB
      and ".CONTAINER_PROFILE_DIR.matcher(path).matches()) continue;" in TAB,
@@ -176,9 +177,11 @@ need("THE BETA99 ROUND RECORD" in MAINT
      and "the beta102 round's own application" in MAINT,
      "F7b the beta99 record MOVED to MAINTAINER-ARCHIVE.md (the 60KB law)")
 need(WF == WF2 and WF != ""
-     and "(the local baseline: 150/0/0/3; beta104: the persistent container identity + "
-         "Android 12-14 compat probes (ContainerSeedTest + CompatSafeTest + WorkspacesTabTest))" in WF,
-     "F8 both CI workflow copies are byte-identical with the 154/0/0/3 label")
+     # v1.4.37-beta105 integration re-point (2026-12-30): the measured label (freebuff's sweep missed this split-line shape —
+     # these three gates were RED on its tree; 174 = 151 + 4 + 19 probes)
+     and "(the local baseline: 175/0/0/3; beta105: the split-view repair + voice Tier-A commit + "
+         "pipe-rebuild + the close-law / reference-sweep / cache-budget probes" in WF,
+     "F8 both CI workflow copies are byte-identical with the 175/0/0/3 label")
 need("python3 scripts/test_v1523.py" in RELSH,
      "F9 the ladder wires test_v1523 (scripts/release.sh)")
 

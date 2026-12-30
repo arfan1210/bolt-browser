@@ -25,7 +25,7 @@ TRAIL = {
     "asset_md5": "PENDING-MD5",
     "green_run": "PENDING-RUN",
     "gate_slice": "PENDING-SLICE",
-    "robo_tally": "154/0/0/3",
+    "robo_tally": "175/0/0/3",
     "head": "PENDING-HEAD",
     "local_bytes": "PENDING-BYTES",
     "local_headroom": "PENDING-HEADROOM",
@@ -121,8 +121,10 @@ S["S_cm"] = slice_to_text(TAB, "        // v1.4.37-beta100 (P1) — every contai
 # ---- P1 THE ORPHAN SWEEP (Tab.java)
 S["S_prune"] = slice_between(TAB,
                              "    // v1.4.37-beta102 (P1) — THE ORPHAN SWEEP",
-                             "    /** v1.4.37-beta35 (P4/P8) — a context whose configuration carries the",
-                             "S_prune", 12000)
+                             # v1.4.37-beta105 integration (zai): the close-law block now
+                             # sits between the sweep and the beta35 resolver — end here
+                             "    // ------------------------------------------------------------ v1.4.37-beta105 (P2)",
+                             "S_prune", 16000)
 # ---- P2 THE NO-WAIT DOOR (Tab.java + BrowserActivity.java)
 S["S_armed"] = slice_between(TAB,
                              "    /** v1.4.37-beta102 (P2) — IS A COPY SEED STILL ARMED",
@@ -157,7 +159,7 @@ S["S_test"] = slice_between(TF, "    /** v1.4.37-beta101 (P2) — the WHOLE-PROF
                            "    /** v1.4.37-beta102 (P1) / beta104 (A3) — THE ORPHAN SWEEP:", "S_test", 7000)
 S["S_test102"] = slice_between(TF, "    /** v1.4.37-beta102 (P1) / beta104 (A3) — THE ORPHAN SWEEP:",
                               "    private static void writeText(File f, String s) throws Exception {",
-                              "S_test102", 9000)
+                              "S_test102", 11000)   # v1.4.37-beta105 integration (zai): the mapped-kept probe grew its saved-tab reference
 # ---- P1 THE API-24 SAFE FORMS (beta103)
 S["S_diag"] = slice_between(DIAG, "    /** v1.4.37-beta103 (P1) — API-24-safe file read",
                             "    /** last {@code maxChars} of the log", "S_diag", 2500)
@@ -210,9 +212,10 @@ S["S_b104_open"] = slice_between(BA,
     "            // Always clear stale injection flags for this slot first.",
     "S_b104_open", 4500)
 S["S_b104_toast"] = slice_between(BA,
-    "            final boolean mp = Tab.containerProfilesSupported(this);\n            if (copyMain && mp && existingProfile) {",
+    # v1.4.37-beta105 integration (zai): the honest-toast comment grew the re-wording note
+    "            final boolean mp = Tab.containerProfilesSupported(this);\n            // v1.4.37-beta104 (integration, the honest-toast law), re-worded",
     "            // v1.4.37-beta100 (P2) — THE LOSSY COPY",
-    "S_b104_toast", 2800)
+    "S_b104_toast", 3800)
 S["S_b104_tm"] = slice_between(TM,
     '                    case "cpn": {',
     "                    default: jr.skipValue();",
@@ -223,7 +226,8 @@ S["S_b104_reclaim"] = slice_to_text(TAB,
     "S_b104_reclaim", 3500)
 S["S_b104_sweep"] = slice_between(TAB,
     "    /** v1.4.37-beta104 (A3) — app-start sweep",
-    "    /** v1.4.37-beta35 (P4/P8) — THE SCHEME-TRUTH RESOLVER",
+    # v1.4.37-beta105 integration (zai): the close-law block follows the sweep now
+    "    // ------------------------------------------------------------ v1.4.37-beta105 (P2)",
     "S_b104_sweep", 1500)
 S["S_b104_app"] = slice_to_text(APP,
     "            // v1.4.37-beta104 (A3) — reclaim abandoned container profiles",
@@ -268,6 +272,36 @@ S["S_b104_wt"] = slice_between(WT,
 
 VH = rd("app/src/main/assets/voice.html")
 SVT = rd("app/src/test/java/com/bolt/browser/ui/SplitViewTest.java")
+CG = rd("app/src/main/java/com/bolt/browser/util/CacheGuard.kt")
+DW = rd("app/src/main/java/com/bolt/browser/util/DataWipe.java")
+RCT = rd("app/src/test/java/com/bolt/browser/core/ContainerReclaimTest.java")
+CBT = rd("app/src/test/java/com/bolt/browser/util/CacheBudgetTest.java")
+
+# v1.4.37-beta105 integration (zai) — THE CLOSE LAW / THE REFERENCE SWEEP / THE CACHE BUDGET
+S["S_b105_close"] = slice_between(TM, "public void close(int idx) {", "public Tab reopenLast()",
+    "S_b105_close", 7500)
+S["S_b105_undo"] = slice_between(TM, "public Tab reopenLast()", "public void move(int from, int to)",
+    "S_b105_undo", 4000)
+S["S_b105_reclaim"] = slice_between(TAB, "public static void reclaimContainerProfile(",
+    "public static long[] reclaimOrphanContainerProfiles(", "S_b105_reclaim", 7000)
+S["S_b105_forget"] = slice_between(TAB, "public static void forgetContainerProfile(",
+    "public static java.util.HashSet<String> liveTabProfileNames()", "S_b105_forget", 1400)
+S["S_b105_refs"] = slice_between(TAB, "public static java.util.HashSet<String> savedContainerProfileRefs(",
+    "private static void collectTabRef(", "S_b105_refs", 4000)
+S["S_b105_kept"] = slice_between(TAB, "java.util.HashSet<Integer> legacySlots = new java.util.HashSet<>();",
+    "java.io.File[] kids = dataRoot.listFiles();", "S_b105_kept", 2800)
+S["S_b105_wsa"] = slice_between(WA, "THE CLOSE LAW's one exception", "var homeKept = 0", "S_b105_wsa", 900)
+S["S_b105_cgwalk"] = slice_between(CG, "private fun profileDirs(root: File)", "private fun openProfiles(",
+    "S_b105_cgwalk", 1100)
+S["S_b105_cgbudget"] = slice_between(CG, "private fun budgetPass(", "/** every allowlisted cache directory",
+    "S_b105_cgbudget", 5000)
+S["S_b105_dw"] = slice_between(DW, "THE APP-WIDE CLEAR, container edition", "if (wCache) {", "S_b105_dw", 2600)
+S["S_b105_test_close"] = slice_between(RCT, "public void closingAContainerTab_reclaimsItsProfileAtOnce()",
+    "private void assertNullMapping", "S_b105_test_close", 2600)
+S["S_b105_test_budget"] = slice_between(CBT, "public void tenContainers_openedBrowsedClosed_stayUnderBudget()",
+    "/** the mid-session pass is rate-limited", "S_b105_test_budget", 1700)
+S["S_b105_test_midsession"] = slice_between(CBT, "/** MID-SESSION over budget with REFERENCED",
+    "/** the EXIT sweep", "S_b105_test_midsession", 2000)
 # ---- v1.4.37-beta105 (P1 split repair + P2 voice search commit)
 S["S_b105_core"] = slice_between(BA,
     "    /** true when the split pair is mounted (guards the sweep + showTab). */",
@@ -302,29 +336,40 @@ S["S_b105_test"] = slice_to_text(SVT,
     'assertTrue("the surviving web tab stays in the list", a.tm.tabs.contains(web));',
     "S_b105_test", 7000)
 
-HANDBACK = r"""# HANDBACK — v1.4.37-beta105 (Round 4 HOTFIX 14: THE SPLIT-VIEW REPAIR + THE VOICE SEARCH COMMIT)
+HANDBACK = r"""# HANDBACK — v1.4.37-beta105 (Round 4 HOTFIX 14: THE SPLIT-VIEW REPAIR + THE VOICE SEARCH COMMIT + THE STORAGE RECLAMATION + CLEANUP ROUND)
 
 versionCode 252 / "1.4.37-beta105" on wip/v1437 (main UNMOVED). Base =
-beta104 vc251 (77f22cb8). Written by freebuff for the next brain: this
-file is COMMITTED, not chatted. §3 carries anchor-sliced code from the LIVE
-files (no hand-typed code, no placeholder); §4 is the evidence; §6 is the
-audit reasoning.
+the PUBLISHED beta104 vc251 (54210e11) + freebuff's beta105 split/voice
+commit 6e384568 (a true 3-way merge, fe4fdc28). §3.0-3.9 and the split/voice
+rows are freebuff's work, reviewed and verified by zai (compiles;
+SplitViewTest 4/4; the reviewer's notes in §6.13). §3.10 and the close-law
+rows are zai's integration round (the owner's storage-reclamation brief).
+This file is COMMITTED, not chatted. §3 carries anchor-sliced code from the
+LIVE files (no hand-typed code, no placeholder); §4 is the evidence; §6 is
+the audit reasoning.
 
 ## (1) WHAT THE ROUND DID
 
 | Item | State | The proof |
 | --- | --- | --- |
-| A1 persistent container identity: close+reopen keeps the container's own account; `cpn` persists in tabs.json + workspaces.json | DONE | test_v1525 B1-B6; ContainerSeedTest |
+| A1 persistent container identity: `cpn` persists in tabs.json + workspaces.json (a SAVED tab keeps its jar) — the "close keeps the identity" half is RETIRED by the beta105 close law below | DONE / RETIRED IN PART | test_v1525 B1-B6; ContainerSeedTest |
 | A1 fix Fresh on a reused slot: Fresh never wipes a persisted identity; it routes to a brand-new slot/profile; isolate also uses a fresh slot | DONE | test_v1525 B2b; ContainerSeedTest; S_b104_picker/S_b104_open |
 | A2 workspace switch restores each tab's own `cpn`; slot ids reserved across saved workspace tabs | DONE | test_v1525 B4-B6; WorkspacesTabTest |
 | A3 ~43 MB legacy `bolt-container-*` profiles reclaimed; startup sweep | DONE | test_v1525 C1/C2; ContainerSeedTest |
 | A4 workspace back-history restored (`hist`) on switch | DONE | test_v1525 D1; WorkspacesTabTest |
 | C1-C13 Android 12-14 compat sweep | DONE | test_v1525 E (C1-C13b) |
-| Honest container toasts/diag: reopened container says "reattached its own saved session" + `copy jar=reattached`; only a real first copy says "seeded from main's logins" | DONE | test_v1525 B2b |
+| Honest container toasts/diag: a Copy on a slot that already holds an identity says "joined an existing container's session" + `copy jar=reattached`; only a real first copy says "seeded from main's logins" | DONE (re-worded beta105: no "reopen" vocabulary) | test_v1525 B2c; probe E14 |
 | Standing beta93/beta100-103 laws + gates | KEPT | test_v1522..test_v1525 |
 | P1 beta105 split view: web top + fresh home bottom mount; home top refused before the tab; focus via SplitPane; object-tracked pair + remount + exit detach | DONE | test_v1526 B1-B9; SplitViewTest |
 | P2 beta105 voice to search: Done/Song commit Tier A words (finishSys + watchdog + no-match retry); voice.html pipe rebuild | DONE | test_v1526 C1-C6 |
-| FINAL GATE test_v1525 | GREEN, wired after test_v1524 | sections A-F |
+| FINAL GATE test_v1525 | GREEN (standing), wired after test_v1524 | sections A-F |
+| **THE CLOSE LAW (zai, beta105 P2)**: a container tab's close reclaims its WebView profile dir AT ONCE (measure -> ProfileStore.deleteProfile on the UI thread -> bounded wait -> direct tree delete), frees its slot + mapping, logs `container close n=N profile=<name> delete=1\|0 freedBytes=<bytes> via=api\|tree\|none ms=<n>` | DONE | probe E3-E13; ContainerReclaimTest 12/12 |
+| THE ONE EXCEPTION — the workspace switch closes its (already saved) tabs with keepIdentity=true; nothing is undoable across a switch | DONE | probe E5/E8; ContainerIdentityTest |
+| THE UNDO LAW: undo restores the tab on a BRAND-NEW empty jar (honest toast), never the deleted name | DONE | probe E9; ContainerReclaimTest |
+| THE REFERENCE SWEEP: a profile is kept iff a LIVE tab, a SAVED tab (tabs.json / workspaces.json `cpn`) or a legacy pid-only tab names it; stale mappings leave with their orphans (name-guarded); an unreadable session keeps everything — this reclaims the beta104-era dormant jars on first launch | DONE | probe F1-F5; ContainerReclaimTest + ContainerIdentityTest |
+| THE CACHE BUDGET: CacheGuard walks every `Profile <n>` (Default-only was the gap); the 200 MB app-data pass (orphans whole, not-open caches emptied, open caches via the API, an honest line + toast when site data alone exceeds) | DONE | probe G1-G3; CacheBudgetTest 5/5 |
+| CLOSE BOLT = the app-wide clear: orphans reclaimed synchronously; the checklist's cookies/storage reach every container jar | DONE | probe G4-G5; DataWipe slice |
+| FINAL GATE test_v1526 (sections G = the integration) | GREEN, wired after test_v1525 | sections A-G |
 
 ## (2) THE AUDIT FINDINGS
 
@@ -337,6 +382,15 @@ audit reasoning.
 | A4 | workspace switch dropped back-history | snapshot captures `hist`, switch restores `histBlob` |
 | C1-C13 | Android 12-14 crashes/limits (receivers, FGS type, exact alarm, PendingIntent, POST_NOTIFICATIONS, MediaStore, channels) | compat sweep + gate section E |
 | Toast/diag | reused slot claimed "seeded from main's logins" | branch on existingProfile: reattached vs seeded |
+| **THE SWITCH TRAP (zai)** | the workspace switch empties the live list through the SAME `tm.close()` the X uses (WorkspacesActivity.kt) — a naive "reclaim on close" would have wiped every saved workspace container, the feature the owner verified | `close(idx, keepIdentity)`; the switch is the one keep caller (probe E8) |
+| THE SHARED SLOT (zai) | two tabs ride one profile; the first close must not drop the mapping | the live-tab check precedes the forget (probe E12; a bug in the first draft, caught by the probe) |
+| THE UNDO RACE (zai) | the reclaim thread may still be deleting when undo re-inserts the tab | undo allocates a brand-new name; the forget is name-guarded |
+| THE LIVE LIST (zai) | a workspace-restored container is not cached until its first build and not on disk until the debounced save — a sweep in that window saw it unreferenced | the kept set includes `liveTabProfileNames()` (TabManager.peek) |
+| CACHEGUARD DEFAULT-ONLY (zai) | every walk was `listOf(File(root,"Default"), root)`: a container's caches and site data were invisible to every budget, the startup sweep, the exit sweep and the breakdown | `profileDirs(root)` (probe G1) |
+| THE CHECKLIST'S BLIND SPOT (zai) | "clear cookies/storage on exit" wiped the default jar only; container logins survived an exit that promised they would not | `Tab.wipeContainerJars` (probe G4) |
+| THE WEBKIT API (zai) | `ProfileStore.getAllProfiles()` does not exist on androidx.webkit 1.15 — it is `getAllProfileNames()` / `deleteProfile(String)` (javap-verified) | registry-driven jar wipe (probe G5) |
+| THE DEAD CEILING (zai) | a 50 MB per-profile pass can never fire: the shared 24/40 MB budget is stricter — decoration | removed; documented (probe G3) |
+| TEST SINGLETONS (zai) | under Robolectric `TabManager.instance`, Tab's name cache and `Diag.APPCTX` outlive every test's Application — probes reclaim into a dead dir and read an empty tail | per-test reflection reset in both probe classes (the beta104 flake's sibling) |
 
 ## (3) THE CODE (anchor-sliced from the live files)
 
@@ -482,15 +536,59 @@ audit reasoning.
 ```java
 {S_b105_test}```
 
+### 3.10 v1.4.37-beta105 integration (zai) — THE CLOSE LAW, THE REFERENCE SWEEP, THE CACHE BUDGET
+TabManager.close — the keep-identity mode, the reclaim call, the undo law:
+```java
+{S_b105_close}```
+```java
+{S_b105_undo}```
+the workspace switch — the ONE keep caller:
+```kotlin
+{S_b105_wsa}```
+Tab.reclaimContainerProfile (the job) + the name-guarded forget:
+```java
+{S_b105_reclaim}```
+```java
+{S_b105_forget}```
+the reference-based sweep — the saved-reference reader + the kept set:
+```java
+{S_b105_refs}```
+```java
+{S_b105_kept}```
+CacheGuard — every profile + the 200 MB budget pass; Close Bolt (DataWipe):
+```kotlin
+{S_b105_cgwalk}```
+```kotlin
+{S_b105_cgbudget}```
+```java
+{S_b105_dw}```
+the probes (the storage probe; the brief's ten-container acceptance):
+```java
+{S_b105_test_close}```
+```java
+{S_b105_test_budget}```
+the mid-session budget eviction (the probe that caught the inverted filter):
+```java
+{S_b105_test_midsession}```
+
 ## (4) THE EVIDENCE (the publish trail rides scripts/v1437b105/)
 
 - PRE-PUBLISH: this is the beta105 pre-tag build. The PENDING-TAG trail
   values below fill in the records commit after the GitHub workflow run.
-- THE PRISTINE RED: scripts/instant_load_probe_beta105.py on the pristine
-  beta104 tree (77f22cb8) -> exit 1, naming the beta105 laws.
-- THE GREEN SIDE: the full ladder on this tree (GATE SLICE [1..{gate_slice}]
-  ALL GREEN), the Robolectric suite {robo_tally} (beta104's 150 + 4
-  beta105 SplitViewTest probes).
+- THE PRISTINE RED (static): scripts/instant_load_probe_beta105.py on the
+  pristine PUBLISHED beta104 tree (54210e11) -> RED 40
+  (scripts/v1437b105/red_probe_beta105_pristine_beta104_54210e11.txt); on
+  freebuff's split/voice tree (6e384568) -> RED 27 = exactly this
+  integration's laws E1-H4 (red_probe_beta105_freebuff_6e384568.txt).
+- THE PRISTINE RED (behavioural): the round's Robolectric probes
+  (ContainerReclaimTest 12 + CacheBudgetTest 5) run UNCHANGED on a pristine
+  beta104 worktree -> 11 of 17 RED, every probe that encodes a new law
+  (the six that pass are the keeps-laws beta104 satisfied by keeping
+  everything) — red_robolectric_beta105_pristine_beta104.txt.
+- THE GREEN SIDE: the probe GREEN (42 checks); the full ladder on this tree
+  (GATE SLICE [1..{gate_slice}] ALL GREEN), the Robolectric suite
+  {robo_tally} (beta104's 151 + freebuff's 4 SplitViewTest + zai's 19:
+  ContainerReclaimTest 12, ContainerIdentityTest 2, CacheBudgetTest 5).
 - THE BUILD: APK {local_bytes} B (HEADROOM {local_headroom} B against the
   3,000,000 B target; the hard cap 6,000,000 B). The signer cert pinned
   BEFORE signing: BCD57EB42CA770A340F78AD64B56999D6238F88AB194CC8C787EE46082938AE4.
@@ -504,10 +602,16 @@ audit reasoning.
 
 - test_v1526 (the 198th rung): A version/changelog; B P1 split repair;
   C P2 voice search commit + pipe rebuild; D behavioral probes + probe;
-  E fences; F standing beta104 laws untouched.
-- instant_load_probe_beta105: RED on the pristine beta104 tree, GREEN here.
-- repin_gates_1526 (251/beta104 -> 252/beta105, CI label 154/0/0/3 on
-  both byte-identical CI copies).
+  E fences; F standing beta104 laws untouched (F2 re-pointed to the
+  PUBLISHED guard form); G the integration — the probe GREEN + the peek.
+- instant_load_probe_beta105: A-D freebuff's, E-H the integration (the
+  close law, the reference sweep, the cache budget, the probes); RED on
+  both pristine trees, GREEN here.
+- repin_gates_1526 (251/beta104 -> 252/beta105); the CI label
+  {robo_tally} on both byte-identical CI copies (freebuff's own tree said
+  154 — it never ran the suite; the measured merge baseline was 155).
+- ContainerSeedTest's beta102 mapped-kept probe RE-POINTED to a saved tab
+  (the reference law changed what "kept" means — dated in the test).
 - HANDBACK.md REBUILT as the beta105 edition by this builder (not appended).
 
 ## (6) THE AUDIT REASONING
@@ -530,12 +634,67 @@ audit reasoning.
 - (6.6) WHAT ELSE WAS CHECKED: navfail's refusalsIn ledger scoping remains
   optional hygiene (not changed this round); dead clone machinery stays as
   pinned history.
+- (6.7) WHY A KEEP-IDENTITY MODE (zai): "close = identity gone" is right for
+  the X, the swipe, close-others and close-all — and WRONG for the one
+  caller that closes tabs it has just saved: the workspace switch
+  (WorkspacesActivity writes the space's record through switchTo, THEN
+  empties the live list through tm.close). A single close path with one
+  explicit exception beats two near-identical close implementations; the
+  exception is provably the only one (probe E8 counts the callers).
+- (6.8) WHY IMMEDIATE-AND-ASYNC: the reclaim starts at close (not at the
+  next open), but the directory work runs on its own thread — a 48 MB
+  profile is hundreds of files, and the UI thread had just paid
+  WebView.destroy(). The ProfileStore call rides the main thread because
+  androidx.webkit's ProfileStore is a @UiThread API (the beta85 law); a
+  bounded 1.5 s wait on the post, a 2 s head start for the API's own
+  removal, then the direct tree delete. Target "gone within 5 s" holds
+  with margin (the probe's own reclaim completed in ~0 ms; the real device
+  number rides the line's ms=).
+- (6.9) WHY UNDO GETS A FRESH JAR: the profile is already gone when the
+  snackbar shows. Rebuilding the tab on the deleted name would silently
+  create an empty profile under a dead label; worse, undo arriving while
+  the reclaim thread still runs would race it. A brand-new name is the only
+  state that is always correct; the toast says the logins are gone.
+- (6.10) WHY REFERENCE-BASED: beta104 kept every profile a p<n> mapping
+  named — correct while identities were permanent, and exactly what let a
+  closed container's jar live forever (the owner's storage gap). The only
+  things that may keep a profile are things that can still USE it: a live
+  tab, a saved tab's cpn, a legacy pid-only tab's slot. tabs.json and
+  workspaces.json are written atomically (temp + fsync + rename), so the
+  sweep never reads a torn file; a file that exists but will not parse keeps
+  everything — the sweep never deletes on a guess.
+- (6.11) THE PER-PROFILE CEILING WAS REMOVED: the brief asked "50 MB per
+  profile (or less)". A dedicated pass was written and then deleted: with
+  the shared budget at 24/40 MB for ALL profiles together, a 50 MB
+  per-profile ceiling can never fire first. The shared budget is the "or
+  less"; shipping the dead pass would have been decoration (probe G3).
+- (6.12) WHAT THE BUDGET WILL NOT DO: site data (IndexedDB, Local Storage,
+  service-worker registrations) of live or saved containers is the user's;
+  over 200 MB on site data alone the line says so (over=1 overAfter=1) and
+  one toast advises closing unused containers — nothing of the user's is
+  deleted. The deep-clean-on-close diet (default ON, the standing law) now
+  reaches container profiles like Default; cookies are kept there too.
+- (6.13) FREEBUFF'S SPLIT/VOICE WORK, REVIEWED: WebViews are
+  PressFx.reserve()d at creation, so the removed pane reserve calls were
+  redundant and the deleted setOnTouchListener(null) wrapper was the real
+  bug (it wiped the WebView's house touch recorder); the ordinary showTab
+  pass detaches a pane-parented WebView before re-attaching, so
+  remountSplitFor is safe; showTab(idx, false) in the remount re-stamps
+  lastVisitedAt like every deliberate switch. Verified by reading + the 4
+  SplitViewTest probes — NOT on a device this round.
 
 ## (7) THE ROADMAP
 
-- THE OWNER'S DEVICE READ: normal daily use — close+reopen a container keeps
-  its login; Fresh never wipes a closed container; workspace switches keep
-  each container's jar and back-history; Android 12-14 media/watchdog work.
+- THE OWNER'S DEVICE READ: close a container tab -> within 5 s the line
+  `container close n=… delete=1 freedBytes=… via=api` and Android Settings'
+  storage figure drops; a workspace switch -> `delete=0 … kept=1` lines and
+  every container still logged in on the way back; undo -> the fresh-jar
+  toast; the first launch -> `container profiles prune removed=<n>` names
+  the beta104-era jars reclaimed; `storage budget total=… over=0` at start;
+  split view + voice search on-device (Robolectric-only this round).
+- A "forget this container" action is no longer needed for storage (a close
+  frees the slot); a "close without deleting" door would be the only
+  reason to add one.
 - THE STABLE v1.4.37 ROUND after that read (main moves only there).
 - The dead clone machinery's wholesale retirement — an owner-scoped
   cleanup round.

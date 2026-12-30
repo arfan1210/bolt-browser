@@ -9736,3 +9736,157 @@ rotation never leaks in; Fresh stays empty; restart keeps the
 container's OWN session (its jar on disk).
 
 **PUBLISHED**: SOURCE 502664061 (https://github.com/arfan1210/bolt-browser/releases/tag/v1.4.37-beta100) + RELEASES 502664253 (https://github.com/arfan1210/bolt-browser-releases/releases/tag/v1.4.37-beta100) (prerelease=true BOTH, the order held), APK 2,876,127 B under the 3,000,000 B law (HEADROOM 123,873 B), the asset Bolt-v1.4.37-beta100.apk sha256 5e84459bfdc1c338450d8d7b159a0c02c7178234612e945170b2e1f5ead50d38 (md5 93d85ba07a12c70f375114bb7b9c7d52; the anonymous download-back byte-verified on BOTH repos); the signer cert PINNED on the staged APK: bcd57eb42ca770a340f78ad64b56999d6238f88ab194cc8c787ee46082938ae4 EXACT (apksigner, verified before + after); /latest keeps v1.4.36 (vc150) on BOTH; main UNMOVED (bolt-browser 3db44398 — the pipeline's own main push is the verified no-op). THE CI RUN 52561967219 at the tag = the head b4dd5280, completed SUCCESS. GATE SLICE [1..199] ALL GREEN + Robolectric 137/0/0/3 + the launch smoke before the release (scripts/v1437b100/: release_run.txt, trail_extract.txt, red_probe_beta100_pristine_8344a0e0.txt [RED 20], ladder_pretag.txt, robo_tally.txt, apk_local.txt, apk_sha256.txt, cert_pin.txt, probe_green_worktree.txt). THE TAG rides at b4dd5280; this records commit follows it (the standing convention — the wip push carries both).
+
+## THE BETA104 ROUND RECORD (2026-12-30, freebuff — Round 4 HOTFIX 13: PERSISTENT CONTAINER IDENTITY + LEGACY RECLAIM + WORKSPACE HISTORY + ANDROID 12–14 COMPAT; v1.4.37-beta104 vc251, the TWENTY-FOURTH GitHub-built beta)
+
+**THE ROUND** (base beta103 vc250; the remaining audit items). Fixes:
+(A1) close+reopen a container lost its own account; (A2) a workspace
+switch could swap two containers' jars; (A3) ~43 MB of abandoned legacy
+`bolt-container-*` profiles remained; (A4) workspace switch dropped its
+back-history; and the Android 12–14 compatibility sweep (C1–C13).
+
+**THE FIX** —
+(A1/A2) PERSISTENT CONTAINER IDENTITY: every container tab carries its own
+persistent profile name (`cpn`, a `bolt-cv2-*` name) in tabs.json and
+workspaces.json. `Tab.hasContainerProfile` separates a reopen of an
+existing slot from a new slot; a reopen reattaches the slot's own jar
+(no new profile, no re-seed from main). A workspace switch restores each
+tab's own `cpn`; `nextFreeContainerId` reserves pids across saved
+workspace tabs. TabManager parses `cpn` on both restore paths (streaming +
+legacy) and buildWeb registers the tab's cpn before the container build.
+(A1 fix, review HIGH data-loss): a Fresh open on a reused slot must never
+wipe the saved account. `Tab.freshContainerSlot` + `nextFreshContainerId`
+route Fresh to a new slot/profile without a persisted identity; the
+`clearContainerProfile` call is guarded `!shared && !existingProfile`;
+`isolateLoginNow` also picks a fresh slot; when all 20 slots hold saved
+logins Fresh refuses with a toast instead of wiping. The picker labels a
+reused slot as Reopen/New and keeps the Copy-of-main door (a new slot);
+the reopen toast/diag now say "reattached its
+own saved session" / `copy jar=reattached`, and only a genuine first copy
+says "seeded from main's logins" / `copy jar=seeded`.
+(A3) LEGACY RECLAIM: `Tab.pruneContainerProfiles` now also deletes
+registered legacy `bolt-container-*` profile dirs (skipping paths owned
+by kept mappings); `Tab.sweepContainerProfiles` runs at app start from
+BoltApp so the old corpses are reclaimed without waiting for a new open.
+(A4) WORKSPACE BACK-HISTORY: `Workspaces.liveTabJsons` captures the live
+WebView history before a snapshot and `Workspaces.restoreTabIdentity`
+restores `hist` (+ `cpn`) on switch.
+(C1–C13) ANDROID 12–14 COMPAT: MediaControlService's screen + noisy
+receivers use `ContextCompat.registerReceiver(..., RECEIVER_NOT_EXPORTED)`;
+its foreground start uses `ServiceCompat.startForeground` with the
+explicit mediaPlayback type; `armWatchdog` checks `canScheduleExactAlarms()`
+(Android 12+) and falls back to inexact; `SCHEDULE_EXACT_ALARM` declared.
+The gate sweeps targetSdk 34, explicit manifest exported, immutable
+PendingIntents, POST_NOTIFICATIONS request, ServiceCompat foreground
+starts, zero bare startForegroundService/registerReceiver calls, MediaStore
+RELATIVE_PATH/IS_PENDING on API 29+, and named notification channels.
+
+**PROBES/GATES**: ContainerSeedTest +3 (legacy reclaim, persistent
+identity incl. Fresh-slot skip + identity intact, cpn JSON) +
+WorkspacesTabTest +1 (workspace hist/cpn restore); rung #197 test_v1525
+(A–F) with the C1–C13 sweep + B2b/B2c/B2d Fresh guard and honest-toast
+pins; instant_load_probe_beta104 (RED on pristine beta103 vc250, GREEN
+here); repin_gates_1525 (250/beta103 → 251/beta104, CI label 150/0/0/3);
+dated gate re-points for test_v1389 (versionName), test_screen
+(SCHEDULE_EXACT_ALARM allowed) and test_v1514 G5 (beta104 markers);
+HANDBACK.md REBUILT as the beta104 edition by scripts/build_handback_beta104.py
+(one current-round header, anchor-sliced standing + beta104 code, no
+append); integration branch is wip/v1437 without tag-bootstrap.yml.
+
+**THE INTEGRATION (zai, 2026-12-30 — the brain AND the hands this round)**:
+freebuff's work existed TWICE in the repo — PR #3 (269b53c9, on the
+temporary ci/mktag-b103 bootstrap commit; the only version the brief
+described) and its superseding PR #4 branch `freebuff/…-wip` (0a700ccb =
+the same beta104 commit 7d682d06 rebased DIRECTLY on wip/v1437 ca41b8f1 +
+a blind compile-fix), already without the tag-bootstrap workflow, already
+carrying freebuff's own Fresh-reroute + reattach toast, and never compiled
+or test-run. Integrated THAT branch (a clean fast-forward: no bootstrap
+commit, no bootstrap file — .github/workflows carries release.yml +
+side-release.yml only). Compiled: OK. Robolectric as delivered:
+150/1/0/3 in a full-suite run (the flake below). THE TWO SAFETY FIXES
+(the brief's, verified against the real lines): (1) HIGH data loss — on
+the PR #3 head a Fresh open on a slot with a persisted identity DID wipe
+the dormant container's account through Tab.clearContainerProfile (the
+probe's B2b is RED there); freebuff's PR #4 already rerouted it; completed
+here with the `container fresh reroute n=<old> -> m=<new> identity=kept
+copy=<0|1>` diag, a RE-VERIFIED reroute target, the REFUSING slot fallback
+and the honest full-table toast ("All 20 containers hold saved logins —
+reopen one instead": a slot's identity is permanent, closing a tab frees
+nothing — the brief's "close one first" would have been a lie). (2) The
+honest-toast law: `reopened: its own session is intact` vs `isolated,
+seeded from main's logins`; the open diag carries `copy=1|0 reattach=1|0`.
+THREE AUDIT FINDINGS BEYOND THE BRIEF: (a) THE PICKER — freebuff's two-way
+"Reopen / New" sheet on a saved slot made "Copy of main" UNREACHABLE the
+moment the first container was closed (permanent identities + the picker
+always targeting the lowest free slot; the brief's own Copy=reattach /
+Fresh=reroute model has the same hole). Now three honest choices; the
+explicit "new container" choice reroutes Copy AND Fresh
+(`openContainerTab(n, copyMain, newSlot)`; the 2-arg form keeps its law).
+(b) THE REFUSING FALLBACK — `nextContainerId(skipPersisted)` caught a
+throw from the scan and fell through to the lowest merely-unused slot (a
+slot that may hold a saved identity) while the reroute ASSUMED its target
+clean → alloc overwrites p<n> → the identity orphans → the sweep deletes
+its jar. Unreachable today; fixed on principle (refuse = 21 + re-verify).
+(c) THE WATCHDOG FALLBACK — freebuff's no-exact-alarm-grant path used
+plain `set()`: Doze-deferred for hours against armWatchdog's own
+allow-while-idle law, and the LIVE path on Android 14 fresh installs
+(targetSdk 34). Now `setAndAllowWhileIdle` (needs no grant) at both
+fallback sites. THE FLAKY PROBE, FIXED AT THE ROOT: the A3 app-start sweep
+(BoltApp.onCreate → a "bolt-profile-prune" daemon thread) runs in EVERY
+Robolectric app; it reclaimed the fixture of
+legacyContainerProfiles_areReclaimedOnSweep before the probe's own direct
+call (which then counted 0 — full-suite only, reproduced 2/2). The prune
+probes now JOIN any live sweep before writing a fixture; the assertion is
+unchanged. + ContainerSeedTest.freshContainerSlot_skipsReservedAndPersisted
+_refusesWhenFull. ROBOLECTRIC 151/0/0/3, run twice green. GATES: test_v1525
+two dated re-points (the toast wording, the generalizing guard expression
+— each gained assertions) + pins B2c2/B2e-B2i/B5b/B5c/C8/F1a; the probe's
+section G: RED 11 on the pristine PR #3 head, RED 8 on the pristine PR #4
+head (exactly this round's eight additions), GREEN here; the CI label
+150/0/0/3 → 151/0/0/3 on both byte-identical copies. RECORDS: the beta101
+record MOVED to the archive (the size law); HANDBACK rebuilt as the ONE
+beta104 edition with the brief's header. NOTE FOR THE NEXT BRAIN: PR #3
+(base ci/mktag-b103) and PR #4 (base wip/v1437) were left OPEN — nothing
+in the brief asked to close them; #4's commits now ride wip/v1437.
+
+THE FULL LADDER — freebuff ran SINGLE gates only ("test_v1525 GREEN,
+test_v1524 GREEN …"); its tree failed SIX of 203 rungs (verified on a
+pristine 0a700ccb worktree): test_screen S7 (the no-new-permissions law
+caught SCHEDULE_EXACT_ALARM), test_v1389 (repin_gates_1525 lacked the
+versionName equality-pin shape every earlier sweep carried — V1 moved its
+code to 251 and kept beta103; the shape restored, re-run, idempotent 0),
+test_v1514 G5 (split on the bare version string the blind sweeps move onto
+the newest record — re-pointed TITLE-ANCHORED, the beta98 F5 law), and
+test_v1522/1523/1524 F8 (the Robolectric label, 150 → 151 with the
+fresh-slot scan probe). test_screen's set gained SCHEDULE_EXACT_ALARM with
+its dated justification (C8 — a timing permission, no data reach; the
+watchdog's exact alarm needs the grant on Android 12+, where the undeclared
+call threw and silently degraded). Every re-point dated; none weakened.
+GATE SLICE [1..203] ALL GREEN on the final tree.
+
+**PUBLISHED (GitHub-built, the standing convention)**: the tag
+v1.4.37-beta104 rides at 54210e11 (wip/v1437 ca41b8f1 → freebuff's 7d682d06
++ 0a700ccb → the integration commit). GITHUB ACTIONS RUN 52711854229
+(https://github.com/arfan1210/bolt-browser/actions/runs/52711854229 —
+event=push, the workflow's own `on: push: tags` law; a workflow_dispatch
+would have queued a SECOND identical publish run, so none was sent): every
+step SUCCESS — the secret gate, the keystore hash pin, the keytool cert pin
+BEFORE any build, the build, the FULL ladder GATE SLICE [1..203] ALL GREEN,
+Robolectric 151/0/0/3, the launch smoke, the signer + size law, the
+SOURCE publish, the RELEASES publish, the live verify. SOURCE release
+503643063 (https://github.com/arfan1210/bolt-browser/releases/tag/v1.4.37-beta104)
+then RELEASES 503643109
+(https://github.com/arfan1210/bolt-browser-releases/releases/tag/v1.4.37-beta104),
+prerelease=true BOTH, the order held. THE ASSET Bolt-v1.4.37-beta104.apk
+2,876,171 B (HEADROOM 123,829 B under the 3,000,000 B law), sha256
+861f76ce3fc90715c4984d0f204f2748d7a9ec9b8e38404215f4d30616c4a7e1, md5
+e1e2af95c5f17867a4555970966a1f4e — downloaded back ANONYMOUSLY from BOTH
+repos, BYTE-IDENTICAL (and equal to the workflow's own download-back md5).
+aapt2: versionCode 251 / versionName 1.4.37-beta104, minSdk 24, targetSdk
+34. THE IDENTITY INVARIANT: apksigner --print-certs on both downloaded
+assets = bcd57eb42ca770a340f78ad64b56999d6238f88ab194cc8c787ee46082938ae4
+EXACT (CN=Bolt Browser). /latest = v1.4.36 on BOTH repos (the API + the
+anonymous HTML redirect). main UNMOVED (3db44398). THE RECORDS: this
+commit (HANDBACK's verified trail; scripts/v1437b104/: publish_meta.json,
+apk_sha256.txt, apk_md5.txt, cert_pin.txt, release_run.txt, the red/green
+probes, ladder_pretag.txt, robo_tally.txt).

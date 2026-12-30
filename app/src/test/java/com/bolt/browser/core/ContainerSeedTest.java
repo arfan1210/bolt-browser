@@ -394,7 +394,12 @@ public class ContainerSeedTest {
     /** v1.4.37-beta102 (P1) / beta104 (A3) — THE ORPHAN SWEEP: a registered
      *  bolt-cv2-* profile that is NOT any slot's current mapping is deleted;
      *  the mapped name and foreign/unregistered dirs stay. beta104 also
-     *  reclaims registered legacy bolt-container-* dirs. */
+     *  reclaims registered legacy bolt-container-* dirs.
+     *  v1.4.37-beta105 (P2) re-point: the CLOSE LAW made the sweep
+     *  REFERENCE-based — a mapping alone no longer keeps a profile (that was
+     *  beta104's law, and the reason closed jars lived forever). The kept
+     *  profile here is now a SAVED tab's (tabs.json names its cpn); the
+     *  mapped-but-unreferenced case is pinned by ContainerReclaimTest. */
     @Test
     public void orphanedContainerProfiles_arePruned_mappedOnesKept() throws Exception {
         // the slot's current mapping, persisted straight (no alloc → no
@@ -402,6 +407,11 @@ public class ContainerSeedTest {
         String kept = Tab.CONTAINER_PROFILE_PREFIX + "61-kept-0";
         ctx.getSharedPreferences("bolt_container_profiles", Context.MODE_PRIVATE)
                 .edit().putString("p61", kept).commit();
+        // ...and the saved tab that rides it (the beta105 reference law)
+        java.io.FileWriter tj = new java.io.FileWriter(
+                new java.io.File(ctx.getFilesDir(), "tabs.json"));
+        tj.write("[{\"url\":\"https://saved.example/\",\"pid\":61,\"cpn\":\"" + kept + "\"}]");
+        tj.close();
         File prefStore = new File(webviewRoot, "pref_store");
         prefStore.getParentFile().mkdirs();
         java.io.FileWriter w = new java.io.FileWriter(prefStore);
