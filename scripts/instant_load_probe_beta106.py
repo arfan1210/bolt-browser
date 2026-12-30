@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""instant_load_probe_beta106.py — v1.4.37-beta106 (THE STORAGE-TRUTH +
+"""instant_load_probe_beta107.py — v1.4.37-beta106 (THE STORAGE-TRUTH +
 ADJUSTABLE-SPLIT ROUND)'s RED->GREEN instrument.
 
 RED exit-1-BY-DESIGN on the pristine beta105 tree (252 / 1.4.37-beta105:
@@ -72,9 +72,9 @@ SRT = rd_opt("app/src/test/java/com/bolt/browser/util/SplitRatioTest.java")
 CB = rd_opt("app/src/test/java/com/bolt/browser/util/CacheBudgetTest.java")
 
 print("A. the version")
-need("versionCode 253" in GRADLE and 'versionName "1.4.37-beta106"' in GRADLE,
-     "A1 versionCode 253 / 1.4.37-beta106")
-need("## [1.4.37-beta106]" in CHANGELOG, "A2 the CHANGELOG carries the beta106 entry")
+need("versionCode 254" in GRADLE and 'versionName "1.4.37-beta107"' in GRADLE,
+     "A1 versionCode 254 / 1.4.37-beta107")
+need("## [1.4.37-beta107]" in CHANGELOG, "A2 the CHANGELOG carries the beta106 entry")
 
 print("B. THE REGISTRY TRUTH (P1.3 — the close-time reclaim fires on device)")
 need("public static org.json.JSONArray readProfileList(org.json.JSONObject o)" in TAB
@@ -140,8 +140,8 @@ need("public final class DeepReclaim" in DR and '"storage deepReclaim freedMB="'
 need('sp.edit().putInt("done_vc", vc).commit();' in DR
      and DR.index("putInt(\"done_vc\", vc)") < DR.index("Thread th = new Thread(() -> run(app)"),
      "E2 the flag is written first (never a loop)")
-need("SwitchSnapDisk.pruneDisk(dir)" in DR and '"Crashpad"' in DR and "FILTERS_CAP = 16L * 1024 * 1024" in DR,
-     "E3 items: snapshots over cap, crash dumps, derived filter data over 16 MB")
+need("SwitchSnapDisk.pruneDisk(dir)" in DR and '"Crashpad"' in DR and "FILTERS_CAP = 8L * 1024 * 1024" in DR,
+     "E3 items: snapshots over cap, crash dumps, derived filter data over 8 MB")
 need("static final int HIST_BLOB_CAP = 65536;" in TAB and "HIST_TOTAL_CAP = 4L * 1024 * 1024" in TM
      and "public static void capHistBlobs(JSONArray a)" in TM and "capHistBlobs(a);" in TM,
      "E4 hist blobs <= 64 KB per tab and <= 4 MB per session (oldest tab first)")

@@ -233,9 +233,9 @@ need('armDeferredRestore' in TM and 'bgRestorePending' in TM,
 need('WebPool.prewarm(BoltApp.this)' in APP
      and '"startup webview api=removed"' in APP,
      "the beta66 startup revert stays whole (the api=removed line)")
-need('versionCode 253' in GRADLE
-     and 'versionName "1.4.37-beta106"' in GRADLE,
-     "versionCode 253 / versionName 1.4.37-beta106")
+need('versionCode 254' in GRADLE
+     and 'versionName "1.4.37-beta107"' in GRADLE,
+     "versionCode 254 / versionName 1.4.37-beta107")
 need(CHG.find("## [1.4.37-beta67]") != -1  # v1.4.37-beta85 re-point (2026-12-27): the beta-entry pin rides CHANGELOG.md now — the About array is STABLE-ONLY (the array retirement law); the entries' ORDER lives in the full history file (newest section first)
      and CHG.find("## [1.4.37-beta67]") < CHG.find("## [1.4.37-beta66]"),
      "the About changelog order (beta67 at [0], beta66 slid to [1])")

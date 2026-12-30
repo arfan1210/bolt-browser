@@ -1,0 +1,192 @@
+#!/usr/bin/env python3
+"""instant_load_probe_beta107.py — v1.4.37-beta107 (THE DEFAULT-SIZE TRUTH +
+SPLIT CONTROL ROUND)'s RED->GREEN instrument.
+
+RED exit-1-BY-DESIGN on the pristine beta106 tree (253 / 1.4.37-beta106: the
+breakdown's "other" bucket carried ~100 MB unnamed — both voice tiers
+(files/voicemodels, base ~67 MB + tiny ~32 MB), the favicons dir and every
+unnamed WebView subtree class folded into other/webViewDefault; the 300 ms
+walk hit its deadline on the Realme and reported partial=1 every launch with
+nothing resumable; the 8 MB prefs and the filtersDerived re-derivable 16 MB
+were untrimmable; no Voice models row anywhere in Settings; a kept=1
+container's internal Cache/Code Cache/GPUCache sat on the Data floor between
+runs; the split handle had no per-pane picker and no swap) — GREEN here.
+An optional tree path argument runs it against another checkout."""
+import os
+import sys
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+TREE = sys.argv[1] if len(sys.argv) > 1 else ROOT
+FAILS = []
+
+
+def need(cond, what):
+    if not cond:
+        FAILS.append(what)
+        print("  FAIL: " + what)
+    else:
+        print("  ok:   " + what)
+
+
+def rd(p):
+    with open(os.path.join(TREE, p), encoding="utf8", errors="replace") as fh:
+        return fh.read()
+
+
+def rd_opt(p):
+    try:
+        return rd(p)
+    except OSError:
+        return ""
+
+
+def _slice(text, a, b, n=12000):
+    """the text between anchor [a] and anchor [b] after it ('' when absent)."""
+    if a not in text:
+        return ""
+    t = text.split(a, 1)[1]
+    if b and b in t:
+        t = t.split(b, 1)[0]
+    return t[:n]
+
+
+GRADLE = rd_opt("app/build.gradle")
+CHANGELOG = rd_opt("CHANGELOG.md")
+ST = rd_opt("app/src/main/java/com/bolt/browser/util/StorageTruth.kt")
+VW = rd_opt("app/src/main/java/com/bolt/browser/util/VoiceWasm.kt")
+BA = rd_opt("app/src/main/java/com/bolt/browser/ui/BrowserActivity.java")
+CG = rd_opt("app/src/main/java/com/bolt/browser/util/CacheGuard.kt")
+DW = rd_opt("app/src/main/java/com/bolt/browser/util/DataWipe.java")
+FE = rd_opt("app/src/main/java/com/bolt/browser/adblock/FilterEngine.java")
+DR = rd_opt("app/src/main/java/com/bolt/browser/util/DeepReclaim.java")
+TAB = rd_opt("app/src/main/java/com/bolt/browser/core/Tab.java")
+SI = rd_opt("app/src/main/java/com/bolt/browser/ui/SettingsItemsActivity.java")
+SH = rd_opt("app/src/main/java/com/bolt/browser/ui/SettingsHomeActivity.java")
+STT = rd_opt("app/src/test/java/com/bolt/browser/util/StorageTruthTest.java")
+SRT = rd_opt("app/src/test/java/com/bolt/browser/util/SplitRatioTest.java")
+R2T = rd_opt("app/src/test/java/com/bolt/browser/core/ReclaimV2Test.java")
+
+print("A. the version")
+need("versionCode 254" in GRADLE and 'versionName "1.4.37-beta107"' in GRADLE,
+     "A1 versionCode 254 / 1.4.37-beta107")
+need("## [1.4.37-beta107]" in CHANGELOG, "A2 the CHANGELOG carries the beta107 entry")
+
+print("B. P1.1 THE HOARD IS NAMED (every class, no faceless 'other')")
+for k in ("voiceModels", "favicons", "codeCache", "gpuCache", "blob", "localStorage",
+          "serviceWorker", "sharedProto", "fontCache", "pnacl", "webviewMisc",
+          "trulyUnknown"):
+    need('"' + k + '"' in ST, "B1 the breakdown names the class: " + k)
+need('"voicemodels" -> "@voiceModels"' in ST and '"favicons" -> "favicons"' in ST,
+     "B2 files/voicemodels and files/favicons carry their own classes")
+need('"Cache", "HTTP Cache" -> "webviewMisc"' in ST,
+     "B3 a profile's Cache/HTTP Cache rides webviewMisc (visible, trim-able — not buried in profiles)")
+need('"@unnamed"' in ST and '"webViewDefault" else cls' in ST,
+     "B4 the unnamed share folds into the owner's bucket (webViewDefault / profiles)")
+_classes = _slice(ST, 'val CATEGORIES = arrayOf(', ')')
+need(all('"' + k + '"' in _classes for k in ("voiceModels", "trulyUnknown", "webviewMisc")),
+     "B5 the CATEGORIES array carries the new classes end to end (the line prints them all)")
+need('" voiceTop="' in ST and '" prefsTop="' in ST and "dropLast(4)" in ST,
+     "B6 the line names the biggest voice dirs and pref files (.xml stripped)")
+
+print("C. P1.1 THE RESUMABLE WALK (partial=1 converges across launches)")
+need('STATE_FILE = "storage_walk.json"' in ST and "STATE_MAX_AGE_MS" in ST
+     and "private fun save(ctx" in ST and "private fun load(ctx" in ST,
+     "C1 the deep pass checkpoints itself (queue + categories on disk, age-bounded)")
+need('" resumed="' in ST and '" pending="' in ST and "s.resumed = 1" in ST,
+     "C2 the Snap carries resumed= / pending= (the line says which)")
+need("fastPass(root, s)" in ST and "classesSeen" in ST,
+     "C3 the fast pass names every class even while the deep pass drains")
+need("if (k == \"httpCache\") s.cache += v else s.data += v" in ST,
+     "C4 httpCache is Android's Cache share — NEVER in Data (the beta106 law)")
+need("elapsedRealtime() >= deadline" in ST,
+     "C5 the deadline check is >= (a zero-budget pass is partial NOW, not after a free tick)")
+
+print("D. P1.2 THE VOICE MODELS ROW (found, sized, deletable)")
+need('"Voice models"' in SI and '"voice_models"' in SI and "showVoiceModels" in SI,
+     "D1 the Advanced list carries the Voice models row (deep-link pick=voice_models)")
+need('"Voice models"' in SH and 'putExtra("pick", "voice_models")' in SH,
+     "D2 the search index finds it (one search: \"voice\")")
+need("fun diskBytes(" in VW and "fun deleteModels(" in VW,
+     "D3 VoiceWasm measures and deletes the model store (both tiers)")
+need("voice models delete freedBytes=" in SI and 'breakdown(this, "afterVoiceDelete"' in SI,
+     "D4 Delete frees the bytes and PROVES it: the diag line + the after-breakdown")
+need("downloads again" in SI and "falls back to the phone" in SI,
+     "D5 the sheet says the models re-download on next use (honest fallback note)")
+
+print("E. P1.3 RECLAIM THE CACHE-CLASS (never user data)")
+need("public static long evictDownloadedLists(" in FE and "public static long downloadedListsBytes(" in FE
+     and '"filters evict files="' in FE and "rederive=asset-then-update" in FE,
+     "E1 the derived filter lists evict whole (builtin_* only, re-derivable, the line says so)")
+need("FILTERS_CAP = 8L * 1024 * 1024" in DR, "E2 the filter cap is 8 MB (down from 16)")
+need("evictDownloadedLists(app)" in DW and '"exit filters evict freedBytes="' in DW,
+     "E3 the shutdown evicts the derived lists")
+need("Tab.trimSavedContainerCaches(app)" in DW and '"exit profile trim kept=1 profiles="' in DW,
+     "E4 the shutdown runs the inactive-container diet")
+need("Tab.trimSavedContainerCaches(ctx)" in CG and "FilterEngine.downloadedListsBytes(ctx)" in CG,
+     "E5 the budget pass re-runs both when over budget")
+
+print("F. P3 THE INACTIVE-CONTAINER DIET (kept=1: caches go, logins stay)")
+need("public static long[] trimSavedContainerCaches(Context c)" in TAB
+     and "static long trimProfileCaches(" in TAB,
+     "F1 the diet trims cache-class subtrees INSIDE kept=1 profile dirs")
+_diet = _slice(TAB, "static long trimProfileCaches(", "static java.io.File containerProfileCacheDir(")
+for sub in ("Cache", "HTTP Cache", "Code Cache", "GPUCache", "GrShaderCache", "Media Cache"):
+    need('n.equals("' + sub + '")' in _diet, "F2 the diet's cache-class set includes " + sub)
+need('"Cookies"' not in _diet.replace('"Cookies, Local Storage, IndexedDB, Service Worker', "")
+     or '"Cookies".equals(n)' not in _diet,
+     "F3 the jar never rides the diet set (Cookies/Local Storage stay)")
+need('"profile trim n=" + e.getKey()' in TAB and '" kept=1 freedBytes="' in TAB,
+     "F4 the line: profile trim n=<slot> kept=1 freedBytes=<bytes>")
+need("public static long sweepDanglingProfilePrefs(Context c)" in TAB
+     and '"profile prefs sweep removed="' in TAB,
+     "F5 the dangling per-profile prefs sweep (dir gone + unregistered = dead weight)")
+need("live.contains(name)" in _slice(TAB, "public static long[] trimSavedContainerCaches(", "static long trimProfileCaches("),
+     "F6 a LIVE tab's profile is never trimmed")
+
+print("G. P2 THE SPLIT CONTROL (pick + swap, the beta106 laws kept)")
+_need = _slice(BA, 'divider.setContentDescription(', "} catch (Throwable ignored) {}", 8000)
+need('"▲ pick tab"' in _need and '"▼ pick tab"' in _need and "showSplitPanePicker(false)" in _need
+     and "showSplitPanePicker(true)" in _need,
+     "G1 the pick chips ride the handle band (top left, bottom right)")
+need("private void showSplitPanePicker(" in BA and "private void pickTabForPane(" in BA,
+     "G2 the per-pane picker sheet + the mount")
+need('"split pick pane=" + (botPane ? "bot" : "top")' in BA and '" tab=" + idx + " title="' in BA,
+     "G3 the line: split pick pane=top|bot tab=<idx> title=<t>")
+need("protected void swapSplitPanes()" in BA and '"split swap ratio=top="' in BA,
+     "G4 the swap: members exchange, the ratio complements, the line names it")
+need('"Swap top ↔ bottom"' in BA and "if (t.startsWith(\"Swap\")) { swapSplitPanes(); return true; }" in BA,
+     "G5 the presets menu carries Swap")
+need("lastHandleUp" in BA and "now - lastHandleUp[0] < 350L" in BA and "swapSplitPanes();" in BA,
+     "G6 a double-tap on the handle swaps")
+need("splitWeight = com.bolt.browser.util.SplitRatio.clamp(1f - splitWeight" in BA
+     or "SplitRatio.clamp(1f - splitWeight" in BA,
+     "G7 the swap complements the ratio (each tab keeps its screen share)")
+need("commitSplitRatio(pairKey, \"drag\")" in BA and 'splitRatioLine("restore", pairKey)' in BA
+     and "SplitRatio.remember(pairKey, splitWeight)" in BA,
+     "G8 PRESERVED: drag + presets + persistence + restore (beta106)")
+
+print("H. THE BEHAVIOURAL PROBES (RED on the pristine beta106 tree)")
+for t in ("theHoardIsNamed_voiceModels_favicons_trulyUnknown", "webviewSubClasses_areSplitOut",
+          "prefsTop_namesTheBiggestPrefFile", "partialWalk_checkpoints_thenResumesAndCompletes"):
+    need(t in STT, "H1 StorageTruthTest: " + t)
+for t in ("inactiveContainerDiet_cachesGo_loginStateStays", "danglingProfilePrefs_go_liveOnesStay",
+          "filterEviction_builtinListsGo_userListsStay"):
+    need(t in R2T, "H2 ReclaimV2Test: " + t)
+need("swapComplement_keepsEachTabItsShare" in SRT, "H3 SplitRatioTest: the swap complement law")
+
+print("I. PRESERVED (the beta106 laws the owner verified on device)")
+need("public static org.json.JSONArray readProfileList(org.json.JSONObject o)" in TAB,
+     "I1 the Chromium-true nested registry reader")
+need('"container registry root="' in TAB and '" shape="' in TAB, "I2 the registry shape proof line")
+need('"Storage budget"' in SI and '"Storage budget"' in SH, "I3 the Storage budget row + search entry")
+need("Evict to under 64 MB" in CG or "EVICT_TO_DEFAULT_MB = 64L" in CG, "I4 the true budget law")
+need("MAX_FILES = 20" in rd_opt("app/src/main/java/com/bolt/browser/util/SwitchSnapDisk.java"),
+     "I5 the snapshot caps")
+need("HIST_TOTAL_CAP = 4L * 1024 * 1024" in rd_opt("app/src/main/java/com/bolt/browser/core/TabManager.java"),
+     "I6 the hist blob caps")
+
+print()
+if FAILS:
+    print("RED %d — the beta107 laws are absent (pristine beta106 tree)" % len(FAILS))
+    sys.exit(1)
+print("GREEN — the beta107 probe passes on this tree")
