@@ -91,12 +91,12 @@ WF = rd_opt(".github/workflows/release.yml")
 WF2 = rd_opt("scripts/ci/release.yml")
 
 print("A. THE VERSION STAMP + THE ROUND'S IDENTITY")
-need("versionCode 251" in GRADLE, "A1 versionCode 251")
-need('versionName "1.4.37-beta104"' in GRADLE, "A2 versionName 1.4.37-beta104")
-need("## [1.4.37-beta104]" in CHANGELOG
-     and CHANGELOG.index("## [1.4.37-beta104]") < CHANGELOG.index("## [1.4.37-beta102]"),
+need("versionCode 252" in GRADLE, "A1 versionCode 252")
+need('versionName "1.4.37-beta105"' in GRADLE, "A2 versionName 1.4.37-beta105")
+need("## [1.4.37-beta105]" in CHANGELOG
+     and CHANGELOG.index("## [1.4.37-beta105]") < CHANGELOG.index("## [1.4.37-beta102]"),
      "A3 the CHANGELOG carries the beta103 entry at the top")
-need("Round 4" in CHANGELOG.split("## [1.4.37-beta104]")[1][:400],
+need("Round 4" in CHANGELOG.split("## [1.4.37-beta105]")[1][:400],
      "A4 the entry names Round 4")
 
 print("B. P1 THE API-24 SAFE FORMS — per file")
@@ -172,11 +172,11 @@ need(all(t in T103 for t in (
         "shieldCaptcha_notesFirstSeenOnly")),
      "E1 the three CompatSafeTest probes ride the tree (+3 Robolectric)")
 r = subprocess.run([sys.executable,
-                    os.path.join(ROOT, "scripts/instant_load_probe_beta104.py")],
+                    os.path.join(ROOT, "scripts/instant_load_probe_beta105.py")],
                    capture_output=True, text=True)
 need(r.returncode == 0,
-     "E2 the probe is GREEN on this tree (instant_load_probe_beta104 — the "
-     "RED-on-pristine-beta103 instrument)")
+     "E2 the probe is GREEN on this tree (instant_load_probe_beta105 — the "
+     "RED-on-pristine-beta104 instrument)")
 
 print("F. THE FENCE + THE STANDING INVARIANTS")
 need("firstPooledBindDoesNotThrow_andThePoolRebindsWithoutReinflate" in SSPT
@@ -212,7 +212,7 @@ need("THE BETA101 ROUND RECORD" in MAINT and "THE BETA102 ROUND RECORD" in MAINT
 need(WF == WF2 and WF != ""
      and "(the local baseline: 150/0/0/3; beta104: the persistent container identity + "
          "Android 12-14 compat probes (ContainerSeedTest + CompatSafeTest + WorkspacesTabTest))" in WF,
-     "F8 both CI workflow copies are byte-identical with the 150/0/0/3 label")
+     "F8 both CI workflow copies are byte-identical with the 154/0/0/3 label")
 need("python3 scripts/test_v1524.py" in RELSH,
      "F9 the ladder wires test_v1524 (scripts/release.sh)")
 

@@ -197,6 +197,16 @@ object VoiceSearch {
         private var sysSr: SpeechRecognizer? = null
         private var capture: VoiceWasm.Capture? = null
         private var delivered = false
+        // v1.4.37-beta105 (P1) — THE TIER-A COMMIT STATE: the system engine
+        // has no capture object — Done/Song stop the recognizer and deliver
+        // its best final/partial result (the beta104 Done called
+        // stopAndDecode, saw capture==null and CLOSED the card, throwing the
+        // spoken words away on every phone-engine session).
+        private var sysKind = 0
+        private var sysStopping = false
+        private var sysRetries = 0
+        @Volatile private var lastSysText: String? = null
+        private var sysStopTimer: Runnable? = null
 
         /** v1.4.37-beta40 (P7) — THE LIVE-LANE STAMP: the session's start
          *  clock + the first-partial flag — the brief's
@@ -271,7 +281,7 @@ object VoiceSearch {
             snlp.marginStart = Fx.dp(a, 10)
             song.setOnClickListener {
                 asSong = true
-                stopAndDecode()
+                commitNow()
             }
             waveRow.addView(song, snlp)
             body.addView(waveRow, wrlp)
@@ -357,10 +367,11 @@ object VoiceSearch {
             fastLive.setOnClickListener {
                 try {
                     stopSys()
-                    // stop the wasm capture lane quietly (its own stop
-                    // releases the mic; the sys engine needs it back)
-                    try { capture?.stop() } catch (ignored: Throwable) {}
+                    // stop the wasm capture lane quietly (cancel, not the
+                    // blocking stop() — this handler runs on the UI thread)
+                    try { capture?.cancel() } catch (ignored: Throwable) {}
                     capture = null
+                    sysRetries = 0
                     status.text = "Listening…"
                     sub.text = "Fast live · online — partials as you speak"
                     startSys(2)
@@ -396,7 +407,7 @@ object VoiceSearch {
             row.addView(cancel, clp)
             done = Ui.filled(a, "Done")
             val dlp = LinearLayout.LayoutParams(0, Fx.dp(a, 44), 1.12f)
-            done.setOnClickListener { stopAndDecode() }
+            done.setOnClickListener { commitNow() }
             row.addView(done, dlp)
             body.addView(row, rlp2)
 
@@ -428,6 +439,7 @@ object VoiceSearch {
             try {
                 com.bolt.browser.util.Diag.log(a, "voice tier start engine=" + eng)
             } catch (ignored: Throwable) {}
+            sysRetries = 0
             when (eng) {
                 "bolt" -> startWasm()
                 "google" -> startSys(2)
@@ -441,6 +453,11 @@ object VoiceSearch {
         // online allowed; kind 2 = Google's recognition service) ----
 
         private fun startSys(kind: Int) {
+            cancelSysStopTimer()
+            sysKind = kind
+            sysStopping = false
+            lastSysText = null
+            wantsWasm = false
             sub.text = when (kind) {
                 1 -> "Phone's built-in engine"
                 2 -> "Google voice engine"
@@ -482,20 +499,47 @@ object VoiceSearch {
                             SpeechRecognizer.RESULTS_RECOGNITION)
                         if (!ps.isNullOrEmpty() && ps[0].isNotBlank()) {
                             stampLive("sys")
+                            lastSysText = ps[0]
+                            sysRetries = 0
                             status.text = ps[0]
                         }
                     }
                     override fun onResults(results: android.os.Bundle?) {
+                        cancelSysStopTimer()
+                        val wasStopping = sysStopping
+                        sysStopping = false
                         val rs = results?.getStringArrayList(
                             SpeechRecognizer.RESULTS_RECOGNITION)
                         val said = rs?.firstOrNull { it.isNotBlank() }?.trim()
-                        if (said.isNullOrEmpty()) tierAFailed("empty")
-                        else deliver(said)
+                        if (!said.isNullOrEmpty()) {
+                            deliver(said)
+                        } else {
+                            val live = lastSysText
+                            if (wasStopping && !live.isNullOrBlank()) deliver(live, "live")
+                            else sysNoMatch()
+                        }
                     }
-                    override fun onError(err: Int) { tierAFailed("sys-$err") }
+                    override fun onError(err: Int) {
+                        cancelSysStopTimer()
+                        val wasStopping = sysStopping
+                        sysStopping = false
+                        stopSys()
+                        if (wasStopping) {
+                            val live = lastSysText
+                            if (!live.isNullOrBlank()) deliver(live, "live")
+                            else sysNoMatch()
+                        } else if (err == SpeechRecognizer.ERROR_NO_MATCH
+                                || err == SpeechRecognizer.ERROR_SPEECH_TIMEOUT) {
+                            sysNoMatch()
+                        } else {
+                            tierAFailed("sys-$err")
+                        }
+                    }
                     override fun onReadyForSpeech(p: android.os.Bundle?) {}
                     override fun onBeginningOfSpeech() {}
-                    override fun onEndOfSpeech() { status.text = "Decoding…" }
+                    override fun onEndOfSpeech() {
+                        if (!sysStopping) status.text = "Decoding…"
+                    }
                     override fun onEvent(e: Int, b: android.os.Bundle?) {}
                     override fun onBufferReceived(b: ByteArray?) {}
                 })
@@ -513,7 +557,8 @@ object VoiceSearch {
                 // within 8 s — the user is talking into a dead engine.
                 main.postDelayed({
                     if (sysSr != null && !delivered && !wantsWasm &&
-                            status.text == "Listening…") tierAFailed("silent")
+                            !sysStopping && lastSysText == null)
+                        tierAFailed("silent")
                 }, 8000L)
             } catch (t: Throwable) {
                 tierAFailed("sys-throw")
@@ -530,9 +575,81 @@ object VoiceSearch {
          *  disk (the user only ever sees one overlay), else the honest
          *  download state. */
         private fun tierAFailed(why: String) {
+            cancelSysStopTimer()
+            sysStopping = false
+            lastSysText = null
             stopSys()
             if (VoiceWasm.ready(a)) startWasm()
             else showDownloadState()
+        }
+
+        /** v1.4.37-beta105 (P1) — cancel the post-Done result timer. */
+        private fun cancelSysStopTimer() {
+            val r = sysStopTimer
+            sysStopTimer = null
+            if (r != null) try { main.removeCallbacks(r) } catch (ignored: Throwable) {}
+        }
+
+        /** v1.4.37-beta105 (P1) — TIER A NO-MATCH: the user said nothing
+         *  (or the engine timed out). Stay on the phone's own engine with
+         *  an honest retry — the beta104 path dumped the user into the
+         *  on-device download offer after one quiet moment. Two misses in
+         *  a row fall through to the ordinary ladder.
+         */
+        private fun sysNoMatch() {
+            cancelSysStopTimer()
+            stopSys()
+            if (delivered) return
+            if (sysRetries < 2) {
+                sysRetries++
+                status.text = "Didn't catch that"
+                sub.text = "Tap Done and speak again"
+                main.postDelayed({
+                    try {
+                        if (!delivered && sysSr == null) startSys(sysKind)
+                    } catch (ignored: Throwable) {}
+                }, 350L)
+            } else {
+                tierAFailed("no-match")
+            }
+        }
+
+        /** v1.4.37-beta105 (P1) — TIER A'S DONE/SONG: stop the recognizer and
+         *  wait for its final result; a 2.5 s watchdog commits the best
+         *  live partial (or retries honestly) so a stuck engine can never
+         *  leave the card frozen.
+         */
+        private fun finishSys() {
+            val sr = sysSr ?: run { close(); return }
+            if (sysStopping) return
+            sysStopping = true
+            status.text = if (asSong) "Finding the song…" else "Decoding…"
+            try {
+                sr.stopListening()
+            } catch (t: Throwable) {
+                sysStopping = false
+                val live = lastSysText
+                if (!live.isNullOrBlank()) deliver(live, "live") else sysNoMatch()
+                return
+            }
+            val r = Runnable {
+                if (delivered || !sysStopping) return@Runnable
+                sysStopping = false
+                val live = lastSysText
+                if (!live.isNullOrBlank()) deliver(live, "live") else sysNoMatch()
+            }
+            sysStopTimer = r
+            main.postDelayed(r, 2500L)
+        }
+
+        /** v1.4.37-beta105 (P1) — THE ONE COMMIT DOOR for Done and the Song
+         *  chip: finalize the WASM capture when it owns the mic, stop the
+         *  system recognizer when Tier A owns it, else just close.
+         */
+        private fun commitNow() {
+            if (capture != null) stopAndDecode()
+            else if (sysSr != null) finishSys()
+            else close()
         }
 
         private fun stopSys() {
@@ -733,6 +850,7 @@ object VoiceSearch {
                     com.bolt.browser.util.Diag.log(a, "voice tier built-in pick")
                 } catch (ignored: Throwable) {}
                 builtIn.visibility = android.view.View.GONE
+                sysRetries = 0
                 startSys(0)
             }
             done.setOnClickListener {
@@ -762,7 +880,7 @@ object VoiceSearch {
                             sub.text = "On-device moonshine engine (" +
                                     (if (VoiceWasm.tier(a) == 1) "tiny" else "base") + ")"
                             done.text = "Done"
-                            done.setOnClickListener { stopAndDecode() }
+                            done.setOnClickListener { commitNow() }
                             startWasm()
                         } else {
                             status.text = "Download failed"

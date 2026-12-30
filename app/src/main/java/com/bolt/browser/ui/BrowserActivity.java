@@ -10158,11 +10158,33 @@ public class BrowserActivity extends AppCompatActivity {
         // other switch exits split first and falls through to the ordinary
         // single-pane path.
         if (splitOn()) {
-            if (idx == splitTopIdx || idx == splitBotIdx) {
-                setSplitFocus(idx == splitBotIdx);
-                return;
+            // v1.4.37-beta105 (P1) — THE PAIR-INTEGRITY LAW: the pair tracks
+            // its two tabs by OBJECT, not by a stale index — a close, undo,
+            // reorder or workspace swap can remove or shift a member. Resolve
+            // both members every pass; a vanished half tears the pair down
+            // (unmount, no recursive showTab) and falls through to the
+            // ordinary single-pane path.
+            int ti = splitIndexOf(splitTopTab);
+            int bi = splitIndexOf(splitBotTab);
+            if (ti < 0 || bi < 0 || ti == bi) {
+                unmountSplit();
+            } else {
+                splitTopIdx = ti;
+                splitBotIdx = bi;
+                if (idx == ti || idx == bi) {
+                    boolean bot = idx == bi;
+                    if (splitPaneInSync(bot)) {
+                        setSplitFocus(bot);
+                        return;
+                    }
+                    // the member's own view changed (home -> page, page ->
+                    // home, rebuilt web): run the ordinary pass for it, then
+                    // re-pair the two halves.
+                    remountSplitFor(idx);
+                    return;
+                }
+                exitSplitView(false);
             }
-            exitSplitView(false);
         }
         // v1.4.37 wip5 (P2) — the edge exclusions re-apply at every tab
         // switch (the ColorOS reclaim belt: a released/re-applied request
@@ -10317,6 +10339,13 @@ public class BrowserActivity extends AppCompatActivity {
                     || prefs.speeddialGen() != homeSdGen) {
                 buildHomeView();
             }
+            // v1.4.37-beta105 (P1) — the singleton may still sit in a split
+            // pane when a member goes home: detach BEFORE the add (the old
+            // addView threw IllegalStateException on the live parent).
+            try {
+                if (homeView.getParent() != null && homeView.getParent() != flContent)
+                    ((ViewGroup) homeView.getParent()).removeView(homeView);
+            } catch (Throwable ignored) {}
             if (homeView.getParent() != flContent) flContent.addView(homeView);
             resetPageLayer(homeView);   // v1.4.37-beta3 (P1) — the singleton never carries a stale offset
             flContent.bringChildToFront(homeView);
@@ -10603,10 +10632,195 @@ public class BrowserActivity extends AppCompatActivity {
     /** true when the split pair is mounted (guards the sweep + showTab). */
     protected boolean splitOn() { return splitLL != null; }
 
+    /** v1.4.37-beta105 (P1) — the pair's two tab OBJECTS (the index fields
+     *  are caches; a close/reorder/switcher move shifts indexes but never
+     *  the objects). */
+    protected Tab splitTopTab, splitBotTab;
+
+    /** index of [t] in the live tab list, or -1. */
+    private int splitIndexOf(Tab t) {
+        if (t == null) return -1;
+        synchronized (tm.tabs) { return tm.tabs.indexOf(t); }
+    }
+
+    /** v1.4.37-beta105 (P1) — THE PANE'S OWN VIEW: the shared home view for
+     *  a home tab (Tab.homeView is never populated — the beta34 split read
+     *  it and always got null, so split ALWAYS answered "Can't split this
+     *  tab"), else the tab's own WebView. */
+    private View splitViewOf(Tab t) {
+        if (t == null) return null;
+        if (t.isHome) {
+            try {
+                if (homeView == null || Fx.homeGen != homeShownGen
+                        || prefs.speeddialGen() != homeSdGen) buildHomeView();
+            } catch (Throwable ignored) {}
+            return homeView;
+        }
+        return t.web;
+    }
+
+    /** true when the pane already holds its member's current view. */
+    private boolean splitPaneInSync(boolean bot) {
+        Tab t = bot ? splitBotTab : splitTopTab;
+        FrameLayout pane = bot ? splitBotPane : splitTopPane;
+        if (t == null || pane == null) return false;
+        View want = splitViewOf(t);
+        return want != null && pane.getChildCount() == 1
+                && pane.getChildAt(0) == want;
+    }
+
+    /** v1.4.37-beta105 (P1) — THE SPLIT PANE: a container that focuses its
+     *  half on every touch DOWN, WITHOUT touching the child's own
+     *  OnTouchListener (the beta34 wrapper used setOnTouchListener and
+     *  wiped the WebView's touch-position recorder on every enter/exit). */
+    protected class SplitPane extends FrameLayout {
+        private final boolean botPane;
+        SplitPane(android.content.Context c, boolean bot) {
+            super(c);
+            botPane = bot;
+        }
+        @Override
+        public boolean dispatchTouchEvent(android.view.MotionEvent ev) {
+            try {
+                if (ev.getActionMasked() == android.view.MotionEvent.ACTION_DOWN)
+                    setSplitFocus(botPane);
+            } catch (Throwable ignored) {}
+            return super.dispatchTouchEvent(ev);
+        }
+    }
+
+    /** v1.4.37-beta105 (P1) — unmount the pair WITHOUT touching either
+     *  tab: both views detach from their panes, the pair leaves flContent,
+     *  and the focus/chrome fields reset. Callers then run showTab or fall
+     *  through to the ordinary single-pane path. */
+    protected void unmountSplit() {
+        try {
+            LinearLayout ll = splitLL;
+            FrameLayout top = splitTopPane, bot = splitBotPane;
+            splitLL = null;
+            splitTopPane = null;
+            splitBotPane = null;
+            splitTopIdx = -1;
+            splitBotIdx = -1;
+            splitTopTab = null;
+            splitBotTab = null;
+            try { if (top != null) top.removeAllViews(); } catch (Throwable ignored) {}
+            try { if (bot != null) bot.removeAllViews(); } catch (Throwable ignored) {}
+            try {
+                if (ll != null) {
+                    if (ll.getParent() instanceof ViewGroup)
+                        ((ViewGroup) ll.getParent()).removeView(ll);
+                    else try { flContent.removeView(ll); } catch (Throwable ignored) {}
+                }
+            } catch (Throwable ignored) {}
+        } catch (Throwable ignored) {}
+    }
+
+    /** put one member's own view into its pane (detaching, never destroying). */
+    private void mountPane(FrameLayout pane, Tab t) {
+        if (pane == null || t == null) return;
+        View want = splitViewOf(t);
+        if (want == null) return;
+        if (want.getParent() == pane && pane.getChildCount() == 1) return;
+        try {
+            for (int i = pane.getChildCount() - 1; i >= 0; i--) {
+                View c = pane.getChildAt(i);
+                if (c != want) pane.removeViewAt(i);
+            }
+        } catch (Throwable ignored) {}
+        try {
+            if (want.getParent() instanceof ViewGroup)
+                ((ViewGroup) want.getParent()).removeView(want);
+        } catch (Throwable ignored) {}
+        try {
+            if (want.getParent() != pane)
+                pane.addView(want, new FrameLayout.LayoutParams(-1, -1));
+        } catch (Throwable ignored) {}
+    }
+
+    /** attach the pair container as flContent's only child and refresh both
+     *  panes' views (the home singleton and any rebuilt web land here). */
+    private void mountSplitPanes() {
+        try {
+            if (splitLL == null) return;
+            for (int i = flContent.getChildCount() - 1; i >= 0; i--) {
+                View c = flContent.getChildAt(i);
+                if (c != splitLL) flContent.removeViewAt(i);
+            }
+            if (splitLL.getParent() instanceof ViewGroup)
+                ((ViewGroup) splitLL.getParent()).removeView(splitLL);
+            flContent.addView(splitLL, new FrameLayout.LayoutParams(-1, -1));
+            mountPane(splitTopPane, splitTopTab);
+            mountPane(splitBotPane, splitBotTab);
+        } catch (Throwable ignored) {}
+    }
+
+    /** v1.4.37-beta105 (P1) — THE RE-PAIR: one member's view changed (a
+     *  home tab navigated to a page, a page went home, a web was rebuilt).
+     *  Run the ordinary single-pane pass for that tab (it owns the build +
+     *  wiring laws), then put both members back into the pair. When both
+     *  members would be HOME tabs (one shared home view cannot fill two
+     *  panes), the pair collapses to the focused tab instead. */
+    private void remountSplitFor(int idx) {
+        LinearLayout ll = splitLL;
+        FrameLayout top = splitTopPane, bot = splitBotPane;
+        Tab tTop = splitTopTab, tBot = splitBotTab;
+        splitLL = null;
+        splitTopPane = null;
+        splitBotPane = null;
+        splitTopIdx = -1;
+        splitBotIdx = -1;
+        splitTopTab = null;
+        splitBotTab = null;
+        try {
+            if (ll != null && ll.getParent() instanceof ViewGroup)
+                ((ViewGroup) ll.getParent()).removeView(ll);
+        } catch (Throwable ignored) {}
+        // the shared home view may still sit in a pane — detach it before
+        // the ordinary pass tries to add it to flContent
+        try {
+            if (homeView != null && homeView.getParent() instanceof ViewGroup)
+                ((ViewGroup) homeView.getParent()).removeView(homeView);
+        } catch (Throwable ignored) {}
+        showTab(idx, false);   // ordinary pass: builds/attaches the new view
+        if (tTop == null || tBot == null || splitIndexOf(tTop) < 0
+                || splitIndexOf(tBot) < 0) return;   // a member vanished mid-pass
+        if (tTop.isHome && tBot.isHome) {
+            // both halves want the ONE shared home view: collapse to the
+            // focused tab (the ordinary pass already showed it)
+            try { if (top != null) top.removeAllViews(); } catch (Throwable ignored) {}
+            try { if (bot != null) bot.removeAllViews(); } catch (Throwable ignored) {}
+            shownTabRef = activeTab();
+            shownTabIndex = Math.max(0, tm.active);
+            updateBars();
+            return;
+        }
+        splitLL = ll;
+        splitTopPane = top;
+        splitBotPane = bot;
+        splitTopTab = tTop;
+        splitBotTab = tBot;
+        splitTopIdx = splitIndexOf(tTop);
+        splitBotIdx = splitIndexOf(tBot);
+        mountSplitPanes();
+        setSplitFocus(idx == splitBotIdx);
+        updateBars();
+        try { applyContentInsets(); } catch (Throwable ignored) {}
+        try {
+            com.bolt.browser.util.Diag.log(this, "split remount top="
+                    + splitTopIdx + " bot=" + splitBotIdx);
+        } catch (Throwable ignored) {}
+    }
+
     /** v1.4.37-beta34 (P4) — THE ENTER: current tab on top + a fresh home
      *  tab below, both fully wired through the ordinary showTab passes
      *  (the reuse law above), then both views move into the pair panes.
-     *  Never in incognito (the fresh-tab flow adds a normal-mode tab). */
+     *  Never in incognito (the fresh-tab flow adds a normal-mode tab).
+     *  v1.4.37-beta105 (P1) — THE ENTER REPAIR: the bottom home pane reads
+     *  the shared homeView (not the never-set Tab.homeView); a home top tab
+     *  is refused BEFORE the fresh tab is created (no leaked tab); any
+     *  failure closes the fresh tab; focus rides SplitPane (no child
+     *  OnTouchListener overwritten). */
     protected void enterSplitView() {
         try {
             if (splitOn()) {
@@ -10615,6 +10829,12 @@ public class BrowserActivity extends AppCompatActivity {
             }
             Tab top = activeTab();
             if (top == null) return;
+            // THE HOME GUARD: the start page is one shared view — it cannot
+            // fill BOTH panes. Refuse BEFORE creating the fresh tab.
+            if (top.isHome) {
+                Fx.toast(this, "Open a web page first — split shows two pages");
+                return;
+            }
             int topIdx = tm.active;
             // the bottom half: a FRESH home tab right after the current one
             Tab bot = tm.newTabAt(topIdx + 1);
@@ -10624,11 +10844,26 @@ public class BrowserActivity extends AppCompatActivity {
             // listeners, insets — every law applies verbatim)
             showTab(botIdx);
             showTab(topIdx);
+            if (homeView == null) {
+                try { buildHomeView(); } catch (Throwable ignored) {}
+            }
+            // mount both halves' views into their panes
+            Tab tTop = tm.tabs.get(topIdx), tBot = tm.tabs.get(botIdx);
+            View topView = splitViewOf(tTop);
+            View botView = splitViewOf(tBot);
+            if (topView == null || botView == null || topView == botView) {
+                Fx.toast(this, "Can't split this tab");
+                // no leak: close the fresh tab and restore the top tab
+                try { tm.close(botIdx); } catch (Throwable ignored) {}
+                try { showTab(Math.max(0, Math.min(topIdx, tm.tabs.size() - 1))); }
+                catch (Throwable ignored) {}
+                return;
+            }
             // build the pair container
             LinearLayout ll = new LinearLayout(this);
             ll.setOrientation(LinearLayout.VERTICAL);
-            splitTopPane = new FrameLayout(this);
-            splitBotPane = new FrameLayout(this);
+            splitTopPane = new SplitPane(this, false);
+            splitBotPane = new SplitPane(this, true);
             final View divider = new View(this);
             divider.setBackgroundColor(Fx.dim(this));
             LinearLayout.LayoutParams topLp = new LinearLayout.LayoutParams(-1, 0, 0.5f);
@@ -10660,93 +10895,60 @@ public class BrowserActivity extends AppCompatActivity {
                 } catch (Throwable ignored) {}
                 return false;
             });
-            // mount both halves' views into their panes
-            Tab tTop = tm.tabs.get(topIdx), tBot = tm.tabs.get(botIdx);
-            View topView = tTop != null && tTop.web != null ? (View) tTop.web
-                    : (tTop != null && tTop.homeView != null ? tTop.homeView : null);
-            if (tBot != null && tBot.isHome && tBot.homeView == null) {
-                // the fresh bottom tab's home view may not exist yet
-                try { buildHomeView(); } catch (Throwable ignored) {}
+            for (View v : new View[] { topView, botView }) {
+                try {
+                    if (v.getParent() instanceof ViewGroup)
+                        ((ViewGroup) v.getParent()).removeView(v);
+                } catch (Throwable ignored) {}
             }
-            View botView = tBot != null && tBot.isHome
-                    ? (tBot.homeView != null ? tBot.homeView : null)
-                    : (tBot != null && tBot.web != null ? (View) tBot.web : null);
-            if (topView == null || botView == null) {
-                Fx.toast(this, "Can't split this tab");
-                return;
-            }
-            detachSplitViews();
-            ViewGroup parTop = (ViewGroup) topView.getParent();
-            if (parTop != null) parTop.removeView(topView);
-            ViewGroup parBot = (ViewGroup) botView.getParent();
-            if (parBot != null) parBot.removeView(botView);
             splitTopPane.addView(topView, new FrameLayout.LayoutParams(-1, -1));
             splitBotPane.addView(botView, new FrameLayout.LayoutParams(-1, -1));
-            // the pair container becomes flContent's only child
-            for (int i = flContent.getChildCount() - 1; i >= 0; i--) flContent.removeViewAt(i);
-            flContent.addView(ll, new FrameLayout.LayoutParams(-1, -1));
             splitLL = ll;
             splitTopIdx = topIdx;
             splitBotIdx = botIdx;
-            // THE FOCUS ROUTERS: a touch on either pane focuses that half
-            // (tm.active follows — the omnibox, menus and the back button
-            // all read activeTab()). The WebView keeps every gesture (the
-            // listener returns false).
-            View[] focusPair = { topView, botView };
-            for (int k = 0; k < 2; k++) {
-                final boolean isBot = k == 1;
-                try {
-                    // v1.4.37-beta85 (P1) — RESERVE-BEFORE-ATTACHTREE: the
-                    // split panes own the focus-router feed; PressFx must
-                    // never attach over them (the observe-only scale on a
-                    // pane would shrink the page on every touch).
-                    com.bolt.browser.util.PressFx.reserve(focusPair[k]);
-                    focusPair[k].setOnTouchListener((v3, ev) -> {
-                        try {
-                            if (ev.getActionMasked() == android.view.MotionEvent.ACTION_DOWN)
-                                setSplitFocus(isBot);
-                        } catch (Throwable ignored) {}
-                        return false;
-                    });
-                } catch (Throwable ignored) {}
-            }
+            splitTopTab = tTop;
+            splitBotTab = tBot;
+            mountSplitPanes();
             setSplitFocus(false);
-            showTab(topIdx);   // the bookkeeping pass (bars, insets, priorities)
+            shownTabRef = tTop;
+            shownTabIndex = topIdx;
+            updateBars();
+            try { applyContentInsets(); } catch (Throwable ignored) {}
             try {
                 com.bolt.browser.util.Diag.log(this, "split enter top=" + topIdx
                         + " bot=" + botIdx);
             } catch (Throwable ignored) {}
             Fx.toast(this, "Split view — drag the divider, tap a pane to focus it");
         } catch (Throwable t) {
-            try { exitSplitView(false); } catch (Throwable ignored) {}
+            try { unmountSplit(); } catch (Throwable ignored) {}
+            try { showTab(Math.max(0, tm.active)); } catch (Throwable ignored) {}
         }
     }
 
-    /** remove the focus wrapper from both panes' children (the webs keep
-     *  their ordinary listeners — the split wrapper was ADDITIVE). */
-    private void detachSplitViews() {
-        try {
-            if (splitTopPane != null) {
-                View c = splitTopPane.getChildAt(0);
-                if (c != null) try { c.setOnTouchListener(null); } catch (Throwable ignored) {}
-            }
-            if (splitBotPane != null) {
-                View c = splitBotPane.getChildAt(0);
-                if (c != null) try { c.setOnTouchListener(null); } catch (Throwable ignored) {}
-            }
-        } catch (Throwable ignored) {}
-    }
+    /** v1.4.37-beta105 (P1) — the beta34 focus wrapper used to strip its
+     *  listener here with setOnTouchListener(null), wiping the WebView's
+     *  own touch-position recorder; the SplitPane now owns the focus route,
+     *  so nothing needs stripping. Kept as a no-op door for older callers. */
+    private void detachSplitViews() {}
 
     /** v1.4.37-beta34 (P4) — THE FOCUS ROUTER: tm.active follows the
      *  last-touched pane (the omnibox, the back button, every menu read
-     *  activeTab() — they all naturally act on the focused half). */
+     *  activeTab() — they all naturally act on the focused half).
+     *  v1.4.37-beta105 (P1): resolves the member by OBJECT (never a stale
+     *  index) and keeps shownTabRef/Index coherent with it. */
     protected void setSplitFocus(boolean bot) {
         try {
             if (!splitOn()) return;
-            int idx = bot ? splitBotIdx : splitTopIdx;
+            Tab t = bot ? splitBotTab : splitTopTab;
+            if (t == null) return;
+            int idx = splitIndexOf(t);
             if (idx < 0 || idx >= tm.tabs.size()) return;
+            splitTopIdx = splitIndexOf(splitTopTab);
+            splitBotIdx = splitIndexOf(splitBotTab);
             if (tm.active != idx) {
                 tm.active = idx;
+                shownTabRef = t;
+                shownTabIndex = idx;
                 updateBars();
                 try { tm.scheduleSave(); } catch (Throwable ignored) {}
             }
@@ -11980,15 +12182,19 @@ public class BrowserActivity extends AppCompatActivity {
     protected void exitSplitView(boolean toast) {
         try {
             if (!splitOn()) return;
-            int keepTop = splitTopIdx;
-            detachSplitViews();
-            LinearLayout ll = splitLL;
-            splitLL = null;
-            splitTopPane = null; splitBotPane = null;
-            splitTopIdx = -1; splitBotIdx = -1;
-            try { flContent.removeView(ll); } catch (Throwable ignored) {}
-            if (keepTop >= 0 && keepTop < tm.tabs.size()) showTab(keepTop);
-            else showTab(Math.max(0, tm.active));
+            // v1.4.37-beta105 (P1) — resolve the top member by OBJECT before
+            // the unmount (a shifted index could land on a different tab),
+            // detach BOTH pane views (the beta34 path left the home view
+            // parented in its pane, so the home keep tab's flContent.addView
+            // threw IllegalStateException), then show the single pane.
+            Tab keep = splitTopTab != null ? splitTopTab : activeTab();
+            int keepIdx = splitIndexOf(keep);
+            unmountSplit();
+            if (keepIdx < 0 || keepIdx >= tm.tabs.size())
+                keepIdx = splitIndexOf(activeTab());
+            if (keepIdx < 0 || keepIdx >= tm.tabs.size())
+                keepIdx = Math.max(0, Math.min(tm.active, tm.tabs.size() - 1));
+            showTab(keepIdx);
             if (toast) Fx.toast(this, "Split closed");
             try {
                 com.bolt.browser.util.Diag.log(this, "split exit");

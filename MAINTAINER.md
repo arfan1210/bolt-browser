@@ -705,3 +705,38 @@ HANDBACK.md REBUILT as the beta104 edition by scripts/build_handback_beta104.py
 append); integration branch is wip/v1437 without tag-bootstrap.yml.
 
 **PUBLISHED**: PENDING — not built/published yet (no beta104 tag/run).
+
+## THE BETA105 ROUND RECORD (2026-12-30, freebuff — Round 4 HOTFIX 14: THE SPLIT-VIEW REPAIR + THE VOICE SEARCH COMMIT; v1.4.37-beta105 vc252, the TWENTY-FIFTH GitHub-built beta)
+
+**THE ROUND** (base beta104 vc251; the owner's two named features).
+(P1) SPLIT VIEW: beta34's split read `Tab.homeView` for the fresh bottom
+home tab — never populated (the start page is the activity's shared
+`homeView` singleton) — so the bottom view was always null and split
+ALWAYS answered "Can't split this tab" after leaking a new tab. Now
+`splitViewOf` returns the shared home view; a home top tab is refused
+BEFORE creating the fresh tab; any failure closes the fresh tab; focus
+rides `SplitPane.dispatchTouchEvent` (the old `setOnTouchListener(null)`
+wiped the WebView touch recorder); pair members are tracked by OBJECT
+(`splitTopTab`/`splitBotTab`) and validated in `showTab`; view changes
+remount via the ordinary `showTab` pass (`remountSplitFor`); `exitSplitView`
+detaches pane children first (home tab `addView` no longer throws);
+`showTab`'s home branch detaches the singleton before adding; bottom-pane
+omnibox navigation builds the web INTO the bottom pane.
+(P2) VOICE TO SEARCH: Tier A (phone recognizer) Done/Song called
+`stopAndDecode()`, saw `capture == null` and closed the card — the spoken
+words were lost. Now `commitNow()` routes Done/Song: Tier B finalizes the
+capture, Tier A `finishSys()` stops the recognizer and commits its final
+or best live partial (2.5 s watchdog), else retries; no-match/timeout
+retries the phone engine up to two misses (`sysNoMatch`) instead of
+jumping to the download offer; `startSys` resets `wantsWasm`; the
+Fast-live chip uses `capture.cancel()` (no blocking stop on UI).
+`assets/voice.html` gains `__buildPipe()`; a rejected build resets `pipe`
++ the warm flag so later decodes rebuild instead of failing forever.
+
+**PROBES/GATES**: SplitViewTest +4 Robolectric probes (154/0/0/3);
+rung #198 test_v1526 (A-F); instant_load_probe_beta105 (RED on pristine
+beta104 vc251, GREEN here); repin_gates_1526 (251/beta104 -> 252/beta105,
+CI label 154/0/0/3); HANDBACK.md rebuilt as the beta105 edition by
+scripts/build_handback_beta105.py; integration branch wip/v1437.
+
+**PUBLISHED**: PENDING — not built/published yet (no beta105 tag/run).
