@@ -1,30 +1,25 @@
-# HANDBACK — v1.4.37-beta104 (Round 4 HOTFIX 13: A1–A4 + ANDROID 12–14 COMPAT + THE FRESH-SLOT GUARD)
+# HANDBACK — v1.4.37-beta105 (Round 4 HOTFIX 14: THE SPLIT-VIEW REPAIR + THE VOICE SEARCH COMMIT)
 
-versionCode 251 / "1.4.37-beta104" on wip/v1437 (main UNMOVED). Base =
-beta103 vc250 (ca41b8f1, the records head). The A1–A4 + compat work is
-freebuff's (its superseding PR #4 branch — rebased on wip/v1437, without
-the tag-bootstrap workflow); this edition was audited, completed,
-built, tested and integrated by zai for the next brain (Qwen). The file
-is COMMITTED, not chatted. §3 carries anchor-sliced code from the LIVE
-files (no hand-typed code, no placeholder); §4 is the evidence; §6 is
-the audit reasoning (including where the brief's picture of freebuff's
-work differed from the repo).
+versionCode 252 / "1.4.37-beta105" on wip/v1437 (main UNMOVED). Base =
+beta104 vc251 (77f22cb8). Written by freebuff for the next brain: this
+file is COMMITTED, not chatted. §3 carries anchor-sliced code from the LIVE
+files (no hand-typed code, no placeholder); §4 is the evidence; §6 is the
+audit reasoning.
 
 ## (1) WHAT THE ROUND DID
 
 | Item | State | The proof |
 | --- | --- | --- |
-| A1 persistent container identity: close+reopen keeps the container's own account; `cpn` persists in tabs.json + workspaces.json | DONE (freebuff) | test_v1525 B1-B6; ContainerSeedTest |
-| A2 workspace switch restores each tab's own `cpn`; slot ids reserved across saved workspace tabs | DONE (freebuff) | test_v1525 B4-B6; WorkspacesTabTest |
-| A3 ~43 MB legacy `bolt-container-*` profiles reclaimed; startup sweep | DONE (freebuff); the prune probes made deterministic (zai) | test_v1525 C1/C2; ContainerSeedTest (joined sweep) |
-| A4 workspace back-history restored (`hist`) on switch | DONE (freebuff) | test_v1525 D1; WorkspacesTabTest |
-| C1-C13 Android 12-14 compat sweep | DONE (freebuff); the watchdog fallback corrected (zai) | test_v1525 E (C1-C13b) |
-| **SAFETY FIX 1 (HIGH, data loss) — the Fresh-slot guard**: a "Fresh" open on a slot that holds a saved identity never clears it; it reroutes to the first slot with no open/saved tab AND no persisted identity, logging `container fresh reroute n=<old> -> m=<new> identity=kept`; a full table refuses with an honest toast. The reroute runs before the tab (and every lambda capturing the slot) exists; the target is re-verified; the slot-scan fallback REFUSES instead of guessing | DONE | probe G1-G4/G8; test_v1525 B2b/B2e-B2i; S_b104_open; ContainerSeedTest.freshContainerSlot_skipsReservedAndPersisted_refusesWhenFull |
-| **SAFETY FIX 2 (honest-toast law)**: a Copy on a saved identity merely reattaches — the toast now branches `reopened: its own session is intact` vs `isolated, seeded from main's logins`; the open diag carries `copy=1|0 reattach=1|0` | DONE | probe G5/G6; test_v1525 B2c/B2c2; S_b104_toast |
-| THE COHERENT PICKER (audit finding): freebuff's two-way "Reopen / New" sheet on a saved slot made "Copy of main" unreachable the moment the first container was closed (identities are permanent; the picker targets the lowest free slot). A saved slot now offers Reopen / Copy of main (a new container) / Fresh (a new container) | DONE | probe G7; test_v1525 B5b/B5c; S_b104_picker |
-| THE WATCHDOG FALLBACK (audit finding): the no-exact-alarm-grant fallback was plain `set()` — Doze-deferred for hours, breaking the watchdog's own allow-while-idle law, and it is the LIVE path on Android 14 fresh installs. Now `setAndAllowWhileIdle` (no grant needed) at both fallback sites | DONE | probe G9; test_v1525 C8; S_b104_alarm |
-| THE FLAKY PRUNE PROBE (audit finding): freebuff's tree ran 150/1/0/3 in a full-suite run — the app-start sweep thread raced `legacyContainerProfiles_areReclaimedOnSweep`'s fixture. The probes now join the sweep before writing a fixture (the root cause, not a weakened assertion) | DONE | 2x full-suite 151/0/0/3; probe G10; test_v1525 F1a |
+| A1 persistent container identity: close+reopen keeps the container's own account; `cpn` persists in tabs.json + workspaces.json | DONE | test_v1525 B1-B6; ContainerSeedTest |
+| A1 fix Fresh on a reused slot: Fresh never wipes a persisted identity; it routes to a brand-new slot/profile; isolate also uses a fresh slot | DONE | test_v1525 B2b; ContainerSeedTest; S_b104_picker/S_b104_open |
+| A2 workspace switch restores each tab's own `cpn`; slot ids reserved across saved workspace tabs | DONE | test_v1525 B4-B6; WorkspacesTabTest |
+| A3 ~43 MB legacy `bolt-container-*` profiles reclaimed; startup sweep | DONE | test_v1525 C1/C2; ContainerSeedTest |
+| A4 workspace back-history restored (`hist`) on switch | DONE | test_v1525 D1; WorkspacesTabTest |
+| C1-C13 Android 12-14 compat sweep | DONE | test_v1525 E (C1-C13b) |
+| Honest container toasts/diag: reopened container says "reattached its own saved session" + `copy jar=reattached`; only a real first copy says "seeded from main's logins" | DONE | test_v1525 B2b |
 | Standing beta93/beta100-103 laws + gates | KEPT | test_v1522..test_v1525 |
+| P1 beta105 split view: web top + fresh home bottom mount; home top refused before the tab; focus via SplitPane; object-tracked pair + remount + exit detach | DONE | test_v1526 B1-B9; SplitViewTest |
+| P2 beta105 voice to search: Done/Song commit Tier A words (finishSys + watchdog + no-match retry); voice.html pipe rebuild | DONE | test_v1526 C1-C6 |
 | FINAL GATE test_v1525 | GREEN, wired after test_v1524 | sections A-F |
 
 ## (2) THE AUDIT FINDINGS
@@ -32,16 +27,12 @@ work differed from the repo).
 | Item | Finding | Fix |
 | --- | --- | --- |
 | A1 | close+reopen lost the container account (new slot/profile re-seeded) | persistent `cpn` identity reattaches the slot's own jar |
-| A1 Fresh | Fresh on a reused slot wiped the saved container account (CONFIRMED on the PR #3 head: probe B2b RED) | Fresh skips persisted slots, routes to a new slot/profile; clear guard `!existingProfile`; the reroute diag + a re-verified target + the refusing fallback (zai) |
+| A1 Fresh | Fresh on a reused slot wiped the saved container account | Fresh skips persisted slots, routes to a new slot/profile; clear guard `!existingProfile` |
 | A2 | workspace switch could swap two containers' jars | `cpn` in tab/workspace JSON + restoreTabIdentity; reserve pids across saved workspaces |
 | A3 | legacy `bolt-container-*` dirs stayed on disk (~43 MB) | prune registered legacy dirs (kept paths protected) + app-start sweep |
 | A4 | workspace switch dropped back-history | snapshot captures `hist`, switch restores `histBlob` |
 | C1-C13 | Android 12-14 crashes/limits (receivers, FGS type, exact alarm, PendingIntent, POST_NOTIFICATIONS, MediaStore, channels) | compat sweep + gate section E |
-| Toast/diag | reused slot claimed "seeded from main's logins" | branch on existingProfile: reopened vs seeded (the brief's wording) + `copy=`/`reattach=` fields |
-| Picker | a saved slot offered only Reopen / New (Fresh) — "Copy of main" unreachable after the first container closed | three honest choices; an explicit "new container" choice reroutes BOTH kinds (zai) |
-| Slot fallback | `nextContainerId(skipPersisted)` fell back to the lowest merely-unused slot — a slot that may hold a saved identity — and the reroute assumed its target clean | the fallback REFUSES (21); the reroute re-verifies the target (zai) |
-| Watchdog | the exact-alarm fallback used `set()` (Doze-deferred) where the design is allow-while-idle | `setAndAllowWhileIdle` at both fallback sites (zai) |
-| Robolectric | 150/1/0/3 as delivered: the startup sweep raced a prune probe's fixture | the probes join the sweep first; +1 fresh-slot scan probe → 151/0/0/3 (zai) |
+| Toast/diag | reused slot claimed "seeded from main's logins" | branch on existingProfile: reattached vs seeded |
 
 ## (3) THE CODE (anchor-sliced from the live files)
 
@@ -1155,17 +1146,9 @@ work differed from the repo).
             }
         } catch (Throwable ignored) {}
         if (skipPersisted) {
-            // v1.4.37-beta104 (integration) — NEVER A GUESS: the fallback
-            // below returns the lowest merely-unused slot, which may hold a
-            // dormant container's saved identity. A Fresh reroute that
-            // landed there would overwrite p<n>, orphan the identity and
-            // let the next sweep DELETE its jar (the owner's no-data-loss
-            // law). An unscannable table refuses (21) instead.
             try {
                 return com.bolt.browser.core.Tab.freshContainerSlot(this, used);
-            } catch (Throwable ignored) {
-                return 21;
-            }
+            } catch (Throwable ignored) {}
         }
         for (int i = 1; i <= 20; i++) if (!used[i]) return i;
         return 21;
@@ -1193,18 +1176,11 @@ work differed from the repo).
             final boolean mp = Tab.containerProfilesSupported(this);
             String title = "Container " + next
                     + (mp ? "" : " — this WebView can't isolate (same cookies)");
-            // v1.4.37-beta104 (integration) — THE COHERENT PICKER. A slot's
-            // identity is PERMANENT (A1) and the picker always targets the
-            // lowest free slot, so a two-way "Reopen / New" sheet would make
-            // "Copy of main" unreachable the moment the first container is
-            // closed. Three honest choices on a saved slot: reopen it, or
-            // build a NEW container (Copy or Fresh) on a brand-new slot —
-            // the saved one is never touched (the Fresh-slot guard reroutes).
             String[] opts = reopen
                     ? new String[]{
                             "Reopen — keep its own saved logins",
-                            "Copy of main — a new container, seeded from main's logins",
-                            "Fresh — an empty cookie jar (a new container)"
+                            "Copy of main — new slot, seeded with your logins",
+                            "Fresh — empty cookie jar (new slot)"
                     }
                     : new String[]{
                             "Copy of main — keep your logins, isolated from main",
@@ -1213,13 +1189,27 @@ work differed from the repo).
             com.bolt.browser.util.Ui.choiceSheet(this, title, opts,
                     -1, pick -> {
                         if (pick < 0) return;
-                        if (reopen) {
-                            // 0 = reopen (reattach); 1 = Copy into a NEW slot; 2 = Fresh into a NEW slot
-                            if (pick == 0) openContainerTab(next, true, false);
-                            else openContainerTab(next, pick == 1, true);
-                        } else {
-                            openContainerTab(next, pick == 0, false);
+                        if (!reopen) {
+                            openContainerTab(next, pick == 0);
+                            return;
                         }
+                        if (pick == 0) {
+                            openContainerTab(next, true);
+                            return;
+                        }
+                        if (pick == 1) {
+                            // v1.4.37-beta104 (A1 review): a reused slot still
+                            // keeps the Copy-of-main door — it opens a NEW
+                            // slot so the saved account is never touched.
+                            int copySlot = nextFreshContainerId();
+                            if (copySlot > 20) {
+                                Fx.toast(this, "All 20 containers have saved logins — reopen one first");
+                                return;
+                            }
+                            openContainerTab(copySlot, true);
+                            return;
+                        }
+                        openContainerTab(next, false);
                     });
         } catch (Throwable t) {
             try { Fx.toast(this, "Couldn't open a container tab"); } catch (Throwable ignored) {}
@@ -1229,14 +1219,6 @@ work differed from the repo).
 ```
 ```java
     protected void openContainerTab(int n, boolean copyMain) {
-        openContainerTab(n, copyMain, false);
-    }
-
-    /** [newSlot]: the picker's explicit "a new container" choice on a slot
-     *  that already holds a saved identity — routes BOTH Copy and Fresh to
-     *  a brand-new slot. The 2-arg form keeps its standing law: a Fresh
-     *  never lands on a saved slot (rerouted), a Copy reattaches it. */
-    protected void openContainerTab(int n, boolean copyMain, boolean newSlot) {
         try {
             if (n < 1 || n > 20) {
                 Fx.toast(this, "All 20 containers are in use — close a container tab first");
@@ -1255,29 +1237,15 @@ work differed from the repo).
             // only a brand-new slot allocates a new profile name.
             boolean existingProfile = sharedSlot
                     || com.bolt.browser.core.Tab.hasContainerProfile(this, n);
-            // v1.4.37-beta104 (A1 fix) — THE FRESH-SLOT GUARD (the owner's
-            // no-data-loss law): a FRESH open must never wipe a persisted
-            // identity — a closed container keeps its slot's saved logins.
-            // An explicit "new container" choice (Copy OR Fresh) on a saved
-            // slot takes the same road. The reroute runs BEFORE the tab (and
-            // every lambda that captures the slot) exists; the target is
-            // re-verified — a saved identity is never assumed away.
-            final int requested = n;
-            final boolean reroute = existingProfile && (!copyMain || newSlot);
-            if (reroute) {
+            // v1.4.37-beta104 (A1 fix): a FRESH open must never wipe a
+            // persisted identity. A closed container keeps its slot's saved
+            // logins; Fresh routes to a brand-new slot/profile instead.
+            if (!copyMain && existingProfile) {
                 int fresh = nextFreshContainerId();
-                if (fresh > 20 || fresh < 1
-                        || com.bolt.browser.core.Tab.hasContainerProfile(this, fresh)) {
-                    // a slot's identity is permanent: closing a tab frees
-                    // nothing — the honest way back is reopening one
-                    Fx.toast(this, "All 20 containers hold saved logins — reopen one instead");
+                if (fresh > 20) {
+                    Fx.toast(this, "All 20 containers have saved logins — reopen one, or close a container tab first");
                     return;
                 }
-                try {
-                    com.bolt.browser.util.Diag.log(this, "container fresh reroute n="
-                            + requested + " -> m=" + fresh
-                            + " identity=kept copy=" + (copyMain ? 1 : 0));
-                } catch (Throwable ignored) {}
                 n = fresh;
                 sharedSlot = false;
                 existingProfile = false;
@@ -1392,13 +1360,9 @@ work differed from the repo).
 ```
 ```java
             final boolean mp = Tab.containerProfilesSupported(this);
-            // v1.4.37-beta104 (integration, the honest-toast law): a Copy on
-            // a saved identity merely REATTACHES that container's own
-            // session — it is never seeded from main again, so it must not
-            // say so; only a real first copy does.
             if (copyMain && mp && existingProfile) {
                 Fx.toast(this, "Container " + n
-                        + " — reopened: its own session is intact");
+                        + " — reattached its own saved session");
             } else if (copyMain && mp) {
                 Fx.toast(this, "Container " + n
                         + " — isolated, seeded from main's logins");
@@ -1420,8 +1384,7 @@ work differed from the repo).
                         : "fresh jar=isolated";
                 com.bolt.browser.util.Diag.log(this, "container open n=" + n
                         + " mode=" + mode
-                        + " copy=" + (copyMain ? 1 : 0)
-                        + " reattach=" + (existingProfile ? 1 : 0)
+                        + " existing=" + (existingProfile ? 1 : 0)
                         + " multiprofile=" + (mp ? 1 : 0));
             } catch (Throwable ignored) {}
 ```
@@ -1540,25 +1503,9 @@ work differed from the repo).
                 am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP,
                         System.currentTimeMillis() + WATCHDOG_MS, watchdogPi(c));
             } else {
-                // v1.4.37-beta104 (integration): the fallback keeps the
-                // ALLOW-WHILE-IDLE law this watchdog exists for (its own doc:
-                // it must survive the process while the device idles). Plain
-                // set() is deferred for hours in Doze; setAndAllowWhileIdle
-                // needs NO exact-alarm grant and still wakes (inexact). This
-                // is the LIVE path on Android 14 fresh installs, where the
-                // grant is withheld by default at targetSdk 34.
-                am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP,
+                am.set(AlarmManager.RTC_WAKEUP,
                         System.currentTimeMillis() + WATCHDOG_MS, watchdogPi(c));
             }
-        } catch (Throwable t) {
-            try {
-                AlarmManager am = c.getSystemService(AlarmManager.class);
-                if (am != null) am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP,
-                        System.currentTimeMillis() + WATCHDOG_MS, watchdogPi(c));
-            } catch (Throwable ignored) { }
-        }
-    }
-
 ```
 ```java
                 androidx.core.content.ContextCompat.registerReceiver(this, noisy,
@@ -1740,40 +1687,6 @@ work differed from the repo).
                 Tab.containerProfileName(ctx, 7));
     }
 
-    /** v1.4.37-beta104 (integration) — THE FRESH-SLOT SCAN's own laws (the
-     *  reroute target): the lowest slot that is neither reserved (a live or
-     *  saved-workspace tab) nor holding a persisted identity; a full table
-     *  REFUSES (21) — it never guesses a slot that holds saved logins. The
-     *  in-memory cache is the only cross-test state; within 1..20 only slot
-     *  7 is ever cached by a sibling probe, so this probe reserves 7
-     *  explicitly and stays order-independent. */
-    @Test
-    public void freshContainerSlot_skipsReservedAndPersisted_refusesWhenFull() {
-        android.content.SharedPreferences sp = ctx.getSharedPreferences(
-                "bolt_container_profiles", Context.MODE_PRIVATE);
-        // saved identities on 2..5; a live/saved tab on 1
-        for (int i = 2; i <= 5; i++) {
-            sp.edit().putString("p" + i, Tab.CONTAINER_PROFILE_PREFIX + i + "-saved-1").commit();
-        }
-        boolean[] reserved = new boolean[21];
-        reserved[1] = true;
-        assertEquals("the lowest free, identity-less slot", 6,
-                Tab.freshContainerSlot(ctx, reserved));
-        // a reserved 6 and 7 → 8; the saved 2..5 stay skipped
-        reserved[6] = true;
-        reserved[7] = true;
-        assertEquals("reserved and saved slots are both skipped", 8,
-                Tab.freshContainerSlot(ctx, reserved));
-        // EVERY slot holds a saved identity → refuse, never a guess
-        for (int i = 1; i <= 20; i++) {
-            sp.edit().putString("p" + i, Tab.CONTAINER_PROFILE_PREFIX + i + "-saved-1").commit();
-        }
-        assertEquals("a full table refuses (21)", 21,
-                Tab.freshContainerSlot(ctx, new boolean[21]));
-        assertEquals("a full table refuses with no reservations too", 21,
-                Tab.freshContainerSlot(ctx, null));
-    }
-
     /** v1.4.37-beta104 (A2) — the container profile name rides Tab.toJson
      *  ("cpn") so workspace snapshots never swap two containers' jars. */
     @Test
@@ -1805,62 +1718,6 @@ work differed from the repo).
                 !new File(webviewRoot, "Profile 91").exists());
         assertTrue("foreign profile stays",
                 new File(new File(webviewRoot, "Profile 92"), "Cookies").isFile());
-    }
-
-```
-```java
-    /** joins every live "bolt-profile-prune" thread (bounded: 5 s). The
-     *  threads are short — an empty or small data dir prunes in
-     *  milliseconds — so the wait is normally a single join. */
-    private static void joinProfileSweep() throws InterruptedException {
-        long deadline = System.currentTimeMillis() + 5000L;
-        while (System.currentTimeMillis() < deadline) {
-            Thread live = null;
-            for (Thread t : Thread.getAllStackTraces().keySet()) {
-                if ("bolt-profile-prune".equals(t.getName()) && t.isAlive()) {
-                    live = t;
-                    break;
-                }
-            }
-            if (live == null) return;
-            live.join(250L);
-        }
-    }
-
-```
-```java
-    /** v1.4.37-beta104 (integration) — THE FRESH-SLOT SCAN's own laws (the
-     *  reroute target): the lowest slot that is neither reserved (a live or
-     *  saved-workspace tab) nor holding a persisted identity; a full table
-     *  REFUSES (21) — it never guesses a slot that holds saved logins. The
-     *  in-memory cache is the only cross-test state; within 1..20 only slot
-     *  7 is ever cached by a sibling probe, so this probe reserves 7
-     *  explicitly and stays order-independent. */
-    @Test
-    public void freshContainerSlot_skipsReservedAndPersisted_refusesWhenFull() {
-        android.content.SharedPreferences sp = ctx.getSharedPreferences(
-                "bolt_container_profiles", Context.MODE_PRIVATE);
-        // saved identities on 2..5; a live/saved tab on 1
-        for (int i = 2; i <= 5; i++) {
-            sp.edit().putString("p" + i, Tab.CONTAINER_PROFILE_PREFIX + i + "-saved-1").commit();
-        }
-        boolean[] reserved = new boolean[21];
-        reserved[1] = true;
-        assertEquals("the lowest free, identity-less slot", 6,
-                Tab.freshContainerSlot(ctx, reserved));
-        // a reserved 6 and 7 → 8; the saved 2..5 stay skipped
-        reserved[6] = true;
-        reserved[7] = true;
-        assertEquals("reserved and saved slots are both skipped", 8,
-                Tab.freshContainerSlot(ctx, reserved));
-        // EVERY slot holds a saved identity → refuse, never a guess
-        for (int i = 1; i <= 20; i++) {
-            sp.edit().putString("p" + i, Tab.CONTAINER_PROFILE_PREFIX + i + "-saved-1").commit();
-        }
-        assertEquals("a full table refuses (21)", 21,
-                Tab.freshContainerSlot(ctx, new boolean[21]));
-        assertEquals("a full table refuses with no reservations too", 21,
-                Tab.freshContainerSlot(ctx, null));
     }
 
 ```
@@ -2083,40 +1940,6 @@ work differed from the repo).
                 Tab.containerProfileName(ctx, 7));
     }
 
-    /** v1.4.37-beta104 (integration) — THE FRESH-SLOT SCAN's own laws (the
-     *  reroute target): the lowest slot that is neither reserved (a live or
-     *  saved-workspace tab) nor holding a persisted identity; a full table
-     *  REFUSES (21) — it never guesses a slot that holds saved logins. The
-     *  in-memory cache is the only cross-test state; within 1..20 only slot
-     *  7 is ever cached by a sibling probe, so this probe reserves 7
-     *  explicitly and stays order-independent. */
-    @Test
-    public void freshContainerSlot_skipsReservedAndPersisted_refusesWhenFull() {
-        android.content.SharedPreferences sp = ctx.getSharedPreferences(
-                "bolt_container_profiles", Context.MODE_PRIVATE);
-        // saved identities on 2..5; a live/saved tab on 1
-        for (int i = 2; i <= 5; i++) {
-            sp.edit().putString("p" + i, Tab.CONTAINER_PROFILE_PREFIX + i + "-saved-1").commit();
-        }
-        boolean[] reserved = new boolean[21];
-        reserved[1] = true;
-        assertEquals("the lowest free, identity-less slot", 6,
-                Tab.freshContainerSlot(ctx, reserved));
-        // a reserved 6 and 7 → 8; the saved 2..5 stay skipped
-        reserved[6] = true;
-        reserved[7] = true;
-        assertEquals("reserved and saved slots are both skipped", 8,
-                Tab.freshContainerSlot(ctx, reserved));
-        // EVERY slot holds a saved identity → refuse, never a guess
-        for (int i = 1; i <= 20; i++) {
-            sp.edit().putString("p" + i, Tab.CONTAINER_PROFILE_PREFIX + i + "-saved-1").commit();
-        }
-        assertEquals("a full table refuses (21)", 21,
-                Tab.freshContainerSlot(ctx, new boolean[21]));
-        assertEquals("a full table refuses with no reservations too", 21,
-                Tab.freshContainerSlot(ctx, null));
-    }
-
     /** v1.4.37-beta104 (A2) — the container profile name rides Tab.toJson
      *  ("cpn") so workspace snapshots never swap two containers' jars. */
     @Test
@@ -2300,64 +2123,616 @@ work differed from the repo).
         
 ```
 
-## (4) THE EVIDENCE (the publish trail rides scripts/v1437b104/)
+### 3.9 v1.4.37-beta105 — the split-view repair + the voice search commit
+```java
+        if (splitOn()) {
+            // v1.4.37-beta105 (P1) — THE PAIR-INTEGRITY LAW: the pair tracks
+            // its two tabs by OBJECT, not by a stale index — a close, undo,
+            // reorder or workspace swap can remove or shift a member. Resolve
+            // both members every pass; a vanished half tears the pair down
+            // (unmount, no recursive showTab) and falls through to the
+            // ordinary single-pane path.
+            int ti = splitIndexOf(splitTopTab);
+            int bi = splitIndexOf(splitBotTab);
+            if (ti < 0 || bi < 0 || ti == bi) {
+                unmountSplit();
+            } else {
+                splitTopIdx = ti;
+                splitBotIdx = bi;
+                if (idx == ti || idx == bi) {
+                    boolean bot = idx == bi;
+                    if (splitPaneInSync(bot)) {
+                        setSplitFocus(bot);
+                        return;
+                    }
+                    // the member's own view changed (home -> page, page ->
+                    // home, rebuilt web): run the ordinary pass for it, then
+                    // re-pair the two halves.
+                    remountSplitFor(idx);
+                    return;
+                }
+                exitSplitView(false);
+            }
+        }
+```
+```java
+    /** true when the split pair is mounted (guards the sweep + showTab). */
+    protected boolean splitOn() { return splitLL != null; }
 
-- THE TRAIL: verified after the GitHub workflow run (the records commit;
-  the machine-readable copy is scripts/v1437b104/publish_meta.json, the
-  job log is release_run.txt). The pre-tag build of this file carried
-  PENDING-TAG values here — the standing convention.
-- THE PRISTINE RED (scripts/instant_load_probe_beta104.py, section G = the
-  integration round's laws): RED 11 on the pristine freebuff PR #3 head
-  269b53c9 (the commit the brief audited — B2b names the data-loss flaw
-  itself: a Fresh open wipes a saved identity; G3/G4: no range guard, no
-  reroute; red_probe_beta104_pristine_269b53c9.txt) AND RED 8 on the
-  pristine freebuff PR #4 head 0a700ccb (freebuff's own reroute + toast:
-  exactly the eight laws this round adds — no reroute diag, the brief's
-  toast wording absent, the two-way picker, the guessing fallback, the
-  Doze-deferred watchdog fallback, the un-joined sweep;
-  red_probe_beta104_pristine_0a700ccb.txt).
-- THE GREEN SIDE: the full ladder on this tree (GATE SLICE [1..203]
-  ALL GREEN), the Robolectric suite 151/0/0/3 run TWICE (beta103's 146
-  + 4 beta104 probes + 1 fresh-slot scan probe; the delivered tree was
-  150/1/0/3 in a full-suite run before the sweep-join).
-- THE BUILD: APK 2,876,171 B (HEADROOM 123,829 B against the
+    /** v1.4.37-beta105 (P1) — the pair's two tab OBJECTS (the index fields
+     *  are caches; a close/reorder/switcher move shifts indexes but never
+     *  the objects). */
+    protected Tab splitTopTab, splitBotTab;
+
+    /** index of [t] in the live tab list, or -1. */
+    private int splitIndexOf(Tab t) {
+        if (t == null) return -1;
+        synchronized (tm.tabs) { return tm.tabs.indexOf(t); }
+    }
+
+    /** v1.4.37-beta105 (P1) — THE PANE'S OWN VIEW: the shared home view for
+     *  a home tab (Tab.homeView is never populated — the beta34 split read
+     *  it and always got null, so split ALWAYS answered "Can't split this
+     *  tab"), else the tab's own WebView. */
+    private View splitViewOf(Tab t) {
+        if (t == null) return null;
+        if (t.isHome) {
+            try {
+                if (homeView == null || Fx.homeGen != homeShownGen
+                        || prefs.speeddialGen() != homeSdGen) buildHomeView();
+            } catch (Throwable ignored) {}
+            return homeView;
+        }
+        return t.web;
+    }
+
+    /** true when the pane already holds its member's current view. */
+    private boolean splitPaneInSync(boolean bot) {
+        Tab t = bot ? splitBotTab : splitTopTab;
+        FrameLayout pane = bot ? splitBotPane : splitTopPane;
+        if (t == null || pane == null) return false;
+        View want = splitViewOf(t);
+        return want != null && pane.getChildCount() == 1
+                && pane.getChildAt(0) == want;
+    }
+
+    /** v1.4.37-beta105 (P1) — THE SPLIT PANE: a container that focuses its
+     *  half on every touch DOWN, WITHOUT touching the child's own
+     *  OnTouchListener (the beta34 wrapper used setOnTouchListener and
+     *  wiped the WebView's touch-position recorder on every enter/exit). */
+    protected class SplitPane extends FrameLayout {
+        private final boolean botPane;
+        SplitPane(android.content.Context c, boolean bot) {
+            super(c);
+            botPane = bot;
+        }
+        @Override
+        public boolean dispatchTouchEvent(android.view.MotionEvent ev) {
+            try {
+                if (ev.getActionMasked() == android.view.MotionEvent.ACTION_DOWN)
+                    setSplitFocus(botPane);
+            } catch (Throwable ignored) {}
+            return super.dispatchTouchEvent(ev);
+        }
+    }
+
+    /** v1.4.37-beta105 (P1) — unmount the pair WITHOUT touching either
+     *  tab: both views detach from their panes, the pair leaves flContent,
+     *  and the focus/chrome fields reset. Callers then run showTab or fall
+     *  through to the ordinary single-pane path. */
+    protected void unmountSplit() {
+        try {
+            LinearLayout ll = splitLL;
+            FrameLayout top = splitTopPane, bot = splitBotPane;
+            splitLL = null;
+            splitTopPane = null;
+            splitBotPane = null;
+            splitTopIdx = -1;
+            splitBotIdx = -1;
+            splitTopTab = null;
+            splitBotTab = null;
+            try { if (top != null) top.removeAllViews(); } catch (Throwable ignored) {}
+            try { if (bot != null) bot.removeAllViews(); } catch (Throwable ignored) {}
+            try {
+                if (ll != null) {
+                    if (ll.getParent() instanceof ViewGroup)
+                        ((ViewGroup) ll.getParent()).removeView(ll);
+                    else try { flContent.removeView(ll); } catch (Throwable ignored) {}
+                }
+            } catch (Throwable ignored) {}
+        } catch (Throwable ignored) {}
+    }
+
+    /** put one member's own view into its pane (detaching, never destroying). */
+    private void mountPane(FrameLayout pane, Tab t) {
+        if (pane == null || t == null) return;
+        View want = splitViewOf(t);
+        if (want == null) return;
+        if (want.getParent() == pane && pane.getChildCount() == 1) return;
+        try {
+            for (int i = pane.getChildCount() - 1; i >= 0; i--) {
+                View c = pane.getChildAt(i);
+                if (c != want) pane.removeViewAt(i);
+            }
+        } catch (Throwable ignored) {}
+        try {
+            if (want.getParent() instanceof ViewGroup)
+                ((ViewGroup) want.getParent()).removeView(want);
+        } catch (Throwable ignored) {}
+        try {
+            if (want.getParent() != pane)
+                pane.addView(want, new FrameLayout.LayoutParams(-1, -1));
+        } catch (Throwable ignored) {}
+    }
+
+    /** attach the pair container as flContent's only child and refresh both
+     *  panes' views (the home singleton and any rebuilt web land here). */
+    private void mountSplitPanes() {
+        try {
+            if (splitLL == null) return;
+            for (int i = flContent.getChildCount() - 1; i >= 0; i--) {
+                View c = flContent.getChildAt(i);
+                if (c != splitLL) flContent.removeViewAt(i);
+            }
+            if (splitLL.getParent() instanceof ViewGroup)
+                ((ViewGroup) splitLL.getParent()).removeView(splitLL);
+            flContent.addView(splitLL, new FrameLayout.LayoutParams(-1, -1));
+            mountPane(splitTopPane, splitTopTab);
+            mountPane(splitBotPane, splitBotTab);
+        } catch (Throwable ignored) {}
+    }
+
+    /** v1.4.37-beta105 (P1) — THE RE-PAIR: one member's view changed (a
+     *  home tab navigated to a page, a page went home, a web was rebuilt).
+     *  Run the ordinary single-pane pass for that tab (it owns the build +
+     *  wiring laws), then put both members back into the pair. When both
+     *  members would be HOME tabs (one shared home view cannot fill two
+     *  panes), the pair collapses to the focused tab instead. */
+    private void remountSplitFor(int idx) {
+        LinearLayout ll = splitLL;
+        FrameLayout top = splitTopPane, bot = splitBotPane;
+        Tab tTop = splitTopTab, tBot = splitBotTab;
+        splitLL = null;
+        splitTopPane = null;
+        splitBotPane = null;
+        splitTopIdx = -1;
+        splitBotIdx = -1;
+        splitTopTab = null;
+        splitBotTab = null;
+        try {
+            if (ll != null && ll.getParent() instanceof ViewGroup)
+                ((ViewGroup) ll.getParent()).removeView(ll);
+        } catch (Throwable ignored) {}
+        // the shared home view may still sit in a pane — detach it before
+        // the ordinary pass tries to add it to flContent
+        try {
+            if (homeView != null && homeView.getParent() instanceof ViewGroup)
+                ((ViewGroup) homeView.getParent()).removeView(homeView);
+        } catch (Throwable ignored) {}
+        showTab(idx, false);   // ordinary pass: builds/attaches the new view
+        if (tTop == null || tBot == null || splitIndexOf(tTop) < 0
+                || splitIndexOf(tBot) < 0) return;   // a member vanished mid-pass
+        if (tTop.isHome && tBot.isHome) {
+            // both halves want the ONE shared home view: collapse to the
+            // focused tab (the ordinary pass already showed it)
+            try { if (top != null) top.removeAllViews(); } catch (Throwable ignored) {}
+            try { if (bot != null) bot.removeAllViews(); } catch (Throwable ignored) {}
+            shownTabRef = activeTab();
+            shownTabIndex = Math.max(0, tm.active);
+            updateBars();
+            return;
+        }
+        splitLL = ll;
+        splitTopPane = top;
+        splitBotPane = bot;
+        splitTopTab = tTop;
+        splitBotTab = tBot;
+        splitTopIdx = splitIndexOf(tTop);
+        splitBotIdx = splitIndexOf(tBot);
+        mountSplitPanes();
+        setSplitFocus(idx == splitBotIdx);
+        updateBars();
+        try { applyContentInsets(); } catch (Throwable ignored) {}
+        try {
+            com.bolt.browser.util.Diag.log(this, "split remount top="
+                    + splitTopIdx + " bot=" + splitBotIdx);
+        } catch (Throwable ignored) {}
+    }
+
+```
+```java
+    /** v1.4.37-beta34 (P4) — THE ENTER: current tab on top + a fresh home
+     *  tab below, both fully wired through the ordinary showTab passes
+     *  (the reuse law above), then both views move into the pair panes.
+     *  Never in incognito (the fresh-tab flow adds a normal-mode tab).
+     *  v1.4.37-beta105 (P1) — THE ENTER REPAIR: the bottom home pane reads
+     *  the shared homeView (not the never-set Tab.homeView); a home top tab
+     *  is refused BEFORE the fresh tab is created (no leaked tab); any
+     *  failure closes the fresh tab; focus rides SplitPane (no child
+     *  OnTouchListener overwritten). */
+    protected void enterSplitView() {
+        try {
+            if (splitOn()) {
+                Fx.toast(this, "Already split — tap Exit split in the menu");
+                return;
+            }
+            Tab top = activeTab();
+            if (top == null) return;
+            // THE HOME GUARD: the start page is one shared view — it cannot
+            // fill BOTH panes. Refuse BEFORE creating the fresh tab.
+            if (top.isHome) {
+                Fx.toast(this, "Open a web page first — split shows two pages");
+                return;
+            }
+            int topIdx = tm.active;
+            // the bottom half: a FRESH home tab right after the current one
+            Tab bot = tm.newTabAt(topIdx + 1);
+            if (bot == null) return;
+            int botIdx = topIdx + 1;
+            // wire BOTH halves through the ordinary passes (clients, bridge,
+            // listeners, insets — every law applies verbatim)
+            showTab(botIdx);
+            showTab(topIdx);
+            if (homeView == null) {
+                try { buildHomeView(); } catch (Throwable ignored) {}
+            }
+            // mount both halves' views into their panes
+            Tab tTop = tm.tabs.get(topIdx), tBot = tm.tabs.get(botIdx);
+            View topView = splitViewOf(tTop);
+            View botView = splitViewOf(tBot);
+            if (topView == null || botView == null || topView == botView) {
+                Fx.toast(this, "Can't split this tab");
+                // no leak: close the fresh tab and restore the top tab
+                try { tm.close(botIdx); } catch (Throwable ignored) {}
+                try { showTab(Math.max(0, Math.min(topIdx, tm.tabs.size() - 1))); }
+                catch (Throwable ignored) {}
+                return;
+            }
+            // build the pair container
+            LinearLayout ll = new LinearLayout(this);
+            ll.setOrientation(LinearLayout.VERTICAL);
+            splitTopPane = new SplitPane(this, false);
+            splitBotPane = new SplitPane(this, true);
+            final View divider = new View(this);
+            divider.setBackgroundColor(Fx.dim(this));
+            LinearLayout.LayoutParams topLp = new LinearLayout.LayoutParams(-1, 0, 0.5f);
+            LinearLayout.LayoutParams divLp = new LinearLayout.LayoutParams(-1, Fx.dp(this, 6));
+            LinearLayout.LayoutParams botLp = new LinearLayout.LayoutParams(-1, 0, 0.5f);
+            ll.addView(splitTopPane, topLp);
+            ll.addView(divider, divLp);
+            ll.addView(splitBotPane, botLp);
+            // THE DIVIDER DRAG: the weight pair resizes live under the finger
+            // (clamped 0.2..0.8 — neither pane ever dies)
+            // v1.4.37-beta85 (P1) — RESERVE-BEFORE-ATTACHTREE: the divider
+            // owns the drag feed; PressFx must never replace it.
+            com.bolt.browser.util.PressFx.reserve(divider);
+            divider.setOnTouchListener((v2, ev) -> {
+                try {
+                    if (ev.getActionMasked() == android.view.MotionEvent.ACTION_MOVE
+                            || ev.getActionMasked() == android.view.MotionEvent.ACTION_DOWN) {
+                        float fy = ev.getY() + divider.getTop() + ll.getTop();
+                        float h = ll.getHeight();
+                        if (h > 0) {
+                            float w = (fy / h);
+                            splitWeight = Math.max(0.2f, Math.min(0.8f, w));
+                            topLp.weight = splitWeight;
+                            botLp.weight = 1f - splitWeight;
+                            ll.requestLayout();
+                            return true;
+                        }
+                    }
+                } catch (Throwable ignored) {}
+                return false;
+            });
+            for (View v : new View[] { topView, botView }) {
+                try {
+                    if (v.getParent() instanceof ViewGroup)
+                        ((ViewGroup) v.getParent()).removeView(v);
+                } catch (Throwable ignored) {}
+            }
+            splitTopPane.addView(topView, new FrameLayout.LayoutParams(-1, -1));
+            splitBotPane.addView(botView, new FrameLayout.LayoutParams(-1, -1));
+            splitLL = ll;
+            splitTopIdx = topIdx;
+            splitBotIdx = botIdx;
+            splitTopTab = tTop;
+            splitBotTab = tBot;
+            mountSplitPanes();
+            setSplitFocus(false);
+            shownTabRef = tTop;
+            shownTabIndex = topIdx;
+            updateBars();
+            try { applyContentInsets(); } catch (Throwable ignored) {}
+            try {
+                com.bolt.browser.util.Diag.log(this, "split enter top=" + topIdx
+                        + " bot=" + botIdx);
+            } catch (Throwable ignored) {}
+            Fx.toast(this, "Split view — drag the divider, tap a pane to focus it");
+        } catch (Throwable t) {
+            try { unmountSplit(); } catch (Throwable ignored) {}
+            try { showTab(Math.max(0, tm.active)); } catch (Throwable ignored) {}
+        }
+    }
+
+```
+```java
+    protected void exitSplitView(boolean toast) {
+        try {
+            if (!splitOn()) return;
+            // v1.4.37-beta105 (P1) — resolve the top member by OBJECT before
+            // the unmount (a shifted index could land on a different tab),
+            // detach BOTH pane views (the beta34 path left the home view
+            // parented in its pane, so the home keep tab's flContent.addView
+            // threw IllegalStateException), then show the single pane.
+            Tab keep = splitTopTab != null ? splitTopTab : activeTab();
+            int keepIdx = splitIndexOf(keep);
+            unmountSplit();
+            if (keepIdx < 0 || keepIdx >= tm.tabs.size())
+                keepIdx = splitIndexOf(activeTab());
+            if (keepIdx < 0 || keepIdx >= tm.tabs.size())
+                keepIdx = Math.max(0, Math.min(tm.active, tm.tabs.size() - 1));
+            showTab(keepIdx);
+            if (toast) Fx.toast(this, "Split closed");
+            try {
+                com.bolt.browser.util.Diag.log(this, "split exit");
+            } catch (Throwable ignored) {}
+        } catch (Throwable ignored) {}
+    }
+
+```
+```kotlin
+        /** v1.4.37-beta105 (P1) — cancel the post-Done result timer. */
+        private fun cancelSysStopTimer() {
+            val r = sysStopTimer
+            sysStopTimer = null
+            if (r != null) try { main.removeCallbacks(r) } catch (ignored: Throwable) {}
+        }
+
+        /** v1.4.37-beta105 (P1) — TIER A NO-MATCH: the user said nothing
+         *  (or the engine timed out). Stay on the phone's own engine with
+         *  an honest retry — the beta104 path dumped the user into the
+         *  on-device download offer after one quiet moment. Two misses in
+         *  a row fall through to the ordinary ladder.
+         */
+        private fun sysNoMatch() {
+            cancelSysStopTimer()
+            stopSys()
+            if (delivered) return
+            if (sysRetries < 2) {
+                sysRetries++
+                status.text = "Didn't catch that"
+                sub.text = "Tap Done and speak again"
+                main.postDelayed({
+                    try {
+                        if (!delivered && sysSr == null) startSys(sysKind)
+                    } catch (ignored: Throwable) {}
+                }, 350L)
+            } else {
+                tierAFailed("no-match")
+            }
+        }
+
+        /** v1.4.37-beta105 (P1) — TIER A'S DONE/SONG: stop the recognizer and
+         *  wait for its final result; a 2.5 s watchdog commits the best
+         *  live partial (or retries honestly) so a stuck engine can never
+         *  leave the card frozen.
+         */
+        private fun finishSys() {
+            val sr = sysSr ?: run { close(); return }
+            if (sysStopping) return
+            sysStopping = true
+            status.text = if (asSong) "Finding the song…" else "Decoding…"
+            try {
+                sr.stopListening()
+            } catch (t: Throwable) {
+                sysStopping = false
+                val live = lastSysText
+                if (!live.isNullOrBlank()) deliver(live, "live") else sysNoMatch()
+                return
+            }
+            val r = Runnable {
+                if (delivered || !sysStopping) return@Runnable
+                sysStopping = false
+                val live = lastSysText
+                if (!live.isNullOrBlank()) deliver(live, "live") else sysNoMatch()
+            }
+            sysStopTimer = r
+            main.postDelayed(r, 2500L)
+        }
+
+        /** v1.4.37-beta105 (P1) — THE ONE COMMIT DOOR for Done and the Song
+         *  chip: finalize the WASM capture when it owns the mic, stop the
+         *  system recognizer when Tier A owns it, else just close.
+         */
+        private fun commitNow() {
+            if (capture != null) stopAndDecode()
+            else if (sysSr != null) finishSys()
+            else close()
+        }
+
+```
+```kotlin
+                    override fun onResults(results: android.os.Bundle?) {
+                        cancelSysStopTimer()
+                        val wasStopping = sysStopping
+                        sysStopping = false
+                        val rs = results?.getStringArrayList(
+                            SpeechRecognizer.RESULTS_RECOGNITION)
+                        val said = rs?.firstOrNull { it.isNotBlank() }?.trim()
+                        if (!said.isNullOrEmpty()) {
+                            deliver(said)
+                        } else {
+                            val live = lastSysText
+                            if (wasStopping && !live.isNullOrBlank()) deliver(live, "live")
+                            else sysNoMatch()
+                        }
+                    }
+                    override fun onError(err: Int) {
+                        cancelSysStopTimer()
+                        val wasStopping = sysStopping
+                        sysStopping = false
+                        stopSys()
+                        if (wasStopping) {
+                            val live = lastSysText
+                            if (!live.isNullOrBlank()) deliver(live, "live")
+                            else sysNoMatch()
+                        } else if (err == SpeechRecognizer.ERROR_NO_MATCH
+                                || err == SpeechRecognizer.ERROR_SPEECH_TIMEOUT) {
+                            sysNoMatch()
+                        } else {
+                            tierAFailed("sys-$err")
+                        }
+                    }
+```
+```html
+// v1.4.37-beta105 (P1) — THE PIPE-BUILD LAW: one builder for the warmup and
+// the decode paths. A rejected build resets `pipe` + the warm flag so the
+// NEXT attempt rebuilds from scratch — the beta104 warmup kept the rejected
+// promise in `pipe` forever and every later decode failed with the same
+// stale error until the app restarted.
+function __buildPipe() {
+  return pipeline('automatic-speech-recognition',
+      '%%BOLTVOICEMODEL%%', { dtype: 'q8', device: 'wasm' })
+    .then(function (t) {
+      pipe = t;
+      try { window.BoltVoice.stage('pipe'); } catch (e) {}
+      return t;
+    })
+    .catch(function (e) {
+      pipe = null;
+      window.__boltWarm = 0;
+      throw e;
+    });
+}
+
+```
+```java
+@RunWith(RobolectricTestRunner.class)
+@Config(sdk = 34)
+public class SplitViewTest {
+
+    private static BrowserActivity fresh() {
+        BrowserActivity a = Robolectric.buildActivity(BrowserActivity.class).setup().get();
+        // TabManager is a process singleton: clear the previous test's tabs so
+        // every probe starts on one fresh home tab.
+        synchronized (a.tm.tabs) { a.tm.tabs.clear(); }
+        a.tm.addTab(new Tab());
+        a.tm.active = 0;
+        a.showTab(0);
+        return a;
+    }
+
+    private static Tab addWebTab(BrowserActivity a, String url) {
+        Tab t = new Tab();
+        t.isHome = false;
+        t.url = url;
+        t.title = "Page";
+        a.tm.addTab(t);
+        a.showTab(a.tm.active);
+        return t;
+    }
+
+    /** THE HOME GUARD: split refuses BEFORE creating a tab on the home page. */
+    @Test
+    public void enterSplit_fromHome_refusesWithoutLeakingATab() {
+        BrowserActivity a = fresh();
+        int before = a.tm.tabs.size();
+        a.enterSplitView();
+        assertFalse("split never mounts on the shared home view", a.splitOn());
+        assertEquals("no fresh tab leaked on the refusal", before, a.tm.tabs.size());
+    }
+
+    /** THE MAIN PATH: a web tab on top + the fresh home tab below mount, the
+     *  panes hold real views, and exit restores the top tab without a crash. */
+    @Test
+    public void enterSplit_webTop_mountsBothPanes_andExitRestoresTop() {
+        BrowserActivity a = fresh();
+        Tab web = addWebTab(a, "https://example.com/");
+        int before = a.tm.tabs.size();
+        a.enterSplitView();
+        assertTrue("split mounted", a.splitOn());
+        assertEquals("one fresh bottom tab added", before + 1, a.tm.tabs.size());
+        assertNotNull("top pane exists", a.splitTopPane);
+        assertNotNull("bottom pane exists", a.splitBotPane);
+        assertEquals("top pane holds the web view", web.web, a.splitTopPane.getChildAt(0));
+        assertEquals("bottom pane holds the shared home view (not Tab.homeView)",
+                a.homeView, a.splitBotPane.getChildAt(0));
+        assertEquals("the fresh bottom tab is a home tab",
+                true, a.tm.tabs.get(a.splitBotIdx).isHome);
+        // exit: the top tab retakes the pane, both tabs stay alive
+        int tabsNow = a.tm.tabs.size();
+        a.exitSplitView(false);
+        assertFalse("split closed", a.splitOn());
+        assertEquals("both tabs stay alive on exit", tabsNow, a.tm.tabs.size());
+        assertEquals("the top web retakes flContent", web.web,
+                a.flContent.getChildAt(a.flContent.getChildCount() - 1));
+        assertEquals("the top tab is active again", web, a.tm.current());
+    }
+
+    /** THE PANE-NAVIGATION LAW: the bottom home pane leaves home through the
+     *  ordinary omnibox funnel — the built web replaces the home view INSIDE
+     *  the bottom pane (the beta34 showTab early-return left the home view
+     *  stuck in the pane and the new page attached to the single pane). */
+    @Test
+    public void navigateBottomHomePane_swapsInBuiltWebInsideThePane() {
+        BrowserActivity a = fresh();
+        addWebTab(a, "https://example.com/");
+        a.enterSplitView();
+        assertTrue(a.splitOn());
+        a.setSplitFocus(true);
+        a.loadInTab("example.org");
+        Tab bot = a.tm.tabs.get(a.splitBotIdx);
+        assertFalse("the bottom tab left home", bot.isHome);
+        assertNotNull("the bottom tab built its web", bot.web);
+        assertEquals("the bottom pane holds the new web", bot.web,
+                a.splitBotPane.getChildAt(0));
+        assertTrue("the pair stays mounted", a.splitOn());
+        assertNotNull("the top pane still holds its web",
+                a.splitTopPane.getChildAt(0));
+    }
+
+    /** THE MEMBER-CLOSE LAW: closing the bottom member tears the pair down
+     *  cleanly (no stale index/pane, no crash) and shows the surviving tab. */
+    @Test
+    public void closeBottomMember_exitsSplitCleanly() {
+        BrowserActivity a = fresh();
+        Tab web = addWebTab(a, "https://example.com/");
+        a.enterSplitView();
+        assertTrue(a.splitOn());
+        int botIdx = a.splitBotIdx;
+        a.tm.close(botIdx);
+        a.showTab(Math.max(0, a.tm.active));
+        assertFalse("a vanished member unmounts the pair", a.splitOn());
+        assertTrue("the surviving web tab stays in the list", a.tm.tabs.contains(web));
+```
+
+## (4) THE EVIDENCE (the publish trail rides scripts/v1437b105/)
+
+- PRE-PUBLISH: this is the beta105 pre-tag build. The PENDING-TAG trail
+  values below fill in the records commit after the GitHub workflow run.
+- THE PRISTINE RED: scripts/instant_load_probe_beta105.py on the pristine
+  beta104 tree (77f22cb8) -> exit 1, naming the beta105 laws.
+- THE GREEN SIDE: the full ladder on this tree (GATE SLICE [1..PENDING-SLICE]
+  ALL GREEN), the Robolectric suite 154/0/0/3 (beta104's 150 + 4
+  beta105 SplitViewTest probes).
+- THE BUILD: APK PENDING-BYTES B (HEADROOM PENDING-HEADROOM B against the
   3,000,000 B target; the hard cap 6,000,000 B). The signer cert pinned
   BEFORE signing: BCD57EB42CA770A340F78AD64B56999D6238F88AB194CC8C787EE46082938AE4.
-- THE PUBLISH: head 54210e11; CI run 52711854229; SOURCE release 503643063
-  (https://github.com/arfan1210/bolt-browser/releases/tag/v1.4.37-beta104) then RELEASES 503643109 (https://github.com/arfan1210/bolt-browser-releases/releases/tag/v1.4.37-beta104),
-  prerelease=true BOTH; the asset Bolt-v1.4.37-beta104.apk sha256
-  861f76ce3fc90715c4984d0f204f2748d7a9ec9b8e38404215f4d30616c4a7e1 (md5 e1e2af95c5f17867a4555970966a1f4e); /latest stays v1.4.36 (vc150) on both
+- THE PUBLISH: head PENDING-HEAD; CI run PENDING-RUN; SOURCE release PENDING-SOURCE-ID
+  (https://github.com/arfan1210/bolt-browser/releases/tag/v1.4.37-beta105) then RELEASES PENDING-RELEASES-ID (https://github.com/arfan1210/bolt-browser-releases/releases/tag/v1.4.37-beta105),
+  prerelease=true BOTH; the asset Bolt-v1.4.37-beta105.apk sha256
+  PENDING-SHA (md5 PENDING-MD5); /latest stays v1.4.36 (vc150) on both
   repos; main UNMOVED.
 
 ## (5) THE GATES
 
-- test_v1525 (the 197th rung): A version/changelog; B A1/A2 persistent
-  identity + the Fresh-slot guard (the reroute diag, the re-verified
-  target, the refusing fallback, the coherent picker, the honest toast +
-  the copy=/reattach= fields); C A3 legacy reclaim; D A4 workspace hist;
-  E C1-C13 compat sweep (the watchdog's allow-while-idle fallback); F
-  probes + fence + invariants. Two of freebuff's pins were dated-re-pointed
-  (the toast wording, the generalizing guard expression) — each gained
-  assertions, none was weakened.
-- instant_load_probe_beta104: section G added (the two safety fixes + the
-  audit findings); RED 11 on the PR #3 head, RED 8 on the PR #4 head,
-  GREEN here.
-- The Robolectric baseline label on both byte-identical CI copies:
-  150/0/0/3 → 151/0/0/3 (the fresh-slot scan probe).
-- THE FULL LADDER: freebuff ran single gates only — its tree failed SIX of
-  203 rungs (verified on a pristine 0a700ccb worktree). Fixed at the root:
-  `repin_gates_1525` lacked the versionName equality-pin shape every
-  earlier sweep carried (test_v1389 moved its code to 251 and kept
-  beta103; the shape restored, re-run, idempotent 0); test_v1514 G5 was
-  split on the bare version string the blind sweeps move onto the newest
-  record (re-pointed TITLE-ANCHORED — the beta98 F5 law); test_screen S7
-  (the no-new-permissions law) caught SCHEDULE_EXACT_ALARM — re-pointed
-  with its justification (C8: the watchdog's exact alarm; a timing
-  permission only; Android 14 withholds it and the watchdog falls back to
-  setAndAllowWhileIdle); the beta101-103 gates' F8 label pins moved with
-  the tally. Every re-point dated; none weakened.
-- HANDBACK.md REBUILT as the ONE beta104 edition by this builder (not
-  appended).
+- test_v1526 (the 198th rung): A version/changelog; B P1 split repair;
+  C P2 voice search commit + pipe rebuild; D behavioral probes + probe;
+  E fences; F standing beta104 laws untouched.
+- instant_load_probe_beta105: RED on the pristine beta104 tree, GREEN here.
+- repin_gates_1526 (251/beta104 -> 252/beta105, CI label 154/0/0/3 on
+  both byte-identical CI copies).
+- HANDBACK.md REBUILT as the beta105 edition by this builder (not appended).
 
 ## (6) THE AUDIT REASONING
 
@@ -2366,14 +2741,12 @@ work differed from the repo).
   reopen must reattach the SAME name instead of allocating a new empty one.
 - (6.2) WHY "FRESH" GETS A NEW SLOT: a closed container's identity is
   permanent. A Fresh request on a reused slot routed to clearContainerProfile
-  would wipe the saved account (the beta104 review's HIGH data-loss flaw —
-  confirmed on the PR #3 head by the probe's B2b).
+  would wipe the saved account (the beta104 review's HIGH data-loss flaw).
   Fresh now skips any slot with a persisted identity; when all 20 slots are
   used or have saved logins it refuses with an honest toast rather than wipe.
 - (6.3) HONEST DOORS: a reopened Copy container reattaches its own session;
-  the toast and diag now say so (the brief's wording,
-  "reopened: its own session is intact"; `copy jar=reattached`;
-  `copy=1 reattach=1`) and only a genuine first copy claims a seed.
+  the toast and diag now say so ("reattached its own saved session",
+  "copy jar=reattached") and only a genuine first copy claims a seed.
 - (6.4) A3 legacy reclaim protects keptPaths; unreadable registries skip.
 - (6.5) HONEST LIMITS: A2 stops NEW cross-workspace collisions; pre-beta104
   saves with two workspaces sharing one slot id can still collide (single
@@ -2381,59 +2754,15 @@ work differed from the repo).
 - (6.6) WHAT ELSE WAS CHECKED: navfail's refusalsIn ledger scoping remains
   optional hygiene (not changed this round); dead clone machinery stays as
   pinned history.
-- (6.7) WHERE THE BRIEF DIFFERED FROM THE REPO (reality wins): the brief
-  audited freebuff's PR #3 head 269b53c9 (on the ci/mktag-b103 bootstrap
-  commit) and asked for the two safety fixes from scratch. The repo held a
-  NEWER freebuff branch — `freebuff/…-wip`, PR #4, "supersedes PR #3" —
-  the same beta104 commit rebased directly on wip/v1437's ca41b8f1 plus a
-  compile-fix commit, already WITHOUT the tag-bootstrap workflow, and
-  already carrying freebuff's own Fresh-reroute + reattach toast. It had
-  never been compiled or test-run ("no JDK in this workspace"). This round
-  integrated THAT branch (a clean fast-forward: no bootstrap commit, no
-  bootstrap file), then compiled it (OK), ran it (150/1/0/3 — the flaky
-  prune probe), and closed the remaining gaps against the brief's specs:
-  the reroute diag, the toast wording + diag fields, the honest full-table
-  toast (closing a tab frees nothing — a slot's identity is permanent), and
-  the findings below.
-- (6.8) THE PICKER: the brief's "picker stays coherent" — read against
-  real slots it is more than coherence. With permanent identities and the
-  picker always targeting the lowest free slot, ANY two-way sheet on a
-  saved slot (freebuff's "Reopen / New", or the brief's own Copy=reattach /
-  Fresh=reroute model) makes "Copy of main" unreachable after the very
-  first container is closed. Three honest choices fix it; the explicit
-  "new container" choice routes Copy and Fresh alike to a brand-new slot.
-- (6.9) THE REFUSING FALLBACK: `nextContainerId(skipPersisted)` caught a
-  throw from the scan and fell through to "lowest merely-unused" — a slot
-  that may hold a dormant container's saved identity; the reroute then set
-  `existingProfile = false` on assumption, `allocContainerProfileName`
-  would overwrite p<n>, the identity would orphan and the next sweep would
-  DELETE its jar. Unreachable today (the scan cannot throw), but it is the
-  exact shape of the owner's no-data-loss law, so the fallback refuses (21)
-  and the reroute re-verifies its target.
-- (6.10) THE WATCHDOG FALLBACK: `armWatchdog`'s own doc says the alarm must
-  survive the process while the device idles (AllowWhileIdle). Plain
-  `set()` is deferred for hours in Doze; `setAndAllowWhileIdle` needs no
-  exact-alarm grant (only the exact forms do) and keeps the wake. At
-  targetSdk 34 on Android 14 the grant is withheld from fresh installs, so
-  this fallback is the live path.
-- (6.11) THE FLAKY PROBE, FIXED AT THE ROOT: BoltApp.onCreate starts the
-  A3 sweep on a daemon thread; under Robolectric that thread runs in EVERY
-  test's app and can reclaim a prune probe's fixture before the probe's
-  own direct call (which then counts 0). The probes join any live sweep
-  before writing a fixture — the assertion is unchanged, the race is gone.
 
 ## (7) THE ROADMAP
 
-- THE OWNER'S DEVICE READ: close+reopen a container keeps its login; a
-  Fresh (or "new container") never wipes a closed container (the DevLog
-  carries `container fresh reroute n=… -> m=… identity=kept`); "Copy of
-  main" stays reachable from the picker after a container is closed;
-  workspace switches keep each container's jar and back-history; Android
-  12-14 media/watchdog work.
+- THE OWNER'S DEVICE READ: normal daily use — close+reopen a container keeps
+  its login; Fresh never wipes a closed container; workspace switches keep
+  each container's jar and back-history; Android 12-14 media/watchdog work.
 - THE STABLE v1.4.37 ROUND after that read (main moves only there).
-- A "forget this container" action: identities are permanent, so after 20
-  saved containers no new one can be created — the next round's design item.
 - The dead clone machinery's wholesale retirement — an owner-scoped
   cleanup round.
-- MAINTAINER size: the live file carries the beta10x records under the
-  60,000 B law (55,529 B at this build).
+- MAINTAINER size: the live file carries beta102 + beta103 + beta104
+  records under the 60,000 B law (56,088 B at this build); the next
+  round's first records edit moves beta102.

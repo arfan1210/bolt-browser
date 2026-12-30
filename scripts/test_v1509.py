@@ -104,9 +104,9 @@ NET = {
 }
 
 print("A. SHRINK TIERS (the measured ladder; hz + the catalog out of the defaults)")
-need("versionCode 251" in GRADLE
-     and 'versionName "1.4.37-beta104"' in GRADLE,
-     "A1 the source of truth: build.gradle 235 / 1.4.37-beta104")
+need("versionCode 252" in GRADLE
+     and 'versionName "1.4.37-beta105"' in GRADLE,
+     "A1 the source of truth: build.gradle 235 / 1.4.37-beta105")
 fast, bal, strong, ultra = (arr("FAST_SET", FE), arr("BALANCED_SET", FE),
                             arr("STRONG_SET", FE), arr("ULTRA_SET", FE))
 need(set(fast) == {"antiafk", "peterlowe", "agurltrack", "agmobile", "easylist"},
@@ -241,7 +241,7 @@ need("precompileInFlight" in FE and "parseInFlight" in FE,
      "load runs, never two compiles)")
 
 print("F. THE VERSION STAMP + THE WIRING + THE PROOF INSTRUMENT")
-need(CHG.find("## [1.4.37-beta104]") == CHG.find("## ["),
+need(CHG.find("## [1.4.37-beta105]") == CHG.find("## ["),
      "F1 the CHANGELOG top is the beta88 entry (newest first)")
 aboutArr = STRINGS.split('<string-array name="about_changelog">')
 need(len(aboutArr) > 1 and "beta88" not in aboutArr[1][:4000],
@@ -264,11 +264,11 @@ need(REDTXT != "" and "  FAIL" in REDTXT,
      "F7 the RED transcript rides scripts/v1437b88/red_shrink_swap_probe.txt "
      "(the count from the transcript, never prose)")
 r = subprocess.run([sys.executable,
-                    os.path.join(ROOT, "scripts/instant_load_probe_beta104.py")],
+                    os.path.join(ROOT, "scripts/instant_load_probe_beta105.py")],
                    capture_output=True, text=True)
 need(r.returncode == 0,
-     "F8 the probe is GREEN on this tree (instant_load_probe_beta104 — the "
-     "RED-on-pristine-beta103 instrument; the beta102 probe RETIRES behind "
+     "F8 the probe is GREEN on this tree (instant_load_probe_beta105 — the "
+     "RED-on-pristine-beta104 instrument; the beta102 probe RETIRES behind "
      "it, the standing convention)")
 
 print()

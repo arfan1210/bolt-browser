@@ -1,5 +1,57 @@
 # Changelog
 
+## [1.4.37-beta105] — 2026-12-30 (Round 4 HOTFIX 14: THE SPLIT-VIEW REPAIR + THE VOICE SEARCH COMMIT)
+
+versionCode 252 / "1.4.37-beta105". Base: beta104 vc251. Round 4's
+fourteenth hotfix. Fixes the two features the owner named: tabs split
+view (it always answered "Can't split this tab") and voice to search
+(losing the words on Done/Song with the system engine, and a failed
+model build poisoning later decodes).
+
+(P1) SPLIT VIEW REPAIR — the beta34 split read `Tab.homeView` for the
+fresh bottom home tab, but that field is never populated (the start page
+is the activity's shared `homeView` singleton). The bottom view was
+always null, so split ALWAYS failed after creating and leaking a new tab.
+The fixes: `splitViewOf` returns the shared home view for a home tab; a
+home top tab is refused BEFORE the fresh tab is created (honest toast);
+any failure closes the fresh tab; focus rides a `SplitPane` container's
+`dispatchTouchEvent` (the beta34 `setOnTouchListener(null)` in
+`detachSplitViews` wiped the WebView's own touch-position recorder);
+the pair tracks its members by OBJECT (`splitTopTab`/`splitBotTab`) and
+validates them on every `showTab` (closing, undoing, reordering or a
+workspace swap no longer leaves stale indexes/panes); a member's view
+change (home -> page, page -> home, rebuilt web) runs the ordinary
+`showTab` pass and re-pairs the two panes (`remountSplitFor`); `exitSplitView`
+detaches both pane views first so a home tab's `flContent.addView` no
+longer throws on the live pane parent; `showTab`'s home branch detaches
+the singleton from any old parent before adding it; the bottom home pane
+navigating through the omnibox now swaps the built web INTO the bottom
+pane instead of being left on the home view.
+
+(P2) VOICE TO SEARCH — with the phone's own recognizer (Tier A, the
+default when present) the card's Done and Song buttons called
+`stopAndDecode()`, saw no WASM capture (`capture == null`) and CLOSED the
+card, throwing the spoken words away. Now Done/Song route through
+`commitNow()`: Tier B still finalizes the capture, Tier A stops the
+recognizer (`finishSys`) and delivers its final result or its best live
+partial (2.5 s watchdog), else retries honestly. A no-match or
+speech-timeout error retries the phone engine (`sysNoMatch`, up to two
+misses) instead of dumping the user into the on-device download offer;
+`startSys` resets the WASM flag so the Fast-live chip cannot inherit a
+stale fallback state; the Fast-live chip cancels the WASM capture off
+the blocking `stop()`. In `assets/voice.html`, one `__buildPipe()` builder
+serves the warmup and decode paths; a rejected build resets `pipe` and
+the warm flag so later attempts rebuild instead of failing forever with
+the stale rejected promise.
+
+PROBES/GATES: SplitViewTest +4 Robolectric probes (home refusal with no
+leaked tab, enter/exit mount both panes + top restore, bottom-pane
+navigation swaps in the built web, closing a member unmounts the pair);
+rung #198 test_v1526 (A–F); instant_load_probe_beta105 (RED on pristine
+beta104 vc251, GREEN here); repin_gates_1526 (251/beta104 -> 252/beta105,
+CI label 154/0/0/3); HANDBACK rebuilt as the beta105 edition;
+MAINTAINER beta105 record.
+
 ## [1.4.37-beta104] — 2026-12-30 (Round 4 HOTFIX 13: PERSISTENT CONTAINER IDENTITY + LEGACY RECLAIM + WORKSPACE HISTORY + ANDROID 12–14 COMPAT)
 
 versionCode 251 / "1.4.37-beta104". Base: beta103 vc250. Round 4's

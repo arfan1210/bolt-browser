@@ -186,6 +186,26 @@ try {
 
 var pipe = null;
 
+// v1.4.37-beta105 (P1) — THE PIPE-BUILD LAW: one builder for the warmup and
+// the decode paths. A rejected build resets `pipe` + the warm flag so the
+// NEXT attempt rebuilds from scratch — the beta104 warmup kept the rejected
+// promise in `pipe` forever and every later decode failed with the same
+// stale error until the app restarted.
+function __buildPipe() {
+  return pipeline('automatic-speech-recognition',
+      '%%BOLTVOICEMODEL%%', { dtype: 'q8', device: 'wasm' })
+    .then(function (t) {
+      pipe = t;
+      try { window.BoltVoice.stage('pipe'); } catch (e) {}
+      return t;
+    })
+    .catch(function (e) {
+      pipe = null;
+      window.__boltWarm = 0;
+      throw e;
+    });
+}
+
 window.__reset = function () {
   window.__boltChunks.length = 0;
   // v1.4.37-beta36 (P6) — THE PIPE SURVIVES THE RESET (the per-utterance
@@ -208,13 +228,12 @@ window.__warmup = function () {
     if (window.__boltWarm) return;
     window.__boltWarm = 1;
     if (!pipe && !window.__boltPending) {
-      pipe = pipeline('automatic-speech-recognition',
-          '%%BOLTVOICEMODEL%%', { dtype: 'q8', device: 'wasm' })
-        .then(function (t) {
-          pipe = t;
+      pipe = __buildPipe();
+      try {
+        pipe.then(function () {
           try { window.BoltVoice.stage('pipe-warm'); } catch (e) {}
-          return t;
-        });
+        }, function () {});
+      } catch (e) {}
     }
   } catch (e) {}
 };
@@ -248,15 +267,7 @@ window.__voice = function (dataLen) {
   window.__boltPending = true;
   var p = pipe
     ? Promise.resolve(pipe)
-    : pipeline('automatic-speech-recognition',
-          '%%BOLTVOICEMODEL%%', { dtype: 'q8', device: 'wasm' })
-        .then(function (t) {
-          pipe = t;
-          // v1.4.37-beta35 (P3) — the pipe-built stage (the model files +
-          // the wasm session all landed and the pipeline object is live).
-          try { window.BoltVoice.stage('pipe'); } catch (e) {}
-          return t;
-        });
+    : (pipe = __buildPipe());
   p.then(function (t) {
     var audio = window.__boltPcmToFloat(b64, dataLen);
     return t(audio, { return_timestamps: false });

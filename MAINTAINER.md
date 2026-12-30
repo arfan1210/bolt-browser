@@ -615,7 +615,8 @@ route Fresh to a new slot/profile without a persisted identity; the
 `clearContainerProfile` call is guarded `!shared && !existingProfile`;
 `isolateLoginNow` also picks a fresh slot; when all 20 slots hold saved
 logins Fresh refuses with a toast instead of wiping. The picker labels a
-reused slot as Reopen/New; the reopen toast/diag now say "reattached its
+reused slot as Reopen/New and keeps the Copy-of-main door (a new slot);
+the reopen toast/diag now say "reattached its
 own saved session" / `copy jar=reattached`, and only a genuine first copy
 says "seeded from main's logins" / `copy jar=seeded`.
 (A3) LEGACY RECLAIM: `Tab.pruneContainerProfiles` now also deletes
@@ -641,6 +642,8 @@ WorkspacesTabTest +1 (workspace hist/cpn restore); rung #197 test_v1525
 (A–F) with the C1–C13 sweep + B2b/B2c/B2d Fresh guard and honest-toast
 pins; instant_load_probe_beta104 (RED on pristine beta103 vc250, GREEN
 here); repin_gates_1525 (250/beta103 → 251/beta104, CI label 150/0/0/3);
+dated gate re-points for test_v1389 (versionName), test_screen
+(SCHEDULE_EXACT_ALARM allowed) and test_v1514 G5 (beta104 markers);
 HANDBACK.md REBUILT as the beta104 edition by scripts/build_handback_beta104.py
 (one current-round header, anchor-sliced standing + beta104 code, no
 append); integration branch is wip/v1437 without tag-bootstrap.yml.
@@ -742,3 +745,38 @@ anonymous HTML redirect). main UNMOVED (3db44398). THE RECORDS: this
 commit (HANDBACK's verified trail; scripts/v1437b104/: publish_meta.json,
 apk_sha256.txt, apk_md5.txt, cert_pin.txt, release_run.txt, the red/green
 probes, ladder_pretag.txt, robo_tally.txt).
+
+## THE BETA105 ROUND RECORD (2026-12-30, freebuff — Round 4 HOTFIX 14: THE SPLIT-VIEW REPAIR + THE VOICE SEARCH COMMIT; v1.4.37-beta105 vc252, the TWENTY-FIFTH GitHub-built beta)
+
+**THE ROUND** (base beta104 vc251; the owner's two named features).
+(P1) SPLIT VIEW: beta34's split read `Tab.homeView` for the fresh bottom
+home tab — never populated (the start page is the activity's shared
+`homeView` singleton) — so the bottom view was always null and split
+ALWAYS answered "Can't split this tab" after leaking a new tab. Now
+`splitViewOf` returns the shared home view; a home top tab is refused
+BEFORE creating the fresh tab; any failure closes the fresh tab; focus
+rides `SplitPane.dispatchTouchEvent` (the old `setOnTouchListener(null)`
+wiped the WebView touch recorder); pair members are tracked by OBJECT
+(`splitTopTab`/`splitBotTab`) and validated in `showTab`; view changes
+remount via the ordinary `showTab` pass (`remountSplitFor`); `exitSplitView`
+detaches pane children first (home tab `addView` no longer throws);
+`showTab`'s home branch detaches the singleton before adding; bottom-pane
+omnibox navigation builds the web INTO the bottom pane.
+(P2) VOICE TO SEARCH: Tier A (phone recognizer) Done/Song called
+`stopAndDecode()`, saw `capture == null` and closed the card — the spoken
+words were lost. Now `commitNow()` routes Done/Song: Tier B finalizes the
+capture, Tier A `finishSys()` stops the recognizer and commits its final
+or best live partial (2.5 s watchdog), else retries; no-match/timeout
+retries the phone engine up to two misses (`sysNoMatch`) instead of
+jumping to the download offer; `startSys` resets `wantsWasm`; the
+Fast-live chip uses `capture.cancel()` (no blocking stop on UI).
+`assets/voice.html` gains `__buildPipe()`; a rejected build resets `pipe`
++ the warm flag so later decodes rebuild instead of failing forever.
+
+**PROBES/GATES**: SplitViewTest +4 Robolectric probes (154/0/0/3);
+rung #198 test_v1526 (A-F); instant_load_probe_beta105 (RED on pristine
+beta104 vc251, GREEN here); repin_gates_1526 (251/beta104 -> 252/beta105,
+CI label 154/0/0/3); HANDBACK.md rebuilt as the beta105 edition by
+scripts/build_handback_beta105.py; integration branch wip/v1437.
+
+**PUBLISHED**: PENDING — not built/published yet (no beta105 tag/run).
