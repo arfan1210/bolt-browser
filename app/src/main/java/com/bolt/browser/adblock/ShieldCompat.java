@@ -109,7 +109,9 @@ public final class ShieldCompat {
                 && (p.endsWith("/anchor") || p.endsWith("/bframe"));
     }
 
-    private static final Set<String> CAPTCHA_PAGES = ConcurrentHashMap.newKeySet();
+    // v1.4.37-beta103 (P1) — API-24-safe set (ConcurrentHashMap.newKeySet is API 26+)
+    private static final Set<String> CAPTCHA_PAGES =
+            java.util.Collections.newSetFromMap(new ConcurrentHashMap<String, Boolean>());
 
     /** @return true the first time this site shows a challenge. */
     public static boolean noteRequest(String pageBase, String url) {

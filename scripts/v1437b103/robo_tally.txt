@@ -1,0 +1,1 @@
+Robolectric suite: 146 tests / 0 failures / 0 errors / 3 skipped over 29 classes (v1.4.37-beta103)

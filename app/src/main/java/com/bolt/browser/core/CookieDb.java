@@ -127,6 +127,27 @@ public final class CookieDb {
 
     /** (1) copy the DB + -wal + -shm to a private temp dir, then read every
      *  row + the meta version. [why] names a refusal; rows stays 0. */
+
+    /** v1.4.37-beta103 (P1) — API-24-safe byte copy (the nio Files API is
+     *  API 26+; minSdk is 24). Never throws. */
+    private static boolean copyBytes(File s, File d) {
+        java.io.FileInputStream in = null;
+        java.io.FileOutputStream out = null;
+        try {
+            in = new java.io.FileInputStream(s);
+            out = new java.io.FileOutputStream(d);
+            byte[] buf = new byte[16384];
+            int r;
+            while ((r = in.read(buf)) > 0) out.write(buf, 0, r);
+            return true;
+        } catch (Throwable ignored) {
+            return false;
+        } finally {
+            if (out != null) { try { out.close(); } catch (Throwable ignored) {} }
+            if (in != null) { try { in.close(); } catch (Throwable ignored) {} }
+        }
+    }
+
     public static Copy read(Context c, List<Row> out) {
         Copy k = new Copy();
         File src = locateMainDb(c);
@@ -161,8 +182,8 @@ public final class CookieDb {
                 File f = new File(src.getParentFile(), "Cookies" + s);
                 if (!f.isFile()) continue;
                 try {
-                    java.nio.file.Files.copy(f.toPath(), new File(dir, "Cookies" + s).toPath());
-                    if (s.isEmpty()) haveDb = true;
+                    if (copyBytes(f, new File(dir, "Cookies" + s))
+                            && s.isEmpty()) haveDb = true;
                 } catch (Throwable ignored) {}
             }
             if (!haveDb) {

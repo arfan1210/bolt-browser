@@ -94,7 +94,7 @@ public class MediaWatchdog extends BroadcastReceiver {
                 Intent i = new Intent(context.getApplicationContext(),
                         MediaControlService.class);
                 i.setAction("com.bolt.browser.media.PHOENIX");
-                context.startForegroundService(i);
+                androidx.core.content.ContextCompat.startForegroundService(context, i);
                 com.bolt.browser.util.Diag.logSync(context,
                         "watchdog → phoenix (service start requested)");
                 return;

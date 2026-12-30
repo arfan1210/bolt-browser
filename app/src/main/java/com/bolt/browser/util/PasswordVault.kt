@@ -218,14 +218,18 @@ object PasswordVault {
                 it.write(out)
                 try { it.fd.sync() } catch (_: Throwable) {}   // survive a mid-write kill
             }
-            val target = encFile(c).toPath()
-            try {
-                java.nio.file.Files.move(tmp.toPath(), target,
-                        java.nio.file.StandardCopyOption.REPLACE_EXISTING,
-                        java.nio.file.StandardCopyOption.ATOMIC_MOVE)
-            } catch (e: java.nio.file.AtomicMoveNotSupportedException) {
-                java.nio.file.Files.move(tmp.toPath(), target,
-                        java.nio.file.StandardCopyOption.REPLACE_EXISTING)
+            val target = encFile(c)
+            // v1.4.37-beta103 (P1) — API-24-safe atomic replace: same-dir
+            // renameTo (rename(2) overwrites atomically); classic-stream
+            // copy fallback when the rename is refused. The old nio call is
+            // API 26+ (minSdk is 24): on Android 7.x it threw and every
+            // vault save failed.
+            if (!tmp.renameTo(target)) {
+                FileOutputStream(target).use {
+                    it.write(out)
+                    try { it.fd.sync() } catch (_: Throwable) {}
+                }
+                try { tmp.delete() } catch (_: Throwable) {}
             }
             unreadable = false
             writeIndex(c, arr)

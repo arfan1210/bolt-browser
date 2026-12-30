@@ -1,0 +1,21 @@
+A. the version
+  ok:   A1 build.gradle 250 / 1.4.37-beta103
+  ok:   A2 the CHANGELOG carries the beta103 entry
+B. P1 THE API-24 SAFE FORMS
+  ok:   B1 Diag: readFileBytes, no Files.readAllBytes
+  ok:   B2 BoltApp: moveFileReplace, no Files.move
+  ok:   B3 CookieDb: copyBytes, no nio
+  ok:   B4 PasswordVault: renameTo + stream fallback, no nio
+  ok:   B5 FilterEngine: loop join, no String.join
+  ok:   B6 BrowserActivity: TextUtils.join + anonymous ThreadLocal
+  ok:   B7 NightScreen: Calendar clock, no java.time
+  ok:   B8 ShieldCompat: Collections.newSetFromMap, no newKeySet
+  ok:   B9 media: ContextCompat.startForegroundService
+C. P2 THE IMPORT KEEP
+  ok:   C1 BoltApp: refused import files stay staged
+D. THE REPO-WIDE SWEEP
+  ok:   D1 zero API-26+ library calls in live code (hits: [])
+E. THE PROBES
+  ok:   E1 the three CompatSafeTest probes ride the tree
+
+GREEN — the beta103 probe passes on this tree

@@ -82,9 +82,9 @@ st_code = strip(st)
 ar_code = strip(ar)
 
 print("V0 — version + changelog")
-need(re.search(r"versionCode\s+249\b", gradle) is not None, "versionCode 249")
-need(re.search(r'versionName\s+"1\.4\.37-beta102"', gradle) is not None,
-     'versionName "1.4.37-beta102"')
+need(re.search(r"versionCode\s+250\b", gradle) is not None, "versionCode 250")
+need(re.search(r'versionName\s+"1\.4\.37-beta103"', gradle) is not None,
+     'versionName "1.4.37-beta103"')
 need("## [1.4.23]" in chg85, "the 1.4.23 About-changelog entry landed")  # v1.4.37-beta85 re-point (2026-12-27, the merge + the STABLE-ONLY array retirement)
 need("verifies the app actually" in chg85,
      "the changelog tells the user the launch-verification law honestly")

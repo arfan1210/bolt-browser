@@ -84,32 +84,70 @@ public class BoltApp extends Application {
         java.io.File staging = new java.io.File(base, ".bolt-import");
         java.io.File[] top = staging.listFiles();
         if (top == null || top.length == 0) return;
-        int n = moveTree(staging, base, 0);
-        deleteTree(staging);
+        boolean[] failed = new boolean[1];
+        int n = moveTree(staging, base, 0, failed);
+        // v1.4.37-beta103 (P1) — only remove the staging tree when every
+        // file moved: a refused move stays staged for the next start (the
+        // old unconditional deleteTree dropped unmoved files — import data
+        // loss).
+        if (!failed[0]) deleteTree(staging);
         try {
-            com.bolt.browser.util.Diag.logSync(this, "import applied " + n + " files");
+            com.bolt.browser.util.Diag.logSync(this, failed[0]
+                    ? "import applied " + n + " files (some stayed staged)"
+                    : "import applied " + n + " files");
         } catch (Throwable ignored) {}
     }
 
-    private static int moveTree(java.io.File srcDir, java.io.File dstDir, int n) {
+    private static int moveTree(java.io.File srcDir, java.io.File dstDir, int n,
+            boolean[] failed) {
         java.io.File[] fs = srcDir.listFiles();
         if (fs == null) return n;
         for (java.io.File f : fs) {
             if (f.isDirectory()) {
-                n = moveTree(f, new java.io.File(dstDir, f.getName()), n);
+                n = moveTree(f, new java.io.File(dstDir, f.getName()), n, failed);
                 try { f.delete(); } catch (Throwable ignored) {}
             } else {
                 try {
                     java.io.File dst = new java.io.File(dstDir, f.getName());
                     dst.getParentFile().mkdirs();
-                    if (dst.isDirectory()) continue;   // never trade a dir for a file
-                    java.nio.file.Files.move(f.toPath(), dst.toPath(),
-                            java.nio.file.StandardCopyOption.REPLACE_EXISTING);
-                    n++;
-                } catch (Throwable ignored) {}
+                    if (dst.isDirectory()) { failed[0] = true; continue; }   // never trade a dir for a file
+                    if (moveFileReplace(f, dst)) n++;
+                    else failed[0] = true;
+                } catch (Throwable ignored) { failed[0] = true; }
             }
         }
         return n;
+    }
+
+    /** v1.4.37-beta103 (P1) — API-24-safe move-over: renameTo first (same
+     *  filesystem -> atomic overwrite), classic-stream copy fallback.
+     *  the nio Files API is API 26+ (minSdk is 24: the old import
+     *  failed on Android 7.x; only the caller's source delete remains). */
+    private static boolean moveFileReplace(java.io.File src, java.io.File dst) {
+        try {
+            if (src.renameTo(dst)) return true;
+        } catch (Throwable ignored) {}
+        java.io.FileInputStream in = null;
+        java.io.FileOutputStream out = null;
+        try {
+            in = new java.io.FileInputStream(src);
+            out = new java.io.FileOutputStream(dst);
+            byte[] buf = new byte[16384];
+            int r;
+            while ((r = in.read(buf)) > 0) out.write(buf, 0, r);
+            try { out.getFD().sync(); } catch (Throwable ignored) {}
+            try { out.close(); } catch (Throwable ignored) {}
+            out = null;
+            try { in.close(); } catch (Throwable ignored) {}
+            in = null;
+            return true;
+        } catch (Throwable t) {
+            try { dst.delete(); } catch (Throwable ignored) {}
+            return false;
+        } finally {
+            if (out != null) { try { out.close(); } catch (Throwable ignored) {} }
+            if (in != null) { try { in.close(); } catch (Throwable ignored) {} }
+        }
     }
 
     private static void deleteTree(java.io.File f) {

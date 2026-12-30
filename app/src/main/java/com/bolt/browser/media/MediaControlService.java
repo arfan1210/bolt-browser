@@ -382,7 +382,7 @@ public class MediaControlService extends Service {
         i.putExtra(EXTRA_NAME, name == null ? "" : name);
         i.putExtra(EXTRA_JSON, json == null ? "{}" : json);
         try {
-            c.startForegroundService(i);
+            androidx.core.content.ContextCompat.startForegroundService(c, i);
         } catch (Throwable t) {
             try { c.startService(i); } catch (Throwable ignored) { }
         }

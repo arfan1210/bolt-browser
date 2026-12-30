@@ -2518,6 +2518,16 @@ python3 scripts/test_v1522.py || { echo "ERROR: beta101 gate failed"; exit 1; }
 # awaitContainerSeed returns at once while the copy seed is still armed.
 python3 scripts/test_v1523.py || { echo "ERROR: beta102 gate failed"; exit 1; }
 
+# v1.4.37-beta103 (Round 4 hotfix 12, 2026-12-30) — THE API-24 SAFE ROUND +
+# THE IMPORT KEEP: an audit against minSdk 24 (Android 7.x, no library
+# desugaring) found live calls to API-26+ library APIs — java.nio.file.Files
+# (log reads, backup import, password vault save, cookie jar copy),
+# String.join, java.time.LocalTime (night schedule), ThreadLocal.withInitial,
+# ConcurrentHashMap.newKeySet, bare startForegroundService — and a backup
+# import that always wiped staging (unmoved files lost). Every call now has
+# an API-24-safe form; refused import files stay staged for the next start.
+python3 scripts/test_v1524.py || { echo "ERROR: beta103 gate failed"; exit 1; }
+
 # v1.4.37-beta85 (the feat/features-fixes -> wip/v1437 merge, 2026-12-27)
 # — THE FEAT GATE FAMILY WIRES THE MERGED TREE: the beta97/98/99 round
 # gates (each dated-re-pointed onto 232/beta85 + the stable-only About

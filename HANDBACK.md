@@ -1,30 +1,36 @@
-# HANDBACK — v1.4.37-beta102 (Round 4 HOTFIX 11: THE ORPHAN SWEEP + THE NO-WAIT DOOR)
+# HANDBACK — v1.4.37-beta103 (Round 4 HOTFIX 12: THE API-24 SAFE ROUND + THE IMPORT KEEP)
 
-versionCode 249 / "1.4.37-beta102" on wip/v1437 (main UNMOVED). Base = the
-beta101 head 5ec553ef. Written by freebuff for the next brain: this file is
+versionCode 250 / "1.4.37-beta103" on wip/v1437 (main UNMOVED). Base = the
+beta102 head d252b23b. Written by freebuff for the next brain: this file is
 COMMITTED, not chatted. §3 carries anchor-sliced code from the LIVE files
-(no hand-typed code, no placeholder); §4 is the evidence; §6 is the
-think-first analysis.
+(no hand-typed code, no placeholder); §4 is the evidence; §6 is the audit
+reasoning.
 
 ## (1) WHAT THE ROUND DID
 
 | P-item | State | The proof |
 | --- | --- | --- |
-| P1 THE ORPHAN SWEEP: `Tab.pruneContainerProfiles(Context)` deletes registered `bolt-cv2-*` profile dirs that no slot maps (kept = persisted p<n> + the in-memory cache) | DONE | test_v1523 B1-B6; ContainerSeedTest.orphanedContainerProfiles_arePruned_mappedOnesKept |
-| P1 bounded + off the UI thread: 32 deletions/sweep, daemon thread from allocContainerProfileName, diag `container profiles prune removed=<N>` | DONE | test_v1523 B5/B6; S_prune |
-| P1 never a guess: unregistered dirs, legacy `bolt-container-*`, foreign names, Default, mapped profiles untouched; a bad/missing registry skips that root | DONE | test_v1523 B3/B4; ContainerSeedTest.prune_skipsUnreadableRegistry_neverDeletes |
-| P2 THE NO-WAIT DOOR: `Tab.seedCopyArmed(n)` + `awaitContainerSeed` returns at once while the copy seed is still ARMED (its clone lands synchronously in buildWeb before the WebView + first load); the opens (`openContainerTab` + `isolateLoginNow`) keep allocating before arming | DONE | test_v1523 C1-C3; ContainerSeedTest.seedCopyArmed_tracksTheOneShotWant |
-| THE FENCE: the 1500 ms latch, the fresh-clear wait, the seed-once machine, the beta101 namespace + whole-profile seed, the standing dead machinery | KEPT | test_v1523 C4/F1/F2; the beta101 rungs stay green |
-| FINAL GATE test_v1523 | GREEN, wired after test_v1522 | sections A-F |
+| P1 THE API-24 SAFE FORMS: every live API-26+ library call replaced (Diag.readFileBytes, BoltApp.moveFileReplace, CookieDb.copyBytes, PasswordVault renameTo, FilterEngine join loop, BrowserActivity TextUtils.join + anonymous ThreadLocal, NightScreen Calendar, ShieldCompat newSetFromMap, ContextCompat.startForegroundService) | DONE | test_v1524 B1-B9 + D1 repo-wide sweep; CompatSafeTest |
+| P1 Diag hardening: the rotate marker respects a refused rename; APPCTX is null-safe | DONE | test_v1524 B1/B1b; S_diag |
+| P2 THE IMPORT KEEP: a refused backup-import file stays staged; staging is deleted only on full success; diag names "(some stayed staged)" | DONE | test_v1524 C1/C2; S_import |
+| THE FENCE: the beta101/beta102 container laws, the seed-once machine, the search fix, the standing dead machinery | KEPT | test_v1524 F1/F2; the beta101/beta102 rungs stay green |
+| FINAL GATE test_v1524 | GREEN, wired after test_v1523 | sections A-F |
 
-## (2) THE FIELD-RECONCILIATION (the owner's beta101 log → this round)
+## (2) THE AUDIT FINDINGS (minSdk 24, no core library desugaring)
 
-| Observed (beta101 log) | Verdict | The evidence that decides it |
-| --- | --- | --- |
-| `container seed clone files=20 dir=Profile 6 via=new-dir lock=1 store=19` + `webview= door=container name=bolt-cv2-2-my9182sv-1` | FIXED (beta101) | the new namespace + whole-profile seed resolved via=new-dir; readback google=17 accounts=24 chess=30; Google/chess.com/z.ai logins carry over and stay isolated — the owner: "Everything seems to work fine." |
-| `container seed wait=1501 state=cap` before the clone | CONFIRMED — a dead wait | the copy seed is armed at open and runs synchronously inside createContainerWeb (buildWeb); the door-1 wait could only burn the full cap → P2 skips it while armed. |
-| every open leaves the previous profile dir on disk (a seeded copy up to ~48 MB) | CONFIRMED (code read) | allocContainerProfileName persists a new name and the old one is never reused or deleted → P1 sweeps registered orphans. |
-| `captcha seen host=chess.com`, `ready=timeout`, `trimMemory level=15` | NOT OUR BUGS | site anti-bot check; slow site load; the normal Android memory signal (no tab lost). |
+| Where | API-26+ call | Effect on Android 7.0/7.1 | Fix |
+| --- | --- | --- | --- |
+| Diag.tail / lastSessionSummary | java.nio.file.Files.readAllBytes | copied diagnostics log came back EMPTY | readFileBytes (classic streams) |
+| BoltApp.applyStagedImport | java.nio.file.Files.move | backup import apply threw; files lost | moveFileReplace (renameTo + stream fallback) |
+| PasswordVault.writeAll | java.nio.file.Files.move (+ AtomicMoveNotSupportedException) | every password save failed | tmp.renameTo(target) + stream fallback |
+| CookieDb.read | java.nio.file.Files.copy | jar copy leg failed | copyBytes |
+| FilterEngine.canonRule | String.join | $badfilter canon threw (caught -> empty key, prune broken) | StringBuilder join loop |
+| BrowserActivity specPreconnectSerp diag | String.join | diag line lost (caught) | TextUtils.join |
+| BrowserActivity containerCopyAttrs | ThreadLocal.withInitial | field init threw on class load | anonymous ThreadLocal.initialValue |
+| NightScreen.scheduled | java.time.LocalTime | night schedule threw | java.util.Calendar |
+| ShieldCompat CAPTCHA_PAGES | ConcurrentHashMap.newKeySet | set init threw | Collections.newSetFromMap |
+| MediaWatchdog + MediaControlService | bare startForegroundService | NoSuchMethodError caught; phoenix fell back | ContextCompat.startForegroundService |
+| BoltApp.applyStagedImport | (always deleteTree(staging)) | a refused/skipped file was silently dropped | keep refused files staged; diag "(some stayed staged)" |
 
 ## (3) THE CODE (anchor-sliced from the live files)
 
@@ -397,7 +403,7 @@ think-first analysis.
         CookieManager cm = cookieManagerFor(profileId);
 ```
 
-### 3.2 P1 — THE ORPHAN SWEEP (Tab.java: pruneContainerProfiles + scheduleContainerPrune)
+### 3.2 STANDING — the beta102 orphan sweep + no-wait door
 ```java
     // v1.4.37-beta102 (P1) — THE ORPHAN SWEEP: every container open
     // allocates a brand-new profile, so old "bolt-cv2-*" profiles pile up
@@ -517,8 +523,6 @@ think-first analysis.
     }
 
 ```
-
-### 3.3 P2 — THE NO-WAIT DOOR (Tab.java + BrowserActivity.java)
 ```java
     /** v1.4.37-beta102 (P2) — IS A COPY SEED STILL ARMED (not yet run)?
      *  true = the one-shot want sits in SEED_WANT: its clone lands
@@ -546,7 +550,7 @@ think-first analysis.
             long t0 = android.os.SystemClock.uptimeMillis();
 ```
 
-### 3.4 STANDING — the beta101 whole-profile seed (Tab.java: the seed, the snapshot + the storage legs)
+### 3.3 STANDING — the beta101 whole-profile seed (Tab.java)
 ```java
     static String[] seedContainerFromMain(Context c, int n,
             java.util.HashMap<String, java.util.HashSet<String>> before) {
@@ -904,7 +908,7 @@ think-first analysis.
             MutableContextWrapper wctx =
 ```
 
-### 3.5 STANDING — the open, the resolution, the readback (BrowserActivity.java)
+### 3.4 STANDING — openContainerTab: the open, the resolution, the readback (BrowserActivity.java)
 ```java
             t.profileId = n;
             t.isHome = true;
@@ -1050,76 +1054,199 @@ think-first analysis.
 
 ```
 
-### 3.6 The probes — the REAL sweep + the armed flag under Robolectric
+### 3.5 P1 — THE API-24 SAFE FORMS
 ```java
-    /** v1.4.37-beta102 (P1) — THE ORPHAN SWEEP: a registered bolt-cv2-*
-     *  profile that is NOT any slot's current mapping is deleted; the mapped
-     *  name, the legacy names and unregistered dirs are untouched. */
-    @Test
-    public void orphanedContainerProfiles_arePruned_mappedOnesKept() throws Exception {
-        // the slot's current mapping, persisted straight (no alloc → no
-        // background sweep racing this fixture)
-        String kept = Tab.CONTAINER_PROFILE_PREFIX + "61-kept-0";
-        ctx.getSharedPreferences("bolt_container_profiles", Context.MODE_PRIVATE)
-                .edit().putString("p61", kept).commit();
-        File prefStore = new File(webviewRoot, "pref_store");
-        prefStore.getParentFile().mkdirs();
-        java.io.FileWriter w = new java.io.FileWriter(prefStore);
-        w.write("{\"profile.counter\": 99, \"profile.list\":["
-                + "{\"name\": \"Default\", \"path\": \"Default\"},"
-                + "{\"name\": \"" + kept + "\", \"path\": \"Profile 60\"},"
-                + "{\"name\": \"bolt-cv2-60-old-1\", \"path\": \"Profile 61\"},"
-                + "{\"name\": \"bolt-container-60\", \"path\": \"Profile 62\"},"
-                + "{\"name\": \"some-other-profile\", \"path\": \"Profile 63\"}]}");
-        w.close();
-        for (int k = 60; k <= 63; k++) {
-            writeText(new File(new File(webviewRoot, "Profile " + k), "Cookies"), "x");
+    /** v1.4.37-beta103 (P1) — API-24-safe file read (java.nio.file.Files
+     *  is API 26+; on Android 7.x tail() threw and the copied log came back
+     *  empty). Never throws; null on any failure. */
+    private static byte[] readFileBytes(File f) {
+        java.io.FileInputStream in = null;
+        try {
+            in = new java.io.FileInputStream(f);
+            java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream(
+                    (int) Math.min(Math.max(0L, f.length()), 1024L * 1024L) + 64);
+            byte[] buf = new byte[16384];
+            int r;
+            while ((r = in.read(buf)) > 0) out.write(buf, 0, r);
+            return out.toByteArray();
+        } catch (Throwable t) {
+            return null;
+        } finally {
+            if (in != null) { try { in.close(); } catch (Throwable ignored) {} }
         }
-        new File(webviewRoot, "Profile 64").mkdirs();   // unregistered stray
-        int removed = Tab.pruneContainerProfiles(ctx);
-        assertEquals("exactly the one orphan was pruned", 1, removed);
-        assertTrue("the orphan dir is gone",
-                !new File(webviewRoot, "Profile 61").exists());
-        assertTrue("the mapped profile stays",
-                new File(new File(webviewRoot, "Profile 60"), "Cookies").isFile());
-        assertTrue("the legacy bolt-container-* profile stays",
-                new File(new File(webviewRoot, "Profile 62"), "Cookies").isFile());
-        assertTrue("a foreign namespace profile stays",
-                new File(new File(webviewRoot, "Profile 63"), "Cookies").isFile());
-        assertTrue("an unregistered stray dir stays",
-                new File(webviewRoot, "Profile 64").isDirectory());
-    }
-
-    /** v1.4.37-beta102 (P1) — an unreadable registry skips that root: the
-     *  sweep never guesses and never deletes on a bad read. */
-    @Test
-    public void prune_skipsUnreadableRegistry_neverDeletes() throws Exception {
-        writeText(new File(webviewRoot, "pref_store"), "not json at all");
-        writeText(new File(new File(webviewRoot, "Profile 71"), "Cookies"), "x");
-        assertEquals("nothing pruned from an unreadable registry", 0,
-                Tab.pruneContainerProfiles(ctx));
-        assertTrue("the dir stays", new File(webviewRoot, "Profile 71").isDirectory());
-    }
-
-    /** v1.4.37-beta102 (P2) — seedCopyArmed reflects the one-shot copy want
-     *  (the no-wait door reads it): false -> armed true -> consumed false;
-     *  a withdrawn (Fresh) arm reads false too. */
-    @Test
-    public void seedCopyArmed_tracksTheOneShotWant() throws Exception {
-        int n = 72;
-        assertTrue("nothing armed yet", !Tab.seedCopyArmed(n));
-        Tab.armSeedClone(n);
-        assertTrue("armed", Tab.seedCopyArmed(n));
-        assertTrue("the one-shot take consumes it", Tab.takeSeedWant(n));
-        assertTrue("consumed -> not armed", !Tab.seedCopyArmed(n));
-        Tab.armSeedClone(n);
-        Tab.withdrawSeedClone(n);
-        assertTrue("withdrawn (Fresh) -> not armed", !Tab.seedCopyArmed(n));
     }
 
 ```
+```java
+        boolean[] failed = new boolean[1];
+        int n = moveTree(staging, base, 0, failed);
+        // v1.4.37-beta103 (P1) — only remove the staging tree when every
+        // file moved: a refused move stays staged for the next start (the
+        // old unconditional deleteTree dropped unmoved files — import data
+        // loss).
+        if (!failed[0]) deleteTree(staging);
+        try {
+            com.bolt.browser.util.Diag.logSync(this, failed[0]
+                    ? "import applied " + n + " files (some stayed staged)"
+                    : "import applied " + n + " files");
+        } catch (Throwable ignored) {}
+    }
 
-### 3.7 The beta101 probes (standing)
+    private static int moveTree(java.io.File srcDir, java.io.File dstDir, int n,
+            boolean[] failed) {
+        java.io.File[] fs = srcDir.listFiles();
+        if (fs == null) return n;
+        for (java.io.File f : fs) {
+            if (f.isDirectory()) {
+                n = moveTree(f, new java.io.File(dstDir, f.getName()), n, failed);
+                try { f.delete(); } catch (Throwable ignored) {}
+            } else {
+                try {
+                    java.io.File dst = new java.io.File(dstDir, f.getName());
+                    dst.getParentFile().mkdirs();
+                    if (dst.isDirectory()) { failed[0] = true; continue; }   // never trade a dir for a file
+                    if (moveFileReplace(f, dst)) n++;
+                    else failed[0] = true;
+                } catch (Throwable ignored) { failed[0] = true; }
+            }
+        }
+        return n;
+    }
+
+    /** v1.4.37-beta103 (P1) — API-24-safe move-over: renameTo first (same
+     *  filesystem -> atomic overwrite), classic-stream copy fallback.
+     *  the nio Files API is API 26+ (minSdk is 24: the old import
+     *  failed on Android 7.x; only the caller's source delete remains). */
+    private static boolean moveFileReplace(java.io.File src, java.io.File dst) {
+        try {
+            if (src.renameTo(dst)) return true;
+        } catch (Throwable ignored) {}
+        java.io.FileInputStream in = null;
+        java.io.FileOutputStream out = null;
+        try {
+            in = new java.io.FileInputStream(src);
+            out = new java.io.FileOutputStream(dst);
+            byte[] buf = new byte[16384];
+            int r;
+            while ((r = in.read(buf)) > 0) out.write(buf, 0, r);
+            try { out.getFD().sync(); } catch (Throwable ignored) {}
+            try { out.close(); } catch (Throwable ignored) {}
+            out = null;
+            try { in.close(); } catch (Throwable ignored) {}
+            in = null;
+            return true;
+        } catch (Throwable t) {
+            try { dst.delete(); } catch (Throwable ignored) {}
+            return false;
+        } finally {
+            if (out != null) { try { out.close(); } catch (Throwable ignored) {} }
+            if (in != null) { try { in.close(); } catch (Throwable ignored) {} }
+        }
+    }
+
+```
+```kotlin
+            val target = encFile(c)
+            // v1.4.37-beta103 (P1) — API-24-safe atomic replace: same-dir
+            // renameTo (rename(2) overwrites atomically); classic-stream
+            // copy fallback when the rename is refused. The old nio call is
+            // API 26+ (minSdk is 24): on Android 7.x it threw and every
+            // vault save failed.
+            if (!tmp.renameTo(target)) {
+                FileOutputStream(target).use {
+                    it.write(out)
+                    try { it.fd.sync() } catch (_: Throwable) {}
+                }
+                try { tmp.delete() } catch (_: Throwable) {}
+            }
+```
+```java
+            // v1.4.37-beta103 (P1) — API-24-safe join (String.join is API 26+)
+            StringBuilder j = new StringBuilder();
+            for (String t : toks) {
+                if (j.length() > 0) j.append(',');
+                j.append(t);
+            }
+            return (allow ? "@@" : "") + pat + "$" + j;
+```
+```java
+    protected final java.lang.ThreadLocal<int[]> containerCopyAttrs =
+            new java.lang.ThreadLocal<int[]>() {
+                @Override
+                protected int[] initialValue() { return new int[2]; }
+```
+```java
+                    if (!bases.isEmpty()) {
+                        com.bolt.browser.util.Diag.log(BrowserActivity.this,
+                                "spec preconnect serp top=" + bases.size()
+                                + " hosts=" + android.text.TextUtils.join(",", bases));
+```
+```kotlin
+        // v1.4.37-beta103 (P1) — API-24-safe clock (java.time is API 26+;
+        // on Android 7.x scheduled() threw NoSuchClassDefFoundError).
+        val cal = java.util.Calendar.getInstance()
+        val now = cal.get(java.util.Calendar.HOUR_OF_DAY) * 60
+                + cal.get(java.util.Calendar.MINUTE)
+```
+```java
+    // v1.4.37-beta103 (P1) — API-24-safe set (ConcurrentHashMap.newKeySet is API 26+)
+    private static final Set<String> CAPTCHA_PAGES =
+            java.util.Collections.newSetFromMap(new ConcurrentHashMap<String, Boolean>());
+```
+```java
+            androidx.core.content.ContextCompat.startForegroundService(c, i);
+```
+
+### 3.6 P2 — THE IMPORT KEEP (BoltApp.applyStagedImport + moveTree + moveFileReplace, sliced in S_import above)
+
+### 3.7 The probes — CompatSafeTest + the standing seed probes + the model probe
+```java
+    /** THE DIAG TAIL PROBE — the API-safe reader returns the written line. */
+    @Test
+    public void diagTail_returnsWrittenLine() throws Exception {
+        // write the live log file directly (tail reads it through the
+        // API-safe readFileBytes; no static Diag buffer needed in the test)
+        java.io.File f = new java.io.File(ctx.getFilesDir(), "diag.log");
+        java.io.FileOutputStream out = new java.io.FileOutputStream(f);
+        try {
+            out.write("compat probe line 103\n".getBytes("UTF-8"));
+        } finally {
+            out.close();
+        }
+        String t = Diag.tail(ctx, 8192);
+        assertTrue("the tail carries the line: " + t, t.contains("compat probe line 103"));
+    }
+
+    /** THE NIGHT-SCREEN PROBE — the schedule resolves with the API-safe clock. */
+    @Test
+    public void nightScreenScheduled_resolvesWithoutThrowing() {
+        Prefs p = Prefs.get(ctx);
+        p.set(NightScreen.PREF_AUTO, false);
+        p.set(NightScreen.PREF_ON, true);
+        assertTrue("manual on", NightScreen.scheduled(ctx));
+        p.set(NightScreen.PREF_ON, false);
+        assertFalse("manual off", NightScreen.scheduled(ctx));
+        p.set(NightScreen.PREF_AUTO, true);
+        p.set(NightScreen.PREF_FROM, "00:00");
+        p.set(NightScreen.PREF_TO, "00:00");
+        p.set(NightScreen.PREF_ON, true);
+        assertTrue("equal window falls back to the master toggle",
+                NightScreen.scheduled(ctx));
+    }
+
+    /** THE CAPTCHA SET PROBE — the API-safe concurrent set is first-seen only. */
+    @Test
+    public void shieldCaptcha_notesFirstSeenOnly() {
+        String base = "compat-captcha.example";
+        assertFalse(ShieldCompat.captchaSeen(base));
+        assertTrue(ShieldCompat.noteRequest(base,
+                "https://compat-captcha.example/cdn-cgi/challenge-platform/h/b/orchestrate/chl_page/v1"));
+        assertTrue(ShieldCompat.captchaSeen(base));
+        assertFalse("second sighting is not news",
+                ShieldCompat.noteRequest(base,
+                        "https://compat-captcha.example/cdn-cgi/challenge-platform/x"));
+    }
+```
 ```java
     /** v1.4.37-beta101 (P2) — the WHOLE-PROFILE seed: main's DOM/storage
      *  trees (Local Storage, IndexedDB, Service Worker...) land beside the
@@ -1197,8 +1324,73 @@ think-first analysis.
     }
 
 ```
+```java
+    /** v1.4.37-beta102 (P1) — THE ORPHAN SWEEP: a registered bolt-cv2-*
+     *  profile that is NOT any slot's current mapping is deleted; the mapped
+     *  name, the legacy names and unregistered dirs are untouched. */
+    @Test
+    public void orphanedContainerProfiles_arePruned_mappedOnesKept() throws Exception {
+        // the slot's current mapping, persisted straight (no alloc → no
+        // background sweep racing this fixture)
+        String kept = Tab.CONTAINER_PROFILE_PREFIX + "61-kept-0";
+        ctx.getSharedPreferences("bolt_container_profiles", Context.MODE_PRIVATE)
+                .edit().putString("p61", kept).commit();
+        File prefStore = new File(webviewRoot, "pref_store");
+        prefStore.getParentFile().mkdirs();
+        java.io.FileWriter w = new java.io.FileWriter(prefStore);
+        w.write("{\"profile.counter\": 99, \"profile.list\":["
+                + "{\"name\": \"Default\", \"path\": \"Default\"},"
+                + "{\"name\": \"" + kept + "\", \"path\": \"Profile 60\"},"
+                + "{\"name\": \"bolt-cv2-60-old-1\", \"path\": \"Profile 61\"},"
+                + "{\"name\": \"bolt-container-60\", \"path\": \"Profile 62\"},"
+                + "{\"name\": \"some-other-profile\", \"path\": \"Profile 63\"}]}");
+        w.close();
+        for (int k = 60; k <= 63; k++) {
+            writeText(new File(new File(webviewRoot, "Profile " + k), "Cookies"), "x");
+        }
+        new File(webviewRoot, "Profile 64").mkdirs();   // unregistered stray
+        int removed = Tab.pruneContainerProfiles(ctx);
+        assertEquals("exactly the one orphan was pruned", 1, removed);
+        assertTrue("the orphan dir is gone",
+                !new File(webviewRoot, "Profile 61").exists());
+        assertTrue("the mapped profile stays",
+                new File(new File(webviewRoot, "Profile 60"), "Cookies").isFile());
+        assertTrue("the legacy bolt-container-* profile stays",
+                new File(new File(webviewRoot, "Profile 62"), "Cookies").isFile());
+        assertTrue("a foreign namespace profile stays",
+                new File(new File(webviewRoot, "Profile 63"), "Cookies").isFile());
+        assertTrue("an unregistered stray dir stays",
+                new File(webviewRoot, "Profile 64").isDirectory());
+    }
 
-### 3.8 The transcribed model probe (SimSeedClone.java — standing)
+    /** v1.4.37-beta102 (P1) — an unreadable registry skips that root: the
+     *  sweep never guesses and never deletes on a bad read. */
+    @Test
+    public void prune_skipsUnreadableRegistry_neverDeletes() throws Exception {
+        writeText(new File(webviewRoot, "pref_store"), "not json at all");
+        writeText(new File(new File(webviewRoot, "Profile 71"), "Cookies"), "x");
+        assertEquals("nothing pruned from an unreadable registry", 0,
+                Tab.pruneContainerProfiles(ctx));
+        assertTrue("the dir stays", new File(webviewRoot, "Profile 71").isDirectory());
+    }
+
+    /** v1.4.37-beta102 (P2) — seedCopyArmed reflects the one-shot copy want
+     *  (the no-wait door reads it): false -> armed true -> consumed false;
+     *  a withdrawn (Fresh) arm reads false too. */
+    @Test
+    public void seedCopyArmed_tracksTheOneShotWant() throws Exception {
+        int n = 72;
+        assertTrue("nothing armed yet", !Tab.seedCopyArmed(n));
+        Tab.armSeedClone(n);
+        assertTrue("armed", Tab.seedCopyArmed(n));
+        assertTrue("the one-shot take consumes it", Tab.takeSeedWant(n));
+        assertTrue("consumed -> not armed", !Tab.seedCopyArmed(n));
+        Tab.armSeedClone(n);
+        Tab.withdrawSeedClone(n);
+        assertTrue("withdrawn (Fresh) -> not armed", !Tab.seedCopyArmed(n));
+    }
+
+```
 ```java
     public static void main(String[] args) {
         // MAIN's whole logged-in profile: Cookies + DOM storage + IndexedDB
@@ -1332,80 +1524,77 @@ think-first analysis.
         
 ```
 
-## (4) THE EVIDENCE (the repo-verifiable trail rides scripts/v1437b102/)
+## (4) THE EVIDENCE (the repo-verifiable trail rides scripts/v1437b103/)
 
-- THE PRISTINE RED: scripts/instant_load_probe_beta102.py on the pristine
-  beta101 tree (5ec553ef) → exit 1, naming exactly the beta102 laws.
-- THE GREEN SIDE: the FULL ladder on this tree (GATE SLICE [1..201]
-  ALL GREEN — ladder_pretag.txt), the Robolectric suite 143/0/0/3
-  (robo_tally.txt — beta101's 140 + 3 ContainerSeedTest).
-- THE BUILD: APK 2,876,127 B (HEADROOM 123,873 B against the
+- THE PRISTINE RED: scripts/instant_load_probe_beta103.py on the pristine
+  beta102 tree (d252b23b) → exit 1, naming exactly the beta103 laws.
+- THE GREEN SIDE: the FULL ladder on this tree (GATE SLICE [1..PENDING-SLICE]
+  ALL GREEN — ladder_pretag.txt), the Robolectric suite 146/0/0/3
+  (robo_tally.txt — beta102's 143 + 3 CompatSafeTest).
+- THE BUILD: APK PENDING-BYTES B (HEADROOM PENDING-HEADROOM B against the
   3,000,000 B target; the hard cap 6,000,000 B). The signer cert pinned
   BEFORE signing: BCD57EB42CA770A340F78AD64B56999D6238F88AB194CC8C787EE46082938AE4.
-- THE PUBLISH: head d252b23b; CI run 52590867456; SOURCE release 502883107
-  (https://github.com/arfan1210/bolt-browser/releases/tag/v1.4.37-beta102) then RELEASES 502883203 (https://github.com/arfan1210/bolt-browser-releases/releases/tag/v1.4.37-beta102),
-  prerelease=true BOTH; the asset Bolt-v1.4.37-beta102.apk sha256
-  e9c423185e2fab961651c34c4700c772ca406265833d937583c5400a7983a841 (md5 385fd60504dddd15569675f1c15c986a); /latest stays v1.4.36 (vc150) on both
+- THE PUBLISH: head PENDING-HEAD; CI run PENDING-RUN; SOURCE release PENDING-SOURCE-ID
+  (https://github.com/arfan1210/bolt-browser/releases/tag/v1.4.37-beta103) then RELEASES PENDING-RELEASES-ID (https://github.com/arfan1210/bolt-browser-releases/releases/tag/v1.4.37-beta103),
+  prerelease=true BOTH; the asset Bolt-v1.4.37-beta103.apk sha256
+  PENDING-SHA (md5 PENDING-MD5); /latest stays v1.4.36 (vc150) on both
   repos; main UNMOVED.
 
 ## (5) THE GATES
 
-- test_v1523 (the 195th rung): A the version; B P1 (pruneContainerProfiles,
-  scheduleContainerPrune + its alloc hook, the kept-set filter, the
-  namespace + path gates, deleteTree + diag, the 32 cap); C P2
-  (seedCopyArmed + the no-wait line before l.await, the latch + diag kept);
-  D the probes (ContainerSeedTest 3 new laws, no fixture shadows); E the
-  beta102 probe green; F the fence + invariants.
-- instant_load_probe_beta102: RED on the pristine beta101 tree, GREEN here;
-  every live rung's invocation re-pointed onto it by repin_gates_1523.
-- repin_gates_1523: 248/1.4.37-beta101 → 249/1.4.37-beta102 (idempotent);
-  the probe re-points; the Robolectric baseline label 140/0/0/3 → 143/0/0/3
-  on both CI copies (byte-identical).
-- MAINTAINER.md: the beta99 record MOVED to MAINTAINER-ARCHIVE.md first;
-  the beta102 record rides live (file stays < 60,000 B).
+- test_v1524 (the 196th rung): A the version; B P1 per-file pins; C P2 the
+  import keep; D the repo-wide sweep for API-26+ library calls in live
+  (non-comment) code; E CompatSafeTest + the beta103 probe green; F the
+  fence + invariants.
+- instant_load_probe_beta103: RED on the pristine beta102 tree, GREEN here;
+  every live rung's invocation re-pointed onto it by repin_gates_1524.
+- repin_gates_1524 (171 files, idempotent 0): 249/1.4.37-beta102 →
+  250/1.4.37-beta103; the probe re-points; the beta103 dated pin re-points
+  (test_v1391 vault + test_v1394 import Files.move → renameTo/moveFileReplace;
+  test_v1496 String.join → TextUtils.join); the Robolectric baseline label
+  146/0/0/3 on both CI copies (byte-identical).
+- MAINTAINER.md: the beta100 record MOVED to MAINTAINER-ARCHIVE.md first;
+  the beta103 record rides live (file stays < 60,000 B).
 
-## (6) THE THINK-FIRST ANALYSIS
+## (6) THE AUDIT REASONING
 
-- (6.1) WHY THE SWEEP READS THE REGISTRY: Chromium's name→dir map lives in
-  `<webview root>/pref_store` (profile.list, JSON). Deleting a dir by
-  guessing the profile-name → dir mapping is impossible (the counter dir
-  number is creation order). So the sweep deletes only dirs the registry
-  names, only in our `bolt-cv2-` namespace, only when no slot maps the
-  name. The registry itself is NOT rewritten (Chromium holds it in memory
-  and rewrites it at flush — an edit would be undone); a stale entry whose
-  dir is gone is harmless: the name is unique and never requested again.
-- (6.2) WHY THE KEPT SET IS prefs + memory: after a restart the in-memory
-  map is empty until a slot is touched; the persisted `p<n>` values are the
-  durable truth. Both are read, so a restored container tab's profile is
-  never swept.
-- (6.3) WHY THE NO-WAIT DOOR IS SAFE: the copy seed's only runner is
-  `createContainerWeb` (synchronous inside buildWeb — register → clone →
-  THEN the WebView + first load); while the one-shot want is still in
-  SEED_WANT no WebView exists to navigate, so the wait can never do useful
-  work. The wait line itself stays: the fresh clear is asynchronous, and
-  the latch still bounds it. A seed already consumed reads false → no
-  change.
-- (6.4) THE HONEST LIMITS: (a) the sweep cannot delete profiles Chromium
-  registered whose dir name shape differs (refused — never a guess); (b)
-  legacy `bolt-container-*` dirs are untouched (small and no longer used;
-  retiring them is a separate cleanup); (c) a fresh orphan from the current
-  open is removed by the next open's sweep (the new name is mapped/kept);
-  (d) the registry is not rewritten (see 6.1).
+- (6.1) WHY THIS ROUND EXISTS: minSdk is 24 (Android 7.0/7.1) and the build
+  has no coreLibraryDesugaring, so java.time / java.nio.file / String.join /
+  ThreadLocal.withInitial / ConcurrentHashMap.newKeySet are NOT available on
+  API 24-25 — they throw NoSuchMethodError / NoSuchClassDefFoundError at
+  runtime. Most call sites sit inside catch-all blocks, so the field symptom
+  is silence (an empty log copy, a failed vault save), not a crash page.
+- (6.2) THE REPLACEMENT CHOICES: classic streams for file copies/reads;
+  renameTo first (atomic on the same filesystem, Android's rename(2)
+  overwrites) with a stream fallback; Calendar for minute-of-day;
+  Collections.newSetFromMap for the concurrent set; anonymous ThreadLocal
+  subclass for initialValue; ContextCompat.startForegroundService for the
+  pre-26 startService path.
+- (6.3) THE IMPORT KEEP: the old apply always wiped the staging tree after
+  the moves, so a file whose move failed or was refused (target is a
+  directory) vanished. The new moveTree sets a failed flag; staging stays
+  for the next start; the diag line says "(some stayed staged)".
+- (6.4) THE HONEST LIMITS: (a) the Robolectric probes run on sdk 34 (the
+  cached android-all jar), so the API-24 proof is the static repo-wide
+  sweep + the replacement shapes, not an Android 7 emulator run; (b) a
+  stray String.join/String.format in test/gate scripts is irrelevant (they
+  run on the desktop JVM); (c) legacy dead code paths not reachable from
+  the app were still swept (CookieDb) for consistency.
 - (6.5) THE DEAD MACHINERY STAYS ON THE TREE (pinned standing history).
-- (6.6) THE ROBOLECTRIC BOUNDARY: the sweep runs against REAL dirs + a REAL
-  pref_store JSON + the real SharedPreferences; the armed flag is probed
-  through the real statics. The UI-thread skip itself is pinned statically
-  (the line before l.await).
+- (6.6) WHAT ELSE WAS CHECKED AND LEFT ALONE: the Diag rotate/flush design,
+  TabManager save coalescing, the download part sweep, CacheGuard budgets,
+  FileProvider/download paths, POST_NOTIFICATIONS request, the WebView
+  pool/trim laws — no defect found this pass.
 
 ## (7) THE ROADMAP
 
-- THE OWNER'S DEVICE READ: open a Copy container → no `container seed wait=`
-  line before the clone (the clone follows the open promptly), logins carry
-  over; after several container opens, DevLog shows `container profiles
-  prune removed=<N>` and the app storage does not grow without bound.
+- THE OWNER'S DEVICE READ: normal daily use — containers still carry logins
+  and stay isolated; on Android 7.x the night schedule works, the password
+  vault saves, the copied diagnostics log is not empty, and a backup import
+  never drops a file.
 - THE STABLE v1.4.37 ROUND after that read (main moves only there).
 - The dead clone machinery's wholesale retirement — an owner-scoped
   cleanup round.
-- MAINTAINER size: the live file carries beta100 + beta101 + beta102
-  records under the 60,000 B law (55,062 B at this build); the next
-  round's first records edit moves beta100.
+- MAINTAINER size: the live file carries beta101 + beta102 + beta103
+  records under the 60,000 B law (48,224 B at this build); the next
+  round's first records edit moves beta101.

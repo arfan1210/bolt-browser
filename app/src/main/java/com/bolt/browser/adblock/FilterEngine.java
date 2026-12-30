@@ -3606,7 +3606,13 @@ public class FilterEngine {
                     if (!t.isEmpty() && !t.equals("badfilter")) toks.add(t);
                 }
             }
-            return (allow ? "@@" : "") + pat + "$" + String.join(",", toks);
+            // v1.4.37-beta103 (P1) — API-24-safe join (String.join is API 26+)
+            StringBuilder j = new StringBuilder();
+            for (String t : toks) {
+                if (j.length() > 0) j.append(',');
+                j.append(t);
+            }
+            return (allow ? "@@" : "") + pat + "$" + j;
         } catch (Throwable t) {
             return "";
         }

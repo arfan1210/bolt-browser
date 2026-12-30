@@ -1,5 +1,49 @@
 # Changelog
 
+## [1.4.37-beta103] — 2026-12-30 (Round 4 HOTFIX 12: THE API-24 SAFE ROUND + THE IMPORT KEEP — Android 7.x compatibility fixes + backup import no longer drops files)
+
+versionCode 250 / "1.4.37-beta103". Base: beta102 vc249. Round 4's twelfth
+hotfix. AN AUDIT of the whole tree against minSdk 24 (Android 7.0/7.1, no
+core-library desugaring) found live calls to library APIs that exist only
+from API 26+, so on Android 7.x they throw at runtime:
+- java.nio.file.Files.readAllBytes: Diag.tail + lastSessionSummary — the
+  copied diagnostics log came back EMPTY;
+- java.nio.file.Files.move: BoltApp backup-import apply and PasswordVault
+  save — every vault save failed on Android 7.x;
+- java.nio.file.Files.copy: CookieDb jar copy;
+- String.join: FilterEngine $badfilter canon + BrowserActivity spec
+  preconnect diag;
+- java.time.LocalTime: NightScreen.scheduled — the night schedule threw;
+- ThreadLocal.withInitial: BrowserActivity containerCopyAttrs;
+- ConcurrentHashMap.newKeySet: ShieldCompat CAPTCHA_PAGES;
+- bare startForegroundService: MediaWatchdog + MediaControlService.
+AND a daily-use data-loss bug: BoltApp.applyStagedImport always deleted the
+staging tree after the moves, so a file skipped or refused during a backup
+import was silently dropped. The round replaces every API-26+ call with an
+API-24-safe form and keeps refused files staged for the next start.
+
+(P1) THE API-24 SAFE FORMS — Diag.readFileBytes (classic streams; also the
+  rotate marker now respects a refused rename); BoltApp.moveFileReplace
+  (renameTo first, stream copy fallback); CookieDb.copyBytes;
+  PasswordVault tmp.renameTo(target) + stream fallback; FilterEngine join
+  loop; BrowserActivity TextUtils.join + anonymous ThreadLocal initialValue;
+  NightScreen Calendar clock; ShieldCompat Collections.newSetFromMap;
+  ContextCompat.startForegroundService in the watchdog + service; Diag
+  APPCTX null-safe.
+(P2) THE IMPORT KEEP — moveTree tracks a failed flag; staging is deleted
+  ONLY when every file moved; a refused file stays staged for the next
+  start; the diag line names "(some stayed staged)".
+
+PROBES/GATES: CompatSafeTest +3 (Robolectric 146/0/0/3, 29 classes):
+diagTail_returnsWrittenLine, nightScreenScheduled_resolvesWithoutThrowing,
+shieldCaptcha_notesFirstSeenOnly; rung #196 test_v1524 (A-F) with a
+repo-wide sweep for API-26+ library calls; instant_load_probe_beta103
+(RED 14 on pristine beta102 d252b23b, GREEN here); repin_gates_1524
+(idempotent; 249/beta102 → 250/beta103; probe re-points; the Files.move /
+String.join gate pins dated-re-pointed; CI Robolectric label 146/0/0/3 on
+both byte-identical workflow copies); MAINTAINER beta100 record moved to
+the archive (60 KB law).
+
 ## [1.4.37-beta102] — 2026-12-30 (Round 4 HOTFIX 11: THE ORPHAN SWEEP + THE NO-WAIT DOOR — container storage stops growing; the dead seed wait is skipped)
 
 versionCode 249 / "1.4.37-beta102". Base: beta101 vc248. Round 4's eleventh

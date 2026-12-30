@@ -165,7 +165,10 @@ public final class Diag {
 
     private static void ensureFlusherLocked(Context c) {
         try {
-            if (APPCTX == null && c != null) APPCTX = c.getApplicationContext();
+            if (APPCTX == null && c != null) {
+                android.content.Context ac = c.getApplicationContext();
+                APPCTX = ac != null ? ac : c;   // v1.4.37-beta103: null-safe
+            }
         } catch (Throwable ignored) {}
         if (FLUSHER != null && FLUSHER.isAlive()) return;
         try {
@@ -204,8 +207,9 @@ public final class Diag {
                     File old1 = new File(dir, NAME1);
                     //noinspection ResultOfMethodCallIgnored
                     old1.delete();                    // the previous rotation dies
-                    //noinspection ResultOfMethodCallIgnored
-                    f.renameTo(old1);              // NEVER delete-all: the tail lives
+                    // v1.4.37-beta103 (P1): a refused rename must not leave
+                    // a rotate marker claiming a .1 that does not exist
+                    if (!f.renameTo(old1)) kept = 0;   // NEVER delete-all: the tail lives
                 } catch (Throwable ignored) {
                     kept = 0;   // a failed rotate falls through to the append
                     // (the cap is soft — the never-throw law)
@@ -228,6 +232,26 @@ public final class Diag {
         }
     }
 
+    /** v1.4.37-beta103 (P1) — API-24-safe file read (java.nio.file.Files
+     *  is API 26+; on Android 7.x tail() threw and the copied log came back
+     *  empty). Never throws; null on any failure. */
+    private static byte[] readFileBytes(File f) {
+        java.io.FileInputStream in = null;
+        try {
+            in = new java.io.FileInputStream(f);
+            java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream(
+                    (int) Math.min(Math.max(0L, f.length()), 1024L * 1024L) + 64);
+            byte[] buf = new byte[16384];
+            int r;
+            while ((r = in.read(buf)) > 0) out.write(buf, 0, r);
+            return out.toByteArray();
+        } catch (Throwable t) {
+            return null;
+        } finally {
+            if (in != null) { try { in.close(); } catch (Throwable ignored) {} }
+        }
+    }
+
     /** last {@code maxChars} of the log ("" when empty).
      * v1.4.37-beta39 (P0) — reads .1 THEN the live file (the rotate's
      * kept half stays part of the exported evidence). */
@@ -242,8 +266,8 @@ public final class Diag {
             try {
                 File f1 = new File(dir, NAME1);
                 if (f1.exists() && f1.length() > 0) {
-                    byte[] b = java.nio.file.Files.readAllBytes(f1.toPath());
-                    sb.append(new String(b, StandardCharsets.UTF_8));
+                    byte[] b = readFileBytes(f1);
+                    if (b != null) sb.append(new String(b, StandardCharsets.UTF_8));
                     if (sb.length() > 0 && sb.charAt(sb.length() - 1) != '\n') {
                         sb.append('\n');
                     }
@@ -251,8 +275,8 @@ public final class Diag {
             } catch (Throwable ignored) {}
             File f = new File(dir, NAME);
             if (f.exists()) {
-                byte[] b = java.nio.file.Files.readAllBytes(f.toPath());
-                sb.append(new String(b, StandardCharsets.UTF_8));
+                byte[] b = readFileBytes(f);
+                if (b != null) sb.append(new String(b, StandardCharsets.UTF_8));
             }
             String s = sb.toString();
             return s.length() > maxChars ? s.substring(s.length() - maxChars) : s;
@@ -283,8 +307,8 @@ public final class Diag {
             try {
                 File f1 = new File(dir, NAME1);
                 if (f1.exists() && f1.length() > 0) {
-                    byte[] b = java.nio.file.Files.readAllBytes(f1.toPath());
-                    sb.append(new String(b, StandardCharsets.UTF_8));
+                    byte[] b = readFileBytes(f1);
+                    if (b != null) sb.append(new String(b, StandardCharsets.UTF_8));
                     if (sb.length() > 0 && sb.charAt(sb.length() - 1) != '\n') {
                         sb.append('\n');
                     }
@@ -292,8 +316,8 @@ public final class Diag {
             } catch (Throwable ignored) {}
             File f = new File(dir, NAME);
             if (f.exists()) {
-                byte[] b = java.nio.file.Files.readAllBytes(f.toPath());
-                sb.append(new String(b, StandardCharsets.UTF_8));
+                byte[] b = readFileBytes(f);
+                if (b != null) sb.append(new String(b, StandardCharsets.UTF_8));
             }
             String[] lines = sb.toString().split("\n");
             // lastStart = current session's "app start" (already written by

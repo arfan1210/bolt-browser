@@ -76,12 +76,12 @@ WF = rd_opt(".github/workflows/release.yml")
 WF2 = rd_opt("scripts/ci/release.yml")
 
 print("A. THE VERSION STAMP + THE ROUND'S IDENTITY")
-need("versionCode 249" in GRADLE, "A1 versionCode 249")
-need('versionName "1.4.37-beta102"' in GRADLE, "A2 versionName 1.4.37-beta102")
-need("## [1.4.37-beta102]" in CHANGELOG
-     and CHANGELOG.index("## [1.4.37-beta102]") < CHANGELOG.index("## [1.4.37-beta101]"),
+need("versionCode 250" in GRADLE, "A1 versionCode 250")
+need('versionName "1.4.37-beta103"' in GRADLE, "A2 versionName 1.4.37-beta103")
+need("## [1.4.37-beta103]" in CHANGELOG
+     and CHANGELOG.index("## [1.4.37-beta103]") < CHANGELOG.index("## [1.4.37-beta101]"),
      "A3 the CHANGELOG carries the beta102 entry at the top")
-need("Round 4" in CHANGELOG.split("## [1.4.37-beta102]")[1][:400],
+need("Round 4" in CHANGELOG.split("## [1.4.37-beta103]")[1][:400],
      "A4 the entry names Round 4")
 
 print("B. P1 THE ORPHAN SWEEP — Tab.java")
@@ -140,11 +140,11 @@ need("private static int pruneContainerProfiles" not in TF
 
 print("E. THE PROBE INSTRUMENT")
 r = subprocess.run([sys.executable,
-                    os.path.join(ROOT, "scripts/instant_load_probe_beta102.py")],
+                    os.path.join(ROOT, "scripts/instant_load_probe_beta103.py")],
                    capture_output=True, text=True)
 need(r.returncode == 0,
-     "E1 the probe is GREEN on this tree (instant_load_probe_beta102 — the "
-     "RED-on-pristine-beta101 instrument)")
+     "E1 the probe is GREEN on this tree (instant_load_probe_beta103 — the "
+     "RED-on-pristine-beta102 instrument)")
 
 print("F. THE FENCE + THE STANDING INVARIANTS")
 need("firstPooledBindDoesNotThrow_andThePoolRebindsWithoutReinflate" in SSPT
@@ -176,9 +176,9 @@ need("THE BETA99 ROUND RECORD" in MAINT
      and "the beta102 round's own application" in MAINT,
      "F7b the beta99 record MOVED to MAINTAINER-ARCHIVE.md (the 60KB law)")
 need(WF == WF2 and WF != ""
-     and "(the local baseline: 143/0/0/3; beta102: the orphan-profile prune + "
-         "the no-wait door probes (ContainerSeedTest))" in WF,
-     "F8 both CI workflow copies are byte-identical with the 143/0/0/3 label")
+     and "(the local baseline: 146/0/0/3; beta103: the API-24-safe compat + "
+         "import-keep probes (CompatSafeTest))" in WF,
+     "F8 both CI workflow copies are byte-identical with the 146/0/0/3 label")
 need("python3 scripts/test_v1523.py" in RELSH,
      "F9 the ladder wires test_v1523 (scripts/release.sh)")
 

@@ -503,139 +503,7 @@ MAINTAINER-ARCHIVE.md; the live era below stays verbatim)
 
 ## THE BETA99 ROUND RECORD (2026-12-29, zai — Round 4 HOTFIX 8: THE SHARED JAR — a Copy-of-main container shares main's LIVE cookie jar; v1.4.37-beta99 vc246, the NINETEENTH GitHub-built beta) — the record MOVED to MAINTAINER-ARCHIVE.md per the size policy (the beta102 round's own application, ordered by the brief); its laws ride THE PRESERVATION LIST and the era rungs)
 
-## THE BETA100 ROUND RECORD (2026-12-29, zai — Round 4 HOTFIX 9: THE FILE-CLONE SEED — the owner's law restored; v1.4.37-beta100 vc247, the TWENTIETH GitHub-built beta)
-
-**THE ROUND** (the brain's beta100 review of 2026-12-29, base beta99 vc246 =
-the head 8344a0e0). THE OWNER'S LAW (the feature; beta99 violated it): a
-container tab is an ISOLATED cookie jar — different accounts on the same
-site in parallel. "Copy of main" = the isolated jar is SEEDED ONCE with
-main's logins at creation, then evolves independently; "Fresh" = isolated,
-empty. beta99's shared default jar made a Copy container BE main — the
-isolation was gone, and with it the feature. The arc's full corpse list:
-beta95's AES decrypt failed every row; beta96's merge wrote via the
-callback form (Looper-less thread, set=0); beta97's sync merge carried
-1781 faithful cookies and Google/chess still refused them; beta98 sealed
-the carried jar — the COPY STILL WENT STALE; beta99 shared the jar and
-killed the isolation. The ONE model never tried: a byte-exact FILE copy
-of main's own Cookies DB into the container's profile — Chromium's own
-store, Chromium's own encryption, nothing re-set through any API.
-
-**THE ARCHITECTURE (P1 the revert — verified against the live code
-before any edit)**: (1) Tab.containerIsCopy + the "cic" persistence
-(toJson + BOTH TabManager restore paths) are GONE; (2) buildWeb's
-container branch rides for EVERY container (`profileId > 0 && !
-incognito && containerProfilesSupported(c)`); (3) the cookie-manager
-line is `cookieManagerFor(profileId)` again (the static byte-exact);
-(4) createContainerWeb ALWAYS setProfile("bolt-container-N") — no
-container ever rides the default profile. THE ARCHITECTURE (P2 the seed):
-Tab.seedContainerFromMain runs INSIDE createContainerWeb between the
-profile registration and the WebView construction — list the
-app_webview*/"Profile <n>" dirs BEFORE getOrCreateProfile and AFTER
-(exactly ONE new dir → the dest, via=new-dir; else pref_store's
-profile.list name→path, via=registry, a bounded <=3s poll for a fresh
-flush; ambiguity/unresolved → an honest skip, never a guess). THE GATE:
-dest absent, or a ZERO-ROW Cookies in a profile created THIS session
-(only our own empty jar is ever replaced; a populated jar is sacred).
-THE CLONE: main's Cookies + -wal + -shm under a read-only SQLite cursor
-on the source (beta93/94's copyCookieSnapshot revived, -shm added per
-beta97's readable-siblings proof). THE RESOLUTION: openContainerTab's
-copy branch arms the one-shot want (Tab.armSeedClone + seedSet PENDING +
-armSeedLatch); the first construction consumes it, and showTab's
-seed-resolution block takes the outcome (seedSet DONE + seedCountdown +
-the readback through the container's OWN manager). FAILURE = CLEAN: any
-skip leaves the container EMPTY + isolated (sign-in works). The lossy
-copy + merge call sites for seeding are RETIRED (zero callers;
-cloneMainCookiesIntoContainer / retryContainerManagerClone / CookieDb
-stay on the tree byte-exact as dead pinned history).
-
-**THE CANDIDATES (HANDBACK §6)**: (A) CHOSEN — the full revert + the
-construction-time file clone with the deterministic dir-diff (the
-brief's P1+P2). PROS: the owner's law holds (isolation by construction
-— setProfile for every container); the seed is the STORE itself
-(byte-exact, no API round-trip, no decrypt — the whole beta95-98 corpse
-class is unreachable); the dest resolution is deterministic (beta93's
-registry-never-flushed corpse is sidestepped by the dir-diff for FIRST
-constructions); the gate protects the container's own session (seed
-once, then sacred). CONS: the OSCrypt-key question (below); the registry
-leg still depends on Chromium's flush for re-constructions. (B) REFUTED —
-keep beta99's share + a detach button: violates the owner's law (the
-jar is main's while shared — no parallel accounts), and a detach is
-another copy at heart. (C) REFUTED — keep the isolated jar + merge
-seeding (beta96-98): the proven-stale corpse; a snapshot re-set through
-the API can never track a rotating session.
-
-**THE GATES**: rung #193 test_v1521 (A-F) wired after test_v1520 +
-instant_load_probe_beta100 (RED 20 on the pristine beta99 worktree —
-git worktree at the tag; scripts/v1437b100/) + SimSeedClone (the model
-probe: every container setProfile; the byte-exact clone; the dir-diff;
-the gate; the registry leg; failure=clean; the one-shot want; THE
-ISOLATION PROOF — a different account inside the container never touches
-main, and main's rotation never leaks in) + ContainerSeedTest (the REAL
-Tab.seedContainerFromMain under Robolectric against REAL Chromium-shaped
-SQLite jars — 9 tests: the dir-diff lands a byte-identical clone; a
-populated dest is never overwritten; our own zero-row session jar is
-replaced; a foreign zero-row jar is not; the registry leg re-seeds an
-absent jar; ambiguity skips; not-armed returns null; no-source skips;
-the want is one-shot) — the Robolectric tally rides 137/0/0/3 (130 - 2
-TabCopyFlagTest + 9 ContainerSeedTest).
-
-**THE SWEEP (repin_gates_1521, 168 files, idempotent 0 after the fix)**:
-the eight beta99-era rung shapes (test_v1512 G4, test_v1513 D2,
-test_v1514 G7, test_v1515 C5, test_v1516 C5, test_v1517 C5, test_v1518
-C5, test_v1519 C5) moved onto the arm-the-seed law (Tab.armSeedClone +
-seedSet PENDING); the retry CALL pins (test_v1512 G5, test_v1513 D3/D4,
-test_v1515 E3, test_v1516 E4, test_v1517 F3, test_v1518 F3, test_v1519
-B5/B6) onto ABSENCE pins with dated notes; test_v1506 A6 back onto the
-restored `cookieManagerFor(profileId)` line; THE PREDECESSOR RUNG
-(test_v1520) flipped wholesale onto the beta100 law with dated notes
-(the shared-jar pins became the revert pins, the TabCopyFlagTest/
-SimCopyShare probes became ContainerSeedTest/SimSeedClone); the
-Robolectric baseline label 130/0/0/3 → 137/0/0/3 on both CI copies
-(byte-identical, test_v1505). THE LOOP REVIEW'S CATCHES: (1) py_compile
-over every modified file caught the sweep's comma-swallowed-by-comment
-corpse (three gates — the beta98-era failure class, fixed by moving the
-comma before the # comment); (2) the header-note insert doubled on
-re-run (the anchor survived its own replacement — guarded); (3) the
-Sim's own before-snapshot bug (an empty before-set made "Default" read
-as the new dir — the model now transcribes the real order: list →
-register → seed → setProfile).
-
-**THE SANDBOX CORPSE (recorded for the next recycle)**: the sandbox
-recycled between rounds and ate the JDK graft again (the system JDK is
-headless-trimmed: java but no javac). The standing recipe re-ran: apt-get
-download openjdk-21-jdk-headless → dpkg-deb -x → graft the runtime (bin/
-java+keytool, lib/modules + jrt-fs.jar + jvm.cfg + tzdb.dat + *.so +
-server/ + security/ + jfr/ + jspawnhelper, conf/) — AND this time the
-graft went into the PINNED layout /home/z/jdk21/usr/lib/jvm/
-java-21-openjdk-amd64 (release.sh's JDK_DIR + every gate's _javac
-fallback path) so the recycle cannot break the pinned paths again.
-
-**THE HONEST LIMITS (the device decides)**: (a) THE OSCRYPT-KEY
-QUESTION — the container profile must decrypt main's cloned blobs with
-the same key material; if the profile's key differs, the clone lands
-unreadable and the readback names it (files=N with google=0 accounts=0
-chess=0) — the field log decides; (b) the beta99-era copy containers
-(no jar in their profile dirs) restore EMPTY + isolated after this round
-— the honest cost of un-sharing (their owners re-open a NEW Copy
-container); (c) the registry leg on a re-construction depends on
-Chromium's pref_store flush (the <=3s poll covers the fresh case; an
-unresolved registry names itself in the skip diag — never a guess);
-(d) buildWeb's branch law is pinned statically + by the Sim; asserting
-the live profile under Robolectric is not reliable — not attempted
-(§6.6, the standing note).
-
-**NEXT FIELD READ**: a NEW Copy-of-main container — the DevLog's
-`container open n=<N> mode=copy jar=seeded multiprofile=<0|1>` then
-`container seed clone files=<N> dir=Profile <K> via=new-dir|registry
-lock=<0|1>` (or `container seed clone skip=<reason>` — a skip is EMPTY +
-isolated, sign-in works) then `container seed readback google=<N>
-accounts=<N> chess=<N>`; Google AND chess.com signed in with NO
-re-sign-in; THE ISOLATION PROOF — signing into a DIFFERENT account
-inside the container leaves main's account untouched, and main's later
-rotation never leaks in; Fresh stays empty; restart keeps the
-container's OWN session (its jar on disk).
-
-**PUBLISHED**: SOURCE 502664061 (https://github.com/arfan1210/bolt-browser/releases/tag/v1.4.37-beta100) + RELEASES 502664253 (https://github.com/arfan1210/bolt-browser-releases/releases/tag/v1.4.37-beta100) (prerelease=true BOTH, the order held), APK 2,876,127 B under the 3,000,000 B law (HEADROOM 123,873 B), the asset Bolt-v1.4.37-beta100.apk sha256 5e84459bfdc1c338450d8d7b159a0c02c7178234612e945170b2e1f5ead50d38 (md5 93d85ba07a12c70f375114bb7b9c7d52; the anonymous download-back byte-verified on BOTH repos); the signer cert PINNED on the staged APK: bcd57eb42ca770a340f78ad64b56999d6238f88ab194cc8c787ee46082938ae4 EXACT (apksigner, verified before + after); /latest keeps v1.4.36 (vc150) on BOTH; main UNMOVED (bolt-browser 3db44398 — the pipeline's own main push is the verified no-op). THE CI RUN 52561967219 at the tag = the head b4dd5280, completed SUCCESS. GATE SLICE [1..199] ALL GREEN + Robolectric 137/0/0/3 + the launch smoke before the release (scripts/v1437b100/: release_run.txt, trail_extract.txt, red_probe_beta100_pristine_8344a0e0.txt [RED 20], ladder_pretag.txt, robo_tally.txt, apk_local.txt, apk_sha256.txt, cert_pin.txt, probe_green_worktree.txt). THE TAG rides at b4dd5280; this records commit follows it (the standing convention — the wip push carries both).
+## THE BETA100 ROUND RECORD (2026-12-29, zai — Round 4 HOTFIX 9: THE FILE-CLONE SEED — the owner's law restored; v1.4.37-beta100 vc247, the TWENTIETH GitHub-built beta) — the record MOVED to MAINTAINER-ARCHIVE.md per the size policy (the beta103 round's own application, ordered by the brief); its laws ride THE PRESERVATION LIST and the era rungs)
 
 ## THE BETA101 ROUND RECORD (2026-12-29, freebuff — Round 4 HOTFIX 10: THE WHOLE-PROFILE SEED + THE NEW PROFILE NAMESPACE; v1.4.37-beta101 vc248, the TWENTY-FIRST GitHub-built beta)
 
@@ -737,3 +605,45 @@ re-points; CI Robolectric label 143/0/0/3 on both byte-identical workflow
 copies); HANDBACK.md rebuilt (anchor-sliced); the beta99 record archived.
 
 **PUBLISHED**: SOURCE 502883107 (https://github.com/arfan1210/bolt-browser/releases/tag/v1.4.37-beta102) + RELEASES 502883203 (https://github.com/arfan1210/bolt-browser-releases/releases/tag/v1.4.37-beta102) (prerelease=true BOTH, the order held), APK 2,876,127 B under the 3,000,000 B law (HEADROOM 123,873 B), the asset Bolt-v1.4.37-beta102.apk sha256 e9c423185e2fab961651c34c4700c772ca406265833d937583c5400a7983a841 (md5 385fd60504dddd15569675f1c15c986a; the anonymous download-back byte-verified on BOTH repos), aapt2 badging versionCode 249 / versionName 1.4.37-beta102; the signer cert PINNED on the staged APK: bcd57eb42ca770a340f78ad64b56999d6238f88ab194cc8c787ee46082938ae4 EXACT (apksigner, verified after); /latest keeps v1.4.36 (vc150) on BOTH; main UNMOVED (bolt-browser 3db44398). THE CI RUN 52590867456 at the tag = the head d252b23b, completed SUCCESS (started 2026-12-29T18:56:05Z, finished 19:05:58Z; the full gate ladder + Robolectric steps passed on the runner). LOCAL LADDER 190/201 pass, the 11 diffs env-only; Robolectric 143/0/0/3 over 28 classes; SECRET GATE CLEAN. THE TAG rides at d252b23b; this records commit follows it (the standing convention — the wip push carries both). EVIDENCE: scripts/v1437b102/ (red_probe_beta102_pristine_5ec553ef.txt [RED 9], ladder_pretag.txt, robo_tally.txt, apk_local.txt, probe_green_worktree.txt, secret_scan.txt, release_run.txt, trail_extract.txt, apk_sha256.txt, apk_md5.txt, cert_pin.txt, publish_meta.json).
+
+## THE BETA103 ROUND RECORD (2026-12-30, freebuff — Round 4 HOTFIX 12: THE API-24 SAFE ROUND + THE IMPORT KEEP; v1.4.37-beta103 vc250, the TWENTY-THIRD GitHub-built beta)
+
+**THE ROUND** (base beta102 vc249 = the head d252b23b; an audit of the whole
+tree for daily-use, performance and compatibility bugs before the stable).
+THE FINDING (minSdk 24 — Android 7.0/7.1 — and NO core library desugaring):
+the live source still called library APIs that only exist from API 26+, so
+on Android 7.x they throw at runtime — java.nio.file.Files.readAllBytes
+(Diag tail + lastSessionSummary → copied log empty), java.nio.file.Files.move
+(BoltApp backup-import apply; PasswordVault save → every password save
+failed), java.nio.file.Files.copy (CookieDb jar copy), String.join
+(FilterEngine $badfilter canon; BrowserActivity spec preconnect diag),
+java.time.LocalTime (NightScreen.scheduled → night schedule threw),
+ThreadLocal.withInitial (containerCopyAttrs), ConcurrentHashMap.newKeySet
+(ShieldCompat CAPTCHA_PAGES), bare startForegroundService (MediaWatchdog +
+MediaControlService). AND a daily-use data-loss bug: BoltApp.applyStagedImport
+always deleted the staging tree after the moves, so any file skipped/refused
+in a backup import was silently dropped.
+
+**THE FIX** —
+(P1) THE API-24 SAFE FORMS: Diag.readFileBytes (classic streams) + rotate
+marker respects a refused rename + APPCTX null-safe; BoltApp.moveFileReplace
+(renameTo first, stream copy fallback); CookieDb.copyBytes; PasswordVault
+tmp.renameTo(target) + stream fallback; FilterEngine join loop;
+BrowserActivity TextUtils.join + anonymous ThreadLocal initialValue;
+NightScreen Calendar clock; ShieldCompat Collections.newSetFromMap;
+ContextCompat.startForegroundService in both media callers.
+(P2) THE IMPORT KEEP: moveTree tracks a failed flag; staging is deleted ONLY
+when every file moved; a refused file stays staged for the next start; diag
+"(some stayed staged)".
+
+**PROBES/GATES**: CompatSafeTest +3 (Robolectric 146/0/0/3, 29 classes):
+diagTail_returnsWrittenLine, nightScreenScheduled_resolvesWithoutThrowing,
+shieldCaptcha_notesFirstSeenOnly; rung #196 test_v1524 (A-F) with a
+repo-wide sweep for API-26+ calls in non-comment code; instant_load_probe_beta103
+(RED 14 on pristine beta102 d252b23b, GREEN here); repin_gates_1524
+(idempotent; 249/beta102 → 250/beta103; probe re-points; the Files.move /
+String.join gate pins dated-re-pointed; CI Robolectric label 146/0/0/3 on
+both byte-identical workflow copies); HANDBACK.md rebuilt (anchor-sliced);
+the beta100 record archived.
+
+**PUBLISHED**: PENDING — filled after the GitHub workflow run.

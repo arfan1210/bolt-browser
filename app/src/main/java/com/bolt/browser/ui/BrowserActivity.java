@@ -11406,7 +11406,10 @@ public class BrowserActivity extends AppCompatActivity {
      *  containers never cross-contaminate) and copyCookiesToJar's signature
      *  stays byte-exact (the v1460 + v1512 era pins). */
     protected final java.lang.ThreadLocal<int[]> containerCopyAttrs =
-            java.lang.ThreadLocal.withInitial(() -> new int[2]);
+            new java.lang.ThreadLocal<int[]>() {
+                @Override
+                protected int[] initialValue() { return new int[2]; }
+            };
 
     // v1.4.37-beta83 — containers whose user explicitly chose "Copy of main".
     // Fresh and isolateLoginNow containers are NEVER added here.
@@ -30867,7 +30870,7 @@ public class BrowserActivity extends AppCompatActivity {
                     if (!bases.isEmpty()) {
                         com.bolt.browser.util.Diag.log(BrowserActivity.this,
                                 "spec preconnect serp top=" + bases.size()
-                                + " hosts=" + String.join(",", bases));
+                                + " hosts=" + android.text.TextUtils.join(",", bases));
                     }
                 } catch (Throwable ignored) {}
             });
