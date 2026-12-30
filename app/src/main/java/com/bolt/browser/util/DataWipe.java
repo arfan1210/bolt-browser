@@ -235,6 +235,23 @@ public final class DataWipe {
             deleteCacheDirsSync(app);
         }
 
+        // v1.4.37-beta106 (P1.1) — THE SHUTDOWN BREAKDOWN: the state the
+        // owner reads in Android Settings right after "Close Bolt" — measured
+        // on a worker (bounded 300 ms) and joined before the kill so the
+        // line always lands
+        try {
+            Thread th = new Thread(() -> {
+                try {
+                    com.bolt.browser.util.Diag.log(app, com.bolt.browser.util.StorageTruth.line(
+                            "shutdown", com.bolt.browser.util.StorageTruth.measure(app, 300L)));
+                    com.bolt.browser.util.Diag.flush(app);
+                } catch (Throwable ignored) {}
+            }, "bolt-storage-truth");
+            th.setDaemon(true);
+            th.start();
+            th.join(450L);
+        } catch (Throwable ignored) {}
+
         // 6. leave. The process kill only happens when data was actually wiped
         //    (a hard, guaranteed-complete exit); a plain exit keeps the cached
         //    process for a fast relaunch — with the renderers dead there is

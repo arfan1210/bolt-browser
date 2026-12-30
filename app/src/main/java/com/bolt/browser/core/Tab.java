@@ -266,7 +266,9 @@ public class Tab {
     /** v1.4.21 — the persistence cap for one tab's history blob. 128 KB
      *  of Base64 covers deep histories (dozens of entries ≈ a few KB
      *  compressed); beyond it the tab keeps today's behavior. */
-    static final int HIST_BLOB_CAP = 131072;
+    // v1.4.37-beta106 (P1.5): the owner's cap — histBlob <= 64 KB per tab
+    // (was 128 KB; the total-per-session cap lives in TabManager.HIST_TOTAL_CAP)
+    static final int HIST_BLOB_CAP = 65536;
     /** v1.3.40 — TAB SEARCH BY PAGE CONTENT (round-4 #7): a transient slice
      *  of the page's visible text (≤4000 chars, captured in onPageFinished).
      *  Deliberately NOT persisted — it is a search aid, not history; and it
@@ -1339,8 +1341,12 @@ public class Tab {
      *  ([bytesOut][0] += what the deletions removed). */
     public static int pruneContainerProfiles(Context c, final long[] bytesOut) {
         int removed = 0;
+        PRUNE_EXTRA.set("");
         try {
             if (c == null) return 0;
+            logRegistryOnce(c);   // beta106: the shape proof, once per process
+            long pruneT0 = android.os.SystemClock.elapsedRealtime();
+            int[] tally = {0, 0, 0};   // cands, untracked, grace
             java.io.File dataRoot = c.getFilesDir().getParentFile();
             if (dataRoot == null || !dataRoot.isDirectory()) return 0;
             java.util.HashSet<String> kept = new java.util.HashSet<>();
@@ -1394,7 +1400,7 @@ public class Tab {
                 if (!root.isDirectory() || !isWebViewRootName(root.getName())) continue;
                 java.io.File registry = new java.io.File(root, "pref_store");
                 if (!registry.isFile() || registry.length() <= 0
-                        || registry.length() > 2L * 1024 * 1024) continue;
+                        || registry.length() > 8L * 1024 * 1024) continue;
                 org.json.JSONArray list = null;
                 try {
                     byte[] raw = new byte[(int) registry.length()];
@@ -1409,7 +1415,7 @@ public class Tab {
                     } finally { try { in.close(); } catch (Throwable ignored) {} }
                     org.json.JSONObject o = new org.json.JSONObject(
                             new String(raw, 0, off, java.nio.charset.StandardCharsets.UTF_8));
-                    list = o.optJSONArray("profile.list");
+                    list = readProfileList(o);   // beta106: Chromium-true (nested) + flat
                 } catch (Throwable ignored) {}
                 if (list == null) continue;
                 // v1.4.37-beta104 (A3): paths owned by a kept mapping are
@@ -1440,9 +1446,24 @@ public class Tab {
                         live = CONTAINER_PROFILE_NAMES.containsValue(name);
                     }
                     if (live) continue;
+                    tally[0]++;
                     if (bytesOut != null) bytesOut[0] += treeBytes(dir);
                     deleteTree(dir);
-                    if (!dir.exists()) removed++;
+                    if (!dir.exists()) {
+                        removed++;
+                        forgetContainerProfileDir(c, name);
+                        // registry hygiene off the worker's back: Chromium's
+                        // own removal (the dir is already gone — a no-op on
+                        // disk; it erases the entry). A profile in use throws;
+                        // the orphan was checked live above.
+                        final String goneName = name;
+                        try {
+                            PROFILE_MAIN.post(() -> {
+                                try { androidx.webkit.ProfileStore.getInstance()
+                                        .deleteProfile(goneName); } catch (Throwable ignored) {}
+                            });
+                        } catch (Throwable ignored) {}
+                    }
                 }
                 // v1.4.37-beta104 (A3) — THE LEGACY RECLAIM: registered
                 // bolt-container-* profiles are abandoned (never reused by
@@ -1464,9 +1485,54 @@ public class Tab {
                         liveLegacy = CONTAINER_PROFILE_NAMES.containsValue(lname);
                     }
                     if (liveLegacy) continue;
+                    tally[0]++;
                     if (bytesOut != null) bytesOut[0] += treeBytes(ldir);
                     deleteTree(ldir);
                     if (!ldir.exists()) removed++;
+                }
+                // v1.4.37-beta106 (P1.3) — UNTRACKED DIRS. A "Profile <n>"
+                // dir this registry does not list is not a profile Chromium
+                // can reach: its store is rebuilt from this very file, so on
+                // the next open of that name it creates a NEW dir — the old
+                // one is dead weight forever (the beta92-105 sweep never
+                // saw them: its candidates came from the registry alone,
+                // and it read the registry wrong). Law: readable registry +
+                // readable session → every unlisted "Profile <n>" dir goes,
+                // EXCEPT a dir our own record ties to a referenced name and
+                // a dir younger than the grace window (Chromium flushes a
+                // new entry within ~1 s; 15 s is the margin).
+                java.util.HashSet<String> tracked = new java.util.HashSet<>();
+                for (int i = 0; i < lim; i++) {
+                    org.json.JSONObject e = list.optJSONObject(i);
+                    if (e != null) tracked.add(e.optString("path"));
+                }
+                java.util.HashSet<String> recordedKept = new java.util.HashSet<>();
+                try {
+                    android.content.SharedPreferences rp = dirPrefs(c);
+                    if (rp != null) {
+                        for (java.util.Map.Entry<String, ?> e : rp.getAll().entrySet()) {
+                            if (e.getValue() instanceof String && kept.contains(e.getKey())) {
+                                String r = (String) e.getValue();
+                                int sl = r.lastIndexOf('/');
+                                if (sl > 0) recordedKept.add(r.substring(sl + 1));
+                            }
+                        }
+                    }
+                } catch (Throwable ignored) {}
+                java.io.File[] ds = root.listFiles();
+                if (ds != null && refs != null) {
+                    long now = System.currentTimeMillis();
+                    for (java.io.File d : ds) {
+                        if (removed >= 32) break;
+                        if (!d.isDirectory() || !com.bolt.browser.ui.BrowserActivity
+                                .CONTAINER_PROFILE_DIR.matcher(d.getName()).matches()) continue;
+                        if (tracked.contains(d.getName()) || recordedKept.contains(d.getName())) continue;
+                        long age = now - d.lastModified();
+                        if (age >= 0 && age < PRUNE_GRACE_MS) { tally[2]++; continue; }
+                        if (bytesOut != null) bytesOut[0] += treeBytes(d);
+                        deleteTree(d);
+                        if (!d.exists()) { removed++; tally[1]++; }
+                    }
                 }
             }
             // v1.4.37-beta105 (P2) — the stale mappings follow their orphans
@@ -1481,8 +1547,40 @@ public class Tab {
                     } catch (Throwable ignored) {}
                 }
             }
+            PRUNE_EXTRA.set(" cands=" + tally[0] + " untracked=" + tally[1]
+                    + " grace=" + tally[2] + " registry=" + rootRegistryShape(dataRoot)
+                    + " ms=" + (android.os.SystemClock.elapsedRealtime() - pruneT0));
         } catch (Throwable ignored) {}
         return removed;
+    }
+
+    /** the grace window for an untracked "Profile <n>" dir (the time
+     *  Chromium's registry may lag its creation). */
+    static final long PRUNE_GRACE_MS = 15000L;
+
+    /** the sweep's extra fields (cands/untracked/grace/registry/ms) — the
+     *  caller appends them to its diag line. */
+    private static final java.util.concurrent.atomic.AtomicReference<String> PRUNE_EXTRA =
+            new java.util.concurrent.atomic.AtomicReference<>("");
+
+    /** the last sweep's extra fields ("" when none ran). */
+    public static String pruneExtra() {
+        String x = PRUNE_EXTRA.get();
+        return x == null ? "" : x;
+    }
+
+    /** the registry shape of the first app_webview* root (for the prune
+     *  line): nested|flat|none|unreadable|absent. */
+    private static String rootRegistryShape(java.io.File dataRoot) {
+        try {
+            java.io.File[] kids = dataRoot == null ? null : dataRoot.listFiles();
+            if (kids == null) return "absent";
+            for (java.io.File root : kids) {
+                if (root.isDirectory() && isWebViewRootName(root.getName()))
+                    return registryShape(root);
+            }
+        } catch (Throwable ignored) {}
+        return "absent";
     }
 
     /** v1.4.37-beta104 (A3) — app-start sweep (reclaims legacy corpses even
@@ -1497,10 +1595,12 @@ public class Tab {
             final Context app = c.getApplicationContext() == null
                     ? c : c.getApplicationContext();
             Thread th = new Thread(() -> {
-                int r = pruneContainerProfiles(app);
+                final long[] freed = {0L};
+                int r = pruneContainerProfiles(app, freed);
                 try {
                     com.bolt.browser.util.Diag.log(app,
-                            "container profiles prune removed=" + r);
+                            "container profiles prune removed=" + r + pruneExtra()
+                                    + " freedBytes=" + freed[0]);
                 } catch (Throwable ignored) {}
             }, "bolt-profile-prune");
             th.setDaemon(true);
@@ -1583,6 +1683,198 @@ public class Tab {
         if (pid >= 1 && pid <= 20 && legacySlotsOut != null) legacySlotsOut.add(pid);
     }
 
+    /** v1.4.37-beta106 (P1.3) — OUR OWN RECORD: profile name →
+     *  "<rootName>/Profile <n>", written the moment Chromium creates the
+     *  dir (the dir-diff beta100 proved deterministic on the owner's device:
+     *  `container seed … dir=Profile 15 via=new-dir`). beta92-105 asked
+     *  Chromium's pref_store for the dir at close — a file whose shape the
+     *  app had read wrong since beta92 (readProfileList). The record makes
+     *  the close independent of Chromium's registry format for good; the
+     *  registry stays the fallback for profiles that pre-date it. */
+    private static final String DIR_PREFS = "bolt_container_profile_dirs";
+    private static final java.util.regex.Pattern RECORD_DIR =
+            java.util.regex.Pattern.compile("app_webview[A-Za-z0-9_]{0,32}/Profile [0-9]{1,9}");
+
+    static android.content.SharedPreferences dirPrefs(Context c) {
+        try {
+            return c.getSharedPreferences(DIR_PREFS, Context.MODE_PRIVATE);
+        } catch (Throwable ignored) { return null; }
+    }
+
+    static void recordContainerProfileDir(Context c, String name,
+            java.util.HashMap<String, java.util.HashSet<String>> before) {
+        try {
+            if (c == null || name == null || before == null) return;
+            java.io.File dir = newestProfileDirSince(c.getFilesDir().getParentFile(), before);
+            if (dir == null || dir.getParentFile() == null) return;
+            String rec = dir.getParentFile().getName() + "/" + dir.getName();
+            if (!RECORD_DIR.matcher(rec).matches()) return;
+            android.content.SharedPreferences sp = dirPrefs(c);
+            if (sp != null) sp.edit().putString(name, rec).apply();
+        } catch (Throwable ignored) {}
+    }
+
+    /** the "Profile <n>" dir that appeared since [before] across every
+     *  app_webview* root (the newest when several did), or null. */
+    static java.io.File newestProfileDirSince(java.io.File dataRoot,
+            java.util.HashMap<String, java.util.HashSet<String>> before) {
+        java.io.File best = null;
+        long bestAt = -1L;
+        try {
+            java.io.File[] kids = dataRoot == null ? null : dataRoot.listFiles();
+            if (kids == null) return null;
+            for (java.io.File root : kids) {
+                if (!root.isDirectory() || !isWebViewRootName(root.getName())) continue;
+                java.util.HashSet<String> was = before.get(root.getName());
+                java.io.File[] ds = root.listFiles();
+                if (ds == null) continue;
+                for (java.io.File d : ds) {
+                    if (!d.isDirectory() || !com.bolt.browser.ui.BrowserActivity
+                            .CONTAINER_PROFILE_DIR.matcher(d.getName()).matches()) continue;
+                    if (was != null && was.contains(d.getName())) continue;
+                    long at = d.lastModified();
+                    if (at > bestAt) { bestAt = at; best = d; }
+                }
+            }
+        } catch (Throwable ignored) {}
+        return best;
+    }
+
+    static void forgetContainerProfileDir(Context c, String name) {
+        try {
+            android.content.SharedPreferences sp = dirPrefs(c);
+            if (sp != null && name != null) sp.edit().remove(name).apply();
+        } catch (Throwable ignored) {}
+    }
+
+    /** every "Profile <n>" dir of every root (the family a name belongs to
+     *  when its own dir is unknown). */
+    static java.util.ArrayList<java.io.File> allProfileDirs(java.io.File dataRoot) {
+        java.util.ArrayList<java.io.File> out = new java.util.ArrayList<>();
+        try {
+            java.io.File[] kids = dataRoot == null ? null : dataRoot.listFiles();
+            if (kids == null) return out;
+            for (java.io.File root : kids) {
+                if (!root.isDirectory() || !isWebViewRootName(root.getName())) continue;
+                java.io.File[] ds = root.listFiles();
+                if (ds == null) continue;
+                for (java.io.File d : ds) {
+                    if (d.isDirectory() && com.bolt.browser.ui.BrowserActivity
+                            .CONTAINER_PROFILE_DIR.matcher(d.getName()).matches()) out.add(d);
+                }
+            }
+        } catch (Throwable ignored) {}
+        return out;
+    }
+
+    static long profileDirsBytes(java.io.File dataRoot) {
+        long n = 0;
+        for (java.io.File d : allProfileDirs(dataRoot)) n += treeBytes(d);
+        return n;
+    }
+
+    /** v1.4.37-beta106 (P1.3) — THE REGISTRY READER, Chromium-true. WebView's
+     *  pref_store is a JsonPrefStore and every pref is stored BY DOTTED PATH
+     *  (components/prefs/json_pref_store.cc: prefs_.SetByDottedPath(key,…)),
+     *  so the list pref "profile.list" (android_webview/browser/
+     *  aw_browser_context_store.h: constexpr char kProfileListPref[]) lives
+     *  NESTED: {"profile":{"list":[{"name":…,"path":"Profile 15"}],
+     *  "counter":N}}. beta92-105 read a flat top-level "profile.list" — null
+     *  on every real device (the Robolectric fixtures mirrored the flat
+     *  belief, so every probe confirmed the app, not Chromium): the owner's
+     *  beta105 log — `container close … delete=0 freedBytes=0 via=none` x7
+     *  and `container profiles prune removed=0` at every open. Both shapes
+     *  are read; the flat one stays for the fixtures / a future format. */
+    public static org.json.JSONArray readProfileList(org.json.JSONObject o) {
+        try {
+            if (o == null) return null;
+            org.json.JSONObject p = o.optJSONObject("profile");
+            if (p != null) {
+                org.json.JSONArray l = p.optJSONArray("list");
+                if (l != null) return l;
+            }
+        } catch (Throwable ignored) {}
+        return o.optJSONArray("profile.list");
+    }
+
+    /** the parsed registry of [root] (null = absent, empty, oversized or
+     *  unparsable — never a guess). */
+    public static org.json.JSONObject readRegistry(java.io.File root) {
+        try {
+            if (root == null) return null;
+            java.io.File registry = new java.io.File(root, "pref_store");
+            if (!registry.isFile() || registry.length() <= 0
+                    || registry.length() > 8L * 1024 * 1024) return null;
+            byte[] raw = new byte[(int) registry.length()];
+            int off = 0;
+            java.io.FileInputStream in = new java.io.FileInputStream(registry);
+            try {
+                while (off < raw.length) {
+                    int r = in.read(raw, off, raw.length - off);
+                    if (r < 0) break;
+                    off += r;
+                }
+            } finally { try { in.close(); } catch (Throwable ignored) {} }
+            return new org.json.JSONObject(new String(raw, 0, off,
+                    java.nio.charset.StandardCharsets.UTF_8));
+        } catch (Throwable ignored) { return null; }
+    }
+
+    /** "nested" (Chromium's shape), "flat" (the legacy belief), "none" (no
+     *  list) or "unreadable". */
+    public static String registryShape(java.io.File root) {
+        org.json.JSONObject o = readRegistry(root);
+        if (o == null) return "unreadable";
+        if (o.optJSONObject("profile") != null
+                && o.optJSONObject("profile").optJSONArray("list") != null) return "nested";
+        if (o.optJSONArray("profile.list") != null) return "flat";
+        return "none";
+    }
+
+    private static final java.util.HashSet<String> REGISTRY_LOGGED =
+            new java.util.HashSet<>();
+
+    /** the proof line, once per process per root — counts only, never a
+     *  name: `container registry root=app_webview bytes=N shape=nested
+     *  entries=N counter=N paths=rel|abs|mixed`. This is the line that
+     *  names the next corpse if a device's registry ever differs. */
+    public static void logRegistryOnce(Context c) {
+        try {
+            if (c == null) return;
+            java.io.File dataRoot = c.getFilesDir().getParentFile();
+            java.io.File[] kids = dataRoot == null ? null : dataRoot.listFiles();
+            if (kids == null) return;
+            for (java.io.File root : kids) {
+                if (!root.isDirectory() || !isWebViewRootName(root.getName())) continue;
+                synchronized (REGISTRY_LOGGED) {
+                    if (!REGISTRY_LOGGED.add(root.getName())) continue;
+                }
+                java.io.File registry = new java.io.File(root, "pref_store");
+                org.json.JSONObject o = readRegistry(root);
+                org.json.JSONArray list = o == null ? null : readProfileList(o);
+                int n = list == null ? 0 : list.length();
+                int rel = 0, abs = 0;
+                int lim = Math.min(n, 512);
+                for (int i = 0; i < lim; i++) {
+                    org.json.JSONObject e = list.optJSONObject(i);
+                    String p = e == null ? null : e.optString("path", "");
+                    if (p == null || p.isEmpty()) continue;
+                    if (com.bolt.browser.ui.BrowserActivity.CONTAINER_PROFILE_DIR
+                            .matcher(p).matches()) rel++;
+                    else abs++;
+                }
+                long bytes = registry.isFile() ? registry.length() : -1L;
+                com.bolt.browser.util.Diag.log(c, "container registry root=" + root.getName()
+                        + " bytes=" + bytes + " shape=" + registryShape(root)
+                        + " entries=" + n
+                        + " counter=" + (o == null ? -1 : o.optInt("profile.counter",
+                                o.optJSONObject("profile") == null ? -1
+                                        : o.optJSONObject("profile").optInt("counter", -1)))
+                        + " paths=" + (abs == 0 ? "rel" : rel == 0 ? "abs" : "mixed"));
+            }
+        } catch (Throwable ignored) {}
+    }
+
     /** v1.4.37-beta105 (P2) — the registered dir of profile [name] across
      *  every app_webview* root (pref_store's profile.list), or null. */
     public static java.io.File containerProfileDir(Context c, String name) {
@@ -1590,13 +1882,22 @@ public class Tab {
             if (c == null || name == null) return null;
             java.io.File dataRoot = c.getFilesDir().getParentFile();
             if (dataRoot == null) return null;
+            // v1.4.37-beta106 — OUR record first (a dir that is gone is no record)
+            try {
+                android.content.SharedPreferences rp = dirPrefs(c);
+                String rec = rp == null ? null : rp.getString(name, null);
+                if (rec != null && rec.length() <= 160 && RECORD_DIR.matcher(rec).matches()) {
+                    java.io.File rd = new java.io.File(dataRoot, rec);
+                    if (rd.isDirectory()) return rd;
+                }
+            } catch (Throwable ignored) {}
             java.io.File[] kids = dataRoot.listFiles();
             if (kids == null) return null;
             for (java.io.File root : kids) {
                 if (!root.isDirectory() || !isWebViewRootName(root.getName())) continue;
                 java.io.File registry = new java.io.File(root, "pref_store");
                 if (!registry.isFile() || registry.length() <= 0
-                        || registry.length() > 2L * 1024 * 1024) continue;
+                        || registry.length() > 8L * 1024 * 1024) continue;
                 org.json.JSONArray list = null;
                 try {
                     byte[] raw = new byte[(int) registry.length()];
@@ -1611,7 +1912,7 @@ public class Tab {
                     } finally { try { in.close(); } catch (Throwable ignored) {} }
                     org.json.JSONObject o = new org.json.JSONObject(
                             new String(raw, 0, off, java.nio.charset.StandardCharsets.UTF_8));
-                    list = o.optJSONArray("profile.list");
+                    list = readProfileList(o);   // beta106: Chromium-true (nested) + flat
                 } catch (Throwable ignored) {}
                 if (list == null) continue;
                 int lim = Math.min(list.length(), 512);
@@ -1634,10 +1935,13 @@ public class Tab {
         long total = 0L;
         try {
             if (f == null || !f.exists()) return 0L;
-            if (f.isFile()) return f.length();
-            java.io.File[] kids = f.listFiles();
-            if (kids == null) return 0L;
-            for (java.io.File k : kids) total += treeBytes(k);
+            // v1.4.37-beta106 (P1.6): BLOCKS — the unit Android's Settings
+            // figure counts (beta105's freedBytes were logical bytes)
+            total = com.bolt.browser.util.StorageTruth.nodeBytes(f);
+            if (f.isDirectory()) {
+                java.io.File[] kids = f.listFiles();
+                if (kids != null) for (java.io.File k : kids) total += treeBytes(k);
+            }
         } catch (Throwable ignored) {}
         return total;
     }
@@ -1703,7 +2007,14 @@ public class Tab {
      *  direct tree delete as the fallback. A profile another live tab still
      *  rides is KEPT (delete=0 shared=1). The diag line names the outcome:
      *  container close n=<slot> profile=<name> delete=1|0 freedBytes=<bytes>
-     *  via=api|tree|none shared=0|1 ms=<elapsed>. */
+     *  via=api|tree|none shared=0|1 ms=<elapsed>.
+     *  v1.4.37-beta106 (P1.3): the API delete is NEVER gated on the dir any
+     *  more (beta105 returned via=none before it whenever the registry
+     *  lookup failed — the owner's x7); the dir comes from OUR record first
+     *  (see recordContainerProfileDir), the registry second; freedBytes is
+     *  the measured before-minus-after of the profile's dir (dir=known) or
+     *  of the whole "Profile <n>" family (dir=unknown); the line names its
+     *  trigger (why=close|close-all|…). */
     public static void reclaimContainerProfile(final Context c, final int n,
             final String name, final String why) {
         if (c == null || name == null || n <= 0
@@ -1713,6 +2024,7 @@ public class Tab {
             Thread th = new Thread(() -> {
                 final long t0 = android.os.SystemClock.elapsedRealtime();
                 try {
+                    logRegistryOnce(app);   // beta106: the shape proof, once per process
                     // the shared-slot check comes FIRST: a sibling tab still
                     // riding the name keeps the profile AND its mapping
                     if (liveTabUsesProfile(name)) {
@@ -1723,13 +2035,13 @@ public class Tab {
                     }
                     forgetContainerProfile(app, n, name);
                     final java.io.File dir = containerProfileDir(app, name);
-                    if (dir == null) {
-                        com.bolt.browser.util.Diag.log(app, "container close n=" + n
-                                + " profile=" + name + " delete=0 freedBytes=0 via=none"
-                                + " ms=" + (android.os.SystemClock.elapsedRealtime() - t0));
-                        return;
-                    }
-                    final long bytes = treeBytes(dir);
+                    final boolean known = dir != null;
+                    // THE MEASURE, BEFORE: real bytes on disk (the profile's
+                    // own dir when it is known; the whole "Profile <n>" family
+                    // when it is not — the delta is still a measurement, never
+                    // an estimate)
+                    final long before = known ? treeBytes(dir)
+                            : profileDirsBytes(app.getFilesDir().getParentFile());
                     final java.util.concurrent.CountDownLatch done =
                             new java.util.concurrent.CountDownLatch(1);
                     final boolean[] api = {false};
@@ -1753,34 +2065,51 @@ public class Tab {
                         try { done.await(1500L, java.util.concurrent.TimeUnit.MILLISECONDS); }
                         catch (InterruptedException ignored) {}
                     }
-                    String via = "none";
-                    // the API may finish its directory removal on its own
-                    // thread — give it a bounded head start before the tree
-                    long deadline = android.os.SystemClock.elapsedRealtime() + 2000L;
-                    while (api[0] && dir.exists()
-                            && android.os.SystemClock.elapsedRealtime() < deadline) {
-                        try { Thread.sleep(40L); } catch (InterruptedException ignored) {}
-                    }
-                    if (!dir.exists()) {
-                        via = api[0] ? "api" : "gone";
-                    } else {
-                        if (liveTabUsesProfile(name)) {
-                            com.bolt.browser.util.Diag.log(app, "container close n=" + n
-                                    + " profile=" + name + " delete=0 freedBytes=0 shared=1"
-                                    + " via=race ms=" + (android.os.SystemClock.elapsedRealtime() - t0));
-                            return;
+                    String via;
+                    boolean gone;
+                    long after;
+                    if (known) {
+                        // the API may finish its directory removal on its own
+                        // thread — give it a bounded head start before the tree
+                        long deadline = android.os.SystemClock.elapsedRealtime() + 2000L;
+                        while (api[0] && dir.exists()
+                                && android.os.SystemClock.elapsedRealtime() < deadline) {
+                            try { Thread.sleep(40L); } catch (InterruptedException ignored) {}
                         }
-                        deleteTree(dir);
-                        via = "tree";
+                        if (dir.exists()) {
+                            if (liveTabUsesProfile(name)) {
+                                com.bolt.browser.util.Diag.log(app, "container close n=" + n
+                                        + " profile=" + name + " delete=0 freedBytes=0 shared=1"
+                                        + " via=race ms=" + (android.os.SystemClock.elapsedRealtime() - t0));
+                                return;
+                            }
+                            deleteTree(dir);
+                            via = dir.exists() ? "tree-partial" : "tree";
+                        } else {
+                            via = api[0] ? "api" : "gone";
+                        }
+                        gone = !dir.exists();
+                        after = gone ? 0L : treeBytes(dir);
+                    } else {
+                        gone = api[0];
+                        after = profileDirsBytes(app.getFilesDir().getParentFile());
+                        via = api[0] ? "api" : "none";
                     }
-                    boolean gone = !dir.exists();
+                    final long freed = Math.max(0L, before - after);
+                    if (gone) forgetContainerProfileDir(app, name);
                     com.bolt.browser.util.Diag.log(app, "container close n=" + n
                             + " profile=" + name
                             + " delete=" + (gone ? 1 : 0)
-                            + " freedBytes=" + (gone ? bytes : 0)
+                            + " freedBytes=" + freed
                             + " via=" + via
                             + " api=" + (api[0] ? 1 : 0)
+                            + " dir=" + (known ? "known" : "unknown")
+                            + " why=" + why
                             + " ms=" + (android.os.SystemClock.elapsedRealtime() - t0));
+                    // v1.4.37-beta106 (P1.1) — the breakdown AFTER each
+                    // container close (off this thread's back: parked 1.2 s,
+                    // rate-limited; the owner's "Data after close" reading)
+                    if (gone) com.bolt.browser.util.StorageTruth.breakdown(app, "close", 1200L);
                 } catch (Throwable t) {
                     try {
                         com.bolt.browser.util.Diag.log(app, "container close n=" + n
@@ -1867,7 +2196,7 @@ public class Tab {
                 if (!root.isDirectory() || !isWebViewRootName(root.getName())) continue;
                 java.io.File registry = new java.io.File(root, "pref_store");
                 if (!registry.isFile() || registry.length() <= 0
-                        || registry.length() > 2L * 1024 * 1024) continue;
+                        || registry.length() > 8L * 1024 * 1024) continue;
                 byte[] raw = new byte[(int) registry.length()];
                 int off = 0;
                 java.io.FileInputStream in = new java.io.FileInputStream(registry);
@@ -1880,7 +2209,7 @@ public class Tab {
                 } finally { try { in.close(); } catch (Throwable ignored) {} }
                 org.json.JSONObject o = new org.json.JSONObject(
                         new String(raw, 0, off, java.nio.charset.StandardCharsets.UTF_8));
-                org.json.JSONArray list = o.optJSONArray("profile.list");
+                org.json.JSONArray list = readProfileList(o);   // beta106
                 if (list == null) continue;
                 int lim = Math.min(list.length(), 512);
                 for (int i = 0; i < lim; i++) {
@@ -2660,6 +2989,10 @@ public class Tab {
                     } catch (Throwable ignored) {}
                 }
             } catch (Throwable ignored) {}
+            // v1.4.37-beta106 (P1.3) — OUR RECORD rides EVERY construction
+            // (Copy or Fresh — the seed above arms for a Copy only; the
+            // dir-diff here is the same deterministic resolver)
+            try { recordContainerProfileDir(c, name, seedBefore); } catch (Throwable ignored) {}
             MutableContextWrapper wctx =
                     new MutableContextWrapper(nightCfgContext(c, night));
             WebView w = new com.bolt.browser.ui.BoltWeb(wctx);

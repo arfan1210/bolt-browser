@@ -21,7 +21,9 @@ public final class SwitchSnapDisk {
     /** the longest-side ceiling (the same 360 px). */
     public static final int MAX_SIDE = 360;
     /** the LRU cap (files). */
-    public static final int MAX_FILES = 40;
+    // v1.4.37-beta106 (P1.5): the owner's cap — snapshots on disk <= 20
+    // files AND <= 8 MB (was 40 files)
+    public static final int MAX_FILES = 20;
     /** the total disk budget (~8 MB). */
     public static final long MAX_BYTES = 8_000_000L;
     /** the JPEG quality (a small snap needs no more). */
@@ -53,5 +55,26 @@ public final class SwitchSnapDisk {
     public static boolean withinDiskBudget(long totalBytes, int files) {
         if (files > MAX_FILES) return false;
         return totalBytes <= MAX_BYTES;
+    }
+
+    /** v1.4.37-beta106 (P1.4) — the disk LRU prune as a static any caller
+     *  can run (the deep reclaim): oldest first until the budget holds.
+     *  Returns the files removed. */
+    public static int pruneDisk(java.io.File dir) {
+        int removed = 0;
+        try {
+            java.io.File[] fs = dir.listFiles();
+            if (fs == null) return 0;
+            java.util.Arrays.sort(fs, (a, b) -> Long.compare(a.lastModified(), b.lastModified()));
+            long total = 0;
+            for (java.io.File f : fs) total += f.length();
+            int files = fs.length, i = 0;
+            while (i < files && !withinDiskBudget(total, files)) {
+                long len = fs[i].length();
+                if (fs[i].delete()) { total -= len; files--; removed++; }
+                i++;
+            }
+        } catch (Throwable ignored) {}
+        return removed;
     }
 }

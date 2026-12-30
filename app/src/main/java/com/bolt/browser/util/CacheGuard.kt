@@ -85,7 +85,9 @@ object CacheGuard {
     /** over HARD a mid-session check also sweeps the Code Cache (the
      *  JS-compile grower — only a heavy session crosses 40 MB of cache
      *  subtrees, and recompiling on the next load is the honest price) */
-    private const val HARD = 40L * 1024 * 1024
+    // v1.4.37-beta106 (P1.5): the owner's cap — WebView http cache <=32 MB
+    // rolling (40 -> 32)
+    private const val HARD = 32L * 1024 * 1024
 
     /** mid-session audits are rate-limited (v1.3.77: one per 2 minutes —
      *  the foreground loop asks every 3, so a just-fired trim is not
@@ -105,6 +107,16 @@ object CacheGuard {
      *  line names what remains (site data of live/saved containers is the
      *  one grower no sweep may delete). */
     private const val DATA_BUDGET = 200L * 1024 * 1024
+    /** v1.4.37-beta106 (P1.2) — THE TRUE BUDGET: Android's "Data" figure
+     *  (StorageTruth: block-accurate, cache/ and code_cache/ excluded,
+     *  external files included) evicted-to <= 64 MB of cache-class, a hard
+     *  warning at >= 96 MB (the "Storage budget" row sets the first; the
+     *  warning rides 32 MB above it). */
+    const val EVICT_TO_DEFAULT_MB = 64L
+    const val WARN_ABOVE_MB = 32L
+    /** per not-open profile HTTP cache: oldest entries go until this much
+     *  remains (whole-dir empties only if the budget still is not met) */
+    private val TRIM_KEEP = 8L * 1024 * 1024
 
     /** Chromium's named-profile directories ("Profile <n>"): one per
      *  container since beta34. */
@@ -700,15 +712,28 @@ object CacheGuard {
      *  startup pass is unbounded and exact). */
     private fun budgetPass(ctx: Context, startup: Boolean, web: WebView?) {
         try {
-            val dataDir = try { ctx.applicationInfo.dataDir } catch (_: Throwable) { null } ?: return
-            val total = du(File(dataDir))
-            if (visitLeft <= 0) return
-            if (total <= DATA_BUDGET) {
-                if (startup) Diag.log(ctx, "storage budget total=" + mb(total) + "mb over=0")
+            // v1.4.37-beta106 (P1.2) — THE TRUE MEASUREMENT. beta105 summed
+            // File.length() over the WHOLE data dir (cache/ and code_cache/
+            // included): 167 "mb" against Android's 185 MB Data — blind to
+            // blocks, directory blocks and the external files dir, and
+            // counting a class Android does not. StorageTruth measures the
+            // way installd does (bounded, 300 ms).
+            val before = StorageTruth.measure(ctx, 300L)
+            val total = before.data
+            val evictToMb = try { com.bolt.browser.util.Prefs.get(ctx).storageEvictMb() }
+                            catch (_: Throwable) { EVICT_TO_DEFAULT_MB }
+            val evictTo = evictToMb * 1024 * 1024
+            val warnAt = evictTo + WARN_ABOVE_MB * 1024 * 1024
+            val unit = " blocks=1 evictTo=" + evictToMb + "mb warn=" + (warnAt / (1024 * 1024)) + "mb"
+            if (total <= evictTo) {
+                if (startup) Diag.log(ctx, "storage budget total=" + mb(total) + "mb over=0"
+                        + " cache=" + mb(before.cache) + "mb" + unit)
                 return
             }
+            if (visitLeft <= 0) return
             var evicted = 0L
             var orphans = 0
+            var oldestFirst = 0L
             try {
                 val r = com.bolt.browser.core.Tab.reclaimOrphanContainerProfiles(ctx)
                 orphans = r[0].toInt(); evicted += r[1]
@@ -718,25 +743,92 @@ object CacheGuard {
             // profile no renderer holds (a key not in the open set)
             val dormant = dirsOf(cacheDirs(ctx), STARTUP_SET)
                     .filter { profileKey(it, open)?.let { it in open } != true }
-            evicted += emptyAll(dormant)
-            clearOpenContainerCaches(openProfiles(ctx, live = true))
-            if (web != null) main.post { try { web.clearCache(true) } catch (_: Throwable) {} }
-            val after = du(File(dataDir))
+            // v1.4.37-beta106 (P1.5) — OLDEST FIRST: the not-open profiles'
+            // HTTP caches give up their oldest entries before anything is
+            // emptied whole (a rolling cap keeps the newest pages fast)
+            for (d in dormant) {
+                if (d.name == "Cache") oldestFirst += trimHttpCacheOldestFirst(d, TRIM_KEEP)
+            }
+            evicted += oldestFirst
+            var afterSnap = StorageTruth.measure(ctx, 300L)
+            if (afterSnap.data > evictTo) {
+                evicted += emptyAll(dormant)
+                clearOpenContainerCaches(openProfiles(ctx, live = true))
+                if (web != null) main.post { try { web.clearCache(true) } catch (_: Throwable) {} }
+                afterSnap = StorageTruth.measure(ctx, 300L)
+            }
+            val after = afterSnap.data
             Diag.log(ctx, "storage budget total=" + mb(total) + "mb over=1 evicted=" +
                     mb(evicted) + "mb after=" + mb(after) + "mb orphans=" + orphans +
                     " dormant=" + dormant.size + " open=" + open.size +
-                    " overAfter=" + (if (after > DATA_BUDGET) 1 else 0) +
+                    " overAfter=" + (if (after > evictTo) 1 else 0) +
+                    " cache=" + mb(before.cache) + "mb oldestFirst=" + mb(oldestFirst) + "mb" +
+                    " biggest=" + biggest(afterSnap) + unit +
                     (if (startup) " startup=1" else ""))
-            if (after > DATA_BUDGET && !budgetToasted) {
+            if (after > evictTo && !budgetToasted) {
                 budgetToasted = true
+                val big = biggest(afterSnap)
+                val hard = after >= warnAt
                 main.post {
                     try {
-                        Fx.toast(ctx, "Storage is " + mb(after) + " MB — over the 200 MB budget." +
-                                " Close unused container tabs")
+                        Fx.toast(ctx, "Storage is " + mb(after) + " MB — over the " +
+                                evictToMb + " MB budget" + (if (hard) " (hard warning)" else "") +
+                                ", mostly " + big + ". Close unused container tabs")
                     } catch (_: Throwable) {}
                 }
             }
         } catch (_: Throwable) {}
+    }
+
+    /** the category holding the most bytes of a measurement (a class name,
+     *  never a path): the line's "who" when site data alone holds the dir
+     *  over budget. */
+    private fun biggest(snap: StorageTruth.Snap): String {
+        var best = "-"
+        var bestV = 0L
+        for ((k, v) in snap.cat) if (k != "httpCache" && v > bestV) { bestV = v; best = k }
+        return best
+    }
+
+    /** v1.4.37-beta106 (P1.5) — OLDEST-FIRST eviction of a Simple Cache
+     *  directory (Chromium's only disk-cache backend since the blockfile
+     *  was removed): entries are file groups named <hash>_0 / _1 / _s.
+     *  Whole groups go, oldest first, until the dir is under [target]; the
+     *  index and any file it cannot group are untouched. Returns the bytes
+     *  removed. */
+    fun trimHttpCacheOldestFirst(dir: File, target: Long): Long {
+        try {
+            val files = dir.listFiles() ?: return 0L
+            class Grp(val key: String, var bytes: Long, var at: Long)
+            val groups = HashMap<String, Grp>()
+            var total = 0L
+            for (f in files) {
+                if (!f.isFile) continue
+                val nm = f.name
+                val i = nm.lastIndexOf('_')
+                if (i < 8) continue                      // the index, a stray file
+                val key = nm.substring(0, i)
+                val g = groups.getOrPut(key) { Grp(key, 0L, 0L) }
+                val len = f.length()
+                g.bytes += len
+                g.at = maxOf(g.at, f.lastModified())
+                total += len
+            }
+            if (total <= target) return 0L
+            var left = total
+            var freed = 0L
+            for (g in groups.values.sortedBy { it.at }) {
+                if (left <= target) break
+                for (f in files) {
+                    val nm = f.name
+                    val i = nm.lastIndexOf('_')
+                    if (i < 8 || nm.substring(0, i) != g.key || !f.isFile) continue
+                    val len = f.length()
+                    if (f.delete()) { freed += len; left -= len }
+                }
+            }
+            return freed
+        } catch (_: Throwable) { return 0L }
     }
 
     /** every allowlisted cache directory that exists, across every

@@ -608,6 +608,17 @@ public class Prefs {
     public void setLastVolume(int v) { set("mediaVol", v); }
     public float lastSpeed() { return (float) global.optDouble("mediaSpeed", 1.0); }
     public void setLastSpeed(float v) { set("mediaSpeed", (double) v); }
+
+    /** v1.4.37-beta106 (P1.2) — THE STORAGE BUDGET: Android's "Data" figure
+     *  is evicted-to this many MB of cache-class (default 64; the hard
+     *  warning rides 32 MB above it). Set by the "Storage budget" row. */
+    public long storageEvictMb() { return l("storageEvictMb", 64L); }
+    public void setStorageEvictMb(long v) { set("storageEvictMb", v); }
+
+    /** v1.4.37-beta106 (P2) — THE SPLIT RATIO: the global default top share
+     *  (the last ratio the user dragged to or picked), 0.5 by default. */
+    public float splitRatio() { return (float) global.optDouble("splitRatio", 0.5); }
+    public void setSplitRatio(float v) { set("splitRatio", (double) v); }
     public boolean vocalOn() { return b("mediaVocal", false); }
     public void setVocalOn(boolean v) { set("mediaVocal", v); }
 

@@ -675,6 +675,10 @@ public class BrowserActivity extends AppCompatActivity {
         // budget, this is the one moment it can all be physically deleted
         // at zero risk. Own thread, never blocks the startup path.
         try { com.bolt.browser.util.CacheGuard.check(this, true); } catch (Throwable ignored) {}
+        // v1.4.37-beta106 (P1.1/P1.4) — the one-time DEEP RECLAIM on upgrade,
+        // then the startup breakdown (the owner's "what is the Data floor")
+        try { com.bolt.browser.util.DeepReclaim.runOnce(this); } catch (Throwable ignored) {}
+        try { com.bolt.browser.util.StorageTruth.breakdown(this, "startup", 6000L); } catch (Throwable ignored) {}
         // v1.3.79 — a previous session's exit sweep that a process death
         // interrupted (start marker without done) finishes NOW, before any
         // tab WebView exists — the site-data diet is the one part that
@@ -11888,7 +11892,7 @@ public class BrowserActivity extends AppCompatActivity {
             java.io.File registry, String profileName) {
         try {
             if (registry == null || !registry.isFile() || registry.length() <= 0
-                    || registry.length() > 2L * 1024 * 1024) return null;
+                    || registry.length() > 8L * 1024 * 1024) return null;
             byte[] raw = new byte[(int) registry.length()];
             int off = 0;
             java.io.FileInputStream in = new java.io.FileInputStream(registry);
@@ -11903,7 +11907,7 @@ public class BrowserActivity extends AppCompatActivity {
             }
             org.json.JSONObject o = new org.json.JSONObject(
                     new String(raw, 0, off, java.nio.charset.StandardCharsets.UTF_8));
-            org.json.JSONArray list = o.optJSONArray("profile.list");
+            org.json.JSONArray list = com.bolt.browser.core.Tab.readProfileList(o);   // beta106
             if (list == null) return null;
             for (int i = 0; i < list.length() && i < 512; i++) {
                 org.json.JSONObject e = list.optJSONObject(i);

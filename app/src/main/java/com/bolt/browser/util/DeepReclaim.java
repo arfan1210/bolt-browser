@@ -1,0 +1,180 @@
+package com.bolt.browser.util;
+
+import android.content.Context;
+import android.os.SystemClock;
+
+import java.io.File;
+
+/**
+ * v1.4.37-beta106 (P1.4) — THE ONE-TIME DEEP RECLAIM ON UPGRADE.
+ *
+ * The owner's complaint: a 181-185 MB Android "Data" floor on a long-used
+ * install. The close law (beta105) never fired on device (the registry
+ * shape — see Tab.readProfileList), so every closed container's profile
+ * dir is still on disk; the snapshot budget was 40 files; the history
+ * blobs 128 KB per tab. This pass runs ONCE per version — the first launch
+ * after the update — and evicts, with a before/after breakdown:
+ *  - cache-class (the exit sweep: HTTP cache, code cache, GPU/shader,
+ *    media, blob_storage, Crashpad-adjacent temp trees);
+ *  - orphan, legacy AND UNTRACKED container profiles (the reference
+ *    sweep: nothing a live or saved tab names);
+ *  - snapshots over the 20-file / 8 MB cap (oldest first);
+ *  - derived filter data over 16 MB (the downloaded lists — re-fetchable;
+ *    oldest first, never the user's custom lists);
+ *  - Chromium crash dumps (diagnostic data with no user value).
+ *
+ * NEVER touched — the owner's list: the password vault, bookmarks, the
+ * history db, tabs.json / workspaces.json, live profile cookies (logins),
+ * user downloads. The new history-blob caps apply at the NEXT session
+ * write (the files themselves are not rewritten here).
+ *
+ * Lines: `storage breakdown phase=deepReclaim-before …`, then
+ * `storage deepReclaim freedMB=<n> items=… before=<mb> after=<mb> ms=<n>`,
+ * then `storage breakdown phase=deepReclaim-after …`.
+ */
+public final class DeepReclaim {
+
+    private DeepReclaim() {}
+
+    static final String PREFS = "bolt_deep_reclaim";
+    /** the derived filter data cap (the brief's 16 MB) */
+    static final long FILTERS_CAP = 16L * 1024 * 1024;
+
+    /** runs once per versionCode; the flag is written FIRST (a crash
+     *  mid-pass leaves the rest to the standing sweeps — never a loop). */
+    public static void runOnce(final Context c) {
+        try {
+            if (c == null) return;
+            final Context app = c.getApplicationContext() == null ? c : c.getApplicationContext();
+            final int vc;
+            try {
+                vc = app.getPackageManager().getPackageInfo(app.getPackageName(), 0).versionCode;
+            } catch (Throwable t) { return; }
+            final android.content.SharedPreferences sp =
+                    app.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+            if (sp.getInt("done_vc", 0) >= vc) return;
+            sp.edit().putInt("done_vc", vc).commit();
+            Thread th = new Thread(() -> run(app), "bolt-deep-reclaim");
+            th.setDaemon(true);
+            th.start();
+        } catch (Throwable ignored) {}
+    }
+
+    /** the pass itself (a worker thread). Returns {freed bytes}. */
+    public static long[] run(final Context app) {
+        final long t0 = SystemClock.elapsedRealtime();
+        long freed = 0L;
+        try {
+            StorageTruth.Snap before = StorageTruth.measure(app, 1500L);
+            Diag.log(app, StorageTruth.line("deepReclaim-before", before));
+
+            // (1) cache-class: the exit sweep, joined (bounded)
+            long cache = 0L;
+            try {
+                Thread[] ex = {null};
+                CacheGuard.exit(app, "update");
+                long deadline = SystemClock.elapsedRealtime() + 4000L;
+                while (SystemClock.elapsedRealtime() < deadline) {
+                    Thread live = null;
+                    for (Thread t : Thread.getAllStackTraces().keySet()) {
+                        if ("bolt-cache-exit".equals(t.getName()) && t.isAlive()) { live = t; break; }
+                    }
+                    if (live == null) break;
+                    try { live.join(100L); } catch (InterruptedException ignored) {}
+                }
+                StorageTruth.Snap mid = StorageTruth.measure(app, 1500L);
+                cache = Math.max(0L, before.getCache() - mid.getCache());
+                freed += cache;
+            } catch (Throwable ignored) {}
+
+            // (2) orphan + legacy + untracked container profiles (the sweep sees them now)
+            long[] p = {0L, 0L};
+            try {
+                p[0] = com.bolt.browser.core.Tab.pruneContainerProfiles(app, p);
+            } catch (Throwable ignored) {}
+            freed += p[1];
+
+            // (3) snapshots over the cap (oldest first)
+            int snaps = 0;
+            try {
+                File dir = new File(Prefs.get(app).filesDir(), "switch_snaps");
+                long b0 = StorageTruth.nodeBytes(dir);
+                snaps = SwitchSnapDisk.pruneDisk(dir);
+                freed += Math.max(0L, b0 - StorageTruth.nodeBytes(dir));
+            } catch (Throwable ignored) {}
+
+            // (4) derived filter data over the cap — the downloaded built-in
+            // lists only (builtin_<key>.txt), oldest first; the user's own
+            // lists and the catalog are never touched
+            long filters = 0L;
+            try {
+                File fd = Prefs.get(app).filtersDir();
+                File[] fs = fd.listFiles();
+                if (fs != null) {
+                    long total = 0L;
+                    java.util.ArrayList<File> lists = new java.util.ArrayList<>();
+                    for (File f : fs) {
+                        long b = StorageTruth.nodeBytes(f);
+                        total += b;
+                        if (f.isFile() && f.getName().startsWith("builtin_")) lists.add(f);
+                    }
+                    if (total > FILTERS_CAP) {
+                        java.util.Collections.sort(lists, (a, b) ->
+                                Long.compare(a.lastModified(), b.lastModified()));
+                        for (File f : lists) {
+                            if (total <= FILTERS_CAP) break;
+                            long b = StorageTruth.nodeBytes(f);
+                            if (f.delete()) { filters += b; total -= b; }
+                        }
+                    }
+                }
+            } catch (Throwable ignored) {}
+            freed += filters;
+
+            // (5) Chromium crash dumps (diagnostic data; re-created on demand)
+            long crash = 0L;
+            try {
+                File dataRoot = app.getFilesDir().getParentFile();
+                File[] kids = dataRoot == null ? null : dataRoot.listFiles();
+                if (kids != null) for (File root : kids) {
+                    String n = root.getName();
+                    if (!root.isDirectory() || !(n.equals("app_webview") || n.startsWith("app_webview_"))) continue;
+                    File cp = new File(root, "Crashpad");
+                    if (!cp.isDirectory()) continue;
+                    long b = StorageTruth.nodeBytes(cp);
+                    if (deleteTree(cp)) crash += b;
+                }
+            } catch (Throwable ignored) {}
+            freed += crash;
+
+            StorageTruth.Snap after = StorageTruth.measure(app, 1500L);
+            long measured = Math.max(0L, before.total() - after.total());
+            Diag.log(app, "storage deepReclaim freedMB=" + (measured / StorageTruth.MB)
+                    + " items=cache=" + (cache / StorageTruth.MB)
+                    + "mb profiles=" + p[0] + "/" + (p[1] / StorageTruth.MB) + "mb"
+                    + " snaps=" + snaps
+                    + " filters=" + (filters / StorageTruth.MB) + "mb"
+                    + " crash=" + (crash / StorageTruth.MB) + "mb"
+                    + " before=" + (before.total() / StorageTruth.MB)
+                    + " after=" + (after.total() / StorageTruth.MB)
+                    + " dataBefore=" + (before.getData() / StorageTruth.MB)
+                    + " dataAfter=" + (after.getData() / StorageTruth.MB)
+                    + " ms=" + (SystemClock.elapsedRealtime() - t0));
+            Diag.log(app, StorageTruth.line("deepReclaim-after", after));
+            return new long[]{measured};
+        } catch (Throwable t) {
+            return new long[]{0L};
+        }
+    }
+
+    /** recursive delete that reports whether the tree is gone */
+    static boolean deleteTree(File f) {
+        try {
+            if (f == null || !f.exists()) return true;
+            File[] kids = f.listFiles();
+            if (kids != null) for (File k : kids) deleteTree(k);
+            f.delete();
+            return !f.exists();
+        } catch (Throwable ignored) { return false; }
+    }
+}

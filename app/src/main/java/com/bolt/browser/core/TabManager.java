@@ -1023,6 +1023,39 @@ public class TabManager {
         } catch (Throwable ignored) {}
     }
 
+    /** v1.4.37-beta106 (P1.5) — THE SESSION'S HISTORY-BLOB TOTAL: the
+     *  saved "hist" strings together stay <= 4 MB. Over it, the LEAST
+     *  recently visited tab's blob leaves the FILE first (oldest first —
+     * the live tab keeps its in-memory history; its restore degrades to a
+     *  plain load of the current URL, the standing fat-history law). */
+    public static final long HIST_TOTAL_CAP = 4L * 1024 * 1024;
+
+    public static void capHistBlobs(JSONArray a) {
+        try {
+            long total = 0L;
+            for (int i = 0; i < a.length(); i++) {
+                JSONObject o = a.optJSONObject(i);
+                if (o == null) continue;
+                String h = o.optString("hist", "");
+                total += h.length();
+            }
+            while (total > HIST_TOTAL_CAP) {
+                int victim = -1;
+                long oldest = Long.MAX_VALUE;
+                for (int i = 0; i < a.length(); i++) {
+                    JSONObject o = a.optJSONObject(i);
+                    if (o == null || !o.has("hist")) continue;
+                    long at = o.optLong("lv", o.optLong("ca", 0L));
+                    if (at < oldest) { oldest = at; victim = i; }
+                }
+                if (victim < 0) break;
+                JSONObject o = a.optJSONObject(victim);
+                total -= o.optString("hist", "").length();
+                o.remove("hist");
+            }
+        } catch (Throwable ignored) {}
+    }
+
     /** the serialize + write itself — pure Java + file IO, safe on any
      *  thread (the tabs monitor owns the list read; the WebView was
      *  never touched here). */
@@ -1039,6 +1072,7 @@ public class TabManager {
                     try { o.put("url", resumeUrl(t)); } catch (Throwable ignored) {}
                     a.put(o);
                 }
+                capHistBlobs(a);
             }
             Fx.writeJsonArray(new java.io.File(prefs.filesDir(), "tabs.json"), a);
             // v1.4.37-beta21 (P4, serial audit) — the active index rides
