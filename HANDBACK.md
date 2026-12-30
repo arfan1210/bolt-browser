@@ -1598,3 +1598,248 @@ reasoning.
 - MAINTAINER size: the live file carries beta101 + beta102 + beta103
   records under the 60,000 B law (48,224 B at this build); the next
   round's first records edit moves beta101.
+
+# HANDBACK — v1.4.37-beta104 (Round 4 HOTFIX 13: PERSISTENT CONTAINER IDENTITY + LEGACY RECLAIM + WORKSPACE HISTORY + ANDROID 12–14 COMPAT)
+
+versionCode 251 / "1.4.37-beta104". Base: beta103 vc250.
+
+## 1. A1/A2 — persistent container identity (Tab.java + BrowserActivity.java + TabManager.java)
+```java
+    /** v1.4.37-beta104 (A1) — does slot [n] already have a persistent
+     *  bolt-cv2-* identity (in-memory or persisted)? true = reopen reattaches
+     *  the container's OWN jar (never a new profile + re-seed). */
+    public static boolean hasContainerProfile(Context c, int n) {
+        if (n <= 0) return false;
+        synchronized (CONTAINER_PROFILE_NAMES) {
+            String hit = CONTAINER_PROFILE_NAMES.get(n);
+            if (hit != null && hit.startsWith(CONTAINER_PROFILE_PREFIX)) return true;
+        }
+        if (c == null) return false;
+        try {
+            android.content.SharedPreferences sp = c.getSharedPreferences(
+                    "bolt_container_profiles", Context.MODE_PRIVATE);
+            String saved = sp == null ? null : sp.getString("p" + n, null);
+            return saved != null && saved.startsWith(CONTAINER_PROFILE_PREFIX);
+        } catch (Throwable ignored) {}
+        return false;
+    }
+
+```
+```java
+        // v1.4.37-beta104 (A1/A2): resolve the tab's persistent profile name
+        // and register it for this build before the container branch runs.
+        if (profileId > 0) {
+            if (containerProfile == null
+                    || !containerProfile.startsWith(CONTAINER_PROFILE_PREFIX)) {
+                containerProfile = containerProfileName(c, profileId);
+            }
+            if (containerProfile != null) {
+                synchronized (CONTAINER_PROFILE_NAMES) {
+                    CONTAINER_PROFILE_NAMES.put(profileId, containerProfile);
+                }
+            }
+        }
+```
+```java
+            // v1.4.37-beta104 (A1): a slot WITH a persisted identity reattaches
+            // its own jar (close+reopen keeps the container's own account);
+            // only a brand-new slot allocates a new profile name.
+            boolean existingProfile = sharedSlot
+                    || com.bolt.browser.core.Tab.hasContainerProfile(this, n);
+            if (!sharedSlot && !existingProfile && Tab.containerProfilesSupported(this)) {
+                com.bolt.browser.core.Tab.allocContainerProfileName(this, n);
+            }
+            if (Tab.containerProfilesSupported(this)) {
+                t.containerProfile = com.bolt.browser.core.Tab.containerProfileName(this, n);
+            }
+```
+```java
+                    case "cpn": {
+                        // v1.4.37-beta104 (A1/A2) — persistent profile identity
+                        String cp = jr.nextString();
+                        if (cp.startsWith(Tab.CONTAINER_PROFILE_PREFIX)
+                                && cp.length() <= 128) {
+                            t.containerProfile = cp;
+                        }
+                        break;
+                    }
+```
+
+## 2. A3 — legacy bolt-container-* reclaim (Tab.java + BoltApp.java)
+```java
+                // v1.4.37-beta104 (A3) — THE LEGACY RECLAIM: registered
+                // bolt-container-* profiles are abandoned (never reused by
+                // beta101+); delete their dirs too (43 MB of old corpses).
+                for (int i = 0; i < lim && removed < 32; i++) {
+                    org.json.JSONObject e = list.optJSONObject(i);
+                    if (e == null) continue;
+                    String lname = e.optString("name");
+                    if (lname == null || !lname.startsWith(LEGACY_CONTAINER_PROFILE_PREFIX)) continue;
+                    if (kept.contains(lname)) continue;
+                    String lpath = e.optString("path");
+                    if (lpath == null || keptPaths.contains(lpath)
+                            || !com.bolt.browser.ui.BrowserActivity
+                                    .CONTAINER_PROFILE_DIR.matcher(lpath).matches()) continue;
+                    java.io.File ldir = new java.io.File(root, lpath);
+                    if (!ldir.isDirectory()) continue;
+                    boolean liveLegacy = false;
+                    synchronized (CONTAINER_PROFILE_NAMES) {
+                        liveLegacy = CONTAINER_PROFILE_NAMES.containsValue(lname);
+                    }
+                    if (liveLegacy) continue;
+                    deleteTree(ldir);
+                    if (!ldir.exists()) removed++;
+```
+```java
+    /** v1.4.37-beta104 (A3) — app-start sweep (reclaims legacy corpses even
+     *  before the next container open; still off the UI thread). */
+    public static void sweepContainerProfiles(Context c) {
+        scheduleContainerPrune(c);
+    }
+
+    /** prune off the UI thread (allocContainerProfileName calls this). */
+    private static void scheduleContainerPrune(final Context c) {
+        try {
+            final Context app = c.getApplicationContext() == null
+                    ? c : c.getApplicationContext();
+            Thread th = new Thread(() -> {
+                int r = pruneContainerProfiles(app);
+                try {
+                    com.bolt.browser.util.Diag.log(app,
+                            "container profiles prune removed=" + r);
+                } catch (Throwable ignored) {}
+            }, "bolt-profile-prune");
+            th.setDaemon(true);
+            th.start();
+        } catch (Throwable ignored) {}
+    }
+
+```
+```java
+            // v1.4.37-beta104 (A3) — reclaim abandoned container profiles
+            // (including the legacy bolt-container-* corpses) off the UI thread.
+            try { com.bolt.browser.core.Tab.sweepContainerProfiles(this); }
+            catch (Throwable ignored) {}
+```
+
+## 3. A4 — workspace back-history + cpn restore (Workspaces.kt + WorkspacesActivity.kt)
+```kotlin
+    /** v1.4.37-beta104 (A2/A4) — restore the tab's persistent container
+     *  profile identity and its back-history blob from a saved JSON shape. */
+    @JvmStatic
+    fun restoreTabIdentity(o: JSONObject, t: com.bolt.browser.core.Tab) {
+        try {
+            val cp = o.optString("cpn", "")
+            if (cp.startsWith(com.bolt.browser.core.Tab.CONTAINER_PROFILE_PREFIX)
+                    && cp.length <= 128) {
+                t.containerProfile = cp
+            }
+            val hb = o.optString("hist", "")
+            if (hb.isNotEmpty() && hb.length <= 131072) t.histBlob = hb
+        } catch (ignored: Throwable) {}
+    }
+
+```
+```kotlin
+                if (o.has("pid")) { val pd = o.optInt("pid"); if (pd > 0) t.profileId = pd }
+                Workspaces.restoreTabIdentity(o, t)
+```
+
+## 4. C1–C13 — Android 12–14 compatibility (MediaControlService.java + manifest)
+```xml
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
+    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
+```
+```java
+            androidx.core.content.ContextCompat.registerReceiver(this, screenRx, f,
+                    androidx.core.content.ContextCompat.RECEIVER_NOT_EXPORTED);
+```
+```java
+            // v1.4.37-beta104 (C6): explicit mediaPlayback type via
+            // ServiceCompat (Android 14 requires the type at start).
+            androidx.core.app.ServiceCompat.startForeground(this, NOTIF_ID, build(),
+                    Build.VERSION.SDK_INT >= 29
+                            ? android.content.pm.ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK : 0);
+```
+```java
+            // v1.4.37-beta104 (C8): Android 12+ exact-alarm permission gate.
+            boolean exact = Build.VERSION.SDK_INT < 31 || am.canScheduleExactAlarms();
+            if (exact) {
+                am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP,
+                        System.currentTimeMillis() + WATCHDOG_MS, watchdogPi(c));
+            } else {
+                am.set(AlarmManager.RTC_WAKEUP,
+                        System.currentTimeMillis() + WATCHDOG_MS, watchdogPi(c));
+            }
+```
+```java
+                androidx.core.content.ContextCompat.registerReceiver(this, noisy,
+                        new IntentFilter(AudioManager.ACTION_AUDIO_BECOMING_NOISY),
+                        androidx.core.content.ContextCompat.RECEIVER_NOT_EXPORTED);
+```
+
+## 5. Probes (ContainerSeedTest.java + WorkspacesTabTest.java)
+```java
+    /** v1.4.37-beta104 (A1) — a slot's persisted profile identity is stable
+     *  across reopens: hasContainerProfile true + containerProfileName
+     *  returns the SAME name instead of allocating a new one. */
+    @Test
+    public void hasContainerProfile_tracksPersistedIdentity() throws Exception {
+        assertTrue("no identity yet", !Tab.hasContainerProfile(ctx, 81));
+        String a = Tab.containerProfileName(ctx, 81);
+        assertNotNull(a);
+        assertTrue("a persisted identity exists after the first open",
+                Tab.hasContainerProfile(ctx, 81));
+        assertEquals("reopen reattaches the SAME profile", a,
+                Tab.containerProfileName(ctx, 81));
+    }
+
+    /** v1.4.37-beta104 (A2) — the container profile name rides Tab.toJson
+     *  ("cpn") so workspace snapshots never swap two containers' jars. */
+    @Test
+    public void tabJson_carriesContainerProfileName() throws Exception {
+        Tab t = new Tab();
+        t.profileId = 82;
+        t.containerProfile = Tab.CONTAINER_PROFILE_PREFIX + "82-tab-1";
+        org.json.JSONObject o = t.toJson();
+        assertEquals("the tab carries its persistent profile name",
+                t.containerProfile, o.optString("cpn", ""));
+    }
+
+    /** v1.4.37-beta104 (A3) — registered legacy bolt-container-* dirs are
+     *  reclaimed by the sweep (the 43 MB of abandoned beta92-100 jars). */
+    @Test
+    public void legacyContainerProfiles_areReclaimedOnSweep() throws Exception {
+        File prefStore = new File(webviewRoot, "pref_store");
+        prefStore.getParentFile().mkdirs();
+        java.io.FileWriter w = new java.io.FileWriter(prefStore);
+        w.write("{\"profile.counter\": 90, \"profile.list\":["
+                + "{\"name\": \"bolt-container-91\", \"path\": \"Profile 91\"},"
+                + "{\"name\": \"some-other\", \"path\": \"Profile 92\"}]}");
+        w.close();
+        writeText(new File(new File(webviewRoot, "Profile 91"), "Cookies"), "x");
+        writeText(new File(new File(webviewRoot, "Profile 92"), "Cookies"), "x");
+        assertEquals("the legacy dir was reclaimed", 1,
+                Tab.pruneContainerProfiles(ctx));
+        assertTrue("legacy dir gone",
+                !new File(webviewRoot, "Profile 91").exists());
+        assertTrue("foreign profile stays",
+                new File(new File(webviewRoot, "Profile 92"), "Cookies").isFile());
+    }
+
+```
+```java
+    @Test
+    public void restoreTabIdentity_restoresHistAndContainerProfile() throws Exception {
+        JSONObject o = new JSONObject();
+        o.put("pid", 7);
+        o.put("cpn", Tab.CONTAINER_PROFILE_PREFIX + "7-ws-1");
+        o.put("hist", "HISTORY-BLOB");
+        Tab t = new Tab();
+        t.profileId = 7;
+        Workspaces.restoreTabIdentity(o, t);
+        assertEquals("container profile restored",
+                Tab.CONTAINER_PROFILE_PREFIX + "7-ws-1", t.containerProfile);
+        assertEquals("back-history restored", "HISTORY-BLOB", t.histBlob);
+    }
+```

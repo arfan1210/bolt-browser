@@ -447,6 +447,10 @@ public class BoltApp extends Application {
             try {
                 com.bolt.browser.media.MediaControlService.checkPrevDeath(this);
             } catch (Throwable ignored) {}
+            // v1.4.37-beta104 (A3) — reclaim abandoned container profiles
+            // (including the legacy bolt-container-* corpses) off the UI thread.
+            try { com.bolt.browser.core.Tab.sweepContainerProfiles(this); }
+            catch (Throwable ignored) {}
             registerActivityLifecycleCallbacks(new ActivityLifecycleCallbacks() {
                 @Override public void onActivityStarted(Activity a) {
                     if (++startedActivities == 1) {

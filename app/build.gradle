@@ -470,8 +470,8 @@ android {
         // attributes from the Cookies DB's plaintext columns; the decrypt
         // path is deleted. Full mechanics: scripts/test_v1517.py (the
         // 189th rung) + scripts/instant_load_probe_beta96.py.
-        versionCode 250
-        versionName "1.4.37-beta103"
+        versionCode 251
+        versionName "1.4.37-beta104"
         // v1.3.73 — THE SIZE LAW (user-set): the base APK must stay super
         // light (≤ 5-6 MB). v1.3.72 shipped ML Kit's bundled OCR models and
         // hit 23.4 MB — that is out of budget. OCR is now on-demand

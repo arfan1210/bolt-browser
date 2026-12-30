@@ -1,0 +1,264 @@
+#!/usr/bin/env python3
+"""test_v1525.py — the v1.4.37-beta104 gate (ROUND 4 HOTFIX 13: PERSISTENT
+CONTAINER IDENTITY + LEGACY RECLAIM + WORKSPACE HISTORY + ANDROID 12–14
+COMPAT). The 197th rung.
+
+(A) version + changelog
+(B) A1/A2 persistent container identity (cpn on tab + workspaces)
+(C) A3 legacy bolt-container-* reclaim
+(D) A4 workspace back-history restore
+(E) C1–C13 Android 12–14 compatibility sweep
+(F) probes + fence + standing invariants
+
+Run: python3 scripts/test_v1525.py
+"""
+import os
+import re
+import subprocess
+import sys
+import xml.etree.ElementTree as ET
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+FAILS = []
+
+
+def need(cond, what):
+    if not cond:
+        FAILS.append(what)
+        print("  FAIL: " + what)
+    else:
+        print("  ok:   " + what)
+
+
+def rd(p):
+    with open(os.path.join(ROOT, p), encoding="utf8", errors="replace") as fh:
+        return fh.read()
+
+
+def rd_opt(p):
+    try:
+        return rd(p)
+    except OSError:
+        return ""
+
+
+GRADLE = rd("app/build.gradle")
+CHANGELOG = rd("CHANGELOG.md")
+TAB = rd("app/src/main/java/com/bolt/browser/core/Tab.java")
+TM = rd("app/src/main/java/com/bolt/browser/core/TabManager.java")
+BA = rd("app/src/main/java/com/bolt/browser/ui/BrowserActivity.java")
+WK = rd("app/src/main/java/com/bolt/browser/util/Workspaces.kt")
+WA = rd("app/src/main/java/com/bolt/browser/ui/WorkspacesActivity.kt")
+MC = rd("app/src/main/java/com/bolt/browser/media/MediaControlService.java")
+MW = rd("app/src/main/java/com/bolt/browser/media/MediaWatchdog.java")
+DS = rd("app/src/main/java/com/bolt/browser/core/DownloadService.java")
+DE = rd("app/src/main/java/com/bolt/browser/core/DownloadEngine.java")
+MANI = rd("app/src/main/AndroidManifest.xml")
+APP = rd("app/src/main/java/com/bolt/browser/BoltApp.java")
+TF = rd("app/src/test/java/com/bolt/browser/core/ContainerSeedTest.java")
+WT = rd("app/src/test/java/com/bolt/browser/util/WorkspacesTabTest.java")
+HAND = rd("HANDBACK.md")
+MAINT = rd("MAINTAINER.md")
+ABOUT = rd("app/src/main/java/com/bolt/browser/ui/AboutActivity.kt")
+RELSH = rd("scripts/release.sh")
+WF = rd_opt(".github/workflows/release.yml")
+WF2 = rd_opt("scripts/ci/release.yml")
+
+print("A. THE VERSION STAMP + THE ROUND'S IDENTITY")
+need("versionCode 251" in GRADLE, "A1 versionCode 251")
+need('versionName "1.4.37-beta104"' in GRADLE, "A2 versionName 1.4.37-beta104")
+need("## [1.4.37-beta104]" in CHANGELOG
+     and CHANGELOG.index("## [1.4.37-beta104]") < CHANGELOG.index("## [1.4.37-beta103]"),
+     "A3 the CHANGELOG carries the beta104 entry at the top")
+need("Round 4" in CHANGELOG.split("## [1.4.37-beta104]")[1][:400],
+     "A4 the entry names Round 4")
+
+print("B. A1/A2 — PERSISTENT CONTAINER IDENTITY")
+need("public String containerProfile = null;" in TAB
+     and "public static boolean hasContainerProfile(Context c, int n)" in TAB
+     and 'o.put("cpn", containerProfile);' in TAB,
+     "B1 Tab cpn field + hasContainerProfile + toJson cpn")
+need("boolean existingProfile = sharedSlot" in BA
+     and "already have a persistent" in TAB
+     and "if (existingProfile) {" in BA
+     and "seedSet(n, SEED_DONE);" in BA
+     and "t.containerProfile = com.bolt.browser.core.Tab.containerProfileName(this, n);" in BA,
+     "B2 a reopen reattaches the existing jar (no new profile, no re-seed)")
+need("CONTAINER_PROFILE_NAMES.put(profileId, containerProfile);" in TAB,
+     "B3 buildWeb registers the tab's own cpn before the container build")
+need('case "cpn":' in TM and 'optString("cpn", "")' in TM,
+     "B4 TabManager restores cpn on both parse paths")
+NF = BA.split("protected int nextFreeContainerId()", 1)[1][:1400]
+need("o.optInt(\"pid\", 0);" in NF
+     and "Workspaces.list(this)" in NF,
+     "B5 nextFreeContainerId reserves pids from saved workspaces")
+need("fun restoreTabIdentity(o: JSONObject, t: com.bolt.browser.core.Tab)" in WK
+     and "Workspaces.restoreTabIdentity(o, t)" in WA,
+     "B6 workspace switch restores cpn")
+
+print("C. A3 — LEGACY RECLAIM")
+need('LEGACY_CONTAINER_PROFILE_PREFIX = "bolt-container-"' in TAB
+     and "startsWith(LEGACY_CONTAINER_PROFILE_PREFIX)" in TAB
+     and "keptPaths" in TAB,
+     "C1 registered legacy bolt-container-* dirs are deleted (kept paths protected)")
+need("public static void sweepContainerProfiles(Context c)" in TAB
+     and "Tab.sweepContainerProfiles(this)" in APP,
+     "C2 app start runs the sweep off the UI thread")
+
+print("D. A4 — WORKSPACE BACK-HISTORY")
+need("t.saveHist(t.web)" in WK and 'o.optString("hist", "")' in WK
+     and "t.histBlob = hb" in WK and "Workspaces.restoreTabIdentity(o, t)" in WA,
+     "D1 snapshot captures hist + switch restores histBlob")
+
+print("E. C1–C13 — ANDROID 12–14 COMPATIBILITY SWEEP")
+# C1 target/compile SDK
+need("compileSdk 34" in GRADLE and "targetSdk 34" in GRADLE,
+     "C1 compileSdk 34 + targetSdk 34")
+# C2 every manifest component declares android:exported (Android 12)
+missing = []
+for tag in ("activity", "activity-alias", "service", "receiver", "provider"):
+    for m in re.finditer(r"<%s\b[^>]*>" % tag, MANI, re.S):
+        if 'android:exported=' not in m.group(0):
+            missing.append(tag)
+need(not missing, "C2 every manifest component has android:exported (missing: %s)" % missing[:4])
+# C3 PendingIntent mutability (Android 12)
+bad_pi = []
+for dp, _, fs in os.walk(os.path.join(ROOT, "app/src/main/java")):
+    for fn in fs:
+        if not (fn.endswith(".java") or fn.endswith(".kt")):
+            continue
+        src = open(os.path.join(dp, fn), encoding="utf8", errors="replace").read()
+        for m in re.finditer(r"PendingIntent\.get\w+\(", src):
+            win = src[max(0, m.start() - 2500):m.start() + 500]
+            if "FLAG_IMMUTABLE" not in win and "FLAG_MUTABLE" not in win:
+                bad_pi.append(fn)
+need(not bad_pi, "C3 every PendingIntent carries FLAG_IMMUTABLE/MUTABLE (bad: %s)" % bad_pi[:4])
+# C4/C5 receivers (Android 14)
+need("ContextCompat.registerReceiver(this, screenRx, f," in MC
+     and "RECEIVER_NOT_EXPORTED" in MC
+     and "registerReceiver(screenRx, f);" not in MC,
+     "C4 screen receiver uses ContextCompat RECEIVER_NOT_EXPORTED")
+need("ContextCompat.registerReceiver(this, noisy," in MC
+     and "registerReceiver(noisy, new IntentFilter(" not in MC,
+     "C5 becoming-noisy receiver uses ContextCompat RECEIVER_NOT_EXPORTED")
+# C6 media FGS type (Android 14)
+need("ServiceCompat.startForeground(this, NOTIF_ID, build()," in MC
+     and "FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK" in MC
+     and 'android:foregroundServiceType="mediaPlayback"' in MANI
+     and "FOREGROUND_SERVICE_MEDIA_PLAYBACK" in MANI,
+     "C6 media foreground service uses explicit mediaPlayback type + permission")
+# C7 dataSync FGS (Android 14)
+need("ServiceCompat.startForeground(this, 1001, n," in DS
+     and "FOREGROUND_SERVICE_TYPE_DATA_SYNC" in DS
+     and 'android:foregroundServiceType="dataSync"' in MANI
+     and "FOREGROUND_SERVICE_DATA_SYNC" in MANI,
+     "C7 download foreground service uses explicit dataSync type + permission")
+# C8 exact alarm (Android 12)
+need("SCHEDULE_EXACT_ALARM" in MANI and "canScheduleExactAlarms()" in MC
+     and "Build.VERSION.SDK_INT < 31" in MC,
+     "C8 exact-alarm permission declared + canScheduleExactAlarms guard + inexact fallback")
+# C9 notifications permission (Android 13)
+need("POST_NOTIFICATIONS" in MANI
+     and "requestPermissions(" in BA and "Manifest.permission.POST_NOTIFICATIONS" in BA,
+     "C9 POST_NOTIFICATIONS declared + requested at runtime")
+# C10 startForegroundService sweep (Android 8/12+)
+bad_fg = []
+for dp, _, fs in os.walk(os.path.join(ROOT, "app/src/main/java")):
+    for fn in fs:
+        if not (fn.endswith(".java") or fn.endswith(".kt")):
+            continue
+        for ln in open(os.path.join(dp, fn), encoding="utf8", errors="replace"):
+            t = ln.strip()
+            if t.startswith("//") or t.startswith("*") or t.startswith("/*"):
+                continue
+            if re.search(r'(?<!ContextCompat)\.startForegroundService\(', ln):
+                bad_fg.append(fn)
+need(not bad_fg, "C10 zero bare .startForegroundService calls (bad: %s)" % bad_fg[:4])
+# C11 dynamic receiver sweep (Android 14)
+bad_rx = []
+for dp, _, fs in os.walk(os.path.join(ROOT, "app/src/main/java")):
+    for fn in fs:
+        if not (fn.endswith(".java") or fn.endswith(".kt")):
+            continue
+        for ln in open(os.path.join(dp, fn), encoding="utf8", errors="replace"):
+            t = ln.strip()
+            if t.startswith("//") or t.startswith("*") or t.startswith("/*"):
+                continue
+            if re.search(r'(?<!ContextCompat)\.registerReceiver\(', ln) \
+                    or re.match(r'^registerReceiver\([^)]*,', t):
+                bad_rx.append(fn)
+need(not bad_rx, "C11 zero bare registerReceiver calls (bad: %s)" % bad_rx[:4])
+# C12 MediaStore path on API 29+ (Android 10-14 storage)
+need("MediaStore.MediaColumns.RELATIVE_PATH" in DE
+     and "MediaStore.MediaColumns.IS_PENDING" in DE
+     and 'WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="28"' in MANI,
+     "C12 MediaStore RELATIVE_PATH + IS_PENDING (API 29+) + legacy storage cap 28")
+# C13 named notification channels (Android 8-14)
+bad_ch = []
+for dp, _, fs in os.walk(os.path.join(ROOT, "app/src/main/java")):
+    for fn in fs:
+        if not (fn.endswith(".java") or fn.endswith(".kt")):
+            continue
+        src = open(os.path.join(dp, fn), encoding="utf8", errors="replace").read()
+        for m in re.finditer(r"NotificationCompat\.Builder\(", src):
+            win = src[m.start():m.start() + 260]
+            if "BoltApp.CH_" not in win:
+                bad_ch.append(fn)
+need(not bad_ch, "C13 every NotificationCompat.Builder uses a BoltApp channel (bad: %s)" % bad_ch[:4])
+need("ContextCompat.startForegroundService(context, i);" in MW
+     and "ContextCompat.startForegroundService(c, i);" in MC,
+     "C13b media watchdog/service start through ContextCompat")
+
+print("F. THE PROBES + THE FENCE")
+need(all(t in TF for t in (
+        "hasContainerProfile_tracksPersistedIdentity",
+        "tabJson_carriesContainerProfileName",
+        "legacyContainerProfiles_areReclaimedOnSweep",
+        "orphanedContainerProfiles_arePruned_mappedOnesKept")),
+     "F1 ContainerSeedTest beta104 probes ride the tree")
+need("restoreTabIdentity_restoresHistAndContainerProfile" in WT,
+     "F1b WorkspacesTabTest probe rides the tree")
+r = subprocess.run([sys.executable,
+                    os.path.join(ROOT, "scripts/instant_load_probe_beta104.py")],
+                   capture_output=True, text=True)
+need(r.returncode == 0,
+     "F2 the probe is GREEN on this tree (instant_load_probe_beta104)")
+need("public static int pruneContainerProfiles(Context c)" in TAB
+     and "public static boolean seedCopyArmed(int n)" in TAB
+     and "public static String allocContainerProfileName(Context c, int n)" in TAB
+     and "public static String containerProfileName(Context c, int n)" in TAB
+     and "CookieManager cm = cookieManagerFor(profileId);" in TAB
+     and "w = createContainerWeb(c, profileId, schemeDark);" in TAB
+     and "copyProfileStorage(srcDir, destDir);" in TAB,
+     "F3 the beta100-102 container laws stay byte-exact")
+need("fun liveTabJsons(c: Context): List<JSONObject>" in WK
+     and "Workspaces.liveTabJsons(this), Workspaces.liveGroups(this)," in WA
+     and 'if (o.has("pid")) { val pd = o.optInt("pid"); if (pd > 0) t.profileId = pd }' in WA,
+     "F4 the workspace full-fidelity laws stay byte-exact")
+need("WorkspacesActivity" in WA and "SessionsActivity::class" in WA,
+     "F5 WorkspacesActivity standing wiring untouched")
+need("{S_" not in HAND, "F6 the HANDBACK carries REAL sliced code (zero {S_ placeholders)")
+need("containerProfile" in HAND and "LEGACY_CONTAINER_PROFILE_PREFIX" in HAND
+     and "restoreTabIdentity" in HAND and "RECEIVER_NOT_EXPORTED" in HAND
+     and "canScheduleExactAlarms" in HAND and "pruneContainerProfiles" in HAND,
+     "F6b the HANDBACK carries the beta104 slices + standing code")
+need("1.4.37-beta104" not in ABOUT and "1.4.37-beta103" not in ABOUT,
+     "F7 the About array stays stable-only (no beta entries)")
+need(len(MAINT.encode("utf8")) < 60000, "F8 MAINTAINER.md < 60,000 B (the size policy)")
+need("THE BETA104 ROUND RECORD" in MAINT
+     and "PERSISTENT CONTAINER IDENTITY" in MAINT.split("THE BETA104 ROUND RECORD")[1][:4000],
+     "F8b the beta104 record rides MAINTAINER.md")
+need(WF == WF2 and WF != ""
+     and "150/0/0/3; beta104: the persistent container identity + Android 12-14 compat probes"
+         in WF,
+     "F9 both CI workflow copies are byte-identical with the 150/0/0/3 label")
+need("python3 scripts/test_v1525.py" in RELSH,
+     "F10 the ladder wires test_v1525 (scripts/release.sh)")
+
+print()
+if FAILS:
+    print("FAILURES (%d):" % len(FAILS))
+    for f in FAILS:
+        print("  - " + f)
+    sys.exit(1)
+print("ALL GREEN — the v1.4.37-beta104 gate passes")

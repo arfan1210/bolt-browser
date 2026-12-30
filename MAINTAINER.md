@@ -647,3 +647,44 @@ both byte-identical workflow copies); HANDBACK.md rebuilt (anchor-sliced);
 the beta100 record archived.
 
 **PUBLISHED**: PENDING — filled after the GitHub workflow run.
+
+## THE BETA104 ROUND RECORD (2026-12-30, freebuff — Round 4 HOTFIX 13: PERSISTENT CONTAINER IDENTITY + LEGACY RECLAIM + WORKSPACE HISTORY + ANDROID 12–14 COMPAT; v1.4.37-beta104 vc251, the TWENTY-FOURTH GitHub-built beta)
+
+**THE ROUND** (base beta103 vc250; the remaining audit items). Fixes:
+(A1) close+reopen a container lost its own account; (A2) a workspace
+switch could swap two containers' jars; (A3) ~43 MB of abandoned legacy
+`bolt-container-*` profiles remained; (A4) workspace switch dropped its
+back-history; and the Android 12–14 compatibility sweep (C1–C13).
+
+**THE FIX** —
+(A1/A2) PERSISTENT CONTAINER IDENTITY: every container tab carries its own
+persistent profile name (`cpn`, a `bolt-cv2-*` name) in tabs.json and
+workspaces.json. `Tab.hasContainerProfile` separates a reopen of an
+existing slot from a new slot; a reopen reattaches the slot's own jar
+(no new profile, no re-seed from main). A workspace switch restores each
+tab's own `cpn`; `nextFreeContainerId` reserves pids across saved
+workspace tabs. TabManager parses `cpn` on both restore paths (streaming +
+legacy) and buildWeb registers the tab's cpn before the container build.
+(A3) LEGACY RECLAIM: `Tab.pruneContainerProfiles` now also deletes
+registered legacy `bolt-container-*` profile dirs (skipping paths owned
+by kept mappings); `Tab.sweepContainerProfiles` runs at app start from
+BoltApp so the old corpses are reclaimed without waiting for a new open.
+(A4) WORKSPACE BACK-HISTORY: `Workspaces.liveTabJsons` captures the live
+WebView history before a snapshot and `Workspaces.restoreTabIdentity`
+restores `hist` (+ `cpn`) on switch.
+(C1–C13) ANDROID 12–14 COMPAT: MediaControlService's screen + noisy
+receivers use `ContextCompat.registerReceiver(..., RECEIVER_NOT_EXPORTED)`;
+its foreground start uses `ServiceCompat.startForeground` with the
+explicit mediaPlayback type; `armWatchdog` checks `canScheduleExactAlarms()`
+(Android 12+) and falls back to inexact; `SCHEDULE_EXACT_ALARM` declared.
+The gate sweeps targetSdk 34, explicit manifest exported, immutable
+PendingIntents, POST_NOTIFICATIONS request, ServiceCompat foreground
+starts, zero bare startForegroundService/registerReceiver calls, MediaStore
+RELATIVE_PATH/IS_PENDING on API 29+, and named notification channels.
+
+**PROBES/GATES**: ContainerSeedTest +3 (legacy reclaim, persistent
+identity, cpn JSON) + WorkspacesTabTest +1 (workspace hist/cpn restore);
+rung #197 test_v1525 (A–F) with the C1–C13 sweep; instant_load_probe_beta104
+(RED on pristine beta103 vc250, GREEN here); repin_gates_1525 (250/beta103
+→ 251/beta104, CI label 150/0/0/3); HANDBACK beta104 section appended
+(anchor-sliced from live files).

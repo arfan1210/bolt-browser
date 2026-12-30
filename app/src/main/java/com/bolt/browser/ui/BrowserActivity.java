@@ -9569,6 +9569,7 @@ public class BrowserActivity extends AppCompatActivity {
             // name (never a legacy poisoned jar); the clear below then starts
             // it empty (the user is about to type the second login here).
             com.bolt.browser.core.Tab.allocContainerProfileName(this, n);
+            t.containerProfile = com.bolt.browser.core.Tab.containerProfileName(this, n);
             // close the keyboard before the view swap (the InputConnection
             // dies with the view — never let the IME restart on it)
             try {
@@ -10781,6 +10782,17 @@ public class BrowserActivity extends AppCompatActivity {
                 if (o != null && o.profileId >= 1 && o.profileId <= 20) used[o.profileId] = true;
             }
         }
+        // v1.4.37-beta104 (A2): reserving slot ids across saved workspace
+        // tabs stops two workspaces opening containers on the SAME id.
+        try {
+            for (com.bolt.browser.util.Workspaces.Space sp
+                    : com.bolt.browser.util.Workspaces.list(this)) {
+                for (org.json.JSONObject o : sp.rawTabs) {
+                    int pd = o.optInt("pid", 0);
+                    if (pd >= 1 && pd <= 20) used[pd] = true;
+                }
+            }
+        } catch (Throwable ignored) {}
         for (int i = 1; i <= 20; i++) if (!used[i]) return i;
         return 21;
     }
@@ -10836,8 +10848,16 @@ public class BrowserActivity extends AppCompatActivity {
                     if (o != null && o != t && o.profileId == n) { sharedSlot = true; break; }
                 }
             }
-            if (!sharedSlot && Tab.containerProfilesSupported(this)) {
+            // v1.4.37-beta104 (A1): a slot WITH a persisted identity reattaches
+            // its own jar (close+reopen keeps the container's own account);
+            // only a brand-new slot allocates a new profile name.
+            boolean existingProfile = sharedSlot
+                    || com.bolt.browser.core.Tab.hasContainerProfile(this, n);
+            if (!sharedSlot && !existingProfile && Tab.containerProfilesSupported(this)) {
                 com.bolt.browser.core.Tab.allocContainerProfileName(this, n);
+            }
+            if (Tab.containerProfilesSupported(this)) {
+                t.containerProfile = com.bolt.browser.core.Tab.containerProfileName(this, n);
             }
             // Always clear stale injection flags for this slot first.
             synchronized (containerCookieInject) { containerCookieInject.remove(n); }
@@ -10862,9 +10882,17 @@ public class BrowserActivity extends AppCompatActivity {
                 synchronized (containerCarried) { containerCarried.remove(n); }
                 synchronized (containerNavDone) { containerNavDone.remove(n); }
                 if (Tab.containerProfilesSupported(this)) {
-                    Tab.armSeedClone(n);
-                    seedSet(n, SEED_PENDING);
-                    armSeedLatch(n);
+                    if (existingProfile) {
+                        // v1.4.37-beta104 (A1): an existing container keeps
+                        // its OWN session — never re-seeded from main.
+                        Tab.withdrawSeedClone(n);
+                        seedSet(n, SEED_DONE);
+                        seedCountdown(n);
+                    } else {
+                        Tab.armSeedClone(n);
+                        seedSet(n, SEED_PENDING);
+                        armSeedLatch(n);
+                    }
                 } else {
                     Tab.withdrawSeedClone(n);
                     seedSet(n, SEED_DONE);
