@@ -2302,8 +2302,10 @@ work differed from the repo).
 
 ## (4) THE EVIDENCE (the publish trail rides scripts/v1437b104/)
 
-- PRE-PUBLISH: this is the beta104 pre-tag build. The PENDING-TAG trail
-  values below fill in the records commit after the GitHub workflow run.
+- THE TRAIL: verified after the GitHub workflow run (the records commit;
+  the machine-readable copy is scripts/v1437b104/publish_meta.json, the
+  job log is release_run.txt). The pre-tag build of this file carried
+  PENDING-TAG values here — the standing convention.
 - THE PRISTINE RED (scripts/instant_load_probe_beta104.py, section G = the
   integration round's laws): RED 11 on the pristine freebuff PR #3 head
   269b53c9 (the commit the brief audited — B2b names the data-loss flaw
@@ -2314,17 +2316,17 @@ work differed from the repo).
   toast wording absent, the two-way picker, the guessing fallback, the
   Doze-deferred watchdog fallback, the un-joined sweep;
   red_probe_beta104_pristine_0a700ccb.txt).
-- THE GREEN SIDE: the full ladder on this tree (GATE SLICE [1..PENDING-SLICE]
+- THE GREEN SIDE: the full ladder on this tree (GATE SLICE [1..203]
   ALL GREEN), the Robolectric suite 151/0/0/3 run TWICE (beta103's 146
   + 4 beta104 probes + 1 fresh-slot scan probe; the delivered tree was
   150/1/0/3 in a full-suite run before the sweep-join).
-- THE BUILD: APK PENDING-BYTES B (HEADROOM PENDING-HEADROOM B against the
+- THE BUILD: APK 2,876,171 B (HEADROOM 123,829 B against the
   3,000,000 B target; the hard cap 6,000,000 B). The signer cert pinned
   BEFORE signing: BCD57EB42CA770A340F78AD64B56999D6238F88AB194CC8C787EE46082938AE4.
-- THE PUBLISH: head PENDING-HEAD; CI run PENDING-RUN; SOURCE release PENDING-SOURCE-ID
-  (https://github.com/arfan1210/bolt-browser/releases/tag/v1.4.37-beta104) then RELEASES PENDING-RELEASES-ID (https://github.com/arfan1210/bolt-browser-releases/releases/tag/v1.4.37-beta104),
+- THE PUBLISH: head 54210e11; CI run 52711854229; SOURCE release 503643063
+  (https://github.com/arfan1210/bolt-browser/releases/tag/v1.4.37-beta104) then RELEASES 503643109 (https://github.com/arfan1210/bolt-browser-releases/releases/tag/v1.4.37-beta104),
   prerelease=true BOTH; the asset Bolt-v1.4.37-beta104.apk sha256
-  PENDING-SHA (md5 PENDING-MD5); /latest stays v1.4.36 (vc150) on both
+  861f76ce3fc90715c4984d0f204f2748d7a9ec9b8e38404215f4d30616c4a7e1 (md5 e1e2af95c5f17867a4555970966a1f4e); /latest stays v1.4.36 (vc150) on both
   repos; main UNMOVED.
 
 ## (5) THE GATES
@@ -2434,4 +2436,4 @@ work differed from the repo).
 - The dead clone machinery's wholesale retirement — an owner-scoped
   cleanup round.
 - MAINTAINER size: the live file carries the beta10x records under the
-  60,000 B law (53,787 B at this build).
+  60,000 B law (55,529 B at this build).

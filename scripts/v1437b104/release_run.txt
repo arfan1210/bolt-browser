@@ -1,0 +1,1730 @@
+v1.4.37-beta104 — GitHub Actions release run 52711854229 (event=push, tag v1.4.37-beta104 @ 54210e11), job 163135801067, ALL STEPS SUCCESS
+https://github.com/arfan1210/bolt-browser/actions/runs/52711854229
+(the job log, timestamps and ANSI stripped; the runner masks every secret — verified: zero token-shaped strings)
+
+﻿2026-12-30T08:27:53.5821395Z Current runner version: '2.338.2'
+2026-12-30T08:27:53.5839050Z ##[group]Runner Image Provisioner
+2026-12-30T08:27:53.5839704Z Hosted Compute Agent
+2026-12-30T08:27:53.5840173Z Version: 20261111.635
+2026-12-30T08:27:53.5840656Z Commit: b8a594ea514ff44cadb5342986c68b1eac6e22ed
+2026-12-30T08:27:53.5841211Z Build Date: 2026-11-11T01:49:01Z
+2026-12-30T08:27:53.5841705Z Worker ID: {5aeac875-1d00-4b7b-a060-709bf6782f90}
+2026-12-30T08:27:53.5842231Z Region: us-west-2
+2026-12-30T08:27:53.5842659Z Cloud: AWS
+2026-12-30T08:27:53.5843038Z ##[endgroup]
+2026-12-30T08:27:53.5843974Z ##[group]Operating System
+2026-12-30T08:27:53.5844419Z Ubuntu
+2026-12-30T08:27:53.5844783Z 24.04.5
+2026-12-30T08:27:53.5845176Z LTS
+2026-12-30T08:27:53.5845853Z ##[endgroup]
+2026-12-30T08:27:53.5846276Z ##[group]Runner Image
+2026-12-30T08:27:53.5846701Z Image: ubuntu-24.04
+2026-12-30T08:27:53.5847206Z Version: 20261129.29.1
+2026-12-30T08:27:53.5848142Z Included Software: https://github.com/actions/runner-images/blob/ubuntu24/20261129.29/images/ubuntu/Ubuntu2404-Readme.md
+2026-12-30T08:27:53.5849294Z Image Release: https://github.com/actions/runner-images/releases/tag/ubuntu24%2F20261129.29
+2026-12-30T08:27:53.5849975Z ##[endgroup]
+2026-12-30T08:27:53.5850786Z ##[group]GITHUB_TOKEN Permissions
+2026-12-30T08:27:53.5852363Z Contents: write
+2026-12-30T08:27:53.5852784Z Metadata: read
+2026-12-30T08:27:53.5853175Z ##[endgroup]
+2026-12-30T08:27:53.5854683Z Secret source: Actions
+2026-12-30T08:27:53.5855604Z Cache mode: write
+2026-12-30T08:27:53.5856129Z Prepare workflow directory
+2026-12-30T08:27:53.6121896Z Prepare all required actions
+2026-12-30T08:27:53.6172525Z Getting action download info
+2026-12-30T08:27:54.0710804Z Download action repository 'actions/checkout@v4' (SHA:11d5960a326750d5838078e36cf38b85af677262)
+2026-12-30T08:27:55.3987111Z Download action repository 'actions/setup-java@v4' (SHA:cf277c60eb25467037889841efdb72551f06f6c3)
+2026-12-30T08:27:55.8123180Z Download action repository 'gradle/actions@v4' (SHA:ed408507eac070d1f99cc633dbcf757c94c7933a)
+2026-12-30T08:27:56.6275093Z Download action repository 'actions/cache@v4' (SHA:0057852bfaa89a56745cba8c7296529d2fc39830)
+2026-12-30T08:27:57.0089716Z Complete job name: build-sign-publish
+2026-12-30T08:27:57.0619126Z ##[group]Run set -euo pipefail
+2026-12-30T08:27:57.0619522Z set -euo pipefail
+2026-12-30T08:27:57.0619842Z if [ "push" = "workflow_dispatch" ]; then
+2026-12-30T08:27:57.0620310Z   TAG=""
+2026-12-30T08:27:57.0620559Z else
+2026-12-30T08:27:57.0620835Z   TAG="v1.4.37-beta104"
+2026-12-30T08:27:57.0621083Z fi
+2026-12-30T08:27:57.0621311Z case "$TAG" in
+2026-12-30T08:27:57.0621590Z   v*) ;;
+2026-12-30T08:27:57.0621841Z   *) echo "FATAL: not a v* tag: '$TAG'"; exit 1 ;;
+2026-12-30T08:27:57.0622157Z esac
+2026-12-30T08:27:57.0622382Z VER="${TAG#v}"
+2026-12-30T08:27:57.0622634Z {
+2026-12-30T08:27:57.0622855Z   echo "tag=$TAG"
+2026-12-30T08:27:57.0623075Z   echo "ver=$VER"
+2026-12-30T08:27:57.0623373Z } >> "$GITHUB_OUTPUT"
+2026-12-30T08:27:57.0623614Z case "$VER" in
+2026-12-30T08:27:57.0623984Z   *-ci-test*) echo "smoke=true" >> "$GITHUB_OUTPUT" ;;
+2026-12-30T08:27:57.0624304Z   *) echo "smoke=false" >> "$GITHUB_OUTPUT" ;;
+2026-12-30T08:27:57.0624611Z esac
+2026-12-30T08:27:57.0624844Z echo "building tag $TAG (version $VER)"
+2026-12-30T08:27:57.6050880Z shell: /usr/bin/bash -e {0}
+2026-12-30T08:27:57.6051442Z env:
+2026-12-30T08:27:57.6051806Z   CERT_EXPECT: bcd57eb42ca770a340f78ad64b56999d6238f88ab194cc8c787ee46082938ae4
+2026-12-30T08:27:57.6052427Z   KEYSTORE_SHA_EXPECT: 0eadc7c27a60a8f72a7b4fd54fd590a49e12aeaae42b658ee0f5f370edec3948
+2026-12-30T08:27:57.6052830Z ##[endgroup]
+2026-12-30T08:27:57.6159401Z building tag v1.4.37-beta104 (version 1.4.37-beta104)
+2026-12-30T08:27:57.6317895Z ##[group]Run actions/checkout@v4
+2026-12-30T08:27:57.6318228Z with:
+2026-12-30T08:27:57.6318462Z   ref: refs/tags/v1.4.37-beta104
+2026-12-30T08:27:57.6318892Z   repository: arfan1210/bolt-browser
+2026-12-30T08:27:57.6320642Z   token: ***
+2026-12-30T08:27:57.6320879Z   ssh-strict: true
+2026-12-30T08:27:57.6321121Z   ssh-user: git
+2026-12-30T08:27:57.6321354Z   persist-credentials: true
+2026-12-30T08:27:57.6321588Z   clean: true
+2026-12-30T08:27:57.6321823Z   sparse-checkout-cone-mode: true
+2026-12-30T08:27:57.6322120Z   fetch-depth: 1
+2026-12-30T08:27:57.6322332Z   fetch-tags: false
+2026-12-30T08:27:57.6322556Z   show-progress: true
+2026-12-30T08:27:57.6322810Z   lfs: false
+2026-12-30T08:27:57.6323012Z   submodules: false
+2026-12-30T08:27:57.6323238Z   set-safe-directory: true
+2026-12-30T08:27:57.6323499Z   allow-unsafe-pr-checkout: false
+2026-12-30T08:27:57.6323783Z env:
+2026-12-30T08:27:57.6324098Z   CERT_EXPECT: bcd57eb42ca770a340f78ad64b56999d6238f88ab194cc8c787ee46082938ae4
+2026-12-30T08:27:57.6324655Z   KEYSTORE_SHA_EXPECT: 0eadc7c27a60a8f72a7b4fd54fd590a49e12aeaae42b658ee0f5f370edec3948
+2026-12-30T08:27:57.6325021Z ##[endgroup]
+2026-12-30T08:27:59.6580751Z Syncing repository: arfan1210/bolt-browser
+2026-12-30T08:27:59.6582058Z ##[group]Getting Git version info
+2026-12-30T08:27:59.6582372Z Working directory is '/home/runner/work/bolt-browser/bolt-browser'
+2026-12-30T08:27:59.6582873Z [command]/usr/bin/git version
+2026-12-30T08:27:59.7256180Z git version 2.56.1
+2026-12-30T08:27:59.7273979Z ##[endgroup]
+2026-12-30T08:27:59.7295104Z Temporarily overriding HOME='/home/runner/work/_temp/e253741c-5701-4a64-9cf9-37b4bd671698' before making global git config changes
+2026-12-30T08:27:59.7296261Z Adding repository directory to the temporary git global config as a safe directory
+2026-12-30T08:27:59.7300428Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/bolt-browser/bolt-browser
+2026-12-30T08:27:59.7720977Z Deleting the contents of '/home/runner/work/bolt-browser/bolt-browser'
+2026-12-30T08:27:59.7724428Z ##[group]Initializing the repository
+2026-12-30T08:27:59.7727758Z [command]/usr/bin/git init /home/runner/work/bolt-browser/bolt-browser
+2026-12-30T08:27:59.7858719Z hint: Using 'master' as the name for the initial branch. This default branch name
+2026-12-30T08:27:59.7859273Z hint: will change to "main" in Git 3.0. To configure the initial branch name
+2026-12-30T08:27:59.7859849Z hint: to use in all of your new repositories, which will suppress this warning,
+2026-12-30T08:27:59.7860300Z hint: call:
+2026-12-30T08:27:59.7860474Z hint:
+2026-12-30T08:27:59.7860742Z hint: 	git config --global init.defaultBranch <name>
+2026-12-30T08:27:59.7860967Z hint:
+2026-12-30T08:27:59.7861210Z hint: Names commonly chosen instead of 'master' are 'main', 'trunk' and
+2026-12-30T08:27:59.7861592Z hint: 'development'. The just-created branch can be renamed via this command:
+2026-12-30T08:27:59.7861867Z hint:
+2026-12-30T08:27:59.7862034Z hint: 	git branch -m <name>
+2026-12-30T08:27:59.7862242Z hint:
+2026-12-30T08:27:59.7862489Z hint: Disable this message with "git config set advice.defaultBranchName false"
+2026-12-30T08:27:59.7875469Z Initialized empty Git repository in /home/runner/work/bolt-browser/bolt-browser/.git/
+2026-12-30T08:27:59.7883030Z [command]/usr/bin/git remote add origin https://github.com/arfan1210/bolt-browser
+2026-12-30T08:27:59.7940085Z ##[endgroup]
+2026-12-30T08:27:59.7940475Z ##[group]Disabling automatic garbage collection
+2026-12-30T08:27:59.7943702Z [command]/usr/bin/git config --local gc.auto 0
+2026-12-30T08:27:59.7965043Z ##[endgroup]
+2026-12-30T08:27:59.7965687Z ##[group]Setting up auth
+2026-12-30T08:27:59.7970491Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-12-30T08:27:59.8005088Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-12-30T08:27:59.9376361Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-30T08:27:59.9401053Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-12-30T08:27:59.9549497Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-12-30T08:27:59.9573605Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-12-30T08:27:59.9726238Z [command]/usr/bin/git config --local http.https://github.com/.extraheader AUTHORIZATION: basic ***
+2026-12-30T08:27:59.9752233Z ##[endgroup]
+2026-12-30T08:27:59.9752551Z ##[group]Fetching the repository
+2026-12-30T08:27:59.9763216Z [command]/usr/bin/git -c protocol.version=2 fetch --no-tags --prune --no-recurse-submodules --depth=1 origin +refs/tags/v1.4.37-beta104:refs/tags/v1.4.37-beta104
+2026-12-30T08:28:02.2446621Z From https://github.com/arfan1210/bolt-browser
+2026-12-30T08:28:02.2446961Z  * [new tag]         v1.4.37-beta104 -> v1.4.37-beta104
+2026-12-30T08:28:02.2450764Z ##[endgroup]
+2026-12-30T08:28:02.2452748Z ##[group]Determining the checkout info
+2026-12-30T08:28:02.2453085Z ##[endgroup]
+2026-12-30T08:28:02.2457547Z [command]/usr/bin/git sparse-checkout disable
+2026-12-30T08:28:02.2556384Z [command]/usr/bin/git config --local --unset-all extensions.worktreeConfig
+2026-12-30T08:28:02.2557749Z ##[group]Checking out the ref
+2026-12-30T08:28:02.2558190Z [command]/usr/bin/git checkout --progress --force refs/tags/v1.4.37-beta104
+2026-12-30T08:28:02.4383090Z Note: switching to 'refs/tags/v1.4.37-beta104'.
+2026-12-30T08:28:02.4383316Z 
+2026-12-30T08:28:02.4383504Z You are in 'detached HEAD' state. You can look around, make experimental
+2026-12-30T08:28:02.4383910Z changes and commit them, and you can discard any commits you make in this
+2026-12-30T08:28:02.4384305Z state without impacting any branches by switching back to a branch.
+2026-12-30T08:28:02.4384492Z 
+2026-12-30T08:28:02.4384634Z If you want to create a new branch to retain commits you create, you may
+2026-12-30T08:28:02.4384979Z do so (now or later) by using -c with the switch command. Example:
+2026-12-30T08:28:02.4385174Z 
+2026-12-30T08:28:02.4385442Z   git switch -c <new-branch-name>
+2026-12-30T08:28:02.4385585Z 
+2026-12-30T08:28:02.4385672Z Or undo this operation with:
+2026-12-30T08:28:02.4385787Z 
+2026-12-30T08:28:02.4385861Z   git switch -
+2026-12-30T08:28:02.4385956Z 
+2026-12-30T08:28:02.4386109Z Turn off this advice by setting config variable advice.detachedHead to false
+2026-12-30T08:28:02.4386325Z 
+2026-12-30T08:28:02.4393928Z HEAD is now at 54210e1 beta104 integration: audit + the two safety fixes + four audit findings + the full ladder green. Integrated freebuff's superseding PR #4 branch (rebased on wip/v1437 ca41b8f1, no tag-bootstrap workflow) — the PR #3 head the brief audited was the older line. SAFETY FIX 1 (HIGH, data loss — the Fresh-slot guard, completed): the reroute diag (container fresh reroute n=<old> -> m=<new> identity=kept copy=<0|1>), a RE-VERIFIED reroute target, a REFUSING slot-scan fallback (never the lowest merely-unused slot, which may hold a dormant container's saved identity), the honest full-table toast. SAFETY FIX 2 (the honest-toast law): the Copy toast branches 'reopened: its own session is intact' vs 'isolated, seeded from main's logins'; the open diag carries copy=1|0 reattach=1|0. AUDIT FINDINGS: (a) the coherent picker — a saved slot offers Reopen / Copy of main (a new container) / Fresh (a new container), so Copy of main stays reachable after the first container is closed (openContainerTab(n, copyMain, newSlot); the 2-arg form keeps its law); (b) the watchdog's no-exact-alarm-grant fallback is setAndAllowWhileIdle at both sites (plain set() is Doze-deferred; the live path on Android 14 fresh installs); (c) the delivered tree ran Robolectric 150/1/0/3 — the A3 app-start sweep thread raced legacyContainerProfiles_areReclaimedOnSweep's fixture; the prune probes now join the sweep first (+ the fresh-slot scan probe -> 151/0/0/3, twice); (d) freebuff's tree failed SIX of 203 ladder rungs — repin_gates_1525 lacked the versionName equality-pin shape (test_v1389), test_v1514 G5 re-pointed title-anchored, test_screen S7 gains SCHEDULE_EXACT_ALARM with its C8 justification, the beta101-103 F8 label pins 150->151. GATE SLICE [1..203] ALL GREEN; the CI Robolectric label 151/0/0/3 on both byte-identical copies; HANDBACK rebuilt as the ONE beta104 edition (the brief's header); the beta101 MAINTAINER record archived (size law); scripts/v1437b104/ evidence (probe RED 11 on the PR #3 head, RED 8 on the PR #4 head, GREEN here; ladder; Robolectric).
+2026-12-30T08:28:02.4404889Z ##[endgroup]
+2026-12-30T08:28:02.4464398Z [command]/usr/bin/git log -1 --format=%H
+2026-12-30T08:28:02.4486191Z 54210e115cb03f365616813c5416412d9d6ef72b
+2026-12-30T08:28:02.4626876Z ##[group]Run actions/setup-java@v4
+2026-12-30T08:28:02.4627096Z with:
+2026-12-30T08:28:02.4627258Z   distribution: temurin
+2026-12-30T08:28:02.4627427Z   java-version: 21
+2026-12-30T08:28:02.4627601Z   java-package: jdk
+2026-12-30T08:28:02.4627788Z   check-latest: false
+2026-12-30T08:28:02.4627947Z   server-id: github
+2026-12-30T08:28:02.4628123Z   server-username: GITHUB_ACTOR
+2026-12-30T08:28:02.4628320Z   server-password: GITHUB_TOKEN
+2026-12-30T08:28:02.4628516Z   overwrite-settings: true
+2026-12-30T08:28:02.4628698Z   job-status: success
+2026-12-30T08:28:02.4630323Z   token: ***
+2026-12-30T08:28:02.4630480Z env:
+2026-12-30T08:28:02.4630726Z   CERT_EXPECT: bcd57eb42ca770a340f78ad64b56999d6238f88ab194cc8c787ee46082938ae4
+2026-12-30T08:28:02.4631140Z   KEYSTORE_SHA_EXPECT: 0eadc7c27a60a8f72a7b4fd54fd590a49e12aeaae42b658ee0f5f370edec3948
+2026-12-30T08:28:02.4631457Z ##[endgroup]
+2026-12-30T08:28:02.5930082Z ##[warning]setup-java v4 is deprecated and will no longer receive updates. Please migrate to actions/setup-java@v5.
+2026-12-30T08:28:02.5935089Z ##[group]Installed distributions
+2026-12-30T08:28:02.6682829Z Resolved Java 21.0.13+2 from tool-cache
+2026-12-30T08:28:02.6683613Z Setting Java 21.0.13+2 as the default
+2026-12-30T08:28:02.6689897Z (node:2102) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+2026-12-30T08:28:02.6690552Z (Use `node --trace-deprecation ...` to show where the warning was created)
+2026-12-30T08:28:02.6692207Z Creating toolchains.xml for JDK version 21 from temurin
+2026-12-30T08:28:02.6743836Z Writing to /home/runner/.m2/toolchains.xml
+2026-12-30T08:28:02.6744084Z 
+2026-12-30T08:28:02.6744204Z Java configuration:
+2026-12-30T08:28:02.6744428Z   Distribution: temurin
+2026-12-30T08:28:02.6744656Z   Version: 21.0.13+2
+2026-12-30T08:28:02.6744967Z   Path: /opt/hostedtoolcache/Java_Temurin-Hotspot_jdk/21.0.13-2/x64
+2026-12-30T08:28:02.6745372Z 
+2026-12-30T08:28:02.6745682Z ##[endgroup]
+2026-12-30T08:28:02.6761991Z Creating settings.xml with server-id: github
+2026-12-30T08:28:02.6775713Z Writing to /home/runner/.m2/settings.xml
+2026-12-30T08:28:02.6949502Z ##[warning]Unexpected input(s) 'cache', valid inputs are ['gradle-version', 'cache-disabled', 'cache-read-only', 'cache-write-only', 'cache-overwrite-existing', 'cache-encryption-key', 'cache-cleanup', 'gradle-home-cache-cleanup', 'gradle-home-cache-includes', 'gradle-home-cache-excludes', 'add-job-summary', 'add-job-summary-as-pr-comment', 'dependency-graph', 'dependency-graph-report-dir', 'dependency-graph-continue-on-failure', 'dependency-graph-exclude-projects', 'dependency-graph-include-projects', 'dependency-graph-exclude-configurations', 'dependency-graph-include-configurations', 'artifact-retention-days', 'build-scan-publish', 'build-scan-terms-of-use-url', 'build-scan-terms-of-use-agree', 'develocity-access-key', 'develocity-token-expiry', 'develocity-injection-enabled', 'develocity-url', 'develocity-allow-untrusted-server', 'develocity-capture-file-fingerprints', 'develocity-enforce-url', 'develocity-plugin-version', 'develocity-ccud-plugin-version', 'gradle-plugin-repository-url', 'gradle-plugin-repository-username', 'gradle-plugin-repository-password', 'validate-wrappers', 'allow-snapshot-wrappers', 'arguments', 'gradle-home-cache-strict-match', 'workflow-job-context', 'github-token']
+2026-12-30T08:28:02.6956898Z ##[group]Run gradle/actions/setup-gradle@v4
+2026-12-30T08:28:02.6957149Z with:
+2026-12-30T08:28:02.6957376Z   gradle-version: 8.9
+2026-12-30T08:28:02.6957557Z   cache: false
+2026-12-30T08:28:02.6957733Z   cache-disabled: false
+2026-12-30T08:28:02.6957913Z   cache-read-only: true
+2026-12-30T08:28:02.6958100Z   cache-write-only: false
+2026-12-30T08:28:02.6958287Z   cache-overwrite-existing: false
+2026-12-30T08:28:02.6958492Z   cache-cleanup: on-success
+2026-12-30T08:28:02.6958716Z   gradle-home-cache-includes: caches
+notifications
+
+2026-12-30T08:28:02.6958955Z   add-job-summary: always
+2026-12-30T08:28:02.6959153Z   add-job-summary-as-pr-comment: never
+2026-12-30T08:28:02.6959369Z   dependency-graph: disabled
+2026-12-30T08:28:02.6959613Z   dependency-graph-report-dir: dependency-graph-reports
+2026-12-30T08:28:02.6959886Z   dependency-graph-continue-on-failure: true
+2026-12-30T08:28:02.6960124Z   build-scan-publish: false
+2026-12-30T08:28:02.6960311Z   validate-wrappers: true
+2026-12-30T08:28:02.6960512Z   allow-snapshot-wrappers: false
+2026-12-30T08:28:02.6960715Z   gradle-home-cache-strict-match: false
+2026-12-30T08:28:02.6960919Z   workflow-job-context: null
+2026-12-30T08:28:02.6962728Z   github-token: ***
+2026-12-30T08:28:02.6962896Z env:
+2026-12-30T08:28:02.6963135Z   CERT_EXPECT: bcd57eb42ca770a340f78ad64b56999d6238f88ab194cc8c787ee46082938ae4
+2026-12-30T08:28:02.6963547Z   KEYSTORE_SHA_EXPECT: 0eadc7c27a60a8f72a7b4fd54fd590a49e12aeaae42b658ee0f5f370edec3948
+2026-12-30T08:28:02.6963950Z   JAVA_HOME: /opt/hostedtoolcache/Java_Temurin-Hotspot_jdk/21.0.13-2/x64
+2026-12-30T08:28:02.6964404Z   JAVA_HOME_21_X64: /opt/hostedtoolcache/Java_Temurin-Hotspot_jdk/21.0.13-2/x64
+2026-12-30T08:28:02.6964759Z ##[endgroup]
+2026-12-30T08:28:05.1351100Z Merged default JDK locations into /home/runner/.m2/toolchains.xml
+2026-12-30T08:28:05.1352374Z ##[group]Restore Gradle state from cache
+2026-12-30T08:28:05.4115684Z Gradle User Home cache not found. Will initialize empty.
+2026-12-30T08:28:05.4116222Z ##[endgroup]
+2026-12-30T08:28:05.4589771Z ##[group]All Gradle Wrapper jars are valid
+2026-12-30T08:28:05.4590180Z 
+2026-12-30T08:28:05.4590407Z ##[endgroup]
+2026-12-30T08:28:05.5194706Z ##[group]Provision Gradle 8.9
+2026-12-30T08:28:10.0699414Z Gradle distribution 8.9 not found in cache. Will download.
+2026-12-30T08:28:10.7299794Z Downloaded https://services.gradle.org/distributions/gradle-8.9-bin.zip to /home/runner/work/_temp/.gradle-actions/gradle-installations/downloads/gradle-8.9-bin.zip (size 136114148)
+2026-12-30T08:28:10.7315793Z [command]/usr/bin/unzip -o -q /home/runner/work/_temp/.gradle-actions/gradle-installations/downloads/gradle-8.9-bin.zip
+2026-12-30T08:28:11.6168534Z Extracted Gradle 8.9 to /home/runner/work/_temp/.gradle-actions/gradle-installations/installs/gradle-8.9
+2026-12-30T08:28:11.6170717Z Provisioned Gradle executable /home/runner/work/_temp/.gradle-actions/gradle-installations/installs/gradle-8.9/bin/gradle
+2026-12-30T08:28:11.6172475Z ##[endgroup]
+2026-12-30T08:28:11.7387488Z ##[group]Run actions/cache@v4
+2026-12-30T08:28:11.7387680Z with:
+2026-12-30T08:28:11.7387849Z   path: ~/.gradle/caches
+
+2026-12-30T08:28:11.7388143Z   key: gradle-Linux-6edaefd6c6a0f60051f2785125bc22b6b5a184c93692b35516d4f2899b3a1b78
+2026-12-30T08:28:11.7388486Z   restore-keys: gradle-Linux-
+2026-12-30T08:28:11.7388677Z   enableCrossOsArchive: false
+2026-12-30T08:28:11.7388863Z   fail-on-cache-miss: false
+2026-12-30T08:28:11.7389045Z   lookup-only: false
+2026-12-30T08:28:11.7389208Z   save-always: false
+2026-12-30T08:28:11.7389367Z env:
+2026-12-30T08:28:11.7389604Z   CERT_EXPECT: bcd57eb42ca770a340f78ad64b56999d6238f88ab194cc8c787ee46082938ae4
+2026-12-30T08:28:11.7389998Z   KEYSTORE_SHA_EXPECT: 0eadc7c27a60a8f72a7b4fd54fd590a49e12aeaae42b658ee0f5f370edec3948
+2026-12-30T08:28:11.7390384Z   JAVA_HOME: /opt/hostedtoolcache/Java_Temurin-Hotspot_jdk/21.0.13-2/x64
+2026-12-30T08:28:11.7390731Z   JAVA_HOME_21_X64: /opt/hostedtoolcache/Java_Temurin-Hotspot_jdk/21.0.13-2/x64
+2026-12-30T08:28:11.7391179Z   GRADLE_ACTION_ID: gradle/actions/setup-gradle
+2026-12-30T08:28:11.7391411Z   GRADLE_USER_HOME: /home/runner/.gradle
+2026-12-30T08:28:11.7391626Z   GRADLE_BUILD_ACTION_SETUP_COMPLETED: true
+2026-12-30T08:28:11.7391849Z   GRADLE_BUILD_ACTION_CACHE_RESTORED: true
+2026-12-30T08:28:11.7392164Z   DEVELOCITY_INJECTION_INIT_SCRIPT_NAME: gradle-actions.inject-develocity.init.gradle
+2026-12-30T08:28:11.7392503Z   DEVELOCITY_INJECTION_CUSTOM_VALUE: gradle-actions
+2026-12-30T08:28:11.7392740Z   GITHUB_DEPENDENCY_GRAPH_ENABLED: false
+2026-12-30T08:28:11.7392935Z ##[endgroup]
+2026-12-30T08:28:11.8208885Z (node:2213) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+2026-12-30T08:28:11.8209392Z (Use `node --trace-deprecation ...` to show where the warning was created)
+2026-12-30T08:28:12.0614332Z Cache not found for input keys: gradle-Linux-6edaefd6c6a0f60051f2785125bc22b6b5a184c93692b35516d4f2899b3a1b78, gradle-Linux-
+2026-12-30T08:28:12.0696981Z ##[group]Run set -euo pipefail
+2026-12-30T08:28:12.0697516Z set -euo pipefail
+2026-12-30T08:28:12.0697990Z # v1.4.37-beta81 (2026-12-26) — THE CI-TEST1 CORPSE FIX: the
+2026-12-30T08:28:12.0698510Z # setup-android@v3 step is GONE (its default `tools` package no
+2026-12-30T08:28:12.0699211Z # longer exists in the sdkmanager repo — "Failed to find package
+2026-12-30T08:28:12.0699764Z # 'tools'", exit 1, run 51927256567); ubuntu-latest preinstalls
+2026-12-30T08:28:12.0700456Z # ANDROID_HOME + cmdline-tools/latest (Pkg.Revision 20.0), and
+2026-12-30T08:28:12.0701058Z # THIS step installs exactly what the pipeline pins. CORPSE #2
+2026-12-30T08:28:12.0701612Z # (run 51927713730, exit 127): the image does NOT put sdkmanager
+2026-12-30T08:28:12.0702273Z # on PATH (the action used to add it) — so the ABSOLUTE binary is
+2026-12-30T08:28:12.0702984Z # resolved here and ANDROID_HOME + its bin dir ride $GITHUB_ENV
+2026-12-30T08:28:12.0703565Z # for every later step (the symlink staging, gradle, apksigner).
+2026-12-30T08:28:12.0704089Z AH="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
+2026-12-30T08:28:12.0704568Z if [ ! -d "$AH" ]; then
+2026-12-30T08:28:12.0705107Z   echo "FATAL: no Android SDK at $AH — set ANDROID_HOME or restore a provision step"
+2026-12-30T08:28:12.0705920Z   exit 1
+2026-12-30T08:28:12.0706291Z fi
+2026-12-30T08:28:12.0706669Z SDKM="$(command -v sdkmanager 2>/dev/null || true)"
+2026-12-30T08:28:12.0707117Z if [ -z "$SDKM" ]; then
+2026-12-30T08:28:12.0707612Z   if [ -x "$AH/cmdline-tools/latest/bin/sdkmanager" ]; then
+2026-12-30T08:28:12.0708096Z     SDKM="$AH/cmdline-tools/latest/bin/sdkmanager"
+2026-12-30T08:28:12.0708550Z   else
+2026-12-30T08:28:12.0709153Z     for c in "$AH"/cmdline-tools/*/bin/sdkmanager; do
+2026-12-30T08:28:12.0709677Z       if [ -x "$c" ]; then SDKM="$c"; break; fi
+2026-12-30T08:28:12.0710092Z     done
+2026-12-30T08:28:12.0710415Z   fi
+2026-12-30T08:28:12.0710695Z fi
+2026-12-30T08:28:12.0710986Z if [ -z "${SDKM:-}" ]; then
+2026-12-30T08:28:12.0711466Z   echo "FATAL: no sdkmanager binary under $AH/cmdline-tools"
+2026-12-30T08:28:12.0711915Z   exit 1
+2026-12-30T08:28:12.0712206Z fi
+2026-12-30T08:28:12.0712579Z echo "ANDROID_HOME=$AH" >> "$GITHUB_ENV"
+2026-12-30T08:28:12.0713035Z echo "PATH=$(dirname "$SDKM"):$PATH" >> "$GITHUB_ENV"
+2026-12-30T08:28:12.0713641Z # licenses pre-accepted defensively (`yes |` + `|| true` survives
+2026-12-30T08:28:12.0714262Z # the SIGPIPE exit under pipefail; the image accepts them already)
+2026-12-30T08:28:12.0714810Z yes | "$SDKM" --licenses > /dev/null 2>&1 || true
+2026-12-30T08:28:12.0715793Z "$SDKM" --install "platforms;android-34" "build-tools;34.0.0" > /dev/null
+2026-12-30T08:28:12.0716748Z ls "$AH/platforms/android-34/android.jar" "$AH/build-tools/34.0.0/apksigner" > /dev/null
+2026-12-30T08:28:12.0717513Z echo "platform android-34 + build-tools 34.0.0 present ($AH; sdkmanager: $SDKM)"
+2026-12-30T08:28:12.0757875Z shell: /usr/bin/bash -e {0}
+2026-12-30T08:28:12.0758273Z env:
+2026-12-30T08:28:12.0758764Z   CERT_EXPECT: bcd57eb42ca770a340f78ad64b56999d6238f88ab194cc8c787ee46082938ae4
+2026-12-30T08:28:12.0759480Z   KEYSTORE_SHA_EXPECT: 0eadc7c27a60a8f72a7b4fd54fd590a49e12aeaae42b658ee0f5f370edec3948
+2026-12-30T08:28:12.0760113Z   JAVA_HOME: /opt/hostedtoolcache/Java_Temurin-Hotspot_jdk/21.0.13-2/x64
+2026-12-30T08:28:12.0760736Z   JAVA_HOME_21_X64: /opt/hostedtoolcache/Java_Temurin-Hotspot_jdk/21.0.13-2/x64
+2026-12-30T08:28:12.0761306Z   GRADLE_ACTION_ID: gradle/actions/setup-gradle
+2026-12-30T08:28:12.0761762Z   GRADLE_USER_HOME: /home/runner/.gradle
+2026-12-30T08:28:12.0762144Z   GRADLE_BUILD_ACTION_SETUP_COMPLETED: true
+2026-12-30T08:28:12.0762822Z   GRADLE_BUILD_ACTION_CACHE_RESTORED: true
+2026-12-30T08:28:12.0763408Z   DEVELOCITY_INJECTION_INIT_SCRIPT_NAME: gradle-actions.inject-develocity.init.gradle
+2026-12-30T08:28:12.0764047Z   DEVELOCITY_INJECTION_CUSTOM_VALUE: gradle-actions
+2026-12-30T08:28:12.0764484Z   GITHUB_DEPENDENCY_GRAPH_ENABLED: false
+2026-12-30T08:28:12.0764853Z ##[endgroup]
+2026-12-30T08:28:19.6426496Z yes: standard output: Broken pipe
+2026-12-30T08:28:20.7038081Z platform android-34 + build-tools 34.0.0 present (/usr/local/lib/android/sdk; sdkmanager: /usr/local/lib/android/sdk/cmdline-tools/latest/bin/sdkmanager)
+2026-12-30T08:28:20.7073658Z ##[group]Run set -euo pipefail
+2026-12-30T08:28:20.7074185Z set -euo pipefail
+2026-12-30T08:28:20.7074669Z # v1.4.37-beta81 (2026-12-26) — CI-TEST1 CORPSE #3 (run 51928094337):
+2026-12-30T08:28:20.7075566Z # rungs #146 (test_v1475, the beta55 true-color probe) and #152/#153
+2026-12-30T08:28:20.7076137Z # (test_v1481/1482, the beta61 tcsync + scroll-perf probes) are
+2026-12-30T08:28:20.7076832Z # Playwright gates (pw.chromium.launch) — the sandbox ran them on
+2026-12-30T08:28:20.7077468Z # the preinstalled playwright 1.57/chromium-1200; the runner has
+2026-12-30T08:28:20.7078008Z # NEITHER the package NOR the browser. Installed here, pinned to
+2026-12-30T08:28:20.7078617Z # the sandbox's own version so the screenshot fidelity pins read
+2026-12-30T08:28:20.7079117Z # the same renderer the gates were written against;
+2026-12-30T08:28:20.7079807Z # --break-system-packages rides PEP 668, --with-deps rides sudo apt.
+2026-12-30T08:28:20.7080538Z python3 -m pip install --quiet --break-system-packages playwright==1.57.0 pillow cryptography
+2026-12-30T08:28:20.7081240Z python3 -m playwright install chromium --with-deps
+2026-12-30T08:28:20.7081969Z python3 -c "import playwright, PIL, cryptography; print('playwright + PIL + cryptography ready (chromium-1200 era)')"
+2026-12-30T08:28:20.7082749Z # v1.4.37-beta84 — THE DUAL-PYTHON DEPS LAW (#3 hygiene): the
+2026-12-30T08:28:20.7083318Z # workflow pins the FULL gate-interpreter dep set in ONE place —
+2026-12-30T08:28:20.7083875Z # playwright+PIL (the ladder's probe rungs) AND cryptography
+2026-12-30T08:28:20.7084490Z # (test_v1428's GCM probe; previously only present because the
+2026-12-30T08:28:20.7085036Z # runner image happened to carry it — now explicit + asserted,
+2026-12-30T08:28:20.7085854Z # so a missing dep is a NAMED corpse at this line, never a
+2026-12-30T08:28:20.7086408Z # silent skip mid-ladder). Local + CI match on this line.
+2026-12-30T08:28:20.7126775Z shell: /usr/bin/bash -e {0}
+2026-12-30T08:28:20.7127296Z env:
+2026-12-30T08:28:20.7127767Z   CERT_EXPECT: bcd57eb42ca770a340f78ad64b56999d6238f88ab194cc8c787ee46082938ae4
+2026-12-30T08:28:20.7128465Z   KEYSTORE_SHA_EXPECT: 0eadc7c27a60a8f72a7b4fd54fd590a49e12aeaae42b658ee0f5f370edec3948
+2026-12-30T08:28:20.7129399Z   JAVA_HOME: /opt/hostedtoolcache/Java_Temurin-Hotspot_jdk/21.0.13-2/x64
+2026-12-30T08:28:20.7129987Z   JAVA_HOME_21_X64: /opt/hostedtoolcache/Java_Temurin-Hotspot_jdk/21.0.13-2/x64
+2026-12-30T08:28:20.7130535Z   GRADLE_ACTION_ID: gradle/actions/setup-gradle
+2026-12-30T08:28:20.7131022Z   GRADLE_USER_HOME: /home/runner/.gradle
+2026-12-30T08:28:20.7131406Z   GRADLE_BUILD_ACTION_SETUP_COMPLETED: true
+2026-12-30T08:28:20.7131834Z   GRADLE_BUILD_ACTION_CACHE_RESTORED: true
+2026-12-30T08:28:20.7132419Z   DEVELOCITY_INJECTION_INIT_SCRIPT_NAME: gradle-actions.inject-develocity.init.gradle
+2026-12-30T08:28:20.7133099Z   DEVELOCITY_INJECTION_CUSTOM_VALUE: gradle-actions
+2026-12-30T08:28:20.7133509Z   GITHUB_DEPENDENCY_GRAPH_ENABLED: false
+2026-12-30T08:28:20.7133914Z   ANDROID_HOME: /usr/local/lib/android/sdk
+2026-12-30T08:28:20.7136018Z   PATH: /usr/local/lib/android/sdk/cmdline-tools/latest/bin:/home/runner/work/_temp/.gradle-actions/gradle-installations/installs/gradle-8.9/bin:/opt/hostedtoolcache/Java_Temurin-Hotspot_jdk/21.0.13-2/x64/bin:/snap/bin:/home/runner/.local/bin:/opt/pipx_bin:/home/runner/.cargo/bin:/home/runner/.config/composer/vendor/bin:/usr/local/.ghcup/bin:/home/runner/.dotnet/tools:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/usr/games:/usr/local/games:/snap/bin
+2026-12-30T08:28:20.7137838Z ##[endgroup]
+2026-12-30T08:28:25.5844845Z Installing dependencies...
+2026-12-30T08:28:25.5904514Z Switching to root user to install dependencies...
+2026-12-30T08:28:25.6603953Z Get:1 file:/etc/apt/apt-mirrors.txt Mirrorlist [152 B]
+2026-12-30T08:28:25.6797355Z Hit:2 http://us-west-2.ec2.archive.ubuntu.com/ubuntu noble InRelease
+2026-12-30T08:28:25.6831623Z Get:3 http://us-west-2.ec2.archive.ubuntu.com/ubuntu noble-updates InRelease [126 kB]
+2026-12-30T08:28:25.6888923Z Get:4 http://us-west-2.ec2.archive.ubuntu.com/ubuntu noble-backports InRelease [126 kB]
+2026-12-30T08:28:25.6944178Z Get:5 http://us-west-2.ec2.archive.ubuntu.com/ubuntu noble-security InRelease [126 kB]
+2026-12-30T08:28:25.7698977Z Get:6 https://packages.microsoft.com/ubuntu/24.04/prod noble InRelease [3600 B]
+2026-12-30T08:28:25.7996638Z Get:7 http://us-west-2.ec2.archive.ubuntu.com/ubuntu noble-updates/main amd64 Packages [1597 kB]
+2026-12-30T08:28:25.8316643Z Get:8 http://us-west-2.ec2.archive.ubuntu.com/ubuntu noble-updates/main Translation-en [336 kB]
+2026-12-30T08:28:25.8356688Z Get:9 http://us-west-2.ec2.archive.ubuntu.com/ubuntu noble-updates/universe amd64 Packages [1761 kB]
+2026-12-30T08:28:25.8533769Z Get:10 http://us-west-2.ec2.archive.ubuntu.com/ubuntu noble-updates/universe Translation-en [365 kB]
+2026-12-30T08:28:25.8602115Z Get:11 http://us-west-2.ec2.archive.ubuntu.com/ubuntu noble-updates/restricted amd64 Packages [2153 kB]
+2026-12-30T08:28:25.8743608Z Get:12 http://us-west-2.ec2.archive.ubuntu.com/ubuntu noble-updates/restricted Translation-en [488 kB]
+2026-12-30T08:28:25.8812648Z Get:13 http://us-west-2.ec2.archive.ubuntu.com/ubuntu noble-updates/multiverse amd64 Packages [50.9 kB]
+2026-12-30T08:28:25.8841321Z Get:14 http://us-west-2.ec2.archive.ubuntu.com/ubuntu noble-updates/multiverse Translation-en [15.2 kB]
+2026-12-30T08:28:25.8860419Z Get:15 http://us-west-2.ec2.archive.ubuntu.com/ubuntu noble-backports/main amd64 Packages [64.9 kB]
+2026-12-30T08:28:25.8885849Z Get:16 http://us-west-2.ec2.archive.ubuntu.com/ubuntu noble-backports/universe amd64 Packages [34.8 kB]
+2026-12-30T08:28:25.8926178Z Get:17 http://us-west-2.ec2.archive.ubuntu.com/ubuntu noble-security/main amd64 Packages [1319 kB]
+2026-12-30T08:28:25.9020753Z Get:18 http://us-west-2.ec2.archive.ubuntu.com/ubuntu noble-security/main Translation-en [262 kB]
+2026-12-30T08:28:25.9071592Z Get:19 http://us-west-2.ec2.archive.ubuntu.com/ubuntu noble-security/universe amd64 Packages [1297 kB]
+2026-12-30T08:28:25.9192453Z Get:25 https://packages.microsoft.com/ubuntu/24.04/prod noble/main arm64 Packages [948 kB]
+2026-12-30T08:28:25.9250870Z Get:20 http://us-west-2.ec2.archive.ubuntu.com/ubuntu noble-security/universe Translation-en [276 kB]
+2026-12-30T08:28:25.9317150Z Get:21 http://us-west-2.ec2.archive.ubuntu.com/ubuntu noble-security/restricted amd64 Packages [1983 kB]
+2026-12-30T08:28:25.9448574Z Get:22 http://us-west-2.ec2.archive.ubuntu.com/ubuntu noble-security/restricted Translation-en [453 kB]
+2026-12-30T08:28:25.9500321Z Get:23 http://us-west-2.ec2.archive.ubuntu.com/ubuntu noble-security/multiverse amd64 Packages [54.3 kB]
+2026-12-30T08:28:25.9536190Z Get:24 http://us-west-2.ec2.archive.ubuntu.com/ubuntu noble-security/multiverse Translation-en [13.5 kB]
+2026-12-30T08:28:26.0139235Z Get:26 https://packages.microsoft.com/ubuntu/24.04/prod noble/main armhf Packages [12.7 kB]
+2026-12-30T08:28:26.0329988Z Get:27 https://packages.microsoft.com/ubuntu/24.04/prod noble/main amd64 Packages [1026 kB]
+2026-12-30T08:28:35.7892516Z Fetched 14.9 MB in 1s (12.1 MB/s)
+2026-12-30T08:28:37.1013177Z Reading package lists...
+2026-12-30T08:28:37.1276698Z Reading package lists...
+2026-12-30T08:28:37.4051460Z Building dependency tree...
+2026-12-30T08:28:37.4056391Z Reading state information...
+2026-12-30T08:28:37.5544904Z libatk-bridge2.0-0t64 is already the newest version (2.52.0-1build1).
+2026-12-30T08:28:37.5545613Z libatk-bridge2.0-0t64 set to manually installed.
+2026-12-30T08:28:37.5546135Z libatk1.0-0t64 is already the newest version (2.52.0-1build1).
+2026-12-30T08:28:37.5546542Z libatk1.0-0t64 set to manually installed.
+2026-12-30T08:28:37.5546943Z libatspi2.0-0t64 is already the newest version (2.52.0-1build1).
+2026-12-30T08:28:37.5547368Z libatspi2.0-0t64 set to manually installed.
+2026-12-30T08:28:37.5548229Z libcairo2 is already the newest version (1.18.0-3build1).
+2026-12-30T08:28:37.5548634Z libcairo2 set to manually installed.
+2026-12-30T08:28:37.5549026Z libdrm2 is already the newest version (2.4.125-1ubuntu0.1~24.04.2).
+2026-12-30T08:28:37.5549434Z libdrm2 set to manually installed.
+2026-12-30T08:28:37.5549790Z libgbm1 is already the newest version (25.2.8-0ubuntu0.24.04.5).
+2026-12-30T08:28:37.5550158Z libgbm1 set to manually installed.
+2026-12-30T08:28:37.5550579Z libglib2.0-0t64 is already the newest version (2.80.0-6ubuntu3.10).
+2026-12-30T08:28:37.5550957Z libglib2.0-0t64 set to manually installed.
+2026-12-30T08:28:37.5551276Z libnspr4 is already the newest version (2:4.35-1.1build1).
+2026-12-30T08:28:37.5551619Z libnspr4 set to manually installed.
+2026-12-30T08:28:37.5551895Z libnss3 is already the newest version (2:3.98-1ubuntu0.3).
+2026-12-30T08:28:37.5552236Z libnss3 set to manually installed.
+2026-12-30T08:28:37.5552555Z libx11-6 is already the newest version (2:1.8.7-1ubuntu0.1).
+2026-12-30T08:28:37.5552868Z libx11-6 set to manually installed.
+2026-12-30T08:28:37.5553143Z libxcb1 is already the newest version (1.15-1ubuntu2).
+2026-12-30T08:28:37.5553474Z libxcb1 set to manually installed.
+2026-12-30T08:28:37.5553880Z libxcomposite1 is already the newest version (1:0.4.5-1build3).
+2026-12-30T08:28:37.5554219Z libxcomposite1 set to manually installed.
+2026-12-30T08:28:37.5554576Z libxdamage1 is already the newest version (1:1.1.6-1build1).
+2026-12-30T08:28:37.5554883Z libxdamage1 set to manually installed.
+2026-12-30T08:28:37.5555178Z libxext6 is already the newest version (2:1.3.4-1build2).
+2026-12-30T08:28:37.5555719Z libxext6 set to manually installed.
+2026-12-30T08:28:37.5556003Z libxfixes3 is already the newest version (1:6.0.0-2build1).
+2026-12-30T08:28:37.5556345Z libxfixes3 set to manually installed.
+2026-12-30T08:28:37.5556675Z libxkbcommon0 is already the newest version (1.6.0-1build1).
+2026-12-30T08:28:37.5557011Z libxkbcommon0 set to manually installed.
+2026-12-30T08:28:37.5557341Z libxrandr2 is already the newest version (2:1.5.2-2build1).
+2026-12-30T08:28:37.5557670Z libxrandr2 set to manually installed.
+2026-12-30T08:28:37.5557969Z xvfb is already the newest version (2:21.1.12-1ubuntu1.9).
+2026-12-30T08:28:37.5558347Z fonts-noto-color-emoji is already the newest version (2.047-0ubuntu0.24.04.1).
+2026-12-30T08:28:37.5558831Z libfontconfig1 is already the newest version (2.15.0-1.1ubuntu2).
+2026-12-30T08:28:37.5559470Z libfontconfig1 set to manually installed.
+2026-12-30T08:28:37.5559894Z libfreetype6 is already the newest version (2.13.2+dfsg-1ubuntu0.2).
+2026-12-30T08:28:37.5560368Z libfreetype6 set to manually installed.
+2026-12-30T08:28:37.5560890Z fonts-liberation is already the newest version (1:2.1.5-3).
+2026-12-30T08:28:37.5561340Z fonts-liberation set to manually installed.
+2026-12-30T08:28:37.5561767Z The following additional packages will be installed:
+2026-12-30T08:28:37.5562196Z   dbus dbus-bin dbus-daemon dbus-session-bus-common dbus-system-bus-common
+2026-12-30T08:28:37.5562632Z   dbus-user-session libasound2-data libpangocairo-1.0-0 libpangoft2-1.0-0
+2026-12-30T08:28:37.5563028Z   xfonts-encodings xfonts-utils
+2026-12-30T08:28:37.5563287Z Suggested packages:
+2026-12-30T08:28:37.5563534Z   alsa-utils libasound2-plugins cups-common
+2026-12-30T08:28:37.5563843Z Recommended packages:
+2026-12-30T08:28:37.5564165Z   fonts-ipafont-mincho fonts-tlwg-loma alsa-ucm-conf alsa-topology-conf
+2026-12-30T08:28:37.6114372Z The following NEW packages will be installed:
+2026-12-30T08:28:37.6114932Z   fonts-freefont-ttf fonts-ipafont-gothic fonts-tlwg-loma-otf fonts-unifont
+2026-12-30T08:28:37.6121002Z   fonts-wqy-zenhei xfonts-cyrillic xfonts-encodings xfonts-scalable
+2026-12-30T08:28:37.6121501Z   xfonts-utils
+2026-12-30T08:28:37.6123254Z The following packages will be upgraded:
+2026-12-30T08:28:37.6123701Z   dbus dbus-bin dbus-daemon dbus-session-bus-common dbus-system-bus-common
+2026-12-30T08:28:37.6126109Z   dbus-user-session libasound2-data libasound2t64 libcups2t64 libdbus-1-3
+2026-12-30T08:28:37.6130944Z   libpango-1.0-0 libpangocairo-1.0-0 libpangoft2-1.0-0
+2026-12-30T08:28:37.6288105Z 13 upgraded, 9 newly installed, 0 to remove and 241 not upgraded.
+2026-12-30T08:28:37.6288499Z Need to get 22.7 MB of archives.
+2026-12-30T08:28:37.6288922Z After this operation, 79.6 MB of additional disk space will be used.
+2026-12-30T08:28:37.6289289Z Get:1 file:/etc/apt/apt-mirrors.txt Mirrorlist [152 B]
+2026-12-30T08:28:37.6436733Z Get:2 http://us-west-2.ec2.archive.ubuntu.com/ubuntu noble/universe amd64 fonts-ipafont-gothic all 00303-21ubuntu1 [3513 kB]
+2026-12-30T08:28:37.6889861Z Get:3 http://us-west-2.ec2.archive.ubuntu.com/ubuntu noble-updates/main amd64 dbus-system-bus-common all 1.14.10-4ubuntu4.2 [82.4 kB]
+2026-12-30T08:28:37.6929601Z Get:4 http://us-west-2.ec2.archive.ubuntu.com/ubuntu noble-updates/main amd64 dbus-session-bus-common all 1.14.10-4ubuntu4.2 [81.2 kB]
+2026-12-30T08:28:37.6970648Z Get:5 http://us-west-2.ec2.archive.ubuntu.com/ubuntu noble-updates/main amd64 dbus-user-session amd64 1.14.10-4ubuntu4.2 [9968 B]
+2026-12-30T08:28:37.6993531Z Get:6 http://us-west-2.ec2.archive.ubuntu.com/ubuntu noble-updates/main amd64 dbus-daemon amd64 1.14.10-4ubuntu4.2 [118 kB]
+2026-12-30T08:28:37.7024390Z Get:7 http://us-west-2.ec2.archive.ubuntu.com/ubuntu noble-updates/main amd64 dbus-bin amd64 1.14.10-4ubuntu4.2 [39.3 kB]
+2026-12-30T08:28:37.7066360Z Get:8 http://us-west-2.ec2.archive.ubuntu.com/ubuntu noble-updates/main amd64 dbus amd64 1.14.10-4ubuntu4.2 [24.3 kB]
+2026-12-30T08:28:37.7114645Z Get:9 http://us-west-2.ec2.archive.ubuntu.com/ubuntu noble-updates/main amd64 libdbus-1-3 amd64 1.14.10-4ubuntu4.2 [211 kB]
+2026-12-30T08:28:37.7187795Z Get:10 http://us-west-2.ec2.archive.ubuntu.com/ubuntu noble/main amd64 fonts-freefont-ttf all 20211204+svn4273-2 [5641 kB]
+2026-12-30T08:28:37.7673294Z Get:11 http://us-west-2.ec2.archive.ubuntu.com/ubuntu noble/universe amd64 fonts-tlwg-loma-otf all 1:0.7.3-1 [107 kB]
+2026-12-30T08:28:37.7717336Z Get:12 http://us-west-2.ec2.archive.ubuntu.com/ubuntu noble/universe amd64 fonts-unifont all 1:15.1.01-1build1 [2993 kB]
+2026-12-30T08:28:37.8085507Z Get:13 http://us-west-2.ec2.archive.ubuntu.com/ubuntu noble/universe amd64 fonts-wqy-zenhei all 0.9.45-8 [7472 kB]
+2026-12-30T08:28:37.9092472Z Get:14 http://us-west-2.ec2.archive.ubuntu.com/ubuntu noble-updates/main amd64 libasound2t64 amd64 1.2.11-1ubuntu0.6 [397 kB]
+2026-12-30T08:28:37.9166181Z Get:15 http://us-west-2.ec2.archive.ubuntu.com/ubuntu noble-updates/main amd64 libasound2-data all 1.2.11-1ubuntu0.6 [21.8 kB]
+2026-12-30T08:28:37.9214326Z Get:16 http://us-west-2.ec2.archive.ubuntu.com/ubuntu noble-updates/main amd64 libcups2t64 amd64 2.4.7-1.2ubuntu7.17 [275 kB]
+2026-12-30T08:28:37.9298797Z Get:17 http://us-west-2.ec2.archive.ubuntu.com/ubuntu noble-updates/main amd64 libpangocairo-1.0-0 amd64 1.52.1+ds-1ubuntu0.24.04.1 [28.8 kB]
+2026-12-30T08:28:37.9337170Z Get:18 http://us-west-2.ec2.archive.ubuntu.com/ubuntu noble-updates/main amd64 libpangoft2-1.0-0 amd64 1.52.1+ds-1ubuntu0.24.04.1 [42.6 kB]
+2026-12-30T08:28:37.9379757Z Get:19 http://us-west-2.ec2.archive.ubuntu.com/ubuntu noble-updates/main amd64 libpango-1.0-0 amd64 1.52.1+ds-1ubuntu0.24.04.1 [232 kB]
+2026-12-30T08:28:37.9429337Z Get:20 http://us-west-2.ec2.archive.ubuntu.com/ubuntu noble/main amd64 xfonts-encodings all 1:1.0.5-0ubuntu2 [578 kB]
+2026-12-30T08:28:37.9523949Z Get:21 http://us-west-2.ec2.archive.ubuntu.com/ubuntu noble/main amd64 xfonts-utils amd64 1:7.7+6build3 [94.4 kB]
+2026-12-30T08:28:37.9565370Z Get:22 http://us-west-2.ec2.archive.ubuntu.com/ubuntu noble/universe amd64 xfonts-cyrillic all 1:1.0.5+nmu1 [384 kB]
+2026-12-30T08:28:37.9619486Z Get:23 http://us-west-2.ec2.archive.ubuntu.com/ubuntu noble/main amd64 xfonts-scalable all 1:1.0.3-1.3 [304 kB]
+2026-12-30T08:28:38.5699032Z Fetched 22.7 MB in 0s (65.3 MB/s)
+2026-12-30T08:28:38.6306296Z Selecting previously unselected package fonts-ipafont-gothic.
+2026-12-30T08:28:38.8909011Z (Reading database ... 
+2026-12-30T08:28:38.8909364Z (Reading database ... 5%
+2026-12-30T08:28:38.8909945Z (Reading database ... 10%
+2026-12-30T08:28:38.8910477Z (Reading database ... 15%
+2026-12-30T08:28:38.8910704Z (Reading database ... 20%
+2026-12-30T08:28:38.8911009Z (Reading database ... 25%
+2026-12-30T08:28:38.8911264Z (Reading database ... 30%
+2026-12-30T08:28:38.8911506Z (Reading database ... 35%
+2026-12-30T08:28:38.8911739Z (Reading database ... 40%
+2026-12-30T08:28:38.8911997Z (Reading database ... 45%
+2026-12-30T08:28:38.8912252Z (Reading database ... 50%
+2026-12-30T08:28:38.8996677Z (Reading database ... 55%
+2026-12-30T08:28:39.0634228Z (Reading database ... 60%
+2026-12-30T08:28:39.1631122Z (Reading database ... 65%
+2026-12-30T08:28:39.2914368Z (Reading database ... 70%
+2026-12-30T08:28:39.3559219Z (Reading database ... 75%
+2026-12-30T08:28:39.7540443Z (Reading database ... 80%
+2026-12-30T08:28:41.2027508Z (Reading database ... 85%
+2026-12-30T08:28:43.2323198Z (Reading database ... 90%
+2026-12-30T08:28:43.9940894Z (Reading database ... 95%
+2026-12-30T08:28:43.9941671Z (Reading database ... 100%
+2026-12-30T08:28:43.9942104Z (Reading database ... 216822 files and directories currently installed.)
+2026-12-30T08:28:43.9985082Z Preparing to unpack .../00-fonts-ipafont-gothic_00303-21ubuntu1_all.deb ...
+2026-12-30T08:28:44.0059822Z Unpacking fonts-ipafont-gothic (00303-21ubuntu1) ...
+2026-12-30T08:28:44.2126984Z Preparing to unpack .../01-dbus-system-bus-common_1.14.10-4ubuntu4.2_all.deb ...
+2026-12-30T08:28:44.2138906Z Unpacking dbus-system-bus-common (1.14.10-4ubuntu4.2) over (1.14.10-4ubuntu4.1) ...
+2026-12-30T08:28:44.2792822Z Preparing to unpack .../02-dbus-session-bus-common_1.14.10-4ubuntu4.2_all.deb ...
+2026-12-30T08:28:44.2805691Z Unpacking dbus-session-bus-common (1.14.10-4ubuntu4.2) over (1.14.10-4ubuntu4.1) ...
+2026-12-30T08:28:44.3061374Z Preparing to unpack .../03-dbus-user-session_1.14.10-4ubuntu4.2_amd64.deb ...
+2026-12-30T08:28:44.3072146Z Unpacking dbus-user-session (1.14.10-4ubuntu4.2) over (1.14.10-4ubuntu4.1) ...
+2026-12-30T08:28:44.3347085Z Preparing to unpack .../04-dbus-daemon_1.14.10-4ubuntu4.2_amd64.deb ...
+2026-12-30T08:28:44.3358423Z Unpacking dbus-daemon (1.14.10-4ubuntu4.2) over (1.14.10-4ubuntu4.1) ...
+2026-12-30T08:28:44.3979325Z Preparing to unpack .../05-dbus-bin_1.14.10-4ubuntu4.2_amd64.deb ...
+2026-12-30T08:28:44.3990317Z Unpacking dbus-bin (1.14.10-4ubuntu4.2) over (1.14.10-4ubuntu4.1) ...
+2026-12-30T08:28:44.4888480Z Preparing to unpack .../06-dbus_1.14.10-4ubuntu4.2_amd64.deb ...
+2026-12-30T08:28:44.4945787Z Unpacking dbus (1.14.10-4ubuntu4.2) over (1.14.10-4ubuntu4.1) ...
+2026-12-30T08:28:44.5233596Z Preparing to unpack .../07-libdbus-1-3_1.14.10-4ubuntu4.2_amd64.deb ...
+2026-12-30T08:28:44.5258305Z Unpacking libdbus-1-3:amd64 (1.14.10-4ubuntu4.2) over (1.14.10-4ubuntu4.1) ...
+2026-12-30T08:28:44.5402850Z Selecting previously unselected package fonts-freefont-ttf.
+2026-12-30T08:28:44.5495850Z Preparing to unpack .../08-fonts-freefont-ttf_20211204+svn4273-2_all.deb ...
+2026-12-30T08:28:44.5500128Z Unpacking fonts-freefont-ttf (20211204+svn4273-2) ...
+2026-12-30T08:28:44.6188695Z Selecting previously unselected package fonts-tlwg-loma-otf.
+2026-12-30T08:28:44.6286597Z Preparing to unpack .../09-fonts-tlwg-loma-otf_1%3a0.7.3-1_all.deb ...
+2026-12-30T08:28:44.6289909Z Unpacking fonts-tlwg-loma-otf (1:0.7.3-1) ...
+2026-12-30T08:28:44.6426879Z Selecting previously unselected package fonts-unifont.
+2026-12-30T08:28:44.6522692Z Preparing to unpack .../10-fonts-unifont_1%3a15.1.01-1build1_all.deb ...
+2026-12-30T08:28:44.6525810Z Unpacking fonts-unifont (1:15.1.01-1build1) ...
+2026-12-30T08:28:44.7469478Z Selecting previously unselected package fonts-wqy-zenhei.
+2026-12-30T08:28:44.7568247Z Preparing to unpack .../11-fonts-wqy-zenhei_0.9.45-8_all.deb ...
+2026-12-30T08:28:44.7644883Z Unpacking fonts-wqy-zenhei (0.9.45-8) ...
+2026-12-30T08:28:45.1757229Z Preparing to unpack .../12-libasound2t64_1.2.11-1ubuntu0.6_amd64.deb ...
+2026-12-30T08:28:45.1771970Z Unpacking libasound2t64:amd64 (1.2.11-1ubuntu0.6) over (1.2.11-1ubuntu0.5) ...
+2026-12-30T08:28:45.2066757Z Preparing to unpack .../13-libasound2-data_1.2.11-1ubuntu0.6_all.deb ...
+2026-12-30T08:28:45.2075556Z Unpacking libasound2-data (1.2.11-1ubuntu0.6) over (1.2.11-1ubuntu0.5) ...
+2026-12-30T08:28:45.3721054Z Preparing to unpack .../14-libcups2t64_2.4.7-1.2ubuntu7.17_amd64.deb ...
+2026-12-30T08:28:45.3735426Z Unpacking libcups2t64:amd64 (2.4.7-1.2ubuntu7.17) over (2.4.7-1.2ubuntu7.14) ...
+2026-12-30T08:28:45.4367167Z Preparing to unpack .../15-libpangocairo-1.0-0_1.52.1+ds-1ubuntu0.24.04.1_amd64.deb ...
+2026-12-30T08:28:45.4382649Z Unpacking libpangocairo-1.0-0:amd64 (1.52.1+ds-1ubuntu0.24.04.1) over (1.52.1+ds-1build1) ...
+2026-12-30T08:28:45.4630931Z Preparing to unpack .../16-libpangoft2-1.0-0_1.52.1+ds-1ubuntu0.24.04.1_amd64.deb ...
+2026-12-30T08:28:45.4644963Z Unpacking libpangoft2-1.0-0:amd64 (1.52.1+ds-1ubuntu0.24.04.1) over (1.52.1+ds-1build1) ...
+2026-12-30T08:28:45.4883982Z Preparing to unpack .../17-libpango-1.0-0_1.52.1+ds-1ubuntu0.24.04.1_amd64.deb ...
+2026-12-30T08:28:45.4898511Z Unpacking libpango-1.0-0:amd64 (1.52.1+ds-1ubuntu0.24.04.1) over (1.52.1+ds-1build1) ...
+2026-12-30T08:28:45.5048580Z Selecting previously unselected package xfonts-encodings.
+2026-12-30T08:28:45.5142709Z Preparing to unpack .../18-xfonts-encodings_1%3a1.0.5-0ubuntu2_all.deb ...
+2026-12-30T08:28:45.5148028Z Unpacking xfonts-encodings (1:1.0.5-0ubuntu2) ...
+2026-12-30T08:28:45.5311830Z Selecting previously unselected package xfonts-utils.
+2026-12-30T08:28:45.5407772Z Preparing to unpack .../19-xfonts-utils_1%3a7.7+6build3_amd64.deb ...
+2026-12-30T08:28:45.5410692Z Unpacking xfonts-utils (1:7.7+6build3) ...
+2026-12-30T08:28:45.6416588Z Selecting previously unselected package xfonts-cyrillic.
+2026-12-30T08:28:45.6517870Z Preparing to unpack .../20-xfonts-cyrillic_1%3a1.0.5+nmu1_all.deb ...
+2026-12-30T08:28:45.6522404Z Unpacking xfonts-cyrillic (1:1.0.5+nmu1) ...
+2026-12-30T08:28:45.6714281Z Selecting previously unselected package xfonts-scalable.
+2026-12-30T08:28:45.6815797Z Preparing to unpack .../21-xfonts-scalable_1%3a1.0.3-1.3_all.deb ...
+2026-12-30T08:28:45.6819953Z Unpacking xfonts-scalable (1:1.0.3-1.3) ...
+2026-12-30T08:28:45.7100365Z Setting up libpango-1.0-0:amd64 (1.52.1+ds-1ubuntu0.24.04.1) ...
+2026-12-30T08:28:45.7116698Z Setting up fonts-wqy-zenhei (0.9.45-8) ...
+2026-12-30T08:28:45.7194357Z Setting up fonts-freefont-ttf (20211204+svn4273-2) ...
+2026-12-30T08:28:45.7204810Z Setting up libasound2-data (1.2.11-1ubuntu0.6) ...
+2026-12-30T08:28:45.7215890Z Setting up libasound2t64:amd64 (1.2.11-1ubuntu0.6) ...
+2026-12-30T08:28:45.7227615Z Setting up fonts-tlwg-loma-otf (1:0.7.3-1) ...
+2026-12-30T08:28:45.7238175Z Setting up libdbus-1-3:amd64 (1.14.10-4ubuntu4.2) ...
+2026-12-30T08:28:45.7248434Z Setting up xfonts-encodings (1:1.0.5-0ubuntu2) ...
+2026-12-30T08:28:45.7258645Z Setting up fonts-ipafont-gothic (00303-21ubuntu1) ...
+2026-12-30T08:28:45.7300458Z update-alternatives: using /usr/share/fonts/opentype/ipafont-gothic/ipag.ttf to provide /usr/share/fonts/truetype/fonts-japanese-gothic.ttf (fonts-japanese-gothic.ttf) in auto mode
+2026-12-30T08:28:45.7310406Z Setting up dbus-session-bus-common (1.14.10-4ubuntu4.2) ...
+2026-12-30T08:28:45.7321187Z Setting up libpangoft2-1.0-0:amd64 (1.52.1+ds-1ubuntu0.24.04.1) ...
+2026-12-30T08:28:45.7331468Z Setting up dbus-system-bus-common (1.14.10-4ubuntu4.2) ...
+2026-12-30T08:28:45.7669312Z Setting up libcups2t64:amd64 (2.4.7-1.2ubuntu7.17) ...
+2026-12-30T08:28:45.7679188Z Setting up dbus-bin (1.14.10-4ubuntu4.2) ...
+2026-12-30T08:28:45.7690306Z Setting up libpangocairo-1.0-0:amd64 (1.52.1+ds-1ubuntu0.24.04.1) ...
+2026-12-30T08:28:45.7700857Z Setting up fonts-unifont (1:15.1.01-1build1) ...
+2026-12-30T08:28:45.7711196Z Setting up dbus-daemon (1.14.10-4ubuntu4.2) ...
+2026-12-30T08:28:45.7768502Z Setting up xfonts-utils (1:7.7+6build3) ...
+2026-12-30T08:28:45.7796194Z Setting up dbus-user-session (1.14.10-4ubuntu4.2) ...
+2026-12-30T08:28:45.7815544Z Setting up dbus (1.14.10-4ubuntu4.2) ...
+2026-12-30T08:28:45.7901878Z A reboot is required to replace the running dbus-daemon.
+2026-12-30T08:28:45.7902404Z Please reboot the system when convenient.
+2026-12-30T08:28:45.9731444Z Setting up xfonts-cyrillic (1:1.0.5+nmu1) ...
+2026-12-30T08:28:45.9979556Z Setting up xfonts-scalable (1:1.0.3-1.3) ...
+2026-12-30T08:28:46.0174983Z Processing triggers for libc-bin (2.39-0ubuntu8.12) ...
+2026-12-30T08:28:50.3520786Z Processing triggers for man-db (2.12.0-4build2) ...
+2026-12-30T08:28:50.3545539Z Not building database; man-db/auto-update is not 'true'.
+2026-12-30T08:28:50.3555905Z Processing triggers for fontconfig (2.15.0-1.1ubuntu2) ...
+2026-12-30T08:28:50.8899407Z 
+2026-12-30T08:28:50.8900471Z Running kernel seems to be up-to-date.
+2026-12-30T08:28:50.8900934Z 
+2026-12-30T08:28:50.8901188Z Restarting services...
+2026-12-30T08:28:50.8992148Z 
+2026-12-30T08:28:50.8992888Z Service restarts being deferred:
+2026-12-30T08:28:50.8997878Z  /etc/needrestart/restart.d/dbus.service
+2026-12-30T08:28:50.8998297Z  systemctl restart networkd-dispatcher.service
+2026-12-30T08:28:50.8998518Z 
+2026-12-30T08:28:50.8998688Z No containers need to be restarted.
+2026-12-30T08:28:50.8998872Z 
+2026-12-30T08:28:50.8999046Z No user sessions are running outdated binaries.
+2026-12-30T08:28:50.8999215Z 
+2026-12-30T08:28:50.8999390Z No VM guests are running outdated hypervisor (qemu) binaries on this host.
+2026-12-30T08:28:51.9220254Z Downloading Chromium 143.0.7499.4 (playwright build v1200) from https://cdn.playwright.dev/dbazure/download/playwright/builds/chromium/1200/chromium-linux.zip
+2026-12-30T08:28:51.9924165Z (node:3171) [DEP0169] DeprecationWarning: `url.parse()` behavior is not standardized and prone to errors that have security implications. Use the WHATWG URL API instead. CVEs are not issued for `url.parse()` vulnerabilities.
+2026-12-30T08:28:51.9925467Z (Use `node --trace-deprecation ...` to show where the warning was created)
+2026-12-30T08:28:52.1125865Z |                                                                                |   0% of 164.7 MiB
+2026-12-30T08:28:52.2368112Z |■■■■■■■■                                                                        |  10% of 164.7 MiB
+2026-12-30T08:28:52.3387942Z |■■■■■■■■■■■■■■■■                                                                |  20% of 164.7 MiB
+2026-12-30T08:28:52.4570224Z |■■■■■■■■■■■■■■■■■■■■■■■■                                                        |  30% of 164.7 MiB
+2026-12-30T08:28:52.5542767Z |■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■                                                |  40% of 164.7 MiB
+2026-12-30T08:28:52.6401820Z |■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■                                        |  50% of 164.7 MiB
+2026-12-30T08:28:52.7404617Z |■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■                                |  60% of 164.7 MiB
+2026-12-30T08:28:52.8301618Z |■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■                        |  70% of 164.7 MiB
+2026-12-30T08:28:52.9260412Z |■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■                |  80% of 164.7 MiB
+2026-12-30T08:28:53.0324381Z |■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■        |  90% of 164.7 MiB
+2026-12-30T08:28:53.1436181Z |■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■| 100% of 164.7 MiB
+2026-12-30T08:28:55.1974712Z Chromium 143.0.7499.4 (playwright build v1200) downloaded to /home/runner/.cache/ms-playwright/chromium-1200
+2026-12-30T08:28:55.1977708Z Downloading FFMPEG playwright build v1011 from https://cdn.playwright.dev/dbazure/download/playwright/builds/ffmpeg/1011/ffmpeg-linux.zip
+2026-12-30T08:28:55.2683217Z (node:3182) [DEP0169] DeprecationWarning: `url.parse()` behavior is not standardized and prone to errors that have security implications. Use the WHATWG URL API instead. CVEs are not issued for `url.parse()` vulnerabilities.
+2026-12-30T08:28:55.2684177Z (Use `node --trace-deprecation ...` to show where the warning was created)
+2026-12-30T08:28:55.3502802Z |                                                                                |   0% of 2.3 MiB
+2026-12-30T08:28:55.3638872Z |■■■■■■■■                                                                        |  10% of 2.3 MiB
+2026-12-30T08:28:55.3703340Z |■■■■■■■■■■■■■■■■                                                                |  20% of 2.3 MiB
+2026-12-30T08:28:55.3759936Z |■■■■■■■■■■■■■■■■■■■■■■■■                                                        |  30% of 2.3 MiB
+2026-12-30T08:28:55.3784210Z |■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■                                                |  40% of 2.3 MiB
+2026-12-30T08:28:55.3792278Z |■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■                                        |  50% of 2.3 MiB
+2026-12-30T08:28:55.3829038Z |■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■                                |  60% of 2.3 MiB
+2026-12-30T08:28:55.3836373Z |■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■                        |  70% of 2.3 MiB
+2026-12-30T08:28:55.3851036Z |■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■                |  80% of 2.3 MiB
+2026-12-30T08:28:55.3862125Z |■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■        |  90% of 2.3 MiB
+2026-12-30T08:28:55.3867989Z |■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■| 100% of 2.3 MiB
+2026-12-30T08:28:55.4262011Z FFMPEG playwright build v1011 downloaded to /home/runner/.cache/ms-playwright/ffmpeg-1011
+2026-12-30T08:28:55.4264856Z Downloading Chromium Headless Shell 143.0.7499.4 (playwright build v1200) from https://cdn.playwright.dev/dbazure/download/playwright/builds/chromium/1200/chromium-headless-shell-linux.zip
+2026-12-30T08:28:55.4958683Z (node:3193) [DEP0169] DeprecationWarning: `url.parse()` behavior is not standardized and prone to errors that have security implications. Use the WHATWG URL API instead. CVEs are not issued for `url.parse()` vulnerabilities.
+2026-12-30T08:28:55.4959755Z (Use `node --trace-deprecation ...` to show where the warning was created)
+2026-12-30T08:28:55.6291681Z |                                                                                |   0% of 109.7 MiB
+2026-12-30T08:28:55.7311178Z |■■■■■■■■                                                                        |  10% of 109.7 MiB
+2026-12-30T08:28:55.7839362Z |■■■■■■■■■■■■■■■■                                                                |  20% of 109.7 MiB
+2026-12-30T08:28:55.8522306Z |■■■■■■■■■■■■■■■■■■■■■■■■                                                        |  30% of 109.7 MiB
+2026-12-30T08:28:55.9453163Z |■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■                                                |  40% of 109.7 MiB
+2026-12-30T08:28:56.0242143Z |■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■                                        |  50% of 109.7 MiB
+2026-12-30T08:28:56.0758858Z |■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■                                |  60% of 109.7 MiB
+2026-12-30T08:28:56.1447502Z |■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■                        |  70% of 109.7 MiB
+2026-12-30T08:28:56.2026685Z |■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■                |  80% of 109.7 MiB
+2026-12-30T08:28:56.2651682Z |■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■        |  90% of 109.7 MiB
+2026-12-30T08:28:56.3180483Z |■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■| 100% of 109.7 MiB
+2026-12-30T08:28:57.8646434Z Chromium Headless Shell 143.0.7499.4 (playwright build v1200) downloaded to /home/runner/.cache/ms-playwright/chromium_headless_shell-1200
+2026-12-30T08:28:57.8970744Z playwright + PIL + cryptography ready (chromium-1200 era)
+2026-12-30T08:28:57.9021396Z ##[group]Run set -euo pipefail
+2026-12-30T08:28:57.9021761Z set -euo pipefail
+2026-12-30T08:28:57.9022109Z sudo mkdir -p /home/z/jdk21/usr/lib/jvm /home/z/my-project
+2026-12-30T08:28:57.9022539Z sudo ln -sfn "$JAVA_HOME" /home/z/jdk21/usr/lib/jvm/java-21-openjdk-amd64
+2026-12-30T08:28:57.9022925Z sudo ln -sfn "$ANDROID_HOME" /home/z/my-project/sdk
+2026-12-30T08:28:57.9023276Z sudo ln -sfn "$HOME/.gradle" /home/z/my-project/.gradle-home
+2026-12-30T08:28:57.9023635Z ln -sfn "$HOME/.gradle" "$HOME/.gradle-home"
+2026-12-30T08:28:57.9023990Z sudo ln -sfn "$GITHUB_WORKSPACE" /home/z/my-project/bolt-browser
+2026-12-30T08:28:57.9024387Z # /home/z/my-project/robolectric-deps stays ABSENT by design:
+2026-12-30T08:28:57.9024773Z # build.gradle's Robolectric cache block is conditional on it, so
+2026-12-30T08:28:57.9025592Z # the runner uses Robolectric's own default fetch (the runner's
+2026-12-30T08:28:57.9025973Z # network is healthy; the aliyun pin exists for the sandbox's
+2026-12-30T08:28:57.9026303Z # rate-limited environment).
+2026-12-30T08:28:57.9026595Z ls -l /home/z/my-project/ /home/z/jdk21/usr/lib/jvm/
+2026-12-30T08:28:57.9056564Z shell: /usr/bin/bash -e {0}
+2026-12-30T08:28:57.9056848Z env:
+2026-12-30T08:28:57.9057174Z   CERT_EXPECT: bcd57eb42ca770a340f78ad64b56999d6238f88ab194cc8c787ee46082938ae4
+2026-12-30T08:28:57.9057718Z   KEYSTORE_SHA_EXPECT: 0eadc7c27a60a8f72a7b4fd54fd590a49e12aeaae42b658ee0f5f370edec3948
+2026-12-30T08:28:57.9058167Z   JAVA_HOME: /opt/hostedtoolcache/Java_Temurin-Hotspot_jdk/21.0.13-2/x64
+2026-12-30T08:28:57.9058581Z   JAVA_HOME_21_X64: /opt/hostedtoolcache/Java_Temurin-Hotspot_jdk/21.0.13-2/x64
+2026-12-30T08:28:57.9058975Z   GRADLE_ACTION_ID: gradle/actions/setup-gradle
+2026-12-30T08:28:57.9059260Z   GRADLE_USER_HOME: /home/runner/.gradle
+2026-12-30T08:28:57.9059569Z   GRADLE_BUILD_ACTION_SETUP_COMPLETED: true
+2026-12-30T08:28:57.9059883Z   GRADLE_BUILD_ACTION_CACHE_RESTORED: true
+2026-12-30T08:28:57.9060403Z   DEVELOCITY_INJECTION_INIT_SCRIPT_NAME: gradle-actions.inject-develocity.init.gradle
+2026-12-30T08:28:57.9060816Z   DEVELOCITY_INJECTION_CUSTOM_VALUE: gradle-actions
+2026-12-30T08:28:57.9061174Z   GITHUB_DEPENDENCY_GRAPH_ENABLED: false
+2026-12-30T08:28:57.9061457Z   ANDROID_HOME: /usr/local/lib/android/sdk
+2026-12-30T08:28:57.9062704Z   PATH: /usr/local/lib/android/sdk/cmdline-tools/latest/bin:/home/runner/work/_temp/.gradle-actions/gradle-installations/installs/gradle-8.9/bin:/opt/hostedtoolcache/Java_Temurin-Hotspot_jdk/21.0.13-2/x64/bin:/snap/bin:/home/runner/.local/bin:/opt/pipx_bin:/home/runner/.cargo/bin:/home/runner/.config/composer/vendor/bin:/usr/local/.ghcup/bin:/home/runner/.dotnet/tools:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/usr/games:/usr/local/games:/snap/bin
+2026-12-30T08:28:57.9064006Z ##[endgroup]
+2026-12-30T08:28:57.9387410Z /home/z/jdk21/usr/lib/jvm/:
+2026-12-30T08:28:57.9387726Z total 0
+2026-12-30T08:28:57.9388235Z lrwxrwxrwx 1 root root 59 Dec 30 08:28 java-21-openjdk-amd64 -> /opt/hostedtoolcache/Java_Temurin-Hotspot_jdk/21.0.13-2/x64
+2026-12-30T08:28:57.9388755Z 
+2026-12-30T08:28:57.9389432Z /home/z/my-project/:
+2026-12-30T08:28:57.9389988Z total 0
+2026-12-30T08:28:57.9390397Z lrwxrwxrwx 1 root root 43 Dec 30 08:28 bolt-browser -> /home/runner/work/bolt-browser/bolt-browser
+2026-12-30T08:28:57.9390890Z lrwxrwxrwx 1 root root 26 Dec 30 08:28 sdk -> /usr/local/lib/android/sdk
+2026-12-30T08:28:57.9414523Z ##[group]Run set -euo pipefail
+2026-12-30T08:28:57.9414799Z set -euo pipefail
+2026-12-30T08:28:57.9415057Z VER="1.4.37-beta104"
+2026-12-30T08:28:57.9415604Z VNAME=$(grep -o 'versionName "[^"]*"' app/build.gradle | head -1 | cut -d'"' -f2)
+2026-12-30T08:28:57.9415974Z if [ "false" = "true" ]; then
+2026-12-30T08:28:57.9416498Z   echo "ci-test tag: the versionName equality guard is skipped by design (the infra tag rides the current tree; versionName is $VNAME)"
+2026-12-30T08:28:57.9416933Z else
+2026-12-30T08:28:57.9417290Z   [ "$VNAME" = "$VER" ] || { echo "ERROR: app/build.gradle says $VNAME, asked to release $VER"; exit 1; }
+2026-12-30T08:28:57.9417678Z fi
+2026-12-30T08:28:57.9418139Z python3 scripts/secret_scan.py || { echo "ERROR: THE SECRET GATE failed — the release DIES (MAINTAINER.md: THE SECRET LAW)"; exit 1; }
+2026-12-30T08:28:57.9445364Z shell: /usr/bin/bash -e {0}
+2026-12-30T08:28:57.9445729Z env:
+2026-12-30T08:28:57.9446071Z   CERT_EXPECT: bcd57eb42ca770a340f78ad64b56999d6238f88ab194cc8c787ee46082938ae4
+2026-12-30T08:28:57.9446565Z   KEYSTORE_SHA_EXPECT: 0eadc7c27a60a8f72a7b4fd54fd590a49e12aeaae42b658ee0f5f370edec3948
+2026-12-30T08:28:57.9447004Z   JAVA_HOME: /opt/hostedtoolcache/Java_Temurin-Hotspot_jdk/21.0.13-2/x64
+2026-12-30T08:28:57.9447408Z   JAVA_HOME_21_X64: /opt/hostedtoolcache/Java_Temurin-Hotspot_jdk/21.0.13-2/x64
+2026-12-30T08:28:57.9447948Z   GRADLE_ACTION_ID: gradle/actions/setup-gradle
+2026-12-30T08:28:57.9448256Z   GRADLE_USER_HOME: /home/runner/.gradle
+2026-12-30T08:28:57.9448521Z   GRADLE_BUILD_ACTION_SETUP_COMPLETED: true
+2026-12-30T08:28:57.9448838Z   GRADLE_BUILD_ACTION_CACHE_RESTORED: true
+2026-12-30T08:28:57.9449200Z   DEVELOCITY_INJECTION_INIT_SCRIPT_NAME: gradle-actions.inject-develocity.init.gradle
+2026-12-30T08:28:57.9449602Z   DEVELOCITY_INJECTION_CUSTOM_VALUE: gradle-actions
+2026-12-30T08:28:57.9449936Z   GITHUB_DEPENDENCY_GRAPH_ENABLED: false
+2026-12-30T08:28:57.9450207Z   ANDROID_HOME: /usr/local/lib/android/sdk
+2026-12-30T08:28:57.9451490Z   PATH: /usr/local/lib/android/sdk/cmdline-tools/latest/bin:/home/runner/work/_temp/.gradle-actions/gradle-installations/installs/gradle-8.9/bin:/opt/hostedtoolcache/Java_Temurin-Hotspot_jdk/21.0.13-2/x64/bin:/snap/bin:/home/runner/.local/bin:/opt/pipx_bin:/home/runner/.cargo/bin:/home/runner/.config/composer/vendor/bin:/usr/local/.ghcup/bin:/home/runner/.dotnet/tools:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/usr/games:/usr/local/games:/snap/bin
+2026-12-30T08:28:57.9452677Z ##[endgroup]
+2026-12-30T08:28:58.6911128Z SECRET GATE: CLEAN (tracked files=1233 scanned=1190 literals=0 pre_push=False body=False)
+2026-12-30T08:28:58.6989524Z ##[group]Run set -euo pipefail
+2026-12-30T08:28:58.6989863Z set -euo pipefail
+2026-12-30T08:28:58.6990084Z miss=""
+2026-12-30T08:28:58.6990373Z [ -n "$KS_B64" ] || miss="$miss BOLT_KEYSTORE_BASE64"
+2026-12-30T08:28:58.6990754Z [ -n "$STORE_PW" ] || miss="$miss BOLT_STORE_PASSWORD"
+2026-12-30T08:28:58.6991082Z [ -n "$KEY_PW" ] || miss="$miss BOLT_KEY_PASSWORD"
+2026-12-30T08:28:58.6991386Z [ -n "$REL_PAT" ] || miss="$miss RELEASES_PAT"
+2026-12-30T08:28:58.6991696Z if [ -z "$miss" ]; then
+2026-12-30T08:28:58.6991978Z   echo "have_secrets=true" >> "$GITHUB_OUTPUT"
+2026-12-30T08:28:58.6992309Z   echo "the four Actions secrets are set"
+2026-12-30T08:28:58.6992629Z elif [ "false" = "true" ]; then
+2026-12-30T08:28:58.6992917Z   echo "have_secrets=false" >> "$GITHUB_OUTPUT"
+2026-12-30T08:28:58.6993432Z   echo "DRY SMOKE (ci-test tag): secrets absent — build + gates + Robolectric run UNSIGNED;"
+2026-12-30T08:28:58.6993863Z   echo "NOTHING is signed and NOTHING is published."
+2026-12-30T08:28:58.6994378Z   echo "missing:$miss — the owner sets them per the CI-migration handback (repo Settings -> Secrets and variables -> Actions)"
+2026-12-30T08:28:58.6994817Z else
+2026-12-30T08:28:58.6995090Z   echo "FATAL: repo Actions secrets not set:$miss"
+2026-12-30T08:28:58.6996112Z   echo "       the owner must set the four secrets (repo Settings -> Secrets and variables -> Actions) — see the CI-migration handback"
+2026-12-30T08:28:58.6996567Z   exit 1
+2026-12-30T08:28:58.6996834Z fi
+2026-12-30T08:28:58.7024220Z shell: /usr/bin/bash -e {0}
+2026-12-30T08:28:58.7024544Z env:
+2026-12-30T08:28:58.7024883Z   CERT_EXPECT: bcd57eb42ca770a340f78ad64b56999d6238f88ab194cc8c787ee46082938ae4
+2026-12-30T08:28:58.7025640Z   KEYSTORE_SHA_EXPECT: 0eadc7c27a60a8f72a7b4fd54fd590a49e12aeaae42b658ee0f5f370edec3948
+2026-12-30T08:28:58.7026143Z   JAVA_HOME: /opt/hostedtoolcache/Java_Temurin-Hotspot_jdk/21.0.13-2/x64
+2026-12-30T08:28:58.7026594Z   JAVA_HOME_21_X64: /opt/hostedtoolcache/Java_Temurin-Hotspot_jdk/21.0.13-2/x64
+2026-12-30T08:28:58.7026955Z   GRADLE_ACTION_ID: gradle/actions/setup-gradle
+2026-12-30T08:28:58.7027276Z   GRADLE_USER_HOME: /home/runner/.gradle
+2026-12-30T08:28:58.7027553Z   GRADLE_BUILD_ACTION_SETUP_COMPLETED: true
+2026-12-30T08:28:58.7027821Z   GRADLE_BUILD_ACTION_CACHE_RESTORED: true
+2026-12-30T08:28:58.7028255Z   DEVELOCITY_INJECTION_INIT_SCRIPT_NAME: gradle-actions.inject-develocity.init.gradle
+2026-12-30T08:28:58.7028651Z   DEVELOCITY_INJECTION_CUSTOM_VALUE: gradle-actions
+2026-12-30T08:28:58.7029135Z   GITHUB_DEPENDENCY_GRAPH_ENABLED: false
+2026-12-30T08:28:58.7029405Z   ANDROID_HOME: /usr/local/lib/android/sdk
+2026-12-30T08:28:58.7030640Z   PATH: /usr/local/lib/android/sdk/cmdline-tools/latest/bin:/home/runner/work/_temp/.gradle-actions/gradle-installations/installs/gradle-8.9/bin:/opt/hostedtoolcache/Java_Temurin-Hotspot_jdk/21.0.13-2/x64/bin:/snap/bin:/home/runner/.local/bin:/opt/pipx_bin:/home/runner/.cargo/bin:/home/runner/.config/composer/vendor/bin:/usr/local/.ghcup/bin:/home/runner/.dotnet/tools:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/usr/games:/usr/local/games:/snap/bin
+2026-12-30T08:28:58.7044935Z   KS_B64: ***
+2026-12-30T08:28:58.7045326Z   STORE_PW: ***
+2026-12-30T08:28:58.7045659Z   KEY_PW: ***
+2026-12-30T08:28:58.7046175Z   REL_PAT: ***
+2026-12-30T08:28:58.7046495Z ##[endgroup]
+2026-12-30T08:28:58.7093667Z the four Actions secrets are set
+2026-12-30T08:28:58.7121250Z ##[group]Run set -euo pipefail
+2026-12-30T08:28:58.7121562Z set -euo pipefail
+2026-12-30T08:28:58.7121874Z printf '%s' "$KS_B64" | base64 -d > bolt.keystore
+2026-12-30T08:28:58.7122199Z ACTUAL=$(sha256sum bolt.keystore | cut -d' ' -f1)
+2026-12-30T08:28:58.7122566Z if [ "$ACTUAL" != "$KEYSTORE_SHA_EXPECT" ]; then
+2026-12-30T08:28:58.7122956Z   echo "FATAL: decoded keystore sha256 $ACTUAL != the pinned $KEYSTORE_SHA_EXPECT"
+2026-12-30T08:28:58.7123307Z   exit 1
+2026-12-30T08:28:58.7123572Z fi
+2026-12-30T08:28:58.7123786Z echo "keystore file hash: PINNED OK"
+2026-12-30T08:28:58.7146394Z shell: /usr/bin/bash -e {0}
+2026-12-30T08:28:58.7146746Z env:
+2026-12-30T08:28:58.7147058Z   CERT_EXPECT: bcd57eb42ca770a340f78ad64b56999d6238f88ab194cc8c787ee46082938ae4
+2026-12-30T08:28:58.7147562Z   KEYSTORE_SHA_EXPECT: 0eadc7c27a60a8f72a7b4fd54fd590a49e12aeaae42b658ee0f5f370edec3948
+2026-12-30T08:28:58.7148100Z   JAVA_HOME: /opt/hostedtoolcache/Java_Temurin-Hotspot_jdk/21.0.13-2/x64
+2026-12-30T08:28:58.7148540Z   JAVA_HOME_21_X64: /opt/hostedtoolcache/Java_Temurin-Hotspot_jdk/21.0.13-2/x64
+2026-12-30T08:28:58.7148927Z   GRADLE_ACTION_ID: gradle/actions/setup-gradle
+2026-12-30T08:28:58.7149208Z   GRADLE_USER_HOME: /home/runner/.gradle
+2026-12-30T08:28:58.7149485Z   GRADLE_BUILD_ACTION_SETUP_COMPLETED: true
+2026-12-30T08:28:58.7149807Z   GRADLE_BUILD_ACTION_CACHE_RESTORED: true
+2026-12-30T08:28:58.7150196Z   DEVELOCITY_INJECTION_INIT_SCRIPT_NAME: gradle-actions.inject-develocity.init.gradle
+2026-12-30T08:28:58.7150598Z   DEVELOCITY_INJECTION_CUSTOM_VALUE: gradle-actions
+2026-12-30T08:28:58.7150921Z   GITHUB_DEPENDENCY_GRAPH_ENABLED: false
+2026-12-30T08:28:58.7151182Z   ANDROID_HOME: /usr/local/lib/android/sdk
+2026-12-30T08:28:58.7152471Z   PATH: /usr/local/lib/android/sdk/cmdline-tools/latest/bin:/home/runner/work/_temp/.gradle-actions/gradle-installations/installs/gradle-8.9/bin:/opt/hostedtoolcache/Java_Temurin-Hotspot_jdk/21.0.13-2/x64/bin:/snap/bin:/home/runner/.local/bin:/opt/pipx_bin:/home/runner/.cargo/bin:/home/runner/.config/composer/vendor/bin:/usr/local/.ghcup/bin:/home/runner/.dotnet/tools:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/usr/games:/usr/local/games:/snap/bin
+2026-12-30T08:28:58.7166017Z   KS_B64: ***
+2026-12-30T08:28:58.7166237Z ##[endgroup]
+2026-12-30T08:28:58.7263387Z keystore file hash: PINNED OK
+2026-12-30T08:28:58.7288925Z ##[group]Run set -euo pipefail
+2026-12-30T08:28:58.7289211Z set -euo pipefail
+2026-12-30T08:28:58.7289736Z CERT=$({ keytool -list -v -keystore bolt.keystore -alias bolt -storepass "$STORE_PW" 2>/dev/null || echo "__KEYTOOL_FAIL__"; } \
+2026-12-30T08:28:58.7290323Z   | grep -E 'SHA256:' | head -n1 | sed -E 's/^[ \t]*SHA256:[ \t]*//' | tr -d ' ' | tr 'a-f' 'A-F' || true)
+2026-12-30T08:28:58.7290748Z if [ -z "$CERT" ]; then
+2026-12-30T08:28:58.7291125Z   echo "FATAL: keytool could not read the keystore (wrong store password or a corrupt file)"
+2026-12-30T08:28:58.7291481Z   exit 1
+2026-12-30T08:28:58.7291866Z fi
+2026-12-30T08:28:58.7292169Z PIN="BC:D5:7E:B4:2C:A7:70:A3:40:F7:8A:D6:4B:56:99:9D:62:38:F8:8A:B1:94:CC:8C:78:7E:E4:60:82:93:8A:E4"
+2026-12-30T08:28:58.7292531Z if [ "$CERT" != "$PIN" ]; then
+2026-12-30T08:28:58.7292981Z   echo "FATAL: signing cert mismatch — got [$CERT], expected the Bolt identity invariant"
+2026-12-30T08:28:58.7293387Z   exit 1
+2026-12-30T08:28:58.7293588Z fi
+2026-12-30T08:28:58.7293861Z echo "signing cert: PINNED OK (keytool, before any build/sign)"
+2026-12-30T08:28:58.7314128Z shell: /usr/bin/bash -e {0}
+2026-12-30T08:28:58.7314402Z env:
+2026-12-30T08:28:58.7314731Z   CERT_EXPECT: bcd57eb42ca770a340f78ad64b56999d6238f88ab194cc8c787ee46082938ae4
+2026-12-30T08:28:58.7315388Z   KEYSTORE_SHA_EXPECT: 0eadc7c27a60a8f72a7b4fd54fd590a49e12aeaae42b658ee0f5f370edec3948
+2026-12-30T08:28:58.7315850Z   JAVA_HOME: /opt/hostedtoolcache/Java_Temurin-Hotspot_jdk/21.0.13-2/x64
+2026-12-30T08:28:58.7316336Z   JAVA_HOME_21_X64: /opt/hostedtoolcache/Java_Temurin-Hotspot_jdk/21.0.13-2/x64
+2026-12-30T08:28:58.7316699Z   GRADLE_ACTION_ID: gradle/actions/setup-gradle
+2026-12-30T08:28:58.7316972Z   GRADLE_USER_HOME: /home/runner/.gradle
+2026-12-30T08:28:58.7317295Z   GRADLE_BUILD_ACTION_SETUP_COMPLETED: true
+2026-12-30T08:28:58.7317601Z   GRADLE_BUILD_ACTION_CACHE_RESTORED: true
+2026-12-30T08:28:58.7317977Z   DEVELOCITY_INJECTION_INIT_SCRIPT_NAME: gradle-actions.inject-develocity.init.gradle
+2026-12-30T08:28:58.7318398Z   DEVELOCITY_INJECTION_CUSTOM_VALUE: gradle-actions
+2026-12-30T08:28:58.7318683Z   GITHUB_DEPENDENCY_GRAPH_ENABLED: false
+2026-12-30T08:28:58.7318966Z   ANDROID_HOME: /usr/local/lib/android/sdk
+2026-12-30T08:28:58.7320199Z   PATH: /usr/local/lib/android/sdk/cmdline-tools/latest/bin:/home/runner/work/_temp/.gradle-actions/gradle-installations/installs/gradle-8.9/bin:/opt/hostedtoolcache/Java_Temurin-Hotspot_jdk/21.0.13-2/x64/bin:/snap/bin:/home/runner/.local/bin:/opt/pipx_bin:/home/runner/.cargo/bin:/home/runner/.config/composer/vendor/bin:/usr/local/.ghcup/bin:/home/runner/.dotnet/tools:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/usr/games:/usr/local/games:/snap/bin
+2026-12-30T08:28:58.7321479Z   STORE_PW: ***
+2026-12-30T08:28:58.7321695Z ##[endgroup]
+2026-12-30T08:28:59.0115412Z signing cert: PINNED OK (keytool, before any build/sign)
+2026-12-30T08:28:59.0143915Z ##[group]Run set -euo pipefail
+2026-12-30T08:28:59.0144250Z set -euo pipefail
+2026-12-30T08:28:59.0144521Z VER="1.4.37-beta104"
+2026-12-30T08:28:59.0145003Z LIVE=$(curl -sfL -H "Authorization: ***" -H "Accept: application/vnd.github+json" \
+2026-12-30T08:28:59.0145750Z   https://api.github.com/repos/arfan1210/bolt-browser-releases/releases/latest \
+2026-12-30T08:28:59.0146307Z   | python3 -c "import json,sys;print(json.load(sys.stdin).get('tag_name','').lstrip('v'))") || true
+2026-12-30T08:28:59.0146712Z if [ -n "$LIVE" ]; then
+2026-12-30T08:28:59.0147007Z   LIVE_VER="$LIVE" REL_VER="$VER" python3 -c '
+2026-12-30T08:28:59.0147352Z import os, sys
+2026-12-30T08:28:59.0147639Z live, ver = os.environ["LIVE_VER"], os.environ["REL_VER"]
+2026-12-30T08:28:59.0147980Z def tok(x):
+2026-12-30T08:28:59.0148220Z     n, _, suf = x.partition("-")
+2026-12-30T08:28:59.0148585Z     if not suf:
+2026-12-30T08:28:59.0148820Z         return (int(n), ("", 0))
+2026-12-30T08:28:59.0149106Z     head = suf.rstrip("0123456789")
+2026-12-30T08:28:59.0149379Z     numstr = suf[len(head):]
+2026-12-30T08:28:59.0149705Z     return (int(n), (head, int(numstr) if numstr.isdigit() else 0))
+2026-12-30T08:28:59.0150089Z key = lambda s: [tok(x) for x in s.split(".")]
+2026-12-30T08:28:59.0150378Z if key(live) >= key(ver):
+2026-12-30T08:28:59.0150790Z     print("ERROR: releases repo already serves v" + live + " — v" + ver + " is not a RISING "
+2026-12-30T08:28:59.0151374Z           "version and Android would reject the update (the v1.4.10 corpse). "
+2026-12-30T08:28:59.0151751Z           "Bump versionName/versionCode first.")
+2026-12-30T08:28:59.0152092Z     sys.exit(1)
+2026-12-30T08:28:59.0152410Z print("live-version guard OK: live v" + live + " < releasing v" + ver)
+2026-12-30T08:28:59.0152753Z ' || exit 1
+2026-12-30T08:28:59.0153001Z fi
+2026-12-30T08:28:59.0180615Z shell: /usr/bin/bash -e {0}
+2026-12-30T08:28:59.0180957Z env:
+2026-12-30T08:28:59.0181293Z   CERT_EXPECT: bcd57eb42ca770a340f78ad64b56999d6238f88ab194cc8c787ee46082938ae4
+2026-12-30T08:28:59.0181794Z   KEYSTORE_SHA_EXPECT: 0eadc7c27a60a8f72a7b4fd54fd590a49e12aeaae42b658ee0f5f370edec3948
+2026-12-30T08:28:59.0182288Z   JAVA_HOME: /opt/hostedtoolcache/Java_Temurin-Hotspot_jdk/21.0.13-2/x64
+2026-12-30T08:28:59.0182704Z   JAVA_HOME_21_X64: /opt/hostedtoolcache/Java_Temurin-Hotspot_jdk/21.0.13-2/x64
+2026-12-30T08:28:59.0183068Z   GRADLE_ACTION_ID: gradle/actions/setup-gradle
+2026-12-30T08:28:59.0183423Z   GRADLE_USER_HOME: /home/runner/.gradle
+2026-12-30T08:28:59.0183684Z   GRADLE_BUILD_ACTION_SETUP_COMPLETED: true
+2026-12-30T08:28:59.0183976Z   GRADLE_BUILD_ACTION_CACHE_RESTORED: true
+2026-12-30T08:28:59.0184378Z   DEVELOCITY_INJECTION_INIT_SCRIPT_NAME: gradle-actions.inject-develocity.init.gradle
+2026-12-30T08:28:59.0184798Z   DEVELOCITY_INJECTION_CUSTOM_VALUE: gradle-actions
+2026-12-30T08:28:59.0185105Z   GITHUB_DEPENDENCY_GRAPH_ENABLED: false
+2026-12-30T08:28:59.0185633Z   ANDROID_HOME: /usr/local/lib/android/sdk
+2026-12-30T08:28:59.0186835Z   PATH: /usr/local/lib/android/sdk/cmdline-tools/latest/bin:/home/runner/work/_temp/.gradle-actions/gradle-installations/installs/gradle-8.9/bin:/opt/hostedtoolcache/Java_Temurin-Hotspot_jdk/21.0.13-2/x64/bin:/snap/bin:/home/runner/.local/bin:/opt/pipx_bin:/home/runner/.cargo/bin:/home/runner/.config/composer/vendor/bin:/usr/local/.ghcup/bin:/home/runner/.dotnet/tools:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/usr/games:/usr/local/games:/snap/bin
+2026-12-30T08:28:59.0188310Z   REL_PAT: ***
+2026-12-30T08:28:59.0188543Z ##[endgroup]
+2026-12-30T08:28:59.3354987Z live-version guard OK: live v1.4.36 < releasing v1.4.37-beta104
+2026-12-30T08:28:59.3417384Z ##[group]Run set -euo pipefail
+2026-12-30T08:28:59.3417904Z set -euo pipefail
+2026-12-30T08:28:59.3418337Z # when the secrets are absent (dry smoke) bolt.keystore does not
+2026-12-30T08:28:59.3418932Z # exist -> build.gradle's file(sf).exists() leg skips the creds ->
+2026-12-30T08:28:59.3419558Z # the known UNSIGNED apk (README: "never ship an unsigned build" —
+2026-12-30T08:28:59.3420209Z # the sign gate below catches it before anything publishes)
+2026-12-30T08:28:59.3420819Z gradle --no-daemon -q -p "$GITHUB_WORKSPACE" assembleRelease
+2026-12-30T08:28:59.3421495Z APK="$GITHUB_WORKSPACE/app/build/outputs/apk/release/app-release.apk"
+2026-12-30T08:28:59.3422030Z ls -la "$APK"
+2026-12-30T08:28:59.3461395Z shell: /usr/bin/bash -e {0}
+2026-12-30T08:28:59.3461775Z env:
+2026-12-30T08:28:59.3462208Z   CERT_EXPECT: bcd57eb42ca770a340f78ad64b56999d6238f88ab194cc8c787ee46082938ae4
+2026-12-30T08:28:59.3463043Z   KEYSTORE_SHA_EXPECT: 0eadc7c27a60a8f72a7b4fd54fd590a49e12aeaae42b658ee0f5f370edec3948
+2026-12-30T08:28:59.3463733Z   JAVA_HOME: /opt/hostedtoolcache/Java_Temurin-Hotspot_jdk/21.0.13-2/x64
+2026-12-30T08:28:59.3464363Z   JAVA_HOME_21_X64: /opt/hostedtoolcache/Java_Temurin-Hotspot_jdk/21.0.13-2/x64
+2026-12-30T08:28:59.3464929Z   GRADLE_ACTION_ID: gradle/actions/setup-gradle
+2026-12-30T08:28:59.3465631Z   GRADLE_USER_HOME: /home/runner/.gradle
+2026-12-30T08:28:59.3466025Z   GRADLE_BUILD_ACTION_SETUP_COMPLETED: true
+2026-12-30T08:28:59.3466489Z   GRADLE_BUILD_ACTION_CACHE_RESTORED: true
+2026-12-30T08:28:59.3467009Z   DEVELOCITY_INJECTION_INIT_SCRIPT_NAME: gradle-actions.inject-develocity.init.gradle
+2026-12-30T08:28:59.3467541Z   DEVELOCITY_INJECTION_CUSTOM_VALUE: gradle-actions
+2026-12-30T08:28:59.3468221Z   GITHUB_DEPENDENCY_GRAPH_ENABLED: false
+2026-12-30T08:28:59.3468622Z   ANDROID_HOME: /usr/local/lib/android/sdk
+2026-12-30T08:28:59.3470470Z   PATH: /usr/local/lib/android/sdk/cmdline-tools/latest/bin:/home/runner/work/_temp/.gradle-actions/gradle-installations/installs/gradle-8.9/bin:/opt/hostedtoolcache/Java_Temurin-Hotspot_jdk/21.0.13-2/x64/bin:/snap/bin:/home/runner/.local/bin:/opt/pipx_bin:/home/runner/.cargo/bin:/home/runner/.config/composer/vendor/bin:/usr/local/.ghcup/bin:/home/runner/.dotnet/tools:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/usr/games:/usr/local/games:/snap/bin
+2026-12-30T08:28:59.3472436Z   BOLT_STORE_FILE: /home/runner/work/bolt-browser/bolt-browser/bolt.keystore
+2026-12-30T08:28:59.3473079Z   BOLT_STORE_PASSWORD: ***
+2026-12-30T08:28:59.3473479Z   BOLT_KEY_ALIAS: bolt
+2026-12-30T08:28:59.3473844Z   BOLT_KEY_PASSWORD: ***
+2026-12-30T08:28:59.3474181Z ##[endgroup]
+2026-12-30T08:31:58.1761712Z Note: Some input files use or override a deprecated API.
+2026-12-30T08:31:58.1777077Z Note: Recompile with -Xlint:deprecation for details.
+2026-12-30T08:31:58.1806814Z Note: /home/runner/work/bolt-browser/bolt-browser/app/src/main/java/com/bolt/browser/scripts/UserscriptEngine.java uses unchecked or unsafe operations.
+2026-12-30T08:31:58.2109358Z Note: Recompile with -Xlint:unchecked for details.
+2026-12-30T08:34:03.9024894Z -rw-r--r-- 1 runner runner 2876171 Dec 30 08:34 /home/runner/work/bolt-browser/bolt-browser/app/build/outputs/apk/release/app-release.apk
+2026-12-30T08:34:03.9052857Z ##[group]Run set -euo pipefail
+2026-12-30T08:34:03.9053107Z set -euo pipefail
+2026-12-30T08:34:03.9053333Z APK="app/build/outputs/apk/release/app-release.apk"
+2026-12-30T08:34:03.9053638Z APKSIGNER="$ANDROID_HOME/build-tools/34.0.0/apksigner"
+2026-12-30T08:34:03.9053978Z ZIPALIGN="$ANDROID_HOME/build-tools/34.0.0/zipalign"
+2026-12-30T08:34:03.9054258Z if "$APKSIGNER" verify "$APK" > /dev/null 2>&1; then
+2026-12-30T08:34:03.9054635Z   echo "the gradle build signed the APK (the existing release.sh path — the BOLT_* env)"
+2026-12-30T08:34:03.9054938Z else
+2026-12-30T08:34:03.9055468Z   echo "unsigned output -> zipalign + apksigner fallback with the same secrets"
+2026-12-30T08:34:03.9055806Z   "$ZIPALIGN" -f 4 "$APK" "$APK.aligned"
+2026-12-30T08:34:03.9056026Z   mv "$APK.aligned" "$APK"
+2026-12-30T08:34:03.9056352Z   "$APKSIGNER" sign --ks bolt.keystore --ks-key-alias bolt \
+2026-12-30T08:34:03.9056677Z     --ks-pass "pass:$STORE_PW" --key-pass "pass:$KEY_PW" "$APK"
+2026-12-30T08:34:03.9056956Z   "$APKSIGNER" verify "$APK" > /dev/null
+2026-12-30T08:34:03.9057186Z   echo "fallback sign complete"
+2026-12-30T08:34:03.9057374Z fi
+2026-12-30T08:34:03.9086343Z shell: /usr/bin/bash -e {0}
+2026-12-30T08:34:03.9086549Z env:
+2026-12-30T08:34:03.9086807Z   CERT_EXPECT: bcd57eb42ca770a340f78ad64b56999d6238f88ab194cc8c787ee46082938ae4
+2026-12-30T08:34:03.9087241Z   KEYSTORE_SHA_EXPECT: 0eadc7c27a60a8f72a7b4fd54fd590a49e12aeaae42b658ee0f5f370edec3948
+2026-12-30T08:34:03.9087628Z   JAVA_HOME: /opt/hostedtoolcache/Java_Temurin-Hotspot_jdk/21.0.13-2/x64
+2026-12-30T08:34:03.9087979Z   JAVA_HOME_21_X64: /opt/hostedtoolcache/Java_Temurin-Hotspot_jdk/21.0.13-2/x64
+2026-12-30T08:34:03.9088281Z   GRADLE_ACTION_ID: gradle/actions/setup-gradle
+2026-12-30T08:34:03.9088505Z   GRADLE_USER_HOME: /home/runner/.gradle
+2026-12-30T08:34:03.9088725Z   GRADLE_BUILD_ACTION_SETUP_COMPLETED: true
+2026-12-30T08:34:03.9088942Z   GRADLE_BUILD_ACTION_CACHE_RESTORED: true
+2026-12-30T08:34:03.9089253Z   DEVELOCITY_INJECTION_INIT_SCRIPT_NAME: gradle-actions.inject-develocity.init.gradle
+2026-12-30T08:34:03.9089586Z   DEVELOCITY_INJECTION_CUSTOM_VALUE: gradle-actions
+2026-12-30T08:34:03.9089828Z   GITHUB_DEPENDENCY_GRAPH_ENABLED: false
+2026-12-30T08:34:03.9090036Z   ANDROID_HOME: /usr/local/lib/android/sdk
+2026-12-30T08:34:03.9091182Z   PATH: /usr/local/lib/android/sdk/cmdline-tools/latest/bin:/home/runner/work/_temp/.gradle-actions/gradle-installations/installs/gradle-8.9/bin:/opt/hostedtoolcache/Java_Temurin-Hotspot_jdk/21.0.13-2/x64/bin:/snap/bin:/home/runner/.local/bin:/opt/pipx_bin:/home/runner/.cargo/bin:/home/runner/.config/composer/vendor/bin:/usr/local/.ghcup/bin:/home/runner/.dotnet/tools:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/usr/games:/usr/local/games:/snap/bin
+2026-12-30T08:34:03.9092540Z   STORE_PW: ***
+2026-12-30T08:34:03.9092708Z   KEY_PW: ***
+2026-12-30T08:34:03.9092867Z ##[endgroup]
+2026-12-30T08:34:04.1290576Z the gradle build signed the APK (the existing release.sh path — the BOLT_* env)
+2026-12-30T08:34:04.1321065Z ##[group]Run set -euo pipefail
+2026-12-30T08:34:04.1321393Z set -euo pipefail
+2026-12-30T08:34:04.1321661Z python3 scripts/run_gates.py
+2026-12-30T08:34:04.1362595Z shell: /usr/bin/bash -e {0}
+2026-12-30T08:34:04.1362946Z env:
+2026-12-30T08:34:04.1363341Z   CERT_EXPECT: bcd57eb42ca770a340f78ad64b56999d6238f88ab194cc8c787ee46082938ae4
+2026-12-30T08:34:04.1364011Z   KEYSTORE_SHA_EXPECT: 0eadc7c27a60a8f72a7b4fd54fd590a49e12aeaae42b658ee0f5f370edec3948
+2026-12-30T08:34:04.1364659Z   JAVA_HOME: /opt/hostedtoolcache/Java_Temurin-Hotspot_jdk/21.0.13-2/x64
+2026-12-30T08:34:04.1365420Z   JAVA_HOME_21_X64: /opt/hostedtoolcache/Java_Temurin-Hotspot_jdk/21.0.13-2/x64
+2026-12-30T08:34:04.1365897Z   GRADLE_ACTION_ID: gradle/actions/setup-gradle
+2026-12-30T08:34:04.1366260Z   GRADLE_USER_HOME: /home/runner/.gradle
+2026-12-30T08:34:04.1366591Z   GRADLE_BUILD_ACTION_SETUP_COMPLETED: true
+2026-12-30T08:34:04.1366918Z   GRADLE_BUILD_ACTION_CACHE_RESTORED: true
+2026-12-30T08:34:04.1367437Z   DEVELOCITY_INJECTION_INIT_SCRIPT_NAME: gradle-actions.inject-develocity.init.gradle
+2026-12-30T08:34:04.1367956Z   DEVELOCITY_INJECTION_CUSTOM_VALUE: gradle-actions
+2026-12-30T08:34:04.1368301Z   GITHUB_DEPENDENCY_GRAPH_ENABLED: false
+2026-12-30T08:34:04.1368613Z   ANDROID_HOME: /usr/local/lib/android/sdk
+2026-12-30T08:34:04.1370317Z   PATH: /usr/local/lib/android/sdk/cmdline-tools/latest/bin:/home/runner/work/_temp/.gradle-actions/gradle-installations/installs/gradle-8.9/bin:/opt/hostedtoolcache/Java_Temurin-Hotspot_jdk/21.0.13-2/x64/bin:/snap/bin:/home/runner/.local/bin:/opt/pipx_bin:/home/runner/.cargo/bin:/home/runner/.config/composer/vendor/bin:/usr/local/.ghcup/bin:/home/runner/.dotnet/tools:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/usr/games:/usr/local/games:/snap/bin
+2026-12-30T08:34:04.1372091Z ##[endgroup]
+2026-12-30T08:35:34.1586450Z 203 gate commands; running [1..203]
+2026-12-30T08:35:34.1587516Z [1/203] python3 scripts/check_js.py
+2026-12-30T08:35:34.1587983Z     ok  OK: core() JS extracted (45686 bytes) -> /tmp/media_hook_core.js, node --check passed
+2026-12-30T08:35:34.1588342Z [2/203] node scripts/test_media_hook.js
+2026-12-30T08:35:34.1588700Z     ok    PASS the short region is banned until playback passes its onset
+2026-12-30T08:35:34.1588948Z 
+2026-12-30T08:35:34.1589040Z ALL TESTS PASSED
+2026-12-30T08:35:34.1589285Z [3/203] python3 scripts/check_dark_js.py
+2026-12-30T08:35:34.1589607Z     ok  darkWatchJs: 5665 bytes -> OK
+2026-12-30T08:35:34.1589871Z [4/203] node scripts/test_aiexport.js
+2026-12-30T08:35:34.1590167Z     ok    PASS with nothing selected the extraction is empty
+2026-12-30T08:35:34.1590388Z 
+2026-12-30T08:35:34.1590471Z ALL TESTS PASSED
+2026-12-30T08:35:34.1590682Z [5/203] python3 scripts/test_totp.py
+2026-12-30T08:35:34.1590963Z     ok    PASS secondsLeft (59s of a 30s period -> 1)
+2026-12-30T08:35:34.1591146Z 
+2026-12-30T08:35:34.1591222Z ALL TOTP TESTS PASSED
+2026-12-30T08:35:34.1591531Z [6/203] python3 scripts/test_migration.py  # v1.3.32: GA export protobuf parser (real fixtures)
+2026-12-30T08:35:34.1591860Z     ok    PASS toOtpAuthUri without issuer
+2026-12-30T08:35:34.1592000Z 
+2026-12-30T08:35:34.1592076Z ALL MIGRATION TESTS PASSED
+2026-12-30T08:35:34.1592363Z [7/203] python3 scripts/test_qr.py          # v1.3.32: QR decode/encode round-trips (fetches zxing jar)
+2026-12-30T08:35:34.1592894Z     ok    PASS empty text -> refuses to encode
+2026-12-30T08:35:34.1593039Z 
+2026-12-30T08:35:34.1593110Z ALL QR TESTS PASSED
+2026-12-30T08:35:34.1593288Z [8/203] node scripts/test_webauthn_compat.js
+2026-12-30T08:35:34.1593522Z     ok  h keeps method delegation (Android 14+ shape)
+2026-12-30T08:35:34.1593760Z =========================================
+2026-12-30T08:35:34.1594001Z passed: 24   failed: 0
+2026-12-30T08:35:34.1594312Z [9/203] javac -d /tmp/simgest scripts/SimSnap.java scripts/SimSwipe.java
+2026-12-30T08:35:34.1594643Z     ok  
+2026-12-30T08:35:34.1594836Z [10/203] java -cp /tmp/simgest SimSnap
+2026-12-30T08:35:34.1595444Z     ok  drop table: 812 cases, 0 failures so far
+2026-12-30T08:35:34.1595747Z SimSnap ALL PASS (812 drop cases + zones)
+2026-12-30T08:35:34.1596041Z [11/203] java -cp /tmp/simgest SimSwipe
+2026-12-30T08:35:34.1596477Z     ok  r=C     grid=ACD                      cur=C | userLEFT(finger->)=A     userRIGHT(finger<-)=D
+2026-12-30T08:35:34.1596911Z SimSwipe ALL PASS
+2026-12-30T08:35:34.1597156Z [12/203] javac -d /tmp/simgest scripts/SimDrag.java
+2026-12-30T08:35:34.1597438Z     ok  
+2026-12-30T08:35:34.1597632Z [13/203] java -cp /tmp/simgest SimDrag
+2026-12-30T08:35:34.1598029Z     ok  SimDrag ALL PASS (finger-true drag model + drop capture + auto-scroll zone, v1.3.51)
+2026-12-30T08:35:34.1598491Z [14/203] python3 scripts/test_sitewipe.py
+2026-12-30T08:35:34.1599206Z     ok  CHIPS PASS OK — partitioned cookies die with their plain twins
+2026-12-30T08:35:34.1599602Z [15/203] python3 scripts/test_reloadgate.py
+2026-12-30T08:35:34.1600131Z     ok  hecks passed (favicon/wallpaper -> homeGen only; homeGen readers intact; layout-level skinGen sites accounted)
+2026-12-30T08:35:34.1600685Z [16/203] python3 scripts/test_blobdl.py
+2026-12-30T08:35:34.1601148Z     ok  test_blobdl: all assertions green (frame-dance chain wired + ordered, FrameHooks payload parses and registers 
+2026-12-30T08:35:34.1601611Z [17/203] python3 scripts/test_dlui.py
+2026-12-30T08:35:34.1602064Z     ok  test_dlui: all assertions green (shelf dismissal + type icons + previews + day grouping + card/list toggle + a
+2026-12-30T08:35:34.1602568Z [18/203] python3 scripts/test_fs.py
+2026-12-30T08:35:34.1602936Z     ok  test_fs: OK (fullscreen covenant + PiP revival pins + lifecycle mirror)
+2026-12-30T08:35:34.1603324Z [19/203] python3 scripts/test_pipvideo.py
+2026-12-30T08:35:34.1603629Z     ok  OK  unpin syntax (1065 bytes)
+2026-12-30T08:35:34.1603932Z [20/203] node scripts/test_pipvideo.js
+2026-12-30T08:35:34.1604216Z     ok    PASS the decoy is NOT pinned
+2026-12-30T08:35:34.1604496Z   PASS the bare video keeps the pin
+2026-12-30T08:35:34.1604769Z ALL PASS
+2026-12-30T08:35:34.1605019Z [21/203] python3 scripts/test_notifsync.py
+2026-12-30T08:35:34.1605654Z     ok  test_notifsync: OK (static pins + behavioral mirror)
+2026-12-30T08:35:34.1606014Z [22/203] python3 scripts/test_translate.py
+2026-12-30T08:35:34.1606534Z     ok  OK: K18 the v1.3.76 dispatch fix (CONC=6 slot refill) + the IO tail (no rect-thrash scroll scanning when IO ex
+2026-12-30T08:35:34.1607069Z [23/203] node scripts/test_translate.js
+2026-12-30T08:35:34.1607402Z     ok  cted by the attribute wave: ["Reveal me later"]
+2026-12-30T08:35:34.1607745Z   PASS the revealed text translated
+2026-12-30T08:35:34.1608039Z ALL TRANSLATE TESTS PASSED
+2026-12-30T08:35:34.1608310Z [24/203] python3 scripts/test_screen.py
+2026-12-30T08:35:34.1608719Z     ok  OK: S13 the recapture chip (one-tap re-run loop) + the ink analysis guards
+2026-12-30T08:35:34.1609149Z [25/203] python3 scripts/test_boxes.py
+2026-12-30T08:35:34.1609448Z     ok  test_boxes.py: all B1-B11 green
+2026-12-30T08:35:34.1609758Z [26/203] python3 scripts/test_cacheguard.py
+2026-12-30T08:35:34.1610299Z     ok  OK: G6-G8 the oscillation kill (settle guard + 350 ms toggle cooldown + accumulator reset, both toggles stampe
+2026-12-30T08:35:34.1610837Z [27/203] python3 scripts/test_v1378.py
+2026-12-30T08:35:34.1611163Z     ok  OK: version pin retired (regression gate; see test_v1379.py)
+2026-12-30T08:35:34.1611745Z [28/203] python3 scripts/test_v1379.py
+2026-12-30T08:35:34.1612483Z     ok  OK: v1.3.79 contracts hold — selection Callback2, field chips, silence skipper, deep-clean close-out, perf pas
+2026-12-30T08:35:34.1613040Z [29/203] python3 scripts/test_adblock.py
+2026-12-30T08:35:34.1613657Z     ok  OK: v1.3.80 adblock contracts hold — #?#/#@#/$elemhide/:has-text/quote-safety/early-inject/off-gate/customRule
+2026-12-30T08:35:34.1614178Z [30/203] node scripts/test_adblock_proc.js
+2026-12-30T08:35:34.1614797Z     ok  OK: v1.3.80 procedural :has-text() pass — extraction, hide/no-hide, case-insensitivity, guard, debounced re-ru
+2026-12-30T08:35:34.1615706Z [31/203] python3 scripts/test_v1381.py
+2026-12-30T08:35:34.1616335Z     ok  OK: v1.3.81 contracts hold — force-dark matrix, ghost kill, themed icons, hold-menu, favicon full-host keying 
+2026-12-30T08:35:34.1616844Z [32/203] python3 scripts/test_v1382.py
+2026-12-30T08:35:34.1617435Z     ok  OK: v1.3.82 contracts hold — launcher guard + update self-heal, enable-first flip, update-time sweep, allowlis
+2026-12-30T08:35:34.1617970Z [33/203] python3 scripts/test_v1383.py
+2026-12-30T08:35:34.1618572Z     ok  OK: v1.3.83 contracts hold — the resurrection alias ships enabled in the manifest, the real activity is demote
+2026-12-30T08:35:34.1619107Z [34/203] python3 scripts/test_v1384.py
+2026-12-30T08:35:34.1619427Z     ok  S5 — version pin
+2026-12-30T08:35:34.1619591Z 
+2026-12-30T08:35:34.1619698Z v1.3.84 gate: ALL CONTRACTS HOLD
+2026-12-30T08:35:34.1619994Z [35/203] python3 scripts/test_v1385.py
+2026-12-30T08:35:34.1620411Z     ok  F4 — version pin
+2026-12-30T08:35:34.1620570Z 
+2026-12-30T08:35:34.1620680Z v1.3.85 gate: ALL CONTRACTS HOLD
+2026-12-30T08:35:34.1620956Z [36/203] python3 scripts/test_v1386.py
+2026-12-30T08:35:34.1621291Z     ok  G5 — version pin
+2026-12-30T08:35:34.1621447Z 
+2026-12-30T08:35:34.1621561Z v1.3.86 gate: ALL CONTRACTS HOLD
+2026-12-30T08:35:34.1621840Z [37/203] python3 scripts/test_v1387.py
+2026-12-30T08:35:34.1622169Z     ok  H5 — version pin
+2026-12-30T08:35:34.1622332Z 
+2026-12-30T08:35:34.1622441Z v1.3.87 gate: ALL CONTRACTS HOLD
+2026-12-30T08:35:34.1622730Z [38/203] python3 scripts/test_v1388.py
+2026-12-30T08:35:34.1623032Z     ok    PASS  111 / 1.3.98
+2026-12-30T08:35:34.1623210Z 
+2026-12-30T08:35:34.1623318Z v1.3.88 gate: ALL CONTRACTS HOLD
+2026-12-30T08:35:34.1623589Z [39/203] python3 scripts/test_v1389.py
+2026-12-30T08:35:34.1624056Z     ok  -beta31-beta30-beta29-beta28-beta27-beta26-beta25 (got 251 / 1.4.37-beta104)
+2026-12-30T08:35:34.1624373Z 
+2026-12-30T08:35:34.1624471Z v1.3.89 gate: ALL CONTRACTS HOLD
+2026-12-30T08:35:34.1624730Z [40/203] python3 scripts/test_v1390.py
+2026-12-30T08:35:34.1625005Z     ok  v1.3.90 gate: all green
+2026-12-30T08:35:34.1625513Z [41/203] python3 scripts/test_v1391.py
+2026-12-30T08:35:34.1625800Z     ok  v1.3.91 gate: all green
+2026-12-30T08:35:34.1626067Z [42/203] python3 scripts/test_v1392.py
+2026-12-30T08:35:34.1626334Z     ok  v1.3.92 gate: all green
+2026-12-30T08:35:34.1626576Z [43/203] python3 scripts/test_v1393.py
+2026-12-30T08:35:34.1626831Z     ok  v1.3.93 gate: all green
+2026-12-30T08:35:34.1627082Z [44/203] python3 scripts/test_v1394.py
+2026-12-30T08:35:34.1627353Z     ok  v1.3.94 gate: all green
+2026-12-30T08:35:34.1627575Z [45/203] python3 scripts/test_v1395.py
+2026-12-30T08:35:34.1627930Z     ok  v1.3.95 gate: all green
+2026-12-30T08:35:34.1628189Z [46/203] python3 scripts/test_v1396.py
+2026-12-30T08:35:34.1628473Z     ok  v1.3.96 gate: all green
+2026-12-30T08:35:34.1628764Z [47/203] node scripts/test_v1396_js.js
+2026-12-30T08:35:34.1629048Z     ok  v1396 js-probe: all green
+2026-12-30T08:35:34.1629329Z [48/203] python3 scripts/test_v1397.py
+2026-12-30T08:35:34.1629647Z     ok  v1.3.97 gate: all green
+2026-12-30T08:35:34.1629906Z [49/203] python3 scripts/test_v1398.py
+2026-12-30T08:35:34.1630158Z     ok  v1.3.98 gate: all green
+2026-12-30T08:35:34.1630416Z [50/203] node scripts/test_v1398_js.js
+2026-12-30T08:35:34.1630707Z     ok  v1.3.98 JS probe: all green (9)
+2026-12-30T08:35:34.1630973Z [51/203] python3 scripts/test_v1399.py
+2026-12-30T08:35:34.1631421Z     ok  v1.3.99 gate: all green
+2026-12-30T08:35:34.1631691Z [52/203] node scripts/test_v1399_js.js
+2026-12-30T08:35:34.1631971Z     ok  v1.3.99 JS gate: all green
+2026-12-30T08:35:34.1632242Z [53/203] python3 scripts/test_v13100.py
+2026-12-30T08:35:34.1632521Z     ok  v1.3.100 gate: all green
+2026-12-30T08:35:34.1632791Z [54/203] python3 scripts/test_v140.py
+2026-12-30T08:35:34.1633061Z     ok  v1.4.0 gate: ALL GREEN
+2026-12-30T08:35:34.1633318Z [55/203] python3 scripts/test_v141.py
+2026-12-30T08:35:34.1633727Z     ok  v1.4.1 gate (re-pointed for the v1.4.3 one-memory law): ALL GREEN
+2026-12-30T08:35:34.1634186Z [56/203] python3 scripts/test_v142.py
+2026-12-30T08:35:34.1634517Z     ok  v1.4.2 gate (re-pointed for the v1.4.3 one-memory law): ALL GREEN
+2026-12-30T08:35:34.1634896Z [57/203] python3 scripts/test_v143.py
+2026-12-30T08:35:34.1635163Z     ok  v1.4.3 gate: ALL GREEN
+2026-12-30T08:35:34.1635633Z [58/203] python3 scripts/test_v144.py
+2026-12-30T08:35:34.1635914Z     ok  v1.4.4 gate: ALL GREEN
+2026-12-30T08:35:34.1636171Z [59/203] python3 scripts/test_v145.py
+2026-12-30T08:35:34.1636446Z     ok  v1.4.5 gate: ALL GREEN
+2026-12-30T08:35:34.1636817Z [60/203] python3 scripts/test_v146.py
+2026-12-30T08:35:34.1637079Z     ok  v1.4.6 gate: ALL GREEN
+2026-12-30T08:35:34.1637353Z [61/203] python3 scripts/test_v147.py
+2026-12-30T08:35:34.1637621Z     ok  GATE GREEN
+2026-12-30T08:35:34.1637867Z [62/203] python3 scripts/test_v148.py
+2026-12-30T08:35:34.1638131Z     ok  GATE GREEN
+2026-12-30T08:35:34.1638383Z [63/203] python3 scripts/test_v149.py
+2026-12-30T08:35:34.1638664Z     ok  V149 GATE: OK
+2026-12-30T08:35:34.1638940Z [64/203] python3 scripts/test_v149_perf.py
+2026-12-30T08:35:34.1639260Z     ok  V149 PERF GATE: OK
+2026-12-30T08:35:34.1639538Z [65/203] python3 scripts/test_v1410.py
+2026-12-30T08:35:34.1639824Z     ok  V1410 GATE: OK
+2026-12-30T08:35:34.1640090Z [66/203] python3 scripts/test_v1411.py
+2026-12-30T08:35:34.1640351Z     ok  V1411 GATE: OK
+2026-12-30T08:35:34.1640587Z [67/203] python3 scripts/test_v1412.py
+2026-12-30T08:35:34.1640838Z     ok  V1412 GATE: OK
+2026-12-30T08:35:34.1641088Z [68/203] python3 scripts/test_v1413.py
+2026-12-30T08:35:34.1641373Z     ok  V1413 GATE: OK
+2026-12-30T08:35:34.1641613Z [69/203] python3 scripts/test_v1414.py
+2026-12-30T08:35:34.1641886Z     ok  V1414 GATE: OK
+2026-12-30T08:35:34.1642129Z [70/203] python3 scripts/test_v1415.py
+2026-12-30T08:35:34.1642395Z     ok  V1415 GATE: OK
+2026-12-30T08:35:34.1642650Z [71/203] python3 scripts/test_v1416.py
+2026-12-30T08:35:34.1642928Z     ok  V1416 GATE: OK
+2026-12-30T08:35:34.1643162Z [72/203] python3 scripts/test_v1417.py
+2026-12-30T08:35:34.1643426Z     ok  V1417 GATE: OK
+2026-12-30T08:35:34.1643677Z [73/203] python3 scripts/test_v1418.py
+2026-12-30T08:35:34.1643952Z     ok  V1418 GATE: OK
+2026-12-30T08:35:34.1644200Z [74/203] python3 scripts/test_v1419.py
+2026-12-30T08:35:34.1644481Z     ok  V1419 GATE: OK
+2026-12-30T08:35:34.1644722Z [75/203] python3 scripts/test_v1420.py
+2026-12-30T08:35:34.1644986Z     ok  V1420 GATE: OK
+2026-12-30T08:35:34.1645434Z [76/203] python3 scripts/test_v1421.py
+2026-12-30T08:35:34.1645712Z     ok  V1421 GATE: OK
+2026-12-30T08:35:34.1645941Z [77/203] python3 scripts/test_v1423.py
+2026-12-30T08:35:34.1646202Z     ok  V1423 GATE: OK
+2026-12-30T08:35:34.1646420Z [78/203] python3 scripts/test_v1424.py
+2026-12-30T08:35:34.1646639Z     ok  V1424 GATE: OK
+2026-12-30T08:35:34.1646868Z [79/203] python3 scripts/test_v1425.py
+2026-12-30T08:35:34.1647130Z     ok  V1425 GATE: OK
+2026-12-30T08:35:34.1647356Z [80/203] python3 scripts/test_v1426.py
+2026-12-30T08:35:34.1647611Z     ok  V1426 GATE: OK
+2026-12-30T08:35:34.1647842Z [81/203] python3 scripts/test_v1427.py
+2026-12-30T08:35:34.1648106Z     ok  V1427 GATE: OK
+2026-12-30T08:35:34.1648336Z [82/203] python3 scripts/test_v1428.py
+2026-12-30T08:35:34.1648583Z     ok  V1428 GATE: OK
+2026-12-30T08:35:34.1648823Z [83/203] python3 scripts/test_v1429.py
+2026-12-30T08:35:34.1649092Z     ok  v1.4.29 gate: all green
+2026-12-30T08:35:34.1649543Z [84/203] python3 scripts/test_v1430.py
+2026-12-30T08:35:34.1649826Z     ok  v1.4.30 gate: all green
+2026-12-30T08:36:19.6671296Z [85/203] python3 scripts/test_v1431.py
+2026-12-30T08:36:19.6671661Z     ok  v1.4.31 gate: all green
+2026-12-30T08:36:19.6671921Z [86/203] python3 scripts/test_v1432.py
+2026-12-30T08:36:19.6672209Z     ok  v1.4.32 gate: all green
+2026-12-30T08:36:19.6672490Z [87/203] python3 scripts/test_v1433.py
+2026-12-30T08:36:19.6672773Z     ok  v1.4.33 gate: all green
+2026-12-30T08:36:19.6673041Z [88/203] python3 scripts/test_v1434.py
+2026-12-30T08:36:19.6673322Z     ok  test_v1434: ALL GREEN
+2026-12-30T08:36:19.6673917Z [89/203] python3 scripts/test_v1435.py
+2026-12-30T08:36:19.6674194Z     ok  test_v1435: ALL GREEN
+2026-12-30T08:36:19.6674391Z [90/203] python3 scripts/test_v1435b.py
+2026-12-30T08:36:19.6674599Z     ok  test_v1435b: ALL GREEN
+2026-12-30T08:36:19.6674782Z [91/203] python3 scripts/test_v1436.py
+2026-12-30T08:36:19.6674972Z     ok  v1.4.36 GATE: ALL GREEN
+2026-12-30T08:36:19.6675174Z [92/203] python3 scripts/test_v1437.py
+2026-12-30T08:36:19.6675580Z     ok  test_v1437: ALL GREEN
+2026-12-30T08:36:19.6675768Z [93/203] python3 scripts/test_v1437b.py
+2026-12-30T08:36:19.6675975Z     ok  test_v1437b: ALL 37 checks green
+2026-12-30T08:36:19.6676171Z [94/203] python3 scripts/test_v1437c.py
+2026-12-30T08:36:19.6676361Z     ok  OK: 76/76 checks green
+2026-12-30T08:36:19.6676538Z [95/203] python3 scripts/test_v1437d.py
+2026-12-30T08:36:19.6676732Z     ok  OK: 72/72 checks green
+2026-12-30T08:36:19.6676907Z [96/203] python3 scripts/test_v1437e.py
+2026-12-30T08:36:19.6677090Z     ok  test_v1437e: ALL GREEN
+2026-12-30T08:36:19.6677279Z [97/203] python3 scripts/test_v1437f.py
+2026-12-30T08:36:19.6677463Z     ok  test_v1437f: ALL GREEN
+2026-12-30T08:36:19.6677635Z [98/203] python3 scripts/test_v1437g.py
+2026-12-30T08:36:19.6677819Z     ok  test_v1437g: ALL GREEN
+2026-12-30T08:36:19.6677990Z [99/203] python3 scripts/test_v1437h.py
+2026-12-30T08:36:19.6678171Z     ok  test_v1437h: ALL GREEN
+2026-12-30T08:36:19.6678351Z [100/203] python3 scripts/test_v1437i.py
+2026-12-30T08:36:19.6678546Z     ok  test_v1437i: ALL GREEN
+2026-12-30T08:36:19.6678723Z [101/203] python3 scripts/test_v1437j.py
+2026-12-30T08:36:19.6678909Z     ok  test_v1437j: ALL GREEN
+2026-12-30T08:36:19.6679086Z [102/203] python3 scripts/test_v1437k.py
+2026-12-30T08:36:19.6679752Z     ok  test_v1437k: ALL GREEN — the four-task round pinned (219 / 1.4.37-beta104-beta72-beta71-beta70-beta69-beta68-b
+2026-12-30T08:36:19.6680121Z [103/203] python3 scripts/test_v1437l.py
+2026-12-30T08:36:19.6680541Z     ok  test_v1437l: ALL GREEN — the quick settings + deep settings + one-menu round pinned (219 / 1.4.37-beta104-beta
+2026-12-30T08:36:19.6680895Z [104/203] python3 scripts/test_v1437m.py
+2026-12-30T08:36:19.6681297Z     ok  test_v1437m: ALL GREEN — the matrix round pinned (219 / 1.4.37-beta104-beta72-beta71-beta70-beta69-beta68-beta
+2026-12-30T08:36:19.6681648Z [105/203] python3 scripts/test_v1437n.py
+2026-12-30T08:36:19.6682049Z     ok  test_v1437n: ALL GREEN — the dock-tile round pinned (219 / 1.4.37-beta104-beta72-beta71-beta70-beta69-beta68-b
+2026-12-30T08:36:19.6682391Z [106/203] python3 scripts/test_v1437o.py
+2026-12-30T08:36:19.6682796Z     ok  test_v1437o: ALL GREEN — the visual-audit round pinned (219 / 1.4.37-beta104-beta72-beta71-beta70-beta69-beta6
+2026-12-30T08:36:19.6683138Z [107/203] python3 scripts/test_v1437p.py
+2026-12-30T08:36:19.6683531Z     ok  test_v1437p: ALL GREEN — the smaller-tile + dock-bar round pinned (219 / 1.4.37-beta104-beta72-beta71-beta70-b
+2026-12-30T08:36:19.6683877Z [108/203] python3 scripts/test_v1437q.py
+2026-12-30T08:36:19.6684278Z     ok  test_v1437q: ALL GREEN — the decongestion + diet round pinned (219 / 1.4.37-beta104-beta72-beta71-beta70-beta6
+2026-12-30T08:36:19.6684621Z [109/203] python3 scripts/test_v1437r.py
+2026-12-30T08:36:19.6684870Z     ok  ALL GREEN — the v1.4.37-beta17 gate.
+2026-12-30T08:36:19.6685079Z [110/203] python3 scripts/test_v1438.py
+2026-12-30T08:36:19.6685491Z     ok  ALL GREEN — the 110th rung holds
+2026-12-30T08:36:19.6685849Z [111/203] python3 scripts/test_v1439.py
+2026-12-30T08:36:19.6686077Z     ok  ALL GREEN — the 111th rung holds
+2026-12-30T08:36:19.6686276Z [112/203] python3 scripts/test_v1440.py
+2026-12-30T08:36:19.6686523Z     ok  ALL GREEN — the v1.4.37-beta20 laws hold.
+2026-12-30T08:36:19.6686748Z [113/203] python3 scripts/test_v1442.py
+2026-12-30T08:36:19.6686957Z     ok  ok  the RED/GREEN evidence record (v1437f)
+2026-12-30T08:36:19.6687173Z [114/203] python3 scripts/test_v1443.py
+2026-12-30T08:36:19.6687421Z     ok    PASS the About changelog slide carries the beta23 entry at [0]
+2026-12-30T08:36:19.6687609Z 
+2026-12-30T08:36:19.6687771Z ALL PASS — v1.4.37-beta104
+2026-12-30T08:36:19.6687957Z [115/203] python3 scripts/test_v1444.py
+2026-12-30T08:36:19.6688179Z     ok  probe: CONNECT parser OK (4 shapes + guards)
+2026-12-30T08:36:19.6688433Z [116/203] python3 scripts/test_v1445.py
+2026-12-30T08:36:19.6688649Z     ok    PASS the 117th rung is wired into release.sh
+2026-12-30T08:36:19.6688809Z 
+2026-12-30T08:36:19.6688902Z ALL PASS — v1.4.37-beta104
+2026-12-30T08:36:19.6689086Z [117/203] python3 scripts/test_v1446.py
+2026-12-30T08:36:19.6689431Z     ok  PASS the parity probe drives the REAL extracted darkSmartJs: 14/14 GREEN (the news masonry, the white tile, th
+2026-12-30T08:36:19.6689791Z [118/203] python3 scripts/test_v1447.py
+2026-12-30T08:36:19.6690135Z     ok  PASS the parity probe drives the REAL extracted darkSmartJs: 20/20 GREEN (14 legacy + the avatar, the tainted 
+2026-12-30T08:36:19.6690520Z [119/203] python3 scripts/test_v1448.py
+2026-12-30T08:36:19.6690770Z     ok  ALL GREEN — the v1.4.37-beta28 gate passes
+2026-12-30T08:36:19.6690993Z [120/203] python3 scripts/test_v1449.py
+2026-12-30T08:36:19.6691234Z     ok  ALL GREEN — the v1.4.37-beta29 gate passes
+2026-12-30T08:36:19.6691451Z [121/203] python3 scripts/test_v1450.py
+2026-12-30T08:36:19.6691688Z     ok  ALL GREEN — the v1.4.37-beta30 gate passes
+2026-12-30T08:36:19.6691894Z [122/203] python3 scripts/test_v1451.py
+2026-12-30T08:36:19.6692135Z     ok  ALL GREEN — the v1.4.37-beta31 gate passes
+2026-12-30T08:36:19.6692437Z [123/203] python3 scripts/test_v1452.py || { echo "ERROR: beta32 gate failed"; exit 1; }
+2026-12-30T08:36:19.6692771Z     ok  ALL GREEN — the v1.4.37-beta32 gate passes
+2026-12-30T08:36:19.6693057Z [124/203] python3 scripts/test_v1453.py || { echo "ERROR: beta33 gate failed"; exit 1; }
+2026-12-30T08:36:19.6693389Z     ok  ALL GREEN — the v1.4.37-beta33 gate passes
+2026-12-30T08:36:19.6693673Z [125/203] python3 scripts/test_v1454.py || { echo "ERROR: beta34 gate failed"; exit 1; }
+2026-12-30T08:36:19.6694005Z     ok  ALL GREEN — the v1.4.37-beta34 gate passes
+2026-12-30T08:36:19.6694291Z [126/203] python3 scripts/test_v1455.py || { echo "ERROR: beta35 gate failed"; exit 1; }
+2026-12-30T08:36:19.6694613Z     ok  ALL GREEN — the v1.4.37-beta35 gate passes
+2026-12-30T08:36:19.6694896Z [127/203] python3 scripts/test_v1456.py || { echo "ERROR: beta36 gate failed"; exit 1; }
+2026-12-30T08:36:19.6695490Z     ok  ALL GREEN — the v1.4.37-beta36 gate passes
+2026-12-30T08:36:19.6695846Z [128/203] python3 scripts/test_v1457.py || { echo "ERROR: beta37 gate failed"; exit 1; }
+2026-12-30T08:36:19.6696227Z     ok  ALL GREEN — the v1.4.37-beta37 gate passes
+2026-12-30T08:36:19.6696518Z [129/203] python3 scripts/test_v1458.py || { echo "ERROR: beta38 gate failed"; exit 1; }
+2026-12-30T08:36:19.6696844Z     ok  ALL GREEN — the v1.4.37-beta38 gate passes
+2026-12-30T08:36:19.6697128Z [130/203] python3 scripts/test_v1459.py || { echo "ERROR: beta39 gate failed"; exit 1; }
+2026-12-30T08:36:19.6697458Z     ok  ALL GREEN — the v1.4.37-beta39 gate passes
+2026-12-30T08:36:19.6697749Z [131/203] python3 scripts/test_v1460.py || { echo "ERROR: beta40 gate failed"; exit 1; }
+2026-12-30T08:36:19.6698074Z     ok  ALL GREEN — the v1.4.37-beta40 gate passes
+2026-12-30T08:36:19.6698360Z [132/203] python3 scripts/test_v1461.py || { echo "ERROR: beta41 gate failed"; exit 1; }
+2026-12-30T08:36:19.6698672Z     ok  ALL GREEN — the v1.4.37-beta41 gate passes
+2026-12-30T08:36:19.6699071Z [133/203] python3 scripts/test_v1462.py || { echo "ERROR: beta42 gate failed"; exit 1; }
+2026-12-30T08:36:19.6699407Z     ok  ALL GREEN — the v1.4.37-beta42 gate passes
+2026-12-30T08:36:19.6699691Z [134/203] python3 scripts/test_v1463.py || { echo "ERROR: beta43 gate failed"; exit 1; }
+2026-12-30T08:36:19.6700069Z     ok  ALL GREEN — the v1.4.37-beta43 gate passes
+2026-12-30T08:36:19.6700457Z [135/203] python3 scripts/test_v1464.py || { echo "ERROR: beta44 gate failed"; exit 1; }
+2026-12-30T08:36:19.6700797Z     ok  ALL GREEN — the v1.4.37-beta44 gate passes
+2026-12-30T08:36:19.6701154Z [136/203] python3 scripts/test_v1465.py || { echo "ERROR: beta45 gate failed"; exit 1; }
+2026-12-30T08:36:19.6701500Z     ok  ALL GREEN — the v1.4.37-beta45 gate passes
+2026-12-30T08:36:19.6701792Z [137/203] python3 scripts/test_v1466.py || { echo "ERROR: beta46 gate failed"; exit 1; }
+2026-12-30T08:36:19.6702079Z     ok  v1.4.37-beta46 gate: ALL GREEN
+2026-12-30T08:36:19.6702368Z [138/203] python3 scripts/test_v1467.py || { echo "ERROR: beta47 gate failed"; exit 1; }
+2026-12-30T08:36:19.6702651Z     ok  v1.4.37-beta47 gate: ALL GREEN
+2026-12-30T08:36:19.6702929Z [139/203] python3 scripts/test_v1468.py || { echo "ERROR: beta48 gate failed"; exit 1; }
+2026-12-30T08:36:19.6703221Z     ok  v1.4.37-beta48 gate: ALL GREEN
+2026-12-30T08:36:19.6703504Z [140/203] python3 scripts/test_v1469.py || { echo "ERROR: beta49 gate failed"; exit 1; }
+2026-12-30T08:36:19.6703794Z     ok  v1.4.37-beta49 gate: ALL GREEN
+2026-12-30T08:36:19.6704058Z [141/203] python3 scripts/test_v1470.py || { echo "ERROR: beta50 gate failed"; exit 1; }
+2026-12-30T08:36:19.6704341Z     ok  v1.4.37-beta50 gate: ALL GREEN
+2026-12-30T08:36:19.6704600Z [142/203] python3 scripts/test_v1471.py || { echo "ERROR: beta51 gate failed"; exit 1; }
+2026-12-30T08:36:19.6704877Z     ok  v1.4.37-beta51 gate: ALL GREEN
+2026-12-30T08:36:19.6705147Z [143/203] python3 scripts/test_v1472.py || { echo "ERROR: beta52 gate failed"; exit 1; }
+2026-12-30T08:36:19.6705562Z     ok  v1.4.37-beta52 gate: ALL GREEN
+2026-12-30T08:36:19.6705828Z [144/203] python3 scripts/test_v1473.py || { echo "ERROR: beta53 gate failed"; exit 1; }
+2026-12-30T08:36:19.6706112Z     ok  v1.4.37-beta53 gate: ALL GREEN
+2026-12-30T08:36:19.6706376Z [145/203] python3 scripts/test_v1474.py || { echo "ERROR: beta54 gate failed"; exit 1; }
+2026-12-30T08:36:19.6706652Z     ok  v1.4.37-beta54 gate: ALL GREEN
+2026-12-30T08:36:19.6706923Z [146/203] python3 scripts/test_v1475.py || { echo "ERROR: beta55 gate failed"; exit 1; }
+2026-12-30T08:36:19.6707199Z     ok  v1.4.37-beta55 gate: ALL GREEN
+2026-12-30T08:36:19.6707467Z [147/203] python3 scripts/test_v1476.py || { echo "ERROR: beta56 gate failed"; exit 1; }
+2026-12-30T08:36:19.6707750Z     ok  v1.4.37-beta56 gate: ALL GREEN
+2026-12-30T08:36:19.6708013Z [148/203] python3 scripts/test_v1477.py || { echo "ERROR: beta57 gate failed"; exit 1; }
+2026-12-30T08:36:19.6708290Z     ok  v1.4.37-beta57 gate: ALL GREEN
+2026-12-30T08:36:19.6708566Z [149/203] python3 scripts/test_v1478.py || { echo "ERROR: beta58 gate failed"; exit 1; }
+2026-12-30T08:36:19.6708842Z     ok  v1.4.37-beta58 gate: ALL GREEN
+2026-12-30T08:36:19.6709106Z [150/203] python3 scripts/test_v1479.py || { echo "ERROR: beta59 gate failed"; exit 1; }
+2026-12-30T08:36:19.6709381Z     ok  v1.4.37-beta59 gate: ALL GREEN
+2026-12-30T08:36:19.6709633Z [151/203] python3 scripts/test_v1480.py || { echo "ERROR: beta60 gate failed"; exit 1; }
+2026-12-30T08:36:19.6709894Z     ok  v1.4.37-beta60 gate: ALL GREEN
+2026-12-30T08:36:19.6710158Z [152/203] python3 scripts/test_v1481.py || { echo "ERROR: beta61 gate failed"; exit 1; }
+2026-12-30T08:36:19.6710435Z     ok  v1.4.37-beta61 gate: ALL GREEN
+2026-12-30T08:36:19.6710715Z [153/203] python3 scripts/test_v1482.py || { echo "ERROR: beta61 gate II failed"; exit 1; }
+2026-12-30T08:36:19.6711012Z     ok  v1.4.37-beta61 gate II: ALL GREEN
+2026-12-30T08:36:19.6711286Z [154/203] python3 scripts/test_v1483.py || { echo "ERROR: beta62 gate failed"; exit 1; }
+2026-12-30T08:36:19.6711731Z     ok  test_v1483: ALL GREEN — the weight round's laws hold
+2026-12-30T08:36:28.3661342Z [155/203] python3 scripts/test_v1484.py || { echo "ERROR: beta63 gate failed"; exit 1; }
+2026-12-30T08:36:28.3662110Z     ok  test_v1484: ALL GREEN — the preset round's laws hold
+2026-12-30T08:36:28.3662526Z [156/203] python3 scripts/test_v1485.py || { echo "ERROR: beta64 gate failed"; exit 1; }
+2026-12-30T08:36:28.3663003Z     ok  test_v1485: ALL GREEN — the fast-truth round's laws hold
+2026-12-30T08:36:28.3663445Z [157/203] python3 scripts/test_v1486.py || { echo "ERROR: beta65 gate failed"; exit 1; }
+2026-12-30T08:36:28.3664263Z     ok  test_v1486: ALL GREEN — the clever-workaround round's laws hold
+2026-12-30T08:36:28.3664726Z [158/203] python3 scripts/test_v1487.py || { echo "ERROR: beta66 gate failed"; exit 1; }
+2026-12-30T08:36:28.3665421Z     ok  test_v1487: ALL GREEN — the regression-recovery round (rung #158)
+2026-12-30T08:36:28.3665936Z [159/203] python3 scripts/test_v1488.py || { echo "ERROR: beta67 gate failed"; exit 1; }
+2026-12-30T08:36:28.3666496Z     ok  test_v1488: ALL GREEN — the efficiency round (rung #159)
+2026-12-30T08:36:28.3666952Z [160/203] python3 scripts/test_v1489.py || { echo "ERROR: beta68 gate failed"; exit 1; }
+2026-12-30T08:36:28.3667510Z     ok  test_v1489: ALL GREEN — the real-impact measurement round (rung #160)
+2026-12-30T08:36:28.3667990Z [161/203] python3 scripts/test_v1490.py || { echo "ERROR: beta69 gate failed"; exit 1; }
+2026-12-30T08:36:28.3668593Z     ok  test_v1490: ALL GREEN — the adblock consult fix (the interceptor survives the IO thread; the verdict reaches t
+2026-12-30T08:36:28.3669076Z [162/203] python3 scripts/test_v1491.py || { echo "ERROR: beta70 gate failed"; exit 1; }
+2026-12-30T08:36:28.3669563Z     ok  test_v1491: ALL GREEN — THE INSTANT-LOAD ROUND (the bar completes at usable; the ad-probe proves live blocking
+2026-12-30T08:36:28.3670016Z [163/203] python3 scripts/test_v1492.py || { echo "ERROR: beta71 gate failed"; exit 1; }
+2026-12-30T08:36:28.3670517Z     ok  test_v1492: ALL GREEN — THE LOAD-INDICATOR ROBUSTNESS ROUND (the start-anchored watchdog + the first-usable cl
+2026-12-30T08:36:28.3670952Z [164/203] python3 scripts/test_v1493.py || { echo "ERROR: beta72 gate failed"; exit 1; }
+2026-12-30T08:36:28.3671444Z     ok  test_v1493: ALL GREEN — THE NATIVE-DARK PROMOTION (the E2 default, verdict-gated, the learning leg, the engine
+2026-12-30T08:36:28.3671867Z [165/203] python3 scripts/test_v1494.py || { echo "ERROR: beta73 gate failed"; exit 1; }
+2026-12-30T08:36:28.3672355Z     ok  test_v1494: ALL GREEN — THE TOUCH-CLICK REGISTRATION DIAGNOSTIC (the counter + the hit-test gate + the src-att
+2026-12-30T08:36:28.3672786Z [166/203] python3 scripts/test_v1495.py || { echo "ERROR: beta74 gate failed"; exit 1; }
+2026-12-30T08:36:28.3673258Z     ok  test_v1495: ALL GREEN — THE KEYBOARD-OPEN CLICK FIX (the __boltTD anchor + the repair leg at ~450 ms + the pro
+2026-12-30T08:36:28.3673670Z [167/203] python3 scripts/test_v1496.py || { echo "ERROR: beta75 gate failed"; exit 1; }
+2026-12-30T08:36:28.3674149Z     ok  test_v1496: ALL GREEN — THE EDGE-NAV TAP FIX (the plain overlay + the observer + the intercept) + THE REDIRECT
+2026-12-30T08:36:28.3674566Z [168/203] python3 scripts/test_v1497.py || { echo "ERROR: beta76 gate failed"; exit 1; }
+2026-12-30T08:36:28.3675044Z     ok  test_v1497: ALL GREEN — THE HANGING-RESOURCE LOAD-EVENT FIX (the loadslow measure + the grace leg) + THE AD-NE
+2026-12-30T08:36:28.3675741Z [169/203] python3 scripts/test_v1498.py || { echo "ERROR: beta77 gate failed"; exit 1; }
+2026-12-30T08:36:28.3676244Z     ok  test_v1498: ALL GREEN — THE MONOTONIC REDIRECT-BAR (the hop never resets the width; the frozen GONE->VISIBLE b
+2026-12-30T08:36:28.3676665Z [170/203] python3 scripts/test_v1499.py || { echo "ERROR: beta78 gate failed"; exit 1; }
+2026-12-30T08:36:28.3677146Z     ok  test_v1499: ALL GREEN — THE CONTENT-CUT REVERT (the set + the classifier + the consult gate + the grace machin
+2026-12-30T08:36:28.3677563Z [171/203] python3 scripts/test_v1500.py || { echo "ERROR: beta79 gate failed"; exit 1; }
+2026-12-30T08:36:28.3678179Z     ok  test_v1500: ALL GREEN — THE FINAL PERF ROUND (the completed-bar guard at both show sites + the diagnostic diet
+2026-12-30T08:36:28.3678655Z [172/203] python3 scripts/test_v1501.py || { echo "ERROR: beta80 gate failed"; exit 1; }
+2026-12-30T08:36:28.3679076Z     ok  ok:   the arena visual fidelity gate is GREEN on the merged tree (the fidelity pins read the reference trio; R
+2026-12-30T08:36:28.3679545Z [173/203] python3 scripts/test_arena_visuals.py || { echo "ERROR: arena visual gate failed"; exit 1; }
+2026-12-30T08:36:28.3679931Z     ok  Arena visual fidelity gate: PASS
+2026-12-30T08:36:28.3680214Z [174/203] python3 scripts/test_v1502.py || { echo "ERROR: beta81 gate failed"; exit 1; }
+2026-12-30T08:36:28.3680700Z     ok  ok:   the probe is GREEN on this tree (instant_load_probe_beta104 — the RED-on-pristine-beta103 instrument; th
+2026-12-30T08:36:28.3681119Z [175/203] python3 scripts/test_v1503.py || { echo "ERROR: beta82 gate failed"; exit 1; }
+2026-12-30T08:36:28.3681590Z     ok  ok:   the probe is GREEN on this tree (instant_load_probe_beta104 — the RED-on-pristine-beta103 instrument; th
+2026-12-30T08:36:28.3682007Z [176/203] python3 scripts/test_v1504.py || { echo "ERROR: beta83 gate failed"; exit 1; }
+2026-12-30T08:36:28.3682480Z     ok  ok:   the probe is GREEN on this tree (instant_load_probe_beta104 — the RED-on-pristine-beta103 instrument)
+2026-12-30T08:36:28.3682887Z [177/203] python3 scripts/test_v1505.py || { echo "ERROR: beta84 gate failed"; exit 1; }
+2026-12-30T08:36:28.3683364Z     ok  ok:   H5 the probe is GREEN on this tree (instant_load_probe_beta104 — the RED-on-pristine-beta103 instrument)
+2026-12-30T08:36:28.3683775Z [178/203] python3 scripts/test_v1506.py || { echo "ERROR: beta85 gate failed"; exit 1; }
+2026-12-30T08:36:28.3684239Z     ok  ok:   F10 the probe is GREEN on this tree (instant_load_probe_beta104 — the RED-on-pristine-beta103 instrument
+2026-12-30T08:36:28.3684669Z [179/203] python3 scripts/test_v1507.py || { echo "ERROR: beta86 gate failed"; exit 1; }
+2026-12-30T08:36:28.3686202Z     ok  v1.4.37-beta86 iron-out P0 gate: GREEN
+2026-12-30T08:36:28.3686575Z [180/203] python3 scripts/test_v1508.py || { echo "ERROR: beta87 gate failed"; exit 1; }
+2026-12-30T08:36:28.3686991Z     ok  v1.4.37-beta87 adblock engine perf + live-apply gate: GREEN
+2026-12-30T08:36:28.3687374Z [181/203] python3 scripts/test_v1509.py || { echo "ERROR: beta88 gate failed"; exit 1; }
+2026-12-30T08:36:28.3687777Z     ok  v1.4.37-beta88 tier-shrink + instant-swap gate: GREEN
+2026-12-30T08:36:28.3688238Z [182/203] python3 scripts/test_v1510.py || { echo "ERROR: beta89 gate failed"; exit 1; }
+2026-12-30T08:36:28.3688813Z     ok  test_v1510: GREEN (the 4-stop pill + the 1:1 feel + the press linger + the swap cleanup + the SponsorBlock rem
+2026-12-30T08:36:28.3689388Z [183/203] python3 scripts/test_v1511.py || { echo "ERROR: beta90 gate failed"; exit 1; }
+2026-12-30T08:36:28.3689984Z     ok  test_v1511: GREEN (the notif next/prev + the container-in-group border + the home-blank kill + the press linge
+2026-12-30T08:36:28.3690544Z [184/203] python3 scripts/test_v1512.py || { echo "ERROR: beta91 gate failed"; exit 1; }
+2026-12-30T08:36:28.3691106Z     ok  ALL GREEN — the v1.4.37-beta91 gate passes
+2026-12-30T08:36:28.3691508Z [185/203] python3 scripts/test_v1513.py || { echo "ERROR: beta92 gate failed"; exit 1; }
+2026-12-30T08:36:28.3691955Z     ok  ALL GREEN — the v1.4.37-beta92 gate passes
+2026-12-30T08:36:28.3692328Z [186/203] python3 scripts/test_v1514.py || { echo "ERROR: beta93 gate failed"; exit 1; }
+2026-12-30T08:36:28.3692804Z     ok  ALL GREEN — the v1.4.37-beta93 gate passes
+2026-12-30T08:36:28.3693158Z [187/203] python3 scripts/test_v1515.py || { echo "ERROR: beta94 gate failed"; exit 1; }
+2026-12-30T08:36:28.3693572Z     ok  ALL GREEN — the v1.4.37-beta94 gate passes
+2026-12-30T08:36:28.3693932Z [188/203] python3 scripts/test_v1516.py || { echo "ERROR: beta95 gate failed"; exit 1; }
+2026-12-30T08:36:28.3694577Z     ok  ALL GREEN — the v1.4.37-beta95 gate passes
+2026-12-30T08:36:28.3694869Z [189/203] python3 scripts/test_v1517.py || { echo "ERROR: beta96 gate failed"; exit 1; }
+2026-12-30T08:36:28.3695444Z     ok  ALL GREEN — the v1.4.37-beta96 gate passes
+2026-12-30T08:36:28.3695756Z [190/203] python3 scripts/test_v1518.py || { echo "ERROR: beta97 gate failed"; exit 1; }
+2026-12-30T08:36:28.3696092Z     ok  ALL GREEN — the v1.4.37-beta97 gate passes
+2026-12-30T08:36:28.3696378Z [191/203] python3 scripts/test_v1519.py || { echo "ERROR: beta98 gate failed"; exit 1; }
+2026-12-30T08:36:28.3696707Z     ok  ALL GREEN — the v1.4.37-beta98 gate passes
+2026-12-30T08:36:28.3697072Z [192/203] python3 scripts/test_v1520.py || { echo "ERROR: beta99 gate failed"; exit 1; }
+2026-12-30T08:36:28.3697404Z     ok  ALL GREEN — the v1.4.37-beta99 gate passes
+2026-12-30T08:36:28.3697693Z [193/203] python3 scripts/test_v1521.py || { echo "ERROR: beta100 gate failed"; exit 1; }
+2026-12-30T08:36:28.3698039Z     ok  ALL GREEN — the v1.4.37-beta100 gate passes
+2026-12-30T08:36:28.3698340Z [194/203] python3 scripts/test_v1522.py || { echo "ERROR: beta101 gate failed"; exit 1; }
+2026-12-30T08:36:28.3698666Z     ok  ALL GREEN — the v1.4.37-beta101 gate passes
+2026-12-30T08:36:28.3698961Z [195/203] python3 scripts/test_v1523.py || { echo "ERROR: beta102 gate failed"; exit 1; }
+2026-12-30T08:36:28.3699294Z     ok  ALL GREEN — the v1.4.37-beta102 gate passes
+2026-12-30T08:36:28.3699630Z [196/203] python3 scripts/test_v1524.py || { echo "ERROR: beta103 gate failed"; exit 1; }
+2026-12-30T08:36:28.3700011Z     ok  ALL GREEN — the v1.4.37-beta103 gate passes
+2026-12-30T08:36:28.3700411Z [197/203] python3 scripts/test_v1525.py || { echo "ERROR: beta104 gate failed"; exit 1; }
+2026-12-30T08:36:28.3700761Z     ok  ALL GREEN — the v1.4.37-beta104 gate passes
+2026-12-30T08:36:28.3701083Z [198/203] python3 scripts/test_beta97_round.py || { echo "ERROR: beta97 gate failed"; exit 1; }
+2026-12-30T08:36:28.3701404Z     ok  r rode the main CHANGELOG)
+2026-12-30T08:36:28.3701630Z PASS python3 scripts/test_element_picker_beta93.py
+2026-12-30T08:36:28.3701869Z PASS python3 scripts/check_js.py
+2026-12-30T08:36:28.3702176Z [199/203] python3 scripts/test_beta98_round.py || { echo "ERROR: beta98 gate failed"; exit 1; }
+2026-12-30T08:36:28.3702485Z     ok  ripts/test_element_picker_beta93.py
+2026-12-30T08:36:28.3702703Z PASS python3 scripts/check_js.py
+2026-12-30T08:36:28.3702902Z PASS python3 scripts/test_beta97_round.py
+2026-12-30T08:36:28.3703207Z [200/203] python3 scripts/test_beta99_round.py || { echo "ERROR: beta99 gate failed"; exit 1; }
+2026-12-30T08:36:28.3703519Z     ok  ripts/test_beta97_round.py
+2026-12-30T08:36:28.3703738Z PASS python3 scripts/test_element_picker_beta93.py
+2026-12-30T08:36:28.3703959Z PASS python3 scripts/check_js.py
+2026-12-30T08:36:28.3704277Z [201/203] python3 scripts/test_shield_compat.py || { echo "ERROR: shield-compat gate failed"; exit 1; }
+2026-12-30T08:36:28.3981747Z     ok  test_shield_compat: ALL GREEN
+2026-12-30T08:36:28.3982178Z [202/203] python3 scripts/test_side_downloads_fix.py || { echo "ERROR: side downloads gate failed"; exit 1; }
+2026-12-30T08:36:28.3982514Z     ok  ALL GREEN
+2026-12-30T08:36:28.3982803Z [203/203] python3 scripts/test_side_dropdown_fix.py || { echo "ERROR: side dropdown gate failed"; exit 1; }
+2026-12-30T08:36:28.3983118Z     ok  ALL GREEN
+2026-12-30T08:36:28.3983216Z 
+2026-12-30T08:36:28.3983295Z GATE SLICE [1..203]: ALL GREEN
+2026-12-30T08:36:28.4049890Z ##[group]Run set -euo pipefail
+2026-12-30T08:36:28.4050321Z set -euo pipefail
+2026-12-30T08:36:28.4050665Z # v1.4.37-beta88 (the run-1 corpse capture, 2026-12-27): the
+2026-12-30T08:36:28.4051137Z # beta88 run 52114806452 died here with 98/98 fast-fail and the
+2026-12-30T08:36:28.4051589Z # -q gradle log ate every per-test cause; under set -e the old
+2026-12-30T08:36:28.4052051Z # shape never reached its own tally. THE FIX: the failure path
+2026-12-30T08:36:28.4052510Z # prints the FIRST per-test cause from the XMLs (bounded, two
+2026-12-30T08:36:28.4053159Z # blocks, truncated — the diagnostics-first law: the corpse is
+2026-12-30T08:36:28.4053640Z # NAMED, never guessed), then the step still DIES (the pipeline
+2026-12-30T08:36:28.4054058Z # law holds: nothing publishes on a red suite).
+2026-12-30T08:36:28.4054573Z if ! gradle --no-daemon -q -p "$GITHUB_WORKSPACE" testDebugUnitTest; then
+2026-12-30T08:36:28.4055091Z   # v1.4.37-beta91 (run-1 corpse, 2026-12-28 — run 52260520021):
+2026-12-30T08:36:28.4055822Z   # the inline `python3 -c` capture sat two columns deeper than
+2026-12-30T08:36:28.4056275Z   # the YAML block-scalar base, so python died on an
+2026-12-30T08:36:28.4056745Z   # IndentationError BEFORE printing one cause (the beta88-era
+2026-12-30T08:36:28.4057216Z   # capture was latently broken — it only runs on THIS failure
+2026-12-30T08:36:28.4057694Z   # path). The capture is a TRACKED column-0 script now; this
+2026-12-30T08:36:28.4058181Z   # file's two byte-identical copies AND release.sh all call it.
+2026-12-30T08:36:28.4058673Z   python3 "$GITHUB_WORKSPACE/scripts/robolectric_capture.py"
+2026-12-30T08:36:28.4059263Z   echo "ERROR: testDebugUnitTest failed — the capture above names the per-test cause"
+2026-12-30T08:36:28.4059732Z   exit 1
+2026-12-30T08:36:28.4059961Z fi
+2026-12-30T08:36:28.4060282Z python3 -c '
+2026-12-30T08:36:28.4060531Z import glob, re
+2026-12-30T08:36:28.4060780Z t = f = e = s = 0
+2026-12-30T08:36:28.4061155Z for x in glob.glob("app/build/test-results/testDebugUnitTest/*.xml"):
+2026-12-30T08:36:28.4061676Z     txt = open(x, encoding="utf8", errors="replace").read()
+2026-12-30T08:36:28.4062045Z     m = re.search(r"<testsuite\b[^>]*>", txt)
+2026-12-30T08:36:28.4062322Z     if not m:
+2026-12-30T08:36:28.4062571Z         continue
+2026-12-30T08:36:28.4062828Z     h = m.group(0)
+2026-12-30T08:36:28.4063074Z     def attr(name):
+2026-12-30T08:36:28.4063348Z         mm = re.search(name + r"=\"(\d+)\"", h)
+2026-12-30T08:36:28.4063674Z         return int(mm.group(1)) if mm else 0
+2026-12-30T08:36:28.4064134Z     t += attr("tests"); f += attr("failures"); e += attr("errors"); s += attr("skipped")
+2026-12-30T08:36:28.4064705Z # v1.4.37-beta84 — #3 THE ROBOLECTRIC COUNTS LINE: the machine-
+2026-12-30T08:36:28.4065164Z # greppable tally rides the build log every run; the committed
+2026-12-30T08:36:28.4065827Z # round transcript (scripts/v1437b84/robolectric_tally.txt)
+2026-12-30T08:36:28.4066306Z # carries the numbers — the suite size is repo-verifiable, never
+2026-12-30T08:36:28.4066780Z # prose. (No apostrophes inside this single-quoted shell string —
+2026-12-30T08:36:28.4067207Z # the run-2 corpse the runner itself named.)
+2026-12-30T08:36:28.4067753Z print("ROBOLECTRIC TALLY: tests=%d failures=%d errors=%d skipped=%d" % (t, f, e, s))
+2026-12-30T08:36:28.4069285Z print("Robolectric XML tally: %d tests / %d failures / %d errors / %d skipped (the local baseline: 151/0/0/3; beta104: the persistent container identity + Android 12-14 compat probes + the fresh-slot scan (ContainerSeedTest + CompatSafeTest + WorkspacesTabTest))" % (t, f, e, s))
+2026-12-30T08:36:28.4070427Z '
+2026-12-30T08:36:28.4109610Z shell: /usr/bin/bash -e {0}
+2026-12-30T08:36:28.4109925Z env:
+2026-12-30T08:36:28.4110312Z   CERT_EXPECT: bcd57eb42ca770a340f78ad64b56999d6238f88ab194cc8c787ee46082938ae4
+2026-12-30T08:36:28.4110911Z   KEYSTORE_SHA_EXPECT: 0eadc7c27a60a8f72a7b4fd54fd590a49e12aeaae42b658ee0f5f370edec3948
+2026-12-30T08:36:28.4111518Z   JAVA_HOME: /opt/hostedtoolcache/Java_Temurin-Hotspot_jdk/21.0.13-2/x64
+2026-12-30T08:36:28.4112044Z   JAVA_HOME_21_X64: /opt/hostedtoolcache/Java_Temurin-Hotspot_jdk/21.0.13-2/x64
+2026-12-30T08:36:28.4112671Z   GRADLE_ACTION_ID: gradle/actions/setup-gradle
+2026-12-30T08:36:28.4113021Z   GRADLE_USER_HOME: /home/runner/.gradle
+2026-12-30T08:36:28.4113354Z   GRADLE_BUILD_ACTION_SETUP_COMPLETED: true
+2026-12-30T08:36:28.4113678Z   GRADLE_BUILD_ACTION_CACHE_RESTORED: true
+2026-12-30T08:36:28.4114123Z   DEVELOCITY_INJECTION_INIT_SCRIPT_NAME: gradle-actions.inject-develocity.init.gradle
+2026-12-30T08:36:28.4114605Z   DEVELOCITY_INJECTION_CUSTOM_VALUE: gradle-actions
+2026-12-30T08:36:28.4114932Z   GITHUB_DEPENDENCY_GRAPH_ENABLED: false
+2026-12-30T08:36:28.4115473Z   ANDROID_HOME: /usr/local/lib/android/sdk
+2026-12-30T08:36:28.4117161Z   PATH: /usr/local/lib/android/sdk/cmdline-tools/latest/bin:/home/runner/work/_temp/.gradle-actions/gradle-installations/installs/gradle-8.9/bin:/opt/hostedtoolcache/Java_Temurin-Hotspot_jdk/21.0.13-2/x64/bin:/snap/bin:/home/runner/.local/bin:/opt/pipx_bin:/home/runner/.cargo/bin:/home/runner/.config/composer/vendor/bin:/usr/local/.ghcup/bin:/home/runner/.dotnet/tools:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/usr/games:/usr/local/games:/snap/bin
+2026-12-30T08:36:28.4118855Z ##[endgroup]
+2026-12-30T08:37:23.3126990Z Note: Some input files use or override a deprecated API.
+2026-12-30T08:37:23.3156522Z Note: Recompile with -Xlint:deprecation for details.
+2026-12-30T08:37:23.3186509Z Note: /home/runner/work/bolt-browser/bolt-browser/app/src/main/java/com/bolt/browser/scripts/UserscriptEngine.java uses unchecked or unsafe operations.
+2026-12-30T08:37:23.3187651Z Note: Recompile with -Xlint:unchecked for details.
+2026-12-30T08:37:35.3094512Z Note: Some input files use or override a deprecated API.
+2026-12-30T08:37:35.3116134Z Note: Recompile with -Xlint:deprecation for details.
+2026-12-30T08:37:35.3116925Z Note: Some input files use unchecked or unsafe operations.
+2026-12-30T08:37:35.3117440Z Note: Recompile with -Xlint:unchecked for details.
+2026-12-30T08:38:11.0626561Z ROBOLECTRIC TALLY: tests=151 failures=0 errors=0 skipped=3
+2026-12-30T08:38:11.0627780Z Robolectric XML tally: 151 tests / 0 failures / 0 errors / 3 skipped (the local baseline: 151/0/0/3; beta104: the persistent container identity + Android 12-14 compat probes + the fresh-slot scan (ContainerSeedTest + CompatSafeTest + WorkspacesTabTest))
+2026-12-30T08:38:11.0680038Z ##[group]Run set -euo pipefail
+2026-12-30T08:38:11.0680321Z set -euo pipefail
+2026-12-30T08:38:11.0680551Z APK="app/build/outputs/apk/release/app-release.apk"
+2026-12-30T08:38:11.0680852Z APKSIGNER="$ANDROID_HOME/build-tools/34.0.0/apksigner"
+2026-12-30T08:38:11.0681106Z if [ "true" = "true" ]; then
+2026-12-30T08:38:11.0681485Z   "$APKSIGNER" verify --print-certs "$APK" > certs.txt 2>&1 || { cat certs.txt; echo "FATAL: apksigner verify failed"; exit 1; }
+2026-12-30T08:38:11.0681977Z   CERT=$(grep -o 'SHA-256 digest: [a-f0-9]*' certs.txt | head -n1 | cut -d' ' -f3 || true)
+2026-12-30T08:38:11.0682290Z   if [ "$CERT" != "$CERT_EXPECT" ]; then
+2026-12-30T08:38:11.0682566Z     echo "FATAL: signer cert $CERT != the pinned $CERT_EXPECT"
+2026-12-30T08:38:11.0682817Z     exit 1
+2026-12-30T08:38:11.0682966Z   fi
+2026-12-30T08:38:11.0683243Z   echo "signer cert: PINNED OK (apksigner --print-certs on the final APK)"
+2026-12-30T08:38:11.0683516Z else
+2026-12-30T08:38:11.0683777Z   echo "DRY SMOKE: unsigned build — the signer pin check rides only with the secrets"
+2026-12-30T08:38:11.0684071Z fi
+2026-12-30T08:38:11.0684226Z SIZE=$(stat -c%s "$APK")
+2026-12-30T08:38:11.0684421Z if [ "$SIZE" -gt 3000000 ]; then
+2026-12-30T08:38:11.0684737Z   echo "ERROR: APK is $SIZE bytes — over the 3,000,000 B budget (the maintainer's size law)."
+2026-12-30T08:38:11.0685134Z   echo "       Move the weight out of the APK instead of raising this gate."
+2026-12-30T08:38:11.0685591Z   exit 1
+2026-12-30T08:38:11.0685743Z fi
+2026-12-30T08:38:11.0686116Z echo "APK size OK: $SIZE B (budget 3,000,000 B)"
+2026-12-30T08:38:11.0686418Z # v1.4.37-beta84 — #5 THE HEADROOM LINE (reported every build, the
+2026-12-30T08:38:11.0686761Z # roadmap #5 size-headroom ask): the distance to the law, plus a
+2026-12-30T08:38:11.0687083Z # visible warning under 100 KB so the next size-bearing round
+2026-12-30T08:38:11.0687400Z # knows to diet first (see MAINTAINER's size-headroom audit + the
+2026-12-30T08:38:11.0687697Z # two owner decision points recorded there).
+2026-12-30T08:38:11.0687921Z HEADROOM=$((3000000 - SIZE))
+2026-12-30T08:38:11.0688171Z echo "APK HEADROOM: ${HEADROOM} B left under the 3,000,000 B law"
+2026-12-30T08:38:11.0688444Z if [ "$HEADROOM" -lt 100000 ]; then
+2026-12-30T08:38:11.0688830Z   echo "WARN: APK headroom under 100 KB — the next size-bearing round diets first (MAINTAINER: THE SIZE-HEADROOM AUDIT)"
+2026-12-30T08:38:11.0689199Z fi
+2026-12-30T08:38:11.0689361Z A="Bolt-v1.4.37-beta104.apk"
+2026-12-30T08:38:11.0689654Z if [ "${#A}" -gt 256 ]; then echo "FATAL: asset name over the 256-char law"; exit 1; fi
+2026-12-30T08:38:11.0689942Z cp "$APK" "$A"
+2026-12-30T08:38:11.0690129Z md5sum "$A"; sha256sum "$A"
+2026-12-30T08:38:11.0719637Z shell: /usr/bin/bash -e {0}
+2026-12-30T08:38:11.0719849Z env:
+2026-12-30T08:38:11.0720111Z   CERT_EXPECT: bcd57eb42ca770a340f78ad64b56999d6238f88ab194cc8c787ee46082938ae4
+2026-12-30T08:38:11.0720519Z   KEYSTORE_SHA_EXPECT: 0eadc7c27a60a8f72a7b4fd54fd590a49e12aeaae42b658ee0f5f370edec3948
+2026-12-30T08:38:11.0720909Z   JAVA_HOME: /opt/hostedtoolcache/Java_Temurin-Hotspot_jdk/21.0.13-2/x64
+2026-12-30T08:38:11.0721284Z   JAVA_HOME_21_X64: /opt/hostedtoolcache/Java_Temurin-Hotspot_jdk/21.0.13-2/x64
+2026-12-30T08:38:11.0721586Z   GRADLE_ACTION_ID: gradle/actions/setup-gradle
+2026-12-30T08:38:11.0721807Z   GRADLE_USER_HOME: /home/runner/.gradle
+2026-12-30T08:38:11.0722035Z   GRADLE_BUILD_ACTION_SETUP_COMPLETED: true
+2026-12-30T08:38:11.0722248Z   GRADLE_BUILD_ACTION_CACHE_RESTORED: true
+2026-12-30T08:38:11.0722555Z   DEVELOCITY_INJECTION_INIT_SCRIPT_NAME: gradle-actions.inject-develocity.init.gradle
+2026-12-30T08:38:11.0723036Z   DEVELOCITY_INJECTION_CUSTOM_VALUE: gradle-actions
+2026-12-30T08:38:11.0723281Z   GITHUB_DEPENDENCY_GRAPH_ENABLED: false
+2026-12-30T08:38:11.0723540Z   ANDROID_HOME: /usr/local/lib/android/sdk
+2026-12-30T08:38:11.0724667Z   PATH: /usr/local/lib/android/sdk/cmdline-tools/latest/bin:/home/runner/work/_temp/.gradle-actions/gradle-installations/installs/gradle-8.9/bin:/opt/hostedtoolcache/Java_Temurin-Hotspot_jdk/21.0.13-2/x64/bin:/snap/bin:/home/runner/.local/bin:/opt/pipx_bin:/home/runner/.cargo/bin:/home/runner/.config/composer/vendor/bin:/usr/local/.ghcup/bin:/home/runner/.dotnet/tools:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/usr/games:/usr/local/games:/snap/bin
+2026-12-30T08:38:11.0725900Z ##[endgroup]
+2026-12-30T08:38:11.2699092Z signer cert: PINNED OK (apksigner --print-certs on the final APK)
+2026-12-30T08:38:11.2724108Z APK size OK: 2876171 B (budget 3,000,000 B)
+2026-12-30T08:38:11.2724416Z APK HEADROOM: 123829 B left under the 3,000,000 B law
+2026-12-30T08:38:11.2806981Z e1e2af95c5f17867a4555970966a1f4e  Bolt-v1.4.37-beta104.apk
+2026-12-30T08:38:11.2835500Z 861f76ce3fc90715c4984d0f204f2748d7a9ec9b8e38404215f4d30616c4a7e1  Bolt-v1.4.37-beta104.apk
+2026-12-30T08:38:11.2861501Z ##[group]Run set -euo pipefail
+2026-12-30T08:38:11.2861757Z set -euo pipefail
+2026-12-30T08:38:11.2861951Z VER="1.4.37-beta104"
+2026-12-30T08:38:11.2862145Z REL_VER="$VER" python3 -c '
+2026-12-30T08:38:11.2862339Z import os, re
+2026-12-30T08:38:11.2862519Z ver = os.environ["REL_VER"]
+2026-12-30T08:38:11.2862747Z txt = open("CHANGELOG.md", encoding="utf8").read()
+2026-12-30T08:38:11.2863074Z m = re.search(r"^## \[?v?" + re.escape(ver) + r"\]?\s*.*?(?=^## |\Z)", txt, re.M | re.S)
+2026-12-30T08:38:11.2863523Z print((m.group(0).strip() if m else "Release " + ver))
+2026-12-30T08:38:11.2863763Z ' > notes.md
+2026-12-30T08:38:11.2864172Z python3 scripts/secret_scan.py --release-body notes.md || { echo "ERROR: THE SECRET GATE failed on the release body — the release DIES"; exit 1; }
+2026-12-30T08:38:11.2864629Z echo "--- notes.md (head) ---"
+2026-12-30T08:38:11.2864866Z head -n 8 notes.md
+2026-12-30T08:38:11.2892720Z shell: /usr/bin/bash -e {0}
+2026-12-30T08:38:11.2892923Z env:
+2026-12-30T08:38:11.2893180Z   CERT_EXPECT: bcd57eb42ca770a340f78ad64b56999d6238f88ab194cc8c787ee46082938ae4
+2026-12-30T08:38:11.2893581Z   KEYSTORE_SHA_EXPECT: 0eadc7c27a60a8f72a7b4fd54fd590a49e12aeaae42b658ee0f5f370edec3948
+2026-12-30T08:38:11.2893967Z   JAVA_HOME: /opt/hostedtoolcache/Java_Temurin-Hotspot_jdk/21.0.13-2/x64
+2026-12-30T08:38:11.2894312Z   JAVA_HOME_21_X64: /opt/hostedtoolcache/Java_Temurin-Hotspot_jdk/21.0.13-2/x64
+2026-12-30T08:38:11.2894622Z   GRADLE_ACTION_ID: gradle/actions/setup-gradle
+2026-12-30T08:38:11.2894851Z   GRADLE_USER_HOME: /home/runner/.gradle
+2026-12-30T08:38:11.2895060Z   GRADLE_BUILD_ACTION_SETUP_COMPLETED: true
+2026-12-30T08:38:11.2895680Z   GRADLE_BUILD_ACTION_CACHE_RESTORED: true
+2026-12-30T08:38:11.2896012Z   DEVELOCITY_INJECTION_INIT_SCRIPT_NAME: gradle-actions.inject-develocity.init.gradle
+2026-12-30T08:38:11.2896360Z   DEVELOCITY_INJECTION_CUSTOM_VALUE: gradle-actions
+2026-12-30T08:38:11.2896595Z   GITHUB_DEPENDENCY_GRAPH_ENABLED: false
+2026-12-30T08:38:11.2896810Z   ANDROID_HOME: /usr/local/lib/android/sdk
+2026-12-30T08:38:11.2897952Z   PATH: /usr/local/lib/android/sdk/cmdline-tools/latest/bin:/home/runner/work/_temp/.gradle-actions/gradle-installations/installs/gradle-8.9/bin:/opt/hostedtoolcache/Java_Temurin-Hotspot_jdk/21.0.13-2/x64/bin:/snap/bin:/home/runner/.local/bin:/opt/pipx_bin:/home/runner/.cargo/bin:/home/runner/.config/composer/vendor/bin:/usr/local/.ghcup/bin:/home/runner/.dotnet/tools:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/usr/games:/usr/local/games:/snap/bin
+2026-12-30T08:38:11.2899058Z ##[endgroup]
+2026-12-30T08:38:12.0545016Z SECRET GATE: CLEAN (tracked files=1233 scanned=1190 literals=0 pre_push=False body=True)
+2026-12-30T08:38:12.0591133Z --- notes.md (head) ---
+2026-12-30T08:38:12.0599830Z ## [1.4.37-beta104] — 2026-12-30 (Round 4 HOTFIX 13: PERSISTENT CONTAINER IDENTITY + LEGACY RECLAIM + WORKSPACE HISTORY + ANDROID 12–14 COMPAT)
+2026-12-30T08:38:12.0600295Z 
+2026-12-30T08:38:12.0600465Z versionCode 251 / "1.4.37-beta104". Base: beta103 vc250. Round 4's
+2026-12-30T08:38:12.0600904Z thirteenth hotfix. Fixes the remaining audit items: A1 (close+reopen a
+2026-12-30T08:38:12.0601337Z container lost its own account), A2 (a workspace switch could swap two
+2026-12-30T08:38:12.0601989Z containers' jars), A3 (~43 MB of abandoned legacy `bolt-container-*`
+2026-12-30T08:38:12.0602424Z profiles stayed on disk), A4 (workspace switch dropped back-history), and
+2026-12-30T08:38:12.0603327Z the Android 12–14 compatibility sweep (C1–C13).
+2026-12-30T08:38:12.0626763Z ##[group]Run set -euo pipefail
+2026-12-30T08:38:12.0627026Z set -euo pipefail
+2026-12-30T08:38:12.0627208Z TAG="v1.4.37-beta104"
+2026-12-30T08:38:12.0627391Z VER="1.4.37-beta104"
+2026-12-30T08:38:12.0627568Z case "$VER" in
+2026-12-30T08:38:12.0627888Z   *-*) FLAG="--prerelease" ;;   # every non-stable version (beta, ci-test, rc): /latest keeps v1.4.36
+2026-12-30T08:38:12.0628218Z   *) FLAG="" ;;
+2026-12-30T08:38:12.0628378Z esac
+2026-12-30T08:38:12.0628632Z if gh release view "$TAG" --repo arfan1210/bolt-browser > /dev/null 2>&1; then
+2026-12-30T08:38:12.0629026Z   echo "SOURCE: release $TAG exists — refreshing notes + re-uploading the asset"
+2026-12-30T08:38:12.0629463Z   gh release edit "$TAG" --repo arfan1210/bolt-browser --title "Bolt $VER" --notes-file notes.md $FLAG
+2026-12-30T08:38:12.0629945Z   gh release upload "$TAG" --repo arfan1210/bolt-browser "Bolt-$TAG.apk" --clobber
+2026-12-30T08:38:12.0630375Z else
+2026-12-30T08:38:12.0630705Z   gh release create "$TAG" --repo arfan1210/bolt-browser --title "Bolt $VER" --notes-file notes.md $FLAG "Bolt-$TAG.apk"
+2026-12-30T08:38:12.0631074Z fi
+2026-12-30T08:38:12.0631440Z gh release view "$TAG" --repo arfan1210/bolt-browser --json url,isPrerelease,assets --jq '{url, isPrerelease, assets: [.assets[].name]}'
+2026-12-30T08:38:12.0659273Z shell: /usr/bin/bash -e {0}
+2026-12-30T08:38:12.0659470Z env:
+2026-12-30T08:38:12.0659724Z   CERT_EXPECT: bcd57eb42ca770a340f78ad64b56999d6238f88ab194cc8c787ee46082938ae4
+2026-12-30T08:38:12.0660133Z   KEYSTORE_SHA_EXPECT: 0eadc7c27a60a8f72a7b4fd54fd590a49e12aeaae42b658ee0f5f370edec3948
+2026-12-30T08:38:12.0660609Z   JAVA_HOME: /opt/hostedtoolcache/Java_Temurin-Hotspot_jdk/21.0.13-2/x64
+2026-12-30T08:38:12.0660959Z   JAVA_HOME_21_X64: /opt/hostedtoolcache/Java_Temurin-Hotspot_jdk/21.0.13-2/x64
+2026-12-30T08:38:12.0661294Z   GRADLE_ACTION_ID: gradle/actions/setup-gradle
+2026-12-30T08:38:12.0661523Z   GRADLE_USER_HOME: /home/runner/.gradle
+2026-12-30T08:38:12.0661732Z   GRADLE_BUILD_ACTION_SETUP_COMPLETED: true
+2026-12-30T08:38:12.0661950Z   GRADLE_BUILD_ACTION_CACHE_RESTORED: true
+2026-12-30T08:38:12.0662259Z   DEVELOCITY_INJECTION_INIT_SCRIPT_NAME: gradle-actions.inject-develocity.init.gradle
+2026-12-30T08:38:12.0662600Z   DEVELOCITY_INJECTION_CUSTOM_VALUE: gradle-actions
+2026-12-30T08:38:12.0662835Z   GITHUB_DEPENDENCY_GRAPH_ENABLED: false
+2026-12-30T08:38:12.0663038Z   ANDROID_HOME: /usr/local/lib/android/sdk
+2026-12-30T08:38:12.0664182Z   PATH: /usr/local/lib/android/sdk/cmdline-tools/latest/bin:/home/runner/work/_temp/.gradle-actions/gradle-installations/installs/gradle-8.9/bin:/opt/hostedtoolcache/Java_Temurin-Hotspot_jdk/21.0.13-2/x64/bin:/snap/bin:/home/runner/.local/bin:/opt/pipx_bin:/home/runner/.cargo/bin:/home/runner/.config/composer/vendor/bin:/usr/local/.ghcup/bin:/home/runner/.dotnet/tools:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/usr/games:/usr/local/games:/snap/bin
+2026-12-30T08:38:12.0667158Z   GH_TOKEN: ***
+2026-12-30T08:38:12.0667327Z ##[endgroup]
+2026-12-30T08:38:15.9140426Z https://github.com/arfan1210/bolt-browser/releases/tag/v1.4.37-beta104
+2026-12-30T08:38:16.2085140Z {"assets":["Bolt-v1.4.37-beta104.apk"],"isPrerelease":true,"url":"https://github.com/arfan1210/bolt-browser/releases/tag/v1.4.37-beta104"}
+2026-12-30T08:38:16.2154070Z ##[group]Run set -euo pipefail
+2026-12-30T08:38:16.2154414Z set -euo pipefail
+2026-12-30T08:38:16.2154660Z TAG="v1.4.37-beta104"
+2026-12-30T08:38:16.2154933Z VER="1.4.37-beta104"
+2026-12-30T08:38:16.2155162Z case "$VER" in
+2026-12-30T08:38:16.2155924Z   *-*) FLAG="--prerelease" ;;
+2026-12-30T08:38:16.2156184Z   *) FLAG="" ;;
+2026-12-30T08:38:16.2156527Z esac
+2026-12-30T08:38:16.2156911Z if gh release view "$TAG" --repo arfan1210/bolt-browser-releases > /dev/null 2>&1; then
+2026-12-30T08:38:16.2157603Z   echo "RELEASES: release $TAG exists — refreshing notes + re-uploading the asset"
+2026-12-30T08:38:16.2158313Z   gh release edit "$TAG" --repo arfan1210/bolt-browser-releases --title "Bolt $VER" --notes-file notes.md $FLAG
+2026-12-30T08:38:16.2159049Z   gh release upload "$TAG" --repo arfan1210/bolt-browser-releases "Bolt-$TAG.apk" --clobber
+2026-12-30T08:38:16.2159559Z else
+2026-12-30T08:38:16.2160092Z   gh release create "$TAG" --repo arfan1210/bolt-browser-releases --title "Bolt $VER" --notes-file notes.md $FLAG "Bolt-$TAG.apk"
+2026-12-30T08:38:16.2160662Z fi
+2026-12-30T08:38:16.2161199Z gh release view "$TAG" --repo arfan1210/bolt-browser-releases --json url,isPrerelease,assets --jq '{url, isPrerelease, assets: [.assets[].name]}'
+2026-12-30T08:38:16.2193929Z shell: /usr/bin/bash -e {0}
+2026-12-30T08:38:16.2194203Z env:
+2026-12-30T08:38:16.2194567Z   CERT_EXPECT: bcd57eb42ca770a340f78ad64b56999d6238f88ab194cc8c787ee46082938ae4
+2026-12-30T08:38:16.2195504Z   KEYSTORE_SHA_EXPECT: 0eadc7c27a60a8f72a7b4fd54fd590a49e12aeaae42b658ee0f5f370edec3948
+2026-12-30T08:38:16.2196084Z   JAVA_HOME: /opt/hostedtoolcache/Java_Temurin-Hotspot_jdk/21.0.13-2/x64
+2026-12-30T08:38:16.2196570Z   JAVA_HOME_21_X64: /opt/hostedtoolcache/Java_Temurin-Hotspot_jdk/21.0.13-2/x64
+2026-12-30T08:38:16.2196957Z   GRADLE_ACTION_ID: gradle/actions/setup-gradle
+2026-12-30T08:38:16.2197182Z   GRADLE_USER_HOME: /home/runner/.gradle
+2026-12-30T08:38:16.2197390Z   GRADLE_BUILD_ACTION_SETUP_COMPLETED: true
+2026-12-30T08:38:16.2197606Z   GRADLE_BUILD_ACTION_CACHE_RESTORED: true
+2026-12-30T08:38:16.2197924Z   DEVELOCITY_INJECTION_INIT_SCRIPT_NAME: gradle-actions.inject-develocity.init.gradle
+2026-12-30T08:38:16.2198266Z   DEVELOCITY_INJECTION_CUSTOM_VALUE: gradle-actions
+2026-12-30T08:38:16.2198504Z   GITHUB_DEPENDENCY_GRAPH_ENABLED: false
+2026-12-30T08:38:16.2198722Z   ANDROID_HOME: /usr/local/lib/android/sdk
+2026-12-30T08:38:16.2199904Z   PATH: /usr/local/lib/android/sdk/cmdline-tools/latest/bin:/home/runner/work/_temp/.gradle-actions/gradle-installations/installs/gradle-8.9/bin:/opt/hostedtoolcache/Java_Temurin-Hotspot_jdk/21.0.13-2/x64/bin:/snap/bin:/home/runner/.local/bin:/opt/pipx_bin:/home/runner/.cargo/bin:/home/runner/.config/composer/vendor/bin:/usr/local/.ghcup/bin:/home/runner/.dotnet/tools:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/usr/games:/usr/local/games:/snap/bin
+2026-12-30T08:38:16.2201376Z   GH_TOKEN: ***
+2026-12-30T08:38:16.2201539Z ##[endgroup]
+2026-12-30T08:38:19.9843588Z https://github.com/arfan1210/bolt-browser-releases/releases/tag/v1.4.37-beta104
+2026-12-30T08:38:20.2579897Z {"assets":["Bolt-v1.4.37-beta104.apk"],"isPrerelease":true,"url":"https://github.com/arfan1210/bolt-browser-releases/releases/tag/v1.4.37-beta104"}
+2026-12-30T08:38:20.2636970Z ##[group]Run set -euo pipefail
+2026-12-30T08:38:20.2637284Z set -euo pipefail
+2026-12-30T08:38:20.2637470Z TAG="v1.4.37-beta104"
+2026-12-30T08:38:20.2637673Z VER="1.4.37-beta104"
+2026-12-30T08:38:20.2637905Z LOCAL_MD5=$(md5sum "Bolt-$TAG.apk" | cut -d' ' -f1)
+2026-12-30T08:38:20.2638247Z for R in arfan1210/bolt-browser arfan1210/bolt-browser-releases; do
+2026-12-30T08:38:20.2638701Z   AID=$(gh api "repos/$R/releases/tags/$TAG" --jq '.assets[] | select(.name | endswith(".apk")) | .id' | head -n1)
+2026-12-30T08:38:20.2639069Z   if [ -z "$AID" ]; then
+2026-12-30T08:38:20.2639311Z     echo "FATAL: $R has no .apk asset on the $TAG release"
+2026-12-30T08:38:20.2639554Z     exit 1
+2026-12-30T08:38:20.2639715Z   fi
+2026-12-30T08:38:20.2640089Z   curl -sfL -H "Authorization: ***" -H "Accept: application/octet-stream" \
+2026-12-30T08:38:20.2640522Z     "https://api.github.com/repos/$R/releases/assets/$AID" -o /tmp/live.apk
+2026-12-30T08:38:20.2640852Z   REMOTE_MD5=$(md5sum /tmp/live.apk | cut -d' ' -f1)
+2026-12-30T08:38:20.2641120Z   if [ "$LOCAL_MD5" != "$REMOTE_MD5" ]; then
+2026-12-30T08:38:20.2641420Z     echo "FATAL: $R uploaded APK differs (md5 $REMOTE_MD5 vs $LOCAL_MD5)"
+2026-12-30T08:38:20.2641688Z     exit 1
+2026-12-30T08:38:20.2641838Z   fi
+2026-12-30T08:38:20.2642039Z   echo "$R: download-back verify OK (md5 $LOCAL_MD5)"
+2026-12-30T08:38:20.2642268Z done
+2026-12-30T08:38:20.2642422Z case "$VER" in
+2026-12-30T08:38:20.2642591Z   *-*)
+2026-12-30T08:38:20.2642901Z     LATEST=$(gh api repos/arfan1210/bolt-browser-releases/releases/latest --jq .tag_name || true)
+2026-12-30T08:38:20.2643250Z     if [ "$LATEST" = "$TAG" ]; then
+2026-12-30T08:38:20.2643655Z       echo "FATAL: RELEASES /latest flipped onto $TAG — THE BETA LAW IS BROKEN (the checker endpoint must keep the stable)"
+2026-12-30T08:38:20.2644023Z       exit 1
+2026-12-30T08:38:20.2644171Z     fi
+2026-12-30T08:38:20.2644575Z     echo "the /latest law OK: RELEASES /latest stays on ${LATEST:-<none>}; $TAG rides prerelease"
+2026-12-30T08:38:20.2644881Z     ;;
+2026-12-30T08:38:20.2645023Z   *)
+2026-12-30T08:38:20.2645485Z     LATEST=$(gh api repos/arfan1210/bolt-browser-releases/releases/latest --jq .tag_name || true)
+2026-12-30T08:38:20.2645832Z     if [ "$LATEST" != "$TAG" ]; then
+2026-12-30T08:38:20.2646213Z       echo "WARN: RELEASES /latest is still ${LATEST:-<none>} (expected $TAG — a stable becomes /latest; propagation can lag)"
+2026-12-30T08:38:20.2646586Z     fi
+2026-12-30T08:38:20.2646725Z     ;;
+2026-12-30T08:38:20.2646863Z esac
+2026-12-30T08:38:20.2675539Z shell: /usr/bin/bash -e {0}
+2026-12-30T08:38:20.2675739Z env:
+2026-12-30T08:38:20.2676011Z   CERT_EXPECT: bcd57eb42ca770a340f78ad64b56999d6238f88ab194cc8c787ee46082938ae4
+2026-12-30T08:38:20.2676421Z   KEYSTORE_SHA_EXPECT: 0eadc7c27a60a8f72a7b4fd54fd590a49e12aeaae42b658ee0f5f370edec3948
+2026-12-30T08:38:20.2676814Z   JAVA_HOME: /opt/hostedtoolcache/Java_Temurin-Hotspot_jdk/21.0.13-2/x64
+2026-12-30T08:38:20.2677158Z   JAVA_HOME_21_X64: /opt/hostedtoolcache/Java_Temurin-Hotspot_jdk/21.0.13-2/x64
+2026-12-30T08:38:20.2677450Z   GRADLE_ACTION_ID: gradle/actions/setup-gradle
+2026-12-30T08:38:20.2677673Z   GRADLE_USER_HOME: /home/runner/.gradle
+2026-12-30T08:38:20.2677878Z   GRADLE_BUILD_ACTION_SETUP_COMPLETED: true
+2026-12-30T08:38:20.2678096Z   GRADLE_BUILD_ACTION_CACHE_RESTORED: true
+2026-12-30T08:38:20.2678401Z   DEVELOCITY_INJECTION_INIT_SCRIPT_NAME: gradle-actions.inject-develocity.init.gradle
+2026-12-30T08:38:20.2678735Z   DEVELOCITY_INJECTION_CUSTOM_VALUE: gradle-actions
+2026-12-30T08:38:20.2678971Z   GITHUB_DEPENDENCY_GRAPH_ENABLED: false
+2026-12-30T08:38:20.2679311Z   ANDROID_HOME: /usr/local/lib/android/sdk
+2026-12-30T08:38:20.2680467Z   PATH: /usr/local/lib/android/sdk/cmdline-tools/latest/bin:/home/runner/work/_temp/.gradle-actions/gradle-installations/installs/gradle-8.9/bin:/opt/hostedtoolcache/Java_Temurin-Hotspot_jdk/21.0.13-2/x64/bin:/snap/bin:/home/runner/.local/bin:/opt/pipx_bin:/home/runner/.cargo/bin:/home/runner/.config/composer/vendor/bin:/usr/local/.ghcup/bin:/home/runner/.dotnet/tools:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/usr/games:/usr/local/games:/snap/bin
+2026-12-30T08:38:20.2681856Z   GH_TOKEN: ***
+2026-12-30T08:38:20.2682016Z ##[endgroup]
+2026-12-30T08:38:21.0186921Z arfan1210/bolt-browser: download-back verify OK (md5 e1e2af95c5f17867a4555970966a1f4e)
+2026-12-30T08:38:21.7953000Z arfan1210/bolt-browser-releases: download-back verify OK (md5 e1e2af95c5f17867a4555970966a1f4e)
+2026-12-30T08:38:22.0940875Z the /latest law OK: RELEASES /latest stays on v1.4.36; v1.4.37-beta104 rides prerelease
+2026-12-30T08:38:22.0973129Z ##[group]Run rm -f bolt.keystore certs.txt notes.md "Bolt-v1.4.37-beta104.apk" /tmp/live.apk
+2026-12-30T08:38:22.0973588Z rm -f bolt.keystore certs.txt notes.md "Bolt-v1.4.37-beta104.apk" /tmp/live.apk
+2026-12-30T08:38:22.0973969Z echo "keystore + intermediates removed from the workspace"
+2026-12-30T08:38:22.1003002Z shell: /usr/bin/bash -e {0}
+2026-12-30T08:38:22.1003226Z env:
+2026-12-30T08:38:22.1003485Z   CERT_EXPECT: bcd57eb42ca770a340f78ad64b56999d6238f88ab194cc8c787ee46082938ae4
+2026-12-30T08:38:22.1003894Z   KEYSTORE_SHA_EXPECT: 0eadc7c27a60a8f72a7b4fd54fd590a49e12aeaae42b658ee0f5f370edec3948
+2026-12-30T08:38:22.1004295Z   JAVA_HOME: /opt/hostedtoolcache/Java_Temurin-Hotspot_jdk/21.0.13-2/x64
+2026-12-30T08:38:22.1004635Z   JAVA_HOME_21_X64: /opt/hostedtoolcache/Java_Temurin-Hotspot_jdk/21.0.13-2/x64
+2026-12-30T08:38:22.1004978Z   GRADLE_ACTION_ID: gradle/actions/setup-gradle
+2026-12-30T08:38:22.1005341Z   GRADLE_USER_HOME: /home/runner/.gradle
+2026-12-30T08:38:22.1005603Z   GRADLE_BUILD_ACTION_SETUP_COMPLETED: true
+2026-12-30T08:38:22.1005820Z   GRADLE_BUILD_ACTION_CACHE_RESTORED: true
+2026-12-30T08:38:22.1006134Z   DEVELOCITY_INJECTION_INIT_SCRIPT_NAME: gradle-actions.inject-develocity.init.gradle
+2026-12-30T08:38:22.1006622Z   DEVELOCITY_INJECTION_CUSTOM_VALUE: gradle-actions
+2026-12-30T08:38:22.1006851Z   GITHUB_DEPENDENCY_GRAPH_ENABLED: false
+2026-12-30T08:38:22.1007057Z   ANDROID_HOME: /usr/local/lib/android/sdk
+2026-12-30T08:38:22.1008202Z   PATH: /usr/local/lib/android/sdk/cmdline-tools/latest/bin:/home/runner/work/_temp/.gradle-actions/gradle-installations/installs/gradle-8.9/bin:/opt/hostedtoolcache/Java_Temurin-Hotspot_jdk/21.0.13-2/x64/bin:/snap/bin:/home/runner/.local/bin:/opt/pipx_bin:/home/runner/.cargo/bin:/home/runner/.config/composer/vendor/bin:/usr/local/.ghcup/bin:/home/runner/.dotnet/tools:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/usr/games:/usr/local/games:/snap/bin
+2026-12-30T08:38:22.1009306Z ##[endgroup]
+2026-12-30T08:38:22.1066932Z keystore + intermediates removed from the workspace
+2026-12-30T08:38:22.4471626Z Post job cleanup.
+2026-12-30T08:38:22.5256849Z (node:10081) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+2026-12-30T08:38:22.5257542Z (Use `node --trace-deprecation ...` to show where the warning was created)
+2026-12-30T08:38:22.5379585Z [command]/usr/bin/tar --posix -cf cache.tzst --exclude cache.tzst -P -C /home/runner/work/bolt-browser/bolt-browser --files-from manifest.txt --use-compress-program zstdmt
+2026-12-30T08:38:24.4686072Z (node:10081) [DEP0169] DeprecationWarning: `url.parse()` behavior is not standardized and prone to errors that have security implications. Use the WHATWG URL API instead. CVEs are not issued for `url.parse()` vulnerabilities.
+2026-12-30T08:38:25.4562902Z Sent 0 of 586273077 (0.0%), 0.0 MBs/sec
+2026-12-30T08:38:26.4587032Z Sent 0 of 586273077 (0.0%), 0.0 MBs/sec
+2026-12-30T08:38:27.4569432Z Sent 536870912 of 586273077 (91.6%), 170.7 MBs/sec
+2026-12-30T08:38:27.9932354Z Sent 586273077 of 586273077 (100.0%), 158.1 MBs/sec
+2026-12-30T08:38:28.1718892Z Cache saved with key: gradle-Linux-6edaefd6c6a0f60051f2785125bc22b6b5a184c93692b35516d4f2899b3a1b78
+2026-12-30T08:38:28.1877768Z ##[warning]Unexpected input(s) 'cache', valid inputs are ['gradle-version', 'cache-disabled', 'cache-read-only', 'cache-write-only', 'cache-overwrite-existing', 'cache-encryption-key', 'cache-cleanup', 'gradle-home-cache-cleanup', 'gradle-home-cache-includes', 'gradle-home-cache-excludes', 'add-job-summary', 'add-job-summary-as-pr-comment', 'dependency-graph', 'dependency-graph-report-dir', 'dependency-graph-continue-on-failure', 'dependency-graph-exclude-projects', 'dependency-graph-include-projects', 'dependency-graph-exclude-configurations', 'dependency-graph-include-configurations', 'artifact-retention-days', 'build-scan-publish', 'build-scan-terms-of-use-url', 'build-scan-terms-of-use-agree', 'develocity-access-key', 'develocity-token-expiry', 'develocity-injection-enabled', 'develocity-url', 'develocity-allow-untrusted-server', 'develocity-capture-file-fingerprints', 'develocity-enforce-url', 'develocity-plugin-version', 'develocity-ccud-plugin-version', 'gradle-plugin-repository-url', 'gradle-plugin-repository-username', 'gradle-plugin-repository-password', 'validate-wrappers', 'allow-snapshot-wrappers', 'arguments', 'gradle-home-cache-strict-match', 'workflow-job-context', 'github-token']
+2026-12-30T08:38:28.1884513Z Post job cleanup.
+2026-12-30T08:38:28.3681137Z In post-action step
+2026-12-30T08:38:28.3687541Z Cache is read-only: will not save state for use in subsequent builds.
+2026-12-30T08:38:28.3691623Z Generating Job Summary
+2026-12-30T08:38:28.3705163Z Completed post-action step
+2026-12-30T08:38:28.3885516Z Post job cleanup.
+2026-12-30T08:38:28.4975935Z (node:10111) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+2026-12-30T08:38:28.4976738Z (Use `node --trace-deprecation ...` to show where the warning was created)
+2026-12-30T08:38:28.5105123Z Post job cleanup.
+2026-12-30T08:38:28.5826363Z [command]/usr/bin/git version
+2026-12-30T08:38:28.5868358Z git version 2.56.1
+2026-12-30T08:38:28.5901566Z Temporarily overriding HOME='/home/runner/work/_temp/91aa0b4f-4888-4dea-8c93-0e21dc24b94e' before making global git config changes
+2026-12-30T08:38:28.5903080Z Adding repository directory to the temporary git global config as a safe directory
+2026-12-30T08:38:28.5908359Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/bolt-browser/bolt-browser
+2026-12-30T08:38:28.5946972Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-12-30T08:38:28.5982875Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-12-30T08:38:28.6214476Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-30T08:38:28.6267809Z http.https://github.com/.extraheader
+2026-12-30T08:38:28.6274272Z [command]/usr/bin/git config --local --unset-all http.https://github.com/.extraheader
+2026-12-30T08:38:28.6309564Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-12-30T08:38:28.6493686Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-12-30T08:38:28.6524370Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-12-30T08:38:28.6803008Z Cleaning up orphan processes
+2026-12-30T08:38:28.7056147Z ##[warning]Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/cache@v4, actions/checkout@v4, actions/setup-java@v4, gradle/actions/setup-gradle@v4. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/

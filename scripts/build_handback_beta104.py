@@ -17,18 +17,18 @@ import sys
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 TRAIL = {
-    "source_id": "PENDING-SOURCE-ID",
+    "source_id": "503643063",
     "source_url": "https://github.com/arfan1210/bolt-browser/releases/tag/v1.4.37-beta104",
-    "releases_id": "PENDING-RELEASES-ID",
+    "releases_id": "503643109",
     "releases_url": "https://github.com/arfan1210/bolt-browser-releases/releases/tag/v1.4.37-beta104",
-    "asset_sha": "PENDING-SHA",
-    "asset_md5": "PENDING-MD5",
-    "green_run": "PENDING-RUN",
-    "gate_slice": "PENDING-SLICE",
+    "asset_sha": "861f76ce3fc90715c4984d0f204f2748d7a9ec9b8e38404215f4d30616c4a7e1",
+    "asset_md5": "e1e2af95c5f17867a4555970966a1f4e",
+    "green_run": "52711854229",
+    "gate_slice": "203",
     "robo_tally": "151/0/0/3",
-    "head": "PENDING-HEAD",
-    "local_bytes": "PENDING-BYTES",
-    "local_headroom": "PENDING-HEADROOM",
+    "head": "54210e11",
+    "local_bytes": "2,876,171",
+    "local_headroom": "123,829",
 }
 
 
@@ -450,8 +450,10 @@ work differed from the repo).
 
 ## (4) THE EVIDENCE (the publish trail rides scripts/v1437b104/)
 
-- PRE-PUBLISH: this is the beta104 pre-tag build. The PENDING-TAG trail
-  values below fill in the records commit after the GitHub workflow run.
+- THE TRAIL: verified after the GitHub workflow run (the records commit;
+  the machine-readable copy is scripts/v1437b104/publish_meta.json, the
+  job log is release_run.txt). The pre-tag build of this file carried
+  PENDING-TAG values here — the standing convention.
 - THE PRISTINE RED (scripts/instant_load_probe_beta104.py, section G = the
   integration round's laws): RED 11 on the pristine freebuff PR #3 head
   269b53c9 (the commit the brief audited — B2b names the data-loss flaw

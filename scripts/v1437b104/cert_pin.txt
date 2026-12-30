@@ -1,0 +1,5 @@
+apksigner verify --print-certs on the DOWNLOADED asset (both repos):
+  Signer #1 certificate DN: CN=Bolt Browser, OU=Bolt, O=Bolt, L=Dhaka, C=BD
+  Signer #1 certificate SHA-256 digest: bcd57eb42ca770a340f78ad64b56999d6238f88ab194cc8c787ee46082938ae4
+  the pin:                       bcd57eb42ca770a340f78ad64b56999d6238f88ab194cc8c787ee46082938ae4  EXACT
+  (CI: 'signing cert: PINNED OK (keytool, before any build/sign)' + 'signer cert: PINNED OK (apksigner --print-certs on the final APK)')

@@ -716,4 +716,29 @@ watchdog's exact alarm needs the grant on Android 12+, where the undeclared
 call threw and silently degraded). Every re-point dated; none weakened.
 GATE SLICE [1..203] ALL GREEN on the final tree.
 
-**PUBLISHED**: PENDING — the GitHub Actions run fills this line (records commit).
+**PUBLISHED (GitHub-built, the standing convention)**: the tag
+v1.4.37-beta104 rides at 54210e11 (wip/v1437 ca41b8f1 → freebuff's 7d682d06
++ 0a700ccb → the integration commit). GITHUB ACTIONS RUN 52711854229
+(https://github.com/arfan1210/bolt-browser/actions/runs/52711854229 —
+event=push, the workflow's own `on: push: tags` law; a workflow_dispatch
+would have queued a SECOND identical publish run, so none was sent): every
+step SUCCESS — the secret gate, the keystore hash pin, the keytool cert pin
+BEFORE any build, the build, the FULL ladder GATE SLICE [1..203] ALL GREEN,
+Robolectric 151/0/0/3, the launch smoke, the signer + size law, the
+SOURCE publish, the RELEASES publish, the live verify. SOURCE release
+503643063 (https://github.com/arfan1210/bolt-browser/releases/tag/v1.4.37-beta104)
+then RELEASES 503643109
+(https://github.com/arfan1210/bolt-browser-releases/releases/tag/v1.4.37-beta104),
+prerelease=true BOTH, the order held. THE ASSET Bolt-v1.4.37-beta104.apk
+2,876,171 B (HEADROOM 123,829 B under the 3,000,000 B law), sha256
+861f76ce3fc90715c4984d0f204f2748d7a9ec9b8e38404215f4d30616c4a7e1, md5
+e1e2af95c5f17867a4555970966a1f4e — downloaded back ANONYMOUSLY from BOTH
+repos, BYTE-IDENTICAL (and equal to the workflow's own download-back md5).
+aapt2: versionCode 251 / versionName 1.4.37-beta104, minSdk 24, targetSdk
+34. THE IDENTITY INVARIANT: apksigner --print-certs on both downloaded
+assets = bcd57eb42ca770a340f78ad64b56999d6238f88ab194cc8c787ee46082938ae4
+EXACT (CN=Bolt Browser). /latest = v1.4.36 on BOTH repos (the API + the
+anonymous HTML redirect). main UNMOVED (3db44398). THE RECORDS: this
+commit (HANDBACK's verified trail; scripts/v1437b104/: publish_meta.json,
+apk_sha256.txt, apk_md5.txt, cert_pin.txt, release_run.txt, the red/green
+probes, ladder_pretag.txt, robo_tally.txt).
