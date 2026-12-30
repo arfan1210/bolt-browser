@@ -746,9 +746,10 @@ scripts/v1437b107/.
 **PUBLISH (L1, the first Actions-only round)**: tag v1.4.37-beta107 at the
 final wip head; release via release.yml ONLY (the workflow's own triggers
 inspected before the tag: a push of the tag auto-runs it — no second
-dispatch), the LEGACY keystore password from the offline backup file
-(boltbrowser123, PKCS12, alias bolt; the rotated Bolt-Keystore-Password.txt
-value is STALE), cert pin
+dispatch), the LEGACY keystore password (the one in the offline "Bolt
+Signing Backup from ZAi" file — PKCS12, alias bolt; the rotated
+Bolt-Keystore-Password.txt value is STALE; the literal never rides this
+repo — it lives in GitHub secrets + the offline backup), cert pin
 bcd57eb42ca770a340f78ad64b56999d6238f88ab194cc8c787ee46082938ae4 EXACT
 (verified against the CI run's own printout BEFORE any release object is
 created), asset <3,000,000 B, aapt2 badging vc254/1.4.37-beta107, dual
