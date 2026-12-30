@@ -1,0 +1,19 @@
+{
+  "version": "1.4.37-beta106",
+  "versionCode": 253,
+  "state": "PENDING-ZAI-REVIEW-AND-OWNER-DEVICE-ACCEPTANCE",
+  "tag": "v1.4.37-beta106",
+  "ci_run_id": null,
+  "source_release_url": "https://github.com/arfan1210/bolt-browser/releases/tag/v1.4.37-beta106",
+  "releases_release_url": "https://github.com/arfan1210/bolt-browser-releases/releases/tag/v1.4.37-beta106",
+  "asset_name": "Bolt-v1.4.37-beta106.apk",
+  "asset_url": null,
+  "asset_bytes": null,
+  "asset_sha256": null,
+  "asset_md5": null,
+  "cert_pin_sha256": "bcd57eb42ca770a340f78ad64b56999d6238f88ab194cc8c787ee46082938ae4",
+  "latest_source": "v1.4.36",
+  "latest_releases": "v1.4.36",
+  "main_moved": false,
+  "note": "No tag, signing, workflow_dispatch or publish was run: zai review and owner device acceptance are required first; no release key in sandbox."
+}

@@ -1,1 +1,2 @@
 192/206 PASS, 14 env-only FAIL (sitewipe, reloadgate, fs, notifsync, test_v1426/1427/1428/1435/1437/1437d/1437e, test_v1475/1481/1482); test_v1522-1528 local GREEN with JDK on PATH; Robolectric 162/0/0/3
+Note: the first full-ladder run showed test_v1522-1526 failing only on their pinned CI label (157->162); re-pointed and all test_v1522-1528 GREEN locally with JDK on PATH; evidence gate_results_pretag.txt was refreshed after the re-point for 1522-1528.
