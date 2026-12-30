@@ -1,5 +1,13 @@
 # HANDBACK — v1.4.37-beta106 (Round 4 HOTFIX 15: THE STORAGE-TRUTH + ADJUSTABLE-SPLIT ROUND)
 
+
+> **COORDINATION NOTE — Freebuff round note:** zai should review these four
+> Freebuff commits first: `9cf4cbb2`, `b06dd4a7`, `17e68b4e`, `df0581ed` on
+> `freebuff/a783cc09899430780c05ac00-wip`. Freebuff fetched `wip/v1437`
+> (zai's latest `5ca4b993`, including beta106 commits `94087959`..`5ca4b993`)
+> and keeps zai's work; Freebuff touched only `HANDBACK.md` for this note.
+> No tag, publish or device acceptance is done by Freebuff.
+
 versionCode 253 / "1.4.37-beta106" on wip/v1437 (main UNMOVED). Base =
 beta105 vc252 (6e384568). Written by freebuff for the next brain: this
 file is COMMITTED, not chatted. §3 carries anchor-sliced code from the LIVE
