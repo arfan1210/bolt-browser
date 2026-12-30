@@ -214,5 +214,103 @@ public class StorageTruthTest {
         assertEquals(0L, CacheGuard.INSTANCE.trimHttpCacheOldestFirst(dir, 1_500_000L));   // idempotent
     }
 
+    /** P1.1 v2 — THE HOARD IS NAMED: voicemodels (both tiers are keepers:
+     *  base ~67 MB + tiny ~32 MB), favicons, and the residual trulyUnknown. */
+    @Test
+    public void theHoardIsNamed_voiceModels_favicons_trulyUnknown() throws Exception {
+        writeBytes(new File(dataRoot, "files/voicemodels/moonshine-base-ONNX/onnx/decoder.onnx"), 2_000_000);
+        writeBytes(new File(dataRoot, "files/voicemodels/moonshine-tiny-ONNX/onnx/decoder.onnx"), 1_000_000);
+        writeBytes(new File(dataRoot, "files/favicons/a.png"), 50_000);
+        writeBytes(new File(dataRoot, "some_unexplained_dir/x.bin"), 500_000);
+        writeText(new File(ctx.getFilesDir(), "tabs.json"), "[]");
+
+        StorageTruth.Snap s = StorageTruth.measure(ctx, 1500L);
+
+        assertTrue("voiceModels holds both tiers", ((s.getCat().get("voiceModels") == null ? 0L : s.getCat().get("voiceModels"))) >= 3_000_000L);
+        assertTrue("favicons", ((s.getCat().get("favicons") == null ? 0L : s.getCat().get("favicons"))) >= 50_000L);
+        assertTrue("trulyUnknown is the residual", ((s.getCat().get("trulyUnknown") == null ? 0L : s.getCat().get("trulyUnknown"))) >= 500_000L);
+        assertEquals(0, s.getPartial());
+        String l = StorageTruth.line("startup", s);
+        assertTrue(l.contains("voiceModels=") && l.contains("favicons=")
+                && l.contains("trulyUnknown=") && l.contains("seen="));
+        assertTrue(l, l.contains("voiceTop=moonshine-base-ONNX="));
+    }
+
+    /** P1.1 v2 — the WebView sub-classes split out of the old
+     *  webViewDefault/profiles totals; the unnamed share stays with them. */
+    @Test
+    public void webviewSubClasses_areSplitOut() throws Exception {
+        writeBytes(new File(dataRoot, "app_webview/Cookies"), 102_400);
+        writeBytes(new File(dataRoot, "app_webview/Code Cache/js/x"), 61_440);
+        writeBytes(new File(dataRoot, "app_webview/GPUCache/g"), 40_960);
+        writeBytes(new File(dataRoot, "app_webview/Profile 5/Cookies"), 20_480);
+        writeBytes(new File(dataRoot, "app_webview/Profile 5/Cache/data_0"), 30_720);
+        writeBytes(new File(dataRoot, "app_webview/Profile 5/Local Storage/leveldb/x"), 24_576);
+        writeBytes(new File(dataRoot, "app_webview/Profile 5/Service Worker/CacheStorage/y"), 32_768);
+
+        StorageTruth.Snap s = StorageTruth.measure(ctx, 1500L);
+
+        // Android counts BLOCKS: a flat file costs its bytes rounded up to
+        // 4 KB; a dir-based class adds its directory inodes on top of that
+        assertEquals("the default profile's unnamed share", 102_400L,
+                (long) s.getCat().get("webViewDefault"));
+        assertTrue("codeCache = the file + its dir inodes",
+                (long) s.getCat().get("codeCache") >= 61_440L
+                        && (long) s.getCat().get("codeCache") <= 61_440L + 3 * 4096L);
+        assertTrue("gpuCache = the file + its dir inode",
+                (long) s.getCat().get("gpuCache") >= 40_960L
+                        && (long) s.getCat().get("gpuCache") <= 40_960L + 2 * 4096L);
+        assertEquals("a named profile's unnamed share", 20_480L, (long) s.getCat().get("profiles"));
+        assertTrue("profile-internal Cache rides webviewMisc",
+                (long) s.getCat().get("webviewMisc") >= 30_720L
+                        && (long) s.getCat().get("webviewMisc") <= 30_720L + 2 * 4096L);
+        assertTrue("localStorage = the file + its two dir inodes",
+                (long) s.getCat().get("localStorage") >= 24_576L
+                        && (long) s.getCat().get("localStorage") <= 24_576L + 3 * 4096L);
+        assertTrue("serviceWorker = the file + its two dir inodes",
+                (long) s.getCat().get("serviceWorker") >= 32_768L
+                        && (long) s.getCat().get("serviceWorker") <= 32_768L + 3 * 4096L);
+    }
+
+    /** P1.1 v2 — prefsTop names the biggest pref files (app names only). */
+    @Test
+    public void prefsTop_namesTheBiggestPrefFile() throws Exception {
+        writeBytes(new File(dataRoot, "shared_prefs/bolt_dark_verdicts.xml"), 300_000);
+        writeBytes(new File(dataRoot, "shared_prefs/Profile 15.xml"), 40_000);
+
+        StorageTruth.Snap s = StorageTruth.measure(ctx, 1500L);
+
+        String top = s.getPrefsTop();
+        assertTrue(top, top.startsWith("bolt_dark_verdicts=") && top.contains("Profile 15="));
+        assertTrue(top, !top.contains("/"));      // never a path
+    }
+
+    /** P1.1 v2 — THE RESUME: a deadline-tripped walk checkpoints itself
+     *  (partial=1) and the NEXT measure resumes and completes (resumed=1,
+     *  partial=0, the checkpoint file gone). */
+    @Test
+    public void partialWalk_checkpoints_thenResumesAndCompletes() throws Exception {
+        writeBytes(new File(dataRoot, "files/voicemodels/moonshine-tiny-ONNX/onnx/d.onnx"), 1_000_000);
+        writeBytes(new File(dataRoot, "app_webview/Profile 5/Cookies"), 200_000);
+        File state = new File(ctx.getFilesDir(), "storage_walk.json");
+
+        StorageTruth.Snap a = StorageTruth.measure(ctx, 0L);   // deadline = now: everything is pending
+        assertEquals(1, a.getPartial());
+        assertTrue("the checkpoint is on disk", state.isFile());
+        assertTrue(a.getPending() > 0);
+
+        StorageTruth.Snap b = StorageTruth.measure(ctx, 2000L);
+        assertEquals("resumed", 1, b.getResumed());
+        assertEquals("complete", 0, b.getPartial());
+        assertFalse("the checkpoint is gone", state.isFile());
+        assertTrue("the resumed walk classified the models",
+                ((b.getCat().get("voiceModels") == null ? 0L : b.getCat().get("voiceModels"))) >= 1_000_000L);
+        assertTrue("the resumed walk classified the profile",
+                ((b.getCat().get("profiles") == null ? 0L : b.getCat().get("profiles"))) >= 200_000L);
+        String l = StorageTruth.line("startup", b);
+        assertTrue(l, l.contains("resumed=1") && !l.contains("pending="));
+    }
+
     private static void assertFalse(boolean b) { assertTrue(!b); }
+    private static void assertFalse(String m, boolean b) { assertTrue(m, !b); }
 }

@@ -94,7 +94,10 @@ object StorageTruth {
         var files = 0
         var dirs = 0
         fun du(f: File): Long {
-            if (SystemClock.elapsedRealtime() > deadline) { partial = true; return 0L }
+            // ">=" (not ">"): a budget of 0 means "no deep pass NOW" — a walk
+            // that has spent literally no time yet is still out of budget,
+            // and the same-ms boundary case must never count as free time.
+            if (SystemClock.elapsedRealtime() >= deadline) { partial = true; return 0L }
             var n = nodeBytes(f)
             if (f.isDirectory) dirs++ else files++
             val kids = f.listFiles() ?: return n
@@ -112,8 +115,14 @@ object StorageTruth {
 
     private fun isWebViewRoot(n: String) = n == "app_webview" || n.startsWith("app_webview_")
 
-    /** the sub-class of one child INSIDE a WebView root or profile dir. */
+    /** the sub-class of one child INSIDE a WebView root or profile dir.
+     *  Cache/HTTP Cache are CACHE-CLASS and get their own visible bucket
+     *  ("webviewMisc") — they are what the P1.3 trim can free, so the
+     *  breakdown must show them instead of burying them in the profile
+     *  total. Everything else unnamed is "@unnamed" — the caller folds it
+     *  into the owning profile's bucket (webViewDefault / profiles). */
     private fun webviewChildClass(cn: String): String = when (cn) {
+        "Cache", "HTTP Cache" -> "webviewMisc"
         "Code Cache" -> "codeCache"
         "GPUCache", "GrShaderCache", "ShaderCache", "GraphiteDawnCache" -> "gpuCache"
         "blob_storage" -> "blob"
@@ -122,7 +131,7 @@ object StorageTruth {
         "shared_proto_db" -> "sharedProto"
         "Font Cache", "Fonts" -> "fontCache"
         "PnaclTranslationCache" -> "pnacl"
-        else -> "webviewMisc"          // Cache, HTTP Cache, Cookies, Network, Web Data…
+        else -> "@unnamed"             // Cookies, Network, Web Data, Sync Data…
     }
 
     /** the class of one child of files/ ("@…" markers expand). */
@@ -185,7 +194,7 @@ object StorageTruth {
                         }
                         // the flat root IS the default profile: its unnamed
                         // share is webViewDefault (a Profile's is "profiles")
-                        out.add(if (cls == "webviewMisc" && !PROFILE_DIR.matches(cn)) "webViewDefault" else cls)
+                        out.add(if (cls == "@unnamed") "webViewDefault" else cls)
                     }
                     "@files" -> {
                         val f = filesChildClass(c.name)
@@ -213,13 +222,14 @@ object StorageTruth {
                         // the flat root IS the default profile: its unnamed
                         // share is webViewDefault (a Profile's is "profiles")
                         val cls = webviewChildClass(cn)
-                        out.add(Item(c, if (cls == "webviewMisc") "webViewDefault" else cls))
+                        out.add(Item(c, if (cls == "@unnamed") "webViewDefault" else cls))
                     }
                 }
                 "@webviewProfile" -> kids.sortedBy { it.name }.forEach { c ->
-                    // a named profile's unnamed share rides "profiles"
+                    // a named profile's unnamed share rides "profiles" (its
+                    // Cache/HTTP Cache rides "webviewMisc" — cache-class)
                     val cls = webviewChildClass(c.name)
-                    out.add(Item(c, if (cls == "webviewMisc") "profiles" else cls))
+                    out.add(Item(c, if (cls == "@unnamed") "profiles" else cls))
                 }
                 "@files" -> kids.sortedBy { it.name }.forEach { c ->
                     val f = filesChildClass(c.name)
@@ -377,8 +387,10 @@ object StorageTruth {
                 try { s.prefsTop = topNames(File(ctx.filesDir.parentFile, "shared_prefs"), s) } catch (t: Throwable) {}
                 try { s.voiceTop = topNames(File(ctx.filesDir, "voicemodels"), s) } catch (t: Throwable) {}
             }
-            // data = every category except httpCache (cache/ and code_cache/)
-            for ((k, v) in s.cat) if (k != "httpCache") s.data += v
+            // data = every category except httpCache (cache/ and code_cache/),
+            // which is Android's "Cache" share together with the external
+            // cache dir walked above (the beta106 law: never in "Data")
+            for ((k, v) in s.cat) if (k == "httpCache") s.cache += v else s.data += v
             s.ms = SystemClock.elapsedRealtime() - t0
             return s
         }
@@ -393,7 +405,10 @@ object StorageTruth {
             for (k in kids) {
                 if (!k.isDirectory && !k.isFile) continue
                 if (!SAFE_NAME.matches(k.name)) continue
-                sizes.add(Pair(k.name, Walker(Long.MAX_VALUE).du(k)))
+                // the prefs' ".xml" suffix is Chromium's, not the reader's —
+                // the owner reads "bolt_dark_verdicts", not "…verdicts.xml"
+                val nm = if (k.name.endsWith(".xml")) k.name.dropLast(4) else k.name
+                sizes.add(Pair(nm, Walker(Long.MAX_VALUE).du(k)))
             }
             sizes.sortByDescending { it.second }
             val sb = StringBuilder()

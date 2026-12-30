@@ -116,4 +116,30 @@ public class SplitRatioTest {
                 SplitRatio.clamp(w, 400, 240), 1e-6f);
         assertTrue(SplitRatio.pct(rotated) + (100 - SplitRatio.pct(rotated)) == 100);
     }
+
+    /** v1.4.37-beta107 (P2) — THE SWAP COMPLEMENT: exchanging the two
+     *  members takes the ratio to 1-w (each tab keeps the screen share it
+     *  had). The window is symmetric — clamp(x) then the swap's complement
+     *  adds back to exactly 1 — and an edge share swaps to the other edge. */
+    @Test
+    public void swapComplement_keepsEachTabItsShare() {
+        for (float w : new float[]{0.3f, 0.5f, 0.7f}) {
+            assertEquals(1f - w, SplitRatio.clamp(1f - w, 1000, 120), 1e-6f);
+            assertEquals("clamp(x) + swap(clamp(1-x)) = 1", 1f,
+                    SplitRatio.clamp(w, 1000, 120)
+                            + SplitRatio.clamp(1f - SplitRatio.clamp(w, 1000, 120), 1000, 120),
+                    1e-6f);
+        }
+        // an edge share swaps to the other edge exactly
+        assertEquals(0.85f,
+                SplitRatio.clamp(1f - SplitRatio.clamp(0.05f, 1000, 120), 1000, 120), 1e-6f);
+        // and on a short pair (600px, 120dp): 0.80 <-> 0.20
+        assertEquals(0.80f,
+                SplitRatio.clamp(1f - SplitRatio.clamp(0.10f, 600, 120), 600, 120), 1e-6f);
+        // the diag pair sums to 100 for every legal share
+        for (float w : new float[]{0.2f, 0.35f, 0.5f, 0.65f, 0.8f}) {
+            int top = SplitRatio.pct(SplitRatio.clamp(w, 1000, 120));
+            assertTrue(top + (100 - top) == 100);
+        }
+    }
 }
