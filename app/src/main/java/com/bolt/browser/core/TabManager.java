@@ -151,7 +151,7 @@ public class TabManager {
                             }
                         }
                         jr.endObject();
-                        if (hist != null && hist.length() <= 131072
+                        if (hist != null && hist.length() <= Tab.HIST_BLOB_CAP
                                 && i < parsed.size() && parsed.get(i) != null
                                 && parsed.get(i).histBlob == null) {
                             parsed.get(i).histBlob = hist;
@@ -455,7 +455,7 @@ public class TabManager {
                                 }
                             }
                             jr.endObject();
-                            if (hist != null && hist.length() <= 131072
+                            if (hist != null && hist.length() <= Tab.HIST_BLOB_CAP
                                     && i < tabRefs.size()) {
                                 Tab t = tabRefs.get(i);
                                 if (t != null && t.histBlob == null) {
@@ -511,7 +511,7 @@ public class TabManager {
         // v1.4.21 — the cold-start half of BACK-HISTORY SURVIVAL (the
         // active tab keeps its synchronous blob — the P7 law)
         String hb = o.optString("hist", null);
-        if (hb != null && hb.length() <= 131072 && isActive) t.histBlob = hb;
+        if (hb != null && hb.length() <= Tab.HIST_BLOB_CAP && isActive) t.histBlob = hb;
         // v1.4.37-beta2 (P9) — the spawned-child relationship rides
         // tabs.json (a restored child still knows its opener + spawn)
         long op = o.optLong("op", 0L);
@@ -607,7 +607,7 @@ public class TabManager {
                     case "hist":
                         if (i == activeIdx) {
                             String hb = jr.nextString();
-                            if (hb.length() <= 131072) t.histBlob = hb;
+                            if (hb.length() <= Tab.HIST_BLOB_CAP) t.histBlob = hb;
                         } else {
                             jr.skipValue();   // the launch law: no blob copies on main
                         }
@@ -873,6 +873,11 @@ public class TabManager {
                 try {
                     com.bolt.browser.util.CacheGuard.enforceBudget(appC);
                 } catch (Throwable ignored) {}
+                // v1.4.37-beta106 (P1.1) — storage breakdown after each
+                // container close (already off the UI thread)
+                try {
+                    com.bolt.browser.util.StorageTruth.logNow(appC, "container-close");
+                } catch (Throwable ignored) {}
             }, "bolt-container-close");
             th.setDaemon(true);
             th.start();
@@ -985,10 +990,18 @@ public class TabManager {
                 // v1.3.18: persist EVERY tab — including pure home/new-tab
                 // pages (the "open 2 new tabs, close via recents, reopen →
                 // tabs gone" corpse; a freshly opened tab IS a home tab).
+                long histBudget = 4L * 1024 * 1024;
                 for (Tab t : tabs) {
                     JSONObject o = t.toJson();
                     // v1.3.27: playing-media tabs persist a YouTube resume point
                     try { o.put("url", resumeUrl(t)); } catch (Throwable ignored) {}
+                    // v1.4.37-beta106 (P1.5) — hist blobs <= 64 KB/tab AND
+                    // <= 4 MB total in the saved session
+                    String hb = o.optString("hist", null);
+                    if (hb != null) {
+                        if (hb.length() > Tab.HIST_BLOB_CAP || hb.length() > histBudget) o.remove("hist");
+                        else histBudget -= hb.length();
+                    }
                     a.put(o);
                 }
             }

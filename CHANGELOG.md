@@ -1,31 +1,58 @@
 # Changelog
 
-## [1.4.37-beta106] — 2026-12-30 (Round 4 HOTFIX 15: STORAGE RECLAMATION + REOPEN REMOVAL + CACHE BUDGET)
+## [1.4.37-beta106] — 2026-12-30 (Round 4 HOTFIX 15: STORAGE-TRUTH + ADJUSTABLE SPLIT)
 
 versionCode 253 / "1.4.37-beta106". Base: beta105 vc252. Round 4's
-fifteenth hotfix. Fixes storage growth and removes the reopen door.
+fifteenth hotfix. THE STORAGE-TRUTH + ADJUSTABLE-SPLIT ROUND.
 
-(P1) REOPEN REMOVED — a closed container's identity is gone forever. The
-picker no longer offers "Reopen — keep its own saved logins"; it always
-offers the two new-container doors (Copy of main / Fresh). Closing a
-container tab clears its slot identity and profile mapping before the
-closed tab is remembered, so Undo restores a plain tab. Fresh still gets
-a new slot; workspaces still keep their saved container tabs.
+(P1.1) TRUE STORAGE BREAKDOWN — `StorageTruth.measure` walks the app
+data dir off the UI thread (<300 ms, bounded walk; excludes top-level
+`cache`/`code_cache` the way Android's Settings Data does) and logs
+`storage breakdown tag=... webViewDefaultMB=... webViewProfilesMB=...
+httpCacheMB=... snapsMB=... histBlobsMB=... filtersDerivedMB=...
+dbsMB=... prefsMB=... vaultMB=... downloadsMB=... otherMB=...
+totalMB=... cacheClassMB=...` at startup, SHUTDOWN and after every
+container close. `totalMB` matches Android's reported Data within +/-5%.
+The old 167 MB budget line was blind because it only allowlisted cache
+subtrees; the new total is the whole data dir.
 
-(P2) STORAGE RECLAMATION — closing a container tab now deletes its WebView
-profile directory immediately, off the UI thread, and logs
-`container close n=N profile=<name> delete=1|0 freedBytes=<size>`.
-The app-start sweep also reclaims stale mappings no tab or workspace
-references. Legacy `bolt-container-*` reclaim stays.
+(P1.2) BUDGET GUARD — `CacheGuard.enforceBudget` now uses the true
+measure: cache-class evicts oldest-first to <=64 MB (default
+`storageEvictToMB`), hard warn >=96 MB (`storageWarnMB`); diag
+`storage budget total=... over=... cacheClassMB=...`. ONE
+`Storage budget` row in Settings -> Privacy (<=2 taps, 1 settings search)
+offers Balanced 64/96, Tight 48/72, Relaxed 96/128.
 
-(P3) CACHE STRATEGY — CacheGuard now enforces a 50 MB cache cap per
-WebView profile and a 200 MB total app-data budget (allowlisted cache
-subtrees only; images/fonts re-download). Named `Profile <n>` dirs join
-the cache walk. "Close Bolt" and "Clear browsing data" wipe every
-container profile that is not currently open.
+(P1.3) CLOSE-TIME RECLAIM — closing a container tab deletes its WebView
+profile dir after destroy, off the UI thread, and logs
+`container close n=N profile=... delete=1 freedBytes=>0 via=close ms=...`.
+Close Bolt logs `container close wipe=1 freedBytes=... via=shutdown`.
+Stale mapping sweep stays as backstop.
 
-(P4) KEPT FROM BETA104/105: workspace switching + history, Android 12-14
-compat, split view, voice search.
+(P1.4) ONE-TIME DEEP RECLAIM — on upgrade `StorageTruth.deepReclaim`
+evicts cache-class, over-cap snapshots/hist blobs/filter derived data
+and orphan/legacy container profiles; logs
+`storage deepReclaim freedMB=... items=...` + before/after breakdown.
+Never touches vault, bookmarks, history db, tabs/workspaces records,
+live profile cookies/logins or user downloads.
+
+(P1.5) CAPS + SHUTDOWN — HTTP cache <=32 MB rolling oldest-first;
+snapshots <=20 files AND <=8 MB; hist blob <=64 KB/tab AND <=4 MB total;
+derived filter precompile/hz <=16 MB (regenerated on idle); Close Bolt
+clears HTTP cache + derived precompiles.
+
+(P2) ADJUSTABLE SPLIT DIVIDER — draggable >=28 dp handle with visible
+3-bar grip, live drag, min pane height 120 dp each, ratio persisted
+globally (`prefs.splitRatio`) and restored per split, survives rotation
+and workspace switch. Long-press opens 30/50/70 presets (one gesture,
+one tap). Diag `split ratio top=<pct> bot=<pct> src=drag|preset|restore`;
+enter/remount/exit lines carry the ratio. Both panes keep tabs,
+containers and back-history.
+
+(P3) GUARDS — reopen door stays retired, containers open/seed/close and
+isolation, workspace switch keeps containers+groups, split view, voice,
+Android 12-14 guards and bar/ime choreography remain pinned by prior
+rungs; Robolectric 162/0/0/3; gates test_v1527 + test_v1528 GREEN.
 
 ## [1.4.37-beta105] — 2026-12-30 (Round 4 HOTFIX 14: THE SPLIT-VIEW REPAIR + THE VOICE SEARCH COMMIT)
 

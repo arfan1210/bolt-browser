@@ -209,7 +209,8 @@ public final class DataWipe {
             long wiped = Tab.wipeClosedContainerProfiles(app, keepContainers);
             if (wiped > 0) {
                 try {
-                    Diag.log(app, "container close wipe=1 freedBytes=" + wiped);
+                    Diag.log(app, "container close wipe=1 freedBytes=" + wiped
+                            + " via=shutdown");
                 } catch (Throwable ignored) {}
             }
         } catch (Throwable ignored) {}
@@ -222,6 +223,9 @@ public final class DataWipe {
             } catch (Throwable ignored) {}
             // 5. synchronous physical wipe — COMPLETED before we leave
             deleteCacheDirsSync(app);
+            // v1.4.37-beta106 (P1.5) — close-Bolt also clears the derived
+            // filter precompile/download files (regenerable on idle).
+            try { StorageTruth.clearDerivedOnShutdown(app); } catch (Throwable ignored) {}
         }
 
         // 6. leave. The process kill only happens when data was actually wiped

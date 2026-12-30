@@ -266,7 +266,7 @@ public class Tab {
     /** v1.4.21 — the persistence cap for one tab's history blob. 128 KB
      *  of Base64 covers deep histories (dozens of entries ≈ a few KB
      *  compressed); beyond it the tab keeps today's behavior. */
-    static final int HIST_BLOB_CAP = 131072;
+    static final int HIST_BLOB_CAP = 65536;
     /** v1.3.40 — TAB SEARCH BY PAGE CONTENT (round-4 #7): a transient slice
      *  of the page's visible text (≤4000 chars, captured in onPageFinished).
      *  Deliberately NOT persisted — it is a search aid, not history; and it
@@ -1366,12 +1366,15 @@ public class Tab {
     /** v1.4.37-beta106 (P1) — reclaim a closed container + write the diary
      *  line: "container close n=N profile=<name> delete=1|0 freedBytes=<size>". */
     public static long[] reclaimContainerProfileAndLog(Context c, int n, String name) {
+        long t0 = android.os.SystemClock.uptimeMillis();
         long[] r = reclaimContainerProfile(c, n, name);
+        long ms = Math.max(0L, android.os.SystemClock.uptimeMillis() - t0);
         try {
             com.bolt.browser.util.Diag.log(c, "container close n=" + n
                     + " profile=" + (name == null || name.isEmpty() ? "-" : name)
                     + " delete=" + (r[0] == 1L ? 1 : 0)
-                    + " freedBytes=" + r[1]);
+                    + " freedBytes=" + r[1]
+                    + " via=close ms=" + ms);
         } catch (Throwable ignored) {}
         return r;
     }
@@ -1440,6 +1443,115 @@ public class Tab {
             }
         } catch (Throwable ignored) {}
         return freed;
+    }
+
+    /** v1.4.37-beta106 (P1.4) — THE ONE-TIME DEEP RECLAIM'S PROFILE LEG:
+     *  delete every registered container profile that no live mapping, no
+     *  tabs.json entry and no workspaces.json entry references, plus any
+     *  unregistered orphan "Profile <n>" dir. Returns {freedBytes, items}. */
+    public static long[] deepReclaimContainerProfiles(Context c) {
+        long[] out = new long[]{0L, 0L};
+        try {
+            if (c == null) return out;
+            java.io.File tabs = new java.io.File(c.getFilesDir(), "tabs.json");
+            java.io.File ws = new java.io.File(c.getFilesDir(), "workspaces.json");
+            String tabsTxt = readTextBounded(tabs, 12L * 1024 * 1024);
+            String wsTxt = readTextBounded(ws, 12L * 1024 * 1024);
+            java.util.HashSet<String> keep = new java.util.HashSet<>();
+            java.util.regex.Matcher m = java.util.regex.Pattern
+                    .compile("\\\"cpn\\\"\\s*:\\s*\\\"([^\\\"]+)\\\"")
+                    .matcher(tabsTxt + "\n" + wsTxt);
+            while (m.find()) {
+                String nm = m.group(1);
+                if (nm != null && nm.length() > 0 && nm.length() <= 128) keep.add(nm);
+            }
+            android.content.SharedPreferences sp = null;
+            try {
+                sp = c.getSharedPreferences("bolt_container_profiles", Context.MODE_PRIVATE);
+            } catch (Throwable ignored) {}
+            if (sp != null) {
+                for (java.util.Map.Entry<String, ?> e : sp.getAll().entrySet()) {
+                    String k = e.getKey();
+                    Object v = e.getValue();
+                    if (k == null || !k.startsWith("p") || !(v instanceof String)) continue;
+                    String name = (String) v;
+                    int slot;
+                    try { slot = Integer.parseInt(k.substring(1)); } catch (Throwable ignored) { continue; }
+                    if (referenced(tabsTxt, name, slot) || referenced(wsTxt, name, slot)) keep.add(name);
+                }
+            }
+            java.io.File dataRoot = c.getFilesDir().getParentFile();
+            if (dataRoot == null || !dataRoot.isDirectory()) return out;
+            java.io.File[] kids = dataRoot.listFiles();
+            if (kids == null) return out;
+            for (java.io.File root : kids) {
+                if (!root.isDirectory() || !isWebViewRootName(root.getName())) continue;
+                org.json.JSONArray list = readProfileList(new java.io.File(root, "pref_store"));
+                if (list == null) continue; // no registry: never guess
+                java.util.HashSet<String> keptPaths = new java.util.HashSet<>();
+                int lim = Math.min(list.length(), 512);
+                for (int i = 0; i < lim; i++) {
+                    org.json.JSONObject e = list.optJSONObject(i);
+                    if (e == null) continue;
+                    String name = e.optString("name");
+                    String path = e.optString("path");
+                    boolean isContainer = name != null && (name.startsWith(CONTAINER_PROFILE_PREFIX)
+                            || name.startsWith(LEGACY_CONTAINER_PROFILE_PREFIX));
+                    if (!isContainer) {
+                        if (path != null && path.length() > 0) keptPaths.add(path);
+                        continue;
+                    }
+                    boolean live;
+                    synchronized (CONTAINER_PROFILE_NAMES) {
+                        live = CONTAINER_PROFILE_NAMES.containsValue(name);
+                    }
+                    if (live || keep.contains(name)) {
+                        if (path != null && path.length() > 0) keptPaths.add(path);
+                        continue;
+                    }
+                    if (path == null || !com.bolt.browser.ui.BrowserActivity
+                            .CONTAINER_PROFILE_DIR.matcher(path).matches()) continue;
+                    java.io.File dir = new java.io.File(root, path);
+                    if (!dir.isDirectory()) continue;
+                    out[0] += deleteTreeCount(dir);
+                    if (!dir.exists()) out[1]++;
+                }
+                // orphan "Profile <n>" dirs no registry entry owns
+                java.io.File[] rk = root.listFiles();
+                if (rk != null) {
+                    for (java.io.File d : rk) {
+                        if (!d.isDirectory()) continue;
+                        if (!com.bolt.browser.ui.BrowserActivity
+                                .CONTAINER_PROFILE_DIR.matcher(d.getName()).matches()) continue;
+                        if (keptPaths.contains(d.getName())) continue;
+                        out[0] += deleteTreeCount(d);
+                        if (!d.exists()) out[1]++;
+                    }
+                }
+            }
+            // drop mappings whose profile is gone/closed
+            try {
+                if (sp != null) {
+                    android.content.SharedPreferences.Editor ed = sp.edit();
+                    boolean anyRemoved = false;
+                    for (java.util.Map.Entry<String, ?> en : sp.getAll().entrySet()) {
+                        String k = en.getKey();
+                        Object v = en.getValue();
+                        if (k == null || !k.startsWith("p") || !(v instanceof String)) continue;
+                        String nm = (String) v;
+                        boolean live;
+                        synchronized (CONTAINER_PROFILE_NAMES) {
+                            live = CONTAINER_PROFILE_NAMES.containsValue(nm);
+                        }
+                        if (live || keep.contains(nm)) continue;
+                        ed.remove(k);
+                        anyRemoved = true;
+                    }
+                    if (anyRemoved) ed.commit();
+                }
+            } catch (Throwable ignored) {}
+        } catch (Throwable ignored) {}
+        return out;
     }
 
     /** v1.4.37-beta101 (P1) — allocate + persist a BRAND-NEW profile name for

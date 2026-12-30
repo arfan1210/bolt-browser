@@ -338,6 +338,15 @@ object CacheGuard {
                              else if (door == "delayed") " deep=0" else "")
                             + breakdown(ctx))
                 } catch (_: Throwable) {}
+                // v1.4.37-beta106 (P1.1/P1.5) — close-Bolt clears the
+                // derived filter precompiles and lands the shutdown breakdown.
+                try {
+                    if (door != "delayed") StorageTruth.clearDerivedOnShutdown(ctx)
+                } catch (_: Throwable) {}
+                try {
+                    Diag.log(ctx, StorageTruth.measure(ctx).line("shutdown",
+                            " door=" + door))
+                } catch (_: Throwable) {}
                 markExit(ctx, started = false)
             } catch (_: Throwable) {
                 // a cache trim must never crash the browser
@@ -508,10 +517,13 @@ object CacheGuard {
      * anywhere — the work rides its own thread and the only UI-thread
      * touch is the posted `clearCache`.
      */
-    /** v1.4.37-beta106 (P3) — THE CACHE BUDGET ENFORCER. Synchronous (call
-     *  from a worker thread): every profile's cache subtrees are trimmed
-     *  when over 50 MB; when the whole app data dir is over 200 MB every
-     *  allowlisted cache subtree is emptied. Returns bytes freed. */
+    /** v1.4.37-beta106 (P1.2) — THE CACHE BUDGET ENFORCER. Synchronous
+     *  (call from a worker thread). Per profile: cache subtrees over 50 MB
+     *  are emptied; the HTTP Cache dir over 32 MB is trimmed oldest-first.
+     *  App-wide: the TRUE measured cache-class total is compared with the
+     *  user's thresholds (default evict-to 64 MB, warn 96 MB) and evicted
+     *  oldest-first; the hard 200 MB data budget still empties every cache
+     *  subtree. Every reclaim line reports measured bytes. */
     @JvmStatic
     fun enforceBudget(ctx: Context): Long {
         val app = ctx.applicationContext ?: ctx
@@ -549,9 +561,45 @@ object CacheGuard {
                             Diag.log(app, "cache evict profile=" + prof.name
                                     + " bytes=" + f)
                         } catch (_: Throwable) {}
+                    } else {
+                        // P1.5 — the HTTP cache rolls at <= 32 MB oldest-first
+                        val cacheDir = File(prof, "Cache")
+                        if (cacheDir.isDirectory && du(cacheDir) > StorageTruth.HTTP_CACHE_CAP) {
+                            val del = LongArray(1)
+                            val f2 = StorageTruth.trimDirOldest(cacheDir, StorageTruth.HTTP_CACHE_CAP, del)
+                            freed += f2
+                            if (f2 > 0) try {
+                                Diag.log(app, "cache evict http profile=" + prof.name
+                                        + " freed=" + f2 + " capMb=32")
+                            } catch (_: Throwable) {}
+                        }
                     }
                 }
             }
+            // P1.2 — the TRUE measured cache-class budget (not the blind
+            // 167 MB walk): evict oldest first under the user's threshold.
+            val prefs = Prefs.get(app)
+            val evictTo = prefs.storageEvictToMB().toLong() * 1024L * 1024L
+            val warnAt = prefs.storageWarnMB().toLong() * 1024L * 1024L
+            val truth = StorageTruth.measure(app)
+            var over = truth.cacheClassBytes > warnAt || truth.totalBytes > DATA_BUDGET
+            if (truth.cacheClassBytes > evictTo) {
+                val f3 = StorageTruth.evictCacheClassTo(app, evictTo)
+                freed += f3
+                try {
+                    Diag.log(app, "cache evict cacheClass freed=" + f3
+                            + " targetMb=" + (evictTo / 1048576L))
+                } catch (_: Throwable) {}
+            }
+            val after = StorageTruth.measure(app)
+            if (after.cacheClassBytes > warnAt || after.totalBytes > DATA_BUDGET) over = true
+            try {
+                Diag.log(app, "storage budget total=" + StorageTruth.mb(after.totalBytes)
+                        + "mb over=" + (if (over) 1 else 0)
+                        + " cacheClassMB=" + StorageTruth.mb(after.cacheClassBytes)
+                        + " warnMB=" + (warnAt / 1048576L)
+                        + " evictToMB=" + (evictTo / 1048576L))
+            } catch (_: Throwable) {}
             val before = du(File(dataDir))
             if (before > DATA_BUDGET) {
                 val f = emptyAll(cacheDirs(app))

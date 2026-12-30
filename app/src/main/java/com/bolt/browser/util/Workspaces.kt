@@ -129,13 +129,24 @@ object Workspaces {
     private fun persist(c: Context, spaces: List<Space>) {
         try {
             val arr = JSONArray()
+            // v1.4.37-beta106 (P1.5) — hist blobs: <=64 KB/tab AND <=4 MB
+            // across the whole workspaces file
+            var histBudget = 4L * 1024 * 1024
             for (s in spaces) {
                 val o = JSONObject()
                 o.put("name", s.name)
                 o.put("t", s.at)
                 o.put("profile", s.profile)
                 val ta = JSONArray()
-                for (raw in s.rawTabs) ta.put(raw)
+                for (raw in s.rawTabs) {
+                    val hb = raw.optString("hist", "")
+                    if (hb.isNotEmpty()) {
+                        if (hb.length.toLong() > 64L * 1024 || hb.length.toLong() > histBudget)
+                            raw.remove("hist")
+                        else histBudget -= hb.length.toLong()
+                    }
+                    ta.put(raw)
+                }
                 o.put("tabs", ta)
                 o.put("groups", s.groups ?: JSONArray())
                 o.put("active", s.activeIdx)

@@ -1,0 +1,45 @@
+A. VERSION + EXPANDED ROUND
+  ok:   A1 versionCode 253 / 1.4.37-beta106
+  ok:   A2 CHANGELOG beta106 entry names the storage-truth + adjustable-split round
+  ok:   A3 the entry names Round 4
+B. P1.1 + P1.6 — TRUE STORAGE BREAKDOWN, HONEST BYTES
+  ok:   B1 StorageTruth owns the Breakdown + measure
+  ok:   B2 every breakdown class field is logged with its MB name
+  ok:   B3 totalMB walks dataDir excluding top-level cache/code_cache (Android's Data definition)
+  ok:   B4 breakdown logged at startup, SHUTDOWN and after each container close
+  ok:   B5 reclaim lines report real measured freed bytes (no estimates)
+C. P1.2 — BUDGET GUARD ON THE TRUE MEASUREMENT + SETTINGS ROW
+  ok:   C1 default thresholds evict-to 64 MB / hard warn 96 MB in Prefs
+  ok:   C2 enforceBudget evicts cache-class to <=64 MB and warns at >=96 MB using the true measure
+  ok:   C3 ONE Storage budget row in Settings (<=2 taps) + 1 settings search hit
+D. P1.3 — CLOSE-TIME RECLAIM + WIPE
+  ok:   D1 exact close diag: delete=1 freedBytes=... via=close ms=...
+  ok:   D2 reclaim runs off the UI thread and logs the post-close breakdown
+  ok:   D3 Close Bolt / Clear browsing data wipe non-open profiles with measured freed bytes
+E. P1.4 + P1.5 — DEEP RECLAIM ONCE + CAPS
+  ok:   E1 one-time deep reclaim with marker, freedMB/items log and before/after breakdown
+  ok:   E2 deep reclaim protects live tabs/workspaces profiles and never touches vault/bookmarks/history
+  ok:   E3 caps: HTTP 32 MB, snaps 20 + 8 MB, hist 64 KB/tab + 4 MB, derived 16 MB
+  ok:   E4 hist caps applied on load (TabManager) and save (Workspaces)
+  ok:   E5 runtime snapshot save/prune enforces 20 files + 8 MB
+  ok:   E6 Close Bolt clears HTTP cache + derived filter precompiles
+F. P2 — ADJUSTABLE SPLIT DIVIDER
+  ok:   F1 draggable >=28dp handle with visible grip + long-press presets
+  ok:   F2 live drag + 120 dp minimum pane height + ratio diag
+  ok:   F3 presets 30/50/70 via long-press (one gesture, one tap)
+  ok:   F4 ratio persists globally in Prefs
+  ok:   F5 ratio restored per split and rides enter/remount/exit coherently
+  ok:   F6 rotation re-clamps the ratio without remount flash
+  ok:   F7 SplitViewTest pins presets/persistence/restore + drag/clamp
+G. PROBES + LADDER + STANDING GATES
+  ok:   G1 ContainerSeedTest carries close + breakdown + deep reclaim + budget probes
+  ok:   G2 the new storage + split-ratio Robolectric probes ride the suite
+  ok:   G3 instant_load_probe_beta106 is GREEN here
+  ok:   G4 the ladder wires test_v1528 after test_v1527 (scripts/release.sh)
+  ok:   G5 both CI workflow copies stay byte-identical with the 162/0/0/3 label
+  ok:   G6 test_v1528 is the next rung after test_v1527
+  ok:   G7 HANDBACK + MAINTAINER carry the expanded beta106 record
+  ok:   G8 MAINTAINER.md < 60,000 B
+  ok:   G9 beta101-105 laws untouched (split pane, containers, legacy caps, Fresh)
+
+ALL GREEN — the expanded v1.4.37-beta106 gate passes

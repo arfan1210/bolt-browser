@@ -2538,6 +2538,14 @@ python3 scripts/test_v1526.py || { echo "ERROR: beta105 gate failed"; exit 1; }
 # total data budget; Close Bolt / Clear browsing data wipe non-open profiles.
 python3 scripts/test_v1527.py || { echo "ERROR: beta106 gate failed"; exit 1; }
 
+# v1.4.37-beta106 EXPANDED (2026-12-30) — THE STORAGE-TRUTH + ADJUSTABLE-SPLIT
+# ROUND: true breakdown (totalMB vs Android Data +/-5%), 64/96 MB budget on
+# the true cache-class measure + Storage budget row, deep reclaim once on
+# upgrade, caps 32MB HTTP / 20+8MB snaps / 64KB+4MB hist / 16MB derived,
+# SHUTDOWN clears HTTP cache + derived; draggable >=28dp split divider with
+# 30/50/70 presets, 120dp min panes, persisted/restored ratio + diag.
+python3 scripts/test_v1528.py || { echo "ERROR: beta106 expanded gate failed"; exit 1; }
+
 # v1.4.37-beta85 (the feat/features-fixes -> wip/v1437 merge, 2026-12-27)
 # — THE FEAT GATE FAMILY WIRES THE MERGED TREE: the beta97/98/99 round
 # gates (each dated-re-pointed onto 232/beta85 + the stable-only About

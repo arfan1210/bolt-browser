@@ -1,0 +1,25 @@
+A. the version
+  FAIL: A1 build.gradle 253 / 1.4.37-beta106
+  FAIL: A2 the CHANGELOG carries the beta106 entry
+B. STORAGE TRUTH (P1.1/P1.2/P1.4/P1.6)
+  FAIL: B1 the breakdown names every class + totalMB + cacheClassMB
+  FAIL: B2 one-time deep reclaim + honest before/after measured bytes
+  FAIL: B3 breakdown at startup, shutdown and after each container close
+  FAIL: B4 caps: HTTP 32MB, snaps 20/8MB, hist 64KB/4MB, filter derived 16MB
+  FAIL: B5 hist caps enforced in tabs + workspaces saves
+  FAIL: B6 snapshot disk prune uses the 20-file/8MB cap
+  FAIL: B7 Storage budget row (Settings -> Privacy <=2 taps; 1 search hit) + thresholds
+  FAIL: B8 enforceBudget uses the true cache-class measurement + thresholds
+C. CLOSE-TIME RECLAIM + WIPE (P1.3)
+  FAIL: C1 close-time reclaim logs via=close ms and runs off the UI thread
+  FAIL: C2 Clear browsing data + Close Bolt wipe non-open profiles and derived filters
+D. ADJUSTABLE SPLIT (P2)
+  FAIL: D1 draggable >=28dp handle with visible grip + ratio diag
+  FAIL: D2 min 120dp panes + 30/50/70 presets
+  FAIL: D3 divider ratio persisted globally and restored per split
+  FAIL: D4 ratio survives resize/rotation and rides enter/remount lines coherently
+E. PROBES
+  FAIL: E1 ContainerSeedTest carries close + breakdown + deep reclaim + budget probes
+  FAIL: E2 SplitViewTest carries divider persistence + drag/clamp probes
+
+RED 18 — the beta106 laws are absent (pristine beta105 tree)

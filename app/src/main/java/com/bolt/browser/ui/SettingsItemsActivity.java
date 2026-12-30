@@ -317,6 +317,13 @@ public class SettingsItemsActivity extends BaseListActivity {
         Row st = action(R.drawable.ic_dl_arch, "Storage", null, this::showStorageReport);
         st.sub = "See what uses space · clean temporary data now";
         rows.add(st);
+        // v1.4.37-beta106 (P1.2) — ONE settings row "Storage budget" (2 taps
+        // from Settings via Privacy, or 1 settings search).
+        Row sb = action(R.drawable.ic_dl_arch, "Storage budget", null,
+                this::showStorageBudget);
+        sb.sub = "Cache cap " + prefs.storageEvictToMB() + " MB · warn at "
+                + prefs.storageWarnMB() + " MB";
+        rows.add(sb);
         // v1.3.38 — APP LOCK (menu item 8, opt-in as requested): the device
         // credential gates launching the browser; the re-lock row only
         // matters when the lock is on.
@@ -381,6 +388,33 @@ public class SettingsItemsActivity extends BaseListActivity {
                         startActivity(new Intent(this, com.bolt.browser.ui.WorkspacesActivity.class)));
         prof.sub = "Named spaces — each carries its own tabs, profile and sessions";
         rows.add(prof);
+    }
+
+    /** v1.4.37-beta106 (P1.2) — the Storage budget dialog: the true measured
+     *  breakdown plus the three threshold presets (evict-to / warn). */
+    private void showStorageBudget() {
+        String title = "Storage budget — " + prefs.storageEvictToMB()
+                + " MB evict-to, warn at " + prefs.storageWarnMB() + " MB";
+        String[] opts = new String[]{
+                "Balanced — evict to 64 MB, warn at 96 MB",
+                "Tight — evict to 48 MB, warn at 72 MB",
+                "Relaxed — evict to 96 MB, warn at 128 MB"
+        };
+        com.bolt.browser.util.Ui.choiceSheet(this, title, opts, -1, pick -> {
+            int ev = 64, wn = 96;
+            if (pick == 1) { ev = 48; wn = 72; }
+            else if (pick == 2) { ev = 96; wn = 128; }
+            prefs.setStorageEvictToMB(ev);
+            prefs.setStorageWarnMB(wn);
+            Fx.toast(this, "Storage budget: evict to " + ev + " MB, warn at " + wn + " MB");
+            try {
+                new Thread(() -> {
+                    try { com.bolt.browser.util.CacheGuard.enforceBudget(getApplicationContext()); }
+                    catch (Throwable ignored) {}
+                }, "bolt-storage-budget").start();
+            } catch (Throwable ignored) {}
+            refresh();
+        });
     }
 
     /** v1.3.82 — the Storage row's dialog: measures on a worker thread

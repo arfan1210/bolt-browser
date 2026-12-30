@@ -741,29 +741,48 @@ scripts/build_handback_beta105.py; integration branch wip/v1437.
 
 **PUBLISHED**: PENDING — not built/published yet (no beta105 tag/run).
 
-## THE BETA106 ROUND RECORD (2026-12-30, freebuff — Round 4 HOTFIX 15: STORAGE RECLAMATION + REOPEN REMOVAL + CACHE BUDGET; v1.4.37-beta106 vc253, the TWENTY-SIXTH GitHub-built beta)
+## THE BETA106 ROUND RECORD (2026-12-30, freebuff — Round 4 HOTFIX 15: THE STORAGE-TRUTH + ADJUSTABLE-SPLIT ROUND; v1.4.37-beta106 vc253, the TWENTY-SIXTH GitHub-built beta)
 
-**THE ROUND** (base beta105 vc252): remove the container reopen door, reclaim
-closed container storage immediately, and enforce a cache budget.
+**THE ROUND** (base beta105 vc252): STORAGE RECLAMATION + CACHE BUDGET on
+the true measurement + honest reclaim + caps + one-time deep reclaim;
+draggable persisted split divider.
+Expands the first beta106 pass (reopen removal + close reclaim helpers).
 
-(P1) REOPEN REMOVED: picker offers only Copy of main / Fresh; no reopen
-option or reopen toast. TabManager.close captures the container profile,
-clears the closed tab's identity (Undo restores a plain tab), and drops the
-slot mapping so a closed container reserves nothing.
-(P2) IMMEDIATE RECLAIM: `Tab.reclaimContainerProfile` deletes the registered
-profile dir, drops `p<n>`, and logs `container close n=N profile=...
-delete=1|0 freedBytes=...` off the UI thread. `sweepContainerProfiles` also
-reclaims stale mappings with no tabs/workspaces reference.
-(P3) CACHE BUDGET: `CacheGuard.enforceBudget` caps each profile cache at
-50 MB and total app data at 200 MB; named `Profile <n>` dirs join the cache
-walk; page finish calls the throttled pass. DataWipe's Close Bolt and Clear
-browsing data wipe non-open container profiles.
+(P1.1/P1.6) `StorageTruth.kt`: bounded off-UI breakdown (webViewDefault,
+webViewProfiles, httpCache, snaps, histBlobs, filtersDerived, dbs, prefs,
+vault, downloads, other, total, cacheClass); total excludes top-level
+cache/code_cache like Android Data; logged at startup, SHUTDOWN and each
+container close; reclaim lines report measured before/after bytes.
+(P1.2) `CacheGuard.enforceBudget`: true cache-class evict-to 64 MB /
+warn 96 MB (`Prefs.storageEvictToMB/storageWarnMB`); Settings ->
+Privacy `Storage budget` row + settings search entry (Balanced 64/96,
+Tight 48/72, Relaxed 96/128); diag `storage budget total=... over=...
+cacheClassMB=...`.
+(P1.3) close diag is exact: `container close n=N profile=... delete=1
+freedBytes=... via=close ms=...`; Close Bolt logs `wipe=1 ... via=shutdown`.
+(P1.4) `StorageTruth.deepReclaim` once (marker `.storage_deep_253`) from
+`BoltApp.onCreate`; evicts cache-class, over-cap snaps/hist/filter derived,
+orphan/legacy container profiles; preserves vault, bookmarks, history db,
+tabs/workspaces records, live cookies/logins, downloads.
+(P1.5) caps: HTTP 32 MB rolling, snaps 20 files + 8 MB, hist 64 KB/tab +
+4 MB total, filter derived 16 MB; SHUTDOWN clears HTTP cache + derived.
+(P2) `BrowserActivity.SplitHandle`: >=28 dp band, 3-bar grip, live drag,
+120 dp min panes, 30/50/70 presets on long-press, `applySplitRatio`
+persists/restores `prefs.splitRatio`, diag `split ratio top=.. bot=..
+src=drag|preset|restore`, rotation re-clamp, enter/remount/exit ratio.
 
-**PROBES/GATES**: ContainerSeedTest +3 (close reclaim, 50 MB profile cap,
-10-container 200 MB budget); rung #199 test_v1527 (A-F); probe
-instant_load_probe_beta106 RED on beta104, GREEN here; repin_gates_1527;
-HANDBACK rebuilt as beta106 edition.
+**ROOT CAUSE of beta105 `delete=0 via=none`**: beta105's old close path
+(6e384568 TabManager.close lines 788-844) never called deletion; old prune
+kept mapped profiles so `removed=0`. Beta106 adds the off-UI reclaim hook
++ stale sweep; old `via=none` lines cannot appear from this tree.
+
+**PROBES/GATES**: ContainerSeedTest 6 total (+3 storage: breakdown true
+total, deep reclaim preservation, 64 MB cache-class evict); SplitViewTest
++2 divider probes; rung #199 test_v1527 (re-pointed label 162/0/0/3);
+rung #200 test_v1528 (A-G storage + split-ratio); probe
+instant_load_probe_beta106 RED 18 on pristine beta105 (6e384568), GREEN
+here; HANDBACK rebuilt as ONE beta106 edition.
 
 **PUBLISHED**: PENDING — not built/published (no release key in this run).
-Local ladder 191/205 pass (14 env-only); Robolectric 157/0/0/3; probe RED 11
-on beta104 / GREEN here.
+Local ladder 191/205 pass (14 env-only) before test_v1528 added; Robolectric
+162/0/0/3; device acceptance owner-run.

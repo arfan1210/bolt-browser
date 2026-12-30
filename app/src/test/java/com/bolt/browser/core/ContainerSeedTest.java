@@ -52,6 +52,14 @@ public class ContainerSeedTest {
         // its own data dir; this is the belt under that brace)
         deleteRecursively(webviewRoot);
         deleteRecursively(new File(dataRoot, "app_webview_spare"));
+        // v1.4.37-beta106: BoltApp.onCreate launches the one-time deep reclaim
+        // on a daemon thread. Let that empty-dir startup pass finish before a
+        // probe builds its fixture, so the worker never races the fixture.
+        long settle = System.currentTimeMillis() + 2000L;
+        while (System.currentTimeMillis() < settle
+                && !com.bolt.browser.util.StorageTruth.deepReclaimDone(ctx)) {
+            Thread.sleep(20L);
+        }
     }
 
     private static void deleteRecursively(File f) {
@@ -553,6 +561,12 @@ public class ContainerSeedTest {
      *  total data-dir budget, and the profiles stay registered. */
     @Test
     public void cacheBudget_tenContainers_stayUnder200MB() throws Exception {
+        // a previous test's async close-time budget pass may still be running;
+        // let it settle before building this fixture (no assertion weakened).
+        long settle = System.currentTimeMillis() + 3000L;
+        while (System.currentTimeMillis() < settle && dirBytes(dataRoot) > 4L * 1024 * 1024) {
+            Thread.sleep(50L);
+        }
         for (int i = 0; i < 10; i++) {
             File cache = new File(new File(webviewRoot, "Profile " + (92 + i)), "Cache");
             cache.mkdirs();
@@ -568,6 +582,173 @@ public class ContainerSeedTest {
         assertTrue("all ten profile dirs still exist",
                 new File(webviewRoot, "Profile 92").isDirectory()
                         && new File(webviewRoot, "Profile 101").isDirectory());
+    }
+
+    /** v1.4.37-beta106 (P1.1) — the storage breakdown names every class and
+     *  totalMB matches the data-dir walk (Android Settings Data excludes the
+     *  top-level cache/code_cache dirs) within +/-5%. */
+    @Test
+    public void storageBreakdown_reportsEveryClassAndTrueTotal() throws Exception {
+        writeText(new File(new File(webviewRoot, "Default"), "Cookies"), "cookie");
+        writeText(new File(new File(new File(webviewRoot, "Default"), "Cache"), "c.bin"), "cache");
+        writeText(new File(new File(webviewRoot, "Profile 80"), "Cookies"), "p-cookie");
+        writeText(new File(new File(new File(webviewRoot, "Profile 80"), "Cache"), "p.bin"), "p-cache");
+        writeText(new File(new File(ctx.getFilesDir(), "switch_snaps"), "1.jpg"), "snap");
+        writeText(new File(new File(ctx.getFilesDir(), "filters"), "builtin_hzpro.txt"), "filters");
+        writeText(new File(ctx.getFilesDir(), "passwords.dat"), "vault");
+        writeText(new File(ctx.getFilesDir(), "bookmarks.json"), "[]");
+        writeText(new File(ctx.getFilesDir(), "tabs.json"),
+                "[{\"url\":\"https://a\",\"hist\":\"" + repeat('A', 600) + "\"}]");
+        writeText(new File(new File(dataRoot, "databases"), "app.db"), "db");
+        writeText(new File(new File(dataRoot, "shared_prefs"), "x.xml"), "pref");
+        writeText(new File(new File(ctx.getFilesDir(), "dlparts"), "a.part"), "part");
+        writeText(new File(new File(dataRoot, "cache"), "tmp.bin"), "top-cache");
+
+        com.bolt.browser.util.StorageTruth.Breakdown b =
+                com.bolt.browser.util.StorageTruth.measure(ctx);
+        String line = b.line("test");
+        for (String k : new String[]{"webViewDefaultMB=", "webViewProfilesMB=",
+                "httpCacheMB=", "snapsMB=", "histBlobsMB=", "filtersDerivedMB=",
+                "dbsMB=", "prefsMB=", "vaultMB=", "downloadsMB=", "otherMB=",
+                "totalMB=", "cacheClassMB="}) {
+            assertTrue("breakdown names " + k, line.contains(k));
+        }
+        assertTrue("default profile measured", b.getWebViewDefault() > 0);
+        assertTrue("named profile measured", b.getWebViewProfiles() > 0);
+        assertTrue("http cache measured", b.getHttpCache() > 0);
+        assertTrue("snapshots measured", b.getSnaps() > 0);
+        assertTrue("filter derived measured", b.getFiltersDerived() > 0);
+        assertTrue("vault measured", b.getVault() > 0);
+        assertTrue("downloads parts measured", b.getDownloads() > 0);
+        assertTrue("dbs measured", b.getDbs() > 0);
+        assertTrue("prefs measured", b.getPrefs() > 0);
+        assertTrue("hist blobs measured", b.getHistBlobs() > 0);
+        long walk = 0;
+        for (File top : dataRoot.listFiles()) {
+            String n = top.getName();
+            if ("cache".equals(n) || "code_cache".equals(n)) continue;
+            walk += dirBytes(top);
+        }
+        double delta = Math.abs(b.getTotalBytes() - walk) / (double) Math.max(1L, walk);
+        assertTrue("totalMB within +/-5% of the walk: " + b.getTotalBytes() + " vs " + walk,
+                delta <= 0.05);
+    }
+
+    /** v1.4.37-beta106 (P1.4/P1.5) — deep reclaim drops cache-class, over-cap
+     *  derived data and orphan/legacy profiles, while vault/bookmarks/history/
+     *  live profile cookies/tabs/workspaces survive. Idempotent. */
+    @Test
+    public void storageDeepReclaim_freesGarbageAndPreservesUserData() throws Exception {
+        String keep = Tab.CONTAINER_PROFILE_PREFIX + "70-keep";
+        String gone = Tab.CONTAINER_PROFILE_PREFIX + "71-gone";
+        String legacy = Tab.LEGACY_CONTAINER_PROFILE_PREFIX + "72";
+        File prefStore = new File(webviewRoot, "pref_store");
+        writeText(prefStore, "{\"profile.counter\": 90, \"profile.list\":["
+                + "{\"name\":\"" + keep + "\",\"path\":\"Profile 70\"},"
+                + "{\"name\":\"" + gone + "\",\"path\":\"Profile 71\"},"
+                + "{\"name\":\"" + legacy + "\",\"path\":\"Profile 72\"}]}");
+        ctx.getSharedPreferences("bolt_container_profiles", Context.MODE_PRIVATE)
+                .edit().putString("p70", keep).putString("p71", gone).putString("p72", legacy).commit();
+        File keepDir = new File(webviewRoot, "Profile 70");
+        writeText(new File(keepDir, "Cookies"), "LIVE-COOKIE");
+        writeText(new File(new File(keepDir, "Local Storage"), "ls"), "LOGIN-STATE");
+        File goneDir = new File(webviewRoot, "Profile 71");
+        writeText(new File(goneDir, "Cookies"), "dead");
+        writeText(new File(new File(new File(webviewRoot, "Profile 71"), "Cache"), "c.bin"), "dead-cache");
+        File legacyDir = new File(webviewRoot, "Profile 72");
+        writeText(new File(legacyDir, "Cookies"), "old");
+        File orphanDir = new File(webviewRoot, "Profile 73");
+        writeText(new File(orphanDir, "Cookies"), "orphan");
+        writeText(new File(new File(new File(webviewRoot, "Default"), "Cache"), "http.bin"),
+                repeat('C', 200000));
+        writeText(new File(new File(webviewRoot, "Default"), "Cookies"), "MAIN-COOKIE");
+        File vault = new File(ctx.getFilesDir(), "passwords.dat");
+        File bm = new File(ctx.getFilesDir(), "bookmarks.json");
+        File hist = new File(ctx.getFilesDir(), "history.json");
+        writeText(vault, "VAULT-SECRET");
+        writeText(bm, "[{\"url\":\"https://bm\",\"title\":\"BM\"}]");
+        writeText(hist, "[{\"url\":\"https://hist\",\"title\":\"H\"}]");
+        File tabs = new File(ctx.getFilesDir(), "tabs.json");
+        writeText(tabs, "[{\"url\":\"https://keep\",\"cpn\":\"" + keep + "\",\"hist\":\""
+                + repeat('H', 70000) + "\"},{\"url\":\"https://plain\",\"hist\":\"SHORT\"}]");
+        File ws = new File(ctx.getFilesDir(), "workspaces.json");
+        writeText(ws, "[{\"name\":\"Personal\",\"tabs\":[{\"url\":\"https://ws\",\"cpn\":\""
+                + keep + "\"}]}]");
+        File snaps = new File(new File(ctx.getFilesDir(), "switch_snaps"), "s");
+        snaps.mkdirs();
+        long base = 1700000000000L;
+        for (int i = 0; i < 25; i++) {
+            File f = new File(snaps, i + ".jpg");
+            writeText(f, repeat('S', 4096));
+            f.setLastModified(base + i * 1000L);
+        }
+        File filters = new File(ctx.getFilesDir(), "filters");
+        File hz = new File(filters, "builtin_hzpro.txt");
+        writeText(hz, repeat('F', 20 * 1024 * 1024));
+        hz.setLastModified(base - 5000L);
+        File el = new File(filters, "builtin_easylist.txt");
+        writeText(el, repeat('E', 1024 * 1024));
+        el.setLastModified(base);
+        writeText(new File(new File(dataRoot, "cache"), "trash.bin"), repeat('T', 100000));
+
+        long before = com.bolt.browser.util.StorageTruth.measure(ctx).getTotalBytes();
+        long[] r = com.bolt.browser.util.StorageTruth.deepReclaim(ctx, true);
+        assertTrue("deep reclaim freed real bytes: " + r[0], r[0] > 200000L);
+        assertTrue("deep reclaim items counted: " + r[1], r[1] >= 6L);
+        assertTrue("live container profile kept", keepDir.isDirectory());
+        assertEquals("live profile cookie untouched", "LIVE-COOKIE", readText(new File(keepDir, "Cookies")));
+        assertTrue("live profile login state untouched", new File(keepDir, "Local Storage").isDirectory());
+        assertTrue("closed container profile reclaimed", !goneDir.exists());
+        assertTrue("legacy container profile reclaimed", !legacyDir.exists());
+        assertTrue("orphan profile dir reclaimed", !orphanDir.exists());
+        assertTrue("main profile cookies untouched", new File(new File(webviewRoot, "Default"), "Cookies").isFile());
+        assertEquals("vault untouched", "VAULT-SECRET", readText(vault));
+        assertEquals("bookmarks untouched", "[{\"url\":\"https://bm\",\"title\":\"BM\"}]", readText(bm));
+        assertEquals("history untouched", "[{\"url\":\"https://hist\",\"title\":\"H\"}]", readText(hist));
+        String tabsTxt = readText(tabs);
+        assertTrue("tabs kept: " + tabsTxt, tabsTxt.contains("keep") && tabsTxt.contains("plain"));
+        assertTrue("oversized hist blob trimmed", !tabsTxt.contains("HHHHHHHHHH"));
+        assertTrue("small hist blob kept", tabsTxt.contains("SHORT"));
+        assertTrue("workspace kept container tab", readText(ws).contains("ws") && readText(ws).contains(keep));
+        int snapCount = snaps.listFiles() == null ? 0 : snaps.listFiles().length;
+        assertTrue("snapshots capped at 20 files: " + snapCount, snapCount <= 20);
+        assertTrue("newest snapshot survives", new File(snaps, "24.jpg").exists());
+        long filterBytes = dirBytes(filters);
+        assertTrue("filter derived capped at 16 MB: " + filterBytes,
+                filterBytes <= com.bolt.browser.util.StorageTruth.FILTER_DERIVED_CAP);
+        assertTrue("http cache cleared", !new File(new File(new File(webviewRoot, "Default"), "Cache"), "http.bin").exists());
+        assertTrue("app cache dir cleared", dirBytes(new File(dataRoot, "cache")) == 0L);
+        long after = com.bolt.browser.util.StorageTruth.measure(ctx).getTotalBytes();
+        assertTrue("measured total dropped: " + before + " -> " + after, after < before);
+        assertTrue("deep reclaim marker written", com.bolt.browser.util.StorageTruth.deepReclaimDone(ctx));
+        long[] second = com.bolt.browser.util.StorageTruth.deepReclaim(ctx, false);
+        assertEquals("deep reclaim runs once", 0L, second[0]);
+    }
+
+    /** v1.4.37-beta106 (P1.2) — enforceBudget uses the true cache-class
+     *  measurement and evicts oldest-first down to the 64 MB default. */
+    @Test
+    public void storageBudget_evictsCacheClassTo64MB() throws Exception {
+        for (int i = 0; i < 3; i++) {
+            File cache = new File(new File(webviewRoot, "Profile " + (301 + i)), "Cache");
+            cache.mkdirs();
+            java.io.RandomAccessFile raf = new java.io.RandomAccessFile(
+                    new File(cache, "video.bin"), "rw");
+            try { raf.setLength(30L * 1024 * 1024); } finally { raf.close(); }
+            new File(cache, "video.bin").setLastModified(1700000000000L + i * 1000L);
+        }
+        assertTrue("fixture starts over the 64 MB cache-class evict-to",
+                com.bolt.browser.util.StorageTruth.measure(ctx).getCacheClassBytes()
+                        > 64L * 1024 * 1024);
+        com.bolt.browser.util.CacheGuard.enforceBudget(ctx);
+        long cc = com.bolt.browser.util.StorageTruth.measure(ctx).getCacheClassBytes();
+        assertTrue("cache-class evicted to <= 64 MB: " + cc, cc <= 64L * 1024 * 1024);
+    }
+
+    private static String repeat(char ch, int n) {
+        char[] a = new char[n];
+        java.util.Arrays.fill(a, ch);
+        return new String(a);
     }
 
     private static long dirBytes(File f) {

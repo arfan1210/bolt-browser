@@ -1,4 +1,4 @@
-# HANDBACK — v1.4.37-beta106 (Round 4 HOTFIX 15: STORAGE RECLAMATION + REOPEN REMOVAL + CACHE BUDGET)
+# HANDBACK — v1.4.37-beta106 (Round 4 HOTFIX 15: THE STORAGE-TRUTH + ADJUSTABLE-SPLIT ROUND)
 
 versionCode 253 / "1.4.37-beta106" on wip/v1437 (main UNMOVED). Base =
 beta105 vc252 (6e384568). Written by freebuff for the next brain: this
@@ -476,12 +476,15 @@ audit reasoning.
     /** v1.4.37-beta106 (P1) — reclaim a closed container + write the diary
      *  line: "container close n=N profile=<name> delete=1|0 freedBytes=<size>". */
     public static long[] reclaimContainerProfileAndLog(Context c, int n, String name) {
+        long t0 = android.os.SystemClock.uptimeMillis();
         long[] r = reclaimContainerProfile(c, n, name);
+        long ms = Math.max(0L, android.os.SystemClock.uptimeMillis() - t0);
         try {
             com.bolt.browser.util.Diag.log(c, "container close n=" + n
                     + " profile=" + (name == null || name.isEmpty() ? "-" : name)
                     + " delete=" + (r[0] == 1L ? 1 : 0)
-                    + " freedBytes=" + r[1]);
+                    + " freedBytes=" + r[1]
+                    + " via=close ms=" + ms);
         } catch (Throwable ignored) {}
         return r;
     }
@@ -550,6 +553,115 @@ audit reasoning.
             }
         } catch (Throwable ignored) {}
         return freed;
+    }
+
+    /** v1.4.37-beta106 (P1.4) — THE ONE-TIME DEEP RECLAIM'S PROFILE LEG:
+     *  delete every registered container profile that no live mapping, no
+     *  tabs.json entry and no workspaces.json entry references, plus any
+     *  unregistered orphan "Profile <n>" dir. Returns {freedBytes, items}. */
+    public static long[] deepReclaimContainerProfiles(Context c) {
+        long[] out = new long[]{0L, 0L};
+        try {
+            if (c == null) return out;
+            java.io.File tabs = new java.io.File(c.getFilesDir(), "tabs.json");
+            java.io.File ws = new java.io.File(c.getFilesDir(), "workspaces.json");
+            String tabsTxt = readTextBounded(tabs, 12L * 1024 * 1024);
+            String wsTxt = readTextBounded(ws, 12L * 1024 * 1024);
+            java.util.HashSet<String> keep = new java.util.HashSet<>();
+            java.util.regex.Matcher m = java.util.regex.Pattern
+                    .compile("\\\"cpn\\\"\\s*:\\s*\\\"([^\\\"]+)\\\"")
+                    .matcher(tabsTxt + "\n" + wsTxt);
+            while (m.find()) {
+                String nm = m.group(1);
+                if (nm != null && nm.length() > 0 && nm.length() <= 128) keep.add(nm);
+            }
+            android.content.SharedPreferences sp = null;
+            try {
+                sp = c.getSharedPreferences("bolt_container_profiles", Context.MODE_PRIVATE);
+            } catch (Throwable ignored) {}
+            if (sp != null) {
+                for (java.util.Map.Entry<String, ?> e : sp.getAll().entrySet()) {
+                    String k = e.getKey();
+                    Object v = e.getValue();
+                    if (k == null || !k.startsWith("p") || !(v instanceof String)) continue;
+                    String name = (String) v;
+                    int slot;
+                    try { slot = Integer.parseInt(k.substring(1)); } catch (Throwable ignored) { continue; }
+                    if (referenced(tabsTxt, name, slot) || referenced(wsTxt, name, slot)) keep.add(name);
+                }
+            }
+            java.io.File dataRoot = c.getFilesDir().getParentFile();
+            if (dataRoot == null || !dataRoot.isDirectory()) return out;
+            java.io.File[] kids = dataRoot.listFiles();
+            if (kids == null) return out;
+            for (java.io.File root : kids) {
+                if (!root.isDirectory() || !isWebViewRootName(root.getName())) continue;
+                org.json.JSONArray list = readProfileList(new java.io.File(root, "pref_store"));
+                if (list == null) continue; // no registry: never guess
+                java.util.HashSet<String> keptPaths = new java.util.HashSet<>();
+                int lim = Math.min(list.length(), 512);
+                for (int i = 0; i < lim; i++) {
+                    org.json.JSONObject e = list.optJSONObject(i);
+                    if (e == null) continue;
+                    String name = e.optString("name");
+                    String path = e.optString("path");
+                    boolean isContainer = name != null && (name.startsWith(CONTAINER_PROFILE_PREFIX)
+                            || name.startsWith(LEGACY_CONTAINER_PROFILE_PREFIX));
+                    if (!isContainer) {
+                        if (path != null && path.length() > 0) keptPaths.add(path);
+                        continue;
+                    }
+                    boolean live;
+                    synchronized (CONTAINER_PROFILE_NAMES) {
+                        live = CONTAINER_PROFILE_NAMES.containsValue(name);
+                    }
+                    if (live || keep.contains(name)) {
+                        if (path != null && path.length() > 0) keptPaths.add(path);
+                        continue;
+                    }
+                    if (path == null || !com.bolt.browser.ui.BrowserActivity
+                            .CONTAINER_PROFILE_DIR.matcher(path).matches()) continue;
+                    java.io.File dir = new java.io.File(root, path);
+                    if (!dir.isDirectory()) continue;
+                    out[0] += deleteTreeCount(dir);
+                    if (!dir.exists()) out[1]++;
+                }
+                // orphan "Profile <n>" dirs no registry entry owns
+                java.io.File[] rk = root.listFiles();
+                if (rk != null) {
+                    for (java.io.File d : rk) {
+                        if (!d.isDirectory()) continue;
+                        if (!com.bolt.browser.ui.BrowserActivity
+                                .CONTAINER_PROFILE_DIR.matcher(d.getName()).matches()) continue;
+                        if (keptPaths.contains(d.getName())) continue;
+                        out[0] += deleteTreeCount(d);
+                        if (!d.exists()) out[1]++;
+                    }
+                }
+            }
+            // drop mappings whose profile is gone/closed
+            try {
+                if (sp != null) {
+                    android.content.SharedPreferences.Editor ed = sp.edit();
+                    boolean anyRemoved = false;
+                    for (java.util.Map.Entry<String, ?> en : sp.getAll().entrySet()) {
+                        String k = en.getKey();
+                        Object v = en.getValue();
+                        if (k == null || !k.startsWith("p") || !(v instanceof String)) continue;
+                        String nm = (String) v;
+                        boolean live;
+                        synchronized (CONTAINER_PROFILE_NAMES) {
+                            live = CONTAINER_PROFILE_NAMES.containsValue(nm);
+                        }
+                        if (live || keep.contains(nm)) continue;
+                        ed.remove(k);
+                        anyRemoved = true;
+                    }
+                    if (anyRemoved) ed.commit();
+                }
+            } catch (Throwable ignored) {}
+        } catch (Throwable ignored) {}
+        return out;
     }
 
     /** v1.4.37-beta101 (P1) — allocate + persist a BRAND-NEW profile name for
@@ -1116,6 +1228,10 @@ audit reasoning.
             // v1.4.37-beta104 (A3) — reclaim abandoned container profiles
             // (including the legacy bolt-container-* corpses) off the UI thread.
             try { com.bolt.browser.core.Tab.sweepContainerProfiles(this); }
+            catch (Throwable ignored) {}
+            // v1.4.37-beta106 (P1.1/P1.4) — the one-time upgrade deep
+            // reclaim + the startup storage breakdown (off the UI thread).
+            try { com.bolt.browser.util.StorageTruth.onAppStart(this); }
             catch (Throwable ignored) {}
             registerActivityLifecycleCallbacks(new ActivityLifecycleCallbacks() {
 ```
@@ -2554,6 +2670,163 @@ audit reasoning.
         }
     }
 
+    /** v1.4.37-beta106 (P2) — the integer percent label for the split ratio. */
+    private int splitPct(float w) {
+        return Math.round(Math.max(0f, Math.min(1f, w)) * 100f);
+    }
+
+    /** v1.4.37-beta106 (P2) — apply + clamp the split ratio. Min pane height
+     *  is 120 dp each side; the ratio persists in Prefs when [persist] and
+     *  every change logs `split ratio top=<pct> bot=<pct> src=drag|preset|restore`. */
+    protected void applySplitRatio(float ratio, String src, boolean persist) {
+        try {
+            if (!splitOn() || splitLL == null) return;
+            float r = ratio;
+            int avail = splitLL.getHeight()
+                    - (splitDivider == null ? 0 : splitDivider.getHeight());
+            if (avail > 0) {
+                float minR = Math.min(0.45f, Fx.dp(this, 120) / (float) avail);
+                r = Math.max(minR, Math.min(1f - minR, r));
+            }
+            r = Math.max(0.20f, Math.min(0.80f, r));
+            splitWeight = r;
+            if (splitTopLp != null) splitTopLp.weight = r;
+            if (splitBotLp != null) splitBotLp.weight = 1f - r;
+            splitLL.requestLayout();
+            if (persist) {
+                try { prefs.setSplitRatio(r); } catch (Throwable ignored) {}
+            }
+            if (src != null) {
+                try {
+                    com.bolt.browser.util.Diag.log(this, "split ratio top="
+                            + splitPct(r) + " bot=" + splitPct(1f - r)
+                            + " src=" + src);
+                } catch (Throwable ignored) {}
+            }
+        } catch (Throwable ignored) {}
+    }
+
+    /** v1.4.37-beta106 (P2) — long-press presets (30/50/70): one gesture,
+     *  then one tap picks the ratio. */
+    protected void showSplitRatioPresets() {
+        try {
+            String[] opts = new String[]{"30 / 70", "50 / 50", "70 / 30"};
+            com.bolt.browser.util.Ui.choiceSheet(this, "Split ratio", opts, -1, pick -> {
+                if (pick < 0) return;
+                float r = pick == 0 ? 0.30f : pick == 2 ? 0.70f : 0.50f;
+                applySplitRatio(r, "preset", true);
+            });
+        } catch (Throwable ignored) {}
+    }
+
+    /** v1.4.37-beta106 (P2) — the split handle: a 28 dp touch band with a
+     *  visible grip. Drag moves the divider live under the finger; long-press
+     *  opens the 30/50/70 presets; release persists the ratio (src=drag). */
+    protected class SplitHandle extends View {
+        private final android.graphics.Paint gripPaint =
+                new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
+        private final android.os.Handler pressH =
+                new android.os.Handler(android.os.Looper.getMainLooper());
+        private float downRawY;
+        private boolean dragging;
+        private boolean longFired;
+        private final Runnable longPress = () -> {
+            if (dragging) return;
+            longFired = true;
+            try { performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS); }
+            catch (Throwable ignored) {}
+            showSplitRatioPresets();
+        };
+
+        SplitHandle(android.content.Context c) {
+            super(c);
+            setClickable(true);
+            setFocusable(true);
+            setContentDescription("Split divider — drag to resize, long press for 30/50/70 presets");
+        }
+
+        @Override
+        protected void onDraw(android.graphics.Canvas canvas) {
+            super.onDraw(canvas);
+            try {
+                float cx = getWidth() / 2f;
+                float cy = getHeight() / 2f;
+                float half = Fx.dp(getContext(), 22);
+                gripPaint.setColor(Fx.dim(getContext()));
+                gripPaint.setAlpha(150);
+                for (int i = -1; i <= 1; i++) {
+                    float y = cy + i * Fx.dp(getContext(), 6);
+                    canvas.drawRoundRect(cx - half, y - 2f,
+                            cx + half, y + 2f,
+                            Fx.dp(getContext(), 2), Fx.dp(getContext(), 2), gripPaint);
+                }
+            } catch (Throwable ignored) {}
+        }
+
+        private void dragTo(float rawY) {
+            try {
+                if (splitLL == null) return;
+                int[] loc = new int[2];
+                splitLL.getLocationOnScreen(loc);
+                int avail = splitLL.getHeight()
+                        - (splitDivider == null ? 0 : splitDivider.getHeight());
+                if (avail <= 0) return;
+                float rel = rawY - loc[1]
+                        - (splitDivider == null ? 0 : splitDivider.getHeight() / 2f);
+                applySplitRatio(rel / avail, null, false);
+            } catch (Throwable ignored) {}
+        }
+
+        @Override
+        public boolean onTouchEvent(android.view.MotionEvent ev) {
+            try {
+                switch (ev.getActionMasked()) {
+                    case android.view.MotionEvent.ACTION_DOWN:
+                        downRawY = ev.getRawY();
+                        dragging = false;
+                        longFired = false;
+                        pressH.removeCallbacks(longPress);
+                        pressH.postDelayed(longPress, android.view.ViewConfiguration
+                                .get(getContext()).getLongPressTimeout());
+                        return true;
+                    case android.view.MotionEvent.ACTION_MOVE:
+                        if (!longFired) {
+                            if (!dragging && Math.abs(ev.getRawY() - downRawY)
+                                    > Fx.dp(getContext(), 6)) {
+                                dragging = true;
+                                pressH.removeCallbacks(longPress);
+                            }
+                            if (dragging) dragTo(ev.getRawY());
+                        }
+                        return true;
+                    case android.view.MotionEvent.ACTION_UP:
+                        pressH.removeCallbacks(longPress);
+                        if (!longFired) {
+                            if (dragging) {
+                                dragging = false;
+                                applySplitRatio(splitWeight, "drag", true);
+                            } else {
+                                performClick();
+                            }
+                        }
+                        dragging = false;
+                        return true;
+                    case android.view.MotionEvent.ACTION_CANCEL:
+                        pressH.removeCallbacks(longPress);
+                        dragging = false;
+                        return true;
+                }
+            } catch (Throwable ignored) {}
+            return super.onTouchEvent(ev);
+        }
+
+        @Override
+        public boolean performClick() {
+            super.performClick();
+            return true;
+        }
+    }
+
     /** v1.4.37-beta105 (P1) — unmount the pair WITHOUT touching either
      *  tab: both views detach from their panes, the pair leaves flContent,
      *  and the focus/chrome fields reset. Callers then run showTab or fall
@@ -2569,6 +2842,9 @@ audit reasoning.
             splitBotIdx = -1;
             splitTopTab = null;
             splitBotTab = null;
+            splitDivider = null;
+            splitTopLp = null;
+            splitBotLp = null;
             try { if (top != null) top.removeAllViews(); } catch (Throwable ignored) {}
             try { if (bot != null) bot.removeAllViews(); } catch (Throwable ignored) {}
             try {
@@ -2673,7 +2949,8 @@ audit reasoning.
         try { applyContentInsets(); } catch (Throwable ignored) {}
         try {
             com.bolt.browser.util.Diag.log(this, "split remount top="
-                    + splitTopIdx + " bot=" + splitBotIdx);
+                    + splitTopIdx + " bot=" + splitBotIdx
+                    + " ratio=" + splitPct(splitWeight) + "/" + splitPct(1f - splitWeight));
         } catch (Throwable ignored) {}
     }
 
@@ -2726,42 +3003,24 @@ audit reasoning.
                 catch (Throwable ignored) {}
                 return;
             }
-            // build the pair container
+            // build the pair container (v1.4.37-beta106 P2: a >=28 dp
+            // draggable handle with a visible grip; presets 30/50/70 on
+            // long-press; ratio persisted globally and restored per split)
             LinearLayout ll = new LinearLayout(this);
             ll.setOrientation(LinearLayout.VERTICAL);
             splitTopPane = new SplitPane(this, false);
             splitBotPane = new SplitPane(this, true);
-            final View divider = new View(this);
-            divider.setBackgroundColor(Fx.dim(this));
-            LinearLayout.LayoutParams topLp = new LinearLayout.LayoutParams(-1, 0, 0.5f);
-            LinearLayout.LayoutParams divLp = new LinearLayout.LayoutParams(-1, Fx.dp(this, 6));
-            LinearLayout.LayoutParams botLp = new LinearLayout.LayoutParams(-1, 0, 0.5f);
-            ll.addView(splitTopPane, topLp);
+            splitTopLp = new LinearLayout.LayoutParams(-1, 0, 0.5f);
+            splitBotLp = new LinearLayout.LayoutParams(-1, 0, 0.5f);
+            final SplitHandle divider = new SplitHandle(this);
+            splitDivider = divider;
+            LinearLayout.LayoutParams divLp = new LinearLayout.LayoutParams(-1, Fx.dp(this, 28));
+            ll.addView(splitTopPane, splitTopLp);
             ll.addView(divider, divLp);
-            ll.addView(splitBotPane, botLp);
-            // THE DIVIDER DRAG: the weight pair resizes live under the finger
-            // (clamped 0.2..0.8 — neither pane ever dies)
-            // v1.4.37-beta85 (P1) — RESERVE-BEFORE-ATTACHTREE: the divider
-            // owns the drag feed; PressFx must never replace it.
+            ll.addView(splitBotPane, splitBotLp);
+            // RESERVE-BEFORE-ATTACHTREE: the handle owns its touch feed;
+            // PressFx must never replace it.
             com.bolt.browser.util.PressFx.reserve(divider);
-            divider.setOnTouchListener((v2, ev) -> {
-                try {
-                    if (ev.getActionMasked() == android.view.MotionEvent.ACTION_MOVE
-                            || ev.getActionMasked() == android.view.MotionEvent.ACTION_DOWN) {
-                        float fy = ev.getY() + divider.getTop() + ll.getTop();
-                        float h = ll.getHeight();
-                        if (h > 0) {
-                            float w = (fy / h);
-                            splitWeight = Math.max(0.2f, Math.min(0.8f, w));
-                            topLp.weight = splitWeight;
-                            botLp.weight = 1f - splitWeight;
-                            ll.requestLayout();
-                            return true;
-                        }
-                    }
-                } catch (Throwable ignored) {}
-                return false;
-            });
             for (View v : new View[] { topView, botView }) {
                 try {
                     if (v.getParent() instanceof ViewGroup)
@@ -2775,17 +3034,20 @@ audit reasoning.
             splitBotIdx = botIdx;
             splitTopTab = tTop;
             splitBotTab = tBot;
+            splitWeight = prefs.splitRatio();
             mountSplitPanes();
             setSplitFocus(false);
             shownTabRef = tTop;
             shownTabIndex = topIdx;
             updateBars();
             try { applyContentInsets(); } catch (Throwable ignored) {}
+            final String enterRatio = splitPct(splitWeight) + "/" + splitPct(1f - splitWeight);
             try {
                 com.bolt.browser.util.Diag.log(this, "split enter top=" + topIdx
-                        + " bot=" + botIdx);
+                        + " bot=" + botIdx + " ratio=" + enterRatio);
             } catch (Throwable ignored) {}
-            Fx.toast(this, "Split view — drag the divider, tap a pane to focus it");
+            applySplitRatio(splitWeight, "restore", false);
+            Fx.toast(this, "Split view — drag the handle, long-press for 30/50/70, tap a pane to focus it");
         } catch (Throwable t) {
             try { unmountSplit(); } catch (Throwable ignored) {}
             try { showTab(Math.max(0, tm.active)); } catch (Throwable ignored) {}
@@ -3029,6 +3291,67 @@ public class SplitViewTest {
                 a.splitTopPane.getChildAt(0));
     }
 
+    /** v1.4.37-beta106 (P2) — the divider ratio persists, restores on the
+     *  next split, and the presets 30/50/70 set the weight pair. */
+    @Test
+    public void splitRatio_presetsPersistAndRestore() {
+        BrowserActivity a = fresh();
+        addWebTab(a, "https://example.com/");
+        a.enterSplitView();
+        assertTrue(a.splitOn());
+        assertNotNull("handle exists", a.splitDivider);
+        assertTrue("touch band >= 28 dp", a.splitDivider.getLayoutParams().height
+                >= a.splitDivider.getContext().getResources().getDisplayMetrics().density * 28f);
+        a.applySplitRatio(0.30f, "preset", true);
+        assertEquals("30/70 preset stored in prefs", 0.30f, a.prefs.splitRatio(), 0.01f);
+        assertEquals("top weight follows the preset", 0.30f, a.splitTopLp.weight, 0.01f);
+        assertEquals("bottom weight follows the preset", 0.70f, a.splitBotLp.weight, 0.01f);
+        Tab top = a.splitTopTab, bot = a.splitBotTab;
+        assertEquals("top web stays in its pane", top.web, a.splitTopPane.getChildAt(0));
+        assertEquals("bottom home stays in its pane", a.homeView, a.splitBotPane.getChildAt(0));
+        a.exitSplitView(false);
+        assertTrue("top tab kept across exit", a.tm.tabs.contains(top));
+        assertTrue("bottom tab kept across exit", a.tm.tabs.contains(bot));
+        a.enterSplitView();
+        assertEquals("ratio restored on the next split", 0.30f, a.splitWeight, 0.01f);
+        a.applySplitRatio(0.70f, "preset", true);
+        assertEquals("70/30 preset stored", 0.70f, a.prefs.splitRatio(), 0.01f);
+        a.applySplitRatio(0.50f, "preset", true);
+        assertEquals("50/50 preset stored", 0.50f, a.prefs.splitRatio(), 0.01f);
+    }
+
+    /** v1.4.37-beta106 (P2) — a drag moves the ratio live and release
+     *  persists it; the 120 dp minimum pane height clamps both sides. */
+    @Test
+    public void splitRatio_dragLiveAndReleasePersistsAndClamps() {
+        BrowserActivity a = fresh();
+        addWebTab(a, "https://example.com/");
+        a.enterSplitView();
+        assertTrue(a.splitOn());
+        a.splitLL.measure(
+                android.view.View.MeasureSpec.makeMeasureSpec(720, android.view.View.MeasureSpec.EXACTLY),
+                android.view.View.MeasureSpec.makeMeasureSpec(1000, android.view.View.MeasureSpec.EXACTLY));
+        a.splitLL.layout(0, 0, 720, 1000);
+        a.applySplitRatio(0.05f, null, false);
+        float minR = Math.min(0.45f, 120f / (float) (1000 - a.splitDivider.getHeight()));
+        assertTrue("min pane clamp applied: " + a.splitWeight, a.splitWeight >= minR - 0.001f);
+        long down = android.os.SystemClock.uptimeMillis();
+        android.view.MotionEvent d = android.view.MotionEvent.obtain(down, down,
+                android.view.MotionEvent.ACTION_DOWN, 360f, 14f, 0);
+        android.view.MotionEvent m = android.view.MotionEvent.obtain(down, down + 20,
+                android.view.MotionEvent.ACTION_MOVE, 360f, 300f, 0);
+        android.view.MotionEvent u = android.view.MotionEvent.obtain(down, down + 40,
+                android.view.MotionEvent.ACTION_UP, 360f, 300f, 0);
+        a.splitDivider.dispatchTouchEvent(d);
+        a.splitDivider.dispatchTouchEvent(m);
+        a.splitDivider.dispatchTouchEvent(u);
+        d.recycle(); m.recycle(); u.recycle();
+        assertTrue("drag moved the ratio live", a.splitWeight > 0.2f);
+        assertEquals("release persisted the dragged ratio", a.splitWeight,
+                a.prefs.splitRatio(), 0.01f);
+        assertEquals("weights sum to 1", 1.0f, a.splitTopLp.weight + a.splitBotLp.weight, 0.001f);
+    }
+
     /** THE MEMBER-CLOSE LAW: closing the bottom member tears the pair down
      *  cleanly (no stale index/pane, no crash) and shows the surviving tab. */
     @Test
@@ -3097,12 +3420,15 @@ public class SplitViewTest {
     /** v1.4.37-beta106 (P1) — reclaim a closed container + write the diary
      *  line: "container close n=N profile=<name> delete=1|0 freedBytes=<size>". */
     public static long[] reclaimContainerProfileAndLog(Context c, int n, String name) {
+        long t0 = android.os.SystemClock.uptimeMillis();
         long[] r = reclaimContainerProfile(c, n, name);
+        long ms = Math.max(0L, android.os.SystemClock.uptimeMillis() - t0);
         try {
             com.bolt.browser.util.Diag.log(c, "container close n=" + n
                     + " profile=" + (name == null || name.isEmpty() ? "-" : name)
                     + " delete=" + (r[0] == 1L ? 1 : 0)
-                    + " freedBytes=" + r[1]);
+                    + " freedBytes=" + r[1]
+                    + " via=close ms=" + ms);
         } catch (Throwable ignored) {}
         return r;
     }
@@ -3171,6 +3497,115 @@ public class SplitViewTest {
             }
         } catch (Throwable ignored) {}
         return freed;
+    }
+
+    /** v1.4.37-beta106 (P1.4) — THE ONE-TIME DEEP RECLAIM'S PROFILE LEG:
+     *  delete every registered container profile that no live mapping, no
+     *  tabs.json entry and no workspaces.json entry references, plus any
+     *  unregistered orphan "Profile <n>" dir. Returns {freedBytes, items}. */
+    public static long[] deepReclaimContainerProfiles(Context c) {
+        long[] out = new long[]{0L, 0L};
+        try {
+            if (c == null) return out;
+            java.io.File tabs = new java.io.File(c.getFilesDir(), "tabs.json");
+            java.io.File ws = new java.io.File(c.getFilesDir(), "workspaces.json");
+            String tabsTxt = readTextBounded(tabs, 12L * 1024 * 1024);
+            String wsTxt = readTextBounded(ws, 12L * 1024 * 1024);
+            java.util.HashSet<String> keep = new java.util.HashSet<>();
+            java.util.regex.Matcher m = java.util.regex.Pattern
+                    .compile("\\\"cpn\\\"\\s*:\\s*\\\"([^\\\"]+)\\\"")
+                    .matcher(tabsTxt + "\n" + wsTxt);
+            while (m.find()) {
+                String nm = m.group(1);
+                if (nm != null && nm.length() > 0 && nm.length() <= 128) keep.add(nm);
+            }
+            android.content.SharedPreferences sp = null;
+            try {
+                sp = c.getSharedPreferences("bolt_container_profiles", Context.MODE_PRIVATE);
+            } catch (Throwable ignored) {}
+            if (sp != null) {
+                for (java.util.Map.Entry<String, ?> e : sp.getAll().entrySet()) {
+                    String k = e.getKey();
+                    Object v = e.getValue();
+                    if (k == null || !k.startsWith("p") || !(v instanceof String)) continue;
+                    String name = (String) v;
+                    int slot;
+                    try { slot = Integer.parseInt(k.substring(1)); } catch (Throwable ignored) { continue; }
+                    if (referenced(tabsTxt, name, slot) || referenced(wsTxt, name, slot)) keep.add(name);
+                }
+            }
+            java.io.File dataRoot = c.getFilesDir().getParentFile();
+            if (dataRoot == null || !dataRoot.isDirectory()) return out;
+            java.io.File[] kids = dataRoot.listFiles();
+            if (kids == null) return out;
+            for (java.io.File root : kids) {
+                if (!root.isDirectory() || !isWebViewRootName(root.getName())) continue;
+                org.json.JSONArray list = readProfileList(new java.io.File(root, "pref_store"));
+                if (list == null) continue; // no registry: never guess
+                java.util.HashSet<String> keptPaths = new java.util.HashSet<>();
+                int lim = Math.min(list.length(), 512);
+                for (int i = 0; i < lim; i++) {
+                    org.json.JSONObject e = list.optJSONObject(i);
+                    if (e == null) continue;
+                    String name = e.optString("name");
+                    String path = e.optString("path");
+                    boolean isContainer = name != null && (name.startsWith(CONTAINER_PROFILE_PREFIX)
+                            || name.startsWith(LEGACY_CONTAINER_PROFILE_PREFIX));
+                    if (!isContainer) {
+                        if (path != null && path.length() > 0) keptPaths.add(path);
+                        continue;
+                    }
+                    boolean live;
+                    synchronized (CONTAINER_PROFILE_NAMES) {
+                        live = CONTAINER_PROFILE_NAMES.containsValue(name);
+                    }
+                    if (live || keep.contains(name)) {
+                        if (path != null && path.length() > 0) keptPaths.add(path);
+                        continue;
+                    }
+                    if (path == null || !com.bolt.browser.ui.BrowserActivity
+                            .CONTAINER_PROFILE_DIR.matcher(path).matches()) continue;
+                    java.io.File dir = new java.io.File(root, path);
+                    if (!dir.isDirectory()) continue;
+                    out[0] += deleteTreeCount(dir);
+                    if (!dir.exists()) out[1]++;
+                }
+                // orphan "Profile <n>" dirs no registry entry owns
+                java.io.File[] rk = root.listFiles();
+                if (rk != null) {
+                    for (java.io.File d : rk) {
+                        if (!d.isDirectory()) continue;
+                        if (!com.bolt.browser.ui.BrowserActivity
+                                .CONTAINER_PROFILE_DIR.matcher(d.getName()).matches()) continue;
+                        if (keptPaths.contains(d.getName())) continue;
+                        out[0] += deleteTreeCount(d);
+                        if (!d.exists()) out[1]++;
+                    }
+                }
+            }
+            // drop mappings whose profile is gone/closed
+            try {
+                if (sp != null) {
+                    android.content.SharedPreferences.Editor ed = sp.edit();
+                    boolean anyRemoved = false;
+                    for (java.util.Map.Entry<String, ?> en : sp.getAll().entrySet()) {
+                        String k = en.getKey();
+                        Object v = en.getValue();
+                        if (k == null || !k.startsWith("p") || !(v instanceof String)) continue;
+                        String nm = (String) v;
+                        boolean live;
+                        synchronized (CONTAINER_PROFILE_NAMES) {
+                            live = CONTAINER_PROFILE_NAMES.containsValue(nm);
+                        }
+                        if (live || keep.contains(nm)) continue;
+                        ed.remove(k);
+                        anyRemoved = true;
+                    }
+                    if (anyRemoved) ed.commit();
+                }
+            } catch (Throwable ignored) {}
+        } catch (Throwable ignored) {}
+        return out;
     }
 
 ```
@@ -3309,6 +3744,11 @@ public class SplitViewTest {
                 try {
                     com.bolt.browser.util.CacheGuard.enforceBudget(appC);
                 } catch (Throwable ignored) {}
+                // v1.4.37-beta106 (P1.1) — storage breakdown after each
+                // container close (already off the UI thread)
+                try {
+                    com.bolt.browser.util.StorageTruth.logNow(appC, "container-close");
+                } catch (Throwable ignored) {}
             }, "bolt-container-close");
             th.setDaemon(true);
             th.start();
@@ -3340,10 +3780,13 @@ public class SplitViewTest {
 
 ```
 ```kotlin
-    /** v1.4.37-beta106 (P3) — THE CACHE BUDGET ENFORCER. Synchronous (call
-     *  from a worker thread): every profile's cache subtrees are trimmed
-     *  when over 50 MB; when the whole app data dir is over 200 MB every
-     *  allowlisted cache subtree is emptied. Returns bytes freed. */
+    /** v1.4.37-beta106 (P1.2) — THE CACHE BUDGET ENFORCER. Synchronous
+     *  (call from a worker thread). Per profile: cache subtrees over 50 MB
+     *  are emptied; the HTTP Cache dir over 32 MB is trimmed oldest-first.
+     *  App-wide: the TRUE measured cache-class total is compared with the
+     *  user's thresholds (default evict-to 64 MB, warn 96 MB) and evicted
+     *  oldest-first; the hard 200 MB data budget still empties every cache
+     *  subtree. Every reclaim line reports measured bytes. */
     @JvmStatic
     fun enforceBudget(ctx: Context): Long {
         val app = ctx.applicationContext ?: ctx
@@ -3381,9 +3824,45 @@ public class SplitViewTest {
                             Diag.log(app, "cache evict profile=" + prof.name
                                     + " bytes=" + f)
                         } catch (_: Throwable) {}
+                    } else {
+                        // P1.5 — the HTTP cache rolls at <= 32 MB oldest-first
+                        val cacheDir = File(prof, "Cache")
+                        if (cacheDir.isDirectory && du(cacheDir) > StorageTruth.HTTP_CACHE_CAP) {
+                            val del = LongArray(1)
+                            val f2 = StorageTruth.trimDirOldest(cacheDir, StorageTruth.HTTP_CACHE_CAP, del)
+                            freed += f2
+                            if (f2 > 0) try {
+                                Diag.log(app, "cache evict http profile=" + prof.name
+                                        + " freed=" + f2 + " capMb=32")
+                            } catch (_: Throwable) {}
+                        }
                     }
                 }
             }
+            // P1.2 — the TRUE measured cache-class budget (not the blind
+            // 167 MB walk): evict oldest first under the user's threshold.
+            val prefs = Prefs.get(app)
+            val evictTo = prefs.storageEvictToMB().toLong() * 1024L * 1024L
+            val warnAt = prefs.storageWarnMB().toLong() * 1024L * 1024L
+            val truth = StorageTruth.measure(app)
+            var over = truth.cacheClassBytes > warnAt || truth.totalBytes > DATA_BUDGET
+            if (truth.cacheClassBytes > evictTo) {
+                val f3 = StorageTruth.evictCacheClassTo(app, evictTo)
+                freed += f3
+                try {
+                    Diag.log(app, "cache evict cacheClass freed=" + f3
+                            + " targetMb=" + (evictTo / 1048576L))
+                } catch (_: Throwable) {}
+            }
+            val after = StorageTruth.measure(app)
+            if (after.cacheClassBytes > warnAt || after.totalBytes > DATA_BUDGET) over = true
+            try {
+                Diag.log(app, "storage budget total=" + StorageTruth.mb(after.totalBytes)
+                        + "mb over=" + (if (over) 1 else 0)
+                        + " cacheClassMB=" + StorageTruth.mb(after.cacheClassBytes)
+                        + " warnMB=" + (warnAt / 1048576L)
+                        + " evictToMB=" + (evictTo / 1048576L))
+            } catch (_: Throwable) {}
             val before = du(File(dataDir))
             if (before > DATA_BUDGET) {
                 val f = emptyAll(cacheDirs(app))
@@ -3503,6 +3982,12 @@ public class SplitViewTest {
      *  total data-dir budget, and the profiles stay registered. */
     @Test
     public void cacheBudget_tenContainers_stayUnder200MB() throws Exception {
+        // a previous test's async close-time budget pass may still be running;
+        // let it settle before building this fixture (no assertion weakened).
+        long settle = System.currentTimeMillis() + 3000L;
+        while (System.currentTimeMillis() < settle && dirBytes(dataRoot) > 4L * 1024 * 1024) {
+            Thread.sleep(50L);
+        }
         for (int i = 0; i < 10; i++) {
             File cache = new File(new File(webviewRoot, "Profile " + (92 + i)), "Cache");
             cache.mkdirs();
@@ -3520,6 +4005,173 @@ public class SplitViewTest {
                         && new File(webviewRoot, "Profile 101").isDirectory());
     }
 
+    /** v1.4.37-beta106 (P1.1) — the storage breakdown names every class and
+     *  totalMB matches the data-dir walk (Android Settings Data excludes the
+     *  top-level cache/code_cache dirs) within +/-5%. */
+    @Test
+    public void storageBreakdown_reportsEveryClassAndTrueTotal() throws Exception {
+        writeText(new File(new File(webviewRoot, "Default"), "Cookies"), "cookie");
+        writeText(new File(new File(new File(webviewRoot, "Default"), "Cache"), "c.bin"), "cache");
+        writeText(new File(new File(webviewRoot, "Profile 80"), "Cookies"), "p-cookie");
+        writeText(new File(new File(new File(webviewRoot, "Profile 80"), "Cache"), "p.bin"), "p-cache");
+        writeText(new File(new File(ctx.getFilesDir(), "switch_snaps"), "1.jpg"), "snap");
+        writeText(new File(new File(ctx.getFilesDir(), "filters"), "builtin_hzpro.txt"), "filters");
+        writeText(new File(ctx.getFilesDir(), "passwords.dat"), "vault");
+        writeText(new File(ctx.getFilesDir(), "bookmarks.json"), "[]");
+        writeText(new File(ctx.getFilesDir(), "tabs.json"),
+                "[{\"url\":\"https://a\",\"hist\":\"" + repeat('A', 600) + "\"}]");
+        writeText(new File(new File(dataRoot, "databases"), "app.db"), "db");
+        writeText(new File(new File(dataRoot, "shared_prefs"), "x.xml"), "pref");
+        writeText(new File(new File(ctx.getFilesDir(), "dlparts"), "a.part"), "part");
+        writeText(new File(new File(dataRoot, "cache"), "tmp.bin"), "top-cache");
+
+        com.bolt.browser.util.StorageTruth.Breakdown b =
+                com.bolt.browser.util.StorageTruth.measure(ctx);
+        String line = b.line("test");
+        for (String k : new String[]{"webViewDefaultMB=", "webViewProfilesMB=",
+                "httpCacheMB=", "snapsMB=", "histBlobsMB=", "filtersDerivedMB=",
+                "dbsMB=", "prefsMB=", "vaultMB=", "downloadsMB=", "otherMB=",
+                "totalMB=", "cacheClassMB="}) {
+            assertTrue("breakdown names " + k, line.contains(k));
+        }
+        assertTrue("default profile measured", b.getWebViewDefault() > 0);
+        assertTrue("named profile measured", b.getWebViewProfiles() > 0);
+        assertTrue("http cache measured", b.getHttpCache() > 0);
+        assertTrue("snapshots measured", b.getSnaps() > 0);
+        assertTrue("filter derived measured", b.getFiltersDerived() > 0);
+        assertTrue("vault measured", b.getVault() > 0);
+        assertTrue("downloads parts measured", b.getDownloads() > 0);
+        assertTrue("dbs measured", b.getDbs() > 0);
+        assertTrue("prefs measured", b.getPrefs() > 0);
+        assertTrue("hist blobs measured", b.getHistBlobs() > 0);
+        long walk = 0;
+        for (File top : dataRoot.listFiles()) {
+            String n = top.getName();
+            if ("cache".equals(n) || "code_cache".equals(n)) continue;
+            walk += dirBytes(top);
+        }
+        double delta = Math.abs(b.getTotalBytes() - walk) / (double) Math.max(1L, walk);
+        assertTrue("totalMB within +/-5% of the walk: " + b.getTotalBytes() + " vs " + walk,
+                delta <= 0.05);
+    }
+
+    /** v1.4.37-beta106 (P1.4/P1.5) — deep reclaim drops cache-class, over-cap
+     *  derived data and orphan/legacy profiles, while vault/bookmarks/history/
+     *  live profile cookies/tabs/workspaces survive. Idempotent. */
+    @Test
+    public void storageDeepReclaim_freesGarbageAndPreservesUserData() throws Exception {
+        String keep = Tab.CONTAINER_PROFILE_PREFIX + "70-keep";
+        String gone = Tab.CONTAINER_PROFILE_PREFIX + "71-gone";
+        String legacy = Tab.LEGACY_CONTAINER_PROFILE_PREFIX + "72";
+        File prefStore = new File(webviewRoot, "pref_store");
+        writeText(prefStore, "{\"profile.counter\": 90, \"profile.list\":["
+                + "{\"name\":\"" + keep + "\",\"path\":\"Profile 70\"},"
+                + "{\"name\":\"" + gone + "\",\"path\":\"Profile 71\"},"
+                + "{\"name\":\"" + legacy + "\",\"path\":\"Profile 72\"}]}");
+        ctx.getSharedPreferences("bolt_container_profiles", Context.MODE_PRIVATE)
+                .edit().putString("p70", keep).putString("p71", gone).putString("p72", legacy).commit();
+        File keepDir = new File(webviewRoot, "Profile 70");
+        writeText(new File(keepDir, "Cookies"), "LIVE-COOKIE");
+        writeText(new File(new File(keepDir, "Local Storage"), "ls"), "LOGIN-STATE");
+        File goneDir = new File(webviewRoot, "Profile 71");
+        writeText(new File(goneDir, "Cookies"), "dead");
+        writeText(new File(new File(new File(webviewRoot, "Profile 71"), "Cache"), "c.bin"), "dead-cache");
+        File legacyDir = new File(webviewRoot, "Profile 72");
+        writeText(new File(legacyDir, "Cookies"), "old");
+        File orphanDir = new File(webviewRoot, "Profile 73");
+        writeText(new File(orphanDir, "Cookies"), "orphan");
+        writeText(new File(new File(new File(webviewRoot, "Default"), "Cache"), "http.bin"),
+                repeat('C', 200000));
+        writeText(new File(new File(webviewRoot, "Default"), "Cookies"), "MAIN-COOKIE");
+        File vault = new File(ctx.getFilesDir(), "passwords.dat");
+        File bm = new File(ctx.getFilesDir(), "bookmarks.json");
+        File hist = new File(ctx.getFilesDir(), "history.json");
+        writeText(vault, "VAULT-SECRET");
+        writeText(bm, "[{\"url\":\"https://bm\",\"title\":\"BM\"}]");
+        writeText(hist, "[{\"url\":\"https://hist\",\"title\":\"H\"}]");
+        File tabs = new File(ctx.getFilesDir(), "tabs.json");
+        writeText(tabs, "[{\"url\":\"https://keep\",\"cpn\":\"" + keep + "\",\"hist\":\""
+                + repeat('H', 70000) + "\"},{\"url\":\"https://plain\",\"hist\":\"SHORT\"}]");
+        File ws = new File(ctx.getFilesDir(), "workspaces.json");
+        writeText(ws, "[{\"name\":\"Personal\",\"tabs\":[{\"url\":\"https://ws\",\"cpn\":\""
+                + keep + "\"}]}]");
+        File snaps = new File(new File(ctx.getFilesDir(), "switch_snaps"), "s");
+        snaps.mkdirs();
+        long base = 1700000000000L;
+        for (int i = 0; i < 25; i++) {
+            File f = new File(snaps, i + ".jpg");
+            writeText(f, repeat('S', 4096));
+            f.setLastModified(base + i * 1000L);
+        }
+        File filters = new File(ctx.getFilesDir(), "filters");
+        File hz = new File(filters, "builtin_hzpro.txt");
+        writeText(hz, repeat('F', 20 * 1024 * 1024));
+        hz.setLastModified(base - 5000L);
+        File el = new File(filters, "builtin_easylist.txt");
+        writeText(el, repeat('E', 1024 * 1024));
+        el.setLastModified(base);
+        writeText(new File(new File(dataRoot, "cache"), "trash.bin"), repeat('T', 100000));
+
+        long before = com.bolt.browser.util.StorageTruth.measure(ctx).getTotalBytes();
+        long[] r = com.bolt.browser.util.StorageTruth.deepReclaim(ctx, true);
+        assertTrue("deep reclaim freed real bytes: " + r[0], r[0] > 200000L);
+        assertTrue("deep reclaim items counted: " + r[1], r[1] >= 6L);
+        assertTrue("live container profile kept", keepDir.isDirectory());
+        assertEquals("live profile cookie untouched", "LIVE-COOKIE", readText(new File(keepDir, "Cookies")));
+        assertTrue("live profile login state untouched", new File(keepDir, "Local Storage").isDirectory());
+        assertTrue("closed container profile reclaimed", !goneDir.exists());
+        assertTrue("legacy container profile reclaimed", !legacyDir.exists());
+        assertTrue("orphan profile dir reclaimed", !orphanDir.exists());
+        assertTrue("main profile cookies untouched", new File(new File(webviewRoot, "Default"), "Cookies").isFile());
+        assertEquals("vault untouched", "VAULT-SECRET", readText(vault));
+        assertEquals("bookmarks untouched", "[{\"url\":\"https://bm\",\"title\":\"BM\"}]", readText(bm));
+        assertEquals("history untouched", "[{\"url\":\"https://hist\",\"title\":\"H\"}]", readText(hist));
+        String tabsTxt = readText(tabs);
+        assertTrue("tabs kept: " + tabsTxt, tabsTxt.contains("keep") && tabsTxt.contains("plain"));
+        assertTrue("oversized hist blob trimmed", !tabsTxt.contains("HHHHHHHHHH"));
+        assertTrue("small hist blob kept", tabsTxt.contains("SHORT"));
+        assertTrue("workspace kept container tab", readText(ws).contains("ws") && readText(ws).contains(keep));
+        int snapCount = snaps.listFiles() == null ? 0 : snaps.listFiles().length;
+        assertTrue("snapshots capped at 20 files: " + snapCount, snapCount <= 20);
+        assertTrue("newest snapshot survives", new File(snaps, "24.jpg").exists());
+        long filterBytes = dirBytes(filters);
+        assertTrue("filter derived capped at 16 MB: " + filterBytes,
+                filterBytes <= com.bolt.browser.util.StorageTruth.FILTER_DERIVED_CAP);
+        assertTrue("http cache cleared", !new File(new File(new File(webviewRoot, "Default"), "Cache"), "http.bin").exists());
+        assertTrue("app cache dir cleared", dirBytes(new File(dataRoot, "cache")) == 0L);
+        long after = com.bolt.browser.util.StorageTruth.measure(ctx).getTotalBytes();
+        assertTrue("measured total dropped: " + before + " -> " + after, after < before);
+        assertTrue("deep reclaim marker written", com.bolt.browser.util.StorageTruth.deepReclaimDone(ctx));
+        long[] second = com.bolt.browser.util.StorageTruth.deepReclaim(ctx, false);
+        assertEquals("deep reclaim runs once", 0L, second[0]);
+    }
+
+    /** v1.4.37-beta106 (P1.2) — enforceBudget uses the true cache-class
+     *  measurement and evicts oldest-first down to the 64 MB default. */
+    @Test
+    public void storageBudget_evictsCacheClassTo64MB() throws Exception {
+        for (int i = 0; i < 3; i++) {
+            File cache = new File(new File(webviewRoot, "Profile " + (301 + i)), "Cache");
+            cache.mkdirs();
+            java.io.RandomAccessFile raf = new java.io.RandomAccessFile(
+                    new File(cache, "video.bin"), "rw");
+            try { raf.setLength(30L * 1024 * 1024); } finally { raf.close(); }
+            new File(cache, "video.bin").setLastModified(1700000000000L + i * 1000L);
+        }
+        assertTrue("fixture starts over the 64 MB cache-class evict-to",
+                com.bolt.browser.util.StorageTruth.measure(ctx).getCacheClassBytes()
+                        > 64L * 1024 * 1024);
+        com.bolt.browser.util.CacheGuard.enforceBudget(ctx);
+        long cc = com.bolt.browser.util.StorageTruth.measure(ctx).getCacheClassBytes();
+        assertTrue("cache-class evicted to <= 64 MB: " + cc, cc <= 64L * 1024 * 1024);
+    }
+
+    private static String repeat(char ch, int n) {
+        char[] a = new char[n];
+        java.util.Arrays.fill(a, ch);
+        return new String(a);
+    }
+
     private static long dirBytes(File f) {
         if (f == null || !f.exists()) return 0L;
         if (f.isFile()) return f.length();
@@ -3530,18 +4182,889 @@ public class SplitViewTest {
     }
 
 ```
+```kotlin
+object StorageTruth {
+
+    /** brief P1.5 caps */
+    const val HTTP_CACHE_CAP = 32L * 1024 * 1024
+    const val SNAPS_MAX_FILES = 20
+    const val SNAPS_MAX_BYTES = 8L * 1024 * 1024
+    const val HIST_CAP_PER_TAB = 64L * 1024
+    const val HIST_CAP_TOTAL = 4L * 1024 * 1024
+    const val FILTER_DERIVED_CAP = 16L * 1024 * 1024
+
+```
+```kotlin
+        fun walkWeb(base: File, dir: File, rel: String) {
+            if (expired()) return
+            val kids = try { dir.listFiles() } catch (_: Throwable) { null } ?: return
+            for (f in kids) {
+                val r = if (rel.isEmpty()) f.name else rel + File.separator + f.name
+                if (f.isDirectory) {
+                    walkWeb(base, f, r)
+                } else {
+                    val len = try { f.length() } catch (_: Throwable) { 0L }
+                    if (cacheSegments(r)) http += len
+                    else if (rel.startsWith("Profile ")) webProf += len
+                    else if (rel.startsWith("Default") || rel.isEmpty()) webDef += len
+                    else if (r.contains(File.separator + "Profile ")) webProf += len
+                    else webDef += len
+                }
+            }
+        }
+
+        fun walkFiles(f: File, top: String, rel: String) {
+            if (expired()) return
+            if (f.isDirectory) {
+                val kids = try { f.listFiles() } catch (_: Throwable) { null } ?: return
+                for (k in kids) walkFiles(k, top, if (rel.isEmpty()) k.name else rel + File.separator + k.name)
+                return
+            }
+            val len = try { f.length() } catch (_: Throwable) { 0L }
+            val first = if (rel.indexOf(File.separatorChar) >= 0) rel.substring(0, rel.indexOf(File.separatorChar)) else rel
+            when {
+                top == "files" && first == "switch_snaps" -> snaps += len
+                top == "files" && first == "filters" -> filters += len
+                top == "files" && (first == "passwords.dat" || first == "passwords.index.json") -> vault += len
+                top == "files" && (first == "dlparts" || first == "Download") -> downloads += len
+                top == "files" && (first == "tabs.json" || first == "workspaces.json"
+                        || first == "prefs.json" || first == "sites.json"
+                        || first == "bookmarks.json" || first == "history.json"
+                        || first == "tabtrash.json" || first == "downloads.json"
+                        || first == "tabs_active.json") -> prefs += len
+                top == "files" -> other += len
+                else -> other += len
+            }
+        }
+
+        try {
+            val dataDir = File(app.applicationInfo.dataDir)
+            val kids = try { dataDir.listFiles() } catch (_: Throwable) { null } ?: emptyArray()
+            for (c in kids) {
+                if (expired()) break
+                val n = c.name
+                if (n == "cache" || n == "code_cache") {
+                    topCache += duBounded(c, ::expired)
+                    continue
+                }
+                when {
+                    c.isDirectory && isWebRoot(n) -> walkWeb(c, c, "")
+                    c.isDirectory && n == "databases" -> dbs += duBounded(c, ::expired)
+                    c.isDirectory && (n == "shared_prefs" || n == "no_backup") -> prefs += duBounded(c, ::expired)
+                    c.isDirectory && n == "files" -> walkFiles(c, "files", "")
+                    c.isDirectory -> other += duBounded(c, ::expired)
+                    else -> prefs += try { c.length() } catch (_: Throwable) { 0L }
+                }
+            }
+            // hist blobs are strings inside tabs.json/workspaces.json:
+            // name their share separately and subtract it from prefsMB.
+            val tabsF = File(app.filesDir, "tabs.json")
+            val wsF = File(app.filesDir, "workspaces.json")
+            hist = estimateHistBytes(tabsF, ::expired) + estimateHistBytes(wsF, ::expired)
+            if (hist > prefs) hist = prefs
+            prefs -= hist
+```
+```kotlin
+    fun deepReclaim(ctx: Context, force: Boolean = false): LongArray {
+        val app = ctx.applicationContext ?: ctx
+        val out = LongArray(2)
+        if (!force && deepReclaimDone(app)) return out
+        val deleted = LongArray(1)
+        val before = measure(app)
+        try {
+            Diag.log(app, before.line("deep-before"))
+        } catch (_: Throwable) {}
+        var expected = 0L
+        try {
+            // 1) orphan/legacy container profiles (never referenced live/workspace)
+            try {
+                val r = com.bolt.browser.core.Tab.deepReclaimContainerProfiles(app)
+                expected += r[0]
+                deleted[0] += r[1]
+            } catch (_: Throwable) {}
+            // 2) all allowlisted WebView cache subtrees (cache-class by definition)
+            expected += clearProfileCaches(app, deleted)
+            // 3) snapshots on disk <= 20 files and <= 8 MB
+            val snapDir = File(app.filesDir, "switch_snaps")
+            if (snapDir.isDirectory) expected += trimOldestFiles(snapDir, SNAPS_MAX_FILES, SNAPS_MAX_BYTES, deleted)
+            // 4) hist blobs <= 64 KB/tab and <= 4 MB total
+            val used = LongArray(1)
+            expected += trimHistFile(File(app.filesDir, "tabs.json"), used, deleted)
+            expected += trimHistFile(File(app.filesDir, "workspaces.json"), used, deleted)
+            // 5) derived filter precompile/download files <= 16 MB
+            expected += trimFilterDerived(app, FILTER_DERIVED_CAP, deleted)
+            // 6) the app cache dir is cache-class too
+            run {
+                val cd = app.cacheDir
+                if (cd != null && cd.isDirectory) expected += rmContents(cd, deleted)
+            }
+        } catch (_: Throwable) {}
+```
+```kotlin
+        val measured = Math.max(0L, before.totalBytes - after.totalBytes)
+        // honest number: measured before/after (never an estimate)
+        out[0] = measured
+        out[1] = deleted[0]
+        try {
+            Diag.log(app, "storage deepReclaim freedMB=" + mb(measured)
+                    + " items=" + out[1] + " beforeMB=" + before.totalMB()
+                    + " afterMB=" + after.totalMB()
+                    + " expectedBytes=" + expected)
+            Diag.log(app, after.line("deep-after"))
+```
+```kotlin
+    fun clearDerivedOnShutdown(ctx: Context): Long {
+        val app = ctx.applicationContext ?: ctx
+        val deleted = LongArray(1)
+        val freed = trimFilterDerived(app, 0L, deleted)
+        try {
+            Diag.log(app, "storage derivedCleared freedMB=" + mb(freed) + " items=" + deleted[0])
+```
+```java
+    /** v1.4.37-beta106 (P2) — the integer percent label for the split ratio. */
+    private int splitPct(float w) {
+        return Math.round(Math.max(0f, Math.min(1f, w)) * 100f);
+    }
+
+    /** v1.4.37-beta106 (P2) — apply + clamp the split ratio. Min pane height
+     *  is 120 dp each side; the ratio persists in Prefs when [persist] and
+     *  every change logs `split ratio top=<pct> bot=<pct> src=drag|preset|restore`. */
+    protected void applySplitRatio(float ratio, String src, boolean persist) {
+        try {
+            if (!splitOn() || splitLL == null) return;
+            float r = ratio;
+            int avail = splitLL.getHeight()
+                    - (splitDivider == null ? 0 : splitDivider.getHeight());
+            if (avail > 0) {
+                float minR = Math.min(0.45f, Fx.dp(this, 120) / (float) avail);
+                r = Math.max(minR, Math.min(1f - minR, r));
+            }
+            r = Math.max(0.20f, Math.min(0.80f, r));
+            splitWeight = r;
+            if (splitTopLp != null) splitTopLp.weight = r;
+            if (splitBotLp != null) splitBotLp.weight = 1f - r;
+            splitLL.requestLayout();
+            if (persist) {
+                try { prefs.setSplitRatio(r); } catch (Throwable ignored) {}
+            }
+            if (src != null) {
+                try {
+                    com.bolt.browser.util.Diag.log(this, "split ratio top="
+                            + splitPct(r) + " bot=" + splitPct(1f - r)
+                            + " src=" + src);
+                } catch (Throwable ignored) {}
+            }
+        } catch (Throwable ignored) {}
+    }
+
+    /** v1.4.37-beta106 (P2) — long-press presets (30/50/70): one gesture,
+     *  then one tap picks the ratio. */
+    protected void showSplitRatioPresets() {
+        try {
+            String[] opts = new String[]{"30 / 70", "50 / 50", "70 / 30"};
+            com.bolt.browser.util.Ui.choiceSheet(this, "Split ratio", opts, -1, pick -> {
+                if (pick < 0) return;
+                float r = pick == 0 ? 0.30f : pick == 2 ? 0.70f : 0.50f;
+                applySplitRatio(r, "preset", true);
+            });
+        } catch (Throwable ignored) {}
+    }
+
+    /** v1.4.37-beta106 (P2) — the split handle: a 28 dp touch band with a
+     *  visible grip. Drag moves the divider live under the finger; long-press
+     *  opens the 30/50/70 presets; release persists the ratio (src=drag). */
+    protected class SplitHandle extends View {
+        private final android.graphics.Paint gripPaint =
+                new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
+        private final android.os.Handler pressH =
+                new android.os.Handler(android.os.Looper.getMainLooper());
+        private float downRawY;
+        private boolean dragging;
+        private boolean longFired;
+        private final Runnable longPress = () -> {
+            if (dragging) return;
+            longFired = true;
+            try { performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS); }
+            catch (Throwable ignored) {}
+            showSplitRatioPresets();
+        };
+
+        SplitHandle(android.content.Context c) {
+            super(c);
+            setClickable(true);
+            setFocusable(true);
+            setContentDescription("Split divider — drag to resize, long press for 30/50/70 presets");
+        }
+
+        @Override
+        protected void onDraw(android.graphics.Canvas canvas) {
+            super.onDraw(canvas);
+            try {
+                float cx = getWidth() / 2f;
+                float cy = getHeight() / 2f;
+                float half = Fx.dp(getContext(), 22);
+                gripPaint.setColor(Fx.dim(getContext()));
+                gripPaint.setAlpha(150);
+                for (int i = -1; i <= 1; i++) {
+                    float y = cy + i * Fx.dp(getContext(), 6);
+                    canvas.drawRoundRect(cx - half, y - 2f,
+                            cx + half, y + 2f,
+                            Fx.dp(getContext(), 2), Fx.dp(getContext(), 2), gripPaint);
+                }
+            } catch (Throwable ignored) {}
+        }
+
+        private void dragTo(float rawY) {
+            try {
+                if (splitLL == null) return;
+                int[] loc = new int[2];
+                splitLL.getLocationOnScreen(loc);
+                int avail = splitLL.getHeight()
+                        - (splitDivider == null ? 0 : splitDivider.getHeight());
+                if (avail <= 0) return;
+                float rel = rawY - loc[1]
+                        - (splitDivider == null ? 0 : splitDivider.getHeight() / 2f);
+                applySplitRatio(rel / avail, null, false);
+            } catch (Throwable ignored) {}
+        }
+
+        @Override
+        public boolean onTouchEvent(android.view.MotionEvent ev) {
+            try {
+                switch (ev.getActionMasked()) {
+                    case android.view.MotionEvent.ACTION_DOWN:
+                        downRawY = ev.getRawY();
+                        dragging = false;
+                        longFired = false;
+                        pressH.removeCallbacks(longPress);
+                        pressH.postDelayed(longPress, android.view.ViewConfiguration
+                                .get(getContext()).getLongPressTimeout());
+                        return true;
+                    case android.view.MotionEvent.ACTION_MOVE:
+                        if (!longFired) {
+                            if (!dragging && Math.abs(ev.getRawY() - downRawY)
+                                    > Fx.dp(getContext(), 6)) {
+                                dragging = true;
+                                pressH.removeCallbacks(longPress);
+                            }
+                            if (dragging) dragTo(ev.getRawY());
+                        }
+                        return true;
+                    case android.view.MotionEvent.ACTION_UP:
+                        pressH.removeCallbacks(longPress);
+                        if (!longFired) {
+                            if (dragging) {
+                                dragging = false;
+                                applySplitRatio(splitWeight, "drag", true);
+                            } else {
+                                performClick();
+                            }
+                        }
+                        dragging = false;
+                        return true;
+                    case android.view.MotionEvent.ACTION_CANCEL:
+                        pressH.removeCallbacks(longPress);
+                        dragging = false;
+                        return true;
+                }
+            } catch (Throwable ignored) {}
+            return super.onTouchEvent(ev);
+        }
+
+        @Override
+        public boolean performClick() {
+            super.performClick();
+            return true;
+        }
+    }
+
+    /** v1.4.37-beta105 (P1) — unmount the pair WITHOUT touching either
+     *  tab: both views detach from their panes, the pair leaves flContent,
+     *  and the focus/chrome fields reset. Callers then run showTab or fall
+     *  through to the ordinary single-pane path. */
+    protected void unmountSplit() {
+        try {
+            LinearLayout ll = splitLL;
+            FrameLayout top = splitTopPane, bot = splitBotPane;
+            splitLL = null;
+            splitTopPane = null;
+            splitBotPane = null;
+            splitTopIdx = -1;
+            splitBotIdx = -1;
+            splitTopTab = null;
+            splitBotTab = null;
+            splitDivider = null;
+            splitTopLp = null;
+            splitBotLp = null;
+            try { if (top != null) top.removeAllViews(); } catch (Throwable ignored) {}
+            try { if (bot != null) bot.removeAllViews(); } catch (Throwable ignored) {}
+            try {
+                if (ll != null) {
+                    if (ll.getParent() instanceof ViewGroup)
+                        ((ViewGroup) ll.getParent()).removeView(ll);
+                    else try { flContent.removeView(ll); } catch (Throwable ignored) {}
+                }
+            } catch (Throwable ignored) {}
+        } catch (Throwable ignored) {}
+    }
+
+    /** put one member's own view into its pane (detaching, never destroying). */
+    private void mountPane(FrameLayout pane, Tab t) {
+        if (pane == null || t == null) return;
+        View want = splitViewOf(t);
+        if (want == null) return;
+        if (want.getParent() == pane && pane.getChildCount() == 1) return;
+        try {
+            for (int i = pane.getChildCount() - 1; i >= 0; i--) {
+                View c = pane.getChildAt(i);
+                if (c != want) pane.removeViewAt(i);
+            }
+        } catch (Throwable ignored) {}
+        try {
+            if (want.getParent() instanceof ViewGroup)
+                ((ViewGroup) want.getParent()).removeView(want);
+        } catch (Throwable ignored) {}
+        try {
+            if (want.getParent() != pane)
+                pane.addView(want, new FrameLayout.LayoutParams(-1, -1));
+        } catch (Throwable ignored) {}
+    }
+
+    /** attach the pair container as flContent's only child and refresh both
+     *  panes' views (the home singleton and any rebuilt web land here). */
+    private void mountSplitPanes() {
+        try {
+            if (splitLL == null) return;
+            for (int i = flContent.getChildCount() - 1; i >= 0; i--) {
+                View c = flContent.getChildAt(i);
+                if (c != splitLL) flContent.removeViewAt(i);
+            }
+            if (splitLL.getParent() instanceof ViewGroup)
+                ((ViewGroup) splitLL.getParent()).removeView(splitLL);
+            flContent.addView(splitLL, new FrameLayout.LayoutParams(-1, -1));
+            mountPane(splitTopPane, splitTopTab);
+            mountPane(splitBotPane, splitBotTab);
+        } catch (Throwable ignored) {}
+    }
+
+    /** v1.4.37-beta105 (P1) — THE RE-PAIR: one member's view changed (a
+     *  home tab navigated to a page, a page went home, a web was rebuilt).
+     *  Run the ordinary single-pane pass for that tab (it owns the build +
+     *  wiring laws), then put both members back into the pair. When both
+     *  members would be HOME tabs (one shared home view cannot fill two
+     *  panes), the pair collapses to the focused tab instead. */
+    private void remountSplitFor(int idx) {
+        LinearLayout ll = splitLL;
+        FrameLayout top = splitTopPane, bot = splitBotPane;
+        Tab tTop = splitTopTab, tBot = splitBotTab;
+        splitLL = null;
+        splitTopPane = null;
+        splitBotPane = null;
+        splitTopIdx = -1;
+        splitBotIdx = -1;
+        splitTopTab = null;
+        splitBotTab = null;
+        try {
+            if (ll != null && ll.getParent() instanceof ViewGroup)
+                ((ViewGroup) ll.getParent()).removeView(ll);
+        } catch (Throwable ignored) {}
+        // the shared home view may still sit in a pane — detach it before
+        // the ordinary pass tries to add it to flContent
+        try {
+            if (homeView != null && homeView.getParent() instanceof ViewGroup)
+                ((ViewGroup) homeView.getParent()).removeView(homeView);
+        } catch (Throwable ignored) {}
+        showTab(idx, false);   // ordinary pass: builds/attaches the new view
+        if (tTop == null || tBot == null || splitIndexOf(tTop) < 0
+                || splitIndexOf(tBot) < 0) return;   // a member vanished mid-pass
+        if (tTop.isHome && tBot.isHome) {
+            // both halves want the ONE shared home view: collapse to the
+            // focused tab (the ordinary pass already showed it)
+            try { if (top != null) top.removeAllViews(); } catch (Throwable ignored) {}
+            try { if (bot != null) bot.removeAllViews(); } catch (Throwable ignored) {}
+            shownTabRef = activeTab();
+            shownTabIndex = Math.max(0, tm.active);
+            updateBars();
+            return;
+        }
+        splitLL = ll;
+        splitTopPane = top;
+        splitBotPane = bot;
+        splitTopTab = tTop;
+        splitBotTab = tBot;
+        splitTopIdx = splitIndexOf(tTop);
+        splitBotIdx = splitIndexOf(tBot);
+        mountSplitPanes();
+        setSplitFocus(idx == splitBotIdx);
+        updateBars();
+        try { applyContentInsets(); } catch (Throwable ignored) {}
+        try {
+            com.bolt.browser.util.Diag.log(this, "split remount top="
+                    + splitTopIdx + " bot=" + splitBotIdx
+                    + " ratio=" + splitPct(splitWeight) + "/" + splitPct(1f - splitWeight));
+        } catch (Throwable ignored) {}
+    }
+
+    /** v1.4.37-beta34 (P4) — THE ENTER: current tab on top + a fresh home
+     *  tab below, both fully wired through the ordinary showTab passes
+     *  (the reuse law above), then both views move into the pair panes.
+     *  Never in incognito (the fresh-tab flow adds a normal-mode tab).
+     *  v1.4.37-beta105 (P1) — THE ENTER REPAIR: the bottom home pane reads
+     *  the shared homeView (not the never-set Tab.homeView); a home top tab
+     *  is refused BEFORE the fresh tab is created (no leaked tab); any
+     *  failure closes the fresh tab; focus rides SplitPane (no child
+     *  OnTouchListener overwritten). */
+    protected void enterSplitView() {
+        try {
+            if (splitOn()) {
+                Fx.toast(this, "Already split — tap Exit split in the menu");
+                return;
+            }
+            Tab top = activeTab();
+            if (top == null) return;
+            // THE HOME GUARD: the start page is one shared view — it cannot
+            // fill BOTH panes. Refuse BEFORE creating the fresh tab.
+            if (top.isHome) {
+                Fx.toast(this, "Open a web page first — split shows two pages");
+                return;
+            }
+            int topIdx = tm.active;
+            // the bottom half: a FRESH home tab right after the current one
+            Tab bot = tm.newTabAt(topIdx + 1);
+            if (bot == null) return;
+            int botIdx = topIdx + 1;
+            // wire BOTH halves through the ordinary passes (clients, bridge,
+            // listeners, insets — every law applies verbatim)
+            showTab(botIdx);
+            showTab(topIdx);
+            if (homeView == null) {
+                try { buildHomeView(); } catch (Throwable ignored) {}
+            }
+            // mount both halves' views into their panes
+            Tab tTop = tm.tabs.get(topIdx), tBot = tm.tabs.get(botIdx);
+            View topView = splitViewOf(tTop);
+            View botView = splitViewOf(tBot);
+            if (topView == null || botView == null || topView == botView) {
+                Fx.toast(this, "Can't split this tab");
+                // no leak: close the fresh tab and restore the top tab
+                try { tm.close(botIdx); } catch (Throwable ignored) {}
+                try { showTab(Math.max(0, Math.min(topIdx, tm.tabs.size() - 1))); }
+                catch (Throwable ignored) {}
+                return;
+            }
+            // build the pair container (v1.4.37-beta106 P2: a >=28 dp
+            // draggable handle with a visible grip; presets 30/50/70 on
+            // long-press; ratio persisted globally and restored per split)
+            LinearLayout ll = new LinearLayout(this);
+            ll.setOrientation(LinearLayout.VERTICAL);
+            splitTopPane = new SplitPane(this, false);
+            splitBotPane = new SplitPane(this, true);
+            splitTopLp = new LinearLayout.LayoutParams(-1, 0, 0.5f);
+            splitBotLp = new LinearLayout.LayoutParams(-1, 0, 0.5f);
+            final SplitHandle divider = new SplitHandle(this);
+            splitDivider = divider;
+            LinearLayout.LayoutParams divLp = new LinearLayout.LayoutParams(-1, Fx.dp(this, 28));
+            ll.addView(splitTopPane, splitTopLp);
+            ll.addView(divider, divLp);
+            ll.addView(splitBotPane, splitBotLp);
+            // RESERVE-BEFORE-ATTACHTREE: the handle owns its touch feed;
+            // PressFx must never replace it.
+            com.bolt.browser.util.PressFx.reserve(divider);
+            for (View v : new View[] { topView, botView }) {
+                try {
+                    if (v.getParent() instanceof ViewGroup)
+                        ((ViewGroup) v.getParent()).removeView(v);
+                } catch (Throwable ignored) {}
+            }
+            splitTopPane.addView(topView, new FrameLayout.LayoutParams(-1, -1));
+            splitBotPane.addView(botView, new FrameLayout.LayoutParams(-1, -1));
+            splitLL = ll;
+            splitTopIdx = topIdx;
+            splitBotIdx = botIdx;
+            splitTopTab = tTop;
+            splitBotTab = tBot;
+            splitWeight = prefs.splitRatio();
+            mountSplitPanes();
+            setSplitFocus(false);
+            shownTabRef = tTop;
+            shownTabIndex = topIdx;
+            updateBars();
+            try { applyContentInsets(); } catch (Throwable ignored) {}
+            final String enterRatio = splitPct(splitWeight) + "/" + splitPct(1f - splitWeight);
+            try {
+                com.bolt.browser.util.Diag.log(this, "split enter top=" + topIdx
+                        + " bot=" + botIdx + " ratio=" + enterRatio);
+            } catch (Throwable ignored) {}
+            applySplitRatio(splitWeight, "restore", false);
+            Fx.toast(this, "Split view — drag the handle, long-press for 30/50/70, tap a pane to focus it");
+        } catch (Throwable t) {
+            try { unmountSplit(); } catch (Throwable ignored) {}
+            try { showTab(Math.max(0, tm.active)); } catch (Throwable ignored) {}
+        }
+    }
+
+    /** v1.4.37-beta105 (P1) — the beta34 focus wrapper used to strip its
+     *  listener here with setOnTouchListener(null), wiping the WebView's
+     *  own touch-position recorder; the SplitPane now owns the focus route,
+     *  so nothing needs stripping. Kept as a no-op door for older callers. */
+    private void detachSplitViews() {}
+
+    /** v1.4.37-beta34 (P4) — THE FOCUS ROUTER: tm.active follows the
+     *  last-touched pane (the omnibox, the back button, every menu read
+     *  activeTab() — they all naturally act on the focused half).
+     *  v1.4.37-beta105 (P1): resolves the member by OBJECT (never a stale
+     *  index) and keeps shownTabRef/Index coherent with it. */
+    protected void setSplitFocus(boolean bot) {
+        try {
+            if (!splitOn()) return;
+            Tab t = bot ? splitBotTab : splitTopTab;
+            if (t == null) return;
+            int idx = splitIndexOf(t);
+            if (idx < 0 || idx >= tm.tabs.size()) return;
+            splitTopIdx = splitIndexOf(splitTopTab);
+            splitBotIdx = splitIndexOf(splitBotTab);
+            if (tm.active != idx) {
+                tm.active = idx;
+                shownTabRef = t;
+                shownTabIndex = idx;
+                updateBars();
+                try { tm.scheduleSave(); } catch (Throwable ignored) {}
+            }
+        } catch (Throwable ignored) {}
+    }
+
+    /** v1.4.37-beta34 (P6) — THE NEXT-CONTAINER OPENER: opens a fresh home
+     *  tab in the container AFTER the highest one currently live (rotating
+     *  1..5 — a tap with container 5 live re-opens container 1). The tab's
+     *  profile gives it its own cookie jar: log account A into a container-1
+     *  tab, account B into a container-2 tab, and both stay signed in side
+     *  by side (the field's exact productivity ask). A toast names the
+     *  container so the rotation is legible.
+     *  v1.4.37-beta36 (P9) — THE FRESH-OR-COPY ASK (the field: "make it
+     *  ask if I want a fresh container or a copy of the main browser. If I
+     *  choose a copy of the main browser, keep its cookies in the new
+     *  container so that I don't have to log in to any accounts again. But
+     *  still since they are in different containers, switching active
+     *  account in the container tab should not change the account in the
+     *  main tabs"): FRESH = the old behavior (an empty jar); COPY-MAIN
+     *  clones the DEFAULT profile's cookies for every host the user has
+     *  actually visited (the live tabs' own back-forward histories — the
+     *  honest visited set) into the container's OWN jar via the
+     *  androidx.webkit Profile.getCookieManager() (vendored 1.14 carries
+     *  it — VERIFIED against the live AAR's class descriptors this
+     *  session). The clone is session-scoped at worst (the public
+     *  getCookie() answer carries no expiry attributes) — the logins ride
+     *  within the process; a re-open of the same container re-clones. The
+     *  ISOLATION is the profile's own: whatever the user does in the
+     *  container NEVER writes the main jar (the isolation the field
+     *  asked for by name). */
+    /** v1.4.37-beta83 — Lowest unused container id across live tabs (1..20),
+     *  so opening a new container never collides with an active container. */
+    protected int nextFreeContainerId() {
+        return nextContainerId(false);
+    }
+
+    /** v1.4.37-beta104 (A1 fix) — slot for a NEW (Fresh) container: a free
+     *  live/workspace slot that ALSO has no persisted identity. A closed
+     *  container keeps its slot's saved logins; a Fresh open gets a new slot. */
+    protected int nextFreshContainerId() {
+        return nextContainerId(true);
+    }
+
+    private int nextContainerId(boolean skipPersisted) {
+        boolean[] used = new boolean[21];
+        synchronized (tm.tabs) {
+            for (int i = 0; i < tm.tabs.size(); i++) {
+                Tab o = tm.tabs.get(i);
+                if (o != null && o.profileId >= 1 && o.profileId <= 20) used[o.profileId] = true;
+            }
+        }
+        // v1.4.37-beta104 (A2): reserving slot ids across saved workspace
+        // tabs stops two workspaces opening containers on the SAME id.
+        try {
+            for (com.bolt.browser.util.Workspaces.Space sp
+                    : com.bolt.browser.util.Workspaces.list(this)) {
+                for (org.json.JSONObject o : sp.rawTabs) {
+                    int pd = o.optInt("pid", 0);
+                    if (pd >= 1 && pd <= 20) used[pd] = true;
+                }
+            }
+        } catch (Throwable ignored) {}
+        if (skipPersisted) {
+            try {
+                return com.bolt.browser.core.Tab.freshContainerSlot(this, used);
+            } catch (Throwable ignored) {}
+        }
+        for (int i = 1; i <= 20; i++) if (!used[i]) return i;
+        return 21;
+    }
+
+    protected void openNextContainerTab() {
+        try {
+            final int next = nextFreeContainerId();
+            if (next > 20) {
+                Fx.toast(this, "All 20 containers are in use — close a container tab first");
+                return;
+            }
+            // v1.4.37-beta106 (P1) — THE REOPEN DOOR IS RETIRED (owner's
+            // law: undo tab is enough for accidental closes; a closed
+            // container's storage is reclaimed and its identity is gone).
+            // The picker always offers the two NEW-container doors only.
+            // v1.4.37-beta38 (P3) — THE HONEST DOOR: when this WebView build
+            // lacks MULTI_PROFILE, a "container" tab CANNOT isolate.
+            final boolean mp = Tab.containerProfilesSupported(this);
+            String title = "Container " + next
+                    + (mp ? "" : " — this WebView can't isolate (same cookies)");
+            String[] opts = new String[]{
+                    "Copy of main — keep your logins, isolated from main",
+                    "Fresh — an empty cookie jar (log into another account)"
+            };
+            com.bolt.browser.util.Ui.choiceSheet(this, title, opts,
+                    -1, pick -> {
+                        if (pick < 0) return;
+                        openContainerTab(next, pick == 0);
+                    });
+        } catch (Throwable t) {
+            try { Fx.toast(this, "Couldn't open a container tab"); } catch (Throwable ignored) {}
+        }
+    }
+
+```
+```java
+    /** v1.4.37-beta106 (P1.2) — the Storage budget dialog: the true measured
+     *  breakdown plus the three threshold presets (evict-to / warn). */
+    private void showStorageBudget() {
+        String title = "Storage budget — " + prefs.storageEvictToMB()
+                + " MB evict-to, warn at " + prefs.storageWarnMB() + " MB";
+        String[] opts = new String[]{
+                "Balanced — evict to 64 MB, warn at 96 MB",
+                "Tight — evict to 48 MB, warn at 72 MB",
+                "Relaxed — evict to 96 MB, warn at 128 MB"
+        };
+        com.bolt.browser.util.Ui.choiceSheet(this, title, opts, -1, pick -> {
+            int ev = 64, wn = 96;
+            if (pick == 1) { ev = 48; wn = 72; }
+            else if (pick == 2) { ev = 96; wn = 128; }
+            prefs.setStorageEvictToMB(ev);
+            prefs.setStorageWarnMB(wn);
+            Fx.toast(this, "Storage budget: evict to " + ev + " MB, warn at " + wn + " MB");
+            try {
+                new Thread(() -> {
+                    try { com.bolt.browser.util.CacheGuard.enforceBudget(getApplicationContext()); }
+                    catch (Throwable ignored) {}
+                }, "bolt-storage-budget").start();
+            } catch (Throwable ignored) {}
+            refresh();
+        });
+    }
+
+```
+```java
+    /** v1.4.37-beta106 (P1.1) — the storage breakdown names every class and
+     *  totalMB matches the data-dir walk (Android Settings Data excludes the
+     *  top-level cache/code_cache dirs) within +/-5%. */
+    @Test
+    public void storageBreakdown_reportsEveryClassAndTrueTotal() throws Exception {
+        writeText(new File(new File(webviewRoot, "Default"), "Cookies"), "cookie");
+        writeText(new File(new File(new File(webviewRoot, "Default"), "Cache"), "c.bin"), "cache");
+        writeText(new File(new File(webviewRoot, "Profile 80"), "Cookies"), "p-cookie");
+        writeText(new File(new File(new File(webviewRoot, "Profile 80"), "Cache"), "p.bin"), "p-cache");
+        writeText(new File(new File(ctx.getFilesDir(), "switch_snaps"), "1.jpg"), "snap");
+        writeText(new File(new File(ctx.getFilesDir(), "filters"), "builtin_hzpro.txt"), "filters");
+        writeText(new File(ctx.getFilesDir(), "passwords.dat"), "vault");
+        writeText(new File(ctx.getFilesDir(), "bookmarks.json"), "[]");
+        writeText(new File(ctx.getFilesDir(), "tabs.json"),
+                "[{\"url\":\"https://a\",\"hist\":\"" + repeat('A', 600) + "\"}]");
+        writeText(new File(new File(dataRoot, "databases"), "app.db"), "db");
+        writeText(new File(new File(dataRoot, "shared_prefs"), "x.xml"), "pref");
+        writeText(new File(new File(ctx.getFilesDir(), "dlparts"), "a.part"), "part");
+        writeText(new File(new File(dataRoot, "cache"), "tmp.bin"), "top-cache");
+
+        com.bolt.browser.util.StorageTruth.Breakdown b =
+                com.bolt.browser.util.StorageTruth.measure(ctx);
+        String line = b.line("test");
+        for (String k : new String[]{"webViewDefaultMB=", "webViewProfilesMB=",
+                "httpCacheMB=", "snapsMB=", "histBlobsMB=", "filtersDerivedMB=",
+                "dbsMB=", "prefsMB=", "vaultMB=", "downloadsMB=", "otherMB=",
+                "totalMB=", "cacheClassMB="}) {
+            assertTrue("breakdown names " + k, line.contains(k));
+        }
+        assertTrue("default profile measured", b.getWebViewDefault() > 0);
+        assertTrue("named profile measured", b.getWebViewProfiles() > 0);
+        assertTrue("http cache measured", b.getHttpCache() > 0);
+        assertTrue("snapshots measured", b.getSnaps() > 0);
+        assertTrue("filter derived measured", b.getFiltersDerived() > 0);
+        assertTrue("vault measured", b.getVault() > 0);
+        assertTrue("downloads parts measured", b.getDownloads() > 0);
+        assertTrue("dbs measured", b.getDbs() > 0);
+        assertTrue("prefs measured", b.getPrefs() > 0);
+        assertTrue("hist blobs measured", b.getHistBlobs() > 0);
+        long walk = 0;
+        for (File top : dataRoot.listFiles()) {
+            String n = top.getName();
+            if ("cache".equals(n) || "code_cache".equals(n)) continue;
+            walk += dirBytes(top);
+        }
+        double delta = Math.abs(b.getTotalBytes() - walk) / (double) Math.max(1L, walk);
+        assertTrue("totalMB within +/-5% of the walk: " + b.getTotalBytes() + " vs " + walk,
+                delta <= 0.05);
+    }
+
+    /** v1.4.37-beta106 (P1.4/P1.5) — deep reclaim drops cache-class, over-cap
+     *  derived data and orphan/legacy profiles, while vault/bookmarks/history/
+     *  live profile cookies/tabs/workspaces survive. Idempotent. */
+    @Test
+    public void storageDeepReclaim_freesGarbageAndPreservesUserData() throws Exception {
+        String keep = Tab.CONTAINER_PROFILE_PREFIX + "70-keep";
+        String gone = Tab.CONTAINER_PROFILE_PREFIX + "71-gone";
+        String legacy = Tab.LEGACY_CONTAINER_PROFILE_PREFIX + "72";
+        File prefStore = new File(webviewRoot, "pref_store");
+        writeText(prefStore, "{\"profile.counter\": 90, \"profile.list\":["
+                + "{\"name\":\"" + keep + "\",\"path\":\"Profile 70\"},"
+                + "{\"name\":\"" + gone + "\",\"path\":\"Profile 71\"},"
+                + "{\"name\":\"" + legacy + "\",\"path\":\"Profile 72\"}]}");
+        ctx.getSharedPreferences("bolt_container_profiles", Context.MODE_PRIVATE)
+                .edit().putString("p70", keep).putString("p71", gone).putString("p72", legacy).commit();
+        File keepDir = new File(webviewRoot, "Profile 70");
+        writeText(new File(keepDir, "Cookies"), "LIVE-COOKIE");
+        writeText(new File(new File(keepDir, "Local Storage"), "ls"), "LOGIN-STATE");
+        File goneDir = new File(webviewRoot, "Profile 71");
+        writeText(new File(goneDir, "Cookies"), "dead");
+        writeText(new File(new File(new File(webviewRoot, "Profile 71"), "Cache"), "c.bin"), "dead-cache");
+        File legacyDir = new File(webviewRoot, "Profile 72");
+        writeText(new File(legacyDir, "Cookies"), "old");
+        File orphanDir = new File(webviewRoot, "Profile 73");
+        writeText(new File(orphanDir, "Cookies"), "orphan");
+        writeText(new File(new File(new File(webviewRoot, "Default"), "Cache"), "http.bin"),
+                repeat('C', 200000));
+        writeText(new File(new File(webviewRoot, "Default"), "Cookies"), "MAIN-COOKIE");
+        File vault = new File(ctx.getFilesDir(), "passwords.dat");
+        File bm = new File(ctx.getFilesDir(), "bookmarks.json");
+        File hist = new File(ctx.getFilesDir(), "history.json");
+        writeText(vault, "VAULT-SECRET");
+        writeText(bm, "[{\"url\":\"https://bm\",\"title\":\"BM\"}]");
+        writeText(hist, "[{\"url\":\"https://hist\",\"title\":\"H\"}]");
+        File tabs = new File(ctx.getFilesDir(), "tabs.json");
+        writeText(tabs, "[{\"url\":\"https://keep\",\"cpn\":\"" + keep + "\",\"hist\":\""
+                + repeat('H', 70000) + "\"},{\"url\":\"https://plain\",\"hist\":\"SHORT\"}]");
+        File ws = new File(ctx.getFilesDir(), "workspaces.json");
+        writeText(ws, "[{\"name\":\"Personal\",\"tabs\":[{\"url\":\"https://ws\",\"cpn\":\""
+                + keep + "\"}]}]");
+        File snaps = new File(new File(ctx.getFilesDir(), "switch_snaps"), "s");
+        snaps.mkdirs();
+        long base = 1700000000000L;
+        for (int i = 0; i < 25; i++) {
+            File f = new File(snaps, i + ".jpg");
+            writeText(f, repeat('S', 4096));
+            f.setLastModified(base + i * 1000L);
+        }
+        File filters = new File(ctx.getFilesDir(), "filters");
+        File hz = new File(filters, "builtin_hzpro.txt");
+        writeText(hz, repeat('F', 20 * 1024 * 1024));
+        hz.setLastModified(base - 5000L);
+        File el = new File(filters, "builtin_easylist.txt");
+        writeText(el, repeat('E', 1024 * 1024));
+        el.setLastModified(base);
+        writeText(new File(new File(dataRoot, "cache"), "trash.bin"), repeat('T', 100000));
+
+        long before = com.bolt.browser.util.StorageTruth.measure(ctx).getTotalBytes();
+        long[] r = com.bolt.browser.util.StorageTruth.deepReclaim(ctx, true);
+        assertTrue("deep reclaim freed real bytes: " + r[0], r[0] > 200000L);
+        assertTrue("deep reclaim items counted: " + r[1], r[1] >= 6L);
+        assertTrue("live container profile kept", keepDir.isDirectory());
+        assertEquals("live profile cookie untouched", "LIVE-COOKIE", readText(new File(keepDir, "Cookies")));
+        assertTrue("live profile login state untouched", new File(keepDir, "Local Storage").isDirectory());
+        assertTrue("closed container profile reclaimed", !goneDir.exists());
+        assertTrue("legacy container profile reclaimed", !legacyDir.exists());
+        assertTrue("orphan profile dir reclaimed", !orphanDir.exists());
+        assertTrue("main profile cookies untouched", new File(new File(webviewRoot, "Default"), "Cookies").isFile());
+        assertEquals("vault untouched", "VAULT-SECRET", readText(vault));
+        assertEquals("bookmarks untouched", "[{\"url\":\"https://bm\",\"title\":\"BM\"}]", readText(bm));
+        assertEquals("history untouched", "[{\"url\":\"https://hist\",\"title\":\"H\"}]", readText(hist));
+        String tabsTxt = readText(tabs);
+        assertTrue("tabs kept: " + tabsTxt, tabsTxt.contains("keep") && tabsTxt.contains("plain"));
+        assertTrue("oversized hist blob trimmed", !tabsTxt.contains("HHHHHHHHHH"));
+        assertTrue("small hist blob kept", tabsTxt.contains("SHORT"));
+        assertTrue("workspace kept container tab", readText(ws).contains("ws") && readText(ws).contains(keep));
+        int snapCount = snaps.listFiles() == null ? 0 : snaps.listFiles().length;
+        assertTrue("snapshots capped at 20 files: " + snapCount, snapCount <= 20);
+        assertTrue("newest snapshot survives", new File(snaps, "24.jpg").exists());
+        long filterBytes = dirBytes(filters);
+        assertTrue("filter derived capped at 16 MB: " + filterBytes,
+                filterBytes <= com.bolt.browser.util.StorageTruth.FILTER_DERIVED_CAP);
+        assertTrue("http cache cleared", !new File(new File(new File(webviewRoot, "Default"), "Cache"), "http.bin").exists());
+        assertTrue("app cache dir cleared", dirBytes(new File(dataRoot, "cache")) == 0L);
+        long after = com.bolt.browser.util.StorageTruth.measure(ctx).getTotalBytes();
+        assertTrue("measured total dropped: " + before + " -> " + after, after < before);
+        assertTrue("deep reclaim marker written", com.bolt.browser.util.StorageTruth.deepReclaimDone(ctx));
+        long[] second = com.bolt.browser.util.StorageTruth.deepReclaim(ctx, false);
+        assertEquals("deep reclaim runs once", 0L, second[0]);
+    }
+
+    /** v1.4.37-beta106 (P1.2) — enforceBudget uses the true cache-class
+     *  measurement and evicts oldest-first down to the 64 MB default. */
+    @Test
+    public void storageBudget_evictsCacheClassTo64MB() throws Exception {
+        for (int i = 0; i < 3; i++) {
+            File cache = new File(new File(webviewRoot, "Profile " + (301 + i)), "Cache");
+            cache.mkdirs();
+            java.io.RandomAccessFile raf = new java.io.RandomAccessFile(
+                    new File(cache, "video.bin"), "rw");
+            try { raf.setLength(30L * 1024 * 1024); } finally { raf.close(); }
+            new File(cache, "video.bin").setLastModified(1700000000000L + i * 1000L);
+        }
+        assertTrue("fixture starts over the 64 MB cache-class evict-to",
+                com.bolt.browser.util.StorageTruth.measure(ctx).getCacheClassBytes()
+                        > 64L * 1024 * 1024);
+        com.bolt.browser.util.CacheGuard.enforceBudget(ctx);
+        long cc = com.bolt.browser.util.StorageTruth.measure(ctx).getCacheClassBytes();
+        assertTrue("cache-class evicted to <= 64 MB: " + cc, cc <= 64L * 1024 * 1024);
+    }
+
+```
+```java
+    /** v1.4.37-beta106 (P2) — the divider ratio persists, restores on the
+     *  next split, and the presets 30/50/70 set the weight pair. */
+    @Test
+    public void splitRatio_presetsPersistAndRestore() {
+        BrowserActivity a = fresh();
+        addWebTab(a, "https://example.com/");
+        a.enterSplitView();
+        assertTrue(a.splitOn());
+        assertNotNull("handle exists", a.splitDivider);
+        assertTrue("touch band >= 28 dp", a.splitDivider.getLayoutParams().height
+                >= a.splitDivider.getContext().getResources().getDisplayMetrics().density * 28f);
+        a.applySplitRatio(0.30f, "preset", true);
+        assertEquals("30/70 preset stored in prefs", 0.30f, a.prefs.splitRatio(), 0.01f);
+        assertEquals("top weight follows the preset", 0.30f, a.splitTopLp.weight, 0.01f);
+        assertEquals("bottom weight follows the preset", 0.70f, a.splitBotLp.weight, 0.01f);
+        Tab top = a.splitTopTab, bot = a.splitBotTab;
+        assertEquals("top web stays in its pane", top.web, a.splitTopPane.getChildAt(0));
+        assertEquals("bottom home stays in its pane", a.homeView, a.splitBotPane.getChildAt(0));
+        a.exitSplitView(false);
+        assertTrue("top tab kept across exit", a.tm.tabs.contains(top));
+        assertTrue("bottom tab kept across exit", a.tm.tabs.contains(bot));
+        a.enterSplitView();
+        assertEquals("ratio restored on the next split", 0.30f, a.splitWeight, 0.01f);
+        a.applySplitRatio(0.70f, "preset", true);
+        assertEquals("70/30 preset stored", 0.70f, a.prefs.splitRatio(), 0.01f);
+        a.applySplitRatio(0.50f, "preset", true);
+        assertEquals("50/50 preset stored", 0.50f, a.prefs.splitRatio(), 0.01f);
+    }
+
+```
 
 ## (4) THE EVIDENCE (the publish trail rides scripts/v1437b106/)
 
 - PRE-PUBLISH: this is the beta106 pre-tag build. The PENDING-TAG trail
   values below fill in the records commit after the GitHub workflow run.
 - THE PRISTINE RED: scripts/instant_load_probe_beta106.py on the pristine
-  beta104 tree (77f22cb8) -> exit 1, naming the beta106 laws.
-- THE GREEN SIDE: the local ladder 191/205 pass — the 14 local-only
-  failures are env-only (toolchain/jar/playwright paths, the same class as
-  the beta103/beta104 baselines); every beta rung including test_v1527 is
-  GREEN. The Robolectric suite 157/0/0/3 (beta105's 154 + 3 beta106
-  reclaim/cache probes).
+  beta105 head (6e384568) -> exit 1, RED 18, naming the beta106 laws.
+- THE GREEN SIDE: the local ladder passes with the same 14 env-only
+  failures (toolchain/jar/playwright paths); new rungs test_v1527 and
+  test_v1528 are GREEN. The Robolectric suite 157/0/0/3 (beta105's 154 +
+  beta106's 8 probes: 6 ContainerSeedTest incl. breakdown/deep-reclaim/
+  64MB budget, 2 SplitViewTest divider drag/preset probes).
 - THE BUILD: APK PENDING-BYTES B (HEADROOM PENDING-HEADROOM B against the
   3,000,000 B target; the hard cap 6,000,000 B). The signer cert pinned
   BEFORE signing: BCD57EB42CA770A340F78AD64B56999D6238F88AB194CC8C787EE46082938AE4.
@@ -3553,9 +5076,14 @@ public class SplitViewTest {
 
 ## (5) THE GATES
 
-- test_v1527 (the 199th rung): A version/changelog; B P1 reopen removed;
-  C P2 close-time reclaim + stale sweep; D P3 cache budget; E probes +
-  fences; F standing beta104/105 laws untouched.
+- test_v1527 (the 199th rung, dated re-point): A version/changelog; B P1
+  reopen removed; C P2 close-time reclaim + stale sweep; D P3 cache budget;
+  E probes + fences (CI label 162/0/0/3); F standing beta104/105 laws.
+- test_v1528 (the 200th rung): A version/expanded entry; B true breakdown +
+  honest measured bytes; C budget on true measure + Storage budget row;
+  D via=close reclaim + wipe; E deep reclaim once + caps 32/20/8/64K/4/16;
+  F divider drag/presets/min120/persist/restore/diag/rotation; G probes,
+  ladder wiring, CI copies byte-identical, standing gates.
 - instant_load_probe_beta106: RED on the pristine beta104 tree, GREEN here.
 - repin_gates_1527 (252/beta105 -> 253/beta106, CI label 157/0/0/3 on
   both byte-identical CI copies).
@@ -3590,15 +5118,44 @@ public class SplitViewTest {
 - (6.8) The WebView platform has no public per-profile HTTP-cache size
   setter; the 50 MB profile cap / 200 MB total budget is enforced by
   measuring and emptying the allowlisted cache subtrees (CacheGuard).
+- (6.9) Why the old budget was blind: it walked only allowlisted cache
+  subtrees (167 MB) while Android Data included WebView profiles, dbs,
+  files and derived data (181-185 MB). StorageTruth.measure walks every
+  dataDir child (excluding top-level cache/code_cache, as Android Data
+  does) and partitions it so totalMB tracks Settings within +/-5%.
+- (6.10) Why beta105 close logged delete=0 via=none: the old TabManager.close
+  path (6e384568 lines 788-844) never attempted deletion and the old prune
+  kept mapped profiles; beta106 adds the off-UI reclaim hook (`via=close`)
+  and the stale-mapping sweep. beta105's literal `storage budget
+  total=167mb over=0` line was not in that commit's tree (the owner log
+  came from another/in-flight build); current code no longer emits it.
+- (6.11) Deep reclaim runs once per install (marker .storage_deep_253) on
+  a daemon thread from BoltApp.onCreate; tests pin vault/bookmarks/history/
+  tabs/workspaces/live cookies preservation. The 181-185 MB floor is mostly
+  WebView profiles + local storage + derived filters/history; deep reclaim
+  targets the cache-class/over-cap/orphan portion there without touching
+  user data; the remaining floor is bounded by the new caps.
+- (6.12) Split divider: 28 dp touch band with 3-bar drawn grip, 6 dp drag
+  threshold, long-press timer -> 30/50/70 choice sheet, 120 dp min per
+  pane (clamped 0.20-0.80), ratio saved on drag release/preset and restored
+  on enter, re-clamped after rotation; panes keep their live tab views.
 
 ## (7) THE ROADMAP
 
-- THE OWNER'S DEVICE READ: open 5 containers, close them all, wait 10 s,
-  check storage reclamation + the `container close n=... delete=1
-  freedBytes=...` diag; browse 10 containers and check app data < 200 MB;
-  confirm no reopen door and that workspace switching still works.
+- THE OWNER'S DEVICE ACCEPTANCE (Realme RMX2020, Android 10; run BEFORE
+  publish is declared done): (1) serial 4-reading storage test — before
+  test; cache cleared baseline; after 7 containers + browsing; after
+  close-all + Bolt shutdown. Data must return within +/-2 MB of baseline
+  and Cache <=5 MB after shutdown. (2) In logcat check each close shows
+  `container close n=N profile=... delete=1 freedBytes=>0 via=close ms=...`;
+  startup/SHUTDOWN/close show `storage breakdown ... totalMB=...` and
+  `storage deepReclaim freedMB=... items=...`. (3) Open split, drag the
+  divider to 30/70 (and long-press preset 30/50/70), exit split, reopen
+  split: ratio restored (`split ratio top=... bot=... src=restore`); rotate;
+  switch workspace and back: containers+groups kept. (4) Confirm vault/
+  logins/tabs/bookmarks/downloads intact after upgrade deep reclaim.
 - THE STABLE v1.4.37 ROUND after that read (main moves only there).
 - The dead clone machinery's wholesale retirement — an owner-scoped
   cleanup round.
 - MAINTAINER size: the live file carries beta103 + beta104 + beta105 +
-  beta106 records under the 60,000 B law (57,676 B at this build).
+  beta106 records under the 60,000 B law (58,898 B at this build).

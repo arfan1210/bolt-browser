@@ -104,6 +104,67 @@ public class SplitViewTest {
                 a.splitTopPane.getChildAt(0));
     }
 
+    /** v1.4.37-beta106 (P2) — the divider ratio persists, restores on the
+     *  next split, and the presets 30/50/70 set the weight pair. */
+    @Test
+    public void splitRatio_presetsPersistAndRestore() {
+        BrowserActivity a = fresh();
+        addWebTab(a, "https://example.com/");
+        a.enterSplitView();
+        assertTrue(a.splitOn());
+        assertNotNull("handle exists", a.splitDivider);
+        assertTrue("touch band >= 28 dp", a.splitDivider.getLayoutParams().height
+                >= a.splitDivider.getContext().getResources().getDisplayMetrics().density * 28f);
+        a.applySplitRatio(0.30f, "preset", true);
+        assertEquals("30/70 preset stored in prefs", 0.30f, a.prefs.splitRatio(), 0.01f);
+        assertEquals("top weight follows the preset", 0.30f, a.splitTopLp.weight, 0.01f);
+        assertEquals("bottom weight follows the preset", 0.70f, a.splitBotLp.weight, 0.01f);
+        Tab top = a.splitTopTab, bot = a.splitBotTab;
+        assertEquals("top web stays in its pane", top.web, a.splitTopPane.getChildAt(0));
+        assertEquals("bottom home stays in its pane", a.homeView, a.splitBotPane.getChildAt(0));
+        a.exitSplitView(false);
+        assertTrue("top tab kept across exit", a.tm.tabs.contains(top));
+        assertTrue("bottom tab kept across exit", a.tm.tabs.contains(bot));
+        a.enterSplitView();
+        assertEquals("ratio restored on the next split", 0.30f, a.splitWeight, 0.01f);
+        a.applySplitRatio(0.70f, "preset", true);
+        assertEquals("70/30 preset stored", 0.70f, a.prefs.splitRatio(), 0.01f);
+        a.applySplitRatio(0.50f, "preset", true);
+        assertEquals("50/50 preset stored", 0.50f, a.prefs.splitRatio(), 0.01f);
+    }
+
+    /** v1.4.37-beta106 (P2) — a drag moves the ratio live and release
+     *  persists it; the 120 dp minimum pane height clamps both sides. */
+    @Test
+    public void splitRatio_dragLiveAndReleasePersistsAndClamps() {
+        BrowserActivity a = fresh();
+        addWebTab(a, "https://example.com/");
+        a.enterSplitView();
+        assertTrue(a.splitOn());
+        a.splitLL.measure(
+                android.view.View.MeasureSpec.makeMeasureSpec(720, android.view.View.MeasureSpec.EXACTLY),
+                android.view.View.MeasureSpec.makeMeasureSpec(1000, android.view.View.MeasureSpec.EXACTLY));
+        a.splitLL.layout(0, 0, 720, 1000);
+        a.applySplitRatio(0.05f, null, false);
+        float minR = Math.min(0.45f, 120f / (float) (1000 - a.splitDivider.getHeight()));
+        assertTrue("min pane clamp applied: " + a.splitWeight, a.splitWeight >= minR - 0.001f);
+        long down = android.os.SystemClock.uptimeMillis();
+        android.view.MotionEvent d = android.view.MotionEvent.obtain(down, down,
+                android.view.MotionEvent.ACTION_DOWN, 360f, 14f, 0);
+        android.view.MotionEvent m = android.view.MotionEvent.obtain(down, down + 20,
+                android.view.MotionEvent.ACTION_MOVE, 360f, 300f, 0);
+        android.view.MotionEvent u = android.view.MotionEvent.obtain(down, down + 40,
+                android.view.MotionEvent.ACTION_UP, 360f, 300f, 0);
+        a.splitDivider.dispatchTouchEvent(d);
+        a.splitDivider.dispatchTouchEvent(m);
+        a.splitDivider.dispatchTouchEvent(u);
+        d.recycle(); m.recycle(); u.recycle();
+        assertTrue("drag moved the ratio live", a.splitWeight > 0.2f);
+        assertEquals("release persisted the dragged ratio", a.splitWeight,
+                a.prefs.splitRatio(), 0.01f);
+        assertEquals("weights sum to 1", 1.0f, a.splitTopLp.weight + a.splitBotLp.weight, 0.001f);
+    }
+
     /** THE MEMBER-CLOSE LAW: closing the bottom member tears the pair down
      *  cleanly (no stale index/pane, no crash) and shows the surviving tab. */
     @Test

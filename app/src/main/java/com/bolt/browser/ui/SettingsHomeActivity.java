@@ -647,6 +647,9 @@ public class SettingsHomeActivity extends AppCompatActivity {
         out.add(new Entry(R.drawable.ic_info, getString(R.string.do_not_track), getString(R.string.cat_privacy), p));
         out.add(new Entry(R.drawable.ic_delete, getString(R.string.clear_browsing_data), getString(R.string.cat_privacy), p));
         out.add(new Entry(R.drawable.ic_power, getString(R.string.clear_on_exit), getString(R.string.cat_privacy), p));
+        // v1.4.37-beta106 (P1.2) — ONE settings search hit for the budget row
+        out.add(new Entry(R.drawable.ic_dl_arch, "Storage budget",
+                getString(R.string.cat_privacy), p));
         out.add(new Entry(R.drawable.ic_lock, "App lock", getString(R.string.cat_privacy), p));
 
         Runnable m = () -> deepLink("media");

@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
-"""instant_load_probe_beta106.py — v1.4.37-beta106 (Round 4 HOTFIX 15:
-STORAGE RECLAMATION + REOPEN REMOVAL + CACHE BUDGET)'s RED->GREEN instrument.
+"""instant_load_probe_beta106.py — v1.4.37-beta106 (Round 4, THE
+STORAGE-TRUTH + ADJUSTABLE-SPLIT ROUND)'s RED->GREEN instrument.
 
-RED exit-1-BY-DESIGN on the pristine beta104 tree (251 / 1.4.37-beta104:
-picker still offers Reopen, close leaves the container profile on disk, no
-50 MB profile cap / 200 MB data budget, no close-time reclaim diag) /
-GREEN on this tree."""
+RED exit-1-BY-DESIGN on the pristine beta105 tree (commit 6e384568: no
+StorageTruth breakdown/deep reclaim, no via=close reclaim log, no 32/20/64K/
+16MB caps, no adjustable divider/persistence) / GREEN on this tree.
+"""
 import os
 import sys
 
@@ -41,7 +41,15 @@ TAB = rd_opt("app/src/main/java/com/bolt/browser/core/Tab.java")
 TM = rd_opt("app/src/main/java/com/bolt/browser/core/TabManager.java")
 CG = rd_opt("app/src/main/java/com/bolt/browser/util/CacheGuard.kt")
 DW = rd_opt("app/src/main/java/com/bolt/browser/util/DataWipe.java")
+ST = rd_opt("app/src/main/java/com/bolt/browser/util/StorageTruth.kt")
+PREFS = rd_opt("app/src/main/java/com/bolt/browser/util/Prefs.java")
+APP = rd_opt("app/src/main/java/com/bolt/browser/BoltApp.java")
+SI = rd_opt("app/src/main/java/com/bolt/browser/ui/SettingsItemsActivity.java")
+SH = rd_opt("app/src/main/java/com/bolt/browser/ui/SettingsHomeActivity.java")
+SSD = rd_opt("app/src/main/java/com/bolt/browser/util/SwitchSnapDisk.java")
+WK = rd_opt("app/src/main/java/com/bolt/browser/util/Workspaces.kt")
 TF = rd_opt("app/src/test/java/com/bolt/browser/core/ContainerSeedTest.java")
+SV = rd_opt("app/src/test/java/com/bolt/browser/ui/SplitViewTest.java")
 
 print("A. the version")
 need("versionCode 253" in GRADLE
@@ -50,52 +58,91 @@ need("versionCode 253" in GRADLE
 need("## [1.4.37-beta106]" in CHANGELOG,
      "A2 the CHANGELOG carries the beta106 entry")
 
-print("B. REOPEN REMOVED (P1)")
-need("Reopen — keep its own saved logins" not in BA
-     and "openContainerTab(copySlot, true);" not in BA
-     and "reattached its own saved session" not in BA
-     and "openContainerTab(next, pick == 0);" in BA,
-     "B1 the picker has no reopen door and no reopen toast")
+print("B. STORAGE TRUTH (P1.1/P1.2/P1.4/P1.6)")
+need("object StorageTruth" in ST
+     and "fun measure(ctx: Context): Breakdown" in ST
+     and all(k in ST for k in [
+         "\"webViewDefaultMB=\"", "\"webViewProfilesMB=\"", "\"httpCacheMB=\"",
+         "\"snapsMB=\"", "\"histBlobsMB=\"", "\"filtersDerivedMB=\"",
+         "\"dbsMB=\"", "\"prefsMB=\"", "\"vaultMB=\"", "\"downloadsMB=\"",
+         "\"otherMB=\"", "\"totalMB=\"", "\"cacheClassMB=\""]),
+     "B1 the breakdown names every class + totalMB + cacheClassMB")
+need("fun deepReclaim(ctx: Context, force: Boolean = false): LongArray" in ST
+     and "\"storage deepReclaim freedMB=\"" in ST
+     and "val before = measure(app)" in ST and "val after = measure(app)" in ST
+     and "val measured = Math.max(0L, before.totalBytes - after.totalBytes)" in ST,
+     "B2 one-time deep reclaim + honest before/after measured bytes")
+need("StorageTruth.onAppStart(this)" in APP
+     and "b.line(\"startup\")" in ST
+     and "StorageTruth.measure(ctx).line(\"shutdown\"" in CG
+     and "StorageTruth.logNow(appC, \"container-close\")" in TM,
+     "B3 breakdown at startup, shutdown and after each container close")
+need("const val HTTP_CACHE_CAP = 32L * 1024 * 1024" in ST
+     and "const val SNAPS_MAX_FILES = 20" in ST
+     and "const val SNAPS_MAX_BYTES = 8L * 1024 * 1024" in ST
+     and "const val HIST_CAP_PER_TAB = 64L * 1024" in ST
+     and "const val HIST_CAP_TOTAL = 4L * 1024 * 1024" in ST
+     and "const val FILTER_DERIVED_CAP = 16L * 1024 * 1024" in ST,
+     "B4 caps: HTTP 32MB, snaps 20/8MB, hist 64KB/4MB, filter derived 16MB")
+need("HIST_BLOB_CAP = 65536" in TAB
+     and "hb.length() > Tab.HIST_BLOB_CAP" in TM
+     and "histBudget -= hb.length()" in TM
+     and "64L * 1024" in WK and "4L * 1024 * 1024" in WK,
+     "B5 hist caps enforced in tabs + workspaces saves")
+need("MAX_FILES_CAP = 20" in SSD and "withinDiskCap" in SSD
+     and "withinDiskCap(total, files)" in BA,
+     "B6 snapshot disk prune uses the 20-file/8MB cap")
+need("storageEvictToMB" in PREFS and "storageWarnMB" in PREFS
+     and "\"Storage budget\"" in SI and "showStorageBudget" in SI
+     and "\"Storage budget\"" in SH,
+     "B7 Storage budget row (Settings -> Privacy <=2 taps; 1 search hit) + thresholds")
+need("evictCacheClassTo(app, evictTo)" in CG
+     and "\"storage budget total=\"" in CG
+     and "\"cache budget total=\"" in CG,
+     "B8 enforceBudget uses the true cache-class measurement + thresholds")
 
-print("C. STORAGE RECLAMATION (P2)")
-need("public static long[] reclaimContainerProfile(Context c, int n, String name)" in TAB
-     and "public static long[] reclaimContainerProfileAndLog(Context c, int n, String name)" in TAB
-     and '"container close n=" + n' in TAB
-     and '" profile=" + (name == null || name.isEmpty() ? "-" : name)' in TAB
-     and '" delete=" + (r[0] == 1L ? 1 : 0)' in TAB
-     and '" freedBytes=" + r[1]' in TAB,
-     "C1 close-time reclaim + exact diag format")
-need("reclaimContainerProfileAndLog(appC, pid, pname);" in TM
-     and "bolt-container-close" in TM
-     and "Tab.peekContainerProfileName(appCtx, closePid)" in TM,
-     "C2 TabManager.close reclaims the closed container off the UI thread")
-need("public static int reclaimStaleMappings(Context c)" in TAB
-     and "reclaimStaleMappings(app);" in TAB,
-     "C3 app-start sweep drops stale mappings")
-need("closeContainerTab_deletesProfileDir_immediately" in TF,
-     "C4 the close-reclaim Robolectric probe rides ContainerSeedTest")
-
-print("D. CACHE BUDGET (P3)")
-need("private const val PROFILE_CACHE_CAP = 50L * 1024 * 1024" in CG
-     and "private const val DATA_BUDGET = 200L * 1024 * 1024" in CG
-     and "fun enforceBudget(ctx: Context): Long" in CG
-     and "fun enforceBudgetAsync(ctx: Context)" in CG
-     and '"cache evict profile="' in CG
-     and '"cache budget total="' in CG,
-     "D1 50 MB profile cap + 200 MB data budget + diag lines")
-need("enforceBudgetAsync(BrowserActivity.this)" in BA
-     and "CacheGuard.enforceBudget(appC)" in TM,
-     "D2 page finish + container close hold the budget line")
+print("C. CLOSE-TIME RECLAIM + WIPE (P1.3)")
+need("via=close ms=" in TAB
+     and "reclaimContainerProfileAndLog(appC, pid, pname)" in TM
+     and "bolt-container-close" in TM,
+     "C1 close-time reclaim logs via=close ms and runs off the UI thread")
 need("Tab.wipeClosedContainerProfiles(app, openContainerNames(app))" in DW
      and "Tab.wipeClosedContainerProfiles(app, keepContainers)" in DW
-     and "openContainerNames(app)" in DW,
-     "D3 Close Bolt + Clear browsing data wipe non-open container profiles")
-need("cacheBudget_evictsProfileOver50MB" in TF
-     and "cacheBudget_tenContainers_stayUnder200MB" in TF,
-     "D4 the cache budget Robolectric probes ride ContainerSeedTest")
+     and "clearDerivedOnShutdown(app)" in DW,
+     "C2 Clear browsing data + Close Bolt wipe non-open profiles and derived filters")
+
+print("D. ADJUSTABLE SPLIT (P2)")
+need("protected class SplitHandle extends View" in BA
+     and "Fx.dp(this, 28)" in BA
+     and "protected void applySplitRatio(float ratio, String src, boolean persist)" in BA
+     and "split ratio top=" in BA and "src=\" + src" in BA,
+     "D1 draggable >=28dp handle with visible grip + ratio diag")
+need("Fx.dp(this, 120)" in BA
+     and "splitPct(1f - r)" in BA
+     and "showSplitRatioPresets" in BA
+     and "0.30f" in BA and "0.70f" in BA and "0.50f" in BA,
+     "D2 min 120dp panes + 30/50/70 presets")
+need("prefs.splitRatio()" in BA and "prefs.setSplitRatio(r)" in BA
+     and "public float splitRatio()" in PREFS and "public void setSplitRatio(float v)" in PREFS
+     and "applySplitRatio(splitWeight, \"restore\", false)" in BA,
+     "D3 divider ratio persisted globally and restored per split")
+need("applySplitRatio(splitWeight, null, false)" in BA
+     and "split enter top=" in BA and "ratio=\" + enterRatio" in BA
+     and "split remount top=" in BA,
+     "D4 ratio survives resize/rotation and rides enter/remount lines coherently")
+
+print("E. PROBES")
+need("closeContainerTab_deletesProfileDir_immediately" in TF
+     and "storageBreakdown_reportsEveryClassAndTrueTotal" in TF
+     and "storageDeepReclaim_freesGarbageAndPreservesUserData" in TF
+     and "storageBudget_evictsCacheClassTo64MB" in TF,
+     "E1 ContainerSeedTest carries close + breakdown + deep reclaim + budget probes")
+need("splitRatio_presetsPersistAndRestore" in SV
+     and "splitRatio_dragLiveAndReleasePersistsAndClamps" in SV,
+     "E2 SplitViewTest carries divider persistence + drag/clamp probes")
 
 print()
 if FAILS:
-    print("RED %d — the beta106 laws are absent (pristine beta104 tree)" % len(FAILS))
+    print("RED %d — the beta106 laws are absent (pristine beta105 tree)" % len(FAILS))
     sys.exit(1)
 print("GREEN — the beta106 probe passes on this tree")

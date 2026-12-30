@@ -1,18 +1,25 @@
 A. the version
   ok:   A1 build.gradle 253 / 1.4.37-beta106
   ok:   A2 the CHANGELOG carries the beta106 entry
-B. REOPEN REMOVED (P1)
-  ok:   B1 the picker has no reopen door and no reopen toast
-C. STORAGE RECLAMATION (P2)
-  ok:   C1 close-time reclaim + exact diag format
-  ok:   C2 TabManager.close reclaims the closed container off the UI thread
-  ok:   C3 app-start sweep drops stale mappings
-  ok:   C4 the close-reclaim Robolectric probe rides ContainerSeedTest
-D. CACHE BUDGET (P3)
-  ok:   D1 50 MB profile cap + 200 MB data budget + diag lines
-  ok:   D2 page finish + container close hold the budget line
-  ok:   D3 Close Bolt + Clear browsing data wipe non-open container profiles
-  ok:   D4 the cache budget Robolectric probes ride ContainerSeedTest
+B. STORAGE TRUTH (P1.1/P1.2/P1.4/P1.6)
+  ok:   B1 the breakdown names every class + totalMB + cacheClassMB
+  ok:   B2 one-time deep reclaim + honest before/after measured bytes
+  ok:   B3 breakdown at startup, shutdown and after each container close
+  ok:   B4 caps: HTTP 32MB, snaps 20/8MB, hist 64KB/4MB, filter derived 16MB
+  ok:   B5 hist caps enforced in tabs + workspaces saves
+  ok:   B6 snapshot disk prune uses the 20-file/8MB cap
+  ok:   B7 Storage budget row (Settings -> Privacy <=2 taps; 1 search hit) + thresholds
+  ok:   B8 enforceBudget uses the true cache-class measurement + thresholds
+C. CLOSE-TIME RECLAIM + WIPE (P1.3)
+  ok:   C1 close-time reclaim logs via=close ms and runs off the UI thread
+  ok:   C2 Clear browsing data + Close Bolt wipe non-open profiles and derived filters
+D. ADJUSTABLE SPLIT (P2)
+  ok:   D1 draggable >=28dp handle with visible grip + ratio diag
+  ok:   D2 min 120dp panes + 30/50/70 presets
+  ok:   D3 divider ratio persisted globally and restored per split
+  ok:   D4 ratio survives resize/rotation and rides enter/remount lines coherently
+E. PROBES
+  ok:   E1 ContainerSeedTest carries close + breakdown + deep reclaim + budget probes
+  ok:   E2 SplitViewTest carries divider persistence + drag/clamp probes
 
 GREEN — the beta106 probe passes on this tree
-GREEN_RC=0

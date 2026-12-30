@@ -1,0 +1,39 @@
+A. THE VERSION STAMP + THE ROUND'S IDENTITY
+  ok:   A1 versionCode 253
+  ok:   A2 versionName 1.4.37-beta106
+  ok:   A3 the CHANGELOG carries the beta106 entry at the top
+  ok:   A4 the entry names Round 4
+B. P1 — THE REOPEN DOOR REMOVED
+  ok:   B1 no reopen option / reopen toast / reopen error copy in the picker
+  ok:   B2 the picker offers only the Copy of main / Fresh new-container doors
+  ok:   B3 close clears the closed tab identity (undo restores a plain tab)
+  ok:   B4 Fresh still reroutes to a new slot; workspace identities stay protected
+C. P2 — STORAGE RECLAMATION
+  ok:   C1 reclaim + log + peek helpers ride Tab
+  ok:   C2 the exact diag: container close n=N profile=<name> delete=1|0 freedBytes=<size>
+  ok:   C3 reclaim deletes the profile dir and drops the slot mapping
+  ok:   C4 TabManager.close runs reclaim off the UI thread immediately
+  ok:   C5 stale mappings + app-wide closed-profile wipe ride Tab
+D. P3 — CACHE STRATEGY BUDGET
+  ok:   D1 50 MB profile cache cap + 200 MB total app-data budget
+  ok:   D2 enforceBudget trims per-profile over 50 MB and total over 200 MB with diag
+  ok:   D3 named Profile <n> dirs join the cache walk
+  ok:   D4 page finish calls the rate-limited budget pass
+  ok:   D5 Close Bolt + Clear browsing data wipe every non-open container profile
+E. THE PROBES + THE FENCES
+  ok:   E1 ContainerSeedTest carries the three beta106 Robolectric probes
+  ok:   E2 the probe is GREEN on this tree (instant_load_probe_beta106)
+  ok:   E3 the HANDBACK carries REAL sliced code (zero {S_ placeholders)
+  ok:   E4 HANDBACK is ONE rebuilt beta106 edition (not appended)
+  ok:   E5 the HANDBACK carries the beta106 slices
+  ok:   E6 the About array stays stable-only (no beta entries)
+  ok:   E7 MAINTAINER.md < 60,000 B (the size policy)
+  ok:   E8 the beta106 record rides MAINTAINER.md
+  ok:   E9 both CI workflow copies are byte-identical with the 157/0/0/3 label
+  ok:   E10 the ladder wires test_v1527 (scripts/release.sh)
+F. STANDING LAWS UNTOUCHED
+  ok:   F1 beta105 split view + voice search stay present
+  ok:   F2 beta104 Android 12-14 compat + workspace switching stay present
+  ok:   F3 beta101-104 container isolation laws stay present
+
+ALL GREEN — the v1.4.37-beta106 gate passes

@@ -451,6 +451,10 @@ public class BoltApp extends Application {
             // (including the legacy bolt-container-* corpses) off the UI thread.
             try { com.bolt.browser.core.Tab.sweepContainerProfiles(this); }
             catch (Throwable ignored) {}
+            // v1.4.37-beta106 (P1.1/P1.4) — the one-time upgrade deep
+            // reclaim + the startup storage breakdown (off the UI thread).
+            try { com.bolt.browser.util.StorageTruth.onAppStart(this); }
+            catch (Throwable ignored) {}
             registerActivityLifecycleCallbacks(new ActivityLifecycleCallbacks() {
                 @Override public void onActivityStarted(Activity a) {
                     if (++startedActivities == 1) {

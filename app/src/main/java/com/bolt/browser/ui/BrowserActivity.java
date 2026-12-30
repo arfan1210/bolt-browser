@@ -1518,6 +1518,13 @@ public class BrowserActivity extends AppCompatActivity {
     @Override
     public void onConfigurationChanged(@NonNull android.content.res.Configuration newConfig) {
         super.onConfigurationChanged(newConfig);
+        // v1.4.37-beta106 (P2) — rotation / screen resize keeps the split
+        // ratio and re-clamps the 120 dp minimum panes after the new layout.
+        try {
+            if (splitOn() && splitLL != null) {
+                splitLL.post(() -> applySplitRatio(splitWeight, null, false));
+            }
+        } catch (Throwable ignored) {}
         // v1.4.37-beta45 (FIX 1) — THE LIVE FLIP DOOR: the manifest HANDLES
         // uiMode here (no auto-recreate on a system dark/light flip), and
         // no leg ever read this door — a flip while the browser was
@@ -10628,6 +10635,9 @@ public class BrowserActivity extends AppCompatActivity {
     protected FrameLayout splitTopPane, splitBotPane;
     protected int splitTopIdx = -1, splitBotIdx = -1;
     protected float splitWeight = 0.5f;
+    /** v1.4.37-beta106 (P2) — the adjustable divider's live layout state. */
+    protected View splitDivider;
+    protected LinearLayout.LayoutParams splitTopLp, splitBotLp;
 
     /** true when the split pair is mounted (guards the sweep + showTab). */
     protected boolean splitOn() { return splitLL != null; }
@@ -10689,6 +10699,163 @@ public class BrowserActivity extends AppCompatActivity {
         }
     }
 
+    /** v1.4.37-beta106 (P2) — the integer percent label for the split ratio. */
+    private int splitPct(float w) {
+        return Math.round(Math.max(0f, Math.min(1f, w)) * 100f);
+    }
+
+    /** v1.4.37-beta106 (P2) — apply + clamp the split ratio. Min pane height
+     *  is 120 dp each side; the ratio persists in Prefs when [persist] and
+     *  every change logs `split ratio top=<pct> bot=<pct> src=drag|preset|restore`. */
+    protected void applySplitRatio(float ratio, String src, boolean persist) {
+        try {
+            if (!splitOn() || splitLL == null) return;
+            float r = ratio;
+            int avail = splitLL.getHeight()
+                    - (splitDivider == null ? 0 : splitDivider.getHeight());
+            if (avail > 0) {
+                float minR = Math.min(0.45f, Fx.dp(this, 120) / (float) avail);
+                r = Math.max(minR, Math.min(1f - minR, r));
+            }
+            r = Math.max(0.20f, Math.min(0.80f, r));
+            splitWeight = r;
+            if (splitTopLp != null) splitTopLp.weight = r;
+            if (splitBotLp != null) splitBotLp.weight = 1f - r;
+            splitLL.requestLayout();
+            if (persist) {
+                try { prefs.setSplitRatio(r); } catch (Throwable ignored) {}
+            }
+            if (src != null) {
+                try {
+                    com.bolt.browser.util.Diag.log(this, "split ratio top="
+                            + splitPct(r) + " bot=" + splitPct(1f - r)
+                            + " src=" + src);
+                } catch (Throwable ignored) {}
+            }
+        } catch (Throwable ignored) {}
+    }
+
+    /** v1.4.37-beta106 (P2) — long-press presets (30/50/70): one gesture,
+     *  then one tap picks the ratio. */
+    protected void showSplitRatioPresets() {
+        try {
+            String[] opts = new String[]{"30 / 70", "50 / 50", "70 / 30"};
+            com.bolt.browser.util.Ui.choiceSheet(this, "Split ratio", opts, -1, pick -> {
+                if (pick < 0) return;
+                float r = pick == 0 ? 0.30f : pick == 2 ? 0.70f : 0.50f;
+                applySplitRatio(r, "preset", true);
+            });
+        } catch (Throwable ignored) {}
+    }
+
+    /** v1.4.37-beta106 (P2) — the split handle: a 28 dp touch band with a
+     *  visible grip. Drag moves the divider live under the finger; long-press
+     *  opens the 30/50/70 presets; release persists the ratio (src=drag). */
+    protected class SplitHandle extends View {
+        private final android.graphics.Paint gripPaint =
+                new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
+        private final android.os.Handler pressH =
+                new android.os.Handler(android.os.Looper.getMainLooper());
+        private float downRawY;
+        private boolean dragging;
+        private boolean longFired;
+        private final Runnable longPress = () -> {
+            if (dragging) return;
+            longFired = true;
+            try { performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS); }
+            catch (Throwable ignored) {}
+            showSplitRatioPresets();
+        };
+
+        SplitHandle(android.content.Context c) {
+            super(c);
+            setClickable(true);
+            setFocusable(true);
+            setContentDescription("Split divider — drag to resize, long press for 30/50/70 presets");
+        }
+
+        @Override
+        protected void onDraw(android.graphics.Canvas canvas) {
+            super.onDraw(canvas);
+            try {
+                float cx = getWidth() / 2f;
+                float cy = getHeight() / 2f;
+                float half = Fx.dp(getContext(), 22);
+                gripPaint.setColor(Fx.dim(getContext()));
+                gripPaint.setAlpha(150);
+                for (int i = -1; i <= 1; i++) {
+                    float y = cy + i * Fx.dp(getContext(), 6);
+                    canvas.drawRoundRect(cx - half, y - 2f,
+                            cx + half, y + 2f,
+                            Fx.dp(getContext(), 2), Fx.dp(getContext(), 2), gripPaint);
+                }
+            } catch (Throwable ignored) {}
+        }
+
+        private void dragTo(float rawY) {
+            try {
+                if (splitLL == null) return;
+                int[] loc = new int[2];
+                splitLL.getLocationOnScreen(loc);
+                int avail = splitLL.getHeight()
+                        - (splitDivider == null ? 0 : splitDivider.getHeight());
+                if (avail <= 0) return;
+                float rel = rawY - loc[1]
+                        - (splitDivider == null ? 0 : splitDivider.getHeight() / 2f);
+                applySplitRatio(rel / avail, null, false);
+            } catch (Throwable ignored) {}
+        }
+
+        @Override
+        public boolean onTouchEvent(android.view.MotionEvent ev) {
+            try {
+                switch (ev.getActionMasked()) {
+                    case android.view.MotionEvent.ACTION_DOWN:
+                        downRawY = ev.getRawY();
+                        dragging = false;
+                        longFired = false;
+                        pressH.removeCallbacks(longPress);
+                        pressH.postDelayed(longPress, android.view.ViewConfiguration
+                                .get(getContext()).getLongPressTimeout());
+                        return true;
+                    case android.view.MotionEvent.ACTION_MOVE:
+                        if (!longFired) {
+                            if (!dragging && Math.abs(ev.getRawY() - downRawY)
+                                    > Fx.dp(getContext(), 6)) {
+                                dragging = true;
+                                pressH.removeCallbacks(longPress);
+                            }
+                            if (dragging) dragTo(ev.getRawY());
+                        }
+                        return true;
+                    case android.view.MotionEvent.ACTION_UP:
+                        pressH.removeCallbacks(longPress);
+                        if (!longFired) {
+                            if (dragging) {
+                                dragging = false;
+                                applySplitRatio(splitWeight, "drag", true);
+                            } else {
+                                performClick();
+                            }
+                        }
+                        dragging = false;
+                        return true;
+                    case android.view.MotionEvent.ACTION_CANCEL:
+                        pressH.removeCallbacks(longPress);
+                        dragging = false;
+                        return true;
+                }
+            } catch (Throwable ignored) {}
+            return super.onTouchEvent(ev);
+        }
+
+        @Override
+        public boolean performClick() {
+            super.performClick();
+            return true;
+        }
+    }
+
     /** v1.4.37-beta105 (P1) — unmount the pair WITHOUT touching either
      *  tab: both views detach from their panes, the pair leaves flContent,
      *  and the focus/chrome fields reset. Callers then run showTab or fall
@@ -10704,6 +10871,9 @@ public class BrowserActivity extends AppCompatActivity {
             splitBotIdx = -1;
             splitTopTab = null;
             splitBotTab = null;
+            splitDivider = null;
+            splitTopLp = null;
+            splitBotLp = null;
             try { if (top != null) top.removeAllViews(); } catch (Throwable ignored) {}
             try { if (bot != null) bot.removeAllViews(); } catch (Throwable ignored) {}
             try {
@@ -10808,7 +10978,8 @@ public class BrowserActivity extends AppCompatActivity {
         try { applyContentInsets(); } catch (Throwable ignored) {}
         try {
             com.bolt.browser.util.Diag.log(this, "split remount top="
-                    + splitTopIdx + " bot=" + splitBotIdx);
+                    + splitTopIdx + " bot=" + splitBotIdx
+                    + " ratio=" + splitPct(splitWeight) + "/" + splitPct(1f - splitWeight));
         } catch (Throwable ignored) {}
     }
 
@@ -10859,42 +11030,24 @@ public class BrowserActivity extends AppCompatActivity {
                 catch (Throwable ignored) {}
                 return;
             }
-            // build the pair container
+            // build the pair container (v1.4.37-beta106 P2: a >=28 dp
+            // draggable handle with a visible grip; presets 30/50/70 on
+            // long-press; ratio persisted globally and restored per split)
             LinearLayout ll = new LinearLayout(this);
             ll.setOrientation(LinearLayout.VERTICAL);
             splitTopPane = new SplitPane(this, false);
             splitBotPane = new SplitPane(this, true);
-            final View divider = new View(this);
-            divider.setBackgroundColor(Fx.dim(this));
-            LinearLayout.LayoutParams topLp = new LinearLayout.LayoutParams(-1, 0, 0.5f);
-            LinearLayout.LayoutParams divLp = new LinearLayout.LayoutParams(-1, Fx.dp(this, 6));
-            LinearLayout.LayoutParams botLp = new LinearLayout.LayoutParams(-1, 0, 0.5f);
-            ll.addView(splitTopPane, topLp);
+            splitTopLp = new LinearLayout.LayoutParams(-1, 0, 0.5f);
+            splitBotLp = new LinearLayout.LayoutParams(-1, 0, 0.5f);
+            final SplitHandle divider = new SplitHandle(this);
+            splitDivider = divider;
+            LinearLayout.LayoutParams divLp = new LinearLayout.LayoutParams(-1, Fx.dp(this, 28));
+            ll.addView(splitTopPane, splitTopLp);
             ll.addView(divider, divLp);
-            ll.addView(splitBotPane, botLp);
-            // THE DIVIDER DRAG: the weight pair resizes live under the finger
-            // (clamped 0.2..0.8 — neither pane ever dies)
-            // v1.4.37-beta85 (P1) — RESERVE-BEFORE-ATTACHTREE: the divider
-            // owns the drag feed; PressFx must never replace it.
+            ll.addView(splitBotPane, splitBotLp);
+            // RESERVE-BEFORE-ATTACHTREE: the handle owns its touch feed;
+            // PressFx must never replace it.
             com.bolt.browser.util.PressFx.reserve(divider);
-            divider.setOnTouchListener((v2, ev) -> {
-                try {
-                    if (ev.getActionMasked() == android.view.MotionEvent.ACTION_MOVE
-                            || ev.getActionMasked() == android.view.MotionEvent.ACTION_DOWN) {
-                        float fy = ev.getY() + divider.getTop() + ll.getTop();
-                        float h = ll.getHeight();
-                        if (h > 0) {
-                            float w = (fy / h);
-                            splitWeight = Math.max(0.2f, Math.min(0.8f, w));
-                            topLp.weight = splitWeight;
-                            botLp.weight = 1f - splitWeight;
-                            ll.requestLayout();
-                            return true;
-                        }
-                    }
-                } catch (Throwable ignored) {}
-                return false;
-            });
             for (View v : new View[] { topView, botView }) {
                 try {
                     if (v.getParent() instanceof ViewGroup)
@@ -10908,17 +11061,20 @@ public class BrowserActivity extends AppCompatActivity {
             splitBotIdx = botIdx;
             splitTopTab = tTop;
             splitBotTab = tBot;
+            splitWeight = prefs.splitRatio();
             mountSplitPanes();
             setSplitFocus(false);
             shownTabRef = tTop;
             shownTabIndex = topIdx;
             updateBars();
             try { applyContentInsets(); } catch (Throwable ignored) {}
+            final String enterRatio = splitPct(splitWeight) + "/" + splitPct(1f - splitWeight);
             try {
                 com.bolt.browser.util.Diag.log(this, "split enter top=" + topIdx
-                        + " bot=" + botIdx);
+                        + " bot=" + botIdx + " ratio=" + enterRatio);
             } catch (Throwable ignored) {}
-            Fx.toast(this, "Split view — drag the divider, tap a pane to focus it");
+            applySplitRatio(splitWeight, "restore", false);
+            Fx.toast(this, "Split view — drag the handle, long-press for 30/50/70, tap a pane to focus it");
         } catch (Throwable t) {
             try { unmountSplit(); } catch (Throwable ignored) {}
             try { showTab(Math.max(0, tm.active)); } catch (Throwable ignored) {}
@@ -13061,7 +13217,7 @@ public class BrowserActivity extends AppCompatActivity {
             int files = fs.length;
             int i = 0;
             while (i < files && !com.bolt.browser.util.SwitchSnapDisk
-                    .withinDiskBudget(total, files)) {
+                    .withinDiskCap(total, files)) {
                 try { fs[i].delete(); } catch (Throwable ignored) {}
                 total -= fs[i].length();
                 files--;

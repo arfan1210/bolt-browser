@@ -20,14 +20,24 @@ public final class SwitchSnapDisk {
     public static final float MAX_SCALE = 0.25f;
     /** the longest-side ceiling (the same 360 px). */
     public static final int MAX_SIDE = 360;
-    /** the LRU cap (files). */
+    /** the LRU cap (files). v1.4.37-beta106 (P1.5): the runtime cap is 20
+     *  files (the owner ask); MAX_FILES/withinDiskBudget stay as the legacy
+     *  40-file predicate the beta4 compiled probe pins. */
     public static final int MAX_FILES = 40;
     /** the total disk budget (~8 MB). */
     public static final long MAX_BYTES = 8_000_000L;
+    /** v1.4.37-beta106 (P1.5) — the runtime snapshot cap: 20 files AND 8 MB. */
+    public static final int MAX_FILES_CAP = 20;
     /** the JPEG quality (a small snap needs no more). */
     public static final int JPEG_QUALITY = 70;
 
     private SwitchSnapDisk() {}
+
+    /** v1.4.37-beta106 (P1.5) — the runtime cap decision (20 files / 8 MB). */
+    public static boolean withinDiskCap(long totalBytes, int files) {
+        if (files > MAX_FILES_CAP) return false;
+        return totalBytes <= MAX_BYTES;
+    }
 
     /** the disk-snap dims for a source bitmap (1/4 scale, the longest
      *  side clamped to MAX_SIDE — never an upscale). */

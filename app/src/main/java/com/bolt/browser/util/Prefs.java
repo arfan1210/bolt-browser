@@ -659,6 +659,19 @@ public class Prefs {
      *  survive; a few token-in-LS sites sign out). */
     public boolean deepCleanExit() { return b("deepCleanExit", true); }
     public void setDeepCleanExit(boolean v) { set("deepCleanExit", v); }
+    /** v1.4.37-beta106 (P2) — the split divider ratio (top pane share). */
+    public float splitRatio() {
+        double d = global.optDouble("splitRatio", 0.5);
+        return (float) Math.max(0.20, Math.min(0.80, d));
+    }
+    public void setSplitRatio(float v) {
+        set("splitRatio", (double) Math.max(0.20f, Math.min(0.80f, v)));
+    }
+    /** v1.4.37-beta106 (P1.2) — the Storage budget thresholds (MB). */
+    public int storageEvictToMB() { return Math.max(32, Math.min(160, i("storageEvictToMB", 64))); }
+    public void setStorageEvictToMB(int v) { set("storageEvictToMB", Math.max(32, Math.min(160, v))); }
+    public int storageWarnMB() { return Math.max(48, Math.min(240, i("storageWarnMB", 96))); }
+    public void setStorageWarnMB(int v) { set("storageWarnMB", Math.max(48, Math.min(240, v))); }
 
     /** HOME LOGO: 0 = the Bolt mark (default), 1 = blank (no logo, no name
      *  — the clean wallpaper look), 2 = a custom image (filesDir/

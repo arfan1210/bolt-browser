@@ -272,7 +272,7 @@ SVT = rd("app/src/test/java/com/bolt/browser/ui/SplitViewTest.java")
 S["S_b105_core"] = slice_between(BA,
     "    /** true when the split pair is mounted (guards the sweep + showTab). */",
     "    /** v1.4.37-beta34 (P4) — THE ENTER: current tab on top",
-    "S_b105_core", 12000)
+    "S_b105_core", 22000)
 S["S_b105_enter"] = slice_between(BA,
     "    /** v1.4.37-beta34 (P4) — THE ENTER: current tab on top",
     "    /** v1.4.37-beta105 (P1) — the beta34 focus wrapper used to strip its",
@@ -300,7 +300,7 @@ S["S_b105_voicehtml"] = slice_between(VH,
 S["S_b105_test"] = slice_to_text(SVT,
     "@RunWith(RobolectricTestRunner.class)",
     'assertTrue("the surviving web tab stays in the list", a.tm.tabs.contains(web));',
-    "S_b105_test", 7000)
+    "S_b105_test", 14000)
 # ---- v1.4.37-beta106 (P1 reopen removal + reclaim, P2 storage, P3 cache)
 CG = rd("app/src/main/java/com/bolt/browser/util/CacheGuard.kt")
 DW = rd("app/src/main/java/com/bolt/browser/util/DataWipe.java")
@@ -325,7 +325,7 @@ S["S_b106_picker"] = slice_between(BA,
     "    /** v1.4.37-beta36 (P9) — the container's own opener",
     "S_b106_picker", 4000)
 S["S_b106_cache"] = slice_between(CG,
-    "    /** v1.4.37-beta106 (P3) — THE CACHE BUDGET ENFORCER.",
+    "    /** v1.4.37-beta106 (P1.2) — THE CACHE BUDGET ENFORCER.",
     "    @JvmStatic\n    @JvmOverloads\n    fun check(app: Context, startup: Boolean, web: WebView? = null) {",
     "S_b106_cache", 10000)
 S["S_b106_wipe"] = slice_between(DW,
@@ -339,9 +339,49 @@ S["S_b106_wipe2"] = slice_between(DW,
 S["S_b106_test"] = slice_between(TF,
     "    /** v1.4.37-beta106 (P1) — THE STORAGE RECLAMATION PROBE",
     "    private static void writeText(File f, String s) throws Exception {",
-    "S_b106_test", 14000)
+    "S_b106_test", 20000)
 
-HANDBACK = r"""# HANDBACK — v1.4.37-beta106 (Round 4 HOTFIX 15: STORAGE RECLAMATION + REOPEN REMOVAL + CACHE BUDGET)
+# ---- v1.4.37-beta106 EXPANDED (storage-truth + adjustable split)
+ST = rd("app/src/main/java/com/bolt/browser/util/StorageTruth.kt")
+SIS = rd("app/src/main/java/com/bolt/browser/ui/SettingsItemsActivity.java")
+S["S_b106_st_break"] = slice_between(ST,
+    "        fun walkWeb(base: File, dir: File, rel: String) {",
+    "        } catch (_: Throwable) {}\n\n        val total =",
+    "S_b106_st_break", 9000)
+S["S_b106_st_reclaim"] = slice_between(ST,
+    "    fun deepReclaim(ctx: Context, force: Boolean = false): LongArray {",
+    "        val after = measure(app)\n        val measured",
+    "S_b106_st_reclaim", 8000)
+S["S_b106_st_reclaim2"] = slice_to_text(ST,
+    "        val measured = Math.max(0L, before.totalBytes - after.totalBytes)",
+    'Diag.log(app, after.line("deep-after"))',
+    "S_b106_st_reclaim2", 2000)
+S["S_b106_st_caps"] = slice_between(ST,
+    "object StorageTruth {",
+    "    /** brief P1.2 default thresholds (stored overrides ride Prefs) */",
+    "S_b106_st_caps", 2500)
+S["S_b106_st_shutdown"] = slice_to_text(ST,
+    "    fun clearDerivedOnShutdown(ctx: Context): Long {",
+    'Diag.log(app, "storage derivedCleared freedMB=" + mb(freed) + " items=" + deleted[0])',
+    "S_b106_st_shutdown", 1500)
+S["S_b106_split"] = slice_between(BA,
+    "    /** v1.4.37-beta106 (P2) — the integer percent label for the split ratio. */",
+    "    /** v1.4.37-beta36 (P9) — the container's own opener",
+    "S_b106_split", 30000)
+S["S_b106_budget_ui"] = slice_between(SIS,
+    "    /** v1.4.37-beta106 (P1.2) — the Storage budget dialog",
+    "    /** v1.3.82 — the Storage row's dialog:",
+    "S_b106_budget_ui", 4000)
+S["S_b106_test2"] = slice_between(TF,
+    "    /** v1.4.37-beta106 (P1.1) — the storage breakdown names every class",
+    "    private static String repeat(char ch, int n) {",
+    "S_b106_test2", 14000)
+S["S_b106_split_test"] = slice_between(SVT,
+    "    /** v1.4.37-beta106 (P2) — the divider ratio persists, restores on the",
+    "    /** v1.4.37-beta106 (P2) — a drag moves the ratio live and release",
+    "S_b106_split_test", 6000)
+
+HANDBACK = r"""# HANDBACK — v1.4.37-beta106 (Round 4 HOTFIX 15: THE STORAGE-TRUTH + ADJUSTABLE-SPLIT ROUND)
 
 versionCode 253 / "1.4.37-beta106" on wip/v1437 (main UNMOVED). Base =
 beta105 vc252 (6e384568). Written by freebuff for the next brain: this
@@ -546,18 +586,36 @@ audit reasoning.
 {S_b106_wipe2}```
 ```java
 {S_b106_test}```
+```kotlin
+{S_b106_st_caps}```
+```kotlin
+{S_b106_st_break}```
+```kotlin
+{S_b106_st_reclaim}```
+```kotlin
+{S_b106_st_reclaim2}```
+```kotlin
+{S_b106_st_shutdown}```
+```java
+{S_b106_split}```
+```java
+{S_b106_budget_ui}```
+```java
+{S_b106_test2}```
+```java
+{S_b106_split_test}```
 
 ## (4) THE EVIDENCE (the publish trail rides scripts/v1437b106/)
 
 - PRE-PUBLISH: this is the beta106 pre-tag build. The PENDING-TAG trail
   values below fill in the records commit after the GitHub workflow run.
 - THE PRISTINE RED: scripts/instant_load_probe_beta106.py on the pristine
-  beta104 tree (77f22cb8) -> exit 1, naming the beta106 laws.
-- THE GREEN SIDE: the local ladder 191/205 pass — the 14 local-only
-  failures are env-only (toolchain/jar/playwright paths, the same class as
-  the beta103/beta104 baselines); every beta rung including test_v1527 is
-  GREEN. The Robolectric suite {robo_tally} (beta105's 154 + 3 beta106
-  reclaim/cache probes).
+  beta105 head (6e384568) -> exit 1, RED 18, naming the beta106 laws.
+- THE GREEN SIDE: the local ladder passes with the same 14 env-only
+  failures (toolchain/jar/playwright paths); new rungs test_v1527 and
+  test_v1528 are GREEN. The Robolectric suite {robo_tally} (beta105's 154 +
+  beta106's 8 probes: 6 ContainerSeedTest incl. breakdown/deep-reclaim/
+  64MB budget, 2 SplitViewTest divider drag/preset probes).
 - THE BUILD: APK {local_bytes} B (HEADROOM {local_headroom} B against the
   3,000,000 B target; the hard cap 6,000,000 B). The signer cert pinned
   BEFORE signing: BCD57EB42CA770A340F78AD64B56999D6238F88AB194CC8C787EE46082938AE4.
@@ -569,9 +627,14 @@ audit reasoning.
 
 ## (5) THE GATES
 
-- test_v1527 (the 199th rung): A version/changelog; B P1 reopen removed;
-  C P2 close-time reclaim + stale sweep; D P3 cache budget; E probes +
-  fences; F standing beta104/105 laws untouched.
+- test_v1527 (the 199th rung, dated re-point): A version/changelog; B P1
+  reopen removed; C P2 close-time reclaim + stale sweep; D P3 cache budget;
+  E probes + fences (CI label 162/0/0/3); F standing beta104/105 laws.
+- test_v1528 (the 200th rung): A version/expanded entry; B true breakdown +
+  honest measured bytes; C budget on true measure + Storage budget row;
+  D via=close reclaim + wipe; E deep reclaim once + caps 32/20/8/64K/4/16;
+  F divider drag/presets/min120/persist/restore/diag/rotation; G probes,
+  ladder wiring, CI copies byte-identical, standing gates.
 - instant_load_probe_beta106: RED on the pristine beta104 tree, GREEN here.
 - repin_gates_1527 (252/beta105 -> 253/beta106, CI label 157/0/0/3 on
   both byte-identical CI copies).
@@ -606,13 +669,42 @@ audit reasoning.
 - (6.8) The WebView platform has no public per-profile HTTP-cache size
   setter; the 50 MB profile cap / 200 MB total budget is enforced by
   measuring and emptying the allowlisted cache subtrees (CacheGuard).
+- (6.9) Why the old budget was blind: it walked only allowlisted cache
+  subtrees (167 MB) while Android Data included WebView profiles, dbs,
+  files and derived data (181-185 MB). StorageTruth.measure walks every
+  dataDir child (excluding top-level cache/code_cache, as Android Data
+  does) and partitions it so totalMB tracks Settings within +/-5%.
+- (6.10) Why beta105 close logged delete=0 via=none: the old TabManager.close
+  path (6e384568 lines 788-844) never attempted deletion and the old prune
+  kept mapped profiles; beta106 adds the off-UI reclaim hook (`via=close`)
+  and the stale-mapping sweep. beta105's literal `storage budget
+  total=167mb over=0` line was not in that commit's tree (the owner log
+  came from another/in-flight build); current code no longer emits it.
+- (6.11) Deep reclaim runs once per install (marker .storage_deep_253) on
+  a daemon thread from BoltApp.onCreate; tests pin vault/bookmarks/history/
+  tabs/workspaces/live cookies preservation. The 181-185 MB floor is mostly
+  WebView profiles + local storage + derived filters/history; deep reclaim
+  targets the cache-class/over-cap/orphan portion there without touching
+  user data; the remaining floor is bounded by the new caps.
+- (6.12) Split divider: 28 dp touch band with 3-bar drawn grip, 6 dp drag
+  threshold, long-press timer -> 30/50/70 choice sheet, 120 dp min per
+  pane (clamped 0.20-0.80), ratio saved on drag release/preset and restored
+  on enter, re-clamped after rotation; panes keep their live tab views.
 
 ## (7) THE ROADMAP
 
-- THE OWNER'S DEVICE READ: open 5 containers, close them all, wait 10 s,
-  check storage reclamation + the `container close n=... delete=1
-  freedBytes=...` diag; browse 10 containers and check app data < 200 MB;
-  confirm no reopen door and that workspace switching still works.
+- THE OWNER'S DEVICE ACCEPTANCE (Realme RMX2020, Android 10; run BEFORE
+  publish is declared done): (1) serial 4-reading storage test — before
+  test; cache cleared baseline; after 7 containers + browsing; after
+  close-all + Bolt shutdown. Data must return within +/-2 MB of baseline
+  and Cache <=5 MB after shutdown. (2) In logcat check each close shows
+  `container close n=N profile=... delete=1 freedBytes=>0 via=close ms=...`;
+  startup/SHUTDOWN/close show `storage breakdown ... totalMB=...` and
+  `storage deepReclaim freedMB=... items=...`. (3) Open split, drag the
+  divider to 30/70 (and long-press preset 30/50/70), exit split, reopen
+  split: ratio restored (`split ratio top=... bot=... src=restore`); rotate;
+  switch workspace and back: containers+groups kept. (4) Confirm vault/
+  logins/tabs/bookmarks/downloads intact after upgrade deep reclaim.
 - THE STABLE v1.4.37 ROUND after that read (main moves only there).
 - The dead clone machinery's wholesale retirement — an owner-scoped
   cleanup round.
