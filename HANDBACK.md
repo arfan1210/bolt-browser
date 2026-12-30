@@ -15,6 +15,7 @@ history (§0.8 is the evidence; §0.5 is the owner's device checklist).
 | **THE REGISTRY TRUTH (P1.3)**: all four pref_store readers read Chromium's NESTED `profile.list` (flat = fallback); a once-per-process proof line `container registry root= bytes= shape= entries= counter= paths=` | DONE | probe B1-B3; ContainerRegistryTest |
 | **THE CLOSE NEVER GATES ON THE DIR**: `ProfileStore.deleteProfile` always runs when no live tab rides the name; Bolt's OWN record `name → dir` is written at every construction; freedBytes = measured before-minus-after in BLOCKS; the line adds `dir=known|unknown` + `why=` | DONE | probe B4-B7; ContainerRegistryTest (nested / flat / no-registry / unknown) |
 | **A SAVED REFERENCE KEEPS ITS PROFILE WITHOUT A MAPPING** — beta105's sweep folded saved-tab references into the kept set only through the mapping loop (found by this round's DeepReclaimTest) | DONE | probe B9; DeepReclaimTest.run_evictsCacheClass_neverTheUsersData |
+| **THE DIRECTORY WORK STAYS ON THE WORKER**: the profile dir and its `<cacheDir>/Profile <n>` are deleted on the reclaim thread FIRST; the UI-thread `deleteProfile` only closes Chromium's bookkeeping (upstream: `base::DeletePathRecursively` → true for a missing path, so `DeleteContext`'s CHECK holds) — beta105 would have stalled the UI at every close on a low-end device | DONE | probe B10; ContainerRegistryTest (delete=1, cacheBytes=) |
 | **THE UNTRACKED-DIR SWEEP**: a `Profile <n>` dir no readable registry lists (not a kept name's record, older than 15 s) is reclaimed — the beta104-era corpses; `container profiles prune removed=N cands= untracked= grace= registry= freedBytes=` | DONE | probe B8; ContainerRegistryTest.sweep_untrackedDirsGo… |
 | **STORAGE TRUTH (P1.1)**: a block-accurate, bounded, off-UI breakdown in Android's own Data/Cache definition, by class, at startup / shutdown / after each close / around the deep reclaim | DONE (the DEFINITION; the device's number is the owner's to read) | probe C1-C5; StorageTruthTest |
 | **THE TRUE BUDGET (P1.2)**: evict-to <=64 MB of cache-class, hard warning >=96 MB, oldest-first HTTP-cache eviction, `biggest=<class>`; ONE row "Storage budget" (Advanced = 2 taps; search = 1) | DONE | probe D1-D5 |
@@ -227,6 +228,21 @@ THE CLOSE JOB (the API delete never gated on the dir; measured freed bytes):
                     // an estimate)
                     final long before = known ? treeBytes(dir)
                             : profileDirsBytes(app.getFilesDir().getParentFile());
+                    // v1.4.37-beta106 — THE DIRECTORY WORK STAYS ON THIS WORKER. The
+                    // profile's dir and its cache dir go HERE first; the UI-thread
+                    // API call below then only closes Chromium's bookkeeping (its
+                    // own recursive delete finds nothing — base::DeletePathRecursively
+                    // answers true for a missing path: file_util_posix.cc DoDeleteFile,
+                    //  ENOENT -> 0, so DeleteContext's CHECK holds). beta105 let the
+                    // API do the deletion ON THE UI THREAD: a visible stall at every
+                    // close on a low-end device.
+                    final java.io.File cacheDir = known
+                            ? containerProfileCacheDir(app, dir) : null;
+                    final long cacheBefore = cacheDir == null ? 0L : treeBytes(cacheDir);
+                    if (known) {
+                        deleteTree(dir);
+                        if (cacheDir != null) deleteTree(cacheDir);
+                    }
                     final java.util.concurrent.CountDownLatch done =
                             new java.util.concurrent.CountDownLatch(1);
                     final boolean[] api = {false};
@@ -262,6 +278,8 @@ THE CLOSE JOB (the API delete never gated on the dir; measured freed bytes):
                             try { Thread.sleep(40L); } catch (InterruptedException ignored) {}
                         }
                         if (dir.exists()) {
+                            // a live tab re-entered while the worker was deleting:
+                            // the profile is rebuilt on its next build — say so
                             if (liveTabUsesProfile(name)) {
                                 com.bolt.browser.util.Diag.log(app, "container close n=" + n
                                         + " profile=" + name + " delete=0 freedBytes=0 shared=1"
@@ -269,11 +287,9 @@ THE CLOSE JOB (the API delete never gated on the dir; measured freed bytes):
                                 return;
                             }
                             deleteTree(dir);
-                            via = dir.exists() ? "tree-partial" : "tree";
-                        } else {
-                            via = api[0] ? "api" : "gone";
                         }
                         gone = !dir.exists();
+                        via = gone ? (api[0] ? "tree+api" : "tree") : "tree-partial";
                         after = gone ? 0L : treeBytes(dir);
                     } else {
                         gone = api[0];
@@ -289,6 +305,7 @@ THE CLOSE JOB (the API delete never gated on the dir; measured freed bytes):
                             + " via=" + via
                             + " api=" + (api[0] ? 1 : 0)
                             + " dir=" + (known ? "known" : "unknown")
+                            + " cacheBytes=" + cacheBefore
                             + " why=" + why
                             + " ms=" + (android.os.SystemClock.elapsedRealtime() - t0));
                     // v1.4.37-beta106 (P1.1) — the breakdown AFTER each
@@ -389,6 +406,8 @@ THE UNTRACKED-DIR SWEEP:
                         if (age >= 0 && age < PRUNE_GRACE_MS) { tally[2]++; continue; }
                         if (bytesOut != null) bytesOut[0] += treeBytes(d);
                         deleteTree(d);
+                        java.io.File ucd = containerProfileCacheDir(c, d);
+                        if (ucd != null) deleteTree(ucd);
                         if (!d.exists()) { removed++; tally[1]++; }
                     }
                 }```

@@ -641,7 +641,13 @@ older than a 15 s grace) — the beta104-era corpses go at first launch.
 FOUND BY THIS ROUND'S PROBES (DeepReclaimTest): beta105's sweep folded saved
 references into the kept set only THROUGH the mapping loop — a referenced
 name WITHOUT a p<n> mapping was swept; `if (refs != null) kept.addAll(refs)`
-now. (NOTE FOR THE NEXT PROBE WRITER: Prefs.instance is the fourth static
+now. THE DIRECTORY WORK STAYS ON THE WORKER: ProfileStore.deleteProfile deletes
+recursively ON THE UI THREAD (DeleteContext) — the worker empties the profile
+dir + <cacheDir>/Profile <n> FIRST and the API call closes the bookkeeping
+only (base::DeletePathRecursively answers true for a missing path:
+file_util_posix.cc DoDeleteFile, ENOENT -> 0 — the CHECK holds). The line's
+via=tree+api|tree|tree-partial + cacheBytes=<n>.
+(NOTE FOR THE NEXT PROBE WRITER: Prefs.instance is the fourth static
 that outlives a Robolectric test's Application — reset it too.)
 (1.1) STORAGE TRUTH: beta105's budget summed File.length() over the WHOLE
 data dir incl. cache/ and code_cache/ (167 "mb" vs Android's 185 MB Data).

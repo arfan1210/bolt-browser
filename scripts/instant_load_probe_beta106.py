@@ -104,6 +104,9 @@ need("static final long PRUNE_GRACE_MS = 15000L" in TAB and "UNTRACKED DIRS" in 
      "B8 the sweep sees untracked Profile dirs (grace window) and its line says so")
 need("if (refs != null) kept.addAll(refs);" in _slice(TAB, "public static int pruneContainerProfiles(Context c, final long[] bytesOut) {", "java.io.File[] kids = dataRoot.listFiles();"),
      "B9 a SAVED tab's reference keeps its profile even without a slot mapping (the beta105 sweep gap)")
+need("containerProfileCacheDir(app, dir)" in _job and '" cacheBytes="' in _job
+     and 0 <= _job.find("deleteTree(dir);") < _job.find("PROFILE_MAIN.post("),
+     "B10 the directory work stays on the worker; the UI-thread API call only closes Chromium's bookkeeping")
 
 print("C. STORAGE TRUTH (P1.1 — measure the way Android does)")
 need("object StorageTruth" in ST and "Os.lstat" in ST and "st_blocks * 512L" in ST,

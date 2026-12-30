@@ -105,6 +105,9 @@ need('"bolt_container_profile_dirs"' in TAB and "recordContainerProfileDir(c, na
 need("UNTRACKED DIRS" in TAB and "PRUNE_GRACE_MS = 15000L" in TAB and '" untracked="' in TAB,
      "B7 the sweep sees untracked Profile dirs (grace window) and its line says so")
 need("if (refs != null) kept.addAll(refs);" in TAB, "B8 a saved reference keeps its profile without a mapping (the beta105 sweep gap)")
+need("containerProfileCacheDir(app, dir)" in _job and '" cacheBytes="' in _job
+     and 0 <= _job.find("deleteTree(dir);") < _job.find("PROFILE_MAIN.post("),
+     "B9 the directory work stays on the worker (the API call closes the bookkeeping only)")
 DRT = rd_opt("app/src/test/java/com/bolt/browser/util/DeepReclaimTest.java")
 need("run_evictsCacheClass_neverTheUsersData" in DRT and "runOnce_isOncePerVersionCode" in DRT,
      "E6b DeepReclaimTest rides the tree")

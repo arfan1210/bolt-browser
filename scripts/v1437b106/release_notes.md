@@ -10,7 +10,7 @@ stores every pref by dotted path, so the profile list lives NESTED
 every real device (the test fixtures wrote the flat shape). The close job
 returned *before* `ProfileStore.deleteProfile`. Fixed, and made independent of
 Chromium's registry: Bolt records `name → dir` itself at every container open,
-the API delete always runs, freed bytes are measured before/after in blocks,
+the API delete always runs (the directory work on a worker — no UI stall), freed bytes are measured before/after in blocks,
 and the sweep finally sees the old `Profile <n>` dirs (and no longer sweeps a
 saved container whose slot mapping is missing — a beta105 gap this round's probes found).
 

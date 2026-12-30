@@ -29,7 +29,13 @@ at every container construction (the beta100 dir-diff — deterministic on
 the owner's device: `dir=Profile 15 via=new-dir`) and ALWAYS attempts
 `ProfileStore.deleteProfile` when no live tab rides the name; freed bytes are
 the measured before-minus-after in BLOCKS (`dir=known|unknown`, the trigger
-`why=`); a breakdown follows 1.2 s later. The sweep also sees UNTRACKED
+`why=`, the profile's cache dir `cacheBytes=`); a breakdown follows 1.2 s
+later. The directory work stays on the worker — the profile dir AND its
+`<cacheDir>/Profile <n>` (Android "Cache", ~7 MB per container) go before the
+UI-thread API call, which then only closes Chromium's bookkeeping (its own
+recursive delete finds nothing; `base::DeletePathRecursively` answers true
+for a missing path — file_util_posix.cc `DoDeleteFile`, ENOENT → 0) — no UI
+stall at close on a low-end device. The sweep also sees UNTRACKED
 `Profile <n>` dirs (not listed by a readable registry, not a referenced
 name's record, older than a 15 s grace): the beta104-era corpses go at the
 first launch — `container profiles prune removed=N cands= untracked=

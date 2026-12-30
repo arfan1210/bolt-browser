@@ -179,7 +179,7 @@ need("allocContainerProfileName(appCtx, t.profileId)" in _undo
      and "jar=fresh" in _undo and "closed containers lose their logins" in _undo
      and "others == 0" in _undo,
      "E9 undo restores the tab on a BRAND-NEW jar (an honest toast), never the deleted name")
-_job = _slice(TAB, "public static void reclaimContainerProfile(", "public static long[] reclaimOrphanContainerProfiles(")
+_job = _slice(TAB, "public static void reclaimContainerProfile(", "public static long[] reclaimOrphanContainerProfiles(", 9000)   # v1.4.37-beta106 re-point (zai): the job grew (the record leg, the worker-first block)
 need('"container close n="' in _job and '" delete="' in _job
      and '" freedBytes="' in _job and "via=" in _job,
      "E10 the reclaim line: container close n=N profile=<name> delete=1|0 freedBytes=<size>")

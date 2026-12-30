@@ -1455,6 +1455,8 @@ public class Tab {
                     tally[0]++;
                     if (bytesOut != null) bytesOut[0] += treeBytes(dir);
                     deleteTree(dir);
+                    java.io.File ocd = containerProfileCacheDir(c, dir);
+                    if (ocd != null) deleteTree(ocd);
                     if (!dir.exists()) {
                         removed++;
                         forgetContainerProfileDir(c, name);
@@ -1537,6 +1539,8 @@ public class Tab {
                         if (age >= 0 && age < PRUNE_GRACE_MS) { tally[2]++; continue; }
                         if (bytesOut != null) bytesOut[0] += treeBytes(d);
                         deleteTree(d);
+                        java.io.File ucd = containerProfileCacheDir(c, d);
+                        if (ucd != null) deleteTree(ucd);
                         if (!d.exists()) { removed++; tally[1]++; }
                     }
                 }
@@ -2021,6 +2025,21 @@ public class Tab {
      *  the measured before-minus-after of the profile's dir (dir=known) or
      *  of the whole "Profile <n>" family (dir=unknown); the line names its
      *  trigger (why=close|close-all|…). */
+    /** v1.4.37-beta106 — the profile's CACHE dir: Chromium lays a named
+     *  profile's HTTP cache at <cacheDir>/<relative path> (BuildCachePath) —
+     *  Android "Cache", ~7 MB per container on the owner's device. Only a
+     *  "Profile <n>" name is ever resolved; null otherwise. */
+    static java.io.File containerProfileCacheDir(Context c, java.io.File profileDir) {
+        try {
+            if (c == null || profileDir == null) return null;
+            String rel = profileDir.getName();
+            if (!com.bolt.browser.ui.BrowserActivity.CONTAINER_PROFILE_DIR
+                    .matcher(rel).matches()) return null;
+            java.io.File cd = new File(c.getCacheDir(), rel);
+            return cd.isDirectory() ? cd : null;
+        } catch (Throwable ignored) { return null; }
+    }
+
     public static void reclaimContainerProfile(final Context c, final int n,
             final String name, final String why) {
         if (c == null || name == null || n <= 0
@@ -2048,6 +2067,21 @@ public class Tab {
                     // an estimate)
                     final long before = known ? treeBytes(dir)
                             : profileDirsBytes(app.getFilesDir().getParentFile());
+                    // v1.4.37-beta106 — THE DIRECTORY WORK STAYS ON THIS WORKER. The
+                    // profile's dir and its cache dir go HERE first; the UI-thread
+                    // API call below then only closes Chromium's bookkeeping (its
+                    // own recursive delete finds nothing — base::DeletePathRecursively
+                    // answers true for a missing path: file_util_posix.cc DoDeleteFile,
+                    //  ENOENT -> 0, so DeleteContext's CHECK holds). beta105 let the
+                    // API do the deletion ON THE UI THREAD: a visible stall at every
+                    // close on a low-end device.
+                    final java.io.File cacheDir = known
+                            ? containerProfileCacheDir(app, dir) : null;
+                    final long cacheBefore = cacheDir == null ? 0L : treeBytes(cacheDir);
+                    if (known) {
+                        deleteTree(dir);
+                        if (cacheDir != null) deleteTree(cacheDir);
+                    }
                     final java.util.concurrent.CountDownLatch done =
                             new java.util.concurrent.CountDownLatch(1);
                     final boolean[] api = {false};
@@ -2083,6 +2117,8 @@ public class Tab {
                             try { Thread.sleep(40L); } catch (InterruptedException ignored) {}
                         }
                         if (dir.exists()) {
+                            // a live tab re-entered while the worker was deleting:
+                            // the profile is rebuilt on its next build — say so
                             if (liveTabUsesProfile(name)) {
                                 com.bolt.browser.util.Diag.log(app, "container close n=" + n
                                         + " profile=" + name + " delete=0 freedBytes=0 shared=1"
@@ -2090,11 +2126,9 @@ public class Tab {
                                 return;
                             }
                             deleteTree(dir);
-                            via = dir.exists() ? "tree-partial" : "tree";
-                        } else {
-                            via = api[0] ? "api" : "gone";
                         }
                         gone = !dir.exists();
+                        via = gone ? (api[0] ? "tree+api" : "tree") : "tree-partial";
                         after = gone ? 0L : treeBytes(dir);
                     } else {
                         gone = api[0];
@@ -2110,6 +2144,7 @@ public class Tab {
                             + " via=" + via
                             + " api=" + (api[0] ? 1 : 0)
                             + " dir=" + (known ? "known" : "unknown")
+                            + " cacheBytes=" + cacheBefore
                             + " why=" + why
                             + " ms=" + (android.os.SystemClock.elapsedRealtime() - t0));
                     // v1.4.37-beta106 (P1.1) — the breakdown AFTER each
