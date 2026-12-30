@@ -299,7 +299,7 @@ object StorageTruth {
     }
 
     /** the human-readable breakdown for the settings sheet. */
-    fun report(ctx: Context): String {
+    @JvmStatic fun report(ctx: Context): String {
         val s = measure(ctx, 1500L)
         last = s
         val mb = { b: Long -> String.format(java.util.Locale.US, "%.1f MB", b / 1024.0 / 1024.0) }

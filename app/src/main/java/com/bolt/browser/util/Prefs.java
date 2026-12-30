@@ -619,6 +619,11 @@ public class Prefs {
      *  (the last ratio the user dragged to or picked), 0.5 by default. */
     public float splitRatio() { return (float) global.optDouble("splitRatio", 0.5); }
     public void setSplitRatio(float v) { set("splitRatio", (double) v); }
+
+    /** v1.4.37-beta106 (P2) — the per-pair split ratios (com.bolt.browser.util.SplitRatio.toJson(),
+     *  a bounded map keyed by the two tabs' ids). */
+    public String splitPairs() { return s("splitPairs", ""); }
+    public void setSplitPairs(String v) { set("splitPairs", v == null ? "" : v); }
     public boolean vocalOn() { return b("mediaVocal", false); }
     public void setVocalOn(boolean v) { set("mediaVocal", v); }
 

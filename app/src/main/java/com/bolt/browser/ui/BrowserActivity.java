@@ -10816,6 +10816,72 @@ public class BrowserActivity extends AppCompatActivity {
         } catch (Throwable ignored) {}
     }
 
+    /** v1.4.37-beta106 (P2) — the per-pair ratios are loaded from Prefs
+     *  once per process (com.bolt.browser.util.SplitRatio.load). */
+    private boolean splitPairsLoaded = false;
+
+    /** commit the live ratio: the global default + the pair's memory +
+     *  the diag line. */
+    private void commitSplitRatio(String pairKey, String src) {
+        try {
+            prefs.setSplitRatio(splitWeight);
+            com.bolt.browser.util.SplitRatio.remember(pairKey, splitWeight);
+            prefs.setSplitPairs(com.bolt.browser.util.SplitRatio.toJson());
+            splitRatioLine(src, pairKey);
+        } catch (Throwable ignored) {}
+    }
+
+    /** `split ratio top=<pct> bot=<pct> src=drag|preset:30|restore|layout pair=0|1` */
+    private void splitRatioLine(String src, String pairKey) {
+        try {
+            int top = com.bolt.browser.util.SplitRatio.pct(splitWeight);
+            com.bolt.browser.util.Diag.log(this, "split ratio top=" + top
+                    + " bot=" + (100 - top) + " src=" + src
+                    + " pair=" + (com.bolt.browser.util.SplitRatio.recall(pairKey, -1f) >= 0f ? 1 : 0));
+        } catch (Throwable ignored) {}
+    }
+
+    /** the min-pane law on the pair's new height (no commit, no default change). */
+    private void applySplitRatioClamped(LinearLayout ll, LinearLayout.LayoutParams topLp,
+            LinearLayout.LayoutParams botLp, int minPanePx) {
+        try {
+            float w = com.bolt.browser.util.SplitRatio.clamp(splitWeight, ll.getHeight(), minPanePx);
+            if (w != splitWeight) {
+                splitWeight = w;
+                topLp.weight = w;
+                botLp.weight = 1f - w;
+                ll.requestLayout();
+                splitRatioLine("layout", null);
+            }
+        } catch (Throwable ignored) {}
+    }
+
+    /** the 30/50/70 presets (the top's share), anchored on the handle. */
+    private void showSplitPresets(View anchor, final LinearLayout ll,
+            final LinearLayout.LayoutParams topLp, final LinearLayout.LayoutParams botLp,
+            final int minPanePx, final String pairKey) {
+        try {
+            android.widget.PopupMenu pm = new android.widget.PopupMenu(this, anchor);
+            android.view.Menu m = pm.getMenu();
+            m.add("Top 30% · bottom 70%");
+            m.add("50 / 50");
+            m.add("Top 70% · bottom 30%");
+            pm.setOnMenuItemClickListener(item -> {
+                try {
+                    String t = String.valueOf(item.getTitle());
+                    int pct = t.startsWith("Top 30") ? 30 : t.startsWith("Top 70") ? 70 : 50;
+                    splitWeight = com.bolt.browser.util.SplitRatio.clamp(com.bolt.browser.util.SplitRatio.preset(pct), ll.getHeight(), minPanePx);
+                    topLp.weight = splitWeight;
+                    botLp.weight = 1f - splitWeight;
+                    ll.requestLayout();
+                    commitSplitRatio(pairKey, "preset:" + pct);
+                } catch (Throwable ignored) {}
+                return true;
+            });
+            pm.show();
+        } catch (Throwable ignored) {}
+    }
+
     /** v1.4.37-beta34 (P4) — THE ENTER: current tab on top + a fresh home
      *  tab below, both fully wired through the ordinary showTab passes
      *  (the reuse law above), then both views move into the pair panes.
@@ -10868,36 +10934,87 @@ public class BrowserActivity extends AppCompatActivity {
             ll.setOrientation(LinearLayout.VERTICAL);
             splitTopPane = new SplitPane(this, false);
             splitBotPane = new SplitPane(this, true);
-            final View divider = new View(this);
+            // v1.4.37-beta106 (P2) — THE HANDLE: a 28 dp touch band (the
+            // brief's >=28 dp law; beta34's was 6 dp) with a visible grip.
+            // Drag = the live ratio under the finger (the 120 dp min-pane
+            // law clamps it); a long-press without a drag = the 30/50/70
+            // presets. The pair's ratio is restored on enter (the pair's
+            // own memory, else the global default) and committed on release.
+            final FrameLayout divider = new FrameLayout(this);
             divider.setBackgroundColor(Fx.dim(this));
+            try {
+                View grip = new View(this);
+                android.graphics.drawable.GradientDrawable gd =
+                        new android.graphics.drawable.GradientDrawable();
+                gd.setCornerRadius(Fx.dp(this, 2));
+                gd.setColor(Fx.txt(this));
+                grip.setBackground(gd);
+                FrameLayout.LayoutParams glp = new FrameLayout.LayoutParams(
+                        Fx.dp(this, 36), Fx.dp(this, 4));
+                glp.gravity = android.view.Gravity.CENTER;
+                divider.addView(grip, glp);
+                divider.setContentDescription(
+                        "Split divider — drag to resize, long-press for 30/50/70");
+            } catch (Throwable ignored) {}
             LinearLayout.LayoutParams topLp = new LinearLayout.LayoutParams(-1, 0, 0.5f);
-            LinearLayout.LayoutParams divLp = new LinearLayout.LayoutParams(-1, Fx.dp(this, 6));
+            LinearLayout.LayoutParams divLp = new LinearLayout.LayoutParams(-1, Fx.dp(this, 28));
             LinearLayout.LayoutParams botLp = new LinearLayout.LayoutParams(-1, 0, 0.5f);
             ll.addView(splitTopPane, topLp);
             ll.addView(divider, divLp);
             ll.addView(splitBotPane, botLp);
-            // THE DIVIDER DRAG: the weight pair resizes live under the finger
-            // (clamped 0.2..0.8 — neither pane ever dies)
+            final int minPanePx = Fx.dp(this, 120);
+            final String pairKey = com.bolt.browser.util.SplitRatio.key(tTop.tid, tBot.tid);
+            final float[] downY = {0f};
+            final boolean[] moved = {false};
+            final Runnable[] lp = {null};
             // v1.4.37-beta85 (P1) — RESERVE-BEFORE-ATTACHTREE: the divider
             // owns the drag feed; PressFx must never replace it.
             com.bolt.browser.util.PressFx.reserve(divider);
             divider.setOnTouchListener((v2, ev) -> {
                 try {
-                    if (ev.getActionMasked() == android.view.MotionEvent.ACTION_MOVE
-                            || ev.getActionMasked() == android.view.MotionEvent.ACTION_DOWN) {
+                    int act = ev.getActionMasked();
+                    if (act == android.view.MotionEvent.ACTION_DOWN) {
+                        downY[0] = ev.getRawY();
+                        moved[0] = false;
+                        final Runnable fire = () -> showSplitPresets(
+                                divider, ll, topLp, botLp, minPanePx, pairKey);
+                        lp[0] = fire;
+                        divider.postDelayed(fire,
+                                android.view.ViewConfiguration.getLongPressTimeout());
+                        return true;
+                    }
+                    if (act == android.view.MotionEvent.ACTION_MOVE) {
+                        if (!moved[0] && Math.abs(ev.getRawY() - downY[0])
+                                > android.view.ViewConfiguration.get(divider.getContext())
+                                        .getScaledTouchSlop()) {
+                            moved[0] = true;
+                            if (lp[0] != null) { divider.removeCallbacks(lp[0]); lp[0] = null; }
+                        }
+                        if (!moved[0]) return true;
                         float fy = ev.getY() + divider.getTop() + ll.getTop();
                         float h = ll.getHeight();
                         if (h > 0) {
-                            float w = (fy / h);
-                            splitWeight = Math.max(0.2f, Math.min(0.8f, w));
+                            splitWeight = com.bolt.browser.util.SplitRatio.clamp(fy / h, (int) h, minPanePx);
                             topLp.weight = splitWeight;
                             botLp.weight = 1f - splitWeight;
                             ll.requestLayout();
-                            return true;
                         }
+                        return true;
+                    }
+                    if (act == android.view.MotionEvent.ACTION_UP
+                            || act == android.view.MotionEvent.ACTION_CANCEL) {
+                        if (lp[0] != null) { divider.removeCallbacks(lp[0]); lp[0] = null; }
+                        if (moved[0] && act == android.view.MotionEvent.ACTION_UP)
+                            commitSplitRatio(pairKey, "drag");
+                        return true;
                     }
                 } catch (Throwable ignored) {}
                 return false;
+            });
+            // rotation / IME / bar changes: the min-pane law re-applies on
+            // the pair's new height (the ratio itself survives untouched)
+            ll.addOnLayoutChangeListener((v2, l, t, r, bt, ol, ot, or2, ob) -> {
+                if (bt - t != ob - ot) applySplitRatioClamped(ll, topLp, botLp, minPanePx);
             });
             for (View v : new View[] { topView, botView }) {
                 try {
@@ -10912,6 +11029,19 @@ public class BrowserActivity extends AppCompatActivity {
             splitBotIdx = botIdx;
             splitTopTab = tTop;
             splitBotTab = tBot;
+            // v1.4.37-beta106 (P2) — RESTORE: the pair's own ratio (its two
+            // tab ids), else the global default (the last ratio used — it
+            // survives a rotation, a workspace switch and a process death)
+            try {
+                if (!splitPairsLoaded) {
+                    splitPairsLoaded = true;
+                    com.bolt.browser.util.SplitRatio.load(prefs.splitPairs());
+                }
+            } catch (Throwable ignored) {}
+            splitWeight = com.bolt.browser.util.SplitRatio.clamp(
+                    com.bolt.browser.util.SplitRatio.recall(pairKey, prefs.splitRatio()), ll.getHeight(), minPanePx);
+            topLp.weight = splitWeight;
+            botLp.weight = 1f - splitWeight;
             mountSplitPanes();
             setSplitFocus(false);
             shownTabRef = tTop;
@@ -10922,7 +11052,8 @@ public class BrowserActivity extends AppCompatActivity {
                 com.bolt.browser.util.Diag.log(this, "split enter top=" + topIdx
                         + " bot=" + botIdx);
             } catch (Throwable ignored) {}
-            Fx.toast(this, "Split view — drag the divider, tap a pane to focus it");
+            splitRatioLine("restore", pairKey);
+            Fx.toast(this, "Split view — drag the divider (long-press: 30/50/70), tap a pane to focus it");
         } catch (Throwable t) {
             try { unmountSplit(); } catch (Throwable ignored) {}
             try { showTab(Math.max(0, tm.active)); } catch (Throwable ignored) {}

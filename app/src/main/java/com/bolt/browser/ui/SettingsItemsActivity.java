@@ -65,6 +65,10 @@ public class SettingsItemsActivity extends BaseListActivity {
             default: buildAdvanced(rows); break;
         }
         setRows(rows);
+        // v1.4.37-beta106 (P1.2) — the search index deep-links the budget sheet
+        if ("storage_budget".equals(getIntent().getStringExtra("pick"))) {
+            new android.os.Handler(getMainLooper()).postDelayed(this::showStorageBudget, 250L);
+        }
     }
 
     /** v1.3.31 — tabs switcher management (Settings > Tabs): the same
@@ -317,6 +321,14 @@ public class SettingsItemsActivity extends BaseListActivity {
         Row st = action(R.drawable.ic_dl_arch, "Storage", null, this::showStorageReport);
         st.sub = "See what uses space · clean temporary data now";
         rows.add(st);
+        // v1.4.37-beta106 (P1.2) — THE STORAGE BUDGET ROW (the brief's ONE
+        // row: Android's "Data" evicted-to a chosen ceiling of cache-class;
+        // the sheet shows the categorized truth measured the way Android
+        // does it). Reachable in 2 taps (Settings > Advanced > Storage
+        // budget) and in 1 search (the index entry deep-links the sheet).
+        Row sb = action(R.drawable.ic_dl_arch, "Storage budget", null, this::showStorageBudget);
+        sb.sub = "Keep data under " + prefs.storageEvictMb() + " MB · see where it lives";
+        rows.add(sb);
         // v1.3.38 — APP LOCK (menu item 8, opt-in as requested): the device
         // credential gates launching the browser; the re-lock row only
         // matters when the lock is on.
@@ -432,6 +444,112 @@ public class SettingsItemsActivity extends BaseListActivity {
             runOnUiThread(() -> {
                 try {
                     if (d.isShowing()) msgRef[0].setText(rep);
+                } catch (Throwable ignored) {}
+            });
+        }, "bolt-storage-report").start();
+    }
+
+    /** v1.4.37-beta106 (P1.2) — THE BUDGET SHEET: the truth (StorageTruth:
+     *  blocks, Android's Data/Cache definition, by class), the evict-to
+     *  chooser, the hard-warning line, "Clean now" (the exit sweep + the
+     *  orphan-profile sweep, then a re-measure). */
+    void showStorageBudget() {
+        final android.widget.TextView[] msgRef = new android.widget.TextView[1];
+        final android.app.Dialog[] dRef = new android.app.Dialog[1];
+        LinearLayout body = com.bolt.browser.util.Ui.sheetBody(this);
+        TextView ttl = new TextView(this);
+        ttl.setText("Storage budget");
+        ttl.setTextSize(18);
+        ttl.setTypeface(com.bolt.browser.util.Ui.medium());
+        ttl.setTextColor(Fx.txt(this));
+        ttl.setPadding(Fx.dp(this, 4), Fx.dp(this, 12), Fx.dp(this, 4), Fx.dp(this, 8));
+        body.addView(ttl, new LinearLayout.LayoutParams(-1, -2));
+        TextView m = new TextView(this);
+        m.setText("Measuring…");
+        m.setTextSize(14);
+        m.setTextColor(Fx.dim(this));
+        m.setLineSpacing(Fx.dp(this, 2), 1f);
+        body.addView(m, new LinearLayout.LayoutParams(-1, -2));
+        msgRef[0] = m;
+        TextView warn = new TextView(this);
+        warn.setTextSize(13);
+        warn.setTextColor(Fx.dim(this));
+        warn.setPadding(Fx.dp(this, 4), Fx.dp(this, 10), Fx.dp(this, 4), Fx.dp(this, 4));
+        body.addView(warn, new LinearLayout.LayoutParams(-1, -2));
+        // the evict-to chooser: 32 / 64 / 128 MB of Android "Data"
+        LinearLayout chips = new LinearLayout(this);
+        chips.setOrientation(LinearLayout.HORIZONTAL);
+        final long[] opts = {32L, 64L, 128L};
+        final TextView[] chipRefs = new TextView[3];
+        Runnable[] paint = new Runnable[1];
+        paint[0] = () -> {
+            long cur = prefs.storageEvictMb();
+            warn.setText("Over the budget, cache-class data goes first (caches, closed containers' "
+                    + "leftovers, crash reports). Hard warning at " + (cur + 32) + " MB. Logins, "
+                    + "passwords, bookmarks, history and downloads are never touched.");
+            for (int i = 0; i < 3; i++) {
+                TextView c = chipRefs[i];
+                if (c == null) continue;
+                boolean on = opts[i] == cur;
+                c.setTextColor(on ? Fx.txt(this) : Fx.dim(this));
+                c.setBackgroundColor(on ? Fx.dim(this) : 0);
+            }
+        };
+        for (int i = 0; i < 3; i++) {
+            final long mb = opts[i];
+            TextView c = new TextView(this);
+            c.setText(mb + " MB");
+            c.setTextSize(14);
+            c.setPadding(Fx.dp(this, 14), Fx.dp(this, 8), Fx.dp(this, 14), Fx.dp(this, 8));
+            LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(-2, -2);
+            clp.rightMargin = Fx.dp(this, 8);
+            chips.addView(c, clp);
+            chipRefs[i] = c;
+            c.setOnClickListener(v -> {
+                com.bolt.browser.util.Ui.tap(v);
+                prefs.setStorageEvictMb(mb);
+                paint[0].run();
+                try {
+                    com.bolt.browser.util.Diag.log(this, "storage budget set evictTo=" + mb
+                            + "mb door=settings");
+                } catch (Throwable ignored) {}
+            });
+        }
+        body.addView(chips, new LinearLayout.LayoutParams(-1, -2));
+        paint[0].run();
+        android.widget.Button clean = com.bolt.browser.util.Ui.filled(this, "Clean now");
+        clean.setOnClickListener(v -> {
+            com.bolt.browser.util.Ui.tap(v);
+            com.bolt.browser.util.CacheGuard.exit(this, "user");
+            try {
+                com.bolt.browser.util.Diag.log(this, "storage budget clean door=user");
+            } catch (Throwable ignored) {}
+            new Thread(() -> {
+                try {
+                    final long[] r = com.bolt.browser.core.Tab.reclaimOrphanContainerProfiles(this);
+                    com.bolt.browser.util.Diag.log(this, "storage budget orphans=" + r[0]
+                            + " freedBytes=" + r[1]);
+                } catch (Throwable ignored) {}
+                final String rep;
+                try { rep = com.bolt.browser.util.StorageTruth.report(this); }
+                catch (Throwable t) { return; }
+                runOnUiThread(() -> {
+                    try { if (dRef[0] != null && dRef[0].isShowing()) msgRef[0].setText(rep); }
+                    catch (Throwable ignored) {}
+                });
+            }, "bolt-storage-budget-clean").start();
+        });
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, Fx.dp(this, 48));
+        lp.topMargin = Fx.dp(this, 12);
+        body.addView(clean, lp);
+        dRef[0] = com.bolt.browser.util.Ui.showSheet(this, body);
+        new Thread(() -> {
+            final String rep;
+            try { rep = com.bolt.browser.util.StorageTruth.report(this); }
+            catch (Throwable t) { return; }
+            runOnUiThread(() -> {
+                try {
+                    if (dRef[0] != null && dRef[0].isShowing()) msgRef[0].setText(rep);
                 } catch (Throwable ignored) {}
             });
         }, "bolt-storage-report").start();

@@ -669,6 +669,13 @@ public class SettingsHomeActivity extends AppCompatActivity {
         out.add(new Entry(R.drawable.ic_lock, "Stored passkeys", getString(R.string.cat_advanced), a));
         out.add(new Entry(R.drawable.ic_info, "Copy diagnostics", getString(R.string.cat_advanced), a));
         out.add(new Entry(R.drawable.ic_fire, "Repair web engine", getString(R.string.cat_advanced), a));
+        // v1.4.37-beta106 (P1.2) — THE STORAGE BUDGET: one search opens the sheet
+        out.add(new Entry(R.drawable.ic_dl_arch, "Storage budget", getString(R.string.cat_advanced), () -> {
+            Intent i = new Intent(this, SettingsItemsActivity.class);
+            i.putExtra(DeepSettingsActivity.CAT, "advanced");
+            i.putExtra("pick", "storage_budget");
+            startActivity(i);
+        }));
         return out;
     }
 
