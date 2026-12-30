@@ -232,7 +232,11 @@ public class ContainerIdentityTest {
         writeRegistry(reg);
         long[] bytes = {0L};
         assertEquals("all three dormant jars", 3, Tab.pruneContainerProfiles(ctx, bytes));
-        assertEquals("the freed bytes are tallied", 3 * (2L * 1024 * 1024 + 16L), bytes[0]);
+        // v1.4.37-beta106 re-point: the tally counts BLOCKS now (Android's
+        // unit — every file rounds to its allocation units, dirs count), so
+        // the logical size is the FLOOR of the freed bytes, never the figure
+        assertTrue("the freed bytes are tallied (blocks >= logical): " + bytes[0],
+                bytes[0] >= 3 * (2L * 1024 * 1024 + 16L));
         long[] r = Tab.reclaimOrphanContainerProfiles(ctx);
         assertEquals("nothing left", 0L, r[0]);
         assertEquals("nothing more freed", 0L, r[1]);

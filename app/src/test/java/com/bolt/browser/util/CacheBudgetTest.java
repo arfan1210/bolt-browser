@@ -143,7 +143,12 @@ public class CacheBudgetTest {
      *  and [idbMb] of IndexedDB, named p<k> in the mapping too. */
     private String[] makeProfiles(int n, long cacheMb, long idbMb) throws Exception {
         String[] names = new String[n];
-        StringBuilder sb = new StringBuilder("{\"profile.counter\": 99, \"profile.list\":"
+        // v1.4.37-beta106 re-point: Chromium's REAL pref_store shape — the
+        // list pref "profile.list" is stored BY DOTTED PATH, i.e. NESTED
+        // ({"profile":{"list":[…]}} — JsonPrefStore::SetByDottedPath). The
+        // beta105 fixture wrote a flat top-level key: the shape that made
+        // every real device answer via=none (ContainerRegistryTest).
+        StringBuilder sb = new StringBuilder("{\"profile\": {\"list\":"
                 + " [{\"name\": \"Default\", \"path\": \"Default\"}");
         for (int i = 0; i < n; i++) {
             names[i] = Tab.CONTAINER_PROFILE_PREFIX + (30 + i) + "-budget-1";
@@ -154,7 +159,7 @@ public class CacheBudgetTest {
             if (cacheMb > 0) writeSparse(new File(dir, "Cache/data_0"), cacheMb * MB);
             if (idbMb > 0) writeSparse(new File(dir, "IndexedDB/data_0"), idbMb * MB);
         }
-        sb.append("]}");
+        sb.append("], \"counter\": 99}}");
         writeText(new File(webviewRoot, "pref_store"), sb.toString());
         return names;
     }

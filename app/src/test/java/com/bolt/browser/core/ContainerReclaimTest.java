@@ -220,9 +220,14 @@ public class ContainerReclaimTest {
         assertFalse("the slot is free again", Tab.hasContainerProfile(ctx, 3));
         assertNullMapping("p3");
         String line = tail();
-        assertTrue("the diag line names the reclaim: " + line,
-                line.contains("container close n=3 profile=" + name
-                        + " delete=1 freedBytes=" + bytes));
+        // v1.4.37-beta106 re-point: freedBytes is the measured BEFORE-minus-AFTER
+        // in BLOCKS (Android's unit) — the logical size is its floor
+        java.util.regex.Matcher fm = java.util.regex.Pattern
+                .compile("container close n=3 profile=" + java.util.regex.Pattern.quote(name)
+                        + " delete=1 freedBytes=(\\d+)").matcher(line);
+        assertTrue("the diag line names the reclaim: " + line, fm.find());
+        assertTrue("freed bytes are real (blocks >= logical): " + fm.group(1),
+                Long.parseLong(fm.group(1)) >= bytes);
         assertTrue("within the 5 s law (took " + ms + " ms)", ms < 5000L);
     }
 
