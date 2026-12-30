@@ -17,18 +17,18 @@ import sys
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 TRAIL = {
-    "source_id": "PENDING-SOURCE-ID",
+    "source_id": "503321677",
     "source_url": "https://github.com/arfan1210/bolt-browser/releases/tag/v1.4.37-beta103",
-    "releases_id": "PENDING-RELEASES-ID",
+    "releases_id": "503321703",
     "releases_url": "https://github.com/arfan1210/bolt-browser-releases/releases/tag/v1.4.37-beta103",
-    "asset_sha": "PENDING-SHA",
-    "asset_md5": "PENDING-MD5",
-    "green_run": "PENDING-RUN",
-    "gate_slice": "PENDING-SLICE",
+    "asset_sha": "d38b083d49ff0b24e2902f0810b0817b6b3c66fd922ba0f8cca826ce8cd66e28",
+    "asset_md5": "9bcd1ae073c3266a5b034ff77d66021e",
+    "green_run": "52661629344",
+    "gate_slice": "202",
     "robo_tally": "146/0/0/3",
-    "head": "PENDING-HEAD",
-    "local_bytes": "PENDING-BYTES",
-    "local_headroom": "PENDING-HEADROOM",
+    "head": "990d2059b83346998517ae1fb515f991d664b892",
+    "local_bytes": "2,876,127",
+    "local_headroom": "123,873",
 }
 
 
