@@ -187,6 +187,12 @@ public class Tab {
      *  (Chromium 135+; a 0 on an unsupported build degrades to the
      *  default jar honestly — buildWeb ignores it then). */
     public int profileId = 0;
+    /** v1.4.37-beta104 (A1/A2) — the container's PERSISTENT profile name
+     *  ("bolt-cv2-<slot>-<gen>"), persisted as "cpn". The tab re-attaches
+     *  this exact profile when restored / switched between workspaces, so
+     *  closing and reopening a container keeps its own account and a
+     *  workspace switch can never swap two containers' jars. */
+    public String containerProfile = null;
     /** v1.3.31 — epoch ms when the tab was created ("sort by newest opened").
      *  Persisted; sessions restored from old saves carry 0 and fall back to
      *  list-position order as the final tiebreaker. */
@@ -506,6 +512,19 @@ public class Tab {
         // EVERY container (copy AND fresh) is born into its own profile;
         // a Copy-of-main is SEEDED once at creation by the file clone
         // inside createContainerWeb, then evolves independently.
+        // v1.4.37-beta104 (A1/A2): resolve the tab's persistent profile name
+        // and register it for this build before the container branch runs.
+        if (profileId > 0) {
+            if (containerProfile == null
+                    || !containerProfile.startsWith(CONTAINER_PROFILE_PREFIX)) {
+                containerProfile = containerProfileName(c, profileId);
+            }
+            if (containerProfile != null) {
+                synchronized (CONTAINER_PROFILE_NAMES) {
+                    CONTAINER_PROFILE_NAMES.put(profileId, containerProfile);
+                }
+            }
+        }
         if (profileId > 0 && !incognito && containerProfilesSupported(c)) {
             w = createContainerWeb(c, profileId, schemeDark);
         }
@@ -1216,6 +1235,9 @@ public class Tab {
     // Restored tabs re-attach the persisted name.
 
     public static final String CONTAINER_PROFILE_PREFIX = "bolt-cv2-";
+    /** v1.4.37-beta104 (A3) — the abandoned beta92-100 legacy namespace;
+     *  registered legacy profiles are now reclaimed by the sweep. */
+    public static final String LEGACY_CONTAINER_PROFILE_PREFIX = "bolt-container-";
     private static final java.util.HashMap<Integer, String> CONTAINER_PROFILE_NAMES =
             new java.util.HashMap<>();
     private static final java.util.concurrent.atomic.AtomicLong CONTAINER_PROFILE_SEQ =
@@ -1240,6 +1262,39 @@ public class Tab {
             }
         } catch (Throwable ignored) {}
         return allocContainerProfileName(c, n);
+    }
+
+    /** v1.4.37-beta104 (A1) — does slot [n] already have a persistent
+     *  bolt-cv2-* identity (in-memory or persisted)? true = reopen reattaches
+     *  the container's OWN jar (never a new profile + re-seed). */
+    public static boolean hasContainerProfile(Context c, int n) {
+        if (n <= 0) return false;
+        synchronized (CONTAINER_PROFILE_NAMES) {
+            String hit = CONTAINER_PROFILE_NAMES.get(n);
+            if (hit != null && hit.startsWith(CONTAINER_PROFILE_PREFIX)) return true;
+        }
+        if (c == null) return false;
+        try {
+            android.content.SharedPreferences sp = c.getSharedPreferences(
+                    "bolt_container_profiles", Context.MODE_PRIVATE);
+            String saved = sp == null ? null : sp.getString("p" + n, null);
+            return saved != null && saved.startsWith(CONTAINER_PROFILE_PREFIX);
+        } catch (Throwable ignored) {}
+        return false;
+    }
+
+    /** v1.4.37-beta104 (A1 fix) — the slot a Fresh open may use: lowest
+     *  1..20 that is not reserved AND has no persisted profile identity.
+     *  A closed container's identity is permanent: a Fresh open never lands
+     *  on, or clears, a slot that already holds saved logins. Returns 21
+     *  when every slot is reserved or holds an identity. */
+    public static int freshContainerSlot(Context c, boolean[] reserved) {
+        for (int i = 1; i <= 20; i++) {
+            if (reserved != null && i < reserved.length && reserved[i]) continue;
+            if (hasContainerProfile(c, i)) continue;
+            return i;
+        }
+        return 21;
     }
 
     /** v1.4.37-beta101 (P1) — allocate + persist a BRAND-NEW profile name for
@@ -1324,7 +1379,18 @@ public class Tab {
                     list = o.optJSONArray("profile.list");
                 } catch (Throwable ignored) {}
                 if (list == null) continue;
+                // v1.4.37-beta104 (A3): paths owned by a kept mapping are
+                // never deleted, even if a legacy entry points at them.
+                java.util.HashSet<String> keptPaths = new java.util.HashSet<>();
                 int lim = Math.min(list.length(), 512);
+                for (int i = 0; i < lim; i++) {
+                    org.json.JSONObject e = list.optJSONObject(i);
+                    if (e == null) continue;
+                    if (kept.contains(e.optString("name"))) {
+                        String p = e.optString("path");
+                        if (p != null && !p.isEmpty()) keptPaths.add(p);
+                    }
+                }
                 for (int i = 0; i < lim && removed < 32; i++) {
                     org.json.JSONObject e = list.optJSONObject(i);
                     if (e == null) continue;
@@ -1344,9 +1410,38 @@ public class Tab {
                     deleteTree(dir);
                     if (!dir.exists()) removed++;
                 }
+                // v1.4.37-beta104 (A3) — THE LEGACY RECLAIM: registered
+                // bolt-container-* profiles are abandoned (never reused by
+                // beta101+); delete their dirs too (43 MB of old corpses).
+                for (int i = 0; i < lim && removed < 32; i++) {
+                    org.json.JSONObject e = list.optJSONObject(i);
+                    if (e == null) continue;
+                    String lname = e.optString("name");
+                    if (lname == null || !lname.startsWith(LEGACY_CONTAINER_PROFILE_PREFIX)) continue;
+                    if (kept.contains(lname)) continue;
+                    String lpath = e.optString("path");
+                    if (lpath == null || keptPaths.contains(lpath)
+                            || !com.bolt.browser.ui.BrowserActivity
+                                    .CONTAINER_PROFILE_DIR.matcher(lpath).matches()) continue;
+                    java.io.File ldir = new java.io.File(root, lpath);
+                    if (!ldir.isDirectory()) continue;
+                    boolean liveLegacy = false;
+                    synchronized (CONTAINER_PROFILE_NAMES) {
+                        liveLegacy = CONTAINER_PROFILE_NAMES.containsValue(lname);
+                    }
+                    if (liveLegacy) continue;
+                    deleteTree(ldir);
+                    if (!ldir.exists()) removed++;
+                }
             }
         } catch (Throwable ignored) {}
         return removed;
+    }
+
+    /** v1.4.37-beta104 (A3) — app-start sweep (reclaims legacy corpses even
+     *  before the next container open; still off the UI thread). */
+    public static void sweepContainerProfiles(Context c) {
+        scheduleContainerPrune(c);
     }
 
     /** prune off the UI thread (allocContainerProfileName calls this). */
@@ -2183,6 +2278,13 @@ public class Tab {
             // itself is persistent in the WebView's data dir; the tab must
             // re-find it after a process death)
             if (profileId > 0) o.put("pid", profileId);
+            // v1.4.37-beta104 (A1/A2) — the tab's persistent container profile
+            // identity travels with the tab (tabs.json + workspaces.json).
+            if (containerProfile != null && containerProfile.length() > 0
+                    && containerProfile.length() <= 128
+                    && containerProfile.startsWith(CONTAINER_PROFILE_PREFIX)) {
+                o.put("cpn", containerProfile);
+            }
             // v1.3.88: the download-repair pair persists ONLY while the tab
             // is genuinely stranded (url == dlUrl) — a kill mid-download
             // then restores the real page (TabManager's constructor swap)

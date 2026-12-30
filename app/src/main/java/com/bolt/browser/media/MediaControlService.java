@@ -1043,7 +1043,8 @@ public class MediaControlService extends Service {
             android.content.IntentFilter f = new android.content.IntentFilter();
             f.addAction(Intent.ACTION_SCREEN_OFF);
             f.addAction(Intent.ACTION_SCREEN_ON);
-            registerReceiver(screenRx, f);
+            androidx.core.content.ContextCompat.registerReceiver(this, screenRx, f,
+                    androidx.core.content.ContextCompat.RECEIVER_NOT_EXPORTED);
         } catch (Throwable ignored) {}
     }
 
@@ -1266,9 +1267,11 @@ public class MediaControlService extends Service {
 
     private void goForeground() {
         try {
-            // plain 2-arg startForeground: the mediaPlayback type comes from the
-            // manifest declaration (required on API 29+, ignored below)
-            startForeground(NOTIF_ID, build());
+            // v1.4.37-beta104 (C6): explicit mediaPlayback type via
+            // ServiceCompat (Android 14 requires the type at start).
+            androidx.core.app.ServiceCompat.startForeground(this, NOTIF_ID, build(),
+                    Build.VERSION.SDK_INT >= 29
+                            ? android.content.pm.ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK : 0);
         } catch (Throwable ignored) { }
     }
 
@@ -2617,8 +2620,15 @@ n     *  single background thread (8 s timeouts, ≤4 MB, downsampled to ≤512 
         try {
             AlarmManager am = c.getSystemService(AlarmManager.class);
             if (am == null) return;
-            am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP,
-                    System.currentTimeMillis() + WATCHDOG_MS, watchdogPi(c));
+            // v1.4.37-beta104 (C8): Android 12+ exact-alarm permission gate.
+            boolean exact = Build.VERSION.SDK_INT < 31 || am.canScheduleExactAlarms();
+            if (exact) {
+                am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP,
+                        System.currentTimeMillis() + WATCHDOG_MS, watchdogPi(c));
+            } else {
+                am.set(AlarmManager.RTC_WAKEUP,
+                        System.currentTimeMillis() + WATCHDOG_MS, watchdogPi(c));
+            }
         } catch (Throwable t) {
             try {
                 AlarmManager am = c.getSystemService(AlarmManager.class);
@@ -2806,7 +2816,9 @@ n     *  single background thread (8 s timeouts, ≤4 MB, downsampled to ≤512 
         if (!noisyRegistered) {
             try {
                 noisy = new BecomingNoisy();
-                registerReceiver(noisy, new IntentFilter(AudioManager.ACTION_AUDIO_BECOMING_NOISY));
+                androidx.core.content.ContextCompat.registerReceiver(this, noisy,
+                        new IntentFilter(AudioManager.ACTION_AUDIO_BECOMING_NOISY),
+                        androidx.core.content.ContextCompat.RECEIVER_NOT_EXPORTED);
                 noisyRegistered = true;
             } catch (Throwable ignored) { }
         }

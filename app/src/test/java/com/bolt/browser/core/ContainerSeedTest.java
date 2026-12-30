@@ -359,9 +359,10 @@ public class ContainerSeedTest {
         assertEquals(n, sp.getString("p53", null));
     }
 
-    /** v1.4.37-beta102 (P1) — THE ORPHAN SWEEP: a registered bolt-cv2-*
-     *  profile that is NOT any slot's current mapping is deleted; the mapped
-     *  name, the legacy names and unregistered dirs are untouched. */
+    /** v1.4.37-beta102 (P1) / beta104 (A3) — THE ORPHAN SWEEP: a registered
+     *  bolt-cv2-* profile that is NOT any slot's current mapping is deleted;
+     *  the mapped name and foreign/unregistered dirs stay. beta104 also
+     *  reclaims registered legacy bolt-container-* dirs. */
     @Test
     public void orphanedContainerProfiles_arePruned_mappedOnesKept() throws Exception {
         // the slot's current mapping, persisted straight (no alloc → no
@@ -384,13 +385,13 @@ public class ContainerSeedTest {
         }
         new File(webviewRoot, "Profile 64").mkdirs();   // unregistered stray
         int removed = Tab.pruneContainerProfiles(ctx);
-        assertEquals("exactly the one orphan was pruned", 1, removed);
+        assertEquals("the orphan + the legacy corpse were pruned", 2, removed);
         assertTrue("the orphan dir is gone",
                 !new File(webviewRoot, "Profile 61").exists());
         assertTrue("the mapped profile stays",
                 new File(new File(webviewRoot, "Profile 60"), "Cookies").isFile());
-        assertTrue("the legacy bolt-container-* profile stays",
-                new File(new File(webviewRoot, "Profile 62"), "Cookies").isFile());
+        assertTrue("the legacy bolt-container-* profile is reclaimed",
+                !new File(webviewRoot, "Profile 62").exists());
         assertTrue("a foreign namespace profile stays",
                 new File(new File(webviewRoot, "Profile 63"), "Cookies").isFile());
         assertTrue("an unregistered stray dir stays",
@@ -406,6 +407,68 @@ public class ContainerSeedTest {
         assertEquals("nothing pruned from an unreadable registry", 0,
                 Tab.pruneContainerProfiles(ctx));
         assertTrue("the dir stays", new File(webviewRoot, "Profile 71").isDirectory());
+    }
+
+    /** v1.4.37-beta104 (A1) — a slot's persisted profile identity is stable
+     *  across reopens: hasContainerProfile true + containerProfileName
+     *  returns the SAME name instead of allocating a new one. */
+    @Test
+    public void hasContainerProfile_tracksPersistedIdentity() throws Exception {
+        assertTrue("no identity yet", !Tab.hasContainerProfile(ctx, 81));
+        String a = Tab.containerProfileName(ctx, 81);
+        assertNotNull(a);
+        assertTrue("a persisted identity exists after the first open",
+                Tab.hasContainerProfile(ctx, 81));
+        assertEquals("reopen reattaches the SAME profile", a,
+                Tab.containerProfileName(ctx, 81));
+        // v1.4.37-beta104 (A1 fix) — Fresh never lands on a persisted slot
+        // and never clears its saved identity: reserve every slot 1..20
+        // except 7, persist 7, and check the Fresh chooser skips it.
+        String saved = Tab.containerProfileName(ctx, 7);
+        assertTrue("slot 7 has a persisted identity",
+                Tab.hasContainerProfile(ctx, 7));
+        boolean[] allBut7 = new boolean[21];
+        for (int i = 1; i <= 20; i++) if (i != 7) allBut7[i] = true;
+        assertEquals("Fresh refuses a slot with a saved identity", 21,
+                Tab.freshContainerSlot(ctx, allBut7));
+        boolean[] none = new boolean[21];
+        assertTrue("Fresh picks a free slot without an identity",
+                Tab.freshContainerSlot(ctx, none) != 7);
+        assertEquals("the saved identity is still intact", saved,
+                Tab.containerProfileName(ctx, 7));
+    }
+
+    /** v1.4.37-beta104 (A2) — the container profile name rides Tab.toJson
+     *  ("cpn") so workspace snapshots never swap two containers' jars. */
+    @Test
+    public void tabJson_carriesContainerProfileName() throws Exception {
+        Tab t = new Tab();
+        t.profileId = 82;
+        t.containerProfile = Tab.CONTAINER_PROFILE_PREFIX + "82-tab-1";
+        org.json.JSONObject o = t.toJson();
+        assertEquals("the tab carries its persistent profile name",
+                t.containerProfile, o.optString("cpn", ""));
+    }
+
+    /** v1.4.37-beta104 (A3) — registered legacy bolt-container-* dirs are
+     *  reclaimed by the sweep (the 43 MB of abandoned beta92-100 jars). */
+    @Test
+    public void legacyContainerProfiles_areReclaimedOnSweep() throws Exception {
+        File prefStore = new File(webviewRoot, "pref_store");
+        prefStore.getParentFile().mkdirs();
+        java.io.FileWriter w = new java.io.FileWriter(prefStore);
+        w.write("{\"profile.counter\": 90, \"profile.list\":["
+                + "{\"name\": \"bolt-container-91\", \"path\": \"Profile 91\"},"
+                + "{\"name\": \"some-other\", \"path\": \"Profile 92\"}]}");
+        w.close();
+        writeText(new File(new File(webviewRoot, "Profile 91"), "Cookies"), "x");
+        writeText(new File(new File(webviewRoot, "Profile 92"), "Cookies"), "x");
+        assertEquals("the legacy dir was reclaimed", 1,
+                Tab.pruneContainerProfiles(ctx));
+        assertTrue("legacy dir gone",
+                !new File(webviewRoot, "Profile 91").exists());
+        assertTrue("foreign profile stays",
+                new File(new File(webviewRoot, "Profile 92"), "Cookies").isFile());
     }
 
     /** v1.4.37-beta102 (P2) — seedCopyArmed reflects the one-shot copy want

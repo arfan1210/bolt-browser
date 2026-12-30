@@ -521,6 +521,11 @@ public class TabManager {
         // profile itself persists in the WebView's data dir)
         int pid = o.optInt("pid", 0);
         if (pid > 0) t.profileId = pid;
+        // v1.4.37-beta104 (A1/A2) — persistent container profile identity
+        String cpn = o.optString("cpn", "");
+        if (cpn.startsWith(Tab.CONTAINER_PROFILE_PREFIX) && cpn.length() <= 128) {
+            t.containerProfile = cpn;
+        }
         healBlankHome(t);
         return t;
     }
@@ -618,6 +623,15 @@ public class TabManager {
                         // streaming pass too
                         int p = jr.nextInt();
                         if (p > 0) t.profileId = p;
+                        break;
+                    }
+                    case "cpn": {
+                        // v1.4.37-beta104 (A1/A2) — persistent profile identity
+                        String cp = jr.nextString();
+                        if (cp.startsWith(Tab.CONTAINER_PROFILE_PREFIX)
+                                && cp.length() <= 128) {
+                            t.containerProfile = cp;
+                        }
                         break;
                     }
                     default: jr.skipValue();

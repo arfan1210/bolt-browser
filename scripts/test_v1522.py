@@ -81,12 +81,12 @@ WF = rd_opt(".github/workflows/release.yml")
 WF2 = rd_opt("scripts/ci/release.yml")
 
 print("A. THE VERSION STAMP + THE ROUND'S IDENTITY")
-need("versionCode 250" in GRADLE, "A1 versionCode 250")
-need('versionName "1.4.37-beta103"' in GRADLE, "A2 versionName 1.4.37-beta103")
-need("## [1.4.37-beta103]" in CHANGELOG
-     and CHANGELOG.index("## [1.4.37-beta103]") < CHANGELOG.index("## [1.4.37-beta100]"),
+need("versionCode 251" in GRADLE, "A1 versionCode 251")
+need('versionName "1.4.37-beta104"' in GRADLE, "A2 versionName 1.4.37-beta104")
+need("## [1.4.37-beta104]" in CHANGELOG
+     and CHANGELOG.index("## [1.4.37-beta104]") < CHANGELOG.index("## [1.4.37-beta100]"),
      "A3 the CHANGELOG carries the beta101 entry at the top")
-need("Round 4" in CHANGELOG.split("## [1.4.37-beta103]")[1][:400],
+need("Round 4" in CHANGELOG.split("## [1.4.37-beta104]")[1][:400],
      "A4 the entry names Round 4")
 
 print("B. P1 THE NEW PROFILE NAMESPACE — Tab.java")
@@ -150,7 +150,8 @@ need("final String pname = com.bolt.browser.core.Tab.containerProfileName(this, 
      and "resolveContainerCookieManager(pname, false, err)" in BA
      and 'resolveContainerCookieManager("bolt-container-" + n, false, err)' in BA,
      "D3 containerSeedReadback reads the MAPPED manager (the dead legacy readback stays)")
-need('" mode=" + (copyMain ? "copy jar=seeded" : "fresh jar=isolated")' in BA
+need(('" mode=" + (copyMain ? "copy jar=seeded" : "fresh jar=isolated")' in BA
+      or '(existingProfile ? "copy jar=reattached" : "copy jar=seeded")' in BA)   # # v1.4.37-beta104 re-point (2026-12-30): honest reattach vs seeded mode
      and '" multiprofile=" + (mp ? 1 : 0)' in BA
      and "Tab.withdrawSeedClone(n);" in BA,
      "D4 the open diag + the fresh withdraw stay byte-exact")
@@ -182,11 +183,11 @@ if os.path.isfile(_javac):
 else:
     need(False, "javac on PATH (the ladder law — the JDK rides PATH at gates)")
 r = subprocess.run([sys.executable,
-                    os.path.join(ROOT, "scripts/instant_load_probe_beta103.py")],
+                    os.path.join(ROOT, "scripts/instant_load_probe_beta104.py")],
                    capture_output=True, text=True)
 need(r.returncode == 0,
-     "E4 the probe is GREEN on this tree (instant_load_probe_beta103 — the "
-     "RED-on-pristine-beta102 instrument)")
+     "E4 the probe is GREEN on this tree (instant_load_probe_beta104 — the "
+     "RED-on-pristine-beta103 instrument)")
 
 print("F. THE FENCE + THE STANDING INVARIANTS")
 need("firstPooledBindDoesNotThrow_andThePoolRebindsWithoutReinflate" in SSPT
@@ -209,9 +210,9 @@ need("THE BETA101 ROUND RECORD" in MAINT
      and "WHOLE-PROFILE" in MAINT.split("THE BETA101 ROUND RECORD")[1][:4000],
      "F7 the beta101 record rides MAINTAINER.md")
 need(WF == WF2 and WF != ""
-     and "(the local baseline: 146/0/0/3; beta103: the API-24-safe compat + "
-         "import-keep probes (CompatSafeTest))" in WF,
-     "F8 both CI workflow copies are byte-identical with the 146/0/0/3 label")
+     and "(the local baseline: 150/0/0/3; beta104: the persistent container identity + "
+         "Android 12-14 compat probes (ContainerSeedTest + CompatSafeTest + WorkspacesTabTest))" in WF,
+     "F8 both CI workflow copies are byte-identical with the 150/0/0/3 label")
 need("python3 scripts/test_v1522.py" in RELSH,
      "F9 the ladder wires test_v1522 (scripts/release.sh)")
 

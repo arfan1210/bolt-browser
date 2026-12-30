@@ -647,3 +647,58 @@ both byte-identical workflow copies); HANDBACK.md rebuilt (anchor-sliced);
 the beta100 record archived.
 
 **PUBLISHED**: SOURCE 503321677 (https://github.com/arfan1210/bolt-browser/releases/tag/v1.4.37-beta103) + RELEASES 503321703 (https://github.com/arfan1210/bolt-browser-releases/releases/tag/v1.4.37-beta103) (prerelease=true BOTH, the order held), APK 2,876,127 B under the 3,000,000 B law (HEADROOM 123,873 B), the asset Bolt-v1.4.37-beta103.apk sha256 d38b083d49ff0b24e2902f0810b0817b6b3c66fd922ba0f8cca826ce8cd66e28 (md5 9bcd1ae073c3266a5b034ff77d66021e; the anonymous download-back byte-verified, sha256 + md5 + size), aapt2 badging versionCode 250 / versionName 1.4.37-beta103; the signer cert PINNED on the downloaded APK: bcd57eb42ca770a340f78ad64b56999d6238f88ab194cc8c787ee46082938ae4 EXACT (apksigner, verified on the download-back); /latest keeps v1.4.36 (vc150) on BOTH; main UNMOVED (bolt-browser 3db44398). THE CI RUN 52661629344 at the tag = the head 990d2059, completed SUCCESS (run #37; the full gate ladder 202 commands + Robolectric 146/0/0/3 + launch smoke + size/cert/notes + publish steps all passed on the runner). LOCAL LADDER 191/202 pass, the 11 diffs env-only (sitewipe, reloadgate, fs, notifsync, test_v1435, v1437, v1437d, v1437e, v1475, v1481, v1482); Robolectric 146/0/0/3 over 29 classes; SECRET GATE CLEAN. THE TAG rides at 990d2059; this records commit follows it (the standing convention — the wip push carries both). EVIDENCE: scripts/v1437b103/ (probe_beta103_RED_beta102.txt [RED 14], probe_beta103_green.txt, ladder_pretag.txt, robo_tally.txt, apk_meta.txt, secret_scan.txt, release_run.txt, publish_meta.json, apk_sha256.txt, apk_md5.txt, cert_pin.txt). TAG TRAIL: the tag was created at 990d2059 by the one-off tag-bootstrap workflow on the temporary branch ci/mktag-b103 (GITHUB_TOKEN tag push + workflow_dispatch with input tag=v1.4.37-beta103); the wip tree and the tag tree carry no trace of it.
+
+## THE BETA104 ROUND RECORD (2026-12-30, freebuff — Round 4 HOTFIX 13: PERSISTENT CONTAINER IDENTITY + LEGACY RECLAIM + WORKSPACE HISTORY + ANDROID 12–14 COMPAT; v1.4.37-beta104 vc251, the TWENTY-FOURTH GitHub-built beta)
+
+**THE ROUND** (base beta103 vc250; the remaining audit items). Fixes:
+(A1) close+reopen a container lost its own account; (A2) a workspace
+switch could swap two containers' jars; (A3) ~43 MB of abandoned legacy
+`bolt-container-*` profiles remained; (A4) workspace switch dropped its
+back-history; and the Android 12–14 compatibility sweep (C1–C13).
+
+**THE FIX** —
+(A1/A2) PERSISTENT CONTAINER IDENTITY: every container tab carries its own
+persistent profile name (`cpn`, a `bolt-cv2-*` name) in tabs.json and
+workspaces.json. `Tab.hasContainerProfile` separates a reopen of an
+existing slot from a new slot; a reopen reattaches the slot's own jar
+(no new profile, no re-seed from main). A workspace switch restores each
+tab's own `cpn`; `nextFreeContainerId` reserves pids across saved
+workspace tabs. TabManager parses `cpn` on both restore paths (streaming +
+legacy) and buildWeb registers the tab's cpn before the container build.
+(A1 fix, review HIGH data-loss): a Fresh open on a reused slot must never
+wipe the saved account. `Tab.freshContainerSlot` + `nextFreshContainerId`
+route Fresh to a new slot/profile without a persisted identity; the
+`clearContainerProfile` call is guarded `!shared && !existingProfile`;
+`isolateLoginNow` also picks a fresh slot; when all 20 slots hold saved
+logins Fresh refuses with a toast instead of wiping. The picker labels a
+reused slot as Reopen/New; the reopen toast/diag now say "reattached its
+own saved session" / `copy jar=reattached`, and only a genuine first copy
+says "seeded from main's logins" / `copy jar=seeded`.
+(A3) LEGACY RECLAIM: `Tab.pruneContainerProfiles` now also deletes
+registered legacy `bolt-container-*` profile dirs (skipping paths owned
+by kept mappings); `Tab.sweepContainerProfiles` runs at app start from
+BoltApp so the old corpses are reclaimed without waiting for a new open.
+(A4) WORKSPACE BACK-HISTORY: `Workspaces.liveTabJsons` captures the live
+WebView history before a snapshot and `Workspaces.restoreTabIdentity`
+restores `hist` (+ `cpn`) on switch.
+(C1–C13) ANDROID 12–14 COMPAT: MediaControlService's screen + noisy
+receivers use `ContextCompat.registerReceiver(..., RECEIVER_NOT_EXPORTED)`;
+its foreground start uses `ServiceCompat.startForeground` with the
+explicit mediaPlayback type; `armWatchdog` checks `canScheduleExactAlarms()`
+(Android 12+) and falls back to inexact; `SCHEDULE_EXACT_ALARM` declared.
+The gate sweeps targetSdk 34, explicit manifest exported, immutable
+PendingIntents, POST_NOTIFICATIONS request, ServiceCompat foreground
+starts, zero bare startForegroundService/registerReceiver calls, MediaStore
+RELATIVE_PATH/IS_PENDING on API 29+, and named notification channels.
+
+**PROBES/GATES**: ContainerSeedTest +3 (legacy reclaim, persistent
+identity incl. Fresh-slot skip + identity intact, cpn JSON) +
+WorkspacesTabTest +1 (workspace hist/cpn restore); rung #197 test_v1525
+(A–F) with the C1–C13 sweep + B2b/B2c/B2d Fresh guard and honest-toast
+pins; instant_load_probe_beta104 (RED on pristine beta103 vc250, GREEN
+here); repin_gates_1525 (250/beta103 → 251/beta104, CI label 150/0/0/3);
+HANDBACK.md REBUILT as the beta104 edition by scripts/build_handback_beta104.py
+(one current-round header, anchor-sliced standing + beta104 code, no
+append); integration branch is wip/v1437 without tag-bootstrap.yml.
+
+**PUBLISHED**: PENDING — not built/published yet (no beta104 tag/run).

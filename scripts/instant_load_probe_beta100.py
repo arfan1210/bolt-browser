@@ -101,7 +101,8 @@ need("retryContainerManagerClone(t.profileId);" not in BA,
      "D3 the lossy construction-time retry call is RETIRED")
 need("Tab.armSeedClone(n);" in BA and "Tab.withdrawSeedClone(n);" in BA,
      "D4 the open arms (copy) / withdraws (fresh) the want")
-need('" mode=" + (copyMain ? "copy jar=seeded" : "fresh jar=isolated")' in BA,
+need('" mode=" + (copyMain ? "copy jar=seeded" : "fresh jar=isolated")' in BA
+     or '(existingProfile ? "copy jar=reattached" : "copy jar=seeded")' in BA,   # v1.4.37-beta104: honest reattach vs seeded mode
      "D5 the open line reads jar=seeded / jar=isolated")
 need("if (copyMain && seedState(n) == SEED_PENDING) cloneMainCookiesIntoContainer(n);" not in BA,
      "D6 no lossy/merge seeding call site remains")

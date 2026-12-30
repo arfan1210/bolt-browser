@@ -214,7 +214,7 @@ need("THE STABLE-ONLY ARRAY RETIREMENT" in STRS,
      "D3 the retirement banner")
 need("for (e in entries.take(9))" in AB,
      "D4 the nine-line law (the newest nine stables)")
-need(CHG.startswith("# Changelog\n\n## [1.4.37-beta103]"),
+need(CHG.startswith("# Changelog\n\n## [1.4.37-beta104]"),
      "D5 beta85 rides CHANGELOG.md ONLY (the dec-4 law)")
 need(CHG.find("## [1.4.37-beta69]") != -1
      and CHG.find("## [1.4.36]") != -1,
@@ -249,15 +249,15 @@ need('prefs.set("darkEngineE2", nativeOn);' in APP
      "E4 the engine row's PAIR law + the E2 default true")
 
 print("F. THE VERSION STAMP + THE WIRING")
-need("versionCode 250" in GRADLE
-     and 'versionName "1.4.37-beta103"' in GRADLE,
-     "F1 the source of truth: build.gradle 232 / 1.4.37-beta103")
+need("versionCode 251" in GRADLE
+     and 'versionName "1.4.37-beta104"' in GRADLE,
+     "F1 the source of truth: build.gradle 232 / 1.4.37-beta104")
 need(('CHG.find("## [1.4.37-' in rd("scripts/test_v1505.py"))
      or ('"## [1.4.37-beta69]" in CHG' in rd("scripts/test_v1505.py")),
      "F2 test_v1505's beta-entry pins ride CHANGELOG.md")
-need('"versionCode 250" in GR' in rd("scripts/test_beta97_round.py")
-     and '"versionCode 250" in GR' in rd("scripts/test_beta98_round.py")
-     and '"versionCode 250" in GR' in rd("scripts/test_beta99_round.py"),
+need('"versionCode 251" in GR' in rd("scripts/test_beta97_round.py")
+     and '"versionCode 251" in GR' in rd("scripts/test_beta98_round.py")
+     and '"versionCode 251" in GR' in rd("scripts/test_beta99_round.py"),
      "F3 the feat gates ride the WIP numbering (232/beta85)")
 need("python3 scripts/test_v1506.py" in REL,
      "F4 this rung wired into release.sh (after test_v1505, before the "
@@ -280,11 +280,11 @@ need(REDTXT != "" and "  FAIL" in REDTXT,
      "F9 the RED transcript rides scripts/v1437b85/red_merge_tactile_"
      "probe.txt (the count from the transcript, never prose)")
 r = subprocess.run([sys.executable,
-                    os.path.join(ROOT, "scripts/instant_load_probe_beta103.py")],
+                    os.path.join(ROOT, "scripts/instant_load_probe_beta104.py")],
                    capture_output=True, text=True)
 need(r.returncode == 0,
-     "F10 the probe is GREEN on this tree (instant_load_probe_beta103 — the "
-     "RED-on-pristine-beta102 instrument; the beta102 probe RETIRES behind "
+     "F10 the probe is GREEN on this tree (instant_load_probe_beta104 — the "
+     "RED-on-pristine-beta103 instrument; the beta102 probe RETIRES behind "
      "it, the standing convention)")
 need(WF == rd("scripts/ci/release.yml"),
      "F11 the two workflow copies stay byte-identical (the beta81 law)")

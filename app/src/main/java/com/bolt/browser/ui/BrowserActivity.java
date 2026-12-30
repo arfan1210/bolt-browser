@@ -9562,13 +9562,20 @@ public class BrowserActivity extends AppCompatActivity {
                 Fx.toast(this, "This WebView build can't isolate tabs");
                 return;
             }
-            final int n = nextFreeContainerId();
+            // v1.4.37-beta104 (A1 fix) — isolate a main tab into a NEW slot;
+            // never overwrite a closed container's saved identity.
+            final int n = nextFreshContainerId();
+            if (n > 20) {
+                Fx.toast(this, "All 20 containers have saved logins — reopen one first");
+                return;
+            }
             int idx = tm.tabs.indexOf(t);
             if (idx < 0) return;
             // v1.4.37-beta101 (P1) — the forked tab gets a BRAND-NEW profile
             // name (never a legacy poisoned jar); the clear below then starts
             // it empty (the user is about to type the second login here).
             com.bolt.browser.core.Tab.allocContainerProfileName(this, n);
+            t.containerProfile = com.bolt.browser.core.Tab.containerProfileName(this, n);
             // close the keyboard before the view swap (the InputConnection
             // dies with the view — never let the IME restart on it)
             try {
@@ -10774,12 +10781,39 @@ public class BrowserActivity extends AppCompatActivity {
     /** v1.4.37-beta83 — Lowest unused container id across live tabs (1..20),
      *  so opening a new container never collides with an active container. */
     protected int nextFreeContainerId() {
+        return nextContainerId(false);
+    }
+
+    /** v1.4.37-beta104 (A1 fix) — slot for a NEW (Fresh) container: a free
+     *  live/workspace slot that ALSO has no persisted identity. A closed
+     *  container keeps its slot's saved logins; a Fresh open gets a new slot. */
+    protected int nextFreshContainerId() {
+        return nextContainerId(true);
+    }
+
+    private int nextContainerId(boolean skipPersisted) {
         boolean[] used = new boolean[21];
         synchronized (tm.tabs) {
             for (int i = 0; i < tm.tabs.size(); i++) {
                 Tab o = tm.tabs.get(i);
                 if (o != null && o.profileId >= 1 && o.profileId <= 20) used[o.profileId] = true;
             }
+        }
+        // v1.4.37-beta104 (A2): reserving slot ids across saved workspace
+        // tabs stops two workspaces opening containers on the SAME id.
+        try {
+            for (com.bolt.browser.util.Workspaces.Space sp
+                    : com.bolt.browser.util.Workspaces.list(this)) {
+                for (org.json.JSONObject o : sp.rawTabs) {
+                    int pd = o.optInt("pid", 0);
+                    if (pd >= 1 && pd <= 20) used[pd] = true;
+                }
+            }
+        } catch (Throwable ignored) {}
+        if (skipPersisted) {
+            try {
+                return com.bolt.browser.core.Tab.freshContainerSlot(this, used);
+            } catch (Throwable ignored) {}
         }
         for (int i = 1; i <= 20; i++) if (!used[i]) return i;
         return 21;
@@ -10788,6 +10822,11 @@ public class BrowserActivity extends AppCompatActivity {
     protected void openNextContainerTab() {
         try {
             final int next = nextFreeContainerId();
+            if (next > 20) {
+                Fx.toast(this, "All 20 containers are in use — close a container tab first");
+                return;
+            }
+            final boolean reopen = Tab.hasContainerProfile(this, next);
             // v1.4.37-beta38 (P3) — THE HONEST DOOR (the brain's
             // feature-detect ask, verified against the field log's
             // verdict=no-profile-cookie-manager): when this WebView build
@@ -10802,11 +10841,17 @@ public class BrowserActivity extends AppCompatActivity {
             final boolean mp = Tab.containerProfilesSupported(this);
             String title = "Container " + next
                     + (mp ? "" : " — this WebView can't isolate (same cookies)");
-            com.bolt.browser.util.Ui.choiceSheet(this, title,
-                    new String[]{
+            String[] opts = reopen
+                    ? new String[]{
+                            "Reopen — keep its own saved logins",
+                            "New container — empty cookie jar (new slot)"
+                    }
+                    : new String[]{
                             "Copy of main — keep your logins, isolated from main",
                             "Fresh — an empty cookie jar (log into another account)"
-                    }, -1, pick -> {
+                    };
+            com.bolt.browser.util.Ui.choiceSheet(this, title, opts,
+                    -1, pick -> {
                         if (pick < 0) return;
                         openContainerTab(next, pick == 0);
                     });
@@ -10820,7 +10865,36 @@ public class BrowserActivity extends AppCompatActivity {
      *  hosts into the container's own jar after the tab + profile exist. */
     protected void openContainerTab(int n, boolean copyMain) {
         try {
+            if (n < 1 || n > 20) {
+                Fx.toast(this, "All 20 containers are in use — close a container tab first");
+                return;
+            }
             int at = Math.max(0, tm.active);
+            boolean sharedSlot = false;
+            synchronized (tm.tabs) {
+                for (int i = 0; i < tm.tabs.size(); i++) {
+                    Tab o = tm.tabs.get(i);
+                    if (o != null && o.profileId == n) { sharedSlot = true; break; }
+                }
+            }
+            // v1.4.37-beta104 (A1): a slot WITH a persisted identity reattaches
+            // its own jar (close+reopen keeps the container's own account);
+            // only a brand-new slot allocates a new profile name.
+            boolean existingProfile = sharedSlot
+                    || com.bolt.browser.core.Tab.hasContainerProfile(this, n);
+            // v1.4.37-beta104 (A1 fix): a FRESH open must never wipe a
+            // persisted identity. A closed container keeps its slot's saved
+            // logins; Fresh routes to a brand-new slot/profile instead.
+            if (!copyMain && existingProfile) {
+                int fresh = nextFreshContainerId();
+                if (fresh > 20) {
+                    Fx.toast(this, "All 20 containers have saved logins — reopen one, or close a container tab first");
+                    return;
+                }
+                n = fresh;
+                sharedSlot = false;
+                existingProfile = false;
+            }
             Tab t = tm.newTabAt(at + 1);
             if (t == null) return;
             t.profileId = n;
@@ -10829,15 +10903,11 @@ public class BrowserActivity extends AppCompatActivity {
             // WebView profile name for its slot (persisted): the profile dir
             // is born new, the directory-diff seed resolves it, and the
             // legacy beta92-100 "bolt-container-<n>" jars are never reused.
-            boolean sharedSlot = false;
-            synchronized (tm.tabs) {
-                for (int i = 0; i < tm.tabs.size(); i++) {
-                    Tab o = tm.tabs.get(i);
-                    if (o != null && o != t && o.profileId == n) { sharedSlot = true; break; }
-                }
-            }
-            if (!sharedSlot && Tab.containerProfilesSupported(this)) {
+            if (!sharedSlot && !existingProfile && Tab.containerProfilesSupported(this)) {
                 com.bolt.browser.core.Tab.allocContainerProfileName(this, n);
+            }
+            if (Tab.containerProfilesSupported(this)) {
+                t.containerProfile = com.bolt.browser.core.Tab.containerProfileName(this, n);
             }
             // Always clear stale injection flags for this slot first.
             synchronized (containerCookieInject) { containerCookieInject.remove(n); }
@@ -10862,9 +10932,17 @@ public class BrowserActivity extends AppCompatActivity {
                 synchronized (containerCarried) { containerCarried.remove(n); }
                 synchronized (containerNavDone) { containerNavDone.remove(n); }
                 if (Tab.containerProfilesSupported(this)) {
-                    Tab.armSeedClone(n);
-                    seedSet(n, SEED_PENDING);
-                    armSeedLatch(n);
+                    if (existingProfile) {
+                        // v1.4.37-beta104 (A1): an existing container keeps
+                        // its OWN session — never re-seeded from main.
+                        Tab.withdrawSeedClone(n);
+                        seedSet(n, SEED_DONE);
+                        seedCountdown(n);
+                    } else {
+                        Tab.armSeedClone(n);
+                        seedSet(n, SEED_PENDING);
+                        armSeedLatch(n);
+                    }
                 } else {
                     Tab.withdrawSeedClone(n);
                     seedSet(n, SEED_DONE);
@@ -10888,7 +10966,7 @@ public class BrowserActivity extends AppCompatActivity {
                         if (o != null && o != t && o.profileId == n) { shared = true; break; }
                     }
                 }
-                if (!shared) {
+                if (!shared && !existingProfile) {
                     // v1.4.37-beta91 (P6) — the fresh clear joins the SAME
                     // seed discipline (the brief's ask: "Fresh stays clean"):
                     // the clear arms PENDING + the latch (its callback
@@ -10920,7 +10998,10 @@ public class BrowserActivity extends AppCompatActivity {
             // jar at first construction (a copy that skips lands empty +
             // isolated — sign-in works); a Fresh container starts empty.
             final boolean mp = Tab.containerProfilesSupported(this);
-            if (copyMain && mp) {
+            if (copyMain && mp && existingProfile) {
+                Fx.toast(this, "Container " + n
+                        + " — reattached its own saved session");
+            } else if (copyMain && mp) {
                 Fx.toast(this, "Container " + n
                         + " — isolated, seeded from main's logins");
             } else if (copyMain) {
@@ -10936,8 +11017,12 @@ public class BrowserActivity extends AppCompatActivity {
                         + " try an incognito tab or update WebView");
             }
             try {
+                String mode = copyMain
+                        ? (existingProfile ? "copy jar=reattached" : "copy jar=seeded")
+                        : "fresh jar=isolated";
                 com.bolt.browser.util.Diag.log(this, "container open n=" + n
-                        + " mode=" + (copyMain ? "copy jar=seeded" : "fresh jar=isolated")
+                        + " mode=" + mode
+                        + " existing=" + (existingProfile ? 1 : 0)
                         + " multiprofile=" + (mp ? 1 : 0));
             } catch (Throwable ignored) {}
             // v1.4.37-beta100 (P2) — THE LOSSY COPY + MERGE CALL SITES FOR
