@@ -1,0 +1,22 @@
+{
+  "tag": "v1.4.37-beta102",
+  "versionCode": 249,
+  "head": "d252b23b3c1642b2828df2e83ec8308dfe5946e4",
+  "run_id": 52590867456,
+  "run_conclusion": "success",
+  "run_created": "2026-12-29T18:56:05Z",
+  "run_updated": "2026-12-29T19:05:58Z",
+  "source_release_id": 502883107,
+  "releases_release_id": 502883203,
+  "prerelease": true,
+  "asset": "Bolt-v1.4.37-beta102.apk",
+  "asset_bytes": 2876127,
+  "headroom_bytes": 123873,
+  "sha256": "e9c423185e2fab961651c34c4700c772ca406265833d937583c5400a7983a841",
+  "md5": "385fd60504dddd15569675f1c15c986a",
+  "cert_sha256": "bcd57eb42ca770a340f78ad64b56999d6238f88ab194cc8c787ee46082938ae4",
+  "latest": "v1.4.36",
+  "main": "3db44398ea4813aeb469f67878d81db68b1a3c34",
+  "robo_tally": "143/0/0/3 over 28 classes",
+  "gate_slice": "201"
+}

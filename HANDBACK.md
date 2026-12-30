@@ -1336,16 +1336,16 @@ think-first analysis.
 
 - THE PRISTINE RED: scripts/instant_load_probe_beta102.py on the pristine
   beta101 tree (5ec553ef) → exit 1, naming exactly the beta102 laws.
-- THE GREEN SIDE: the FULL ladder on this tree (GATE SLICE [1..PENDING-SLICE]
+- THE GREEN SIDE: the FULL ladder on this tree (GATE SLICE [1..201]
   ALL GREEN — ladder_pretag.txt), the Robolectric suite 143/0/0/3
   (robo_tally.txt — beta101's 140 + 3 ContainerSeedTest).
-- THE BUILD: APK PENDING-BYTES B (HEADROOM PENDING-HEADROOM B against the
+- THE BUILD: APK 2,876,127 B (HEADROOM 123,873 B against the
   3,000,000 B target; the hard cap 6,000,000 B). The signer cert pinned
   BEFORE signing: BCD57EB42CA770A340F78AD64B56999D6238F88AB194CC8C787EE46082938AE4.
-- THE PUBLISH: head PENDING-HEAD; CI run PENDING-RUN; SOURCE release PENDING-SOURCE-ID
-  (https://github.com/arfan1210/bolt-browser/releases/tag/v1.4.37-beta102) then RELEASES PENDING-RELEASES-ID (https://github.com/arfan1210/bolt-browser-releases/releases/tag/v1.4.37-beta102),
+- THE PUBLISH: head d252b23b; CI run 52590867456; SOURCE release 502883107
+  (https://github.com/arfan1210/bolt-browser/releases/tag/v1.4.37-beta102) then RELEASES 502883203 (https://github.com/arfan1210/bolt-browser-releases/releases/tag/v1.4.37-beta102),
   prerelease=true BOTH; the asset Bolt-v1.4.37-beta102.apk sha256
-  PENDING-SHA (md5 PENDING-MD5); /latest stays v1.4.36 (vc150) on both
+  e9c423185e2fab961651c34c4700c772ca406265833d937583c5400a7983a841 (md5 385fd60504dddd15569675f1c15c986a); /latest stays v1.4.36 (vc150) on both
   repos; main UNMOVED.
 
 ## (5) THE GATES
@@ -1407,5 +1407,5 @@ think-first analysis.
 - The dead clone machinery's wholesale retirement — an owner-scoped
   cleanup round.
 - MAINTAINER size: the live file carries beta100 + beta101 + beta102
-  records under the 60,000 B law (53,650 B at this build); the next
+  records under the 60,000 B law (55,062 B at this build); the next
   round's first records edit moves beta100.
