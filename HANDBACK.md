@@ -14,13 +14,14 @@ history (§0.8 is the evidence; §0.5 is the owner's device checklist).
 |---|---|---|
 | **THE REGISTRY TRUTH (P1.3)**: all four pref_store readers read Chromium's NESTED `profile.list` (flat = fallback); a once-per-process proof line `container registry root= bytes= shape= entries= counter= paths=` | DONE | probe B1-B3; ContainerRegistryTest |
 | **THE CLOSE NEVER GATES ON THE DIR**: `ProfileStore.deleteProfile` always runs when no live tab rides the name; Bolt's OWN record `name → dir` is written at every construction; freedBytes = measured before-minus-after in BLOCKS; the line adds `dir=known|unknown` + `why=` | DONE | probe B4-B7; ContainerRegistryTest (nested / flat / no-registry / unknown) |
+| **A SAVED REFERENCE KEEPS ITS PROFILE WITHOUT A MAPPING** — beta105's sweep folded saved-tab references into the kept set only through the mapping loop (found by this round's DeepReclaimTest) | DONE | probe B9; DeepReclaimTest.run_evictsCacheClass_neverTheUsersData |
 | **THE UNTRACKED-DIR SWEEP**: a `Profile <n>` dir no readable registry lists (not a kept name's record, older than 15 s) is reclaimed — the beta104-era corpses; `container profiles prune removed=N cands= untracked= grace= registry= freedBytes=` | DONE | probe B8; ContainerRegistryTest.sweep_untrackedDirsGo… |
 | **STORAGE TRUTH (P1.1)**: a block-accurate, bounded, off-UI breakdown in Android's own Data/Cache definition, by class, at startup / shutdown / after each close / around the deep reclaim | DONE (the DEFINITION; the device's number is the owner's to read) | probe C1-C5; StorageTruthTest |
 | **THE TRUE BUDGET (P1.2)**: evict-to <=64 MB of cache-class, hard warning >=96 MB, oldest-first HTTP-cache eviction, `biggest=<class>`; ONE row "Storage budget" (Advanced = 2 taps; search = 1) | DONE | probe D1-D5 |
 | **DEEP RECLAIM on upgrade (P1.4)**: once per versionCode — exit sweep, orphan/legacy/untracked profiles, snapshots over cap, derived filter data over 16 MB, crash dumps; before/after breakdowns | DONE | probe E1-E3 |
 | **CAPS (P1.5)**: hist blob 64 KB/tab + 4 MB/session (oldest first); snapshots <=20 files AND <=8 MB; http cache <=32 MB | DONE | probe E4-E6; StorageTruthTest |
 | **THE ADJUSTABLE DIVIDER (P2)**: 28 dp handle + grip, live drag, 120 dp min pane (re-applied on resize), long-press presets 30/50/70, persisted global + per-pair, `split ratio top= bot= src=…` | DONE (Robolectric: the pure logic; the touch path is the owner's to feel) | probe F1-F6; SplitRatioTest |
-| PRESERVED (P3): containers, workspace switch keeps containers + groups, split enter/exit, voice, Android 12-14 guards, bar/IME, launch path | UNTOUCHED | the beta105 probe GREEN here; Robolectric 195/0/0/3 |
+| PRESERVED (P3): containers, workspace switch keeps containers + groups, split enter/exit, voice, Android 12-14 guards, bar/IME, launch path | UNTOUCHED | the beta105 probe GREEN here; Robolectric 197/0/0/3 |
 
 ### 0.2 FIELD RECONCILIATION — the owner's beta105 log, line by line
 
@@ -1064,10 +1065,10 @@ pass CacheBudgetTest.overBudget_siteDataOnly_namesItAndDeletesNothing
 RED  CacheBudgetTest.tenContainers_openedBrowsedClosed_stayUnderBudget — java.lang.AssertionError: profile 30 reclaimed
 pass CacheBudgetTest.overBudget_cachesAreTrimmed_siteDataIsNeverTouched
 RESULT 6 of 12 RED — every probe that encodes a beta106 law (the six passes are the compat/keeps laws beta105 satisfied by keeping everything)```
-- THE GREEN SIDE: the probe GREEN; the Robolectric suite 195/0/0/3 (beta105's 175
-  + ContainerRegistryTest 8 + StorageTruthTest 6 + SplitRatioTest 6):
+- THE GREEN SIDE: the probe GREEN; the Robolectric suite 197/0/0/3 (beta105's 175
+  + ContainerRegistryTest 8 + StorageTruthTest 6 + SplitRatioTest 6 + DeepReclaimTest 2):
 ```
-# instant_load_probe_beta106.py on THIS tree (wip/v1437 @ 23a3ebd7) — 2026-12-30T13:56Z
+# instant_load_probe_beta106.py on THIS tree — 2026-12-30T14:19Z
 
 A. the version
   ok:   A1 versionCode 253 / 1.4.37-beta106
@@ -1081,6 +1082,7 @@ B. THE REGISTRY TRUTH (P1.3 — the close-time reclaim fires on device)
   ok:   B6 freedBytes is the measured before-minus-after (never an estimate)
   ok:   B7 OUR OWN name->dir record rides every construction
   ok:   B8 the sweep sees untracked Profile dirs (grace window) and its line says so
+  ok:   B9 a SAVED tab's reference keeps its profile even without a slot mapping (the beta105 sweep gap)
 C. STORAGE TRUTH (P1.1 — measure the way Android does)
   ok:   C1 StorageTruth counts BLOCKS (st_blocks * 512 — installd's unit)
   ok:   C2 the breakdown names the class: webViewDefault
@@ -1121,14 +1123,12 @@ G. THE BEHAVIOURAL PROBES
   ok:   G1 ContainerRegistryTest rides the tree (the nested registry = RED on beta105)
   ok:   G2 StorageTruthTest rides the tree
   ok:   G3 SplitRatioTest rides the tree
+  ok:   G3b DeepReclaimTest rides the tree (cache-class out, the user's data stays, once per version)
   ok:   G4 CacheBudgetTest's fixture writes Chromium's NESTED registry
 
 GREEN — the beta106 probe passes on this tree
-exit=0
-
-# instant_load_probe_beta105.py (the standing laws; its pins re-pointed to 253/beta106):
-GREEN — the beta105 probe passes on this tree```
-- GATE Ladder (pre-tag): PENDING
+exit=0```
+- GATE Ladder (pre-tag): exit=0
 - PUBLISH TRAIL: SOURCE release PENDING-TAG / RELEASES release
   PENDING-TAG / CI run PENDING-TAG / gate slice PENDING-TAG / head PENDING-TAG /
   apk PENDING-TAG B (headroom PENDING-TAG) — filled by the records commit.
@@ -1153,7 +1153,6 @@ GREEN — the beta105 probe passes on this tree```
 ---
 
 ### (history) the beta105 edition follows — Round 4 HOTFIX 14 + THE STORAGE RECLAMATION + CLEANUP ROUND
-
 
 versionCode 252 / "1.4.37-beta105" on wip/v1437 (main UNMOVED). Base =
 the PUBLISHED beta104 vc251 (54210e11) + freebuff's beta105 split/voice

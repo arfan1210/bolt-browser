@@ -1,4 +1,4 @@
-# instant_load_probe_beta106.py on THIS tree (wip/v1437 @ 23a3ebd7) — 2026-12-30T13:56Z
+# instant_load_probe_beta106.py on THIS tree — 2026-12-30T14:19Z
 
 A. the version
   ok:   A1 versionCode 253 / 1.4.37-beta106
@@ -12,6 +12,7 @@ B. THE REGISTRY TRUTH (P1.3 — the close-time reclaim fires on device)
   ok:   B6 freedBytes is the measured before-minus-after (never an estimate)
   ok:   B7 OUR OWN name->dir record rides every construction
   ok:   B8 the sweep sees untracked Profile dirs (grace window) and its line says so
+  ok:   B9 a SAVED tab's reference keeps its profile even without a slot mapping (the beta105 sweep gap)
 C. STORAGE TRUTH (P1.1 — measure the way Android does)
   ok:   C1 StorageTruth counts BLOCKS (st_blocks * 512 — installd's unit)
   ok:   C2 the breakdown names the class: webViewDefault
@@ -52,10 +53,8 @@ G. THE BEHAVIOURAL PROBES
   ok:   G1 ContainerRegistryTest rides the tree (the nested registry = RED on beta105)
   ok:   G2 StorageTruthTest rides the tree
   ok:   G3 SplitRatioTest rides the tree
+  ok:   G3b DeepReclaimTest rides the tree (cache-class out, the user's data stays, once per version)
   ok:   G4 CacheBudgetTest's fixture writes Chromium's NESTED registry
 
 GREEN — the beta106 probe passes on this tree
 exit=0
-
-# instant_load_probe_beta105.py (the standing laws; its pins re-pointed to 253/beta106):
-GREEN — the beta105 probe passes on this tree

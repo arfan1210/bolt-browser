@@ -68,7 +68,7 @@ ALL TRANSLATE TESTS PASSED
 [25/205] python3 scripts/test_boxes.py
     ok  test_boxes.py: all B1-B11 green
 [26/205] python3 scripts/test_cacheguard.py
-    FAILED (rc=1): FAIL: the HARD budget (40 MB) is missing
+    ok  OK: G6-G8 the oscillation kill (settle guard + 350 ms toggle cooldown + accumulator reset, both toggles stampe
 [27/205] python3 scripts/test_v1378.py
     ok  OK: version pin retired (regression gate; see test_v1379.py)
 [28/205] python3 scripts/test_v1379.py
@@ -218,9 +218,7 @@ v1.3.89 gate: ALL CONTRACTS HOLD
 [94/205] python3 scripts/test_v1437c.py
     ok  OK: 76/76 checks green
 [95/205] python3 scripts/test_v1437d.py
-    FAILED (rc=1): DISK=bad
-SUMMARY=ok
-FAIL=1
+    ok  OK: 72/72 checks green
 [96/205] python3 scripts/test_v1437e.py
     ok  test_v1437e: ALL GREEN
 [97/205] python3 scripts/test_v1437f.py
@@ -296,9 +294,7 @@ ALL PASS — v1.4.37-beta106
 [130/205] python3 scripts/test_v1459.py || { echo "ERROR: beta39 gate failed"; exit 1; }
     ok  ALL GREEN — the v1.4.37-beta39 gate passes
 [131/205] python3 scripts/test_v1460.py || { echo "ERROR: beta40 gate failed"; exit 1; }
-    FAILED (rc=1):     < db_call.index("new com.bolt.browser.ui.BoltWeb(wctx)"),   # v1.4.37-beta100 re-point (2026-12-30): register -> the seed -> THEN the WebView
-      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-ValueError: substring not found
+    ok  ALL GREEN — the v1.4.37-beta40 gate passes
 [132/205] python3 scripts/test_v1461.py || { echo "ERROR: beta41 gate failed"; exit 1; }
     ok  ALL GREEN — the v1.4.37-beta41 gate passes
 [133/205] python3 scripts/test_v1462.py || { echo "ERROR: beta42 gate failed"; exit 1; }
@@ -404,65 +400,35 @@ ValueError: substring not found
 [183/205] python3 scripts/test_v1511.py || { echo "ERROR: beta90 gate failed"; exit 1; }
     ok  test_v1511: GREEN (the notif next/prev + the container-in-group border + the home-blank kill + the press linge
 [184/205] python3 scripts/test_v1512.py || { echo "ERROR: beta91 gate failed"; exit 1; }
-    FAILED (rc=1): FAILURES (1):
-  - A4 the entry names Round 4
-ERROR: beta91 gate failed
+    ok  ALL GREEN — the v1.4.37-beta91 gate passes
 [185/205] python3 scripts/test_v1513.py || { echo "ERROR: beta92 gate failed"; exit 1; }
-    FAILED (rc=1): FAILURES (1):
-  - A4 the entry names Round 4
-ERROR: beta92 gate failed
+    ok  ALL GREEN — the v1.4.37-beta92 gate passes
 [186/205] python3 scripts/test_v1514.py || { echo "ERROR: beta93 gate failed"; exit 1; }
-    FAILED (rc=1): FAILURES (1):
-  - A4 the entry names Round 4
-ERROR: beta93 gate failed
+    ok  ALL GREEN — the v1.4.37-beta93 gate passes
 [187/205] python3 scripts/test_v1515.py || { echo "ERROR: beta94 gate failed"; exit 1; }
-    FAILED (rc=1): FAILURES (1):
-  - A4 the entry names Round 4
-ERROR: beta94 gate failed
+    ok  ALL GREEN — the v1.4.37-beta94 gate passes
 [188/205] python3 scripts/test_v1516.py || { echo "ERROR: beta95 gate failed"; exit 1; }
-    FAILED (rc=1):     < web.index("new com.bolt.browser.ui.BoltWeb(wctx)"),   # v1.4.37-beta100 re-point (2026-12-30): register -> the seed -> THEN the WebView (the brief's order)
-      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-ValueError: substring not found
+    ok  ALL GREEN — the v1.4.37-beta95 gate passes
 [189/205] python3 scripts/test_v1517.py || { echo "ERROR: beta96 gate failed"; exit 1; }
-    FAILED (rc=1): FAILURES (1):
-  - A4 the entry names Round 4
-ERROR: beta96 gate failed
+    ok  ALL GREEN — the v1.4.37-beta96 gate passes
 [190/205] python3 scripts/test_v1518.py || { echo "ERROR: beta97 gate failed"; exit 1; }
-    FAILED (rc=1): FAILURES (1):
-  - A4 the entry names Round 4
-ERROR: beta97 gate failed
+    ok  ALL GREEN — the v1.4.37-beta97 gate passes
 [191/205] python3 scripts/test_v1519.py || { echo "ERROR: beta98 gate failed"; exit 1; }
-    FAILED (rc=1): FAILURES (1):
-  - A4 the entry names Round 4
-ERROR: beta98 gate failed
+    ok  ALL GREEN — the v1.4.37-beta98 gate passes
 [192/205] python3 scripts/test_v1520.py || { echo "ERROR: beta99 gate failed"; exit 1; }
-    FAILED (rc=1): FAILURES (1):
-  - A4 the entry names Round 4
-ERROR: beta99 gate failed
+    ok  ALL GREEN — the v1.4.37-beta99 gate passes
 [193/205] python3 scripts/test_v1521.py || { echo "ERROR: beta100 gate failed"; exit 1; }
-    FAILED (rc=1): FAILURES (1):
-  - A4 the entry names Round 4
-ERROR: beta100 gate failed
+    ok  ALL GREEN — the v1.4.37-beta100 gate passes
 [194/205] python3 scripts/test_v1522.py || { echo "ERROR: beta101 gate failed"; exit 1; }
-    FAILED (rc=1): FAILURES (1):
-  - A4 the entry names Round 4
-ERROR: beta101 gate failed
+    ok  ALL GREEN — the v1.4.37-beta101 gate passes
 [195/205] python3 scripts/test_v1523.py || { echo "ERROR: beta102 gate failed"; exit 1; }
-    FAILED (rc=1):   - A4 the entry names Round 4
-  - B4 the registry read: pref_store JSON profile.list; a bad read skips the root
-ERROR: beta102 gate failed
+    ok  ALL GREEN — the v1.4.37-beta102 gate passes
 [196/205] python3 scripts/test_v1524.py || { echo "ERROR: beta103 gate failed"; exit 1; }
-    FAILED (rc=1): FAILURES (1):
-  - A4 the entry names Round 4
-ERROR: beta103 gate failed
+    ok  ALL GREEN — the v1.4.37-beta103 gate passes
 [197/205] python3 scripts/test_v1525.py || { echo "ERROR: beta104 gate failed"; exit 1; }
-    FAILED (rc=1): FAILURES (1):
-  - A4 the entry names Round 4
-ERROR: beta104 gate failed
+    ok  ALL GREEN — the v1.4.37-beta104 gate passes
 [198/205] python3 scripts/test_v1526.py || { echo "ERROR: beta105 gate failed"; exit 1; }
-    FAILED (rc=1): FAILURES (1):
-  - A4 the entry names Round 4
-ERROR: beta105 gate failed
+    ok  ALL GREEN — the v1.4.37-beta105 gate passes
 [199/205] python3 scripts/test_v1527.py || { echo "ERROR: beta106 gate failed"; exit 1; }
     ok  ALL GREEN — the v1.4.37-beta106 gate passes
 [200/205] python3 scripts/test_beta97_round.py || { echo "ERROR: beta97 gate failed"; exit 1; }
@@ -484,5 +450,5 @@ PASS python3 scripts/check_js.py
 [205/205] python3 scripts/test_side_dropdown_fix.py || { echo "ERROR: side dropdown gate failed"; exit 1; }
     ok  ALL GREEN
 
-GATE SLICE [1..205]: 18 FAILURE(S)
-exit=1
+GATE SLICE [1..205]: ALL GREEN
+exit=0

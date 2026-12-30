@@ -3,7 +3,7 @@
 re-points every gate file's version pins from 252/1.4.37-beta105 to
 253/1.4.37-beta106 in every shape; re-points live rungs onto
 instant_load_probe_beta106; relabels both CI copies' Robolectric baseline
-175/0/0/3 -> 195/0/0/3 (beta106: +20 probes — ContainerRegistryTest 8,
+175/0/0/3 -> 197/0/0/3 (beta106: +20 probes — ContainerRegistryTest 8,
 StorageTruthTest 6, SplitRatioTest 6).
 Idempotent; never touches itself or its own new probe/gate."""
 import glob
@@ -35,7 +35,7 @@ LAB_OLD = ("(the local baseline: 175/0/0/3; beta105: the split-view repair "
            "+ voice Tier-A commit + pipe-rebuild + the close-law / reference-sweep / "
            "cache-budget probes (SplitViewTest + ContainerReclaimTest + "
            "ContainerIdentityTest + CacheBudgetTest))")
-LAB_NEW = ("(the local baseline: 195/0/0/3; beta106: the storage-truth + "
+LAB_NEW = ("(the local baseline: 197/0/0/3; beta106: the storage-truth + "
            "adjustable-split probes (ContainerRegistryTest + StorageTruthTest + "
            "SplitRatioTest) + beta105: the split-view repair + voice Tier-A commit "
            "+ pipe-rebuild + the close-law / reference-sweep / cache-budget probes "
@@ -43,7 +43,7 @@ LAB_NEW = ("(the local baseline: 195/0/0/3; beta106: the storage-truth + "
            "CacheBudgetTest))")
 # the gates pin the label's PREFIX: the same prefix re-point carries them
 LAB_PREFIX_OLD = "175/0/0/3; beta105: the split-view repair"
-LAB_PREFIX_NEW = ("195/0/0/3; beta106: the storage-truth + adjustable-split probes "
+LAB_PREFIX_NEW = ("197/0/0/3; beta106: the storage-truth + adjustable-split probes "
                   "(ContainerRegistryTest + StorageTruthTest + SplitRatioTest) "
                   "+ beta105: the split-view repair")
 
@@ -54,7 +54,7 @@ def dated_repoints(s):
         ('instant_load_probe_beta105', 'instant_load_probe_beta106'),
         (LAB_PREFIX_OLD, LAB_PREFIX_NEW),
         ('byte-identical with the 175/0/0/3 label',
-         'byte-identical with the 195/0/0/3 label'),
+         'byte-identical with the 197/0/0/3 label'),
         ('RED-on-pristine-beta104 instrument', 'RED-on-pristine-beta105 instrument'),
         ('the beta105 probe RETIRES', 'the beta106 probe RETIRES'),
         ('m2.group(1) == \"1.4.37-beta105\"', 'm2.group(1) == \"1.4.37-beta106\"'),

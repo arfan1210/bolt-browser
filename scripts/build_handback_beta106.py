@@ -14,7 +14,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 os.chdir(ROOT)
 
 TRAIL = dict(source_release="PENDING-TAG", releases_release="PENDING-TAG", run="PENDING-TAG",
-             gate_slice="PENDING-TAG", robo="195/0/0/3", head="PENDING-TAG",
+             gate_slice="PENDING-TAG", robo="197/0/0/3", head="PENDING-TAG",
              bytes="PENDING-TAG", headroom="PENDING-TAG")
 try:
     import json
@@ -115,8 +115,14 @@ S["test_sweep"] = slice_between(CR, "    public void sweep_untrackedDirsGo_track
 
 prev = rd("HANDBACK.md")
 first, rest = prev.split("\n", 1)
-assert first.startswith("# HANDBACK — v1.4.37-beta105"), first[:60]
-rest = re.sub(r"^## \(1\) WHAT THE ROUND DID", "### (history) (1) WHAT THE BETA105 ROUND DID", rest, count=1)
+MARKER = "### (history) the beta105 edition follows"
+if first.startswith("# HANDBACK — v1.4.37-beta106"):
+    # idempotent: already the beta106 edition — the history part is what follows the marker
+    assert MARKER in prev, "beta106 edition without the history marker"
+    rest = prev.split(MARKER, 1)[1].split("\n", 1)[1].lstrip("\n")
+else:
+    assert first.startswith("# HANDBACK — v1.4.37-beta105"), first[:60]
+    rest = re.sub(r"^## \(1\) WHAT THE ROUND DID", "### (history) (1) WHAT THE BETA105 ROUND DID", rest, count=1)
 
 HANDBACK = """# HANDBACK — v1.4.37-beta106 (THE STORAGE-TRUTH + ADJUSTABLE-SPLIT ROUND)
 
@@ -134,13 +140,14 @@ history (§0.8 is the evidence; §0.5 is the owner's device checklist).
 |---|---|---|
 | **THE REGISTRY TRUTH (P1.3)**: all four pref_store readers read Chromium's NESTED `profile.list` (flat = fallback); a once-per-process proof line `container registry root= bytes= shape= entries= counter= paths=` | DONE | probe B1-B3; ContainerRegistryTest |
 | **THE CLOSE NEVER GATES ON THE DIR**: `ProfileStore.deleteProfile` always runs when no live tab rides the name; Bolt's OWN record `name → dir` is written at every construction; freedBytes = measured before-minus-after in BLOCKS; the line adds `dir=known|unknown` + `why=` | DONE | probe B4-B7; ContainerRegistryTest (nested / flat / no-registry / unknown) |
+| **A SAVED REFERENCE KEEPS ITS PROFILE WITHOUT A MAPPING** — beta105's sweep folded saved-tab references into the kept set only through the mapping loop (found by this round's DeepReclaimTest) | DONE | probe B9; DeepReclaimTest.run_evictsCacheClass_neverTheUsersData |
 | **THE UNTRACKED-DIR SWEEP**: a `Profile <n>` dir no readable registry lists (not a kept name's record, older than 15 s) is reclaimed — the beta104-era corpses; `container profiles prune removed=N cands= untracked= grace= registry= freedBytes=` | DONE | probe B8; ContainerRegistryTest.sweep_untrackedDirsGo… |
 | **STORAGE TRUTH (P1.1)**: a block-accurate, bounded, off-UI breakdown in Android's own Data/Cache definition, by class, at startup / shutdown / after each close / around the deep reclaim | DONE (the DEFINITION; the device's number is the owner's to read) | probe C1-C5; StorageTruthTest |
 | **THE TRUE BUDGET (P1.2)**: evict-to <=64 MB of cache-class, hard warning >=96 MB, oldest-first HTTP-cache eviction, `biggest=<class>`; ONE row "Storage budget" (Advanced = 2 taps; search = 1) | DONE | probe D1-D5 |
 | **DEEP RECLAIM on upgrade (P1.4)**: once per versionCode — exit sweep, orphan/legacy/untracked profiles, snapshots over cap, derived filter data over 16 MB, crash dumps; before/after breakdowns | DONE | probe E1-E3 |
 | **CAPS (P1.5)**: hist blob 64 KB/tab + 4 MB/session (oldest first); snapshots <=20 files AND <=8 MB; http cache <=32 MB | DONE | probe E4-E6; StorageTruthTest |
 | **THE ADJUSTABLE DIVIDER (P2)**: 28 dp handle + grip, live drag, 120 dp min pane (re-applied on resize), long-press presets 30/50/70, persisted global + per-pair, `split ratio top= bot= src=…` | DONE (Robolectric: the pure logic; the touch path is the owner's to feel) | probe F1-F6; SplitRatioTest |
-| PRESERVED (P3): containers, workspace switch keeps containers + groups, split enter/exit, voice, Android 12-14 guards, bar/IME, launch path | UNTOUCHED | the beta105 probe GREEN here; Robolectric 195/0/0/3 |
+| PRESERVED (P3): containers, workspace switch keeps containers + groups, split enter/exit, voice, Android 12-14 guards, bar/IME, launch path | UNTOUCHED | the beta105 probe GREEN here; Robolectric 197/0/0/3 |
 
 ### 0.2 FIELD RECONCILIATION — the owner's beta105 log, line by line
 
@@ -332,7 +339,7 @@ The probes (the nested registry = the behavioural RED on beta105):
 ```
 {red_robo}```
 - THE GREEN SIDE: the probe GREEN; the Robolectric suite {robo} (beta105's 175
-  + ContainerRegistryTest 8 + StorageTruthTest 6 + SplitRatioTest 6):
+  + ContainerRegistryTest 8 + StorageTruthTest 6 + SplitRatioTest 6 + DeepReclaimTest 2):
 ```
 {probe_green}```
 - GATE Ladder (pre-tag): {ladder}

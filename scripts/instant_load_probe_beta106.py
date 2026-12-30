@@ -102,6 +102,8 @@ need("static void recordContainerProfileDir(" in TAB and '"bolt_container_profil
 need("static final long PRUNE_GRACE_MS = 15000L" in TAB and "UNTRACKED DIRS" in TAB
      and '" untracked="' in TAB and "pruneExtra()" in TAB,
      "B8 the sweep sees untracked Profile dirs (grace window) and its line says so")
+need("if (refs != null) kept.addAll(refs);" in _slice(TAB, "public static int pruneContainerProfiles(Context c, final long[] bytesOut) {", "java.io.File[] kids = dataRoot.listFiles();"),
+     "B9 a SAVED tab's reference keeps its profile even without a slot mapping (the beta105 sweep gap)")
 
 print("C. STORAGE TRUTH (P1.1 — measure the way Android does)")
 need("object StorageTruth" in ST and "Os.lstat" in ST and "st_blocks * 512L" in ST,
@@ -175,6 +177,9 @@ need("categoriesSumToAndroidData_cacheIsNeverData" in STT and "blockAccounting_o
      "G2 StorageTruthTest rides the tree")
 need("minPaneLaw_eachPaneKeepsItsMinimum" in SRT and "pairMemory_remembersRecalls_persistsAndStaysBounded" in SRT,
      "G3 SplitRatioTest rides the tree")
+DRT = rd_opt("app/src/test/java/com/bolt/browser/util/DeepReclaimTest.java")
+need("run_evictsCacheClass_neverTheUsersData" in DRT and "runOnce_isOncePerVersionCode" in DRT,
+     "G3b DeepReclaimTest rides the tree (cache-class out, the user's data stays, once per version)")
 need('\\"profile\\": {\\"list\\"' in CB, "G4 CacheBudgetTest's fixture writes Chromium's NESTED registry")
 
 print()

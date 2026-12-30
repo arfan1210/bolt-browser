@@ -1370,6 +1370,12 @@ public class Tab {
             // sweep never deletes on a guess.
             java.util.HashSet<Integer> legacySlots = new java.util.HashSet<>();
             java.util.HashSet<String> refs = savedContainerProfileRefs(c, legacySlots);
+            // v1.4.37-beta106 (P1.3 — found by DeepReclaimTest): a SAVED tab's
+            // reference keeps its profile whether or not a p<n> mapping
+            // survives. beta105 folded refs into the kept set only THROUGH
+            // the mapping loop, so a referenced name WITHOUT a mapping (a
+            // restored backup, a lost prefs file) was swept as an orphan.
+            if (refs != null) kept.addAll(refs);
             android.content.SharedPreferences sp = null;
             try {
                 sp = c.getSharedPreferences(

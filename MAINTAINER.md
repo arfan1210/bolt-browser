@@ -638,6 +638,11 @@ the API delete never gated on the dir; freedBytes = measured before-minus-
 after in BLOCKS (+ `dir=known|unknown`, `why=`); the sweep sees UNTRACKED
 `Profile <n>` dirs (not in a readable registry, not a kept name's record,
 older than a 15 s grace) — the beta104-era corpses go at first launch.
+FOUND BY THIS ROUND'S PROBES (DeepReclaimTest): beta105's sweep folded saved
+references into the kept set only THROUGH the mapping loop — a referenced
+name WITHOUT a p<n> mapping was swept; `if (refs != null) kept.addAll(refs)`
+now. (NOTE FOR THE NEXT PROBE WRITER: Prefs.instance is the fourth static
+that outlives a Robolectric test's Application — reset it too.)
 (1.1) STORAGE TRUTH: beta105's budget summed File.length() over the WHOLE
 data dir incl. cache/ and code_cache/ (167 "mb" vs Android's 185 MB Data).
 StorageTruth measures like installd (Os.lstat st_blocks*512, bounded 300 ms,
@@ -685,12 +690,12 @@ can only be proven on the device (checklist §0.5).
 
 **PROBES/GATES**: instant_load_probe_beta106 RED 46 on pristine 94087959 ->
 GREEN; ContainerRegistryTest +8 (the NESTED registry reclaims — RED on
-beta105), StorageTruthTest +6, SplitRatioTest +6; CacheBudgetTest's fixture
+beta105), StorageTruthTest +6, SplitRatioTest +6, DeepReclaimTest +2; CacheBudgetTest's fixture
 re-pointed to the nested shape; ContainerReclaimTest/ContainerIdentityTest
-freedBytes re-pointed to blocks-as-floor. Robolectric 195/0/0/3 (175 + 20).
+freedBytes re-pointed to blocks-as-floor. Robolectric 197/0/0/3 (175 + 22).
 Rung #199 test_v1527 (A-G) after test_v1526; repin_gates_1527 (174 files,
 idempotent 0; the beta105 probe carried and GREEN here); CI label
-195/0/0/3; beta106 on both byte-identical copies. Evidence under
+197/0/0/3; beta106 on both byte-identical copies. Evidence under
 scripts/v1437b106/.
 
 **PUBLISHED**: PENDING — not built/published yet (no beta106 tag/run).

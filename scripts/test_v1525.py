@@ -316,9 +316,9 @@ need("THE BETA104 ROUND RECORD" in MAINT
 # v1.4.37-beta105 integration re-point (2026-12-30): the label follows the MEASURED
 # suite (175/0/0/3 = 151 + SplitViewTest 4 + the beta105 integration's 19 probes)
 need(WF == WF2 and WF != ""
-     and "195/0/0/3; beta106: the storage-truth + adjustable-split probes (ContainerRegistryTest + StorageTruthTest + SplitRatioTest) + beta105: the split-view repair + voice Tier-A commit + pipe-rebuild + "
+     and "197/0/0/3; beta106: the storage-truth + adjustable-split probes (ContainerRegistryTest + StorageTruthTest + SplitRatioTest + DeepReclaimTest) + beta105: the split-view repair + voice Tier-A commit + pipe-rebuild + "
          "the close-law / reference-sweep / cache-budget probes" in WF,
-     "F9 both CI workflow copies are byte-identical with the 195/0/0/3 label")
+     "F9 both CI workflow copies are byte-identical with the 197/0/0/3 label")
 need("python3 scripts/test_v1525.py" in RELSH,
      "F10 the ladder wires test_v1525 (scripts/release.sh)")
 

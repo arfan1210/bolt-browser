@@ -104,6 +104,10 @@ need('"bolt_container_profile_dirs"' in TAB and "recordContainerProfileDir(c, na
      "B6 OUR record (name -> dir) rides every construction")
 need("UNTRACKED DIRS" in TAB and "PRUNE_GRACE_MS = 15000L" in TAB and '" untracked="' in TAB,
      "B7 the sweep sees untracked Profile dirs (grace window) and its line says so")
+need("if (refs != null) kept.addAll(refs);" in TAB, "B8 a saved reference keeps its profile without a mapping (the beta105 sweep gap)")
+DRT = rd_opt("app/src/test/java/com/bolt/browser/util/DeepReclaimTest.java")
+need("run_evictsCacheClass_neverTheUsersData" in DRT and "runOnce_isOncePerVersionCode" in DRT,
+     "E6b DeepReclaimTest rides the tree")
 
 print("C. STORAGE TRUTH + THE BUDGET + DEEP RECLAIM + CAPS (P1)")
 need("object StorageTruth" in ST and "Os.lstat" in ST and "st_blocks * 512L" in ST,

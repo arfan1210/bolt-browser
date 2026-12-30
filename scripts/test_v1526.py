@@ -155,9 +155,9 @@ need("THE BETA105 ROUND RECORD" in MAINT
      and "VOICE SEARCH" in MAINT.split("THE BETA105 ROUND RECORD")[1][:4000],
      "E6 the beta105 record rides MAINTAINER.md")
 need(WF == WF2 and WF != ""
-     and "195/0/0/3; beta106: the storage-truth + adjustable-split probes (ContainerRegistryTest + StorageTruthTest + SplitRatioTest) + beta105: the split-view repair + voice Tier-A commit + pipe-rebuild + the close-law / reference-sweep / cache-budget probes"
+     and "197/0/0/3; beta106: the storage-truth + adjustable-split probes (ContainerRegistryTest + StorageTruthTest + SplitRatioTest + DeepReclaimTest) + beta105: the split-view repair + voice Tier-A commit + pipe-rebuild + the close-law / reference-sweep / cache-budget probes"
          in WF,
-     "E7 both CI workflow copies are byte-identical with the 195/0/0/3 label")
+     "E7 both CI workflow copies are byte-identical with the 197/0/0/3 label")
 need("python3 scripts/test_v1526.py" in RELSH,
      "E8 the ladder wires test_v1526 (scripts/release.sh)")
 

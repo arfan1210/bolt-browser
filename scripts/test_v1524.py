@@ -212,9 +212,9 @@ need("THE BETA101 ROUND RECORD" in MAINT and "THE BETA102 ROUND RECORD" in MAINT
 need(WF == WF2 and WF != ""
      # v1.4.37-beta105 integration re-point (2026-12-30): the measured label (freebuff's sweep missed this split-line shape —
      # these three gates were RED on its tree; 174 = 151 + 4 + 19 probes)
-     and "(the local baseline: 195/0/0/3; beta106: the storage-truth + adjustable-split probes (ContainerRegistryTest + StorageTruthTest + SplitRatioTest) + beta105: the split-view repair + voice Tier-A commit + "
+     and "(the local baseline: 197/0/0/3; beta106: the storage-truth + adjustable-split probes (ContainerRegistryTest + StorageTruthTest + SplitRatioTest + DeepReclaimTest) + beta105: the split-view repair + voice Tier-A commit + "
          "pipe-rebuild + the close-law / reference-sweep / cache-budget probes" in WF,
-     "F8 both CI workflow copies are byte-identical with the 195/0/0/3 label")
+     "F8 both CI workflow copies are byte-identical with the 197/0/0/3 label")
 need("python3 scripts/test_v1524.py" in RELSH,
      "F9 the ladder wires test_v1524 (scripts/release.sh)")
 

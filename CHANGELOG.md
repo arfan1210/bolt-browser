@@ -33,7 +33,11 @@ the measured before-minus-after in BLOCKS (`dir=known|unknown`, the trigger
 `Profile <n>` dirs (not listed by a readable registry, not a referenced
 name's record, older than a 15 s grace): the beta104-era corpses go at the
 first launch — `container profiles prune removed=N cands= untracked=
-grace= registry= freedBytes=`.
+grace= registry= freedBytes=` Found by this round's probes: beta105's sweep
+folded saved-tab references into its kept set only THROUGH the slot-mapping
+loop, so a profile a saved tab named but that had no `p<n>` mapping (a
+restored backup, a lost prefs file) was swept as an orphan — a saved
+reference now keeps its profile regardless of the mapping.
 
 (P1.1) **STORAGE TRUTH — the measurement Android makes.** beta105's budget
 line said `total=167mb` against Android's 185 MB: it summed `File.length()`
@@ -102,8 +106,10 @@ UI thread; the breakdown and the deep reclaim ride their own threads).
 Probes: `instant_load_probe_beta106.py` (RED 46 on the pristine beta105
 94087959 -> GREEN), `ContainerRegistryTest` (8 — the NESTED registry is
 the behavioural RED on beta105: the close reclaims there only now),
-`StorageTruthTest` (6), `SplitRatioTest` (6); `CacheBudgetTest`'s fixture
-writes Chromium's nested registry; Robolectric 195/0/0/3. Gate:
+`StorageTruthTest` (6), `SplitRatioTest` (6), `DeepReclaimTest` (2 — the
+one-time pass evicts cache-class and never the user's data; it found the
+sweep gap above); `CacheBudgetTest`'s fixture writes Chromium's nested
+registry; Robolectric 197/0/0/3. Gate:
 test_v1527 (A-G). Freebuff's branch tip c6323cf3 ("beta106": the PREVIOUS
 brief's scope, mislabelled; no keep-identity close, registry-only lookup,
 no deleteProfile) was reviewed and NOT merged — see HANDBACK §6.
