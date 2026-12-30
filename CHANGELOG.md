@@ -1,5 +1,113 @@
 # Changelog
 
+## [1.4.37-beta106] — 2026-12-30 (THE STORAGE-TRUTH + ADJUSTABLE-SPLIT ROUND)
+
+versionCode 253 / "1.4.37-beta106". Base: the PUBLISHED beta105 vc252
+(94087959). The owner's two asks: the 181-185 MB Android "Data" floor on a
+long-used install (Realme RMX2020, Android 10), and an adjustable split.
+
+(P1.3) **THE ROOT CAUSE of `container close … delete=0 freedBytes=0
+via=none` x7 and `container profiles prune removed=0`.** WebView's
+`pref_store` is a JsonPrefStore and stores every pref BY DOTTED PATH
+(`json_pref_store.cc`: `prefs_.SetByDottedPath(key, …)`), so the list pref
+`profile.list` (`aw_browser_context_store.h`: `constexpr char
+kProfileListPref[] = "profile.list"`) lives NESTED:
+`{"profile":{"list":[{"name":…,"path":"Profile 15"}],"counter":N}}`.
+beta92-105 read a flat top-level `"profile.list"` in all four readers
+(`Tab.containerProfileDir`, the prune sweep, `registeredProfileNames`,
+`BrowserActivity.containerProfileDirFromRegistry`) — null on every real
+device, and the Robolectric fixtures wrote the flat shape, so every probe
+confirmed the app's belief rather than Chromium. The close job's
+`containerProfileDir()` returned null and the job RETURNED BEFORE
+`ProfileStore.deleteProfile` (`via=none`); the sweep's candidates came from
+that registry alone (`removed=0`). Fixed: one reader accepts the nested
+shape first (the flat one stays as a fallback), the read cap is 8 MB, and a
+once-per-process line proves the shape: `container registry root=app_webview
+bytes=N shape=nested|flat|none|unreadable entries=N counter=N paths=rel`.
+**The close is now registry-independent**: Bolt records `name → dir` itself
+at every container construction (the beta100 dir-diff — deterministic on
+the owner's device: `dir=Profile 15 via=new-dir`) and ALWAYS attempts
+`ProfileStore.deleteProfile` when no live tab rides the name; freed bytes are
+the measured before-minus-after in BLOCKS (`dir=known|unknown`, the trigger
+`why=`); a breakdown follows 1.2 s later. The sweep also sees UNTRACKED
+`Profile <n>` dirs (not listed by a readable registry, not a referenced
+name's record, older than a 15 s grace): the beta104-era corpses go at the
+first launch — `container profiles prune removed=N cands= untracked=
+grace= registry= freedBytes=`.
+
+(P1.1) **STORAGE TRUTH — the measurement Android makes.** beta105's budget
+line said `total=167mb` against Android's 185 MB: it summed `File.length()`
+(LOGICAL bytes) over the whole data dir INCLUDING `cache/` and
+`code_cache/`; Android's "Data" counts BLOCKS (every file rounds to its
+allocation units, directories count), EXCLUDES the two cache dirs and
+INCLUDES the external files dir. `StorageTruth` measures the way installd
+does (`Os.lstat().st_blocks * 512`, a bounded 300 ms walk, never on the UI
+thread) and names the class: `storage breakdown phase=startup|shutdown|
+close|deepReclaim-* data=<kb> cache=<kb> total=<kb> webViewDefault=<kb>
+profiles=<kb> httpCache=<kb> snaps=<kb> histBlobs=<kb> filtersDerived=<kb>
+dbs=<kb> prefs=<kb> vault=<kb> downloads=<kb> crash=<kb> offline=<kb>
+other=<kb> ext=<kb> files=<n> ms=<n> partial=0|1`. Fires at startup, at
+shutdown (joined before the process kill — the figure the owner reads in
+Settings right after Close Bolt), after each container close, and before /
+after the deep reclaim. What the owner's 185 MB floor actually IS is
+therefore NAMED by the first beta106 log (`storage breakdown phase=
+deepReclaim-before`); this round can prove the definition, not the device's
+number.
+
+(P1.2) **THE TRUE BUDGET.** The budget pass judges Android's "Data": over
+64 MB it evicts cache-class until under (orphan profiles, not-open
+profiles' HTTP caches OLDEST FIRST — whole Simple-Cache entry groups, the
+newest pages stay fast — then whole-dir empties, then the open containers'
+caches through the API); a hard warning at 96 MB names the biggest class
+(`storage budget total=<mb> over=0|1 … biggest=<class> blocks=1 evictTo=64
+warn=96`). The HTTP-cache hard cap is 32 MB (was 40). ONE settings row
+**"Storage budget"**: Settings > Advanced (2 taps) and the search index
+(1 search opens the sheet) — the categorized truth, the evict-to chooser
+32/64/128 MB, the warning line, "Clean now".
+
+(P1.4) **ONE-TIME DEEP RECLAIM on upgrade** (`DeepReclaim`, once per
+versionCode, the flag written first): the exit sweep (cache-class), orphan +
+legacy + untracked container profiles, snapshots over the cap, derived
+filter data over 16 MB (oldest built-in list first), Chromium crash dumps.
+`storage deepReclaim freedMB=<n> items=cache=<mb>mb profiles=<n>/<mb>mb
+snaps=<n> filters=<mb>mb crash=<mb>mb before=<mb> after=<mb>` with before /
+after breakdowns. NEVER touched: the password vault, bookmarks, the history
+db, tabs.json / workspaces.json, live profile cookies (logins), downloads.
+
+(P1.5) **CAPS** (oldest first): history blobs 128 -> 64 KB per tab AND
+<= 4 MB per session (the least recently visited tab's blob leaves the file
+first — the live tab keeps its history); snapshots on disk 40 -> 20 files
+AND <= 8 MB; WebView HTTP cache <= 32 MB rolling. The ultra-tier filter
+precompile is RAM-only (no disk artefact — nothing to cap there; the lists
+on disk are the measured `filtersDerived` class, capped at 16 MB).
+
+(P2) **THE ADJUSTABLE SPLIT DIVIDER.** The handle is a 28 dp touch band
+(was 6 dp) with a visible grip; drag = the live ratio under the finger;
+each pane keeps >= 120 dp (`SplitRatio.clamp`; a pair too short for two
+minima is 50/50; re-applied on every height change — rotation, IME, bars —
+so the ratio survives the resize); long-press = the presets 30 / 50 / 70;
+the ratio is PERSISTED: one global default (the last ratio used — survives
+rotation, a workspace switch and a process death) plus a per-pair memory
+keyed by the two tabs' ids, restored on enter. Diag: `split ratio
+top=<pct> bot=<pct> src=drag|preset:30|restore|layout pair=0|1`, coherent
+with `split enter / remount / exit`. Both panes keep tabs, containers and
+back-history across resize and remount (the object-tracked pair is
+untouched).
+
+(P3) PRESERVED: containers open/seed/close/isolation, the workspace switch
+keeps containers + groups, split enter/exit, the voice path, Android 12-14
+guards, bar/IME choreography, the launch path (no new startup work on the
+UI thread; the breakdown and the deep reclaim ride their own threads).
+
+Probes: `instant_load_probe_beta106.py` (RED 46 on the pristine beta105
+94087959 -> GREEN), `ContainerRegistryTest` (8 — the NESTED registry is
+the behavioural RED on beta105: the close reclaims there only now),
+`StorageTruthTest` (6), `SplitRatioTest` (6); `CacheBudgetTest`'s fixture
+writes Chromium's nested registry; Robolectric 195/0/0/3. Gate:
+test_v1527 (A-G). Freebuff's branch tip c6323cf3 ("beta106": the PREVIOUS
+brief's scope, mislabelled; no keep-identity close, registry-only lookup,
+no deleteProfile) was reviewed and NOT merged — see HANDBACK §6.
+
 ## [1.4.37-beta105] — 2026-12-30 (Round 4 HOTFIX 14: THE SPLIT-VIEW REPAIR + THE VOICE SEARCH COMMIT)
 
 versionCode 252 / "1.4.37-beta105". Base: beta104 vc251. Round 4's

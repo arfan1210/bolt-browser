@@ -89,7 +89,8 @@ def main():
                  "scripts/realimpact_probe_beta68.py", "scripts/adblock_consult_probe_beta69.py",
                  "scripts/instant_load_probe_beta72.py", "scripts/instant_load_probe_beta73.py",
                  "scripts/instant_load_probe_beta74.py", "scripts/instant_load_probe_beta76.py",
-                 "scripts/instant_load_probe_beta77.py", "scripts/instant_load_probe_beta79.py")
+                 "scripts/instant_load_probe_beta77.py", "scripts/instant_load_probe_beta79.py",
+                 "scripts/instant_load_probe_beta104.py", "scripts/instant_load_probe_beta105.py")
                 if p not in FROZEN and p not in OWN]
              if p not in FROZEN and p not in OWN]
     changed = []

@@ -242,7 +242,7 @@ object StorageTruth {
         return n
     }
 
-    val CATEGORIES = arrayOf("webViewDefault", "profiles", "httpCache", "snaps", "histBlobs",
+    @JvmField val CATEGORIES = arrayOf("webViewDefault", "profiles", "httpCache", "snaps", "histBlobs",
             "filtersDerived", "dbs", "prefs", "vault", "downloads", "crash", "offline", "other")
 
     fun kb(b: Long) = b / KB
