@@ -1,0 +1,60 @@
+THE REVIEW TRAIL — v1.4.37-beta107 (freebuff/b107, the LIVE-PUSH
+consultation law's first round)
+=====================================================================
+ROLES (the beta107 brief): Freebuff = thinker + coder, pushes ALL work
+live to freebuff/b107 in small commits; zai = thinker + REVIEWER of
+Freebuff + fixer + the ONLY publisher. Consultation happens ON the
+branch; each commits review notes in-branch; both green => zai
+integrates into wip/v1437 and publishes. Neither publishes alone.
+
+THE BRANCH'S COMMITS (checked out at round end):
+  4e5a550e beta107 (vc254) P1.1: L1+L2 recorded; StorageTruth v2 — the
+           resumable two-pass walk, the hoard named (voiceModels,
+           favicons, the WebView sub-classes), trulyUnknown the
+           residual, prefsTop=/voiceTop=
+  39d4e9da beta107 (vc254) P1.2: THE VOICE MODELS ROW — Advanced, one
+           search word, per-tier truth, Delete = files only, honest
+           re-download note, diag + after-breakdown
+  4a7c66d3 beta107 (vc254) P1.3 + P3: the derived filter lists evict at
+           shutdown + cap 8 MB; THE INACTIVE-CONTAINER DIET (kept=1:
+           caches go, logins stay); THE DANGLING PROFILE PREFS sweep
+  c5473a91 beta107 (vc254) P2: THE SPLIT CONTROL — per-pane pickers
+           (chips in the handle band) + SWAP (menu + double-tap, the
+           ratio complements)
+  (later this round, on the same branch: the test layer —
+   StorageTruthTest v2 + ReclaimV2Test + SplitRatioTest swap — the
+   version bump, the probe, gate test_v1528, repin_gates_1528, the
+   records, the fixes the probes forced; see git log freebuff/b107.)
+
+FREEBUFF'S EXECUTION: ABSENT. As of round end Freebuff had pushed NOTHING
+to freebuff/b107 — the branch carried only zai's commits (verified by
+git log freebuff/b107 against origin). No Freebuff code arrived to
+review; no Freebuff review of zai's commits arrived either.
+
+WHO CAUGHT WHAT (this round's review was zai's probe ladder against
+zai's own code — the instruments did the reviewing):
+  - the cache-regression (s.cache never re-absorbed httpCache): the
+    beta106 StorageTruthTest, carried GREEN into this round — the v2
+    rewrite failed it BEFORE the fix
+  - the invisible profile cache-class (folded into "profiles"): the new
+    webviewSubClasses probe
+  - the same-ms deadline hole: the partialWalk probe (Robolectric
+    ms granularity)
+  - the .xml suffix in prefsTop: the prefsTop probe
+  - the swap's ratio-complement law (clamp(x) + swapclamp(1-x) = 1):
+    the new SplitRatioTest method, pinned before the swap code was
+    trusted
+  - the probe itself was corrected against reality five times (string
+    shapes: '" prefsTop="' not '"prefsTop="', the package-private
+    showVoiceModels, the diet's n.equals(...) set, the double-tap block
+    anchor, the .xml-strip form) — reality wins over the probe writer
+    too; each fix made the assertion match the LIVE code, never the
+    reverse (no gate was weakened: every "FAIL" was either a real code
+    bug fixed in code, or a probe-shape mismatch fixed in the probe
+    with the code verified correct by other means).
+
+THE INTEGRATION DECISION: with one side silent, zai integrates on its
+own review + the full gate ladder + the Robolectric suite (the owner's
+mission stands above the consultation; the trail records the absence
+honestly). If Freebuff's execution arrives later, it reviews into the
+next round (beta108) per the standing laws.

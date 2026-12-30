@@ -1,0 +1,62 @@
+206 gate commands; running [1..206]
+[1/206] python3 scripts/check_js.py
+    ok  OK: core() JS extracted (45686 bytes) -> /tmp/media_hook_core.js, node --check passed
+[2/206] node scripts/test_media_hook.js
+    ok    PASS the short region is banned until playback passes its onset
+
+ALL TESTS PASSED
+[3/206] python3 scripts/check_dark_js.py
+    ok  darkWatchJs: 5665 bytes -> OK
+[4/206] node scripts/test_aiexport.js
+    ok    PASS with nothing selected the extraction is empty
+
+ALL TESTS PASSED
+[5/206] python3 scripts/test_totp.py
+    ok    PASS secondsLeft (59s of a 30s period -> 1)
+
+ALL TOTP TESTS PASSED
+[6/206] python3 scripts/test_migration.py  # v1.3.32: GA export protobuf parser (real fixtures)
+    ok    PASS toOtpAuthUri without issuer
+
+ALL MIGRATION TESTS PASSED
+[7/206] python3 scripts/test_qr.py          # v1.3.32: QR decode/encode round-trips (fetches zxing jar)
+    ok    PASS empty text -> refuses to encode
+
+ALL QR TESTS PASSED
+[8/206] node scripts/test_webauthn_compat.js
+    ok  h keeps method delegation (Android 14+ shape)
+=========================================
+passed: 24   failed: 0
+[9/206] javac -d /tmp/simgest scripts/SimSnap.java scripts/SimSwipe.java
+    ok  
+[10/206] java -cp /tmp/simgest SimSnap
+    ok  drop table: 812 cases, 0 failures so far
+SimSnap ALL PASS (812 drop cases + zones)
+[11/206] java -cp /tmp/simgest SimSwipe
+    ok  r=C     grid=ACD                      cur=C | userLEFT(finger->)=A     userRIGHT(finger<-)=D
+SimSwipe ALL PASS
+[12/206] javac -d /tmp/simgest scripts/SimDrag.java
+    ok  
+[13/206] java -cp /tmp/simgest SimDrag
+    ok  SimDrag ALL PASS (finger-true drag model + drop capture + auto-scroll zone, v1.3.51)
+[14/206] python3 scripts/test_sitewipe.py
+    ok  CHIPS PASS OK — partitioned cookies die with their plain twins
+[15/206] python3 scripts/test_reloadgate.py
+    ok  hecks passed (favicon/wallpaper -> homeGen only; homeGen readers intact; layout-level skinGen sites accounted)
+[16/206] python3 scripts/test_blobdl.py
+    ok  test_blobdl: all assertions green (frame-dance chain wired + ordered, FrameHooks payload parses and registers 
+[17/206] python3 scripts/test_dlui.py
+    ok  test_dlui: all assertions green (shelf dismissal + type icons + previews + day grouping + card/list toggle + a
+[18/206] python3 scripts/test_fs.py
+    ok  test_fs: OK (fullscreen covenant + PiP revival pins + lifecycle mirror)
+[19/206] python3 scripts/test_pipvideo.py
+    ok  OK  unpin syntax (1065 bytes)
+[20/206] node scripts/test_pipvideo.js
+    ok    PASS the decoy is NOT pinned
+  PASS the bare video keeps the pin
+ALL PASS
+[21/206] python3 scripts/test_notifsync.py
+    ok  test_notifsync: OK (static pins + behavioral mirror)
+[22/206] python3 scripts/test_translate.py
+    ok  OK: K18 the v1.3.76 dispatch fix (CONC=6 slot refill) + the IO tail (no rect-thrash scroll scanning when IO ex
+[23/206] node scripts/test_translate.js

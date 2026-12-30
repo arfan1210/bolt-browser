@@ -1,0 +1,12 @@
+{
+ "status": "PENDING \u2014 not tagged, not published (the records commit follows the tag)",
+ "robo": "205/0/0/3",
+ "head": "PENDING-TAG",
+ "source_release": "PENDING-TAG",
+ "releases_release": "PENDING-TAG",
+ "run": "PENDING-TAG",
+ "gate_slice": "PENDING-TAG",
+ "bytes": "PENDING-TAG",
+ "headroom": "PENDING-TAG",
+ "cert_pin": "bcd57eb42ca770a340f78ad64b56999d6238f88ab194cc8c787ee46082938ae4"
+}

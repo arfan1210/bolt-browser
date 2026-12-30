@@ -10065,3 +10065,121 @@ robo_tally.txt, storage_reclaim_timing.txt, ladder_pretag.txt). NOTE FOR
 THE NEXT BRAIN: PR #3 (base ci/mktag-b103) and PR #4 (base wip/v1437; its
 head 6e384568 is now an ancestor of wip — GitHub marks it merged) — #3
 should be CLOSED as superseded; nothing in the brief asked to touch PRs.
+
+
+## THE BETA106 ROUND RECORD (2026-12-30, zai — THE STORAGE-TRUTH + ADJUSTABLE-SPLIT ROUND; v1.4.37-beta106 vc253, the TWENTY-SIXTH GitHub-built beta)
+
+**ROLE / ORDER (the handoff law)**: Freebuff executes first, zai reviews and
+co-executes; neither tags nor publishes until the other's review is green.
+Freebuff's branch tip c6323cf3 ("v1.4.37-beta106 (vc253): storage reclamation
++ reopen removal + cache budget") was the PREVIOUS brief's scope with this
+round's label, on its own line, not on wip: reviewed against the beta105
+integration and NOT merged — (1) `TabManager.close()` has no keep-identity
+mode, so the workspace switch (which empties the live list through the same
+close) would have wiped every saved workspace container — the feature the
+owner verified; (2) the dir lookup was registry-only WITH the flat-shape
+bug (below); (3) it never called `ProfileStore.deleteProfile`; (4) it removed
+`p<n>` unguarded; (5) its file names (probe, gate, handback, evidence dir)
+collide with this round's. Findings live in HANDBACK §0.4. DURING this
+round Freebuff pushed five beta106 commits on that line (tip faff3534): the
+same brief executed in parallel — REVIEWED, RED, not merged: (1) its registry
+reader still asks the TOP-LEVEL object for profile.list (the owner's bug
+reproduces), (2) deleteProfile is never called, (3) no keep-identity close —
+the workspace switch would reclaim every saved container (the beta105 law
+regressed), (4) it sits on 6e384568 (CI label 162, pre-beta105). Their review
+of zai's commits is absent; the publish is HELD (the handoff law). Built on
+the PUBLISHED beta105 (94087959).
+
+**THE ROOT CAUSE (the owner's two flagged lines)**: `container close …
+delete=0 freedBytes=0 via=none` x7 and `container profiles prune removed=0`.
+WebView's `pref_store` is a JsonPrefStore and stores every pref BY DOTTED
+PATH (`components/prefs/json_pref_store.cc`: `prefs_.SetByDottedPath(key, …)`),
+so `kProfileListPref = "profile.list"` (aw_browser_context_store.h) lives
+NESTED: `{"profile":{"list":[{"name":…,"path":"Profile 15"}],"counter":N}}`.
+beta92-105 read a flat top-level `"profile.list"` in all four readers
+(Tab.containerProfileDir / the prune sweep / registeredProfileNames /
+BrowserActivity.containerProfileDirFromRegistry): null on every real device;
+the Robolectric fixtures wrote the flat shape (they confirmed the app's
+belief, not Chromium). containerProfileDir() null → the beta105 close job
+RETURNED BEFORE ProfileStore.deleteProfile; the sweep's candidates came from
+that registry alone. Upstream facts pinned this round: the stored path is
+RELATIVE (`CHECK_EQ(path_string.find_first_of(kSeparators), npos)`), the
+default profile is implicit (never listed), the list is in the persistent
+allowlist since the feature landed, the commit interval is 1 s on Android,
+`deleteProfile` deletes the dir AND `<cacheDir>/<relative>/` synchronously
+on the UI thread (a container's ~7 MB of Android "Cache" per open — gone at
+shutdown, never part of "Data").
+(1.3) FIXED: one reader (nested first, flat fallback, 8 MB cap); the proof
+line `container registry root= bytes= shape= entries= counter= paths=`;
+Bolt's OWN record `name → dir` at every construction (the beta100 dir-diff);
+the API delete never gated on the dir; freedBytes = measured before-minus-
+after in BLOCKS (+ `dir=known|unknown`, `why=`); the sweep sees UNTRACKED
+`Profile <n>` dirs (not in a readable registry, not a kept name's record,
+older than a 15 s grace) — the beta104-era corpses go at first launch.
+FOUND BY THIS ROUND'S PROBES (DeepReclaimTest): beta105's sweep folded saved
+references into the kept set only THROUGH the mapping loop — a referenced
+name WITHOUT a p<n> mapping was swept; `if (refs != null) kept.addAll(refs)`
+now. THE DIRECTORY WORK STAYS ON THE WORKER: ProfileStore.deleteProfile deletes
+recursively ON THE UI THREAD (DeleteContext) — the worker empties the profile
+dir + <cacheDir>/Profile <n> FIRST and the API call closes the bookkeeping
+only (base::DeletePathRecursively answers true for a missing path:
+file_util_posix.cc DoDeleteFile, ENOENT -> 0 — the CHECK holds). The line's
+via=tree+api|tree|tree-partial + cacheBytes=<n>.
+(NOTE FOR THE NEXT PROBE WRITER: Prefs.instance is the fourth static
+that outlives a Robolectric test's Application — reset it too.)
+(1.1) STORAGE TRUTH: beta105's budget summed File.length() over the WHOLE
+data dir incl. cache/ and code_cache/ (167 "mb" vs Android's 185 MB Data).
+StorageTruth measures like installd (Os.lstat st_blocks*512, bounded 300 ms,
+off-UI; data = data dir minus the two cache dirs + external files; cache =
+the two + external cache), categorized; `storage breakdown phase=startup|
+shutdown|close|deepReclaim-* …` at startup, at shutdown (joined before the
+kill), after each container close, before/after the deep reclaim.
+(1.2) THE TRUE BUDGET: evict-to <=64 MB (Prefs.storageEvictMb; 32/64/128),
+hard warning >=96 MB; oldest-first HTTP-cache eviction (whole Simple-Cache
+entry groups) before whole empties; `biggest=<class>`; HARD 40 -> 32 MB.
+ONE row "Storage budget": Settings > Advanced (2 taps) + the search index
+(1 search: pick=storage_budget).
+(1.4) DEEP RECLAIM once per versionCode (flag first): exit sweep, orphan +
+legacy + untracked profiles, snapshots over cap, derived filter data over
+16 MB, crash dumps; before/after breakdowns. NEVER: vault, bookmarks,
+history db, tabs.json/workspaces.json, live jars, downloads.
+(1.5) CAPS: hist blob 128 -> 64 KB/tab + 4 MB/session (oldest tab first,
+TabManager.capHistBlobs); snapshots 40 -> 20 files / 8 MB; http cache 32 MB.
+The ultra precompile is RAM-only (no disk artefact).
+(P2) THE DIVIDER: 28 dp handle + grip (was 6 dp), live drag, 120 dp min
+pane (SplitRatio.clamp; re-applied on height change — rotation/IME/bars),
+long-press presets 30/50/70, persisted (global default + per-pair by the
+two tabs' tid, bounded 16), `split ratio top= bot= src=drag|preset|restore|
+layout pair=0|1`; the pair stays object-tracked (tabs/containers/history).
+
+**DISAGREEMENTS WITH THE BRIEF (reality wins)**: (a) the brief's expected
+line says `via=close`; the line keeps `via=api|tree|gone|none` (the MECHANISM)
+and adds `why=close` (the trigger) — richer, and the acceptance grep is
+`delete=1`; (b) the breakdown prints KB (finer than MB: a 20 KB vault would
+read 0 MB) with the brief's class names; (c) `histBlobs` is counted in chars
+(they live inside tabs.json) while the other classes are blocks; (d) the
+"orphan hist blobs of dead tabs" item: blobs are fields of saved tabs, not
+files — the cap applies at the next session write, the files are never
+rewritten by the deep reclaim (the brief's NEVER-TOUCH list); (e) the
+"derived filter precompile <=16 MB" cap: the precompile is RAM-only — the
+cap is applied to the filter files on disk (10.9 MB on the owner's device);
+(f) `blobs=23 blobN=10` in the launch line are ms + a count, not MB; (g)
+the owner's log carries `tunnel on … v1.4.37-beta106` beside `app start
+v1.4.37-beta105 vc=252`: the diag log spans launches (rotate-keep-tail), so
+a build labelled 1.4.37-beta106 ran on the device at some point — Freebuff's
+mislabelled c6323cf3 build (vc253) is the likely one; an equal-vc install
+is allowed, so beta106 vc253 installs over either. (h) "totalMB must match
+Android's Data within +/-5%": the DEFINITION now matches; the device's number
+can only be proven on the device (checklist §0.5).
+
+**PROBES/GATES**: instant_load_probe_beta106 RED 46 on pristine 94087959 ->
+GREEN; ContainerRegistryTest +8 (the NESTED registry reclaims — RED on
+beta105), StorageTruthTest +6, SplitRatioTest +6, DeepReclaimTest +2; CacheBudgetTest's fixture
+re-pointed to the nested shape; ContainerReclaimTest/ContainerIdentityTest
+freedBytes re-pointed to blocks-as-floor. Robolectric 197/0/0/3 (175 + 22).
+Rung #199 test_v1527 (A-G) after test_v1526; repin_gates_1527 (174 files,
+idempotent 0; the beta105 probe carried and GREEN here); CI label
+197/0/0/3; beta106 on both byte-identical copies. Evidence under
+scripts/v1437b106/.
+
+**PUBLISHED**: PENDING — not built/published yet (no beta106 tag/run).
