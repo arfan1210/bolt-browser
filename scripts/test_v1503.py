@@ -30,7 +30,7 @@ E. THE FRESH-INSTALL DEFAULTS — the twelve (Desktop site joins), the
    DEFAULT_BETA81 comparison key, the never-clobber migration, the dock
    untouched.
 F. THE PRESERVATION LIST — the beta69-81 laws, none reverted.
-G. THE VERSION PINS + THE WIRING — 229 / 1.4.37-beta103, the About slide,
+G. THE VERSION PINS + THE WIRING — 229 / 1.4.37-beta104, the About slide,
    the rung wiring, the sweep, the RED transcript + the probe GREEN.
 
 RED->GREEN: on the pristine beta81 worktree (the tag v1.4.37-beta81 =
@@ -253,8 +253,8 @@ need(WF != "" and WF == rd("scripts/ci/release.yml"),
      "11. the CI pipeline byte-identity (the beta81 cutover law)")
 
 print("G. THE VERSION PINS + THE WIRING")
-need("versionCode 250" in GRADLE and 'versionName "1.4.37-beta103"' in GRADLE,
-     "versionCode 250 / versionName 1.4.37-beta103")
+need("versionCode 251" in GRADLE and 'versionName "1.4.37-beta104"' in GRADLE,
+     "versionCode 251 / versionName 1.4.37-beta104")
 need(CHG.find("## [1.4.37-beta82]") != -1  # v1.4.37-beta85 re-point (2026-12-27): the beta-entry pin rides CHANGELOG.md now — the About array is STABLE-ONLY (the array retirement law); the entries' ORDER lives in the full history file (newest section first)
      and CHG.find("## [1.4.37-beta82]") < CHG.find("## [1.4.37-beta81]")
      < CHG.find("## [1.4.37-beta80]"),
@@ -271,11 +271,11 @@ need(REDTXT != "" and "  FAIL" in REDTXT
      "the RED transcript rides scripts/v1437b82/red_shield_pill_probe.txt "
      "(27 failures, the count from the transcript, never prose)")
 r = subprocess.run([sys.executable,
-                    os.path.join(ROOT, "scripts/instant_load_probe_beta103.py")],
+                    os.path.join(ROOT, "scripts/instant_load_probe_beta104.py")],
                    capture_output=True, text=True)
 need(r.returncode == 0,
-     "the probe is GREEN on this tree (instant_load_probe_beta103 — the "
-     "RED-on-pristine-beta102 instrument; the beta102 probe RETIRES behind "
+     "the probe is GREEN on this tree (instant_load_probe_beta104 — the "
+     "RED-on-pristine-beta103 instrument; the beta102 probe RETIRES behind "
      "it, the standing convention)")
 
 print()

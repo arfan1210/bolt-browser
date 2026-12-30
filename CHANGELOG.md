@@ -1,5 +1,51 @@
 # Changelog
 
+## [1.4.37-beta104] — 2026-12-30 (Round 4 HOTFIX 13: PERSISTENT CONTAINER IDENTITY + LEGACY RECLAIM + WORKSPACE HISTORY + ANDROID 12–14 COMPAT)
+
+versionCode 251 / "1.4.37-beta104". Base: beta103 vc250. Round 4's
+thirteenth hotfix. Fixes the remaining audit items: A1 (close+reopen a
+container lost its own account), A2 (a workspace switch could swap two
+containers' jars), A3 (~43 MB of abandoned legacy `bolt-container-*`
+profiles stayed on disk), A4 (workspace switch dropped back-history), and
+the Android 12–14 compatibility sweep (C1–C13).
+
+(A1/A2) PERSISTENT CONTAINER IDENTITY — every container tab carries its
+own persistent profile name (`cpn`, a `bolt-cv2-*` name) in tabs.json and
+in workspaces.json. `Tab.hasContainerProfile` tells a reopen of an
+existing slot from a new slot: a reopen reattaches the slot's own jar
+(never allocates a new profile and never re-seeds from main), so a
+container keeps its own account across close+reopen and restarts. A
+workspace switch restores each tab's own `cpn`; slot ids are also reserved
+across saved workspace tabs so two spaces cannot open on the same id.
+
+(A3) LEGACY RECLAIM — `Tab.pruneContainerProfiles` now also deletes
+registered legacy `bolt-container-*` profile dirs (the beta92–100 jars
+that are never reused), protecting paths owned by kept mappings. A sweep
+runs at app start (`Tab.sweepContainerProfiles` from BoltApp) so the
+old corpses are reclaimed without waiting for a new container open.
+
+(A4) WORKSPACE BACK-HISTORY — `Workspaces.liveTabJsons` captures the live
+WebView history before a space snapshot and `Workspaces.restoreTabIdentity`
+restores the `hist` blob on switch, so back/forward survives workspace
+switches. Container `pid`/`cpn` restore rides the same helper.
+
+(C1–C13) ANDROID 12–14 COMPAT — MediaControlService's two dynamic
+receivers use `ContextCompat.registerReceiver(..., RECEIVER_NOT_EXPORTED)`
+(Android 14 crash fix); its foreground start uses
+`ServiceCompat.startForeground` with the explicit mediaPlayback type (A14);
+the watchdog alarm checks `canScheduleExactAlarms()` and falls back to
+inexact on Android 12+; `SCHEDULE_EXACT_ALARM` is declared. The sweep also
+pins targetSdk 34, explicit `android:exported` on every component, immutable
+PendingIntents, POST_NOTIFICATIONS request, ServiceCompat foreground starts,
+no bare startForegroundService/registerReceiver calls, MediaStore
+RELATIVE_PATH/IS_PENDING on API 29+, and named notification channels.
+
+PROBES/GATES: ContainerSeedTest +3 (legacy reclaim, persistent identity,
+cpn JSON) + WorkspacesTabTest +1; rung #197 test_v1525 (A–F) with the
+C1–C13 sweep; instant_load_probe_beta104 (RED on pristine beta103 vc250,
+GREEN here); repin_gates_1525 (250/beta103 → 251/beta104); MAINTAINER
+beta104 record.
+
 ## [1.4.37-beta103] — 2026-12-30 (Round 4 HOTFIX 12: THE API-24 SAFE ROUND + THE IMPORT KEEP — Android 7.x compatibility fixes + backup import no longer drops files)
 
 versionCode 250 / "1.4.37-beta103". Base: beta102 vc249. Round 4's twelfth

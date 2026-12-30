@@ -251,6 +251,10 @@ object Workspaces {
             val tm = com.bolt.browser.core.TabManager.get(c)
             synchronized(tm.tabs) {
                 for (t in tm.tabs) {
+                    // v1.4.37-beta104 (A4): capture the live back-history
+                    // before the workspace snapshot, so a switched-out space
+                    // keeps its back/forward list.
+                    try { if (t.web != null) t.saveHist(t.web) } catch (ignored: Throwable) {}
                     try {
                         val o = t.toJson()
                         if (o.length() > 0) out.add(o)
@@ -259,6 +263,21 @@ object Workspaces {
             }
         } catch (t: Throwable) { }
         return out
+    }
+
+    /** v1.4.37-beta104 (A2/A4) — restore the tab's persistent container
+     *  profile identity and its back-history blob from a saved JSON shape. */
+    @JvmStatic
+    fun restoreTabIdentity(o: JSONObject, t: com.bolt.browser.core.Tab) {
+        try {
+            val cp = o.optString("cpn", "")
+            if (cp.startsWith(com.bolt.browser.core.Tab.CONTAINER_PROFILE_PREFIX)
+                    && cp.length <= 128) {
+                t.containerProfile = cp
+            }
+            val hb = o.optString("hist", "")
+            if (hb.isNotEmpty() && hb.length <= 131072) t.histBlob = hb
+        } catch (ignored: Throwable) {}
     }
 
     /** the live GROUPS array, copied (the snapshot owns a stable record). */

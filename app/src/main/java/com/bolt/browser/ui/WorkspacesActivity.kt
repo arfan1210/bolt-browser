@@ -354,6 +354,7 @@ class WorkspacesActivity : ZenSubActivity() {
                 if (o.has("tid")) { val rt = o.optLong("tid"); if (rt > 0) t.tid = rt }
                 if (o.has("group")) t.groupId = o.optLong("group")
                 if (o.has("pid")) { val pd = o.optInt("pid"); if (pd > 0) t.profileId = pd }
+                Workspaces.restoreTabIdentity(o, t)
                 if (o.has("ca")) t.createdAt = o.optLong("ca")
                 if (o.has("lv")) t.lastVisitedAt = o.optLong("lv")
                 if (o.has("op")) { val op = o.optLong("op"); if (op > 0) t.openerTid = op }
