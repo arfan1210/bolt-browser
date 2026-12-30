@@ -397,9 +397,10 @@ object StorageTruth {
             }
             sizes.sortByDescending { it.second }
             val sb = StringBuilder()
-            for ((i, p) in sizes.take(4)) {
-                if (i > 0) sb.append(';')
-                sb.append(p.first).append('=').append(kb(p.second)).append("kb")
+            val top = sizes.take(4)
+            for ((idx, e) in top.withIndex()) {
+                if (idx > 0) sb.append(';')
+                sb.append(e.first).append('=').append(kb(e.second)).append("kb")
             }
             return sb.toString()
         } catch (t: Throwable) { return "" }

@@ -182,6 +182,42 @@ object VoiceWasm {
     @JvmStatic
     fun approxBytes(c: Context): Long = setFor(c).approx
 
+    /** v1.4.37-beta107 (P1.2) — THE ON-DISK TRUTH of the model store, in
+     *  blocks (Android's unit): BOTH tier dirs are keepers on a tier
+     *  switch, so a long-used install can hold base ~67 MB + tiny ~32 MB
+     *  at once — the ~100 MB "other" bucket of the owner's beta106 log. */
+    @JvmStatic
+    fun diskBytes(c: Context): Long {
+        var n = 0L
+        try {
+            val root = voiceRoot(c)
+            if (!root.isDirectory) return 0L
+            val stack = ArrayDeque<File>()
+            stack.addLast(root)
+            while (stack.isNotEmpty()) {
+                val f = stack.removeLast()
+                n += StorageTruth.nodeBytes(f)
+                if (f.isDirectory) f.listFiles()?.forEach { stack.addLast(it) }
+            }
+        } catch (_: Throwable) {}
+        return n
+    }
+
+    /** v1.4.37-beta107 (P1.2) — DELETE every model file (the tier CHOICE
+     *  pref survives; the feature re-downloads on next use with an honest
+     *  toast). Returns the freed bytes, measured before/after. */
+    @JvmStatic
+    fun deleteModels(c: Context): Long {
+        try {
+            val root = voiceRoot(c)
+            if (!root.isDirectory) return 0L
+            val before = diskBytes(c)
+            root.deleteRecursively()
+            val after = diskBytes(c)
+            return maxOf(0L, before - after)
+        } catch (_: Throwable) { return 0L }
+    }
+
     /** the voice-model ROOT (holds the per-model directories). */
     @JvmStatic
     fun voiceRoot(c: Context): File =

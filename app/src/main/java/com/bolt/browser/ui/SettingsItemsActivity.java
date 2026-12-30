@@ -66,7 +66,9 @@ public class SettingsItemsActivity extends BaseListActivity {
         }
         setRows(rows);
         // v1.4.37-beta106 (P1.2) — the search index deep-links the budget sheet
-        if ("storage_budget".equals(getIntent().getStringExtra("pick"))) {
+        if ("voice_models".equals(getIntent().getStringExtra("pick"))) {
+            new android.os.Handler(getMainLooper()).postDelayed(this::showVoiceModels, 250L);
+        } else if ("storage_budget".equals(getIntent().getStringExtra("pick"))) {
             new android.os.Handler(getMainLooper()).postDelayed(this::showStorageBudget, 250L);
         }
     }
@@ -329,6 +331,22 @@ public class SettingsItemsActivity extends BaseListActivity {
         Row sb = action(R.drawable.ic_dl_arch, "Storage budget", null, this::showStorageBudget);
         sb.sub = "Keep data under " + prefs.storageEvictMb() + " MB · see where it lives";
         rows.add(sb);
+        // v1.4.37-beta107 (P1.2) — THE VOICE MODELS ROW: the on-disk truth of
+        // the model store (BOTH tiers are keepers: base ~67 MB + tiny ~32 MB)
+        // with a one-tap Delete — the feature re-downloads on next use.
+        final Row[] vmRef = new Row[1];
+        Row vm2 = action(R.drawable.ic_mic, "Voice models", null, this::showVoiceModels);
+        vmRef[0] = vm2;
+        rows.add(vm2);
+        new Thread(() -> {
+            final long b;
+            try { b = com.bolt.browser.util.VoiceWasm.diskBytes(this); }
+            catch (Throwable t) { return; }
+            final String sub = b > 0
+                    ? (b / (1024 * 1024)) + " MB on disk · tap to review or delete"
+                    : "None on disk · downloaded only when you use voice";
+            runOnUiThread(() -> { try { vmRef[0].sub = sub; adapter.notifyDataSetChanged(); } catch (Throwable ignored) {} });
+        }, "bolt-voice-size").start();
         // v1.3.38 — APP LOCK (menu item 8, opt-in as requested): the device
         // credential gates launching the browser; the re-lock row only
         // matters when the lock is on.
@@ -553,6 +571,110 @@ public class SettingsItemsActivity extends BaseListActivity {
                 } catch (Throwable ignored) {}
             });
         }, "bolt-storage-report").start();
+    }
+
+    /** a small dir walk in blocks (the voice sheet's per-tier sizes). */
+    private static long duBlocks(java.io.File root) {
+        long n = 0L;
+        try {
+            java.util.ArrayDeque<java.io.File> stack = new java.util.ArrayDeque<>();
+            stack.add(root);
+            while (!stack.isEmpty()) {
+                java.io.File f = stack.pop();
+                n += com.bolt.browser.util.StorageTruth.nodeBytes(f);
+                if (f.isDirectory()) {
+                    java.io.File[] ks = f.listFiles();
+                    if (ks != null) for (java.io.File k : ks) stack.push(k);
+                }
+            }
+        } catch (Throwable ignored) {}
+        return n;
+    }
+
+    /** v1.4.37-beta107 (P1.2) — THE VOICE MODELS SHEET: the on-disk truth
+     *  per tier (BOTH dirs are keepers: base ~67 MB + tiny ~32 MB), a
+     *  one-tap Delete (model FILES only — the tier choice stays), an
+     *  honest re-download note, and the proof lines. */
+    void showVoiceModels() {
+        final android.widget.TextView[] msgRef = new android.widget.TextView[1];
+        final android.app.Dialog[] dRef = new android.app.Dialog[1];
+        LinearLayout body = com.bolt.browser.util.Ui.sheetBody(this);
+        TextView ttl = new TextView(this);
+        ttl.setText("Voice models");
+        ttl.setTextSize(18);
+        ttl.setTypeface(com.bolt.browser.util.Ui.medium());
+        ttl.setTextColor(Fx.txt(this));
+        ttl.setPadding(Fx.dp(this, 4), Fx.dp(this, 12), Fx.dp(this, 4), Fx.dp(this, 8));
+        body.addView(ttl, new LinearLayout.LayoutParams(-1, -2));
+        TextView m = new TextView(this);
+        m.setText("Measuring…");
+        m.setTextSize(14);
+        m.setTextColor(Fx.dim(this));
+        m.setLineSpacing(Fx.dp(this, 2), 1f);
+        body.addView(m, new LinearLayout.LayoutParams(-1, -2));
+        msgRef[0] = m;
+        TextView note = new TextView(this);
+        note.setTextSize(13);
+        note.setTextColor(Fx.dim(this));
+        note.setText("Deleting removes the model files only. Voice search keeps working — "
+                + "it falls back to the phone's engine, and Bolt's model downloads again "
+                + "the next time you use it.");
+        note.setPadding(Fx.dp(this, 4), Fx.dp(this, 10), Fx.dp(this, 4), Fx.dp(this, 4));
+        body.addView(note, new LinearLayout.LayoutParams(-1, -2));
+        android.widget.Button del = com.bolt.browser.util.Ui.filled(this, "Delete models");
+        del.setOnClickListener(v -> {
+            com.bolt.browser.util.Ui.tap(v);
+            new Thread(() -> {
+                long freed = 0L;
+                try { freed = com.bolt.browser.util.VoiceWasm.deleteModels(this); }
+                catch (Throwable ignored) {}
+                final long fFreed = freed;
+                try {
+                    com.bolt.browser.util.Diag.log(this, "voice models delete freedBytes=" + fFreed);
+                    com.bolt.browser.util.StorageTruth.breakdown(this, "afterVoiceDelete", 0L);
+                } catch (Throwable ignored) {}
+                runOnUiThread(() -> {
+                    try { if (dRef[0] != null) dRef[0].dismiss(); } catch (Throwable ignored) {}
+                    Fx.toast(this, fFreed > 0
+                            ? "Deleted " + (fFreed / (1024 * 1024)) + " MB of voice models — they download again on next use"
+                            : "No voice models were on disk");
+                });
+            }, "bolt-voice-delete").start();
+        });
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, Fx.dp(this, 48));
+        lp.topMargin = Fx.dp(this, 12);
+        body.addView(del, lp);
+        dRef[0] = com.bolt.browser.util.Ui.showSheet(this, body);
+        new Thread(() -> {
+            final String rep;
+            try {
+                StringBuilder sb = new StringBuilder();
+                long total = 0L;
+                java.io.File root = new java.io.File(prefs.filesDir(), "voicemodels");
+                java.io.File[] kids = root.listFiles();
+                if (kids != null && kids.length > 0) {
+                    sb.append("On disk\n");
+                    for (java.io.File k : kids) {
+                        long b = duBlocks(k);
+                        total += b;
+                        sb.append("  ").append(k.getName()).append("  ")
+                                .append(String.format(java.util.Locale.US, "%.1f MB", b / 1024.0 / 1024.0))
+                                .append("\n");
+                    }
+                }
+                total += 0L;
+                total = com.bolt.browser.util.VoiceWasm.diskBytes(this);
+                sb.append("Total  ").append(String.format(java.util.Locale.US,
+                        "%.1f MB", total / 1024.0 / 1024.0)).append('\n');
+                if (total == 0L) sb.append("\nNothing on disk — models download only when you use voice.");
+                rep = sb.toString();
+            } catch (Throwable t) { return; }
+            final String r = rep;
+            runOnUiThread(() -> {
+                try { if (dRef[0] != null && dRef[0].isShowing()) msgRef[0].setText(r); }
+                catch (Throwable ignored) {}
+            });
+        }, "bolt-voice-report").start();
     }
 
     private void clearDataDialog() {
