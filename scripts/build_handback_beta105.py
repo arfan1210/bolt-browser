@@ -17,18 +17,18 @@ import sys
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 TRAIL = {
-    "source_id": "PENDING-SOURCE-ID",
+    "source_id": "503839873",
     "source_url": "https://github.com/arfan1210/bolt-browser/releases/tag/v1.4.37-beta105",
-    "releases_id": "PENDING-RELEASES-ID",
+    "releases_id": "503839927",
     "releases_url": "https://github.com/arfan1210/bolt-browser-releases/releases/tag/v1.4.37-beta105",
-    "asset_sha": "PENDING-SHA",
-    "asset_md5": "PENDING-MD5",
-    "green_run": "PENDING-RUN",
-    "gate_slice": "PENDING-SLICE",
+    "asset_sha": "dac86d2acef1037ef93af29258592c031fb5d302f41657a4b767ccec2b55be2a",
+    "asset_md5": "833505bed8d7d7c692520f731c9874b8",
+    "green_run": "52740071364",
+    "gate_slice": "204",
     "robo_tally": "175/0/0/3",
-    "head": "PENDING-HEAD",
-    "local_bytes": "PENDING-BYTES",
-    "local_headroom": "PENDING-HEADROOM",
+    "head": "fd96df76",
+    "local_bytes": "2,892,723",
+    "local_headroom": "107,277",
 }
 
 
@@ -573,8 +573,9 @@ the mid-session budget eviction (the probe that caught the inverted filter):
 
 ## (4) THE EVIDENCE (the publish trail rides scripts/v1437b105/)
 
-- PRE-PUBLISH: this is the beta105 pre-tag build. The PENDING-TAG trail
-  values below fill in the records commit after the GitHub workflow run.
+- THE PUBLISH (the records commit): the trail below is the verified one —
+  the run's own log rides scripts/v1437b105/release_run.txt; the APK was
+  downloaded back ANONYMOUSLY from both repos and compared byte for byte.
 - THE PRISTINE RED (static): scripts/instant_load_probe_beta105.py on the
   pristine PUBLISHED beta104 tree (54210e11) -> RED 40
   (scripts/v1437b105/red_probe_beta105_pristine_beta104_54210e11.txt); on

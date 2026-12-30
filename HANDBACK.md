@@ -3444,8 +3444,9 @@ the mid-session budget eviction (the probe that caught the inverted filter):
 
 ## (4) THE EVIDENCE (the publish trail rides scripts/v1437b105/)
 
-- PRE-PUBLISH: this is the beta105 pre-tag build. The PENDING-TAG trail
-  values below fill in the records commit after the GitHub workflow run.
+- THE PUBLISH (the records commit): the trail below is the verified one —
+  the run's own log rides scripts/v1437b105/release_run.txt; the APK was
+  downloaded back ANONYMOUSLY from both repos and compared byte for byte.
 - THE PRISTINE RED (static): scripts/instant_load_probe_beta105.py on the
   pristine PUBLISHED beta104 tree (54210e11) -> RED 40
   (scripts/v1437b105/red_probe_beta105_pristine_beta104_54210e11.txt); on
@@ -3457,16 +3458,16 @@ the mid-session budget eviction (the probe that caught the inverted filter):
   (the six that pass are the keeps-laws beta104 satisfied by keeping
   everything) — red_robolectric_beta105_pristine_beta104.txt.
 - THE GREEN SIDE: the probe GREEN (42 checks); the full ladder on this tree
-  (GATE SLICE [1..PENDING-SLICE] ALL GREEN), the Robolectric suite
+  (GATE SLICE [1..204] ALL GREEN), the Robolectric suite
   175/0/0/3 (beta104's 151 + freebuff's 4 SplitViewTest + zai's 19:
   ContainerReclaimTest 12, ContainerIdentityTest 2, CacheBudgetTest 5).
-- THE BUILD: APK PENDING-BYTES B (HEADROOM PENDING-HEADROOM B against the
+- THE BUILD: APK 2,892,723 B (HEADROOM 107,277 B against the
   3,000,000 B target; the hard cap 6,000,000 B). The signer cert pinned
   BEFORE signing: BCD57EB42CA770A340F78AD64B56999D6238F88AB194CC8C787EE46082938AE4.
-- THE PUBLISH: head PENDING-HEAD; CI run PENDING-RUN; SOURCE release PENDING-SOURCE-ID
-  (https://github.com/arfan1210/bolt-browser/releases/tag/v1.4.37-beta105) then RELEASES PENDING-RELEASES-ID (https://github.com/arfan1210/bolt-browser-releases/releases/tag/v1.4.37-beta105),
+- THE PUBLISH: head fd96df76; CI run 52740071364; SOURCE release 503839873
+  (https://github.com/arfan1210/bolt-browser/releases/tag/v1.4.37-beta105) then RELEASES 503839927 (https://github.com/arfan1210/bolt-browser-releases/releases/tag/v1.4.37-beta105),
   prerelease=true BOTH; the asset Bolt-v1.4.37-beta105.apk sha256
-  PENDING-SHA (md5 PENDING-MD5); /latest stays v1.4.36 (vc150) on both
+  dac86d2acef1037ef93af29258592c031fb5d302f41657a4b767ccec2b55be2a (md5 833505bed8d7d7c692520f731c9874b8); /latest stays v1.4.36 (vc150) on both
   repos; main UNMOVED.
 
 ## (5) THE GATES

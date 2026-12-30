@@ -739,4 +739,32 @@ ordinary showTab pass detaches a pane-parented WebView before re-attaching
 lastVisitedAt like every deliberate switch. Verified by reading + the 4
 SplitViewTest probes — NOT on a device this round.
 
-**PUBLISHED**: PENDING — not built/published yet (no beta105 tag/run).
+**PUBLISHED (GitHub-built, the standing convention)**: the tag
+v1.4.37-beta105 rides at fd96df76 (wip/v1437: the published beta104 8daf9a5f
+→ the merge fe4fdc28 → the integration commit). GITHUB ACTIONS RUN
+52740071364 (https://github.com/arfan1210/bolt-browser/actions/runs/52740071364
+— event=push, the workflow's own `on: push: tags` law; no workflow_dispatch
+sent): every step SUCCESS — the secret gate, the keystore hash pin, the
+keytool cert pin BEFORE any build, the build, the FULL ladder GATE SLICE
+[1..204] ALL GREEN, Robolectric 175/0/0/3, the signer + size law (APK
+HEADROOM 107,277 B), the SOURCE publish, the RELEASES publish, the live
+verify (download-back md5 + the /latest law). SOURCE release 503839873
+(https://github.com/arfan1210/bolt-browser/releases/tag/v1.4.37-beta105,
+11:37:21Z) then RELEASES 503839927
+(https://github.com/arfan1210/bolt-browser-releases/releases/tag/v1.4.37-beta105,
+11:37:24Z), prerelease=true BOTH, the order held. THE ASSET
+Bolt-v1.4.37-beta105.apk 2,892,723 B, sha256
+dac86d2acef1037ef93af29258592c031fb5d302f41657a4b767ccec2b55be2a, md5
+833505bed8d7d7c692520f731c9874b8 — downloaded back ANONYMOUSLY from BOTH
+repos (HTTP 200), BYTE-IDENTICAL. aapt2: versionCode 252 / versionName
+1.4.37-beta105, minSdk 24, targetSdk 34. THE IDENTITY INVARIANT: apksigner
+--print-certs on both downloaded assets =
+bcd57eb42ca770a340f78ad64b56999d6238f88ab194cc8c787ee46082938ae4 EXACT
+(CN=Bolt Browser). /latest = v1.4.36 on BOTH repos (the HTML redirect).
+main UNMOVED (3db44398). THE RECORDS: this commit (HANDBACK's verified
+trail; scripts/v1437b105/: publish_meta.json, apk_sha256.txt, apk_md5.txt,
+cert_pin.txt, release_run.txt, the red/green probes, the behavioural RED,
+robo_tally.txt, storage_reclaim_timing.txt, ladder_pretag.txt). NOTE FOR
+THE NEXT BRAIN: PR #3 (base ci/mktag-b103) and PR #4 (base wip/v1437; its
+head 6e384568 is now an ancestor of wip — GitHub marks it merged) — #3
+should be CLOSED as superseded; nothing in the brief asked to touch PRs.
