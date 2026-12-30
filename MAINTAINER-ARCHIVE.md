@@ -9239,6 +9239,64 @@ restart; a Fresh container stays clean; other sites carry.
 **PUBLISHED**: SOURCE 501974616 (https://github.com/arfan1210/bolt-browser/releases/tag/v1.4.37-beta95) + RELEASES 501974672 (https://github.com/arfan1210/bolt-browser-releases/releases/tag/v1.4.37-beta95) (prerelease=true BOTH, the order held), APK 2,892,559 B under the 3,000,000 B law (HEADROOM 107,441 B — the runner's own line), the asset Bolt-v1.4.37-beta95.apk sha256 d67e33fe9eba8e07caf9d827d53d7e413f0aeea52b0975362f7e8c30fc3ea688 IDENTICAL on both repos' download-backs (zai's own anonymous download-backs byte-identical, md5 6c6d3347aa16336100a57537d9ccca13 = the runner's own; the signer cert PINNED on the downloaded-back APK: bcd57eb42ca770a340f78ad64b56999d6238f88ab194cc8c787ee46082938ae4 EXACT; aapt2: 242/1.4.37-beta95); /latest keeps v1.4.36 (vc150) on BOTH; main UNMOVED (bolt-browser 3db44398). THE CI RUN 52464789397 at the tag = the head e46194f0 — ONE run, ZERO corpses: the keystore file hash PINNED + the keytool cert PINNED before any build/sign, GATE SLICE [1..194] ALL GREEN, ROBOLECTRIC TALLY 127/0/0/3, APK HEADROOM 107,441 B, the /latest law OK. THE GATES: rung #188 test_v1516 (A-F, SimDecrypt compiled + run by E4) wired after test_v1515 + instant_load_probe_beta95 (RED 17 on the pristine beta94 worktree) + repin_gates_1516 (idempotent 0; THREE older rungs' clone sections onto ABSENCE pins — test_v1460, test_v1514, test_v1515). THE LOOP REVIEW'S CATCH (P4): locateMainDb could read a suffixed (incognito) root's jar as main's — the PLAIN app_webview root now wins, with a test. The repo-verifiable trail: scripts/v1437b95/ci_run_52464789397_trail.txt (the local legs: ladder_194_final_e46194f0.txt, robo_127.txt, local_build_242.txt; the pristine REDs). THE TAG rides at e46194f0; this records commit follows it (the standing convention).
 
 
+## THE BETA101 ROUND RECORD (2026-12-29, freebuff — Round 4 HOTFIX 10: THE WHOLE-PROFILE SEED + THE NEW PROFILE NAMESPACE; v1.4.37-beta101 vc248, the TWENTY-FIRST GitHub-built beta)
+
+**THE ROUND** (the owner's beta100 field log, base beta100 vc247 = the head
+effddce4). THE FIELD FACT: `container open n=2 mode=copy jar=seeded
+multiprofile=1` → `container seed wait=1502 state=cap` → `container seed
+clone skip=unresolved` → `webview= door=container name=bolt-container-2
+active=bolt-container-2` → `container seed readback google=35 accounts=42
+chess=55`; Google showed "problem with your cookies" and chess.com "Looks
+like you're logged out!". ROOT CAUSE (confirmed, two parts): (a) the open
+reused the slot's old beta92-98 profile name "bolt-container-2" — its
+"Profile <n>" dir pre-existed, so the dir-diff saw no new dir, and
+pref_store's profile.list is flushed lazily (no entry in-session) → the
+seed skipped and the tab attached to the POISONED half-filled jar; (b) a
+Cookies-only copy is not a login — Google and chess.com bind the session
+to Local Storage / IndexedDB state too, and CHIPS/attributes only survive
+a store-level copy.
+
+**THE FIX** —
+(P1) THE NEW PROFILE NAMESPACE: every container open (Copy AND Fresh)
+allocates a brand-new WebView profile name `bolt-cv2-<slot>-<gen>`
+(Tab.allocContainerProfileName), persisted per slot in SharedPreferences
+`bolt_container_profiles` (key `p<n>`, commit). Chromium's
+PrepareNewContext creates a brand-new "Profile <n>" dir for a new name
+synchronously → the seed's dir-diff ALWAYS resolves the dest. Tab.
+cookieManagerFor(n) resolves the slot's mapped name from the static
+CONTAINER_PROFILE_NAMES map (legacy `bolt-container-<n>` stays as the
+fallback and the pinned line stays byte-exact); clearContainerProfile
+uses the mapped name; containerSeedReadback reads the mapped manager
+(containerJarReadback untouched, dead history). Legacy poisoned jars are
+never reused; a restored legacy container tab lazily allocates a clean
+new profile (allocContainerProfileName). buildWeb's line
+`CookieManager cm = cookieManagerFor(profileId);` stays byte-exact.
+(P2) THE WHOLE-PROFILE SEED: after getOrCreateProfile(name) and BEFORE
+the WebView constructs, seedContainerFromMain copies main's WHOLE login
+state: copyCookieSnapshot (Cookies + -wal + -shm under the read-only
+cursor — unchanged) PLUS copyProfileStorage: recursive copy of Local
+Storage, Session Storage, IndexedDB, databases, Service Worker,
+blob_storage, shared_proto_db from Default/ into the new profile dir
+(bounded 4000 files, 24 MB/dir, 48 MB total; LOCK/LOG/LOG.old skipped;
+classic streams, API 24-safe; never a half-copied dir). The gate is
+unchanged (never a populated jar; only our own zero-row jar in a
+session-new dir is replaced); failure deletes the partial seed
+(deleteSeedCopy) and leaves the container EMPTY + isolated. The diag
+line gains `store=<files>`; outcome array widened to 6 elements
+{files, dir, via, lock, reason, store-files}.
+THE PROBES: ContainerSeedTest +3 (wholeProfileSeed_copiesStorageDirsBeside
+Cookies, containerProfileNames_areNewNamespace_uniqueAndPersisted,
+unmappedSlot_allocatesANewNamespaceProfile) → Robolectric baseline
+140/0/0/3; SimSeedClone rewritten to model the new namespace + whole-
+profile copy (ALL GREEN); the new gate test_v1522 (A–F); the
+RED->GREEN instrument instant_load_probe_beta101 (RED on pristine
+beta100 effddce4); repin_gates_1522 sweeps the 247/beta100 pins to
+248/beta101, re-points every live rung's probe invocation onto
+instant_load_probe_beta101, and relabels both CI copies' Robolectric
+baseline. No About-index slide (stable-only array law).
+
+**PUBLISHED**: SOURCE 502819667 (https://github.com/arfan1210/bolt-browser/releases/tag/v1.4.37-beta101) + RELEASES 502819785 (https://github.com/arfan1210/bolt-browser-releases/releases/tag/v1.4.37-beta101) (prerelease=true BOTH, the order held), APK 2,876,127 B under the 3,000,000 B law (HEADROOM 123,873 B), the asset Bolt-v1.4.37-beta101.apk sha256 32fe194abc2e4f7f4fe6fee6c1038f7d38e0598f531c308b0906abd71e6485fe (md5 6940416eaa1164c928a9d62192bf2eb4; anonymous download-back byte-identical on BOTH repos; aapt2 badging versionCode 248 / versionName 1.4.37-beta101); the signer cert PINNED on the downloaded APK: bcd57eb42ca770a340f78ad64b56999d6238f88ab194cc8c787ee46082938ae4 EXACT (apksigner, verified on the download-back); /latest keeps v1.4.36 (vc150); main UNMOVED. THE CI RUN 52581256215 (the tag v1.4.37-beta101 at the head 5ec553ef) completed SUCCESS. GATE SLICE [1..200] ALL GREEN + Robolectric 140/0/0/3 + the launch smoke before the release (scripts/v1437b101/: release_run.txt, trail_extract.txt, publish_meta.json, red_probe_beta101_pristine_effddce4.txt, ladder_pretag.txt, robo_tally.txt, apk_local.txt, cert_pin.txt, probe_green_worktree.txt). THE TAG rides at 5ec553ef; this records commit follows it (the standing convention — the wip push carries both). TAG TRAIL: the tag was created at 5ec553ef by the one-off tag-bootstrap workflow on the temporary branch ci/mktag-b101 (GITHUB_TOKEN tag push + workflow_dispatch with input tag=v1.4.37-beta101); the wip tree and the tag tree carry no trace of it.
+
 ## THE BETA97 ROUND RECORD (2026-12-29, zai — Round 4 HOTFIX 6: THE SYNC MERGE-WRITE; v1.4.37-beta97 vc244, the SEVENTEENTH GitHub-built beta)
 
 **THE ROUND** (the brain's beta96 review of 2026-12-29, base beta96 vc243 =

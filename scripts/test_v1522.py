@@ -210,9 +210,9 @@ need("THE BETA101 ROUND RECORD" in MAINT
      and "WHOLE-PROFILE" in MAINT.split("THE BETA101 ROUND RECORD")[1][:4000],
      "F7 the beta101 record rides MAINTAINER.md")
 need(WF == WF2 and WF != ""
-     and "(the local baseline: 150/0/0/3; beta104: the persistent container identity + "
-         "Android 12-14 compat probes (ContainerSeedTest + CompatSafeTest + WorkspacesTabTest))" in WF,
-     "F8 both CI workflow copies are byte-identical with the 150/0/0/3 label")
+     and "(the local baseline: 151/0/0/3; beta104: the persistent container identity + "
+         "Android 12-14 compat probes + the fresh-slot scan (ContainerSeedTest + CompatSafeTest + WorkspacesTabTest))" in WF,   # v1.4.37-beta104 integration re-point (2026-12-30): +1 fresh-slot scan probe
+     "F8 both CI workflow copies are byte-identical with the 151/0/0/3 label")
 need("python3 scripts/test_v1522.py" in RELSH,
      "F9 the ladder wires test_v1522 (scripts/release.sh)")
 

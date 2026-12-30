@@ -23,9 +23,61 @@ new slot/profile (`Tab.freshContainerSlot` + `nextFreshContainerId`); the
 `clearContainerProfile` call is guarded by `!existingProfile`. Isolating a
 main tab also uses a fresh slot. When all 20 slots hold saved logins, Fresh
 refuses with an honest toast instead of wiping. A reopened container's
-toast and diag now say "reattached its own saved session" /
-`copy jar=reattached`; only a real first copy claims "seeded from main's
-logins". The picker distinguishes Reopen from New.
+toast and diag say "reopened: its own session is intact" /
+`copy jar=reattached` (`copy=1 reattach=1`); only a real first copy claims
+"isolated, seeded from main's logins". The reroute logs
+`container fresh reroute n=<old> -> m=<new> identity=kept copy=<0|1>`.
+
+(THE INTEGRATION ROUND — zai, 2026-12-30) Freebuff's work arrived twice:
+PR #3 (on the temporary `ci/mktag-b103` bootstrap branch) and its
+superseding PR #4 branch rebased on wip/v1437 without the bootstrap
+workflow — the branch integrated here (a clean fast-forward). It had
+never been compiled or test-run. Audited, built and completed:
+  1. SAFETY FIX 1 (HIGH, data loss — the Fresh-slot guard, completed):
+     the reroute diag line; the reroute target RE-VERIFIED (a saved
+     identity is never assumed away); `nextContainerId(skipPersisted)`
+     REFUSES (21) when its scan throws instead of falling through to the
+     lowest merely-unused slot — a slot that may hold a dormant
+     container's saved identity (overwrite → orphan → sweep deletes it).
+     The full-table toast is honest: "All 20 containers hold saved
+     logins — reopen one instead" (a slot's identity is permanent;
+     closing a tab frees nothing).
+  2. SAFETY FIX 2 (the honest-toast law, completed): the Copy toast
+     branches `reopened: its own session is intact` vs `isolated, seeded
+     from main's logins`; the open diag carries `copy=1|0 reattach=1|0`.
+  3. THE COHERENT PICKER (audit finding): a two-way "Reopen / New"
+     sheet on a saved slot made "Copy of main" unreachable the moment
+     the first container was closed (identities are permanent; the
+     picker targets the lowest free slot). A saved slot now offers
+     Reopen / Copy of main (a new container) / Fresh (a new container);
+     the explicit "new container" choice reroutes BOTH kinds
+     (`openContainerTab(n, copyMain, newSlot)`; the 2-arg form keeps its
+     law).
+  4. THE WATCHDOG FALLBACK (audit finding): the no-exact-alarm-grant
+     fallback was plain `set()` — Doze-deferred for hours, against the
+     watchdog's own allow-while-idle law, and the LIVE path on Android 14
+     fresh installs (targetSdk 34). Now `setAndAllowWhileIdle` (needs no
+     grant) at both fallback sites.
+  5. THE FLAKY PRUNE PROBE (audit finding): the delivered tree ran
+     Robolectric 150/1/0/3 in a full-suite run — the A3 app-start sweep
+     thread (BoltApp.onCreate) raced
+     `legacyContainerProfiles_areReclaimedOnSweep`'s fixture and reclaimed
+     it first. The prune probes now JOIN any live sweep before writing a
+     fixture (the root cause; the assertion is unchanged).
+  6. THE FULL LADDER (freebuff ran single gates only; its tree failed
+     SIX rungs of 203): (a) `repin_gates_1525` was missing the
+     versionName equality-pin shape every earlier sweep carried —
+     test_v1389's V1 pin moved its code to 251 while its name stayed
+     beta103 (the shape is restored; the sweep re-run + idempotent 0);
+     (b) test_v1514 G5 split on the bare version string, which every
+     blind sweep moved onto the newest record — re-pointed title-anchored
+     (the beta98 F5 law); (c) test_screen S7 (no new permissions) caught
+     `SCHEDULE_EXACT_ALARM` — re-pointed with its justification (C8: the
+     watchdog's exact alarm; a timing permission only; Android 14
+     withholds it and the watchdog falls back to setAndAllowWhileIdle);
+     (d) the beta101-103 gates' F8 label pins moved 150 → 151 with the
+     fresh-slot scan probe. Every re-point carries a dated note; none
+     was weakened.
 
 (A3) LEGACY RECLAIM — `Tab.pruneContainerProfiles` now also deletes
 registered legacy `bolt-container-*` profile dirs (the beta92–100 jars
@@ -49,12 +101,19 @@ PendingIntents, POST_NOTIFICATIONS request, ServiceCompat foreground starts,
 no bare startForegroundService/registerReceiver calls, MediaStore
 RELATIVE_PATH/IS_PENDING on API 29+, and named notification channels.
 
-PROBES/GATES: ContainerSeedTest +3 (legacy reclaim, persistent identity,
-cpn JSON; the identity probe also asserts Fresh skips a persisted slot and
-keeps its identity) + WorkspacesTabTest +1; rung #197 test_v1525 (A–F)
-with the C1–C13 sweep; instant_load_probe_beta104 (RED on pristine beta103
-vc250, GREEN here); repin_gates_1525 (250/beta103 → 251/beta104);
-HANDBACK rebuilt as the beta104 edition; MAINTAINER beta104 record.
+PROBES/GATES: ContainerSeedTest +4 (legacy reclaim, persistent identity,
+cpn JSON, the fresh-slot scan — the identity probe also asserts Fresh skips
+a persisted slot and keeps its identity; the prune probes join the app-start
+sweep first) + WorkspacesTabTest +1; rung #197 test_v1525 (A–F) with the
+C1–C13 sweep + the integration round's pins (the reroute diag, the
+re-verified target, the refusing fallback, the coherent picker, the honest
+toast + `copy=`/`reattach=`, the allow-while-idle watchdog fallback, the
+sweep-join); instant_load_probe_beta104 (RED 11 on the pristine PR #3 head
+269b53c9, RED 8 on the pristine PR #4 head 0a700ccb — exactly this round's
+eight additions — GREEN here); repin_gates_1525 (250/beta103 →
+251/beta104); the Robolectric baseline label 150/0/0/3 → 151/0/0/3 on both
+CI copies; HANDBACK rebuilt as the ONE beta104 edition; MAINTAINER beta104
+record amended.
 
 ## [1.4.37-beta103] — 2026-12-30 (Round 4 HOTFIX 12: THE API-24 SAFE ROUND + THE IMPORT KEEP — Android 7.x compatibility fixes + backup import no longer drops files)
 

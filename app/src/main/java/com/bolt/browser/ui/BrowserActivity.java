@@ -10811,9 +10811,17 @@ public class BrowserActivity extends AppCompatActivity {
             }
         } catch (Throwable ignored) {}
         if (skipPersisted) {
+            // v1.4.37-beta104 (integration) — NEVER A GUESS: the fallback
+            // below returns the lowest merely-unused slot, which may hold a
+            // dormant container's saved identity. A Fresh reroute that
+            // landed there would overwrite p<n>, orphan the identity and
+            // let the next sweep DELETE its jar (the owner's no-data-loss
+            // law). An unscannable table refuses (21) instead.
             try {
                 return com.bolt.browser.core.Tab.freshContainerSlot(this, used);
-            } catch (Throwable ignored) {}
+            } catch (Throwable ignored) {
+                return 21;
+            }
         }
         for (int i = 1; i <= 20; i++) if (!used[i]) return i;
         return 21;
@@ -10841,10 +10849,18 @@ public class BrowserActivity extends AppCompatActivity {
             final boolean mp = Tab.containerProfilesSupported(this);
             String title = "Container " + next
                     + (mp ? "" : " — this WebView can't isolate (same cookies)");
+            // v1.4.37-beta104 (integration) — THE COHERENT PICKER. A slot's
+            // identity is PERMANENT (A1) and the picker always targets the
+            // lowest free slot, so a two-way "Reopen / New" sheet would make
+            // "Copy of main" unreachable the moment the first container is
+            // closed. Three honest choices on a saved slot: reopen it, or
+            // build a NEW container (Copy or Fresh) on a brand-new slot —
+            // the saved one is never touched (the Fresh-slot guard reroutes).
             String[] opts = reopen
                     ? new String[]{
                             "Reopen — keep its own saved logins",
-                            "New container — empty cookie jar (new slot)"
+                            "Copy of main — a new container, seeded from main's logins",
+                            "Fresh — an empty cookie jar (a new container)"
                     }
                     : new String[]{
                             "Copy of main — keep your logins, isolated from main",
@@ -10853,7 +10869,13 @@ public class BrowserActivity extends AppCompatActivity {
             com.bolt.browser.util.Ui.choiceSheet(this, title, opts,
                     -1, pick -> {
                         if (pick < 0) return;
-                        openContainerTab(next, pick == 0);
+                        if (reopen) {
+                            // 0 = reopen (reattach); 1 = Copy into a NEW slot; 2 = Fresh into a NEW slot
+                            if (pick == 0) openContainerTab(next, true, false);
+                            else openContainerTab(next, pick == 1, true);
+                        } else {
+                            openContainerTab(next, pick == 0, false);
+                        }
                     });
         } catch (Throwable t) {
             try { Fx.toast(this, "Couldn't open a container tab"); } catch (Throwable ignored) {}
@@ -10864,6 +10886,14 @@ public class BrowserActivity extends AppCompatActivity {
      *  leg): [copyMain] clones the default jar's cookies for the visited
      *  hosts into the container's own jar after the tab + profile exist. */
     protected void openContainerTab(int n, boolean copyMain) {
+        openContainerTab(n, copyMain, false);
+    }
+
+    /** [newSlot]: the picker's explicit "a new container" choice on a slot
+     *  that already holds a saved identity — routes BOTH Copy and Fresh to
+     *  a brand-new slot. The 2-arg form keeps its standing law: a Fresh
+     *  never lands on a saved slot (rerouted), a Copy reattaches it. */
+    protected void openContainerTab(int n, boolean copyMain, boolean newSlot) {
         try {
             if (n < 1 || n > 20) {
                 Fx.toast(this, "All 20 containers are in use — close a container tab first");
@@ -10882,15 +10912,29 @@ public class BrowserActivity extends AppCompatActivity {
             // only a brand-new slot allocates a new profile name.
             boolean existingProfile = sharedSlot
                     || com.bolt.browser.core.Tab.hasContainerProfile(this, n);
-            // v1.4.37-beta104 (A1 fix): a FRESH open must never wipe a
-            // persisted identity. A closed container keeps its slot's saved
-            // logins; Fresh routes to a brand-new slot/profile instead.
-            if (!copyMain && existingProfile) {
+            // v1.4.37-beta104 (A1 fix) — THE FRESH-SLOT GUARD (the owner's
+            // no-data-loss law): a FRESH open must never wipe a persisted
+            // identity — a closed container keeps its slot's saved logins.
+            // An explicit "new container" choice (Copy OR Fresh) on a saved
+            // slot takes the same road. The reroute runs BEFORE the tab (and
+            // every lambda that captures the slot) exists; the target is
+            // re-verified — a saved identity is never assumed away.
+            final int requested = n;
+            final boolean reroute = existingProfile && (!copyMain || newSlot);
+            if (reroute) {
                 int fresh = nextFreshContainerId();
-                if (fresh > 20) {
-                    Fx.toast(this, "All 20 containers have saved logins — reopen one, or close a container tab first");
+                if (fresh > 20 || fresh < 1
+                        || com.bolt.browser.core.Tab.hasContainerProfile(this, fresh)) {
+                    // a slot's identity is permanent: closing a tab frees
+                    // nothing — the honest way back is reopening one
+                    Fx.toast(this, "All 20 containers hold saved logins — reopen one instead");
                     return;
                 }
+                try {
+                    com.bolt.browser.util.Diag.log(this, "container fresh reroute n="
+                            + requested + " -> m=" + fresh
+                            + " identity=kept copy=" + (copyMain ? 1 : 0));
+                } catch (Throwable ignored) {}
                 n = fresh;
                 sharedSlot = false;
                 existingProfile = false;
@@ -10999,9 +11043,13 @@ public class BrowserActivity extends AppCompatActivity {
             // jar at first construction (a copy that skips lands empty +
             // isolated — sign-in works); a Fresh container starts empty.
             final boolean mp = Tab.containerProfilesSupported(this);
+            // v1.4.37-beta104 (integration, the honest-toast law): a Copy on
+            // a saved identity merely REATTACHES that container's own
+            // session — it is never seeded from main again, so it must not
+            // say so; only a real first copy does.
             if (copyMain && mp && existingProfile) {
                 Fx.toast(this, "Container " + n
-                        + " — reattached its own saved session");
+                        + " — reopened: its own session is intact");
             } else if (copyMain && mp) {
                 Fx.toast(this, "Container " + n
                         + " — isolated, seeded from main's logins");
@@ -11023,7 +11071,8 @@ public class BrowserActivity extends AppCompatActivity {
                         : "fresh jar=isolated";
                 com.bolt.browser.util.Diag.log(this, "container open n=" + n
                         + " mode=" + mode
-                        + " existing=" + (existingProfile ? 1 : 0)
+                        + " copy=" + (copyMain ? 1 : 0)
+                        + " reattach=" + (existingProfile ? 1 : 0)
                         + " multiprofile=" + (mp ? 1 : 0));
             } catch (Throwable ignored) {}
             // v1.4.37-beta100 (P2) — THE LOSSY COPY + MERGE CALL SITES FOR

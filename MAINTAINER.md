@@ -505,63 +505,7 @@ MAINTAINER-ARCHIVE.md; the live era below stays verbatim)
 
 ## THE BETA100 ROUND RECORD (2026-12-29, zai — Round 4 HOTFIX 9: THE FILE-CLONE SEED — the owner's law restored; v1.4.37-beta100 vc247, the TWENTIETH GitHub-built beta) — the record MOVED to MAINTAINER-ARCHIVE.md per the size policy (the beta103 round's own application, ordered by the brief); its laws ride THE PRESERVATION LIST and the era rungs)
 
-## THE BETA101 ROUND RECORD (2026-12-29, freebuff — Round 4 HOTFIX 10: THE WHOLE-PROFILE SEED + THE NEW PROFILE NAMESPACE; v1.4.37-beta101 vc248, the TWENTY-FIRST GitHub-built beta)
-
-**THE ROUND** (the owner's beta100 field log, base beta100 vc247 = the head
-effddce4). THE FIELD FACT: `container open n=2 mode=copy jar=seeded
-multiprofile=1` → `container seed wait=1502 state=cap` → `container seed
-clone skip=unresolved` → `webview= door=container name=bolt-container-2
-active=bolt-container-2` → `container seed readback google=35 accounts=42
-chess=55`; Google showed "problem with your cookies" and chess.com "Looks
-like you're logged out!". ROOT CAUSE (confirmed, two parts): (a) the open
-reused the slot's old beta92-98 profile name "bolt-container-2" — its
-"Profile <n>" dir pre-existed, so the dir-diff saw no new dir, and
-pref_store's profile.list is flushed lazily (no entry in-session) → the
-seed skipped and the tab attached to the POISONED half-filled jar; (b) a
-Cookies-only copy is not a login — Google and chess.com bind the session
-to Local Storage / IndexedDB state too, and CHIPS/attributes only survive
-a store-level copy.
-
-**THE FIX** —
-(P1) THE NEW PROFILE NAMESPACE: every container open (Copy AND Fresh)
-allocates a brand-new WebView profile name `bolt-cv2-<slot>-<gen>`
-(Tab.allocContainerProfileName), persisted per slot in SharedPreferences
-`bolt_container_profiles` (key `p<n>`, commit). Chromium's
-PrepareNewContext creates a brand-new "Profile <n>" dir for a new name
-synchronously → the seed's dir-diff ALWAYS resolves the dest. Tab.
-cookieManagerFor(n) resolves the slot's mapped name from the static
-CONTAINER_PROFILE_NAMES map (legacy `bolt-container-<n>` stays as the
-fallback and the pinned line stays byte-exact); clearContainerProfile
-uses the mapped name; containerSeedReadback reads the mapped manager
-(containerJarReadback untouched, dead history). Legacy poisoned jars are
-never reused; a restored legacy container tab lazily allocates a clean
-new profile (allocContainerProfileName). buildWeb's line
-`CookieManager cm = cookieManagerFor(profileId);` stays byte-exact.
-(P2) THE WHOLE-PROFILE SEED: after getOrCreateProfile(name) and BEFORE
-the WebView constructs, seedContainerFromMain copies main's WHOLE login
-state: copyCookieSnapshot (Cookies + -wal + -shm under the read-only
-cursor — unchanged) PLUS copyProfileStorage: recursive copy of Local
-Storage, Session Storage, IndexedDB, databases, Service Worker,
-blob_storage, shared_proto_db from Default/ into the new profile dir
-(bounded 4000 files, 24 MB/dir, 48 MB total; LOCK/LOG/LOG.old skipped;
-classic streams, API 24-safe; never a half-copied dir). The gate is
-unchanged (never a populated jar; only our own zero-row jar in a
-session-new dir is replaced); failure deletes the partial seed
-(deleteSeedCopy) and leaves the container EMPTY + isolated. The diag
-line gains `store=<files>`; outcome array widened to 6 elements
-{files, dir, via, lock, reason, store-files}.
-THE PROBES: ContainerSeedTest +3 (wholeProfileSeed_copiesStorageDirsBeside
-Cookies, containerProfileNames_areNewNamespace_uniqueAndPersisted,
-unmappedSlot_allocatesANewNamespaceProfile) → Robolectric baseline
-140/0/0/3; SimSeedClone rewritten to model the new namespace + whole-
-profile copy (ALL GREEN); the new gate test_v1522 (A–F); the
-RED->GREEN instrument instant_load_probe_beta101 (RED on pristine
-beta100 effddce4); repin_gates_1522 sweeps the 247/beta100 pins to
-248/beta101, re-points every live rung's probe invocation onto
-instant_load_probe_beta101, and relabels both CI copies' Robolectric
-baseline. No About-index slide (stable-only array law).
-
-**PUBLISHED**: SOURCE 502819667 (https://github.com/arfan1210/bolt-browser/releases/tag/v1.4.37-beta101) + RELEASES 502819785 (https://github.com/arfan1210/bolt-browser-releases/releases/tag/v1.4.37-beta101) (prerelease=true BOTH, the order held), APK 2,876,127 B under the 3,000,000 B law (HEADROOM 123,873 B), the asset Bolt-v1.4.37-beta101.apk sha256 32fe194abc2e4f7f4fe6fee6c1038f7d38e0598f531c308b0906abd71e6485fe (md5 6940416eaa1164c928a9d62192bf2eb4; anonymous download-back byte-identical on BOTH repos; aapt2 badging versionCode 248 / versionName 1.4.37-beta101); the signer cert PINNED on the downloaded APK: bcd57eb42ca770a340f78ad64b56999d6238f88ab194cc8c787ee46082938ae4 EXACT (apksigner, verified on the download-back); /latest keeps v1.4.36 (vc150); main UNMOVED. THE CI RUN 52581256215 (the tag v1.4.37-beta101 at the head 5ec553ef) completed SUCCESS. GATE SLICE [1..200] ALL GREEN + Robolectric 140/0/0/3 + the launch smoke before the release (scripts/v1437b101/: release_run.txt, trail_extract.txt, publish_meta.json, red_probe_beta101_pristine_effddce4.txt, ladder_pretag.txt, robo_tally.txt, apk_local.txt, cert_pin.txt, probe_green_worktree.txt). THE TAG rides at 5ec553ef; this records commit follows it (the standing convention — the wip push carries both). TAG TRAIL: the tag was created at 5ec553ef by the one-off tag-bootstrap workflow on the temporary branch ci/mktag-b101 (GITHUB_TOKEN tag push + workflow_dispatch with input tag=v1.4.37-beta101); the wip tree and the tag tree carry no trace of it.
+## THE BETA101 ROUND RECORD (2026-12-29, freebuff — Round 4 HOTFIX 10: THE WHOLE-PROFILE SEED + THE NEW PROFILE NAMESPACE; v1.4.37-beta101 vc248, the TWENTY-FIRST GitHub-built beta) — the record MOVED to MAINTAINER-ARCHIVE.md per the size policy (the beta104 integration round's own application, ordered by the brief); its laws ride THE PRESERVATION LIST and the era rungs
 
 ## THE BETA102 ROUND RECORD (2026-12-30, freebuff — Round 4 HOTFIX 11: THE ORPHAN SWEEP + THE NO-WAIT DOOR; v1.4.37-beta102 vc249, the TWENTY-SECOND GitHub-built beta)
 
@@ -701,4 +645,75 @@ HANDBACK.md REBUILT as the beta104 edition by scripts/build_handback_beta104.py
 (one current-round header, anchor-sliced standing + beta104 code, no
 append); integration branch is wip/v1437 without tag-bootstrap.yml.
 
-**PUBLISHED**: PENDING — not built/published yet (no beta104 tag/run).
+**THE INTEGRATION (zai, 2026-12-30 — the brain AND the hands this round)**:
+freebuff's work existed TWICE in the repo — PR #3 (269b53c9, on the
+temporary ci/mktag-b103 bootstrap commit; the only version the brief
+described) and its superseding PR #4 branch `freebuff/…-wip` (0a700ccb =
+the same beta104 commit 7d682d06 rebased DIRECTLY on wip/v1437 ca41b8f1 +
+a blind compile-fix), already without the tag-bootstrap workflow, already
+carrying freebuff's own Fresh-reroute + reattach toast, and never compiled
+or test-run. Integrated THAT branch (a clean fast-forward: no bootstrap
+commit, no bootstrap file — .github/workflows carries release.yml +
+side-release.yml only). Compiled: OK. Robolectric as delivered:
+150/1/0/3 in a full-suite run (the flake below). THE TWO SAFETY FIXES
+(the brief's, verified against the real lines): (1) HIGH data loss — on
+the PR #3 head a Fresh open on a slot with a persisted identity DID wipe
+the dormant container's account through Tab.clearContainerProfile (the
+probe's B2b is RED there); freebuff's PR #4 already rerouted it; completed
+here with the `container fresh reroute n=<old> -> m=<new> identity=kept
+copy=<0|1>` diag, a RE-VERIFIED reroute target, the REFUSING slot fallback
+and the honest full-table toast ("All 20 containers hold saved logins —
+reopen one instead": a slot's identity is permanent, closing a tab frees
+nothing — the brief's "close one first" would have been a lie). (2) The
+honest-toast law: `reopened: its own session is intact` vs `isolated,
+seeded from main's logins`; the open diag carries `copy=1|0 reattach=1|0`.
+THREE AUDIT FINDINGS BEYOND THE BRIEF: (a) THE PICKER — freebuff's two-way
+"Reopen / New" sheet on a saved slot made "Copy of main" UNREACHABLE the
+moment the first container was closed (permanent identities + the picker
+always targeting the lowest free slot; the brief's own Copy=reattach /
+Fresh=reroute model has the same hole). Now three honest choices; the
+explicit "new container" choice reroutes Copy AND Fresh
+(`openContainerTab(n, copyMain, newSlot)`; the 2-arg form keeps its law).
+(b) THE REFUSING FALLBACK — `nextContainerId(skipPersisted)` caught a
+throw from the scan and fell through to the lowest merely-unused slot (a
+slot that may hold a saved identity) while the reroute ASSUMED its target
+clean → alloc overwrites p<n> → the identity orphans → the sweep deletes
+its jar. Unreachable today; fixed on principle (refuse = 21 + re-verify).
+(c) THE WATCHDOG FALLBACK — freebuff's no-exact-alarm-grant path used
+plain `set()`: Doze-deferred for hours against armWatchdog's own
+allow-while-idle law, and the LIVE path on Android 14 fresh installs
+(targetSdk 34). Now `setAndAllowWhileIdle` (needs no grant) at both
+fallback sites. THE FLAKY PROBE, FIXED AT THE ROOT: the A3 app-start sweep
+(BoltApp.onCreate → a "bolt-profile-prune" daemon thread) runs in EVERY
+Robolectric app; it reclaimed the fixture of
+legacyContainerProfiles_areReclaimedOnSweep before the probe's own direct
+call (which then counted 0 — full-suite only, reproduced 2/2). The prune
+probes now JOIN any live sweep before writing a fixture; the assertion is
+unchanged. + ContainerSeedTest.freshContainerSlot_skipsReservedAndPersisted
+_refusesWhenFull. ROBOLECTRIC 151/0/0/3, run twice green. GATES: test_v1525
+two dated re-points (the toast wording, the generalizing guard expression
+— each gained assertions) + pins B2c2/B2e-B2i/B5b/B5c/C8/F1a; the probe's
+section G: RED 11 on the pristine PR #3 head, RED 8 on the pristine PR #4
+head (exactly this round's eight additions), GREEN here; the CI label
+150/0/0/3 → 151/0/0/3 on both byte-identical copies. RECORDS: the beta101
+record MOVED to the archive (the size law); HANDBACK rebuilt as the ONE
+beta104 edition with the brief's header. NOTE FOR THE NEXT BRAIN: PR #3
+(base ci/mktag-b103) and PR #4 (base wip/v1437) were left OPEN — nothing
+in the brief asked to close them; #4's commits now ride wip/v1437.
+
+THE FULL LADDER — freebuff ran SINGLE gates only ("test_v1525 GREEN,
+test_v1524 GREEN …"); its tree failed SIX of 203 rungs (verified on a
+pristine 0a700ccb worktree): test_screen S7 (the no-new-permissions law
+caught SCHEDULE_EXACT_ALARM), test_v1389 (repin_gates_1525 lacked the
+versionName equality-pin shape every earlier sweep carried — V1 moved its
+code to 251 and kept beta103; the shape restored, re-run, idempotent 0),
+test_v1514 G5 (split on the bare version string the blind sweeps move onto
+the newest record — re-pointed TITLE-ANCHORED, the beta98 F5 law), and
+test_v1522/1523/1524 F8 (the Robolectric label, 150 → 151 with the
+fresh-slot scan probe). test_screen's set gained SCHEDULE_EXACT_ALARM with
+its dated justification (C8 — a timing permission, no data reach; the
+watchdog's exact alarm needs the grant on Android 12+, where the undeclared
+call threw and silently degraded). Every re-point dated; none weakened.
+GATE SLICE [1..203] ALL GREEN on the final tree.
+
+**PUBLISHED**: PENDING — the GitHub Actions run fills this line (records commit).

@@ -52,6 +52,32 @@ public class ContainerSeedTest {
         // its own data dir; this is the belt under that brace)
         deleteRecursively(webviewRoot);
         deleteRecursively(new File(dataRoot, "app_webview_spare"));
+        // v1.4.37-beta104 (integration): the app-start profile sweep
+        // (BoltApp.onCreate -> Tab.sweepContainerProfiles) runs on a daemon
+        // thread in EVERY Robolectric app. A prune probe's fixture must not
+        // race it — the sweep could reclaim the fixture's legacy dir before
+        // the probe's own direct call, which then counts 0 (the field:
+        // "the legacy dir was reclaimed expected:<1> but was:<0>", full-suite
+        // only). Wait for any live sweep BEFORE the fixture is written.
+        joinProfileSweep();
+    }
+
+    /** joins every live "bolt-profile-prune" thread (bounded: 5 s). The
+     *  threads are short — an empty or small data dir prunes in
+     *  milliseconds — so the wait is normally a single join. */
+    private static void joinProfileSweep() throws InterruptedException {
+        long deadline = System.currentTimeMillis() + 5000L;
+        while (System.currentTimeMillis() < deadline) {
+            Thread live = null;
+            for (Thread t : Thread.getAllStackTraces().keySet()) {
+                if ("bolt-profile-prune".equals(t.getName()) && t.isAlive()) {
+                    live = t;
+                    break;
+                }
+            }
+            if (live == null) return;
+            live.join(250L);
+        }
     }
 
     private static void deleteRecursively(File f) {
@@ -442,6 +468,40 @@ public class ContainerSeedTest {
                 Tab.freshContainerSlot(ctx, none) != 7);
         assertEquals("the saved identity is still intact", saved,
                 Tab.containerProfileName(ctx, 7));
+    }
+
+    /** v1.4.37-beta104 (integration) — THE FRESH-SLOT SCAN's own laws (the
+     *  reroute target): the lowest slot that is neither reserved (a live or
+     *  saved-workspace tab) nor holding a persisted identity; a full table
+     *  REFUSES (21) — it never guesses a slot that holds saved logins. The
+     *  in-memory cache is the only cross-test state; within 1..20 only slot
+     *  7 is ever cached by a sibling probe, so this probe reserves 7
+     *  explicitly and stays order-independent. */
+    @Test
+    public void freshContainerSlot_skipsReservedAndPersisted_refusesWhenFull() {
+        android.content.SharedPreferences sp = ctx.getSharedPreferences(
+                "bolt_container_profiles", Context.MODE_PRIVATE);
+        // saved identities on 2..5; a live/saved tab on 1
+        for (int i = 2; i <= 5; i++) {
+            sp.edit().putString("p" + i, Tab.CONTAINER_PROFILE_PREFIX + i + "-saved-1").commit();
+        }
+        boolean[] reserved = new boolean[21];
+        reserved[1] = true;
+        assertEquals("the lowest free, identity-less slot", 6,
+                Tab.freshContainerSlot(ctx, reserved));
+        // a reserved 6 and 7 → 8; the saved 2..5 stay skipped
+        reserved[6] = true;
+        reserved[7] = true;
+        assertEquals("reserved and saved slots are both skipped", 8,
+                Tab.freshContainerSlot(ctx, reserved));
+        // EVERY slot holds a saved identity → refuse, never a guess
+        for (int i = 1; i <= 20; i++) {
+            sp.edit().putString("p" + i, Tab.CONTAINER_PROFILE_PREFIX + i + "-saved-1").commit();
+        }
+        assertEquals("a full table refuses (21)", 21,
+                Tab.freshContainerSlot(ctx, new boolean[21]));
+        assertEquals("a full table refuses with no reservations too", 21,
+                Tab.freshContainerSlot(ctx, null));
     }
 
     /** v1.4.37-beta104 (A2) — the container profile name rides Tab.toJson

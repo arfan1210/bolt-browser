@@ -25,7 +25,7 @@ TRAIL = {
     "asset_md5": "PENDING-MD5",
     "green_run": "PENDING-RUN",
     "gate_slice": "PENDING-SLICE",
-    "robo_tally": "150/0/0/3",
+    "robo_tally": "151/0/0/3",
     "head": "PENDING-HEAD",
     "local_bytes": "PENDING-BYTES",
     "local_headroom": "PENDING-HEADROOM",
@@ -203,15 +203,15 @@ S["S_b104_buildweb"] = slice_between(TAB,
 S["S_b104_picker"] = slice_between(BA,
     "    protected int nextFreeContainerId() {",
     "    /** v1.4.37-beta36 (P9) — the container's own opener",
-    "S_b104_picker", 5000)
+    "S_b104_picker", 7500)
 S["S_b104_open"] = slice_between(BA,
     "    protected void openContainerTab(int n, boolean copyMain) {",
     "            // Always clear stale injection flags for this slot first.",
-    "S_b104_open", 4500)
+    "S_b104_open", 7500)
 S["S_b104_toast"] = slice_between(BA,
-    "            final boolean mp = Tab.containerProfilesSupported(this);\n            if (copyMain && mp && existingProfile) {",
+    "            final boolean mp = Tab.containerProfilesSupported(this);\n            // v1.4.37-beta104 (integration, the honest-toast law)",
     "            // v1.4.37-beta100 (P2) — THE LOSSY COPY",
-    "S_b104_toast", 2800)
+    "S_b104_toast", 3800)
 S["S_b104_tm"] = slice_between(TM,
     '                    case "cpn": {',
     "                    default: jr.skipValue();",
@@ -250,8 +250,8 @@ S["S_b104_media"] = slice_between(MC,
     "S_b104_media", 900)
 S["S_b104_alarm"] = slice_between(MC,
     "            // v1.4.37-beta104 (C8): Android 12+ exact-alarm permission gate.",
-    "        } catch (Throwable t) {",
-    "S_b104_alarm", 1400)
+    "    public static void cancelWatchdog(Context c) {",
+    "S_b104_alarm", 3200)
 S["S_b104_noisy"] = slice_between(MC,
     "                androidx.core.content.ContextCompat.registerReceiver(this, noisy,",
     "                noisyRegistered = true;",
@@ -260,30 +260,45 @@ S["S_b104_test"] = slice_between(TF,
     "    /** v1.4.37-beta104 (A1) — a slot's persisted profile identity is stable",
     "    /** v1.4.37-beta102 (P2) — seedCopyArmed reflects the one-shot copy want",
     "S_b104_test", 5500)
+S["S_b104_test_fix"] = slice_between(TF,
+    "    /** joins every live \"bolt-profile-prune\" thread",
+    "    private static void deleteRecursively(File f) {",
+    "S_b104_test_fix", 2500)
+S["S_b104_scan"] = slice_between(TF,
+    "    /** v1.4.37-beta104 (integration) — THE FRESH-SLOT SCAN's own laws",
+    "    /** v1.4.37-beta104 (A2) — the container profile name rides Tab.toJson",
+    "S_b104_scan", 4500)
 S["S_b104_wt"] = slice_between(WT,
     "    @Test\n    public void restoreTabIdentity_restoresHistAndContainerProfile()",
     "    // end beta104 workspace probes",
     "S_b104_wt", 1500)
 
-HANDBACK = r"""# HANDBACK — v1.4.37-beta104 (Round 4 HOTFIX 13: PERSISTENT CONTAINER IDENTITY + LEGACY RECLAIM + WORKSPACE HISTORY + ANDROID 12–14 COMPAT)
+HANDBACK = r"""# HANDBACK — v1.4.37-beta104 (Round 4 HOTFIX 13: A1–A4 + ANDROID 12–14 COMPAT + THE FRESH-SLOT GUARD)
 
 versionCode 251 / "1.4.37-beta104" on wip/v1437 (main UNMOVED). Base =
-beta103 vc250 (990d2059). Written by freebuff for the next brain: this
-file is COMMITTED, not chatted. §3 carries anchor-sliced code from the LIVE
-files (no hand-typed code, no placeholder); §4 is the evidence; §6 is the
-audit reasoning.
+beta103 vc250 (ca41b8f1, the records head). The A1–A4 + compat work is
+freebuff's (its superseding PR #4 branch — rebased on wip/v1437, without
+the tag-bootstrap workflow); this edition was audited, completed,
+built, tested and integrated by zai for the next brain (Qwen). The file
+is COMMITTED, not chatted. §3 carries anchor-sliced code from the LIVE
+files (no hand-typed code, no placeholder); §4 is the evidence; §6 is
+the audit reasoning (including where the brief's picture of freebuff's
+work differed from the repo).
 
 ## (1) WHAT THE ROUND DID
 
 | Item | State | The proof |
 | --- | --- | --- |
-| A1 persistent container identity: close+reopen keeps the container's own account; `cpn` persists in tabs.json + workspaces.json | DONE | test_v1525 B1-B6; ContainerSeedTest |
-| A1 fix Fresh on a reused slot: Fresh never wipes a persisted identity; it routes to a brand-new slot/profile; isolate also uses a fresh slot | DONE | test_v1525 B2b; ContainerSeedTest; S_b104_picker/S_b104_open |
-| A2 workspace switch restores each tab's own `cpn`; slot ids reserved across saved workspace tabs | DONE | test_v1525 B4-B6; WorkspacesTabTest |
-| A3 ~43 MB legacy `bolt-container-*` profiles reclaimed; startup sweep | DONE | test_v1525 C1/C2; ContainerSeedTest |
-| A4 workspace back-history restored (`hist`) on switch | DONE | test_v1525 D1; WorkspacesTabTest |
-| C1-C13 Android 12-14 compat sweep | DONE | test_v1525 E (C1-C13b) |
-| Honest container toasts/diag: reopened container says "reattached its own saved session" + `copy jar=reattached`; only a real first copy says "seeded from main's logins" | DONE | test_v1525 B2b |
+| A1 persistent container identity: close+reopen keeps the container's own account; `cpn` persists in tabs.json + workspaces.json | DONE (freebuff) | test_v1525 B1-B6; ContainerSeedTest |
+| A2 workspace switch restores each tab's own `cpn`; slot ids reserved across saved workspace tabs | DONE (freebuff) | test_v1525 B4-B6; WorkspacesTabTest |
+| A3 ~43 MB legacy `bolt-container-*` profiles reclaimed; startup sweep | DONE (freebuff); the prune probes made deterministic (zai) | test_v1525 C1/C2; ContainerSeedTest (joined sweep) |
+| A4 workspace back-history restored (`hist`) on switch | DONE (freebuff) | test_v1525 D1; WorkspacesTabTest |
+| C1-C13 Android 12-14 compat sweep | DONE (freebuff); the watchdog fallback corrected (zai) | test_v1525 E (C1-C13b) |
+| **SAFETY FIX 1 (HIGH, data loss) — the Fresh-slot guard**: a "Fresh" open on a slot that holds a saved identity never clears it; it reroutes to the first slot with no open/saved tab AND no persisted identity, logging `container fresh reroute n=<old> -> m=<new> identity=kept`; a full table refuses with an honest toast. The reroute runs before the tab (and every lambda capturing the slot) exists; the target is re-verified; the slot-scan fallback REFUSES instead of guessing | DONE | probe G1-G4/G8; test_v1525 B2b/B2e-B2i; S_b104_open; ContainerSeedTest.freshContainerSlot_skipsReservedAndPersisted_refusesWhenFull |
+| **SAFETY FIX 2 (honest-toast law)**: a Copy on a saved identity merely reattaches — the toast now branches `reopened: its own session is intact` vs `isolated, seeded from main's logins`; the open diag carries `copy=1|0 reattach=1|0` | DONE | probe G5/G6; test_v1525 B2c/B2c2; S_b104_toast |
+| THE COHERENT PICKER (audit finding): freebuff's two-way "Reopen / New" sheet on a saved slot made "Copy of main" unreachable the moment the first container was closed (identities are permanent; the picker targets the lowest free slot). A saved slot now offers Reopen / Copy of main (a new container) / Fresh (a new container) | DONE | probe G7; test_v1525 B5b/B5c; S_b104_picker |
+| THE WATCHDOG FALLBACK (audit finding): the no-exact-alarm-grant fallback was plain `set()` — Doze-deferred for hours, breaking the watchdog's own allow-while-idle law, and it is the LIVE path on Android 14 fresh installs. Now `setAndAllowWhileIdle` (no grant needed) at both fallback sites | DONE | probe G9; test_v1525 C8; S_b104_alarm |
+| THE FLAKY PRUNE PROBE (audit finding): freebuff's tree ran 150/1/0/3 in a full-suite run — the app-start sweep thread raced `legacyContainerProfiles_areReclaimedOnSweep`'s fixture. The probes now join the sweep before writing a fixture (the root cause, not a weakened assertion) | DONE | 2x full-suite 151/0/0/3; probe G10; test_v1525 F1a |
 | Standing beta93/beta100-103 laws + gates | KEPT | test_v1522..test_v1525 |
 | FINAL GATE test_v1525 | GREEN, wired after test_v1524 | sections A-F |
 
@@ -292,12 +307,16 @@ audit reasoning.
 | Item | Finding | Fix |
 | --- | --- | --- |
 | A1 | close+reopen lost the container account (new slot/profile re-seeded) | persistent `cpn` identity reattaches the slot's own jar |
-| A1 Fresh | Fresh on a reused slot wiped the saved container account | Fresh skips persisted slots, routes to a new slot/profile; clear guard `!existingProfile` |
+| A1 Fresh | Fresh on a reused slot wiped the saved container account (CONFIRMED on the PR #3 head: probe B2b RED) | Fresh skips persisted slots, routes to a new slot/profile; clear guard `!existingProfile`; the reroute diag + a re-verified target + the refusing fallback (zai) |
 | A2 | workspace switch could swap two containers' jars | `cpn` in tab/workspace JSON + restoreTabIdentity; reserve pids across saved workspaces |
 | A3 | legacy `bolt-container-*` dirs stayed on disk (~43 MB) | prune registered legacy dirs (kept paths protected) + app-start sweep |
 | A4 | workspace switch dropped back-history | snapshot captures `hist`, switch restores `histBlob` |
 | C1-C13 | Android 12-14 crashes/limits (receivers, FGS type, exact alarm, PendingIntent, POST_NOTIFICATIONS, MediaStore, channels) | compat sweep + gate section E |
-| Toast/diag | reused slot claimed "seeded from main's logins" | branch on existingProfile: reattached vs seeded |
+| Toast/diag | reused slot claimed "seeded from main's logins" | branch on existingProfile: reopened vs seeded (the brief's wording) + `copy=`/`reattach=` fields |
+| Picker | a saved slot offered only Reopen / New (Fresh) — "Copy of main" unreachable after the first container closed | three honest choices; an explicit "new container" choice reroutes BOTH kinds (zai) |
+| Slot fallback | `nextContainerId(skipPersisted)` fell back to the lowest merely-unused slot — a slot that may hold a saved identity — and the reroute assumed its target clean | the fallback REFUSES (21); the reroute re-verifies the target (zai) |
+| Watchdog | the exact-alarm fallback used `set()` (Doze-deferred) where the design is allow-while-idle | `setAndAllowWhileIdle` at both fallback sites (zai) |
+| Robolectric | 150/1/0/3 as delivered: the startup sweep raced a prune probe's fixture | the probes join the sweep first; +1 fresh-slot scan probe → 151/0/0/3 (zai) |
 
 ## (3) THE CODE (anchor-sliced from the live files)
 
@@ -415,6 +434,10 @@ audit reasoning.
 ```java
 {S_b104_test}```
 ```java
+{S_b104_test_fix}```
+```java
+{S_b104_scan}```
+```java
 {S_b104_wt}```
 ```java
 {S_test103}```
@@ -429,11 +452,20 @@ audit reasoning.
 
 - PRE-PUBLISH: this is the beta104 pre-tag build. The PENDING-TAG trail
   values below fill in the records commit after the GitHub workflow run.
-- THE PRISTINE RED: scripts/instant_load_probe_beta104.py on the pristine
-  beta103 tree (990d2059) -> exit 1, naming the beta104 laws.
+- THE PRISTINE RED (scripts/instant_load_probe_beta104.py, section G = the
+  integration round's laws): RED 11 on the pristine freebuff PR #3 head
+  269b53c9 (the commit the brief audited — B2b names the data-loss flaw
+  itself: a Fresh open wipes a saved identity; G3/G4: no range guard, no
+  reroute; red_probe_beta104_pristine_269b53c9.txt) AND RED 8 on the
+  pristine freebuff PR #4 head 0a700ccb (freebuff's own reroute + toast:
+  exactly the eight laws this round adds — no reroute diag, the brief's
+  toast wording absent, the two-way picker, the guessing fallback, the
+  Doze-deferred watchdog fallback, the un-joined sweep;
+  red_probe_beta104_pristine_0a700ccb.txt).
 - THE GREEN SIDE: the full ladder on this tree (GATE SLICE [1..{gate_slice}]
-  ALL GREEN), the Robolectric suite {robo_tally} (beta103's 146 + 4
-  beta104 probes: 3 ContainerSeedTest + 1 WorkspacesTabTest).
+  ALL GREEN), the Robolectric suite {robo_tally} run TWICE (beta103's 146
+  + 4 beta104 probes + 1 fresh-slot scan probe; the delivered tree was
+  150/1/0/3 in a full-suite run before the sweep-join).
 - THE BUILD: APK {local_bytes} B (HEADROOM {local_headroom} B against the
   3,000,000 B target; the hard cap 6,000,000 B). The signer cert pinned
   BEFORE signing: BCD57EB42CA770A340F78AD64B56999D6238F88AB194CC8C787EE46082938AE4.
@@ -446,12 +478,32 @@ audit reasoning.
 ## (5) THE GATES
 
 - test_v1525 (the 197th rung): A version/changelog; B A1/A2 persistent
-  identity + Fresh guard + honest toast; C A3 legacy reclaim; D A4
-  workspace hist; E C1-C13 compat sweep; F probes + fence + invariants.
-- instant_load_probe_beta104: RED on the pristine beta103 tree, GREEN here.
-- repin_gates_1525 (250/beta103 -> 251/beta104, CI label 150/0/0/3 on
-  both byte-identical CI copies).
-- HANDBACK.md REBUILT as the beta104 edition by this builder (not appended).
+  identity + the Fresh-slot guard (the reroute diag, the re-verified
+  target, the refusing fallback, the coherent picker, the honest toast +
+  the copy=/reattach= fields); C A3 legacy reclaim; D A4 workspace hist;
+  E C1-C13 compat sweep (the watchdog's allow-while-idle fallback); F
+  probes + fence + invariants. Two of freebuff's pins were dated-re-pointed
+  (the toast wording, the generalizing guard expression) — each gained
+  assertions, none was weakened.
+- instant_load_probe_beta104: section G added (the two safety fixes + the
+  audit findings); RED 11 on the PR #3 head, RED 8 on the PR #4 head,
+  GREEN here.
+- The Robolectric baseline label on both byte-identical CI copies:
+  150/0/0/3 → 151/0/0/3 (the fresh-slot scan probe).
+- THE FULL LADDER: freebuff ran single gates only — its tree failed SIX of
+  203 rungs (verified on a pristine 0a700ccb worktree). Fixed at the root:
+  `repin_gates_1525` lacked the versionName equality-pin shape every
+  earlier sweep carried (test_v1389 moved its code to 251 and kept
+  beta103; the shape restored, re-run, idempotent 0); test_v1514 G5 was
+  split on the bare version string the blind sweeps move onto the newest
+  record (re-pointed TITLE-ANCHORED — the beta98 F5 law); test_screen S7
+  (the no-new-permissions law) caught SCHEDULE_EXACT_ALARM — re-pointed
+  with its justification (C8: the watchdog's exact alarm; a timing
+  permission only; Android 14 withholds it and the watchdog falls back to
+  setAndAllowWhileIdle); the beta101-103 gates' F8 label pins moved with
+  the tally. Every re-point dated; none weakened.
+- HANDBACK.md REBUILT as the ONE beta104 edition by this builder (not
+  appended).
 
 ## (6) THE AUDIT REASONING
 
@@ -460,12 +512,14 @@ audit reasoning.
   reopen must reattach the SAME name instead of allocating a new empty one.
 - (6.2) WHY "FRESH" GETS A NEW SLOT: a closed container's identity is
   permanent. A Fresh request on a reused slot routed to clearContainerProfile
-  would wipe the saved account (the beta104 review's HIGH data-loss flaw).
+  would wipe the saved account (the beta104 review's HIGH data-loss flaw —
+  confirmed on the PR #3 head by the probe's B2b).
   Fresh now skips any slot with a persisted identity; when all 20 slots are
   used or have saved logins it refuses with an honest toast rather than wipe.
 - (6.3) HONEST DOORS: a reopened Copy container reattaches its own session;
-  the toast and diag now say so ("reattached its own saved session",
-  "copy jar=reattached") and only a genuine first copy claims a seed.
+  the toast and diag now say so (the brief's wording,
+  "reopened: its own session is intact"; `copy jar=reattached`;
+  `copy=1 reattach=1`) and only a genuine first copy claims a seed.
 - (6.4) A3 legacy reclaim protects keptPaths; unreadable registries skip.
 - (6.5) HONEST LIMITS: A2 stops NEW cross-workspace collisions; pre-beta104
   saves with two workspaces sharing one slot id can still collide (single
@@ -473,18 +527,62 @@ audit reasoning.
 - (6.6) WHAT ELSE WAS CHECKED: navfail's refusalsIn ledger scoping remains
   optional hygiene (not changed this round); dead clone machinery stays as
   pinned history.
+- (6.7) WHERE THE BRIEF DIFFERED FROM THE REPO (reality wins): the brief
+  audited freebuff's PR #3 head 269b53c9 (on the ci/mktag-b103 bootstrap
+  commit) and asked for the two safety fixes from scratch. The repo held a
+  NEWER freebuff branch — `freebuff/…-wip`, PR #4, "supersedes PR #3" —
+  the same beta104 commit rebased directly on wip/v1437's ca41b8f1 plus a
+  compile-fix commit, already WITHOUT the tag-bootstrap workflow, and
+  already carrying freebuff's own Fresh-reroute + reattach toast. It had
+  never been compiled or test-run ("no JDK in this workspace"). This round
+  integrated THAT branch (a clean fast-forward: no bootstrap commit, no
+  bootstrap file), then compiled it (OK), ran it (150/1/0/3 — the flaky
+  prune probe), and closed the remaining gaps against the brief's specs:
+  the reroute diag, the toast wording + diag fields, the honest full-table
+  toast (closing a tab frees nothing — a slot's identity is permanent), and
+  the findings below.
+- (6.8) THE PICKER: the brief's "picker stays coherent" — read against
+  real slots it is more than coherence. With permanent identities and the
+  picker always targeting the lowest free slot, ANY two-way sheet on a
+  saved slot (freebuff's "Reopen / New", or the brief's own Copy=reattach /
+  Fresh=reroute model) makes "Copy of main" unreachable after the very
+  first container is closed. Three honest choices fix it; the explicit
+  "new container" choice routes Copy and Fresh alike to a brand-new slot.
+- (6.9) THE REFUSING FALLBACK: `nextContainerId(skipPersisted)` caught a
+  throw from the scan and fell through to "lowest merely-unused" — a slot
+  that may hold a dormant container's saved identity; the reroute then set
+  `existingProfile = false` on assumption, `allocContainerProfileName`
+  would overwrite p<n>, the identity would orphan and the next sweep would
+  DELETE its jar. Unreachable today (the scan cannot throw), but it is the
+  exact shape of the owner's no-data-loss law, so the fallback refuses (21)
+  and the reroute re-verifies its target.
+- (6.10) THE WATCHDOG FALLBACK: `armWatchdog`'s own doc says the alarm must
+  survive the process while the device idles (AllowWhileIdle). Plain
+  `set()` is deferred for hours in Doze; `setAndAllowWhileIdle` needs no
+  exact-alarm grant (only the exact forms do) and keeps the wake. At
+  targetSdk 34 on Android 14 the grant is withheld from fresh installs, so
+  this fallback is the live path.
+- (6.11) THE FLAKY PROBE, FIXED AT THE ROOT: BoltApp.onCreate starts the
+  A3 sweep on a daemon thread; under Robolectric that thread runs in EVERY
+  test's app and can reclaim a prune probe's fixture before the probe's
+  own direct call (which then counts 0). The probes join any live sweep
+  before writing a fixture — the assertion is unchanged, the race is gone.
 
 ## (7) THE ROADMAP
 
-- THE OWNER'S DEVICE READ: normal daily use — close+reopen a container keeps
-  its login; Fresh never wipes a closed container; workspace switches keep
-  each container's jar and back-history; Android 12-14 media/watchdog work.
+- THE OWNER'S DEVICE READ: close+reopen a container keeps its login; a
+  Fresh (or "new container") never wipes a closed container (the DevLog
+  carries `container fresh reroute n=… -> m=… identity=kept`); "Copy of
+  main" stays reachable from the picker after a container is closed;
+  workspace switches keep each container's jar and back-history; Android
+  12-14 media/watchdog work.
 - THE STABLE v1.4.37 ROUND after that read (main moves only there).
+- A "forget this container" action: identities are permanent, so after 20
+  saved containers no new one can be created — the next round's design item.
 - The dead clone machinery's wholesale retirement — an owner-scoped
   cleanup round.
-- MAINTAINER size: the live file carries beta102 + beta103 + beta104
-  records under the 60,000 B law ({maint_bytes} B at this build); the next
-  round's first records edit moves beta102.
+- MAINTAINER size: the live file carries the beta10x records under the
+  60,000 B law ({maint_bytes} B at this build).
 """
 
 

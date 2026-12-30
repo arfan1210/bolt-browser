@@ -55,6 +55,18 @@ def dated_repoints(s):
                   '"Android 12-14 compat probes (ContainerSeedTest + CompatSafeTest + WorkspacesTabTest))" in WF')
     s = s.replace('byte-identical with the 146/0/0/3 label',
                   'byte-identical with the 150/0/0/3 label')
+    # v1.4.37-beta104 integration re-point (2026-12-30): the fresh-slot scan
+    # probe (+1) moves the Robolectric baseline 150/0/0/3 -> 151/0/0/3 on the
+    # three beta101-103 gates that pin the label (their F8)
+    for old, new in (
+            ('"(the local baseline: 150/0/0/3; beta104: the persistent container identity + "',
+             '"(the local baseline: 151/0/0/3; beta104: the persistent container identity + "'),
+            ('"Android 12-14 compat probes (ContainerSeedTest + CompatSafeTest + WorkspacesTabTest))" in WF,',
+             '"Android 12-14 compat probes + the fresh-slot scan (ContainerSeedTest + CompatSafeTest + WorkspacesTabTest))" in WF,   # v1.4.37-beta104 integration re-point (2026-12-30): +1 fresh-slot scan probe'),
+            ('"F8 both CI workflow copies are byte-identical with the 150/0/0/3 label")',
+             '"F8 both CI workflow copies are byte-identical with the 151/0/0/3 label")'),
+    ):
+        s = s.replace(old, new)
     return s
 
 
@@ -103,6 +115,11 @@ def main():
         s = s.replace("versionCode\\s+" + old_code + "\\b",
                       "versionCode\\s+" + new_code + "\\b")
         s = s.replace('== "' + old_code + '"', '== "' + new_code + '"')
+        # v1.4.37-beta104 integration (2026-12-30): the versionName
+        # equality-pin shape every earlier sweep carried was MISSING here —
+        # test_v1389's V1 pin moved its code to 251 while its name stayed
+        # "1.4.37-beta103" (a ladder failure the untested branch never saw).
+        s = s.replace('== "' + old_name + '"', '== "' + new_name + '"')
         s = s.replace('"' + old_code + '" in ', '"' + new_code + '" in ')
         s = s.replace('"' + old_name + '" in ', '"' + new_name + '" in ')
         s = s.replace("'" + old_code + "' in ", "'" + new_code + "' in ")

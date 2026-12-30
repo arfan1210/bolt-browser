@@ -6,7 +6,19 @@ ANDROID 12–14 COMPAT)'s RED->GREEN instrument.
 RED exit-1-BY-DESIGN on the pristine beta103 tree (250 / 1.4.37-beta103:
 no persistent cpn identity, legacy bolt-container-* dirs kept, no
 workspace hist restore, bare registerReceiver + 2-arg startForeground +
-unguarded exact alarm) / GREEN on this tree."""
+unguarded exact alarm) / GREEN on this tree.
+
+v1.4.37-beta104 (the integration round) adds section G — the two safety
+fixes (FIX 1 the Fresh-slot reroute + its diag; FIX 2 the honest reattach
+toast + the copy=/reattach= diag fields) and the audit findings (the
+coherent three-option picker, the refuse-don't-guess slot fallback, the
+allow-while-idle watchdog fallback, the sweep-join in the prune probes):
+  RED on the pristine freebuff PR #3 head 269b53c9 (the commit the brief
+  audited: a Fresh open wipes a saved identity, the reattach toast lies)
+  AND on the pristine freebuff PR #4 head 0a700ccb (freebuff's own reroute
+  + toast: no reroute diag, the brief's wording absent, "Copy of main"
+  unreachable behind a two-way sheet, the watchdog fallback loses Doze
+  wake, the prune probe races the app-start sweep) / GREEN here."""
 import os
 import re
 import sys
@@ -64,8 +76,12 @@ need("public String containerProfile = null;" in TAB
 need("boolean existingProfile = sharedSlot" in BA
      and "t.containerProfile = com.bolt.browser.core.Tab.containerProfileName(this, n);" in BA,
      "B2 openContainerTab reattaches an existing slot identity")
+# v1.4.37-beta104 integration re-point (2026-12-30): the Fresh guard
+# generalizes (an explicit "new container" Copy reroutes a saved slot too);
+# either form satisfies A1's own law — the G section pins the delta
 need("public static int freshContainerSlot(Context c, boolean[] reserved)" in TAB
-     and "if (!copyMain && existingProfile) {" in BA
+     and ("if (!copyMain && existingProfile) {" in BA
+          or "reroute = existingProfile && (!copyMain || newSlot)" in BA)
      and "if (!shared && !existingProfile) {" in BA,
      "B2b Fresh-on-reused-slot guard: never clear a persisted identity")
 need('case "cpn":' in TM and 'optString("cpn", "")' in TM,
@@ -103,8 +119,50 @@ need("hasContainerProfile_tracksPersistedIdentity" in TF
      and "restoreTabIdentity_restoresHistAndContainerProfile" in WT,
      "F1 the beta104 Robolectric probes ride the tree")
 
+print("G. THE SAFETY FIXES (the integration round: FIX 1 + FIX 2 + the audit findings)")
+# the whole openContainerTab body (the 2-arg head exists on every tree;
+# the integration round adds the 3-arg form in front of it)
+_head = BA.find("protected void openContainerTab(int n, boolean copyMain")
+_body = BA[_head:BA.find("protected android.webkit.CookieManager resolveContainerCookieManager", _head)] \
+    if _head >= 0 else ""
+_guard = _body.split("boolean existingProfile =", 1)[1].split("Tab t = tm.newTabAt", 1)[0] \
+    if "boolean existingProfile =" in _body and "Tab t = tm.newTabAt" in _body else ""
+need("container fresh reroute n=" in _guard
+     and "identity=kept" in _guard,
+     "G1 FIX 1: the Fresh reroute logs container fresh reroute n=<old> -> m=<new> identity=kept")
+need("All 20 containers hold saved logins" in _guard,
+     "G2 FIX 1: a full table refuses with the honest toast (a slot's identity is permanent — closing a tab frees nothing)")
+need("if (n < 1 || n > 20) {" in _body,
+     "G3 FIX 1: the slot range guard stays")
+_slot_at = _body.find("final int slot = n;")
+_rm_at = _body.find('removeIf(k -> k.startsWith(slot + "|"));')
+need(_slot_at >= 0 and _rm_at > _slot_at
+     and "if (!shared && !existingProfile) {" in _body,
+     "G4 FIX 1: the reroute precedes every lambda capture; the Fresh clear is guarded by !existingProfile")
+need("— reopened: its own session is intact" in BA
+     and "reattached its own saved session" not in BA,
+     "G5 FIX 2: the Copy toast branches — reopened (a reattach) vs seeded from main's logins")
+need('" copy=" + (copyMain ? 1 : 0)' in BA
+     and '" reattach=" + (existingProfile ? 1 : 0)' in BA,
+     "G6 FIX 2: the open diag carries copy=1|0 reattach=1|0")
+need('"Copy of main — a new container, seeded from main\'s logins"' in BA
+     and "else openContainerTab(next, pick == 1, true);" in BA,
+     "G7 the picker stays coherent: a saved slot offers Reopen / Copy (new slot) / Fresh (new slot)")
+need("NEVER A GUESS" in BA
+     and "return com.bolt.browser.core.Tab.freshContainerSlot(this, used);\n"
+         "            } catch (Throwable ignored) {\n"
+         "                return 21;\n"
+         "            }" in BA,
+     "G8 nextContainerId(skipPersisted) refuses (21) when the scan throws — never the merely-unused fallback")
+need(MC.count("setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP,") == 2
+     and "am.set(AlarmManager.RTC_WAKEUP," not in MC,
+     "G9 the watchdog fallback keeps the allow-while-idle law (no exact-alarm grant needed)")
+need("joinProfileSweep();" in TF
+     and "freshContainerSlot_skipsReservedAndPersisted_refusesWhenFull" in TF,
+     "G10 the prune probes join the app-start sweep; the fresh-slot scan has its own probe")
+
 print()
 if FAILS:
-    print("RED %d — the beta104 laws are absent (pristine beta103 tree)" % len(FAILS))
+    print("RED %d — the beta104 laws are absent on this tree" % len(FAILS))
     sys.exit(1)
 print("GREEN — the beta104 probe passes on this tree")

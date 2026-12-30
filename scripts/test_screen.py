@@ -241,7 +241,15 @@ def main():
            "REQUEST_IGNORE_BATTERY_OPTIMIZATIONS",
            # v1.3.78: the APK-open fix (Android 8+ blocks install intents
            # without it; the user still flips the per-app switch once)
-           "REQUEST_INSTALL_PACKAGES"}
+           "REQUEST_INSTALL_PACKAGES",
+           # v1.4.37-beta104 (C8, re-pointed 2026-12-30): the media
+           # watchdog's setExactAndAllowWhileIdle needs the grant on
+           # Android 12+ — WITHOUT the declaration the exact call throws and
+           # the watchdog silently degraded to a plain (Doze-deferred)
+           # alarm. A timing permission only (no data reach); Android 14
+           # withholds it by default and the watchdog then falls back to
+           # setAndAllowWhileIdle. The one deliberate addition this era.
+           "SCHEDULE_EXACT_ALARM"}
     added = have - pre
     if added:
         print(f"FAIL: screen translate (or this release) added permissions: {sorted(added)}")

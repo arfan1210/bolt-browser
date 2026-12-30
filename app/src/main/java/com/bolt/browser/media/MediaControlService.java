@@ -2626,13 +2626,20 @@ n     *  single background thread (8 s timeouts, ≤4 MB, downsampled to ≤512 
                 am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP,
                         System.currentTimeMillis() + WATCHDOG_MS, watchdogPi(c));
             } else {
-                am.set(AlarmManager.RTC_WAKEUP,
+                // v1.4.37-beta104 (integration): the fallback keeps the
+                // ALLOW-WHILE-IDLE law this watchdog exists for (its own doc:
+                // it must survive the process while the device idles). Plain
+                // set() is deferred for hours in Doze; setAndAllowWhileIdle
+                // needs NO exact-alarm grant and still wakes (inexact). This
+                // is the LIVE path on Android 14 fresh installs, where the
+                // grant is withheld by default at targetSdk 34.
+                am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP,
                         System.currentTimeMillis() + WATCHDOG_MS, watchdogPi(c));
             }
         } catch (Throwable t) {
             try {
                 AlarmManager am = c.getSystemService(AlarmManager.class);
-                if (am != null) am.set(AlarmManager.RTC_WAKEUP,
+                if (am != null) am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP,
                         System.currentTimeMillis() + WATCHDOG_MS, watchdogPi(c));
             } catch (Throwable ignored) { }
         }

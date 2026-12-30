@@ -87,19 +87,45 @@ need("boolean existingProfile = sharedSlot" in BA
 # B2b the Fresh-on-reused-slot data-loss guard + honest reopen toast/diag
 need("public static int freshContainerSlot(Context c, boolean[] reserved)" in TAB
      and "if (hasContainerProfile(c, i)) continue;" in TAB
-     and "if (!copyMain && existingProfile) {" in BA
+     and "final boolean reroute = existingProfile && (!copyMain || newSlot);" in BA   # v1.4.37-beta104 integration re-point (2026-12-30): the Fresh guard generalizes — Fresh ALWAYS reroutes a saved slot; an explicit "new container" Copy does too
+     and "if (reroute) {" in BA
      and "int fresh = nextFreshContainerId();" in BA
      and "if (!shared && !existingProfile) {" in BA
      and "protected int nextFreshContainerId()" in BA
      and "if (n < 1 || n > 20) {" in BA,
      "B2b Fresh skips persisted slots, never clears an existing identity")
-need("reattached its own saved session" in BA
+need("— reopened: its own session is intact" in BA   # v1.4.37-beta104 integration re-point (2026-12-30): the toast takes the brief's honest wording (a reattach is never "seeded from main")
+     and "reattached its own saved session" not in BA
      and "copy jar=reattached" in BA
      and "seeded from main's logins" in BA
-     and "copy jar=seeded" in BA,
-     "B2c reopened container toast/diag says reattached; real first copy says seeded")
+     and "copy jar=seeded" in BA
+     and "if (copyMain && mp && existingProfile) {" in BA,
+     "B2c reopened container toast/diag says reopened/reattached; real first copy says seeded")
+need('" copy=" + (copyMain ? 1 : 0)' in BA
+     and '" reattach=" + (existingProfile ? 1 : 0)' in BA
+     and '"container open n=" + n' in BA,
+     "B2c2 the open diag carries copy=1|0 reattach=1|0 (the brief's field spec)")
 need("final int n = nextFreshContainerId();" in BA,
      "B2d isolateLoginNow also uses a fresh slot (never overwrites saved identity)")
+_ba_open = BA.split("protected void openContainerTab(int n, boolean copyMain, boolean newSlot) {", 1)[1]
+_ba_reroute = _ba_open.split("final int slot = n;", 1)[0]
+_ba_after = _ba_open.split("final int slot = n;", 1)[1][:9000]
+need('"container fresh reroute n="' in _ba_reroute
+     and '" identity=kept copy="' in _ba_reroute,
+     "B2e the reroute logs container fresh reroute n=<old> -> m=<new> identity=kept")
+need("final boolean reroute = existingProfile && (!copyMain || newSlot);" in _ba_reroute
+     and "|| com.bolt.browser.core.Tab.hasContainerProfile(this, fresh)) {" in _ba_reroute
+     and '"All 20 containers hold saved logins — reopen one instead"' in _ba_reroute,
+     "B2f the reroute target is RE-VERIFIED (never assumed away) and a full table refuses honestly")
+need('removeIf(k -> k.startsWith(slot + "|"));' in _ba_after
+     and 'k.startsWith(n + "|")' not in _ba_after
+     and "Tab.clearContainerProfile(this, n, () -> {" in _ba_after
+     and "if (!shared && !existingProfile) {" in _ba_after,
+     "B2g every lambda captures the post-reroute slot; the Fresh clear stays guarded by !existingProfile")
+need("protected void openContainerTab(int n, boolean copyMain) {\n"
+     "        openContainerTab(n, copyMain, false);\n"
+     "    }" in BA,
+     "B2h the 2-arg openContainerTab keeps its law (Fresh reroutes, Copy reattaches)")
 need("CONTAINER_PROFILE_NAMES.put(profileId, containerProfile);" in TAB,
      "B3 buildWeb registers the tab's own cpn before the container build")
 need('case "cpn":' in TM and 'optString("cpn", "")' in TM,
@@ -108,6 +134,18 @@ NF = BA.split("protected int nextFreeContainerId()", 1)[1][:1400]
 need("o.optInt(\"pid\", 0);" in NF
      and "Workspaces.list(this)" in NF,
      "B5 nextFreeContainerId reserves pids from saved workspaces")
+need('"Copy of main — a new container, seeded from main\'s logins"' in BA
+     and '"Fresh — an empty cookie jar (a new container)"' in BA
+     and '"Reopen — keep its own saved logins"' in BA
+     and "if (pick == 0) openContainerTab(next, true, false);" in BA
+     and "else openContainerTab(next, pick == 1, true);" in BA,
+     "B5b THE COHERENT PICKER: a saved slot offers Reopen / Copy (new slot) / Fresh (new slot) — Copy of main stays reachable")
+need("NEVER A GUESS" in BA
+     and "return com.bolt.browser.core.Tab.freshContainerSlot(this, used);\n"
+         "            } catch (Throwable ignored) {\n"
+         "                return 21;\n"
+         "            }" in BA,
+     "B5c nextContainerId(skipPersisted) REFUSES (21) when the scan throws — the merely-unused fallback never feeds a Fresh reroute")
 need("fun restoreTabIdentity(o: JSONObject, t: com.bolt.browser.core.Tab)" in WK
      and "Workspaces.restoreTabIdentity(o, t)" in WA,
      "B6 workspace switch restores cpn")
@@ -171,8 +209,10 @@ need("ServiceCompat.startForeground(this, 1001, n," in DS
      "C7 download foreground service uses explicit dataSync type + permission")
 # C8 exact alarm (Android 12)
 need("SCHEDULE_EXACT_ALARM" in MANI and "canScheduleExactAlarms()" in MC
-     and "Build.VERSION.SDK_INT < 31" in MC,
-     "C8 exact-alarm permission declared + canScheduleExactAlarms guard + inexact fallback")
+     and "Build.VERSION.SDK_INT < 31" in MC
+     and MC.count("setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP,") == 2   # v1.4.37-beta104 integration re-point (2026-12-30): the fallback keeps the watchdog's ALLOW-WHILE-IDLE law
+     and "am.set(AlarmManager.RTC_WAKEUP," not in MC,
+     "C8 exact-alarm permission declared + canScheduleExactAlarms guard + the ALLOW-WHILE-IDLE inexact fallback (a plain set() is Doze-deferred)")
 # C9 notifications permission (Android 13)
 need("POST_NOTIFICATIONS" in MANI
      and "requestPermissions(" in BA and "Manifest.permission.POST_NOTIFICATIONS" in BA,
@@ -230,8 +270,12 @@ need(all(t in TF for t in (
         "hasContainerProfile_tracksPersistedIdentity",
         "tabJson_carriesContainerProfileName",
         "legacyContainerProfiles_areReclaimedOnSweep",
-        "orphanedContainerProfiles_arePruned_mappedOnesKept")),
+        "orphanedContainerProfiles_arePruned_mappedOnesKept",
+        "freshContainerSlot_skipsReservedAndPersisted_refusesWhenFull")),
      "F1 ContainerSeedTest beta104 probes ride the tree")
+need("joinProfileSweep();" in TF
+     and '"bolt-profile-prune".equals(t.getName())' in TF,
+     "F1a the prune probes JOIN the app-start sweep thread before writing a fixture (the full-suite flake: the sweep reclaimed the fixture first)")
 need("restoreTabIdentity_restoresHistAndContainerProfile" in WT,
      "F1b WorkspacesTabTest probe rides the tree")
 r = subprocess.run([sys.executable,
@@ -257,7 +301,8 @@ need("{S_" not in HAND, "F6 the HANDBACK carries REAL sliced code (zero {S_ plac
 need("containerProfile" in HAND and "LEGACY_CONTAINER_PROFILE_PREFIX" in HAND
      and "restoreTabIdentity" in HAND and "RECEIVER_NOT_EXPORTED" in HAND
      and "canScheduleExactAlarms" in HAND and "pruneContainerProfiles" in HAND
-     and "freshContainerSlot" in HAND and "reattached its own saved session" in HAND,
+     and "freshContainerSlot" in HAND and "— reopened: its own session is intact" in HAND   # v1.4.37-beta104 integration re-point (2026-12-30): the honest-toast wording
+     and "container fresh reroute n=" in HAND and "setAndAllowWhileIdle" in HAND,
      "F6b the HANDBACK carries the beta104 slices + standing code")
 need(HAND.count("# HANDBACK —") == 1
      and HAND.startswith("# HANDBACK — v1.4.37-beta104")
@@ -270,9 +315,9 @@ need("THE BETA104 ROUND RECORD" in MAINT
      and "PERSISTENT CONTAINER IDENTITY" in MAINT.split("THE BETA104 ROUND RECORD")[1][:4000],
      "F8b the beta104 record rides MAINTAINER.md")
 need(WF == WF2 and WF != ""
-     and "150/0/0/3; beta104: the persistent container identity + Android 12-14 compat probes"
+     and "151/0/0/3; beta104: the persistent container identity + Android 12-14 compat probes + the fresh-slot scan"
          in WF,
-     "F9 both CI workflow copies are byte-identical with the 150/0/0/3 label")
+     "F9 both CI workflow copies are byte-identical with the 151/0/0/3 label")
 need("python3 scripts/test_v1525.py" in RELSH,
      "F10 the ladder wires test_v1525 (scripts/release.sh)")
 

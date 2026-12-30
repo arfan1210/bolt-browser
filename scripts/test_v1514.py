@@ -161,8 +161,8 @@ need("bindResultRow" in HAND and "copyInto" in HAND,   # # v1.4.37-beta95 re-poi
 need("1.4.37-beta93" not in ABOUT and "1.4.37-beta92" not in ABOUT,
      "G3 the About array stays stable-only (no beta entries)")
 need(len(MAINT.encode("utf8")) < 60000, "G4 MAINTAINER.md < 60,000 B (the size policy)")
-need("v1.4.37-beta93" in MAINT and "P1" in MAINT.split("v1.4.37-beta104")[1][:3000],
-     "G5 the beta93 record rides MAINTAINER.md")
+need("THE BETA93 ROUND RECORD" in MAINT,   # v1.4.37-beta104 integration re-point (2026-12-30): title-anchored — the record's body rides the archive (the 60KB law); the blind version flips had moved the split onto each newest record and demanded "P1" inside IT (it failed on the beta104 record, which names its items A1-A4/C1-C13). A title anchor is immune to every future flip — the beta98 F5 law
+     "G5 the beta93 record rides MAINTAINER.md (title-anchored; the body rides the archive)")
 need("if (hostPrefix) {" in BA and "securePrefix" not in BA,
      "G6 the beta92 __Secure- domain-scope fix is UNTOUCHED")
 need("if (copyMain && seedState(n) == SEED_PENDING) cloneMainCookiesIntoContainer(n);" not in BA   # # v1.4.37-beta99 re-point (2026-12-29): the copy-time clone is RETIRED (a copy container shares main's live jar — nothing to clone)
