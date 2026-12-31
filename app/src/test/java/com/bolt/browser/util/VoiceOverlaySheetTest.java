@@ -336,4 +336,85 @@ public class VoiceOverlaySheetTest {
         assertEquals("the user's edits survive the mic tap",
                 "my fixed words", et.getText().toString());
     }
+
+    /** v1.4.37-beta114 (P1 review, zai-B) — THE MID-SESSION TAP GUARD. The
+     * P1 always-route law restarted the engine when the owner tapped the
+     * half that was ALREADY the active engine mid-utterance — startTiny
+     * wipes tinyCommitted (and runOnlineLane resets the sys memory),
+     * silently clearing the live transcript. Tapping the active half with
+     * a LIVE lane is a no-op now (the pill re-asserts); a dead lane still
+     * routes (the stuck-pill fix holds). Drives the REAL overlay with the
+     * live-lane state injected through the house reflection door (a
+     * never-started TinyAsr.Capture + committed words in the buffer). */
+    @Test
+    public void segmentTap_onTheActiveHalfMidSession_neverClearsTheTranscript() throws Exception {
+        a = Robolectric.buildActivity(android.app.Activity.class).setup().get();
+        Shadows.shadowOf(a.getApplication()).grantPermissions(
+                android.Manifest.permission.RECORD_AUDIO);
+        Class<?> ov = Class.forName("com.bolt.browser.util.VoiceSearch$VoiceOverlay");
+        java.lang.reflect.Constructor<?> ctor = ov.getDeclaredConstructor(
+                android.app.Activity.class, boolean.class,
+                java.util.function.Consumer.class, java.util.function.Consumer.class);
+        ctor.setAccessible(true);
+        Object overlay = ctor.newInstance(a, false,
+                (java.util.function.Consumer<String>) s -> {}, null);
+        java.lang.reflect.Method show = ov.getDeclaredMethod("show");
+        show.setAccessible(true);
+        show.invoke(overlay);
+        org.robolectric.shadows.ShadowLooper.idleMainLooper();
+        Dialog d = ShadowDialog.getLatestDialog();
+        assertNotNull(d);
+        View decor = d.getWindow().getDecorView();
+
+        // inject a LIVE TinyASR lane: a never-started Capture (no mic, no
+        // native engine — the guard only checks it is non-null) + committed
+        // words in the buffer
+        Object cap = new TinyAsr.Capture(f -> null, (arr, n) -> null, null);
+        java.lang.reflect.Field capF = ov.getDeclaredField("tinyCapture");
+        capF.setAccessible(true);
+        capF.set(overlay, cap);
+        java.lang.reflect.Field comF = ov.getDeclaredField("tinyCommitted");
+        comF.setAccessible(true);
+        StringBuilder committed = (StringBuilder) comF.get(overlay);
+        committed.setLength(0);
+        committed.append("hello live words");
+
+        // TinyASR is the ACTIVE engine (the default) with a live lane ->
+        // tapping ITS half must NOT restart (the restart zeroes the buffer)
+        View tinyLabel = findTextView(decor, "TinyASR (Offline, 37 MB)");
+        assertNotNull(tinyLabel);
+        View tinyHalf = (View) tinyLabel.getParent();
+        tinyHalf.performClick();
+        org.robolectric.shadows.ShadowLooper.idleMainLooper();
+        assertEquals("tapping the ACTIVE half mid-session keeps the transcript",
+                "hello live words", committed.toString());
+
+        // the mirrored System guard: System active + a live recognizer ->
+        // tapping ITS half keeps the visible text (runOnlineLane would
+        // reset it to a fresh Listening…)
+        TinyAsr.setActive(a, false);
+        capF.set(overlay, null);
+        java.lang.reflect.Field srF = ov.getDeclaredField("sysSr");
+        srF.setAccessible(true);
+        srF.set(overlay, android.speech.SpeechRecognizer.createSpeechRecognizer(a));
+        List<EditText> eds = new ArrayList<>();
+        collectEdits(decor, eds);
+        eds.get(0).setText("sys live words");
+        View sysLabel = findTextView(decor, "System Speech (Built-in)");
+        assertNotNull(sysLabel);
+        sysLabel.performClick();
+        org.robolectric.shadows.ShadowLooper.idleMainLooper();
+        assertEquals("tapping the ACTIVE System half mid-session keeps the text",
+                "sys live words", eds.get(0).getText().toString());
+
+        // a DEAD lane still routes (the stuck-pill fix holds): no capture,
+        // TinyASR active, model absent -> the tap re-routes to the offer
+        TinyAsr.setActive(a, true);
+        srF.set(overlay, null);
+        eds.get(0).setText("stale state");
+        tinyHalf.performClick();
+        org.robolectric.shadows.ShadowLooper.idleMainLooper();
+        assertFalse("a dead lane still re-routes (the download offer replaces the state)",
+                "stale state".contentEquals(eds.get(0).getText()));
+    }
 }

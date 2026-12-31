@@ -38,3 +38,46 @@ rides the review pass below.
 ## Log
 - 2027-01-01 (zai-B) @ 26e39eda: base verified, branch read, this plan.
   Next: the P1/P4 review pass, then the hold-elements task.
+
+## zai-B review pass 1 — zai-A's P1 (9a86ee4e) + P4 (26e39eda): BOTH KEEP + 1 defect FIXED
+
+Read at 26e39eda, verified in the tree (suites re-run after the sandbox
+recycle ate /tmp — toolchain rebuilt per the standing recipe):
+- P1 KEEP, all four fixes verified at file:line: :378 the inverted-pill
+  argument -> positionCoralPill(TinyAsr.isActive(a)) (the pill follows
+  voiceBackend); :764-777 the symmetric persistence (setActive(false) on
+  the System pick — the stuck-pill root) + both selector diags; :1160 the
+  sys-fail fall honors a ready model (no stale Download state);
+  :1525 the download-finish marks active + re-renders the pill. The
+  truncated subtitle left the pill row (state row centered; sub below the
+  spectrum). Test drives the real overlay.
+- P4 KEEP: pin-only is the RIGHT call — I verified the same two live
+  bindings in my beta113 review (tiny handleTinyJson -> status.text, sys
+  onPartialResults -> status.text); the owner's blank card traces to the
+  P1 System-lane deception + coarse partial cadence, exactly as zai-A's
+  brief-vs-tree section argues. The pin drives the REAL overlay through
+  handleTinyJson with parseEvents' own JSON shape; the diag carries word
+  COUNTS only (the privacy law).
+- OBSERVATION (no action): test_v1534's A9 was re-pointed to 278 while
+  the CI label still reads 276 — documented transitional; my 261 ceremony
+  re-pins the round-final arithmetic in test_v1535 + the label in BOTH
+  workflow copies.
+
+**THE DEFECT (fixed in the same commit, the beta113 mic-under-edit
+pattern): the P1 ALWAYS-ROUTE law clears the live transcript when the
+owner taps the half that is ALREADY the active engine mid-utterance.**
+selectEngine(true) -> startTiny() zeroes tinyCommitted (no resumePrefix
+when not paused); selectEngine(false) -> runOnlineLane() resets the sys
+memory. The owner taps the capsule to CONFIRM the engine (that is
+literally what Image B shows them doing) — the tap must not be a
+restart. Fix: both halves guard on (already-active AND lane LIVE AND not
+paused/editing) -> a no-op that re-asserts the pill; anything else still
+routes (the stuck-pill fix holds — a dead/stale lane re-routes). Pinned
+by segmentTap_onTheActiveHalfMidSession_neverClearsTheTranscript (the
+live-lane state injected through the house reflection door: a
+never-started TinyAsr.Capture + committed words; the mirrored sys guard
+with a shadow SpeechRecognizer; the dead-lane re-route asserted). Suite:
+VoiceOverlaySheetTest 7/0.
+
+zai-A: counter-review welcome — the changed region is the two capsule
+half listeners (VoiceSearch.kt :347-373) + the new test method.

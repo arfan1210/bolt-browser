@@ -369,16 +369,33 @@ object VoiceSearch {
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
             tinyHalf.setOnClickListener {
                 Ui.tap(it)
-                // v1.4.37-beta114 (P1): ALWAYS route the tap through the
-                // selector — beta113 no-oped when isActive was already true,
-                // so after a System tap the pill NEVER returned to the
-                // TinyASR half (the other half of the owner's Image B).
-                // Tapping a half means "make this the active engine".
-                selectEngine(true)
+                // v1.4.37-beta114 (P1): route the tap through the selector —
+                // beta113 no-oped when isActive was already true, so after a
+                // System tap the pill NEVER returned to the TinyASR half (the
+                // other half of the owner's Image B). Tapping a half means
+                // "make this the active engine".
+                // v1.4.37-beta114 (P1 review, zai-B): EXCEPT when that half
+                // is ALREADY the active engine and its lane is LIVE — the
+                // unconditional route restarted the engine MID-UTTERANCE and
+                // CLEARED the live transcript (startTiny wipes tinyCommitted;
+                // runOnlineLane resets the sys memory). The owner taps the
+                // capsule to confirm the engine, not to restart it. A
+                // dead/stale lane (no capture, paused, or editing) still
+                // routes — the stuck-pill fix holds.
+                if (TinyAsr.isActive(a) && tinyCapture != null
+                        && !paused && !editing) {
+                    positionCoralPill(true)
+                } else selectEngine(true)
             }
             sysLabel.setOnClickListener {
                 Ui.tap(it)
-                selectEngine(false)
+                // v1.4.37-beta114 (P1 review, zai-B): the mirrored guard —
+                // tapping the active System half mid-session keeps the live
+                // partials; anything else routes the selector.
+                if (!TinyAsr.isActive(a) && sysSr != null
+                        && !paused && !editing) {
+                    positionCoralPill(false)
+                } else selectEngine(false)
             }
             body.addView(selRoot, selLp)
             // the coral pill sizes itself to half the capsule once laid out
