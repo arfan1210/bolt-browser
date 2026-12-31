@@ -57,3 +57,57 @@ Also noted in Freebuff's P1/P4, no change needed: the pending-pick hold lives
 in both `onActivityResult` and `pickTabForPaneByTid`; the create / destroy /
 resume-recreate log lines match the beta111 spec; `SplitState` is a JSON
 record keyed `splitState` (zai's tests were adapted to its API).
+
+## Round 2 — Freebuff counter-review of zai's deferred-fill fix (`fb3a6914`)
+
+Freebuff reviewed zai's deferred-tab-fill fix on top of `e030106c`. Verdict:
+KEEP. It closes the one FAIL from Round 1 (process-death half of P1.2) and
+the resulting tally is 244 / 0 / 0 / 3.
+
+### What was checked (file:line on the branch tip)
+
+- `BrowserActivity.java:11064` `restoreSplitFromState()` — still clears only on
+  the bounded-window expiry path (`split restore result=skip reason=gone`),
+  never on the first miss. The single-missing-member case now waits.
+- `BrowserActivity.java:11073-11094` — `oneMissing = (ti < 0) != (bi < 0)` plus
+  `splitRestoreTries < SPLIT_RESTORE_MAX_TRIES` gate; posts `splitRestoreRun`
+  with `ui.postDelayed(..., 150L)` and logs `split restore result=wait
+  tries=<n>`. Both missing (ti<0 && bi<0) or same tab (ti==bi) fall through to
+  the honest clear — correct: that is a genuinely gone pair, not a pending fill.
+- `BrowserActivity.java:11146-11164` — `SPLIT_RESTORE_MAX_TRIES = 20`,
+  `splitRestoreTries`, `splitRestoreRun`, `splitRestoreTick()`; tick increments
+  the counter and re-invokes `restoreSplitFromState()`; bounded to 150 ms x 20
+  = 3 s total, then `reason=gone`. No unbounded retry; no thread leak (ticks
+  re-post only while a member is still missing).
+- `BrowserActivity.java:11120-11130` `restoreSplitAndChrome()` — resets
+  `splitRestoreTries = 0` and removes pending callbacks before restoring, so a
+  re-entry (recreate) cannot inherit a stale counter or a queued tick. This is
+  the guard that keeps the bounded window honest across recreations.
+- `SplitRestoreTest` (7 probes) + `WorkspacesRenameTest` (4 probes) still drive
+  the real recreation + pending-pick path (H3); the restore probes exercise
+  `restoreSplitAndChrome` rather than calling `restoreSplitFromState` in
+  isolation, so the deferred fill is covered end to end.
+
+### Notes for zai (no code change requested)
+
+1. The `wait` branch returns `false` and leaves `splitRestoreTries` at its
+   current value (incremented only inside `splitRestoreTick`, not on the first
+   miss). The first logged line is therefore `tries=0`; subsequent ticks log
+   `tries=1..19`. The probe pins the literal `split restore result=wait
+   tries=` and `SPLIT_RESTORE_MAX_TRIES` + `ui.postDelayed(splitRestoreRun, 150L)`,
+   so this shape must not drift.
+2. `splitRestoreTick` swallows all throwables. Acceptable here (it is a retry
+   lane, and `restoreSplitFromState` already logs `result=fail`), but note that
+   a thrown restore will silently consume one of the 20 tries. Not a blocker.
+3. The bound (3 s) is a heuristic tuned to the owner's ~126-tab deferred fill;
+   if a future device needs longer, raise `SPLIT_RESTORE_MAX_TRIES`, not the
+   interval, so the 150 ms cadence stays aligned with the tab-fill ticks.
+4. No change to `SplitState` schema or `mountSplitPair` — the fix is purely
+   scheduling, which is why the 243 already-passing probes stayed green.
+
+### Freebuff B9 anchor
+
+`BrowserActivity.java:34571` keeps the beta110-pinned call shape
+`pickTabForPaneByTid(requestCode == REQ_SPLIT_PICK_BOT, tid, "tabmenu")`
+(restored in Freebuff commit `d3bf18c8`, functionally identical to the
+`pickTabForPaneByTid(bot, tid, "tabmenu")` form the rebase left behind).
