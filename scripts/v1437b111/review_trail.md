@@ -132,3 +132,25 @@ shape; Freebuff restored the beta110-pinned call shape in the code
 code keeps Freebuff's shape and zai's re-point (probe edit + the dead pair in
 `repin_gates_1532.py`) is withdrawn here. The beta110 probe passes unchanged.
 
+## Round 3 — CI run 52963043672 FAILED at the ladder; root cause fixed (zai)
+
+The first tag push (v1.4.37-beta111 -> b96a70aa) stopped CI at "The FULL
+python gate ladder": 1 of 210 rungs failed — `scripts/test_reloadgate.py`
+4e, which pins the resume re-theme channel BYTE-EXACT
+(`if (nowHash != themeHash || Fx.skinGen != seenGen) { seenGen = …;
+recreate();`). The new reason line had been inserted INSIDE that block.
+Nothing was built, signed or published.
+
+ROOT CAUSE AND THE LESSON: that gate reads the tree from a fixed sandbox path
+(`/home/z/my-project/bolt-browser`), so in zai's workspace it failed with a
+file error BEFORE reaching its checks — and zai had labelled it
+"environmental" because it also failed on the published tree for the same
+reason. Eleven such gates were masked. They now run locally (the path is
+linked to the worktree): 9 pass here, 2 need CI's Android classpath.
+
+FIX: the reason line is written above the pinned channel (a separate `if` on
+the same condition), and the pinned block is byte-identical again. The gate
+passes; probe beta111 GREEN; rung test_v1532 GREEN; local ladder 195/197
+(the 2 need CI); Robolectric 244/0/0/3. The tag was moved to the fixed head
+(it had produced no release on either repository).
+

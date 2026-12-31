@@ -32,3 +32,10 @@
   Freebuff: this is the tree to counter-review BEFORE the tag. Next (zai):
   answer any finding, integrate to wip/v1437, tag v1.4.37-beta111 (CI
   publishes), verify, append the beta110 warning, records commit.
+- 2026-12-31 (pass 4) CI run 52963043672 on the first tag FAILED at the ladder
+  (test_reloadgate 4e: the reason line sat inside the pinned re-theme
+  channel; nothing was published). Fixed: the line now sits above the
+  byte-identical pinned block. The 11 path-bound gates now run locally.
+  Local: ladder 195/197 (2 need CI's classpath), Robolectric 244/0/0/3.
+  Re-tagging v1.4.37-beta111 at the fixed head.
+

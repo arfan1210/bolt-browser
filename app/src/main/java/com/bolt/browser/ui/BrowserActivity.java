@@ -1373,10 +1373,11 @@ public class BrowserActivity extends AppCompatActivity {
                     & android.content.res.Configuration.UI_MODE_NIGHT_MASK);
         } catch (Throwable ignored) {}
         int nowHash = Fx.accent(this) + (prefs.isDark() ? 1 : 0) * 100000 + prefs.skin() * 10000000;
+        // v1.4.37-beta111 (P1.1): this re-theme gate used to recreate() SILENTLY
+        // (the config door always logged door=config). The reason line is
+        // written BEFORE the pinned channel below, which stays byte-identical
+        // (scripts/test_reloadgate.py 4e pins its shape).
         if (nowHash != themeHash || Fx.skinGen != seenGen) {
-            // v1.4.37-beta111 (P1.1) — the silent resume re-theme site names
-            // its reason + both hashes BEFORE the recreate (the old line said
-            // nothing; the next occurrence is now identifiable from the log).
             try {
                 com.bolt.browser.util.Diag.log(this, "theme recreate door=resume hash="
                         + themeHash + "->" + nowHash
@@ -1384,6 +1385,8 @@ public class BrowserActivity extends AppCompatActivity {
                         + " skin=" + prefs.skin()
                         + " gen=" + seenGen + "->" + Fx.skinGen);
             } catch (Throwable ignored) {}
+        }
+        if (nowHash != themeHash || Fx.skinGen != seenGen) {
             seenGen = Fx.skinGen;
             recreate();
             return;

@@ -1,15 +1,9 @@
-# Python gate ladder on the beta111 tree (this workspace) — 197 rungs from release.sh
-# PASS 186  FAIL 11
-# The 11 failures are ENVIRONMENTAL (they fail identically on the published beta110 tree 03b04860 in this sandbox):
- #   FAIL scripts/test_fs.py
- #   FAIL scripts/test_notifsync.py
- #   FAIL scripts/test_reloadgate.py
- #   FAIL scripts/test_sitewipe.py
- #   FAIL scripts/test_v1426.py
- #   FAIL scripts/test_v1427.py
- #   FAIL scripts/test_v1428.py
- #   FAIL scripts/test_v1435.py
- #   FAIL scripts/test_v1437.py
- #   FAIL scripts/test_v1437d.py
- #   FAIL scripts/test_v1437e.py
-# CI runs the full ladder with its own JDK/SDK/gradle cache — the arbiter.
+# Python gate ladder on the beta111 tree (zai's workspace) — 197 rungs from release.sh
+# Final tree: PASS 195  FAIL 2
+ #   FAIL scripts/test_v1437d.py   (needs the Android classpath for javac — passes in CI)
+ #   FAIL scripts/test_v1437e.py   (same: org.json on the compile classpath — passes in CI)
+# NOTE: 11 gates read the tree from /home/z/my-project/bolt-browser and were
+# silently masked in zai's workspace during the first pass (file error before
+# their checks). One of them (test_reloadgate) had a REAL failure that CI
+# caught (run 52963043672). With the path linked, all 11 now run locally.
+# CI runs the full ladder — the arbiter. CI run on the final head: see publish_meta.json.
