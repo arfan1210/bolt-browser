@@ -21,6 +21,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
 
@@ -192,5 +193,34 @@ public class VoiceOverlaySheetTest {
             }
         }
         return null;
+    }
+
+    /** v1.4.37-beta113 (P3, zai-B review fix) — THE MIC IS THE EDIT DOOR'S
+     * EXIT, never a listening toggle: before the fix the mic's resume
+     * branch restarted the engine under the OPEN editor, letting live
+     * partials clobber the user's in-progress edits (and the System
+     * lane's onResults could deliver the ENGINE's text, discarding the
+     * open edit session). The exit stays PAUSED and the edits survive —
+     * the edited text becomes the TinyASR resume base. */
+    @Test
+    public void micDuringEdit_exitsEditMode_staysPaused_andKeepsTheEdits() {
+        Dialog d = sheet();
+        View decor = d.getWindow().getDecorView();
+        List<EditText> eds = new ArrayList<>();
+        collectEdits(decor, eds);
+        EditText et = eds.get(0);
+        // enter the edit mode: the transcript becomes an open editor
+        et.performClick();
+        assertTrue("tapping the text opens the editor", et.isFocusable());
+        et.setText("my fixed words");
+        // the mic during edit: closes the editor, does NOT resume listening
+        View mic = byDesc(decor, "Pause or resume listening");
+        assertNotNull(mic);
+        mic.performClick();
+        assertFalse("the editor closed (read-only again)", et.isFocusable());
+        assertTrue("the pill reads Paused", hasText(decor, "Paused"));
+        assertTrue("the caption invites the resume", hasText(decor, "Tap to resume"));
+        assertEquals("the user's edits survive the mic tap",
+                "my fixed words", et.getText().toString());
     }
 }

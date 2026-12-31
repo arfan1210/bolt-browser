@@ -83,6 +83,9 @@ VMT = rd("app/src/test/java/com/bolt/browser/util/VoiceModelsTest.java")
 VOST = rd("app/src/test/java/com/bolt/browser/util/VoiceOverlaySheetTest.java")
 SDT = rd("app/src/test/java/com/bolt/browser/ui/SdFolderDotTest.java")
 SFT = rd("app/src/test/java/com/bolt/browser/ui/SuggestFillTest.java")
+DE = rd("app/src/main/java/com/bolt/browser/core/DownloadEngine.java")
+DLA = rd("app/src/main/java/com/bolt/browser/ui/DlAdapter.kt")
+DRT = rd("app/src/test/java/com/bolt/browser/core/DownloadRenameTest.java")
 RELEASE = rd("scripts/release.sh")
 
 print("A. THE PUBLISH GATE (zai-B's version ceremony — RED until then, by design)")
@@ -184,10 +187,24 @@ need('else if (u.startsWith("webq:")) loadInTab(u.substring(5))' in BA,
 need("SuggestFillTest" in SFT,
      "F4 SuggestFillTest drives the real adapter path")
 
-print("G. P6 THE TRUE ON-DISK RENAME (owner e, zai-B's lane — needles land with the fix)")
-print("     (P6: the downloads rename that changes the file on disk, not just the"
-      " record — zai-B adds the needles here when it lands; the probe grows with"
-      " the round, every law lands WITH its needles)")
+print("G. P6 THE TRUE ON-DISK RENAME (owner e, zai-B)")
+need("public int rename(long id, String rawName)" in DE and "REN_COLLISION" in DE,
+     "G1 DownloadEngine.rename with its honest answer codes")
+need("DocumentsContract.renameDocument" in DE and "src.renameTo(dst)" in DE,
+     "G2 the DISK file moves (SAF renameDocument + File.renameTo)")
+need("if (dst.exists() && !dst.equals(src)) return REN_COLLISION;" in DE,
+     "G3 the collision is refused BEFORE the move (renameTo would replace)")
+need("od > 0 && nn.lastIndexOf('.') < 0" in DE,
+     "G4 the extension is kept when the owner did not retype it")
+need("it.name = nn;" in DE and "persist();" in DE and "dl rename ok=1 old=" in DE,
+     "G5 the record + downloads.json follow in the same pass (the proving diag)")
+need("renameDialog(act, it)" in DLA and "Ui.inputSheet" in DLA,
+     "G6 the DONE sheet carries the rename act + its input sheet")
+need("when (eng.rename(it.id, nn))" in DLA and "REN_COLLISION ->" in DLA,
+     "G7 every refusal answers with its own honest toast")
+need("movesTheRealFile_andTheRecordFollows" in DRT
+     and "REN_COLLISION, eng.rename" in DRT,
+     "G8 DownloadRenameTest drives the real file move + the persistence follow")
 
 print()
 if FAILS:

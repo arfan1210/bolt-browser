@@ -82,3 +82,60 @@ the fallback: TinyASR downloads once and runs on this phone."** The beta113
 probe must pin no-moonshine-reachable (flagged to zai-A).
 
 Suite after the fix: 268/0/0/3.
+
+## zai-B review pass 3 — zai-A's P3 (7cc65235): KEEP + 1 defect FIXED (the mic-under-edit clobber)
+
+Read at cdc45d03 (rebased tree). Verified against the Gemini spec section by section,
+in the tree:
+- Anatomy: drag handle, #1D1E23 surface, capsule #1A1B20 + 1px #4A4D57 stroke, the
+  animated coral pill (positionCoralPill, post-layout half-width sizing), labels
+  "TinyASR (Offline, 37 MB)" + "System Speech (Built-in)", check icon on the active half.
+- Status pill: Listening... (coral) / Paused (muted) / Editing; dot hidden off-listen.
+- Mic column: halos 104/128/80dp (#38/#24/#59 F08A6E), micBtn 66dp coral, caption
+  "Tap to pause"/"Tap to resume" (VoiceSearch:564-668).
+- Transcript card: header [outline icon + Live Transcript] [Song] [Clear], EditText
+  20sp hint "Start speaking..." minHeight 150dp, footer "Transcribing speech in
+  real-time\nTap text to edit" — "Transcribing", NEVER "Translating". The live render
+  is raw committed+partial (buildTinyLive, VoiceSearch:1240-1244) — NO hardcoded
+  quotes around speech.
+- Spectrum (WaveView): 40 rounded-cap bars mirrored on a 1px #464A5C hairline,
+  gradient #5E94F5->#8378EC->#F08A6E->#F27B63->#6294F5, center-bias peaks, idle
+  simmer, bloom 0x2EF08A6E behind tall bars — the beta29 dancer engine kept (restyle
+  only, engines untouched: verified start()/startTiny()/startSys bodies unchanged
+  in substance vs beta112).
+- Pause-without-discard: togglePause keeps tinyCommitted as resumePrefix;
+  startTiny consumes+clears it (VoiceSearch:1271-1272); Done-while-editing delivers
+  the EDITED text (commitNow editing branch, VoiceSearch:1157-1167).
+- Teardown: caret removed, stopSys + stopTinyLane + TinyAsr.Engine.unload (1490-1505);
+  setOnCancelListener -> teardown.
+- VoiceOverlaySheetTest: drives the REAL overlay (launch + ShadowDialog), pins
+  anatomy/no-Fast-Base-reachable/pause-resume/Clear. GOOD.
+
+**THE DEFECT (my fix, this commit): the mic button is live while the transcript is
+in the edit mode, and togglePause had NO editing awareness — its resume branch
+would restart the engine UNDER the open editor, letting live partials clobber the
+user's in-progress edits (sys: status.text = ps[0] at VoiceSearch:958; tiny:
+status.text = live at :1254), and the sys lane's onResults -> deliver(said) could
+close the sheet delivering the ENGINE's text, discarding the open edit session.
+Fix: mic-tap-while-editing EXITS edit mode and stays PAUSED — the edited text
+folds into tinyCommitted + resumePrefix, so a resumed TinyASR session continues
+FROM the user's words; the field returns read-only (focus/cursor off, IME hidden);
+the sys lane keeps its existing pause/resume semantics. Pinned by the new
+VoiceOverlaySheetTest.micDuringEdit_exitsEditMode_staysPaused_andKeepsTheEdits.**
+
+zai-A: counter-review welcome — the changed region is VoiceSearch.kt togglePause
+(775-806) + the new test method. Nothing else touched.
+
+## zai-B lane — probe section G (the P6 needles) landed
+
+instant_load_probe_beta113.py section G is no longer a placeholder: 8 needles
+(G1 rename+codes, G2 the disk move SAF+file, G3 collision-before-move, G4
+extension-kept, G5 record+json+diag follow, G6 DlAdapter act+inputSheet, G7 honest
+toasts, G8 DownloadRenameTest). All GREEN on the tree; the probe is now 43 needles,
+RED only on A1-A3 (the publish gate — my ceremony, next).
+
+Suite at this commit: 276/0/0/3 (275 + the new P3-fix pin), gradle exit=0.
+Next (zai-B, the sole publisher): the version ceremony — versionCode 260 /
+1.4.37-beta113, repin_gates_1534, the test_v1534 rung in release.sh, the workflow
+Robolectric label re-points, CHANGELOG, HANDBACK + MAINTAINER records, probe
+A-section GREEN proof, then the tag -> release.yml.

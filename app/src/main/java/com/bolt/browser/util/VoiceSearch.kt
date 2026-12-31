@@ -771,9 +771,35 @@ object VoiceSearch {
         /** v1.4.37-beta113 (P3) — THE PAUSE TOGGLE (the coral mic): pauses
          *  the recognition WITHOUT discarding the transcript; resume
          *  CONTINUES it (the TinyASR lane re-arms with its committed text
-         *  as the resume prefix; the System lane re-starts listening). */
+         *  as the resume prefix; the System lane re-starts listening).
+         *  v1.4.37-beta113 (P3, zai-B review fix): while the transcript is
+         *  in the edit mode the mic is the edit door's EXIT, never a
+         *  listening toggle — resuming the engine under an open editor
+         *  would let live partials clobber the user's in-progress edits
+         *  (and the System lane's onResults could deliver the ENGINE's
+         *  text, discarding the open edit session). The exit stays
+         *  PAUSED; the edited text becomes the TinyASR resume prefix, so
+         *  a resumed session continues FROM the user's words. */
         private fun togglePause() {
             if (delivered) return
+            if (editing) {
+                editing = false
+                try {
+                    val t = status.text.toString().trim()
+                    tinyCommitted.setLength(0)
+                    if (t.isNotEmpty()) tinyCommitted.append(t)
+                    resumePrefix = t
+                    status.isFocusableInTouchMode = false
+                    status.isFocusable = false
+                    status.isCursorVisible = false
+                    val imm = a.getSystemService(Context.INPUT_METHOD_SERVICE)
+                            as android.view.inputmethod.InputMethodManager
+                    imm.hideSoftInputFromWindow(status.windowToken, 0)
+                } catch (ignored: Throwable) {}
+                micCaption?.text = "Tap to resume"
+                setPill("paused")
+                return
+            }
             if (!paused) {
                 paused = true
                 micCaption?.text = "Tap to resume"
