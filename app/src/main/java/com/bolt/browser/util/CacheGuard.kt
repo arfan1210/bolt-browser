@@ -137,6 +137,20 @@ object CacheGuard {
      *  newest pages, the rest re-fetches). */
     private val TRIM_KEEP = 4L * 1024 * 1024
 
+    /** v1.4.37-beta115 (P4, zai-B) — THE ROLLING HTTP-CACHE CAP: the whole
+     *  HTTP cache across BOTH stores (app_webview* profiles + the top-level
+     *  cache/ store modern WebView actually uses) stays under this,
+     *  oldest-first, OPEN profiles included. The beta114 field corpse: the
+     *  open profile's cache grew 33 -> 43 MB during use with NO guard on it
+     *  (the budget judges `data` which excludes the cache class; the SOFT
+     *  API clear only fired when app_webview* alone crossed the bar).
+     *  Simple Cache entry files are deletable while a renderer is live —
+     *  the backend's own eviction does exactly this; the worst case is a
+     *  killed entry re-validating. 12 MB keeps the owner's during-use
+     *  Android Total ~= app 6.3 + data ~30-36 + cache ~12.5 <= ~50-54 —
+     *  the honest math rides the HANDBACK. */
+    private val HTTP_CACHE_CAP = 12L * 1024 * 1024
+
     /** Chromium's named-profile directories ("Profile <n>"): one per
      *  container since beta34. */
     private val PROFILE_DIR = Regex("Profile [0-9]{1,9}")
@@ -197,7 +211,7 @@ object CacheGuard {
      *  data and NOT user data — the one multi-MB subtree the allowlist
      *  was still blind to). */
     private val SUBTREES = arrayOf(
-        "Cache", "Code Cache", "GPUCache", "Media Cache",
+        "Cache", "HTTP Cache", "Code Cache", "GPUCache", "Media Cache",
         "GrShaderCache", "ShaderCache", "blob_storage", "Crashpad",
         "Optimization Guide",
         "Service Worker" + File.separator + "CacheStorage",
@@ -612,15 +626,30 @@ object CacheGuard {
             budgetPass(ctx, startup, web)
             return
         }
-        // mid-session: the API path first — safe with live renderers and it
-        // owns the HTTP cache (the video grower) end to end. clearCache is
-        // an INSTANCE method with an app-global effect; one WebView of the
-        // app is as good as any other
-        main.post {
-            try {
-                web?.clearCache(true)
-            } catch (_: Throwable) {
-                // a dead/detached instance — the startup sweep owns the case
+        // v1.4.37-beta115 (P4, zai-B) — THE ROLLING CAP OWNS THE HTTP CACHE
+        // MID-SESSION: oldest-first to the 12MB cap ACROSS BOTH STORES
+        // (the beta115 field corpse: the open profile's cache grew
+        // 33 -> 43 MB during use while every guard walked app_webview*
+        // only — the API path below fired all-or-nothing at best, and
+        // never in the owner's log window). The v1.3.77 API path
+        // (clearCache(true) — an INSTANCE method with an app-global
+        // effect; one WebView of the app is as good as any other)
+        // becomes the FALLBACK: it fires only when the rolling cap alone
+        // cannot bring the cache class under SOFT (a dead/detached
+        // instance falls back to the startup sweep's ownership).
+        val capFreed = try { capHttpCaches(ctx) } catch (_: Throwable) { 0L }
+        val cacheLeft = try {
+            sizeOf(dirsOf(dirs, arrayOf("Cache", "HTTP Cache")))
+        } catch (_: Throwable) { before }
+        var apiFired = 0
+        if (cacheLeft >= SOFT) {
+            apiFired = 1
+            main.post {
+                try {
+                    web?.clearCache(true)
+                } catch (_: Throwable) {
+                    // a dead/detached instance — the startup sweep owns the case
+                }
             }
         }
         // v1.3.77: the renderer-tolerant subtrees sweep at SOFT now (the
@@ -630,8 +659,9 @@ object CacheGuard {
         if (before >= HARD) {
             freed += emptyAll(dirsOf(dirs, HARD_SET))
         }
-        Diag.log(ctx, "cache guard trim " + mb(before) + "mb api=1" +
-                (if (freed > 0) " freed=" + mb(freed) + "mb" else ""))
+        Diag.log(ctx, "cache guard trim " + mb(before) + "mb api=" + apiFired
+                + " cap=" + mb(capFreed) + "mb"
+                + (if (freed > 0) " freed=" + mb(freed) + "mb" else ""))
         if (freed > 12L * 1024 * 1024) {
             main.post {
                 try {
@@ -743,6 +773,16 @@ object CacheGuard {
      *  startup pass is unbounded and exact). */
     private fun budgetPass(ctx: Context, startup: Boolean, web: WebView?) {
         try {
+            // v1.4.37-beta115 (P4, zai-B) — THE ROLLING CAP FIRST, ALWAYS:
+            // the budget below judges `data` which EXCLUDES the cache class,
+            // so the http cache can NEVER be caught by the evictTo logic —
+            // and the beta114 model-aware skip (round 2) must never be able
+            // to freeze it either. Every path into budgetPass (startup,
+            // onResume, the 3-minute foreground loop, the mid-session run)
+            // caps the http cache before anything else; the model skip
+            // below only guards the round-2 escalation, and keep=voiceModels
+            // protects the voiceModels class alone.
+            try { capHttpCaches(ctx) } catch (_: Throwable) {}
             // v1.4.37-beta106 (P1.2) — THE TRUE MEASUREMENT. beta105 summed
             // File.length() over the WHOLE data dir (cache/ and code_cache/
             // included): 167 "mb" against Android's 185 MB Data — blind to
@@ -886,6 +926,58 @@ object CacheGuard {
      *  Whole groups go, oldest first, until the dir is under [target]; the
      *  index and any file it cannot group are untouched. Returns the bytes
      *  removed. */
+    /** v1.4.37-beta115 (P4, zai-B) — THE ROLLING CAP PASS: every "Cache" /
+     *  "HTTP Cache" dir across BOTH stores, entry groups pooled and sorted
+     *  OLDEST-FIRST GLOBALLY (a cold entry in the open profile loses its
+     *  place to a hot one in a dormant profile — age is the only rank), the
+     *  oldest groups deleted until the POOL is under [HTTP_CACHE_CAP]. Runs
+     *  on every guard pass (startup, onResume, the 3-minute foreground
+     *  loop, the budget pass) — BEFORE the budget's model-aware skip, so
+     *  NOTHING can freeze it. Returns the bytes freed. */
+    fun capHttpCaches(ctx: Context): Long {
+        try {
+            val dirs = dirsOf(cacheDirs(ctx), arrayOf("Cache", "HTTP Cache"))
+            if (dirs.isEmpty()) return 0L
+            class Grp(val dir: File, val key: String, var bytes: Long, var at: Long,
+                      val files: MutableList<File>)
+            val groups = ArrayList<Grp>()
+            var total = 0L
+            for (d in dirs) {
+                val files = d.listFiles() ?: continue
+                val byKey = HashMap<String, Grp>()
+                for (f in files) {
+                    if (!f.isFile) continue
+                    val nm = f.name
+                    val i = nm.lastIndexOf('_')
+                    if (i < 8) continue                      // the index, a stray file
+                    val g = byKey.getOrPut(nm.substring(0, i)) {
+                        Grp(d, nm.substring(0, i), 0L, 0L, ArrayList()) }
+                    val len = f.length()
+                    g.bytes += len
+                    g.at = maxOf(g.at, f.lastModified())
+                    g.files.add(f)
+                    total += len
+                }
+                groups.addAll(byKey.values)
+            }
+            if (total <= HTTP_CACHE_CAP) return 0L
+            var left = total
+            var freed = 0L
+            for (g in groups.sortedBy { it.at }) {
+                if (left <= HTTP_CACHE_CAP) break
+                for (f in g.files) {
+                    val len = f.length()
+                    if (f.delete()) { freed += len; left -= len }
+                }
+            }
+            if (freed > 0L) try {
+                Diag.log(ctx, "httpcache cap total=" + mb(total) + "mb freed="
+                        + mb(freed) + "mb left=" + mb(left) + "mb dirs=" + dirs.size)
+            } catch (_: Throwable) {}
+            return freed
+        } catch (_: Throwable) { return 0L }
+    }
+
     fun trimHttpCacheOldestFirst(dir: File, target: Long): Long {
         try {
             val files = dir.listFiles() ?: return 0L
@@ -934,7 +1026,18 @@ object CacheGuard {
         for (root in roots) {
             val rn = root.name
             if (!root.isDirectory) continue
-            if (!(rn == "app_webview" || rn.startsWith("app_webview_"))) continue
+            // v1.4.37-beta115 (P4, zai-B) — THE TOP-LEVEL CACHE STORE JOINS
+            // THE WALK. Modern WebView (the owner's 159.0.8154) keeps its
+            // HTTP cache INSIDE the app's own cache dirs — <data>/cache/
+            // Default/Cache, code_cache/… — NOT under app_webview. The
+            // beta115 field log is the corpse: httpCache 33828kb grew to
+            // 43252kb during use while EVERY guard walked app_webview* only
+            // (~10.5MB there): `before` never crossed SOFT, the mid-session
+            // run returned silent, the budget judges `data` which EXCLUDES
+            // the cache class — so the single biggest during-use grower had
+            // NO guard on it at all. Both stores walk now.
+            val isCacheStore = rn == "cache" || rn == "code_cache"
+            if (!(isCacheStore || rn == "app_webview" || rn.startsWith("app_webview_"))) continue
             // v1.4.37-beta105 (P3): every named container profile too — the
             // beta104 walk saw Default only, so a container's caches were
             // invisible to every budget here

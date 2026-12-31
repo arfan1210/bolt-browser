@@ -91,9 +91,22 @@ need('"voice song action=route"' in VS and "music.youtube.com/search?q=" in rd(
         "app/src/main/java/com/bolt/browser/ui/BrowserActivity.java"),
      "F1 the Song leg is wired (the transcript -> YT-Music search route)")
 
-print("G. P4 THE OPEN-CACHE CAP (owner d, zai-B's lane — needles land with the fix)")
-print("     (the open-profile httpCache continuous <=12MB trim + the budget keep-skip"
-      " narrowed to the kept class only; zai-B adds the needles here when it lands)")
+print("G. P4 THE OPEN-CACHE CAP + THE STORE-WALK FIX (owner d, zai-B)")
+need('rn == "cache" || rn == "code_cache"' in CG,
+     "G1 THE STORE-WALK FIX: the top-level cache/ store modern WebView uses JOINS the guard walk")
+need('"Cache", "HTTP Cache", "Code Cache"' in CG,
+     "G2 both cache layouts walked (Cache + the HTTP Cache naming)")
+need("HTTP_CACHE_CAP = 12L * 1024 * 1024" in CG,
+     "G3 the rolling cap constant (12 MB, dated)")
+need("fun capHttpCaches(ctx: Context): Long" in CG
+     and "groups.sortedBy { it.at }" in CG,
+     "G4 the cap pass: entry groups pooled ACROSS stores, oldest-first globally")
+need('"httpcache cap total="' in CG and '"mb dirs="' in CG,
+     "G5 the cap's own diag line")
+need("try { capHttpCaches(ctx) } catch (_: Throwable) {}" in CG,
+     "G6 the cap runs at the budget-pass TOP — BEFORE the model skip (nothing freezes it)")
+need("api=" + '" + apiFired' in CG or 'api=" + apiFired' in CG,
+     "G7 the API all-or-nothing path is the FALLBACK now (the trim line names api=0|1 + cap=)")
 
 print("H. P2 THE TINYASR STRIP VERDICT (owner b, zai-B's lane — needles land with the fix)")
 print("     (the dossier-based verdict: an upstream en-only pack exists or the honest"

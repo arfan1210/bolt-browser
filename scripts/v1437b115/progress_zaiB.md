@@ -62,3 +62,59 @@ Verified in the tree at acbd3c4a:
   right instrument shape; my needles land with each fix.
 
 Next (zai-B): P4 — the open-profile httpCache cap + the skip narrowing.
+
+## zai-B lane — P4 landed: THE STORE-WALK FIX + THE ROLLING CAP (the real corpse, root-caused)
+
+THE ROOT CAUSE (verified against the owner's log + the tree, deeper than
+the pre-read): modern WebView (159.0.8154) keeps its HTTP cache in the
+TOP-LEVEL cache/ store (<data>/cache/Default/Cache), NOT under
+app_webview — StorageTruth's own topClass proves it (cache/ maps to the
+httpCache bucket; the owner's breakdown httpCache=33828kb ~= cache=
+33836kb, while app_webview holds only ~10.5MB). CacheGuard.cacheDirs()
+walked app_webview* ONLY, so: `before` (the SOFT/HARD gate) never saw
+the 33-43MB; the mid-session run returned silent; the budget judges
+`data` which EXCLUDES the cache class — the biggest during-use grower
+had NO guard on it at all. The pre-read's "skip freezes eviction" was
+the visible symptom; zai-A's partial refutation (round 1 still runs)
+was right, and the store-walk miss is the true root.
+- THE STORE-WALK FIX: cacheDirs() walks the top-level cache/ +
+  code_cache/ stores too (their profile dirs + SUBTREES), and SUBTREES
+  gains "HTTP Cache" (both cache layouts). The startup sweep now empties
+  the store at every cold start.
+- THE ROLLING CAP: HTTP_CACHE_CAP=12MB; capHttpCaches() pools the entry
+  groups of every Cache/HTTP Cache dir across BOTH stores and trims
+  OLDEST-FIRST GLOBALLY (age is the only rank — a cold entry in the open
+  profile loses to a hot one in a dormant one) until the pool is under
+  12MB. Simple Cache entry files are deletable live (the backend's own
+  eviction does exactly this; worst case a killed entry re-validates) —
+  the comment + the HANDBACK say so honestly. The diag:
+  "httpcache cap total=<n>mb freed=<n>mb left=<n>mb dirs=<n>".
+- THE WIRING: the cap runs at the budget-pass TOP — every path (startup,
+  onResume, the 3-min foreground loop, the mid-session run) caps before
+  anything else, so the beta114 model skip (which stays, correctly
+  guarding only the round-2 escalation) can never freeze it. Mid-session
+  the cap OWNS the http cache; the v1.3.77 API clearCache(true)
+  all-or-nothing path becomes the FALLBACK (fires only when the cap
+  cannot reach SOFT; the trim line now names api=0|1 + cap=<n>mb).
+- THE CONVERGENCE (the owner's 4.2): mid-session over-SOFT caches now
+  converge — cap to 12, the budget sees the capped data (cache-class
+  excluded from data, tiny site data under 42) and stays silent: no
+  over=1 line at all (pinned by the re-pointed test). With the model the
+  skip fires honestly (keep=voiceModels skip=1) AND the cap still ran.
+- THE HONEST MATH (for the HANDBACK): during-use Total without model ~=
+  app 6.3 + data ~30-36 + cache <=12.5 => ~48-54 depending on site data
+  (localStorage/IDB grow with use and are site data — never touched);
+  87.76 -> ~50 at the owner's usage. The 43MB corpse is dead; the last
+  ~4MB of the gap is live site data, honestly named.
+- Tests: +3 laws (topLevelCacheStore_isWalked_emptiedAtStartup;
+  httpCacheRollingCap_holdsTwelveAcrossStores_midSession — the age rank
+  crosses store boundaries, the newest survive, the diag;
+  modelKeepsBudgetOver_theCapStillRuns — the cap runs despite skip=1);
+  1 dated re-point (midSession rolling -> the TWO-STAGE law + the
+  convergence assertion). CacheBudgetTest 11/0; full tree 286/0/0/3
+  (gradle exit=0); test_cacheguard + the era probes GREEN; probe
+  section G (7 needles) GREEN.
+- DEBUG CORPSE for the record: the cap's entry-group law skips
+  blockfile-era names (data_0 — '_' at index < 8); fixtures must write
+  real Simple-Cache entry names, or the cap correctly ignores them as
+  strays.

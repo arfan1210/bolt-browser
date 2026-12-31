@@ -386,15 +386,22 @@ public class CacheBudgetTest {
         joinThread("bolt-cache-guard");
 
         long caches = cacheBytesIn(webviewRoot);
-        assertTrue("the rolling keep survives (the newest 4 MB per dormant profile): " + caches,
-                caches > 0L && caches <= 10 * 4L * MB + 2L * MB);
+        // v1.4.37-beta115 re-point (zai-B P4): the TWO-STAGE law — the
+        // GLOBAL rolling cap holds the http-cache pool at <= 12 MB first
+        // (the per-dormant 4 MB round-1 trim still exists for the
+        // over-budget path; the cap is tighter and runs first), and the
+        // budget below then sees the CAPPED data — 12 MB of cache-class +
+        // tiny site data is UNDER evictTo, so the budget stays silent: the
+        // mid-session over-SOFT cache CONVERGES (no over=1 line at all —
+        // the owner's 4.2 ask, proven).
+        assertTrue("the rolling cap holds the pool (the newest 12 MB survive): " + caches,
+                caches > 0L && caches <= 12L * MB + 2L * MB);
         assertEquals("every profile dir survives (referenced — never deleted)", 10,
                 cookieJarsIn(webviewRoot));
-        assertTrue("under the beta114 budget (42 MB): " + du(dataRoot), du(dataRoot) < 42L * MB);
         String t = tail();
-        assertTrue(t, t.contains("storage budget total=") && t.contains("over=1")
-                && t.contains("overAfter=0")
-                && t.contains("dormant=10") && t.contains("orphans=0"));
+        assertTrue(t, t.contains("httpcache cap ") && t.contains("cache guard trim "));
+        assertFalse("the budget CONVERGED under the cap (no over=1 line)",
+                t.contains(" over=1 "));
     }
 
     /** v1.4.37-beta114 (P6, zai-B) — THE MODEL-AWARE ESCALATION SKIP: with
@@ -427,6 +434,101 @@ public class CacheBudgetTest {
      *  when the non-model data genuinely balloons past the target the
      *  escalation still fires (the rolling keep cannot reach 42 MB), the
      *  caches go whole, the site data never touches. */
+    /** v1.4.37-beta115 (P4, zai-B) — THE TOP-LEVEL CACHE STORE IS WALKED.
+     *  The field corpse: modern WebView keeps its HTTP cache in
+     *  <data>/cache/Default/Cache — 33 -> 43 MB during use while every
+     *  guard walked app_webview* only. The startup sweep now empties it
+     *  with every other cache subtree. */
+    @Test
+    public void topLevelCacheStore_isWalked_emptiedAtStartup() throws Exception {
+        File topStore = new File(dataRoot, "cache/Default/Cache");
+        writeSparse(new File(topStore, "entry0_0"), 30L * MB);
+        assertTrue("fixture: the top-level store holds 30 MB", du(topStore) >= 30L * MB);
+
+        CacheGuard.check(ctx, true);
+        joinThread("bolt-cache-guard");
+
+        assertEquals("the top-level cache store emptied at cold start",
+                0L, du(topStore));
+        assertTrue(tail().contains("cache guard start "));
+    }
+
+    /** v1.4.37-beta115 (P4, zai-B) — THE ROLLING CAP: the HTTP cache pool
+     *  across BOTH stores (an open app_webview profile + the top-level
+     *  cache/ store) trims OLDEST-FIRST to the 12 MB cap mid-session —
+     *  the age rank crosses store boundaries, the newest entries survive,
+     *  the diag names the pass. The API all-or-nothing path stays the
+     *  fallback (it does not fire when the cap reaches under SOFT). */
+    @Test
+    public void httpCacheRollingCap_holdsTwelveAcrossStores_midSession() throws Exception {
+        String[] names = makeProfiles(2, 0, 0);       // referenced, not-open -> dormant
+        for (int i = 0; i < names.length; i++) {
+            File cache = new File(webviewRoot, "Profile " + (30 + i) + "/Cache");
+            for (int e = 0; e < 3; e++) {
+                File f = new File(cache, String.format("%016x", e) + "_0");
+                writeSparse(f, 2L * MB);
+                f.setLastModified(1_700_000_000_000L + e * 60_000L + i);
+            }
+        }
+        // the top-level store: the NEWEST entries live here (they must survive)
+        File topStore = new File(dataRoot, "cache/Default/Cache");
+        for (int e = 0; e < 3; e++) {
+            File f = new File(topStore, String.format("%016x", 10 + e) + "_0");
+            writeSparse(f, 2L * MB);
+            f.setLastModified(1_800_000_000_000L + e * 60_000L);
+        }
+        liveTabs(names);
+        resetLastAudit();                            // 18 MB pool > the 12 MB cap
+
+        CacheGuard.check(ctx, false);
+        joinThread("bolt-cache-guard");
+
+        long pool = du(new File(webviewRoot, "Profile 30/Cache"))
+                + du(new File(webviewRoot, "Profile 31/Cache"))
+                + du(topStore);
+        assertTrue("the pool is capped at 12 MB (got " + (pool / MB) + " MB)", pool <= 12L * MB);
+        assertTrue("the rolling cap keeps the newest entries (the pool is not emptied)",
+                du(topStore) >= 2L * MB);
+        String t = tail();
+        assertTrue(t, t.contains("httpcache cap ") && t.contains(" dirs="));
+    }
+
+    /** v1.4.37-beta115 (P4, zai-B) — THE CAP NEVER FREEZES BEHIND THE MODEL
+     *  SKIP: with the ~40 MB model keeping the budget honestly over, the
+     *  beta114 round-2 skip still fires (keep=voiceModels skip=1) — but the
+     *  rolling cap runs BEFORE it, so the http cache cannot balloon behind
+     *  the skip (the brief's freeze corpse, fixed at the root). */
+    @Test
+    public void modelKeepsBudgetOver_theCapStillRuns() throws Exception {
+        writeSparse(new File(ctx.getFilesDir(), "voice/tinyasr/model.bin"), 40L * MB);
+        // the cache fixture uses REAL Simple-Cache entry names (the cap
+        // groups by the prefix before the last '_' at index >= 8 — a
+        // blockfile-era data_0 name is a "stray" the grouping law skips)
+        String[] names = makeProfiles(2, 0, 1);      // jars + 1 MB idb each
+        for (int i = 0; i < names.length; i++) {
+            File cache = new File(webviewRoot, "Profile " + (30 + i) + "/Cache");
+            for (int e = 0; e < 3; e++) {
+                File f = new File(cache, String.format("%016x", e) + "_0");
+                writeSparse(f, 4L * MB);
+                f.setLastModified(1_700_000_000_000L + e * 60_000L + i);
+            }
+        }
+        liveTabs(names);                             // 24 MB of referenced cache + the model
+        resetLastAudit();
+
+        CacheGuard.check(ctx, false);
+        joinThread("bolt-cache-guard");
+
+        String t = tail();
+        assertTrue(t, t.contains("storage budget total=") && t.contains(" keep=voiceModels")
+                && t.contains(" skip=1"));
+        assertTrue("the cap ran despite the skip", t.contains("httpcache cap "));
+        long caches = cacheBytesIn(webviewRoot);
+        assertTrue("the cache pool came under the cap even with the model over: " + caches,
+                caches <= 12L * MB + 4L * MB);       // + the per-dormant-profile round-1 keep
+        assertEquals("every IndexedDB store survives", 2, idbFilesIn(webviewRoot));
+    }
+
     @Test
     public void modelPlusGenuineOvergrowth_theEscalationStillFires() throws Exception {
         // MID-SESSION: the startup sweep would empty the caches on its own
