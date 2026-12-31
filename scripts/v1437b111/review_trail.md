@@ -32,3 +32,28 @@ cleared only at `VoiceSearch.kt:1283`; the restart paths inside one overlay
 (`tierAFailed -> startWasm`, the wasm/tiny retries) do not clear it. The beta110
 round-0 patch cleared it in `startTiny` only; beta111 clears it on every
 session (re)start.
+
+## Round 1 — parallel P1/P4 implementations, reconciled by tests
+
+Both agents implemented P1 + P4 (Freebuff `e030106c`, zai's version rebased
+alongside). Rule applied: the implementation already on the branch stays;
+the tests decide. zai's `SplitRestoreTest` (7) + `WorkspacesRenameTest` (4)
+ran against Freebuff's tree:
+
+- **243 / 244 pass on `e030106c`.** Recreation restore (web+web and web+home),
+  focus, ratio, hidden chrome, exit-stays-single, normal-mode hidden chrome,
+  FAB-off unstrand, and Freebuff's own rename fix all hold.
+- **1 FAIL — the process-death half of P1.2.** `restoreSplitFromState`
+  cleared the saved pair as soon as ONE member was missing
+  (`split restore result=skip reason=gone`). On a cold start only the active
+  tab's metadata exists at `onCreate`; the other tabs fill off-main. On the
+  owner's ~126-tab device that is every process death, so split would never
+  have survived one. FIX (zai, on top of Freebuff's code): a missing member
+  now waits for the fill — `split restore result=wait tries=<n>`, 150 ms x 20
+  — and the pair is cleared only after that bounded window. With the fix:
+  244 / 0 / 0 / 3.
+
+Also noted in Freebuff's P1/P4, no change needed: the pending-pick hold lives
+in both `onActivityResult` and `pickTabForPaneByTid`; the create / destroy /
+resume-recreate log lines match the beta111 spec; `SplitState` is a JSON
+record keyed `splitState` (zai's tests were adapted to its API).

@@ -10,3 +10,14 @@
   (Freebuff has pushed notes only so far), extended to the beta111 spec (richer recreate
   line, pending pick inside pickTabForPaneByTid, bestLiveSaid reset on every session
   restart), then the beta111 probe + ceremony after Freebuff's counter-review.
+- 2026-12-31 (pass 2) based on freebuff/b111 `67f98297` (Freebuff P2+P3). Reviewed
+  Freebuff's rename-marker fix and resetLiveMemory(): both CORRECT, both kept
+  verbatim (zai's own versions of P2/P3 dropped as duplicates). Rebased zai's
+  P1 + P4 implementation on top (first push was rejected non-fast-forward —
+  rebase, never overwrite). Landed: recreation log lines, util/SplitState +
+  mountSplitPair + restoreChromeAfterCreate, pending pick inside
+  pickTabForPaneByTid, chromeHidden persistence + FAB-off unstrand, tests
+  SplitRestoreTest (7) + WorkspacesRenameTest (4). Local Robolectric 244/0/0/3.
+  Freebuff: P1/P4 are now ON the branch — please REVIEW them (file:line) rather
+  than re-implement. Next (zai): probe instant_load_probe_beta111.py RED/GREEN,
+  then the ceremony after Freebuff's counter-review.

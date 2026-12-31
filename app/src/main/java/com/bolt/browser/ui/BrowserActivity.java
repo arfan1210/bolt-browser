@@ -11076,12 +11076,33 @@ public class BrowserActivity extends AppCompatActivity {
                 }
             }
             if (ti < 0 || bi < 0 || ti == bi) {
+                // zai review (beta111): ONE member absent at onCreate is the
+                // NORMAL cold-start shape — only the active tab's metadata is
+                // restored synchronously, the rest fills off-main
+                // ("launch deferred restore=<n>"). Discarding here meant split
+                // never survived a process death on a many-tab device (the
+                // owner's holds ~126). WAIT for the fill; clear only once the
+                // bounded retry window has passed (the member is really gone).
+                boolean oneMissing = (ti < 0) != (bi < 0);
+                if (oneMissing && splitRestoreTries < SPLIT_RESTORE_MAX_TRIES) {
+                    try {
+                        ui.removeCallbacks(splitRestoreRun);
+                        ui.postDelayed(splitRestoreRun, 150L);
+                    } catch (Throwable ignored) {}
+                    try {
+                        com.bolt.browser.util.Diag.log(this, "split restore result=wait tries="
+                                + splitRestoreTries);
+                    } catch (Throwable ignored) {}
+                    return false;
+                }
+                splitRestoreTries = 0;
                 com.bolt.browser.util.SplitState.clear(this);
                 try {
                     com.bolt.browser.util.Diag.log(this, "split restore result=skip reason=gone");
                 } catch (Throwable ignored) {}
                 return false;
             }
+            splitRestoreTries = 0;
             Tab tTop = tm.tabs.get(ti), tBot = tm.tabs.get(bi);
             // rebuild both members' views through the ordinary single-pane pass
             tm.active = ti;
@@ -11122,9 +11143,25 @@ public class BrowserActivity extends AppCompatActivity {
         }
     }
 
+    /** zai review (beta111): the bounded retry for a member the deferred tab
+     *  fill has not landed yet (150 ms x 20 = 3 s). */
+    private static final int SPLIT_RESTORE_MAX_TRIES = 20;
+    private int splitRestoreTries = 0;
+    private final Runnable splitRestoreRun = this::splitRestoreTick;
+
+    private void splitRestoreTick() {
+        try {
+            if (splitOn() || incognito) return;
+            splitRestoreTries++;
+            restoreSplitFromState();
+        } catch (Throwable ignored) {}
+    }
+
     /** v1.4.37-beta111 (P1.2/P4) — onCreate door: pair restore, then the
      *  hidden FAB state on whichever chrome owns the screen. */
     protected void restoreSplitAndChrome() {
+        splitRestoreTries = 0;
+        try { ui.removeCallbacks(splitRestoreRun); } catch (Throwable ignored) {}
         try { restoreSplitFromState(); } catch (Throwable ignored) {}
         try {
             if (chromeHidden) {

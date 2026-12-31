@@ -72,3 +72,42 @@ the durable crash record ships; the exact crash sig is owner-device-only
 the pick-path class of crash and the 8 Robolectric repros prove the paths.
 P4's WASM verdict is evidence-based and honestly recorded; System (online)
 never defaults without consent (privacy law held).
+
+---
+
+## zai review round 0 (reviewer/fixer) — the crash premise corrected, the real P1 added
+
+**The on-branch "ACCEPTED" verdict above is superseded on one point.** The
+owner's 14:12:52 incident was NOT a crash: no `UNCAUGHT` line (the handler at
+`BoltApp.java:250-261` has logged every uncaught exception since v1.3.20), no
+second `app start`, and the restart reads `filters coalesce skip=unchanged
+gen=2` / `web pool take=hit prewarmMs=19` / `tab hist restore idx=1 warm` — a
+LIVE process. `BrowserActivity` was recreated inside it and split was never
+re-entered. `tabs cold=126` is the same list restored at 14:11:54; the second
+picker session returned no result at all.
+
+**Kept (verified):** CrashLog (one handler, a small durable record, the
+`crash last=` line); the single chrome owner + FAB + fullscreen; the TinyASR
+finish reset + WAV probe; the System (online) tier + wasm relabel; the voice
+sheet rebuild; the launch deferral; the gates. The FAB show-path fix in
+`35944e24` was a real bug and stays.
+
+**Reworked:** `Workspaces.rename` left the new `liveWorkspace` marker behind,
+so renaming the ACTIVE space made every later cold start run `reconcileLive`
+and swap the live tab list for the space's stale snapshot — fixed
+(`WorkspacesRenameTest`). The "identity door" stays (harmless, one honest
+`stale=1` line) but closes no crash: the pick path already resolved by identity.
+
+**Added (the real P1):** split pair / ratio / focused pane / chrome-hidden
+survive a recreation AND a process death (`util/SplitState.java`,
+`mountSplitPair`, `restoreChromeAfterCreate`); every recreation names itself
+(`theme recreate door=resume`, `activity create saved=`, `activity destroy
+finishing= changingConfig=`); a pick result arriving while the pair is not
+mounted is stashed and applied after the restore; hidden chrome can no longer
+be stranded by switching the floating button off.
+
+**Verified here:** baseline 233/0/0/3 reproduced on `35944e24`; fixed tree
+**241/0/0/3** (8 new tests); `test_v1531`, both beta110 probes GREEN; repin
+idempotent. **For the integrator:** the pinned tally label moves 233 -> 241 as
+a dated re-point, and HANDBACK/MAINTAINER/CHANGELOG must describe the incident
+as a recreation, not a crash. Full record: `scripts/v1437b110/zai_review_round0.md`.
