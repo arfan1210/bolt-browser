@@ -98,3 +98,43 @@ compile verified).
   13/13 on the published beta114 head da166d6b (worktree); GREEN
   9/13 on the round tree (the 4: the publish gate + my own next item
   I1, the audit table). Next: the P3 audit sweep.
+
+## Log (cont. 3) — the P3 design-consistency audit
+- 2027-01-01 (zai-A): design_audit.md LANDED (scripts/v1437b115/) —
+  the sweep table: ~28 surfaces compliant-by-construction, 17 FIXED
+  this round, 4 EXEMPT with named reasons. THE FIXES (all riding the
+  house family): SettingsHome confirmExit -> noticeSheet; Password
+  Vault: add/edit form + view-password + delete-confirm + vault-reset
+  -> showFormSheet/noticeSheet; Backup: both passphrase forms ->
+  showFormSheet WITH explicit "Skip — <without passwords>" rows (the
+  original cancel doors preserved verbatim: the export/import still
+  runs without passwords, said aloud); Bolt AI: all three privacy
+  confirms -> noticeSheet; BackgroundSurvival: both offers ->
+  noticeSheet (the message carries the battery guidance; the filled
+  action + the version record); ScreenTranslate: the 4-door script
+  picker -> choiceSheet (extra doors as rows), the OCR-source + the
+  target pickers -> choiceSheet, the translated-block viewer ->
+  noticeSheet (the non-activity-context corner keeps the legacy dialog
+  honestly); BrowserActivity: BOTH stock split PopupMenus (the pane
+  overflow + the ratio presets) -> choiceSheet. ui/ is now ZERO
+  stock AlertDialog builders (the static law).
+  EXEMPT (named reasons in the table): BoltAuthenticator x2 +
+  ScreenTranslate's headless download consent (latch-synchronized
+  bridge prompts — the house sheet family has NO dismiss callback;
+  converting risks wedging the WebAuthn/translate bridge thread on
+  outside-tap for the full 60-180s await), ScreenTranslate's OCR
+  progress (non-cancelable modal progress; no house progress-sheet
+  component exists), WebView-hosted content (standing).
+  THE LONGPRESS NO-ANCHOR VERDICT: NOT A CORPSE — verified at
+  BrowserActivity ~:23650: reason=no-anchor is the HEALTHY native-
+  selection fall-through (the anchor probe found no text-bearing
+  anchor -> return false -> the WebView selects natively). lpSelection
+  merely counts the door. The owner's three occurrences were
+  long-presses landing on non-text regions on z.ai.
+  EVIDENCE: suite 283/0/0/3; FULL LADDER 176/176 after 5 dated era
+  re-points (v1424 OCR door, v1430 AI confirm, v1431 churn gate,
+  v1528 + beta107 probe G5 — the Swap row). Probes: beta113/114/115
+  all GREEN on the round tree (115's only REDs = the publish gate).
+  zai-A's round lane COMPLETE: P1 + the probe + the audit. B's lanes:
+  P4 (the open-cache cap), P2 (the TinyASR verdict), the 262
+  ceremony.

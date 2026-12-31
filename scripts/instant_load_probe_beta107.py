@@ -161,8 +161,10 @@ need('"split pick pane=" + pane' in BA and '" via=" + via' in BA,
      "G3 the line: split pick pane=top|bot via=tabmenu (noop=1 / auto=swap)")
 need("protected void swapSplitPanes()" in BA and '"split swap top="' in BA,
      "G4 the swap: members exchange, the ratio complements, the line names it")
-need('"Swap top ↔ bottom"' in BA and "if (t.startsWith(\"Swap\")) { swapSplitPanes(); return true; }" in BA,
-     "G5 the presets menu carries Swap")
+# v1.4.37-beta115 re-point (2027-01-01, zai-A P3): the stock PopupMenu retired
+# onto the house choice sheet — the Swap door is a row now.
+need('"Swap top ↔ bottom"' in BA and "if (i == 3) { swapSplitPanes(); return; }" in BA,
+     "G5 the presets sheet carries Swap (a choice-sheet row)")
 need("lastHandleUp" in BA and "now - lastHandleUp[0] < 350L" in BA and "swapSplitPanes();" in BA,
      "G6 a double-tap on the handle swaps")
 need("splitWeight = com.bolt.browser.util.SplitRatio.clamp(1f - splitWeight" in BA

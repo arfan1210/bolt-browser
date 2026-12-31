@@ -10908,39 +10908,41 @@ public class BrowserActivity extends AppCompatActivity {
                 com.bolt.browser.util.Diag.log(this, "split bar pane="
                         + (botPane ? "bot" : "top") + " action=overflow");
             } catch (Throwable ignored) {}
-            android.widget.PopupMenu pm = new android.widget.PopupMenu(this, anchor);
-            android.view.Menu m = pm.getMenu();
-            m.add(0, 1, 0, "Choose tab\u2026");
-            m.add(0, 2, 1, "Swap top \u2194 bottom");
+            // v1.4.37-beta115 (P3) — the stock anchored PopupMenu retired
+            // onto the house CHOICE SHEET (the audit: every option list is
+            // the same sheet family — the same rows, motion, swipe-dismiss;
+            // the anchor argument is no longer needed).
+            java.util.ArrayList<String> opts = new java.util.ArrayList<>();
+            java.util.ArrayList<Runnable> acts = new java.util.ArrayList<>();
+            opts.add("Choose tab\u2026");
+            acts.add(() -> openSplitTabMenu(botPane));
+            opts.add("Swap top \u2194 bottom");
+            acts.add(this::swapSplitPanes);
             // v1.4.37-beta110 (P2.2) — fullscreen rides EVERY pane's overflow:
             // hides both pane bars + the divider grip, restores on tap again.
-            m.add(0, 3, 2, "Fullscreen");
-            m.add(0, 4, 3, "Exit split");
+            opts.add("Fullscreen");
+            acts.add(() -> setSplitFullscreen(!splitFullscreen, "pane"));
+            opts.add("Exit split");
+            acts.add(() -> exitSplitView(true));
             // v1.4.37-beta112 (P5.4) — THE REACHABLE SETTINGS DOOR (owner g:
             // "I don't have a bottom bar to go to settings and switch
             // dark-light modes"): the BOTTOM pane's overflow carries
             // Settings + the Dark/Light flip — <=2 taps from the split view,
             // on the bar the owner actually sees at the screen bottom.
             if (botPane) {
-                m.add(0, 5, 4, "Settings");
-                m.add(0, 6, 5, "Dark / light toggle");
+                opts.add("Settings");
+                acts.add(() -> Ui.launchSatellite(BrowserActivity.this,
+                        SettingsHomeActivity.class));
+                opts.add("Dark / light toggle");
+                acts.add(this::splitFlipTheme);
             }
-            pm.setOnMenuItemClickListener(item -> {
-                if (item.getItemId() == 1) { openSplitTabMenu(botPane); return true; }
-                if (item.getItemId() == 2) { swapSplitPanes(); return true; }
-                if (item.getItemId() == 3) {
-                    setSplitFullscreen(!splitFullscreen, "pane");
-                    return true;
-                }
-                if (item.getItemId() == 4) { exitSplitView(true); return true; }
-                if (item.getItemId() == 5) {
-                    Ui.launchSatellite(BrowserActivity.this, SettingsHomeActivity.class);
-                    return true;
-                }
-                if (item.getItemId() == 6) { splitFlipTheme(); return true; }
-                return false;
-            });
-            pm.show();
+            Ui.choiceSheet(this, botPane ? "Bottom pane menu" : "Top pane menu",
+                    opts.toArray(new String[0]), 0, i -> {
+                        try { acts.get(i).run(); } catch (Throwable t) {
+                            com.bolt.browser.util.Diag.log(this, "split menu err="
+                                    + t.getClass().getSimpleName());
+                        }
+                    });
         } catch (Throwable ignored) {}
     }
 
@@ -11736,26 +11738,23 @@ public class BrowserActivity extends AppCompatActivity {
             final LinearLayout.LayoutParams topLp, final LinearLayout.LayoutParams botLp,
             final int minPanePx, final String pairKey) {
         try {
-            android.widget.PopupMenu pm = new android.widget.PopupMenu(this, anchor);
-            android.view.Menu m = pm.getMenu();
-            m.add("Top 30% · bottom 70%");
-            m.add("50 / 50");
-            m.add("Top 70% · bottom 30%");
-            m.add("Swap top ↔ bottom");
-            pm.setOnMenuItemClickListener(item -> {
+            // v1.4.37-beta115 (P3) — the stock anchored PopupMenu retired onto
+            // the house CHOICE SHEET (the audit law: every option list is
+            // the sheet family; the anchor argument is no longer needed).
+            Ui.choiceSheet(this, "Split ratio",
+                    new String[]{"Top 30% · bottom 70%", "50 / 50",
+                            "Top 70% · bottom 30%", "Swap top ↔ bottom"},
+                    0, i -> {
                 try {
-                    String t = String.valueOf(item.getTitle());
-                    if (t.startsWith("Swap")) { swapSplitPanes(); return true; }
-                    int pct = t.startsWith("Top 30") ? 30 : t.startsWith("Top 70") ? 70 : 50;
+                    if (i == 3) { swapSplitPanes(); return; }
+                    int pct = i == 0 ? 30 : i == 2 ? 70 : 50;
                     splitWeight = com.bolt.browser.util.SplitRatio.clamp(com.bolt.browser.util.SplitRatio.preset(pct), ll.getHeight(), minPanePx);
                     topLp.weight = splitWeight;
                     botLp.weight = 1f - splitWeight;
                     ll.requestLayout();
                     commitSplitRatio(pairKey, "preset:" + pct);
                 } catch (Throwable ignored) {}
-                return true;
             });
-            pm.show();
         } catch (Throwable ignored) {}
     }
 

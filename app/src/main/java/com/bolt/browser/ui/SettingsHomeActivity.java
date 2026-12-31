@@ -10,7 +10,6 @@ import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
-import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
 
 import com.bolt.browser.R;
@@ -948,11 +947,12 @@ public class SettingsHomeActivity extends AppCompatActivity {
     }
 
     private void confirmExit() {
-        new AlertDialog.Builder(this)
-                .setMessage(R.string.exit_warning)
-                .setPositiveButton(R.string.yes, (d, w) -> exitNow())
-                .setNegativeButton(R.string.no, null)
-                .show();
+        // v1.4.37-beta115 (P3) — the stock message-AlertDialog retired onto
+        // the house notice sheet (the audit: every confirm rides the same
+        // sheet family, motion + press law included; a tap outside = No).
+        String msg = getString(R.string.exit_warning);
+        com.bolt.browser.util.Ui.noticeSheet(this, "Exit Bolt?", msg,
+                getString(R.string.yes), this::exitNow);
     }
 
     private void exitNow() {

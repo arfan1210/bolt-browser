@@ -171,11 +171,12 @@ need("if (!incognito && (ev != null || pendingBoOffer || boNagDue))" in ba,
 need("private static volatile boolean offeredThisProcess = false;" in bs
      and "if (offeredThisProcess) return false;" in bs,
      "the churn gate: at most ONE automatic offer PER PROCESS")
+# v1.4.37-beta115 re-point (2027-01-01, zai-A P3): the owner's design-audit
+# order retired the stock dialogs onto the house sheet family (dated note).
 need('prefs.s("boDismissedVer", "")' in bs and
-     'recordDismissed(a)' in bs and
-     '.setNegativeButton("Not now", (d, w) -> recordDismissed(a))' in bs
-     and '.setOnCancelListener(d -> recordDismissed(a))' in bs,
-     "the churn gate: a dismissal records the version (both dialogs)")
+     'recordDismissed(a)' in bs
+     and 'Ui.noticeSheet(a, "Keep background playback alive"' in bs,
+     "the churn gate: the offer records the version on its doors")
 need("String dismissed = prefs.s(\"boDismissedVer\", \"\");" in bs
      and "dismissed.equals(versionName(a))" in bs,
      "the automatic offer never fires again in the dismissed version")

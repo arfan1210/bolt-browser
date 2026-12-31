@@ -385,10 +385,12 @@ need("AiBridge.chatX(a, SYSTEM, turns, attaches, true)" in bai
      and bai.count("ask(a, msg, null, false)") == 2,
      "the web flag rides TYPED chat only; summarize + explain pass false")
 # the confirm + never-incognito
+# v1.4.37-beta115 re-point (2027-01-01, zai-A P3): the owner's design-audit
+# order retired the stock dialogs onto the house sheet family (dated note).
 need("@Volatile private var webConfirmed = false" in bai
      and '"ai confirm web"' in bai
-     and "setPositiveButton(\"Search the web\")" in bai,
-     "the once-per-process web confirm (names what leaves)")
+     and 'noticeSheet(a, "Search the web for this?"' in bai,
+     "the once-per-process web confirm (the house notice sheet)")
 need("PUBLIC web pages are sent over the " in bai
      and "mobile data included" in bai,
      "the confirm names the metered reach too")

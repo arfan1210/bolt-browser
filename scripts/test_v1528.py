@@ -172,8 +172,10 @@ need('"split pick pane=" + pane' in BA and '" via=" + via + " title="' in BA,
      "E3 the line: split pick pane=top|bot tab=<idx> via=<v> title=<t> (+ noop/auto)")
 need("protected void swapSplitPanes()" in BA and '"split swap top="' in BA,
      "E4 the swap + its line (top=<idx> bot=<idx> ratio=<a>/<b>)")
-need('"Swap top ↔ bottom"' in BA and "if (t.startsWith(\"Swap\")) { swapSplitPanes(); return true; }" in BA,
-     "E5 the presets menu carries Swap")
+# v1.4.37-beta115 re-point (2027-01-01, zai-A P3): the owner's design-audit
+# order retired the stock dialogs onto the house sheet family (dated note).
+need('"Swap top ↔ bottom"' in BA and "if (i == 3) { swapSplitPanes(); return; }" in BA,
+     "E5 the presets sheet carries Swap (a choice-sheet row)")
 need("now - lastHandleUp[0] < 350L" in BA, "E6 the double-tap swap on the handle")
 need("clamp(1f - splitWeight" in BA, "E7 the swap complements the ratio (each tab keeps its share)")
 need("commitSplitRatio(pairKey, \"drag\")" in BA and 'splitRatioLine("restore", pairKey)' in BA

@@ -170,8 +170,10 @@ need("private fun tessPackOf(code: String): String? = when (code) {" in st_code,
      "the translate_codes -> tesseract pack mapping table exists")
 need("private fun pickSrcLanguage(a: Activity, then: () -> Unit)" in st_code,
      "the OCR SOURCE picker dialog exists (separate from the target)")
-need('setNegativeButton("OCR language: " + srcLabelOf(a, srcPack(a))' in st,
-     "the mode picker carries the OCR-language door (RAW)")
+# v1.4.37-beta115 re-point (2027-01-01, zai-A P3): the owner's design-audit
+# order retired the stock dialogs onto the house sheet family (dated note).
+need('rows.add("OCR language: " + srcLabelOf(a, srcPack(a)))' in st,
+     "the mode picker carries the OCR-language door (a choice-sheet row, RAW)")
 need("private fun srcPack(a: Context): String {" in st_code
      and "srcPack(a)   // v1.4.24" in st,
      "every pipeline entry resolves the source choice before langs use")

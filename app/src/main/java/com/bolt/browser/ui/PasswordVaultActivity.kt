@@ -9,7 +9,6 @@ import android.view.View
 import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.TextView
-import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import com.bolt.browser.R
 import com.bolt.browser.util.Fx
@@ -414,35 +413,47 @@ class PasswordVaultActivity : AppCompatActivity() {
                     .firstOrNull { it.user == e.user }
             if (full?.pass != null) passEt.setText(full.pass)
         }
-        AlertDialog.Builder(this)
-                .setTitle(if (e == null) "Add password" else "Edit saved login")
-                .setView(col)
-                .setPositiveButton(R.string.save) { _, _ ->
-                    val h = host.text.toString().trim()
-                    val u = user.text.toString().trim()
-                    val p = passEt.text.toString()
-                    if (h.isEmpty() || p.isEmpty()) {
-                        Fx.toast(this, "Site and password are required")
-                        return@setPositiveButton
+        // v1.4.37-beta115 (P3) — the stock form-AlertDialog retired onto
+        // the house FORM SHEET (Ui.showFormSheet, the beta8 retire law):
+        // the fields ride the pill style + the sheet's motion/press laws;
+        // the sheet stays open ONLY on a failed save (the toast names it).
+        val fields = ArrayList<android.view.View>()
+        fields.add(host)
+        fields.add(user)
+        fields.add(passEt)
+        Ui.showFormSheet(this,
+                if (e == null) "Add password" else "Edit saved login",
+                fields, getString(R.string.save)) {
+            val h = host.text.toString().trim()
+            val u = user.text.toString().trim()
+            val p = passEt.text.toString()
+            if (h.isEmpty() || p.isEmpty()) {
+                Fx.toast(this, "Site and password are required")
+                false
+            } else {
+                // a changed identity is a true EDIT: the old row goes
+                // first, then the upsert lands the new one
+                if (e != null && (h != e.host || u != e.user)) {
+                    PasswordVault.delete(this, e.host, e.user)
+                }
+                when (PasswordVault.saveEx(this, h, u, p)) {
+                    PasswordVault.SAVE_OK -> {
+                        Fx.toast(this, if (e == null) "Saved" else "Updated")
+                        rebuild()
+                        true
                     }
-                    // a changed identity is a true EDIT: the old row goes
-                    // first, then the upsert lands the new one
-                    if (e != null && (h != e.host || u != e.user)) {
-                        PasswordVault.delete(this, e.host, e.user)
+                    PasswordVault.SAVE_INPUT -> {
+                        Fx.toast(this, "Site and password are required"); false
                     }
-                    when (PasswordVault.saveEx(this, h, u, p)) {
-                        PasswordVault.SAVE_OK -> {
-                            Fx.toast(this, if (e == null) "Saved" else "Updated")
-                            rebuild()
-                        }
-                        PasswordVault.SAVE_INPUT -> Fx.toast(this, "Site and password are required")
-                        PasswordVault.SAVE_UNREADABLE ->
-                                Fx.toast(this, "The vault can't be read — reset it first")
-                        else -> Fx.toast(this, "Could not save - vault write failed")
+                    PasswordVault.SAVE_UNREADABLE -> {
+                        Fx.toast(this, "The vault can't be read — reset it first"); false
+                    }
+                    else -> {
+                        Fx.toast(this, "Could not save - vault write failed"); false
                     }
                 }
-                .setNegativeButton(R.string.cancel, null)
-                .show()
+            }
+        }
     }
 
     private fun rebuild() {
@@ -480,15 +491,14 @@ class PasswordVaultActivity : AppCompatActivity() {
             reset.setTextColor(Fx.accentText(this))
             reset.setPadding(0, Fx.dp(this, 6), 0, Fx.dp(this, 6))
             reset.setOnClickListener {
-                AlertDialog.Builder(this)
-                        .setMessage("Delete the unreadable vault? The listed " +
-                                "logins cannot be recovered on this device.")
-                        .setPositiveButton(R.string.yes) { _, _ ->
-                            PasswordVault.deleteAll(this)
-                            rebuild()
-                        }
-                        .setNegativeButton(R.string.cancel, null)
-                        .show()
+                // v1.4.37-beta115 (P3) — the stock confirm retired onto the
+                // house notice sheet (one filled action; outside = cancel).
+                Ui.noticeSheet(this, "Delete the unreadable vault?",
+                        "The listed logins cannot be recovered on this device.",
+                        getString(R.string.yes)) {
+                    PasswordVault.deleteAll(this)
+                    rebuild()
+                }
             }
             host.addView(reset, LinearLayout.LayoutParams(-1, -2))
         }
@@ -597,23 +607,26 @@ class PasswordVaultActivity : AppCompatActivity() {
         val pad = Fx.dp(this, 22)
         tv.setPadding(pad, pad / 2, pad, 0)
         tv.setTextIsSelectable(true)
-        AlertDialog.Builder(this)
-                .setTitle(e.host)
-                .setView(tv)
-                .setPositiveButton(R.string.copy) { _, _ -> copy("Bolt password", pass) }
-                .setNegativeButton(R.string.cancel, null)
-                .show()
+        // v1.4.37-beta115 (P3) — the stock view-AlertDialog retired onto
+        // the house form sheet (the selectable TextView rides as the field;
+        // the filled action copies + closes).
+        val fields = ArrayList<android.view.View>()
+        fields.add(tv)
+        Ui.showFormSheet(this, e.host, fields, getString(R.string.copy)) {
+            copy("Bolt password", pass)
+            true
+        }
     }
 
     private fun confirmDelete(e: PasswordVault.Entry) {
-        AlertDialog.Builder(this)
-                .setMessage("Delete the saved login for " + e.host + "?")
-                .setPositiveButton(R.string.delete) { _, _ ->
-                    PasswordVault.delete(this, e.host, e.user)
-                    rebuild()
-                }
-                .setNegativeButton(R.string.cancel, null)
-                .show()
+        // v1.4.37-beta115 (P3) — the stock confirm retired onto the house
+        // notice sheet (one filled destructive action; outside = cancel).
+        Ui.noticeSheet(this, "Delete the saved login?",
+                "The saved login for " + e.host + " goes.",
+                getString(R.string.delete)) {
+            PasswordVault.delete(this, e.host, e.user)
+            rebuild()
+        }
     }
 
     companion object {
