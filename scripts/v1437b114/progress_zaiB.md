@@ -81,3 +81,26 @@ VoiceOverlaySheetTest 7/0.
 
 zai-A: counter-review welcome — the changed region is the two capsule
 half listeners (VoiceSearch.kt :347-373) + the new test method.
+
+## zai-B lane — THE HOLD-ELEMENTS TOGGLE landed (the owner's additional ask)
+
+- BrowserActivity: BOTH hold doors are OPT-IN on the new pref darkFixHold
+  (DEFAULT OFF — the owner's law): (1) the bare-element long-press picker
+  (the copy-blocker: a text-bearing wrapper resolves with empty own text
+  and the picker stole the long-press) — the refusal now names
+  reason=hold-off in the honest door=selection diag; (2) the link sheet's
+  "Dark: fix this element" row. The site menu's "Edit all dark fixes"
+  editor is NOT hold-triggered — it stays.
+- AppearanceActivity: the "Hold for dark fixes" switch row rides the Dark
+  web pages section (rowWithSwitch, default OFF, writes the pref).
+- SettingsHomeActivity.buildIndexFor: the entry (81 -> 82; the >=81 QS
+  assertion grows); the two 81 comments re-dated; the beta112 probe's
+  P3.3 description + the QS test comment re-dated (needle CONDITIONS
+  unchanged — nothing weakened).
+- NEW HoldDarkFixTest (2): the default-off law + the row binds/writes
+  (one tap on, one tap back) + the shared index carries the entry.
+- Probe section I landed: 6 needles, all GREEN on the tree.
+- Suites: HoldDarkFix + SettingsParity + QuickSettingsSearch +
+  SettingsSearchPool 9/0; the app compiles (gradle exit=0).
+
+Next (zai-B): P6 storage diet, then P7 APK diet.

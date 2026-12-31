@@ -23619,9 +23619,21 @@ public class BrowserActivity extends AppCompatActivity {
                                 try { tw = ptw == null ? 0 : Integer.parseInt(ptw.trim()); }
                                 catch (Throwable ignored) {}
                                 String dHost = Fx.hostOf(activeTab().url == null ? "" : activeTab().url);
-                                if (psel != null && !psel.trim().isEmpty()
+                                // v1.4.37-beta114 (zai-B, the owner's
+                                // additional ask): the hold-for-dark-fixes door
+                                // is OPT-IN now (darkFixHold, default OFF) —
+                                // the field: "it interferes when I try to copy
+                                // texts, instead of the text being selected I
+                                // get the pop up for dark fixes". A
+                                // text-bearing WRAPPER resolves with empty own
+                                // text and the picker stole the long-press;
+                                // with the toggle off the native selection
+                                // path is UNTOUCHED.
+                                boolean darkHoldEligible = psel != null
+                                        && !psel.trim().isEmpty()
                                         && tw < 4 && !dHost.isEmpty()
-                                        && siteDarkNow(dHost)) {
+                                        && siteDarkNow(dHost);
+                                if (darkHoldEligible && prefs.b("darkFixHold", false)) {
                                     try {
                                         com.bolt.browser.util.Diag.log(this,
                                                 "longpress type=" + type
@@ -23636,7 +23648,9 @@ public class BrowserActivity extends AppCompatActivity {
                                         com.bolt.browser.util.Diag.log(this,
                                                 "longpress type=" + type
                                                         + " resolved=0 door=selection"
-                                                        + " reason=no-anchor");
+                                                        + " reason="
+                                                        + (darkHoldEligible
+                                                        ? "hold-off" : "no-anchor"));
                                     } catch (Throwable ignored) {}
                                     statAdd("lpSelection", 1);   // v1.4.37-beta4 (P10)
                                 }
@@ -23896,7 +23910,14 @@ public class BrowserActivity extends AppCompatActivity {
             // element picker). One row opens the picker sheet; the picker
             // owns the +/x grammar and the live apply.
             try {
-                if (darkSel != null && !darkSel.trim().isEmpty()) {
+                // v1.4.37-beta114 (zai-B, the owner's additional ask): this
+                // HOLD-triggered dark-fix row obeys the same darkFixHold
+                // toggle (default OFF) as the bare-element picker — every
+                // hold-for-dark-fixes door is opt-in, so long-press stays
+                // clean for text copying. The site menu's "Edit all dark
+                // fixes" editor is NOT hold-triggered — it stays.
+                if (darkSel != null && !darkSel.trim().isEmpty()
+                        && prefs.b("darkFixHold", false)) {
                     String dHost = Fx.hostOf(activeTab().url == null ? "" : activeTab().url);
                     if (!dHost.isEmpty() && siteDarkNow(dHost)) {
                         LinearLayout drow = new LinearLayout(this);

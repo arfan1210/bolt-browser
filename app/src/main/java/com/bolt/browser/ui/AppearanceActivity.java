@@ -467,6 +467,20 @@ public class AppearanceActivity extends AppCompatActivity {
                     Fx.webGen++;
                 });
         list.addView(dwRow);
+        // v1.4.37-beta114 (zai-B, the owner's additional ask) — THE
+        // HOLD-ELEMENTS TOGGLE: "add the option turn off hold elements for
+        // dark fixes with default being turned off as keeping it on it
+        // interferes when I try to copy texts, instead of the text being
+        // selected I get the pop up for dark fixes." Default OFF — the
+        // long-press returns to the native text-selection path; turning it
+        // on re-arms BOTH hold doors (the bare-element picker + the link
+        // sheet's dark row). The site menu's dark-fixes editor is always
+        // available (it is not hold-triggered).
+        LinearLayout holdRow = rowWithSwitch("Hold for dark fixes",
+                "Long-press a page element to pick its dark verdict — off keeps long-press free for text selection",
+                prefs.b("darkFixHold", false),
+                on -> prefs.set("darkFixHold", on));
+        list.addView(holdRow);
         // v1.3.40 — PER-SITE DARK EXCEPTIONS MANAGER (round-4 #12): the
         // page-menu chip's backlog, one screen with bulk toggle + reset.
         LinearLayout exRow = new LinearLayout(this);

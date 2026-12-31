@@ -311,7 +311,8 @@ def main():
          and 'shEt.setHint(getString(R.string.settings_search_hint))' in _qs,
          "P3.2 the fake tap-through field is dead — a REAL EditText rides the QS sheet")
     need("SettingsHomeActivity.buildIndexFor(this, qsSettingsSink())" in _qs,
-         "P3.3 the QS sheet searches the SAME 81-entry index (one index, two consumers)")
+         "P3.3 the QS sheet searches the SAME shared index (one index, two consumers; "
+         "81 entries at beta112, 82 since the beta114 hold-for-dark-fixes entry)")
     need('com.bolt.browser.util.Diag.log(this, "quick search len="' in _qs
          and '" results=" + found' in _qs and '" shown=" + shown' in _qs,
          "P3.4 the diag: quick search len=<n> results=<m> shown=<s> (privacy — never the query text)")

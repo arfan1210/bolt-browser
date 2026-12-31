@@ -511,14 +511,16 @@ public class SettingsHomeActivity extends AppCompatActivity {
 
     /** v1.4.37-beta112 (P3) — THE SHARED SETTINGS-INDEX SINK: every index
      *  entry's destination routes through these doors so the QUICK
-     *  SETTINGS sheet can search the SAME 81-entry index this screen's
+     *  SETTINGS sheet can search the SAME 82-entry index this screen's
      *  search field searches (the owner: "Search in quick settings does
      *  not work and takes me to deep settings after clicking to search.
      *  Make the search in quick settings also search ALL the settings").
      *  The home screen answers the two surface-card doors with its own
      *  live switches; every other door is the plain launch / deep link /
      *  hint the entry always used — ONE index, TWO consumers, ONE parity
-     *  count (settings parity entries=81 phantoms=0). */
+     *  count (settings parity entries=81 phantoms=0 at beta112; 82 since
+     *  the beta114 hold-for-dark-fixes entry — the >=81 assertion grows).
+     */
     public interface Sink {
         Context ctx();
         void launch(Intent i);
@@ -667,6 +669,12 @@ public class SettingsHomeActivity extends AppCompatActivity {
                             sink.launch(new Intent(c, BackupActivity.class))));
             out.add(entry(R.drawable.ic_droplet, c.getString(R.string.accent_color), c.getString(R.string.cat_appearance), appearance));
             out.add(entry(R.drawable.ic_moon, c.getString(R.string.dark_web_pages), c.getString(R.string.cat_appearance), appearance));
+            // v1.4.37-beta114 (zai-B, the owner's additional ask): the
+            // hold-for-dark-fixes toggle rides the Appearance screen's
+            // Dark web pages section (81 -> 82 entries; the >=81 parity
+            // assertion grows with it).
+            out.add(entry(R.drawable.ic_moon, "Hold for dark fixes",
+                    c.getString(R.string.cat_appearance), appearance));
             out.add(entry(R.drawable.ic_edit, c.getString(R.string.font_size), c.getString(R.string.cat_appearance), appearance));
             out.add(interactionEntry(R.drawable.ic_reload, c.getString(R.string.pull_to_refresh)));
             out.add(interactionEntry(R.drawable.ic_arrow_down, c.getString(R.string.url_bar_bottom)));

@@ -30,9 +30,11 @@ import static org.junit.Assert.assertTrue;
  * The beta111 corpse: the QS sheet's search field was a FAKE TextView —
  * a tap closed the sheet and opened SettingsHomeActivity (the owner: "takes
  * me to deep settings after clicking to search"). The fix: the field is an
- * EditText wired to the SAME 81-entry index the settings home searches
- * (SettingsHomeActivity.buildIndexFor — ONE index, TWO consumers), results
- * render INSIDE the sheet, and a tap deep-links the real row.
+ * EditText wired to the SAME shared index the settings home searches
+ * (SettingsHomeActivity.buildIndexFor — ONE index, TWO consumers; 81
+ * entries at beta112, 82 since the beta114 hold-for-dark-fixes entry —
+ * the >=81 assertion grows with it), results render INSIDE the sheet,
+ * and a tap deep-links the real row.
  *
  * This test pins: (1) the shared index builds the IDENTICAL list through the
  * home sink and the QS sink (count + titles + phantoms), (2) the QS sheet

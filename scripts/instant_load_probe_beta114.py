@@ -48,6 +48,9 @@ CHANGELOG = rd("CHANGELOG.md")
 VS = rd("app/src/main/java/com/bolt/browser/util/VoiceSearch.kt")
 VOST = rd("app/src/test/java/com/bolt/browser/util/VoiceOverlaySheetTest.java")
 BA = rd("app/src/main/java/com/bolt/browser/ui/BrowserActivity.java")
+AA = rd("app/src/main/java/com/bolt/browser/ui/AppearanceActivity.java")
+SHA = rd("app/src/main/java/com/bolt/browser/ui/SettingsHomeActivity.java")
+HDT = rd("app/src/test/java/com/bolt/browser/ui/HoldDarkFixTest.java")
 RELEASE = rd("scripts/release.sh")
 
 print("A. THE PUBLISH GATE (zai-B's version ceremony — RED until then, by design)")
@@ -111,10 +114,22 @@ print("H. P7 THE APK SIZE DIET (owner j, zai-B's lane — needles land with the 
 print("     (the retired-moonshine asset strip + shrinkResources; the"
       " before/after bytes; zai-B adds the needles here when it lands)")
 
-print("I. THE HOLD-ELEMENTS TOGGLE (the owner's additional task, zai-B's lane —"
-      " needles land with the fix)")
-print("     (darkFixHold default OFF gating BOTH hold doors; the Appearance row;"
-      " zai-B adds the needles here when it lands)")
+print("I. THE HOLD-ELEMENTS TOGGLE (the owner's additional task, zai-B)")
+need('if (darkHoldEligible && prefs.b("darkFixHold", false))' in BA,
+     "I1 the bare-element hold door is OPT-IN (darkFixHold, default OFF)")
+need('if (darkSel != null && !darkSel.trim().isEmpty()\n                        && prefs.b("darkFixHold", false))' in BA,
+     "I2 the link sheet's dark row obeys the SAME toggle")
+need('(darkHoldEligible\n                                                        ? "hold-off" : "no-anchor")' in BA,
+     "I3 the refusal diag names reason=hold-off (the honest door=selection)")
+need('rowWithSwitch("Hold for dark fixes"' in AA
+     and 'prefs.b("darkFixHold", false)' in AA,
+     "I4 the Appearance Dark-web section carries the toggle (default OFF)")
+need('"Hold for dark fixes"' in SHA
+     and '82 since' in SHA,
+     "I5 the shared settings index carries the entry (81 -> 82, dated)")
+need("holdForDarkFixes_defaultOff_theAppearanceRowBindsAndWrites" in HDT
+     and "theSharedIndexCarriesTheHoldEntry" in HDT,
+     "I6 HoldDarkFixTest pins the default-off law + the index entry")
 
 print()
 if FAILS:
