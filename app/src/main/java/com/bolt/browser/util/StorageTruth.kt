@@ -65,6 +65,13 @@ object StorageTruth {
         var prefsTop = ""
         /** the biggest voicemodel dirs, "name=kb" (top 4) */
         var voiceTop = ""
+        /** shared_prefs files seen, and the kb the top-5 list does not explain */
+        var prefsFiles = 0
+        var prefsRest = 0L
+        /** the biggest no_backup children, "name=kb" (top 5) */
+        var noBackupTop = ""
+        /** the device-protected data dir's bytes (0 when absent) */
+        var deDirBytes = 0L
         fun add(k: String, v: Long) { cat[k] = (cat[k] ?: 0L) + v }
         fun total() = data + cache
     }
@@ -161,7 +168,10 @@ object StorageTruth {
         n == "files" -> "@files"
         n == "databases" || n == "db" -> "dbs"
         n == "shared_prefs" -> "@prefs"
-        n == "no_backup" -> "@prefs"
+        // beta108: no_backup is its own class — folding it into "prefs" is
+        // one way beta107's line could show prefs=4260kb with a top list
+        // that explained 36kb of it
+        n == "no_backup" -> "@noBackup"
         else -> "trulyUnknown"
     }
 
@@ -240,6 +250,9 @@ object StorageTruth {
                 }
                 "@prefs" -> kids.sortedBy { it.name }.forEach { c ->
                     out.add(Item(c, if (VAULT_FILE.matches(c.name)) "vault" else "prefs"))
+                }
+                "@noBackup" -> kids.sortedBy { it.name }.forEach { c ->
+                    out.add(Item(c, "noBackup"))
                 }
             }
         } catch (t: Throwable) {}
@@ -336,6 +349,17 @@ object StorageTruth {
                     }
                     // the data dir's own blocks + its loose files
                     if (!w.partial && root != null) s.add("other", loose(root, w))
+                    // v1.4.37-beta108 (P3.6) — the DEVICE-PROTECTED data dir
+                    // (/data/user_de/0/<pkg>) is the app's own storage that
+                    // installd counts in "Data" and a walk rooted at the
+                    // credential-encrypted dir never sees
+                    try {
+                        val de = ctx.createDeviceProtectedStorageContext().dataDir
+                        if (de != null && de.isDirectory && de.absolutePath != root?.absolutePath) {
+                            val b = w.du(de)
+                            if (!w.partial) { s.add("deDir", b); s.deDirBytes = b }
+                        }
+                    } catch (t: Throwable) {}
                     // the external files dir is part of Android's "Data"
                     try {
                         val exts = ctx.getExternalFilesDirs(null)
@@ -384,9 +408,9 @@ object StorageTruth {
                     if (blob > 0) { s.add("histBlobs", blob); s.add("other", -blob) }
                     s.histTabs = tabs
                 } catch (t: Throwable) {}
-                try { s.prefsTop = topNames(listOf(File(ctx.filesDir.parentFile, "shared_prefs"),
-                        File(ctx.filesDir.parentFile, "no_backup")), s) } catch (t: Throwable) {}
-                try { s.voiceTop = topNames(File(ctx.filesDir, "voicemodels"), s) } catch (t: Throwable) {}
+                try { s.prefsTop = topNames(listOf(File(ctx.filesDir.parentFile, "shared_prefs")), s, tally = true) } catch (t: Throwable) {}
+                try { s.noBackupTop = topNames(listOf(File(ctx.filesDir.parentFile, "no_backup")), s) } catch (t: Throwable) {}
+                try { s.voiceTop = topNames(listOf(File(ctx.filesDir, "voicemodels")), s) } catch (t: Throwable) {}
             }
             // data = every category except httpCache (cache/ and code_cache/),
             // which is Android's "Cache" share together with the external
@@ -397,11 +421,26 @@ object StorageTruth {
         }
     }
 
-    /** the biggest children of a dir as "name=kb" (top 4; app names only).
-     *  Only ever pointed at shared_prefs/ and voicemodels/ — small trees. */
-    private fun topNames(dirs: List<File>, s: Snap): String {
+    /** a name safe to print: app/platform identifiers only — every char
+     *  outside [A-Za-z0-9_. -] becomes "_", long names are cut to 40. A
+     *  pref file NAME is never user data, but it is also never trusted. */
+    private fun safePrint(n: String): String {
+        val sb = StringBuilder()
+        for (ch in n) sb.append(if (ch in SAFE_CHARS) ch else '_')
+        return if (sb.length > 40) sb.substring(0, 40) + "…" else sb.toString()
+    }
+    private const val SAFE_CHARS = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_. -"
+
+    /** the biggest children of the given dirs as "name=kb" (top 5).
+     *  Names are sanitized, never skipped: beta107's list showed 36kb of a
+     *  4260kb class because a name that failed the pattern was dropped
+     *  whole. With [tally] the Snap carries the file count and the share
+     *  the list does not explain (prefsFiles= / prefsRest=). */
+    private fun topNames(dirs: List<File>, s: Snap, tally: Boolean = false): String {
         try {
             val sizes = ArrayList<Pair<String, Long>>()
+            var files = 0
+            var total = 0L
             for (dir in dirs) {
                 val kids = dir.listFiles() ?: continue
                 for (k in kids) {
@@ -409,17 +448,21 @@ object StorageTruth {
                     // the prefs' ".xml" suffix is Chromium's, not the reader's —
                     // the owner reads "bolt_dark_verdicts", not "…verdicts.xml"
                     val nm = if (k.name.endsWith(".xml")) k.name.dropLast(4) else k.name
-                    if (!SAFE_NAME.matches(nm)) continue
-                    sizes.add(Pair(nm, Walker(Long.MAX_VALUE).du(k)))
+                    val b = Walker(Long.MAX_VALUE).du(k)
+                    sizes.add(Pair(safePrint(nm), b))
+                    files++
+                    total += b
                 }
             }
             sizes.sortByDescending { it.second }
             val sb = StringBuilder()
-            val top = sizes.take(5)
-            for ((idx, e) in top.withIndex()) {
+            var listed = 0L
+            for ((idx, e) in sizes.take(5).withIndex()) {
                 if (idx > 0) sb.append(';')
                 sb.append(e.first).append('=').append(kb(e.second)).append("kb")
+                listed += e.second
             }
+            if (tally) { s.prefsFiles = files; s.prefsRest = maxOf(0L, total - listed) }
             return sb.toString()
         } catch (t: Throwable) { return "" }
     }
@@ -478,7 +521,7 @@ object StorageTruth {
             "filtersDerived", "dbs", "prefs", "vault", "downloads", "crash", "offline",
             "other", "voiceModels", "favicons", "codeCache", "gpuCache", "blob",
             "localStorage", "serviceWorker", "sharedProto", "fontCache", "pnacl",
-            "webviewMisc", "trulyUnknown")
+            "webviewMisc", "trulyUnknown", "noBackup", "deDir")
 
     fun kb(b: Long) = b / KB
 
@@ -499,7 +542,9 @@ object StorageTruth {
                 .append(" partial=").append(s.partial)
                 .append(" resumed=").append(s.resumed)
         if (s.pending > 0) sb.append(" pending=").append(s.pending)
+        sb.append(" prefsFiles=").append(s.prefsFiles).append(" prefsRest=").append(kb(s.prefsRest)).append("kb")
         if (s.prefsTop.isNotEmpty()) sb.append(" prefsTop=").append(s.prefsTop)
+        if (s.noBackupTop.isNotEmpty()) sb.append(" noBackupTop=").append(s.noBackupTop)
         if (s.voiceTop.isNotEmpty()) sb.append(" voiceTop=").append(s.voiceTop)
         return sb.toString()
     }
@@ -565,7 +610,14 @@ object StorageTruth {
                 .append("Crash reports  ").append(cat("crash")).append('\n')
                 .append("App files  ").append(cat("other")).append('\n')
                 .append("Unexplained  ").append(cat("trulyUnknown")).append('\n')
+                .append("Device-protected storage  ").append(cat("deDir")).append('\n')
                 .append("HTTP cache (Android Cache)  ").append(cat("httpCache")).append('\n')
+                // beta108 (P3.6): the honest gap between this walk and the
+                // Android Settings figure
+                .append("\nAndroid Settings reads about 7% higher (it counts in 1000-based "
+                        + "MB, these are KiB) and adds system files no app can read (the "
+                        + "ART/dalvik cache and profiles). The device-protected share is "
+                        + "listed above; the rest of that gap is the system's.\n")
                 .toString()
     }
 }

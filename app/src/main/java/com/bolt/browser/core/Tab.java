@@ -2032,6 +2032,11 @@ public class Tab {
      *  A prefs file whose profile dir is gone AND whose name no registry
      *  or record names is dead weight — it goes. Never touches the
      *  default profile's prefs. Returns the freed bytes. */
+    /** a per-profile prefs file name (the ".xml" stripped): an optional
+     *  package/root prefix, then the profile DIR name. Group 2 = the dir. */
+    private static final java.util.regex.Pattern PROFILE_PREF_NAME =
+            java.util.regex.Pattern.compile("([A-Za-z0-9_.]+_)?(Profile [0-9]{1,9})");
+
     public static long sweepDanglingProfilePrefs(Context c) {
         long freed = 0L;
         try {
@@ -2072,8 +2077,12 @@ public class Tab {
                 String nm = f.getName();
                 if (!f.isFile() || !nm.endsWith(".xml")) continue;
                 String dirName = nm.substring(0, nm.length() - 4);
-                if (!com.bolt.browser.ui.BrowserActivity.CONTAINER_PROFILE_DIR
-                        .matcher(dirName).matches()) continue;
+                // beta108: the file name may carry a package/root prefix
+                // ("<pkg>_app_webview_Profile 12") — the DIR name is what
+                // the registries and our record know, so match the tail
+                java.util.regex.Matcher pm = PROFILE_PREF_NAME.matcher(dirName);
+                if (!pm.matches()) continue;
+                dirName = pm.group(2);
                 if (known.contains(dirName)) continue;
                 long b = com.bolt.browser.util.StorageTruth.nodeBytes(f);
                 if (f.delete()) { freed += b; n++; }

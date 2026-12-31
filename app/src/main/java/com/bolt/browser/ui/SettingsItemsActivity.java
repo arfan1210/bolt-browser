@@ -920,9 +920,9 @@ public class SettingsItemsActivity extends BaseListActivity {
         buildScripts(rows);
         // v1.4.37-beta108 (P1.1/P1.2) — THE REAL ROWS (not phantom search):
         // Storage budget + Voice models live here so browsing Settings shows them.
-        Row sb = action(R.drawable.ic_dl_arch, "Storage budget", null, this::showStorageBudget);
-        sb.sub = "Keep data under " + prefs.storageEvictMb() + " MB · see where it lives";
-        rows.add(sb);
+        Row budgetRow = action(R.drawable.ic_dl_arch, "Storage budget", null, this::showStorageBudget);
+        budgetRow.sub = "Keep data under " + prefs.storageEvictMb() + " MB · see where it lives";
+        rows.add(budgetRow);
         final Row[] vmRef = new Row[1];
         Row vm2 = action(R.drawable.ic_mic, "Voice models", null, this::showVoiceModels);
         vmRef[0] = vm2;
