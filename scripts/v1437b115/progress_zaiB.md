@@ -118,3 +118,50 @@ was right, and the store-walk miss is the true root.
   blockfile-era names (data_0 — '_' at index < 8); fixtures must write
   real Simple-Cache entry names, or the cap correctly ignores them as
   strays.
+
+## zai-B lane — P2 landed: THE TINYASR STRIP VERDICT (iii, the honest one)
+
+- THE RESEARCH (against the pinned upstream, repo sha 0b8ad96c, last
+  modified 2026-12-29 — active, still no en-only pack): models/ holds 44
+  packs; every English-containing one is multilingual — en-ru-uk
+  (33,400,935 B, current), en-es-it-pt (32,201,841), en-fa (30,111,631),
+  en-km (30,127,841). NO en-only pack exists.
+- THE DESIGN TRUTH: one shared INT4 Zipformer AM + per-language
+  tokenizers — the four en-* packs all weigh 30-33MB (the AM is the
+  floor; the languages ride nearly free). The smallest swap (en-fa)
+  saves 3.3MB (~8%) while changing the language set and risking the
+  owner-praised accuracy — REJECTED per the brief's own priority.
+  Re-quantization cannot shrink INT4; a genuinely smaller en-only pack
+  means retraining (the export scripts export FROM a trained
+  checkpoint) — the hand-hacked-model hard rule forbids the shortcut.
+- THE SPEED HALF OF THE ASK IS ALREADY TRUE: the decoder is
+  English-locked (LANG="en"); ru/uk cost nothing at run time.
+- WHAT SHIPS: the honest sentence in the Settings > Voice models note
+  ("The ~37 MB pack is the English pack... no smaller English-only
+  download exists"), the dossier
+  scripts/v1437b115/tinyasr_strip_verdict.md, and the HANDBACK section.
+  The pinned pack sha 5215d4e6...2f53 is UNCHANGED — no model file
+  touched.
+- Probe section H landed (5 needles, GREEN); VoiceModelsTest +
+  VoiceOverlaySheetTest 13/0.
+
+## zai-B review pass 2 — zai-A's P3 audit (9047fa8a): KEEP
+
+- The sweep table read in full: 13 compliant families + 17 FIXED (both
+  stock split PopupMenus -> the choice sheet; the settings exit, 4
+  password-vault dialogs, 2 backup passphrase forms, 3 Bolt-AI confirms,
+  2 background-playback offers, 4 screen-translate surfaces ->
+  noticeSheet/formSheet/choiceSheet) + 4 EXEMPT with named reasons (the
+  latch-synchronized WebAuthn bridge prompts, the non-cancelable OCR
+  progress, the headless download consent, WebView content — all
+  legitimate).
+- The longpress no-anchor verdict verified at the code level:
+  reason=no-anchor IS the healthy fall-through (the probe found no
+  text-bearing anchor; the native selection proceeds) — the owner's
+  three lpSelection lines were long-presses on non-text regions. NOT a
+  corpse; recorded.
+- The static zero-law independently re-verified: `new AlertDialog.Builder`
+  has ZERO hits in ui/ (the one remaining stock builder is the EXEMPT
+  BoltAuthenticator bridge prompt in util/); no PopupMenu remains in ui/.
+- Merged-tree verification after my rebase: full suite 286/0/0/3
+  (gradle exit=0); the probe RED only on the publish gate A1-A3.

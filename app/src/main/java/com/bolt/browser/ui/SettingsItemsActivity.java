@@ -672,7 +672,17 @@ public class SettingsItemsActivity extends BaseListActivity {
                 + "the downloaded engine's files only — voice search offers the "
                 + "download again the next time you use it. With \"Keep voice "
                 + "models\" off (the default) the engine's files leave when you "
-                + "close Bolt.");
+                + "close Bolt."
+                // v1.4.37-beta115 (P2, zai-B) — THE ENGLISH-ONLY STRIP
+                // VERDICT, said plainly where the owner looks: the upstream
+                // pack is one shared model with per-language tokenizers —
+                // ru/uk ride nearly free (8% of the bytes) and cost nothing
+                // at run time (the decoder is English-locked); no smaller
+                // English pack exists upstream. Full evidence:
+                // scripts/v1437b115/tinyasr_strip_verdict.md.
+                + " The ~37 MB pack is the English pack — it ships as one "
+                + "shared model with ru/uk riding along at no run-time cost; "
+                + "no smaller English-only download exists.");
         body.addView(note, new LinearLayout.LayoutParams(-1, -2));
 
         // Keep toggle + Delete all stay ahead of the third-engine row so the

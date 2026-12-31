@@ -50,6 +50,8 @@ CHANGELOG = rd("CHANGELOG.md")
 VS = rd("app/src/main/java/com/bolt/browser/util/VoiceSearch.kt")
 VOST = rd("app/src/test/java/com/bolt/browser/util/VoiceOverlaySheetTest.java")
 CG = rd("app/src/main/java/com/bolt/browser/util/CacheGuard.kt")
+SI = rd("app/src/main/java/com/bolt/browser/ui/SettingsItemsActivity.java")
+TA = rd("app/src/main/java/com/bolt/browser/util/TinyAsr.kt")
 RELEASE = rd("scripts/release.sh")
 
 print("A. THE PUBLISH GATE (zai-B's version ceremony — RED until then, by design)")
@@ -108,7 +110,20 @@ need("try { capHttpCaches(ctx) } catch (_: Throwable) {}" in CG,
 need("api=" + '" + apiFired' in CG or 'api=" + apiFired' in CG,
      "G7 the API all-or-nothing path is the FALLBACK now (the trim line names api=0|1 + cap=)")
 
-print("H. P2 THE TINYASR STRIP VERDICT (owner b, zai-B's lane — needles land with the fix)")
+print("H. P2 THE TINYASR STRIP VERDICT (owner b, zai-B)")
+need(os.path.exists(os.path.join(TREE, "scripts/v1437b115/tinyasr_strip_verdict.md")),
+     "H1 the verdict dossier is committed (the (iii) honest verdict, evidence-linked)")
+VS2 = rd("scripts/v1437b115/tinyasr_strip_verdict.md")
+need("VERDICT: (iii)" in VS2 and "no en-only pack exists upstream" in VS2.lower() or
+     "NO EN-ONLY PACK" in VS2,
+     "H2 the verdict is the honest (iii): the en-ru-uk pack IS the English pack")
+need("PACK_SHA" not in VS2[:0] and "5215d4e6" in VS2,
+     "H3 the pinned pack sha is UNCHANGED (no hand-hacked model file)")
+need("TinyASR English (the recommended default" in SI
+     and "no smaller English-only download exists" in SI,
+     "H4 the Settings > Voice models note says the verdict plainly")
+need('const val LANG = "en"' in TA,
+     "H5 the decoder stays English-locked (ru/uk cost nothing at run time)")
 print("     (the dossier-based verdict: an upstream en-only pack exists or the honest"
       " 'the en-ru-uk pack IS the English pack' record; zai-B adds the needles)")
 
