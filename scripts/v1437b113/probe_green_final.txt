@@ -1,0 +1,52 @@
+A. THE PUBLISH GATE (zai-B's version ceremony — RED until then, by design)
+  ok:   A1 versionCode 260 / 1.4.37-beta113
+  ok:   A2 the CHANGELOG carries the beta113 entry
+  ok:   A3 the new rung test_v1534.py exists and is wired into release.sh
+B. P1 THE SPLIT-EXIT CLEANUP (owner a)
+  ok:   B1 the exit's diag names every restored view (the corpse's proving line)
+  ok:   B2 the hidden-chrome state dies with the split (pref + memory)
+  ok:   B3 the top/bottom bars re-assert VISIBLE at translation 0
+  ok:   B4 the hover button re-arms on exit (the draggable law survives)
+  ok:   B5 syncHoverDoor is THE visibility law (hidden OR splitFullscreen -> the door)
+  ok:   B6 Fullscreen.shown() reports the door's state
+  ok:   B7 the SplitPaneBarsTest laws (2 new)
+  ok:   B8 ChromeFabTest re-pointed to the restore-door law (dated)
+C. P2 MOONSHINE RETIRED (owner b)
+  ok:   C1 VoiceWasm.kt is deleted from the tree
+  ok:   C2 no wasm lane reference survives in live VoiceSearch code (comments don't count; stopAndDecodeTiny is the TinyASR lane's own)
+  ok:   C3 TinyASR is the recommended default (isActive reads tinyasr)
+  ok:   C4 the upgrade purge + the legacy-pref migration live in TinyAsr
+  ok:   C5 the deep-reclaim pass runs the purge + names it with bytes
+  ok:   C6 close-Bolt evicts the models unless the user keeps them
+  ok:   C7 no moonshine string is reachable in the voice UI (the honest-fail sheet names TinyASR)
+  ok:   C8 the ENGINES sheet names the new default
+  ok:   C9 VoiceModelsTest proves the purge + the migration on disk
+D. P3 THE GEMINI-SPEC VOICE SHEET (owner c)
+  ok:   D1 the two-option selector capsule with its exact labels
+  ok:   D2 the Live Transcript card + its footer (never 'Translating')
+  ok:   D3 the coral mic's pause/resume affordances
+  ok:   D4 the machinery: pills, the sliding coral pill, pause-without-discard, edit, caret
+  ok:   D5 the WaveView restyle: the blue-violet-coral spectrum gradient
+  ok:   D6 the resume prefix — pause never discards, resume continues
+  ok:   D7 VoiceOverlaySheetTest drives the REAL overlay (3 laws)
+E. P7 THE IN-GROUP 3-DOT (owner f, zai-B)
+  ok:   E1 the circle survives + the glyph rides the live text token
+  ok:   E2 the iconify slab call is gone (the black blob's root cause)
+  ok:   E3 the 24dp touch target
+  ok:   E4 SdFolderDotTest pins the corpse
+F. P5 THE NET-COMPLETION FILL (owner d, zai-B)
+  ok:   F1 network completions carry their own webq action type
+  ok:   F2 the fill's diag names its source (net|local)
+  ok:   F3 the row BODY still navigates the completion
+  ok:   F4 SuggestFillTest drives the real adapter path
+G. P6 THE TRUE ON-DISK RENAME (owner e, zai-B)
+  ok:   G1 DownloadEngine.rename with its honest answer codes
+  ok:   G2 the DISK file moves (SAF renameDocument + File.renameTo)
+  ok:   G3 the collision is refused BEFORE the move (renameTo would replace)
+  ok:   G4 the extension is kept when the owner did not retype it
+  ok:   G5 the record + downloads.json follow in the same pass (the proving diag)
+  ok:   G6 the DONE sheet carries the rename act + its input sheet
+  ok:   G7 every refusal answers with its own honest toast
+  ok:   G8 DownloadRenameTest drives the real file move + the persistence follow
+
+GREEN — the beta113 probe passes on this tree

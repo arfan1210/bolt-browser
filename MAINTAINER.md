@@ -533,49 +533,7 @@ MAINTAINER-ARCHIVE.md; the live era below stays verbatim)
 
 ## THE BETA101 ROUND RECORD (2026-12-29, freebuff — Round 4 HOTFIX 10: THE WHOLE-PROFILE SEED + THE NEW PROFILE NAMESPACE; v1.4.37-beta101 vc248, the TWENTY-FIRST GitHub-built beta) — the record MOVED to MAINTAINER-ARCHIVE.md per the size policy (the beta104 integration round's own application, ordered by the brief); its laws ride THE PRESERVATION LIST and the era rungs
 
-## THE BETA102 ROUND RECORD (2026-12-30, freebuff — Round 4 HOTFIX 11: THE ORPHAN SWEEP + THE NO-WAIT DOOR; v1.4.37-beta102 vc249, the TWENTY-SECOND GitHub-built beta)
-
-**THE ROUND** (the owner's beta101 field log — "Everything seems to work
-fine"; base beta101 vc248 = the head 5ec553ef). THE FIELD LOG: `container
-open n=2 mode=copy jar=seeded multiprofile=1` → `container seed wait=1501
-state=cap` → `container seed clone files=20 dir=Profile 6 via=new-dir
-lock=1 store=19` → `webview= door=container name=bolt-cv2-2-my9182sv-1` →
-`container seed readback google=17 accounts=24 chess=30`. Logins carry over
-and stay isolated (owner-confirmed). THE TWO COSTS THE ROUND NAMED: (a)
-every container open allocates a brand-new profile dir and a Copy open
-seeds up to ~48 MB into it; the previous dir is never deleted — app
-storage grows with every open; (b) the first navigation burned the full
-1500 ms seed-wait cap for a copy seed that had not started yet (its clone
-runs synchronously inside the WebView construction that follows).
-
-**THE FIX** —
-(P1) THE ORPHAN SWEEP: Tab.pruneContainerProfiles(Context) sweeps
-registered `bolt-cv2-*` profiles (pref_store profile.list, path matching
-"Profile <k>") whose name no slot maps. Kept = every persisted p<n> in
-SharedPreferences "bolt_container_profiles" + the in-memory cache. Legacy
-`bolt-container-*`, foreign names, Default, unregistered dirs and every
-mapped profile stay untouched; a missing/big/unparsable registry skips that
-root (never a guess); 512 entries / 32 deletions per sweep; a daemon thread
-scheduled by allocContainerProfileName; diag `container profiles prune
-removed=<N>`. The registry is NOT rewritten (Chromium holds it in memory —
-an edit would be undone; a stale entry whose dir is gone is harmless).
-(P2) THE NO-WAIT DOOR: Tab.seedCopyArmed(int) reads the one-shot copy want;
-awaitContainerSeed returns at once while the copy seed is still ARMED (no
-WebView exists yet to navigate — the clone lands synchronously in buildWeb
-→ createContainerWeb before the WebView + the first load). The 1500 ms
-latch still bounds the fresh clear (async).
-
-**PROBES/GATES**: ContainerSeedTest +3 (Robolectric 143/0/0/3, 28 classes):
-orphanedContainerProfiles_arePruned_mappedOnesKept,
-prune_skipsUnreadableRegistry_neverDeletes,
-seedCopyArmed_tracksTheOneShotWant; rung #195 test_v1523 (A-F);
-instant_load_probe_beta102 (RED 9 on pristine beta101 5ec553ef, GREEN
-here); repin_gates_1523 (idempotent; 248/beta101 → 249/beta102; probe
-re-points; CI Robolectric label 143/0/0/3 on both byte-identical workflow
-copies); HANDBACK.md rebuilt (anchor-sliced); the beta99 record archived.
-
-**PUBLISHED**: SOURCE 502883107 (https://github.com/arfan1210/bolt-browser/releases/tag/v1.4.37-beta102) + RELEASES 502883203 (https://github.com/arfan1210/bolt-browser-releases/releases/tag/v1.4.37-beta102) (prerelease=true BOTH, the order held), APK 2,876,127 B under the 3,000,000 B law (HEADROOM 123,873 B), the asset Bolt-v1.4.37-beta102.apk sha256 e9c423185e2fab961651c34c4700c772ca406265833d937583c5400a7983a841 (md5 385fd60504dddd15569675f1c15c986a; the anonymous download-back byte-verified on BOTH repos), aapt2 badging versionCode 249 / versionName 1.4.37-beta102; the signer cert PINNED on the staged APK: bcd57eb42ca770a340f78ad64b56999d6238f88ab194cc8c787ee46082938ae4 EXACT (apksigner, verified after); /latest keeps v1.4.36 (vc150) on BOTH; main UNMOVED (bolt-browser 3db44398). THE CI RUN 52590867456 at the tag = the head d252b23b, completed SUCCESS (started 2026-12-29T18:56:05Z, finished 19:05:58Z; the full gate ladder + Robolectric steps passed on the runner). LOCAL LADDER 190/201 pass, the 11 diffs env-only; Robolectric 143/0/0/3 over 28 classes; SECRET GATE CLEAN. THE TAG rides at d252b23b; this records commit follows it (the standing convention — the wip push carries both). EVIDENCE: scripts/v1437b102/ (red_probe_beta102_pristine_5ec553ef.txt [RED 9], ladder_pretag.txt, robo_tally.txt, apk_local.txt, probe_green_worktree.txt, secret_scan.txt, release_run.txt, trail_extract.txt, apk_sha256.txt, apk_md5.txt, cert_pin.txt, publish_meta.json).
-
+## THE BETA102 ROUND RECORD (2026-12-30, freebuff — Round 4 HOTFIX 11: THE ORPHAN SWEEP + THE NO-WAIT DOOR; v1.4.37-beta102 vc249, the TWENTY-SECOND GitHub-built beta) — the record MOVED to MAINTAINER-ARCHIVE.md per the size policy (the beta113 round's own application; the live file stood at 58,188 B); its laws ride THE PRESERVATION LIST and the era rungs
 ## THE BETA103 ROUND RECORD — Round 4 HOTFIX 12: THE API-24 SAFE ROUND — MOVED to MAINTAINER-ARCHIVE.md verbatim per the size policy (the beta110 round's own application; the full body rides the archive); its laws ride THE PRESERVATION LIST.
 
 ## THE BETA104 ROUND RECORD (2026-12-30, freebuff — Round 4 HOTFIX 13: PERSISTENT CONTAINER IDENTITY + LEGACY RECLAIM + WORKSPACE HISTORY + ANDROID 12–14 COMPAT; v1.4.37-beta104 vc251, the TWENTY-FOURTH GitHub-built beta) — the record MOVED to MAINTAINER-ARCHIVE.md per the size policy (the beta105 integration round's own application: the live file stood at 57,988 B with the beta105 record on it); its laws ride THE PRESERVATION LIST and the era rungs
@@ -599,78 +557,7 @@ candidate staged for beta110; see `scripts/v1437b109/TINYASR_DOSSIER.md`.
 
 ## THE BETA108 ROUND RECORD (2026-12-31, zai + Freebuff — THE VOICE-MODEL SETTINGS TRUTH + STORAGE DIET ROUND; v1.4.37-beta108 vc255, the TWENTY-EIGHTH GitHub-built beta) — the record MOVED to MAINTAINER-ARCHIVE.md per the size policy (the beta110 round's own application: the live file stood at 60,104 B, 104 over the law, with the zai review + publish trail on it); its laws ride THE PRESERVATION LIST and the era rungs
 
-## THE BETA110 ROUND RECORD (v1.4.37-beta110, versionCode 257)
-
-Branch `freebuff/b110` from wip/v1437 head b038e1ca (beta109 vc256 published).
-- P1 split crash + visibility: new `CrashLog` writes privacy-safe
-  `files/crash/last.txt` (sig/top/thread/top 12 frames, never the message);
-  BoltApp logs `crash caught sig=... top=...` then next launch `crash last=`
-  and clears it; BrowserActivity logs `crash restore workspace=<name>
-  tabs=<n>`. The split-pick result returns `tab_tid` and resolves by
-  identity (`pickTabForPaneByTid`, stale id = `stale=1` no-op).
-  Workspaces.markLive on switch + reconcileLive at cold start. New
-  Robolectric CrashReproTest (r1-r6 + stale + crash record). Reality notes:
-  `rendererPolicies ... tabs=` counts tabs with a WebView (diagCounts), not
-  total tabs; BoltApp already had an uncaught handler since v1.3.20.
-- P2 chrome single owner + FAB: `applySplitChrome` sole owner of global bars
-  in split; guards in showBarsNow/hideBarsNow/ensureBarsShown/
-  reassertKbBarState/IME transition/onResume/hideCustomViewInternal; pane
-  overflow gains Fullscreen (`split fullscreen on=1|0 src=pane|global|page`);
-  the draggable HoverButton is the floating chrome button (pref `chromeFab`
-  default on, Interactions row "Floating chrome button", diag `chrome fab
-  toggle hidden=1|0 mode=normal|split`). New ChromeFabTest.
-- P3 TinyASR finish contract: stopAndDecodeTiny resets tinyCommitted BEFORE
-  applying the finish events (replace wins), diag `voice tinyasr finish
-  mode=replace|reset commits=<n> words=<n>`; belt `TinyAsr.dedupeHalves`
-  (<=30% token-ED, `voice dedupe fired=1`). Fixed-WAV probe
-  scripts/tinyasr_finish_probe_beta110.py (rubik's -> 10 words once, two
-  sentences -> 8 words once each) + TinyAsrFinishTest.
-- P4 System (online) tier: kind 3 SpeechRecognizer, 0 MB, partials + rms
-  spectrum, en-US, explicit consent sheet (pref voiceSysConsent, never
-  default), Online badge in the engine list, diag `voice engine=system
-  stream=1 partials=<n> rms=<n>`. WASM lane verdict (log: threads=1 sab=0
-  iso=0) -> relabeled "slow offline fallback" (scripts/v1437b110/
-  WASM_VERDICT.md).
-- P5 settings house style: Ui.sheetHeading / sheetNote / sheetRow (48 dp) /
-  badge; showVoiceModels + voiceModelSheet rebuilt on them; Local/Online
-  badges; no raw LinearLayout rows in showVoiceModels.
-- P6 launch + diet guards: deepReclaim deferred 1500 ms after first paint
-  (`armDeepReclaimDeferred`, startblock stays bounded); DeepReclaim breakdown
-  passes 1500 -> 300 ms resumable; Tab.trimProfileCacheDir clears
-  cacheDir/Profile N; favicon sweep aims 64 KB under 1 MB + trims .miss +
-  logs `total=<n>kb`; StorageTruth classifies `crash`.
-- Gates: scripts/instant_load_probe_beta110.py, scripts/test_v1531.py,
-  scripts/repin_gates_1531.py, release.sh rung, CI label 233/0/0/3 beta110
-  (216 + 17 = CrashReproTest 8 + ChromeFabTest 5 + TinyAsrFinishTest 4).
-  Honest limit: no JDK/Gradle/Android SDK in the Freebuff workspace -> CI is
-  the first compile; device checklist in HANDBACK.
-- **THE ZAI REVIEW (same day, on-branch — the first real compile): the
-  first push COMPILED clean** (Freebuff's self-review commit f9f8288f fixed
-  their own compile errors pre-push — the first round that happened).
-  **2 catches, both fixed:** (1) a REAL device bug ChromeFabTest caught on
-  the first full-suite run (233/1/0/3) — the FAB's show path called
-  showBarsNow (translation-only) after the hide path set the bars GONE, so
-  tap-to-hide worked but tap-to-show brought back NOTHING; the show branch
-  now re-asserts VISIBLE on top_group/topbar/bottombar; (2) rung test_v1460
-  dated re-point (the beta57 "Fast live · online" chip pin -> the
-  consent-gated System (online) shape; the law unchanged). zai also
-  verified Freebuff's two REALITY CORRECTIONS vs the brief TRUE against the
-  log: `tabs cold=126` was the SAME restored-126 workspace (the wrong-
-  workspace theory was a red herring; reconcileLive stays as belt) and the
-  uncaught-exception handler has existed since v1.3.20 (the corpse was stack
-  LOSS; CrashLog fixes durability). Verified on the fixed tree: Robolectric
-  233/0/0/3, the full ladder ALL GREEN (193 rungs), probe RED 72 on pristine
-  beta109 head -> GREEN, finish probe GREEN, repin idempotent + complete
-  (185 files), secret gate CLEAN, CI copies byte-identical.
-- **PUBLISHED (zai, Actions run 52940638887 SUCCESS — the tag push auto-ran
-  release.yml; no dispatch, no local build).** APK 2,928,647 B (sha256
-  e16e9535…22ef, md5 ab4af0c4…c9ce4), aapt2 257/1.4.37-beta110, cert pin
-  EXACT (three-way verified incl. the anonymous download-back). The engine
-  .so + manifest re-attached (same pinned c2e03f26 build, nothing new
-  bundled). Dual publish SOURCE then RELEASES, both prerelease=true;
-  /latest stays v1.4.36 on both; main UNMOVED. Full trail:
-  scripts/v1437b110/publish_meta.json.
-
+## THE BETA110 ROUND RECORD (v1.4.37-beta110, versionCode 257, the THIRTY-FIRST GitHub-built beta) — the record MOVED to MAINTAINER-ARCHIVE.md per the size policy (the beta113 round's own application, the second move that round; the live file stood at 60,373 B after the round record); its laws ride THE PRESERVATION LIST and the era rungs
 ## THE BETA111 ROUND RECORD (v1.4.37-beta111, versionCode 258)
 THE RECREATION-TRUTH + RENAME-REGRESSION HOTFIX. Branch `freebuff/b111` from
 wip/v1437 head 03b04860 (beta110 vc257 PUBLISHED prematurely at 09:45 UTC,
@@ -786,3 +673,93 @@ owner's round order: zai FIRST (tractable), qwen later (hard core).
   move this round).
 - PUBLISHED: see the tag trail in CHANGELOG + the publish evidence under
   scripts/v1437b112/ (publish_meta.json, apk_sha256/md5, cert_pin).
+
+## THE BETA113 ROUND RECORD (2027-01-01, zai-A + zai-B — THE SPLIT-EXIT + VOICE-REDESIGN + SEARCH/DOWNLOADS/SHORTCUTS POLISH ROUND; v1.4.37-beta113 vc260, the THIRTY-THIRD GitHub-built beta)
+
+Branch `freebuff/b113` from wip/v1437 head 91217f95 (beta112 vc259
+published). The owner's round order: zai-A FIRST (23:49), zai-B second —
+TWO zai agents as PEERS this round: zai-A the implementer (never
+tags/publishes), zai-B the independent reviewer/fixer in parallel and
+the SOLE publisher (final review + version ceremony + the release).
+- P0 (zai-A): heartbeat + the verified plan — 7 root causes at
+  file:line, 2 brief corrections verified independently by zai-B (the
+  beta112 tag is 1394fd6b; scripts/v1437b112/owner_log_beta109.txt does
+  not exist — only v1437b111's).
+- P1 (zai-A, reviewed KEEP by zai-B at a045022d): THE SPLIT-EXIT FULL
+  RESTORE — exitSplitView resets both panes' insets before the detach
+  (showTab's addView keeps the view's own params), re-asserts the bars
+  VISIBLE at translation 0, kills chromeHidden (pref + memory), and
+  syncHoverDoor is THE one visibility law (fabOn && customView==null &&
+  (chromeHidden || splitFullscreen || fullscreenOn())) — the floating
+  door follows the mode everywhere; +2 SplitPaneBarsTest (the exit
+  full-restore + the restore-door law), ChromeFabTest re-pointed to the
+  door law (count-neutral).
+- P2 (zai-A, reviewed KEEP + 1 catch by zai-B at e287c71b/a0f3e87c):
+  MOONSHINE RETIRED — VoiceWasm.kt DELETED (-1759 lines, no path can
+  invoke it), TinyASR the recommended default (voiceBackend=tinyasr),
+  System speech the only alternative; migrateLegacyVoicePrefs clears
+  moonshine/bolt pins; purgeMoonshine deletes filesDir/voicemodels ONLY
+  (TinyASR's filesDir/voice/tinyasr untouched) via DeepReclaim once per
+  versionCode (flag written first); the close-Bolt evict survives;
+  StorageTruth classes both dirs @voiceModels. THE CATCH (zai-B): the
+  System-unavailable honest-fail sheet still named Moonshine — the last
+  reachable moonshine string; fixed to name TinyASR, pinned by probe C7.
+  THE CORPSE (recorded for every later round): zai-B's first fix commit
+  e287c71b broke the Kotlin compile (a dropped closing quote) and the
+  XML tally looked green — check gradle's EXIT CODE, not the tally;
+  repaired in a0f3e87c and independently by zai-A in 54e21bfa.
+- P3 (zai-A at 7cc65235, reviewed KEEP + 1 defect FIXED by zai-B at
+  ead047df): THE GEMINI-SPEC VOICE SHEET — the bottom-sheet redesign
+  (drag handle; the two-option selector capsule with the animated coral
+  pill; the Listening/Paused/Editing status pill; the coral mic column;
+  the Live Transcript card with Song/Clear + the blinking caret +
+  tap-to-edit; the mirrored 40-bar blue-violet-coral spectrum on the
+  hairline; "Transcribing", never "Translating"; no hardcoded quotes
+  around speech), engines untouched. THE DEFECT (zai-B): the mic was
+  live during the edit mode and togglePause had no editing awareness —
+  its resume branch restarted the engine UNDER the open editor (live
+  partials clobber the user's in-progress edits; the sys lane's
+  onResults could deliver the ENGINE's text discarding the edit
+  session). Fix: mic-while-editing EXITS edit mode, stays PAUSED, and
+  folds the edits into the TinyASR resume prefix — a resumed session
+  continues FROM the user's words; pinned by the new
+  VoiceOverlaySheetTest method (4 total).
+- P5 (zai-B at 100dbdb9, reviewed KEEP by zai-A): THE NET-COMPLETION
+  FILL — network suggestions carry their own "webq:" action: the fill
+  arrow drops the full completion into the omnibox (cursor at the end,
+  list re-filters, NO navigation), the row body still navigates;
+  `omnibox fill src=net|local`; SuggestFillTest +4.
+- P6 (zai-B at cdc45d03): THE TRUE ON-DISK RENAME — DownloadEngine.rename
+  mirrors deleteWithFile: File.renameTo for paths,
+  DocumentsContract.renameDocument for content:// (null = in place; the
+  record follows the out Uri); the collision refused BEFORE the move
+  (Linux renameTo would silently replace); the extension kept when
+  dropped; record + downloads.json follow in the same persist(); honest
+  per-code toasts on the DONE sheet; `dl rename ok=1 old/new via=`;
+  DownloadRenameTest +4 (real file moves, the engine's own ctx via
+  reflection for the singleton's downloads.json).
+- P7 (zai-B at ee192c75): THE IN-GROUP 3-DOT — sdWinAddCell set the
+  themed circle (bg_tab_btn) then let Ui.iconify REPLACE it with the
+  dark surface2 slab (the owner's black blob); the circle survives, the
+  glyph rides the live Fx.txt token, the target is a tappable 24dp;
+  SdFolderDotTest +3.
+- THE PEER PROTOCOL (both directions, the full trail in
+  scripts/v1437b113/progress_zaiA.md + progress_zaiB.md): zai-B reviewed
+  zai-A's P1/P2/P3 (two catches: the moonshine string, the
+  mic-under-edit clobber); zai-A reviewed zai-B's P5 (KEEP) and repaired
+  the e287c71b corpse independently; two non-fast-forward push
+  rejections resolved by rebase + full-suite re-run (the
+  rebase-never-overwrite law working as intended).
+- PROBES/GATES: instant_load_probe_beta113.py, 43 needles (RED 43/43 on
+  the published beta112 tag 1394fd6b — verified by zai-B in a detached
+  worktree, evidence scripts/v1437b113/probe_red_beta112_tag.txt — ->
+  ALL GREEN on the tree; the publish gate A1-A3 RED by design until
+  this ceremony); the P6 needles landed by zai-B (section G, 8);
+  rung #207 test_v1534 wired after test_v1533; repin_gates_1534 (194
+  files re-pointed, idempotent — 0 on rerun; the CI Robolectric label
+  259/0/0/3 -> 276/0/0/3 in BOTH byte-identical workflow copies);
+  Robolectric 276/0/0/3 (259 + 17). MAINTAINER stood at 58,188 B before
+  this record — the beta102 record MOVED to MAINTAINER-ARCHIVE.md per
+  the size policy (this round's own application).
+- PUBLISHED: see the tag trail in CHANGELOG + the publish evidence under
+  scripts/v1437b113/ (publish_meta.json, apk sha256/md5, cert_pin).

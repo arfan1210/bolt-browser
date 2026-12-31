@@ -91,12 +91,12 @@ WF = rd_opt(".github/workflows/release.yml")
 WF2 = rd_opt("scripts/ci/release.yml")
 
 print("A. THE VERSION STAMP + THE ROUND'S IDENTITY")
-need("versionCode 259" in GRADLE, "A1 versionCode 259")
-need('versionName "1.4.37-beta112"' in GRADLE, "A2 versionName 1.4.37-beta112")
-need("## [1.4.37-beta112]" in CHANGELOG
-     and CHANGELOG.index("## [1.4.37-beta112]") < CHANGELOG.index("## [1.4.37-beta102]"),
+need("versionCode 260" in GRADLE, "A1 versionCode 260")
+need('versionName "1.4.37-beta113"' in GRADLE, "A2 versionName 1.4.37-beta113")
+need("## [1.4.37-beta113]" in CHANGELOG
+     and CHANGELOG.index("## [1.4.37-beta113]") < CHANGELOG.index("## [1.4.37-beta102]"),
      "A3 the CHANGELOG carries the beta103 entry at the top")
-need("Round 4" in CHANGELOG.split("## [1.4.37-beta112]")[1][:400],
+need("Round 4" in CHANGELOG.split("## [1.4.37-beta113]")[1][:400],
      "A4 the entry names Round 4")
 
 print("B. P1 THE API-24 SAFE FORMS — per file")
@@ -172,11 +172,11 @@ need(all(t in T103 for t in (
         "shieldCaptcha_notesFirstSeenOnly")),
      "E1 the three CompatSafeTest probes ride the tree (+3 Robolectric)")
 r = subprocess.run([sys.executable,
-                    os.path.join(ROOT, "scripts/instant_load_probe_beta112.py")],
+                    os.path.join(ROOT, "scripts/instant_load_probe_beta113.py")],
                    capture_output=True, text=True)
 need(r.returncode == 0,
-     "E2 the probe is GREEN on this tree (instant_load_probe_beta112 — the "
-     "RED-on-pristine-beta111 instrument)")
+     "E2 the probe is GREEN on this tree (instant_load_probe_beta113 — the "
+     "RED-on-pristine-beta112 instrument)")
 
 print("F. THE FENCE + THE STANDING INVARIANTS")
 need("firstPooledBindDoesNotThrow_andThePoolRebindsWithoutReinflate" in SSPT
@@ -212,9 +212,9 @@ need("THE BETA101 ROUND RECORD" in MAINT and "THE BETA102 ROUND RECORD" in MAINT
 need(WF == WF2 and WF != ""
      # v1.4.37-beta105 integration re-point (2026-12-30): the measured label (freebuff's sweep missed this split-line shape —
      # these three gates were RED on its tree; 174 = 151 + 4 + 19 probes)
-     and "(the local baseline: 259/0/0/3; beta112: the split-chrome + voice-truth probes (SplitPaneBarsTest v2 + VoiceSheetRowsTest + QuickSettingsSearchTest + SplitEntryPickTest + TinyAsrFinishTest v2 (qwen P1)) + beta111: the split-restore + rename-regression probes (SplitRestoreTest + WorkspacesRenameTest) + beta110: the split crash-repro + chrome FAB + TinyASR finish probes (CrashReproTest + ChromeFabTest + TinyAsrFinishTest) + beta109: the settings-parity + split-pane-bars probes (SettingsParityTest + SplitPaneBarsTest) + beta108: the voice-model settings truth + storage diet probes (VoiceModelsTest) + beta107: the default-size truth + split-control probes (StorageTruthTest v2 + ReclaimV2Test + SplitRatioTest swap) + beta106: the storage-truth + adjustable-split probes (ContainerRegistryTest + StorageTruthTest + SplitRatioTest + DeepReclaimTest) + beta105: the split-view repair + voice Tier-A commit + "
+     and "(the local baseline: 276/0/0/3; beta113: the split-exit-cleanup + gemini-voice-sheet + moonshine-retirement + net-suggestion-fill + true-file-rename + shortcut-dot probes (SplitPaneBarsTest v3 + VoiceOverlaySheetTest + VoiceModelsTest v3 + ChromeFabTest v3 + SdFolderDotTest + SuggestFillTest + DownloadRenameTest) + beta112: the split-chrome + voice-truth probes (SplitPaneBarsTest v2 + VoiceSheetRowsTest + QuickSettingsSearchTest + SplitEntryPickTest + TinyAsrFinishTest v2 (qwen P1)) + beta111: the split-restore + rename-regression probes (SplitRestoreTest + WorkspacesRenameTest) + beta110: the split crash-repro + chrome FAB + TinyASR finish probes (CrashReproTest + ChromeFabTest + TinyAsrFinishTest) + beta109: the settings-parity + split-pane-bars probes (SettingsParityTest + SplitPaneBarsTest) + beta108: the voice-model settings truth + storage diet probes (VoiceModelsTest) + beta107: the default-size truth + split-control probes (StorageTruthTest v2 + ReclaimV2Test + SplitRatioTest swap) + beta106: the storage-truth + adjustable-split probes (ContainerRegistryTest + StorageTruthTest + SplitRatioTest + DeepReclaimTest) + beta105: the split-view repair + voice Tier-A commit + "
          "pipe-rebuild + the close-law / reference-sweep / cache-budget probes" in WF,
-     "F8 both CI workflow copies are byte-identical with the 259/0/0/3 label")
+     "F8 both CI workflow copies are byte-identical with the 276/0/0/3 label")
 need("python3 scripts/test_v1524.py" in RELSH,
      "F9 the ladder wires test_v1524 (scripts/release.sh)")
 

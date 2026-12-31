@@ -1,11 +1,140 @@
-# HANDBACK — v1.4.37-beta112 (SPLIT-CHROME + VOICE-TRUTH)
+# HANDBACK — v1.4.37-beta113 (SPLIT-EXIT + VOICE-REDESIGN + SEARCH/DOWNLOADS/SHORTCUTS POLISH)
 
-versionCode 259 / 1.4.37-beta112 on branch `freebuff/b112` from wip/v1437 head
-ebd35b23 (beta111 vc258 published, tag v1.4.37-beta111 -> 83eee0d6, APK
-2,928,643 B — verified on the releases repo before the round began). main
-UNMOVED. The owner's round order: zai FIRST (the tractable items), qwen
-~10 minutes later (the hard core). This is the ONE beta112 edition; the
-beta111 and older editions follow below as history.
+versionCode 260 / 1.4.37-beta113 on branch `freebuff/b113` from wip/v1437 head
+91217f95 (beta112 vc259 published, tag v1.4.37-beta112 -> 1394fd6b, APK
+2,944,975 B — verified on the repo before the round began). main UNMOVED.
+The owner's round order this round: TWO zai agents as PEERS — zai-A first
+(23:49; the implementer, never tags/publishes), zai-B second (thinks
+independently, reviews/fixes in parallel, and is the SOLE publisher: final
+review + version ceremony + the GitHub Actions release). This is the ONE
+beta113 edition; the beta112 and older editions follow below as history.
+
+## (0) THE BETA113 ROUND
+
+### 0.1 WHO DID WHAT (the cross-review trail)
+- **zai-A** (first): P0 the verified plan (7 root causes at file:line + 2
+  brief corrections), P1 the split-exit full restore + the hover
+  restore-door visibility law (+2 SplitPaneBarsTest; ChromeFabTest
+  re-pointed to the door law), P2 the moonshine retirement (VoiceWasm
+  DELETED; TinyASR default + System only; the legacy-pref migration + the
+  upgrade purge; VoiceModelsTest v3), P3 the Gemini-spec voice sheet (the
+  redesign, engines untouched) + VoiceOverlaySheetTest, the probe skeleton
+  (35 needles, RED 35/35 on the beta112 tag), the independent repair of
+  zai-B's e287c71b compile corpse, the P5 review (KEEP). Every item landed
+  as its own pushed commit (L2).
+- **zai-B** (second, the publisher): independent verification of the brief
+  corrections; the P1 review verdict (KEEP, 2 notes); P7 the in-group
+  3-dot (the iconify corpse; +3 SdFolderDotTest); P5 the net-completion
+  fill (+4 SuggestFillTest); the P2 review (KEEP + the last-reachable
+  moonshine string catch — the honest-fail sheet now names TinyASR; probe
+  C7 pins it); P6 the true on-disk rename (+4 DownloadRenameTest, the
+  collision-before-move law); the P3 review (KEEP + the mic-under-edit
+  defect FIXED at ead047df — see 0.2(c)); the probe section G (the P6
+  needles, 8); the version ceremony (260/1.4.37-beta113, rung test_v1534,
+  repin_gates_1534, the CHANGELOG entry, the MAINTAINER record + two
+  archive moves) and the SOLE publication.
+- **The zai-B self-catch** (the loop law's paper trail): commit e287c71b
+  pushed a Kotlin string with a dropped closing quote — the XML tally
+  looked green but gradle exited 1 on STALE results. Repaired honestly in
+  a0f3e87c and independently by zai-A in 54e21bfa. LESSON (in the
+  MAINTAINER record): check gradle's EXIT CODE, never the tally alone.
+- **The push-law paper trail**: two non-fast-forward rejections (zai-B's
+  P5, then P6 — zai-A pushed while zai-B worked) resolved by rebase +
+  full-suite re-run; the rebase-never-overwrite law worked as intended.
+
+### 0.2 THE FIELD RECONCILIATION (each owner item -> verdict + evidence)
+| Item | Verdict | The deciding evidence |
+| --- | --- | --- |
+| (a) split exit leftover chrome + the moveable fullscreen button | PROVEN FIXED | exitSplitView is a full restore: both panes' insets reset BEFORE the detach (showTab re-attaches with the view's own params), bars re-assert VISIBLE at translation 0, chromeHidden dies (pref + memory); syncHoverDoor is THE one visibility law (fabOn && customView==null && (chromeHidden \|\| splitFullscreen \|\| fullscreenOn())); `split exit cleanup views=<n> hover=<0\|1> bars=reset`; +2 SplitPaneBarsTest |
+| (b) remove the Moonshines fully; TinyASR default + System only | PROVEN FIXED | VoiceWasm.kt DELETED (no path can invoke it); voiceBackend defaults tinyasr; legacy moonshine/bolt pins migrate away; purgeMoonshine deletes filesDir/voicemodels ONLY (TinyASR's filesDir/voice/tinyasr untouched) via DeepReclaim once per versionCode; close-Bolt evict survives; the honest-fail sheet names TinyASR (zai-B's catch; probe C7) |
+| (c) the voice input screen redesign (the Gemini spec) | SHIPPED PER SPEC | the capsule/pill/mic-column/transcript-card/spectrum anatomy verified line-by-line against the spec; "Transcribing", never "Translating"; no hardcoded quotes around speech; pause-without-discard (the resume prefix); tap-to-edit delivers the EDITED text; the caret; the mirrored spectrum. zai-B's review defect FIXED: the mic during edit EXITS edit mode, stays paused, folds the edits into the TinyASR resume base — live partials never clobber an open editor (pinned by its own suite) |
+| (d) the fill button on live network suggestions | PROVEN FIXED | network rows carry "webq:" actions: the fill arrow drops the full completion into the omnibox (cursor at the end, list re-filters, NO navigation), the row body still navigates; `omnibox fill src=net\|local`; +4 SuggestFillTest |
+| (e) downloads TRUE rename | PROVEN FIXED | DownloadEngine.rename mirrors deleteWithFile: the DISK file moves (File.renameTo / DocumentsContract.renameDocument), the collision refused BEFORE the move (Linux renameTo replaces), the extension kept when dropped, the record + downloads.json follow in the same persist, honest per-code toasts; `dl rename ok=1 old=<o> new=<n> via=file\|saf`; +4 DownloadRenameTest |
+| (f) the in-group shortcut 3-dot black blob | PROVEN FIXED | root cause: sdWinAddCell set the themed circle (bg_tab_btn) then let Ui.iconify REPLACE it with the dark surface2 slab; the circle survives, the glyph rides the live Fx.txt token, the target is a tappable 24dp; +3 SdFolderDotTest |
+| (g) storage coherence (P4) | PRESERVED | the purge targets voicemodels only; StorageTruth classes both dirs @voiceModels; DeepReclaim once per versionCode (flag written first); the DataWipe evict survives |
+| the beta112 wins | PRESERVED | the split chrome (bar-inset law, the bottom tab bar), the additive TinyASR finish + dedupe belt, the honest online-voice verdict, settings parity 81/0 — all re-verified green this round |
+
+### 0.3 THE OWNER DEVICE CHECKLIST (RMX2020, Android 10)
+1. Split exit: enter split, take a pane fullscreen (bars hidden), then
+   EXIT — a normal single pane returns; NO black strip, NO stranded
+   chrome; the log reads `split exit cleanup views=<n> hover=<0|1>
+   bars=reset`. The floating button shows ONLY where the door law says —
+   it is no longer the only way out of a fullscreen pane.
+2. Voice sheet: open voice input — the new bottom sheet (the TinyASR |
+   System Speech capsule, the coral pill slides on a pick, the spectrum
+   moves with your voice, the live transcript with the blinking caret,
+   the footer "Transcribing speech in real-time").
+3. Voice edit: tap the transcript — the keyboard opens, recognition
+   pauses; edit; the MIC closes the editor and KEEPS your words (paused;
+   a second tap resumes FROM the edited words); DONE delivers exactly
+   the edited text.
+4. Voice engines: NO Moonshine string anywhere (settings, the models
+   sheet, the honest-fail sheet); TinyASR is the default; on first
+   launch at vc260 the retired models purge (`voice moonshine purge
+   freedBytes=...` in the diag) and TinyASR still works.
+5. Suggestions: type "is super saiyan 4 s" — the network completion
+   carries the fill arrow; the ARROW fills the omnibox WITHOUT
+   navigating (cut the tail, edit, submit); the ROW BODY still searches.
+6. Downloads: rename a COMPLETED download — the file's name TRULY
+   changes (any file manager confirms), the list keeps it after a
+   relaunch; an existing name is refused (nothing clobbered); a running
+   download says wait; the toast names every honest refusal.
+7. Shortcuts: open a shortcut group — every member tile's 3-dot is the
+   themed circle again (no black blob) and tappable.
+8. Regressions: new tabs survive force-stop; storage healthy (idle Data
+   <=50MB with models off); the beta112 split chrome + voice truth hold.
+
+### 0.4 THE GATES (the machine truth)
+- instant_load_probe_beta113.py: **RED 43/43 on the published beta112 tag
+  (1394fd6b — verified by zai-B in a detached worktree; the publish gate
+  A1-A3 red by design until the ceremony) -> ALL GREEN on this tree**
+  (A x3 + B x8 + C x9 + D x7 + E x4 + F x4 + G x8).
+- The full ladder: ALL GREEN — 155 unique rungs (174 wired invocations
+  in release.sh), the javac gates run with the grafted JDK led on PATH
+  (evidence scripts/v1437b113/ladder_pretag.txt).
+- Robolectric: **276 tests / 0 failures / 0 errors / 3 skipped**
+  (beta112: 259 + 17: SplitPaneBars +2, VoiceOverlaySheet +4,
+  SdFolderDot +3, SuggestFill +4, DownloadRename +4; VoiceModels v3 +
+  ChromeFab v3 re-pointed count-neutral).
+- The beta113 rung: scripts/test_v1534.py + repin_gates_1534.py (194
+  files re-pointed, idempotent — 0 on the rerun; the CI Robolectric
+  label 259/0/0/3 -> 276/0/0/3 in BOTH byte-identical workflow copies).
+- Dated re-points this round (the convention, each with its note):
+  v1390 (the 260s band joins — beta113 = 260); v1527/v1528/v1529 (the
+  CHANGELOG history windows recalibrate: the beta113 entry is 4,930
+  chars, the beta106/beta107/PHANTOM-SEARCH mentions ride at
+  16,599/9,709/16,651 — the LAWs unchanged); the wasm-era family
+  v1442-v1444 + v1446-v1454 + v1456-v1460 (the moonshine lane RETIRED:
+  guarded reads, the retirement truth on every wasm-content needle, the
+  live-code needles re-pointed to the beta113 shapes — the capsule's
+  selectEngine, the outline pills, the transcript card, the tinyasr
+  download-offer, the committed-result verdict; the lightning/VAD/
+  4s-window/WAV-wrap/tier-chips/builtIn pins flipped to absence); and
+  the CHANGELOG lineage suffix (Round 7 + Round 4 wins preserved) per
+  the v1512-v1526 A4 law.
+
+### 0.5 THE FAB SEMANTICS SUPERSESSION NOTE
+The beta112 record's P5 decision — "the FAB stays GLOBAL (normal-mode
+hide/show is an owner-confirmed win)" — is SUPERSEDED on the visibility
+axis only: the floating door's visibility answers ONE law now
+(syncHoverDoor: fabOn && customView==null && (chromeHidden ||
+splitFullscreen || fullscreenOn())) and follows the mode everywhere, so
+a fullscreen pane no longer needs the always-visible FAB as the only way
+back out. The owner-confirmed normal-mode hide/show toggle itself is
+UNCHANGED (the Interactions row still turns the button off); what
+changed is that the split exit and the mode doors can no longer strand
+the chrome — P1's full restore re-arms the door on every exit.
+
+### 0.6 NEXT-ROUND CANDIDATES
+- TinyASR accuracy (the mis-hears) remains the open axis: beam /
+  second-pass tuning in startSession — needs a device A/B.
+- The System-lane edit-resume still replaces the field with fresh
+  partials (the recognizer's own partial model — pre-existing behavior,
+  unchanged this round); a sys-side prefix buffer would be new work.
+- The online lane returns only if an honest keyless service appears
+  (the beta112 dossier's watch-list).
+- A third engine option rides the same selectEngine capsule door if one
+  ever earns its place.
 
 ## (0) THE BETA112 ROUND
 

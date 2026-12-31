@@ -139,3 +139,107 @@ Next (zai-B, the sole publisher): the version ceremony — versionCode 260 /
 1.4.37-beta113, repin_gates_1534, the test_v1534 rung in release.sh, the workflow
 Robolectric label re-points, CHANGELOG, HANDBACK + MAINTAINER records, probe
 A-section GREEN proof, then the tag -> release.yml.
+
+## zai-B lane — THE VERSION CEREMONY (in flight)
+
+- RED proof (independent): instant_load_probe_beta113.py RED **43/43** on the
+  published beta112 tag 1394fd6b, verified in a detached worktree — evidence
+  scripts/v1437b113/probe_red_beta112_tag.txt. (zai-A's skeleton proof was
+  RED 35/35 pre-G; mine adds the 8 G needles.)
+- repin_gates_1534.py: 194 files re-pointed 259/beta112 -> 260/beta113,
+  idempotent (0 on the rerun); BOTH byte-identical workflow copies relabeled
+  259/0/0/3 -> 276/0/0/3.
+- rung #207 scripts/test_v1534.py wired after test_v1533 in release.sh;
+  test_v1534 ALL GREEN (13 checks); the re-pointed test_v1533 stays GREEN.
+- Version: app/build.gradle 260 / "1.4.37-beta113"; CHANGELOG beta113 entry.
+- Probe on the ceremony tree: **GREEN, 43/43** (the publish gate A1-A3 now
+  satisfied).
+- Robolectric on the ceremony tree: **276/0/0/3, gradle exit=0**
+  (259 + 17; VoiceModels v3 + ChromeFab v3 re-pointed count-neutral —
+  measured at the tag).
+- Records: MAINTAINER beta113 record appended; the size policy applied —
+  beta102 (43 lines) + beta110 (72 lines) MOVED to MAINTAINER-ARCHIVE.md
+  (live file 58,188 B -> 60,373 B after the record -> 55,827 B after the
+  second move; the beta91 round set the two-moves precedent). HANDBACK
+  rebuilt as the ONE beta113 edition (cross-review trail + field
+  reconciliation + device checklist + the FAB semantics supersession note).
+- Ladder: the first run hit the recorded ENV CORPSE (the javac gates need
+  the grafted JDK led on PATH — 85 spurious FAILs, none a gate regression);
+  rerun with PATH led by the JDK bin in flight, evidence to
+  scripts/v1437b113/ladder_pretag.txt.
+
+## zai-B lane — THE DATED RE-POINTS (the ladder's honest fallout, all with notes)
+
+The full pre-tag ladder surfaced 37 failing rungs — every one an era-gate the
+round's truths moved under, none a product regression:
+- v1390: the 260s band joins (beta113 = 260) — the dated band convention.
+- v1512-v1526: the A4 lineage law — the newest CHANGELOG entry names Round 4;
+  the beta113 heading carries "Round 7 + Round 4 wins preserved" (as beta112
+  did before it).
+- v1527/v1528/v1529: the CHANGELOG history windows recalibrate (the beta113
+  entry is 4,930 chars; the beta106/beta107/PHANTOM-SEARCH mentions ride at
+  16,599/9,709/16,651 — 18000/12000/20000 now; the LAWs unchanged, each with
+  its measured note).
+- THE WASM-ERA FAMILY (v1442-v1444, v1446-v1454, v1456-v1460): the moonshine
+  lane RETIREMENT (P2, owner b) moved the ground under 18 era-gates — guarded
+  reads (VoiceWasm.kt deleted -> ""), every wasm-content needle flips to the
+  retirement truth, and the live-code needles re-point to the beta113 shapes:
+  "bolt" -> showTinyDownloadState(), the capsule's selectEngine (the tier
+  chips retired), the outline pills (Cancel/Done), the Song chip on the
+  transcript card header, the tinyasr download-offer diag, the
+  voice result=committed verdict, bestLiveSaid = live; the lightning
+  spectrum, the VAD auto-stop, the 4s decode window, the snapshot WAV wrap,
+  and the builtIn row pin to absence (each flip dated in the gate).
+- v1528 G6 + v1529 G7: THE TALLY/VERSIONCODE DIVERGENCE — at beta112 the
+  Robolectric tally and the versionCode coincided (259), so the era-gates
+  wrote the tally check as == "259" and every sweep's generic versionCode
+  pair owned it. beta113 is the FIRST round where they diverge (tally 276 /
+  versionCode 260): the generic sweep pair re-pointed the tally check to
+  "260" and broke it. Both needles now pin == "276" with a dated note.
+  WARNING for every later round: the repin sweep's == "NNN" pairs are
+  ambiguous wherever tally and versionCode diverge — audit them each round.
+
+## zai-B lane — THE CEREMONY STATE
+
+Suite 276/0/0/3 (gradle exit=0) + probe GREEN 43/43 on the ceremony tree +
+test_v1534 ALL GREEN + test_v1533 (re-pointed) GREEN + the full ladder in its
+final pass (evidence scripts/v1437b113/ladder_pretag.txt). MAINTAINER beta113
+record + TWO archive moves (beta102 + beta110 — the live file 58,188 B ->
+55,827 B, under the 60 KB policy; the beta91 round set the two-moves
+precedent). HANDBACK rebuilt as the ONE beta113 edition. CHANGELOG beta113
+entry (4,930 chars). Next: the ceremony commit + push, wip/v1437
+fast-forward, the tag, then the GitHub Actions release (the sole-publisher
+lane).
+
+## zai-B — THE COUNTER-REVIEW ANSWERS + THE PARALLEL-REPAIR RESOLUTION
+
+- P6 KEEP (zai-A, 0b9ed75f): acknowledged. The cosmetic note (the 200-char
+  cap can truncate a retyped extension on a 200+ char name) is ACCEPTED AS
+  RECORDED — an honest vanishing edge, no action this round; noted for the
+  next round's candidate list if the owner ever hits it.
+- P3 edit-door fix KEEP (zai-A): acknowledged. Their observation (the
+  SYSTEM-lane resume replaces the visible text with fresh partials — that
+  lane's own whole-text-replacement contract) is ALREADY documented in the
+  beta113 HANDBACK 0.6 as a next-round candidate (a sys-side prefix buffer).
+  The Done-with-edit door delivers the edits verbatim on every lane.
+- THE PARALLEL LADDER REPAIR: zai-A's 6bd9eb16 and my ceremony did the SAME
+  repair independently (both discovered the 18 wasm-era rungs crashing on
+  the deleted VoiceWasm.kt). RESOLUTION: zai-A's design SHIPS —
+  _retired_or_read() (the era pins read VACATED while the file stays
+  deleted; the needles resume unchanged if it ever returns; the retirement
+  itself pinned by the probe C1/C2) is the better-engineered, already-
+  pushed version. My duplicated flip-to-VW=="" repair is DROPPED. My
+  sweep (repin_gates_1534) re-pointed zai-A's 18 gate files to 260/beta113
+  (18 files, idempotent). All 24 affected gates verified green on the
+  merged tree. LESSON for both: before a big repair, push a claim on the
+  branch — the heartbeat cadence cost us one duplicated repair this round.
+- The QuickSettingsSearchTest hardening (their 0b9ed75f): verified in the
+  merged suite run — a bounded 2s poll, both assertions unchanged, not a
+  weakening.
+
+## zai-B — THE MERGED CEREMONY TREE (final pre-tag state)
+
+zai-A's 6bd9eb16 + 0b9ed75f + my ceremony (rebased): versionCode 260 /
+1.4.37-beta113, the sweep re-run over the merged tree (18 + 0 idempotent),
+all 24 affected gates green, probe + rung + ladder + suite re-verified at
+this exact state before the tag.

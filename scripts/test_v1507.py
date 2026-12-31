@@ -331,9 +331,9 @@ need(TM.count("healBlankHome(t);") == 2,
      "the legacy tabFromJson)")
 
 print("F. THE VERSION STAMP + THE WIRING")
-need("versionCode 259" in GRADLE
-     and 'versionName "1.4.37-beta112"' in GRADLE,
-     "F1 the source of truth: build.gradle 233 / 1.4.37-beta112")
+need("versionCode 260" in GRADLE
+     and 'versionName "1.4.37-beta113"' in GRADLE,
+     "F1 the source of truth: build.gradle 233 / 1.4.37-beta113")
 need("python3 scripts/test_v1507.py" in REL,
      "F2 this rung wired into release.sh (after test_v1506, before the "
      "feat family)")
@@ -352,11 +352,11 @@ need(REDTXT != "" and "  FAIL" in REDTXT,
      "F6 the RED transcript rides scripts/v1437b86/red_ironout_probe."
      "txt (the count from the transcript, never prose)")
 r = subprocess.run([sys.executable,
-                    os.path.join(ROOT, "scripts/instant_load_probe_beta112.py")],
+                    os.path.join(ROOT, "scripts/instant_load_probe_beta113.py")],
                    capture_output=True, text=True)
 need(r.returncode == 0,
      "F7 the probe is GREEN on this tree (instant_load_probe_beta100 — "
-     "the RED-on-pristine-beta111 instrument; the beta102 probe RETIRES "
+     "the RED-on-pristine-beta112 instrument; the beta102 probe RETIRES "
      "behind it, the standing convention)")
 
 print()

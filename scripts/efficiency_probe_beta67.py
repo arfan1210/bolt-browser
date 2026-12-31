@@ -307,8 +307,8 @@ else:
 
 # ---------------- the version pins ----------------
 if is67:
-    need('versionCode 259' in GRADLE and 'versionName "1.4.37-beta112"' in GRADLE,
-         "V GREEN: versionCode 259 / versionName 1.4.37-beta112")
+    need('versionCode 260' in GRADLE and 'versionName "1.4.37-beta113"' in GRADLE,
+         "V GREEN: versionCode 260 / versionName 1.4.37-beta113")
     need('## [1.4.37-beta67]' in chg85,  # v1.4.37-beta85 re-point (2026-12-27, the merge + the STABLE-ONLY array retirement)
          "V GREEN: the About changelog's beta67 entry present")
 else:

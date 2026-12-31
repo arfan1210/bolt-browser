@@ -1,5 +1,87 @@
 # Changelog
 
+## [1.4.37-beta113] — 2027-01-01 (Round 8: THE SPLIT-EXIT + VOICE-REDESIGN + SEARCH/DOWNLOADS/SHORTCUTS POLISH ROUND — Round 7 + Round 4 wins preserved)
+
+versionCode 260 / "1.4.37-beta113". Base: published beta112 vc259.
+
+**(a) SPLIT-EXIT CLEANUP + THE MOVEABLE FULLSCREEN BUTTON.** Exiting
+split used to strand the chrome state — `chromeHidden` stayed set, the
+bars kept their split translation, and the only way back out of a
+fullscreen pane was the always-visible FAB. The exit is a full restore
+now: both panes' insets reset before the detach, the top/bottom bars
+re-assert VISIBLE at translation 0, the hidden-chrome state dies with
+the split (pref + memory), and `syncHoverDoor` is THE one visibility law
+(fabOn && customView==null && (chromeHidden || splitFullscreen ||
+fullscreenOn())) — the floating door follows the mode everywhere
+(`split exit cleanup views=<n> hover=<0|1> bars=reset`).
+
+**(b) MOONSHINE RETIRED — TINYASR DEFAULT, SYSTEM ONLY.** The owner:
+the base engine was unusably slow, the "fast" Moonshine about as
+accurate as TinyASR, and one of the models corrupted on-device.
+VoiceWasm is DELETED, not disabled — no path can invoke it. The engines
+are TinyASR (the recommended default, on-device) and the System speech
+service only; legacy `moonshine`/`bolt` pins migrate away; the upgrade
+purge deletes the retired `filesDir/voicemodels` tree (TinyASR's own
+`filesDir/voice/tinyasr` is untouched) via the once-per-versionCode
+reclaim pass, and close-Bolt still evicts the models unless kept.
+
+**(c) THE VOICE SCREEN REDESIGNED (the Gemini spec).** The old
+oval/blob card with tier chips is gone. The new bottom sheet: the drag
+handle; the two-option selector capsule — TinyASR (Offline, 37 MB) |
+System Speech (Built-in) — with the animated coral pill; the live
+status pill (Listening... / Paused / Editing); the coral mic column
+(three halos, the 66 dp button, "Tap to pause"); the Live Transcript
+card (the Song chip, the Clear pill, the 20 sp transcript, the blinking
+soft-blue caret); the mirrored 40-bar spectrum on a hairline
+(blue-violet-coral gradient, organic center peaks, the idle simmer).
+Tap the text to edit — recognition pauses and Done delivers the EDITED
+text; pausing never discards, and resume CONTINUES the transcript. The
+footer says "Transcribing speech in real-time" — never "Translating" —
+and the raw transcript never wears hardcoded quotes. The mic during
+edit EXITS edit mode and stays paused — the edited text becomes the
+resume base, so live partials never clobber an open editor (the zai-B
+review fix, pinned by its own suite).
+
+**(d) THE FILL BUTTON ON LIVE NETWORK SUGGESTIONS.** Typing "Is super
+saiyan 4 s" showed the completion "…stronger than super saiyan 3?" with
+NO fill arrow — the v1.3.95 law gave fill only to local rows. Network
+completions carry their own action now: the fill arrow drops the full
+completion into the omnibox (cursor at the end, the list re-filters, NO
+navigation) so it can be edited before submitting, and the row body
+still navigates (`omnibox fill src=net|local`).
+
+**(e) DOWNLOADS TRUE RENAME.** Renaming a download changes the DISK
+file, not just the list label: `File.renameTo` for file paths,
+`DocumentsContract.renameDocument` for content:// Uris, and the record +
+`downloads.json` follow in the same persist pass. The extension is kept
+when the owner does not retype it; a collision is refused BEFORE the
+move (Linux `renameTo` would silently replace); only completed downloads
+rename; and every degenerate case answers honestly — missing file, bad
+name, no stored file, storage refusal — each with its own toast
+(`dl rename ok=1 old=<old> new=<new> via=file|saf`).
+
+**(f) THE IN-GROUP SHORTCUT 3-DOT.** Inside a shortcut-group window
+every member tile's overflow menu read as a solid black dot/box (the
+owner's Image C): the builder set the themed circle (`bg_tab_btn`) and
+then let `Ui.iconify` REPLACE it with a dark surface2 slab — the glyph
+at tint on a 20 dp view. The circle survives, the glyph rides the live
+text token (`Fx.txt`), and the affordance is a real tappable 24 dp.
+
+**Kept from earlier builds:** the beta112 split chrome (bar-inset law,
+the bottom tab bar + settings door) + the voice truth (the additive
+TinyASR finish, the dedupe belt, the honest online-voice verdict), the
+beta111 split survival + recreation truth, the settings parity (81
+entries, 0 phantoms), the storage diet, and the floating chrome button.
+
+**Verification.** Robolectric 276 tests, 0 failures (beta112: 259;
++17: the split-exit restore + restore-door laws, the Gemini-sheet suite
+including the mic-under-edit pin, the shortcut-dot, the net-suggestion
+fill, and the true-rename suites). The full gate ladder ALL GREEN with
+the beta113 probe RED 43/43 on the published beta112 tag (verified in a
+detached worktree; the publish-gate A1-A3 red by design until this
+ceremony) -> GREEN here. Device confirmation is the owner's checklist
+in HANDBACK.
+
 ## [1.4.37-beta112] — 2026-12-31 (Round 7: THE SPLIT-CHROME + VOICE-TRUTH ROUND — Round 6 + Round 4 wins preserved)
 
 versionCode 259 / "1.4.37-beta112". Base: published beta111 vc258.

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""instant_load_probe_beta112.py — v1.4.37-beta111 (RECREATION TRUTH + RENAME
+"""instant_load_probe_beta113.py — v1.4.37-beta111 (RECREATION TRUTH + RENAME
 REGRESSION HOTFIX) static probe.
 
 RED->GREEN: RED 41 on the published beta110 tag (35944e24), GREEN on the
@@ -17,7 +17,7 @@ Asserts, in the tree itself:
   I  the owner's field log is in the repo and says what the diagnosis claims;
   J  the beta111 rung + repin sweep exist and the ladder wires the rung.
 
-Usage: instant_load_probe_beta112.py [TREE]
+Usage: instant_load_probe_beta113.py [TREE]
 """
 import os
 import re
@@ -55,15 +55,15 @@ SET = "app/src/main/java/com/bolt/browser/ui/SettingsItemsActivity.java"
 
 print("A. version + records")
 gradle = rd("app/build.gradle")
-need("versionCode 259" in gradle and 'versionName "1.4.37-beta112"' in gradle,
-     "A1 versionCode 259 / 1.4.37-beta112")
+need("versionCode 260" in gradle and 'versionName "1.4.37-beta113"' in gradle,
+     "A1 versionCode 260 / 1.4.37-beta113")
 changelog = rd("CHANGELOG.md")
-need("## [1.4.37-beta112]" in changelog, "A2 the CHANGELOG carries the beta111 entry")
+need("## [1.4.37-beta113]" in changelog, "A2 the CHANGELOG carries the beta111 entry")
 hb = rd("HANDBACK.md")
 need("owner_log_beta109.txt" in hb, "A3 HANDBACK cites the owner's field log")
 need("recreat" in hb.lower() and "FIRST cold start" in hb,
      "A4 HANDBACK says recreation (not a crash) and the one-time rename loss")
-need("beta110" in rd("MAINTAINER.md") and "1.4.37-beta112" in rd("MAINTAINER.md"),
+need("beta110" in rd("MAINTAINER.md") and "1.4.37-beta113" in rd("MAINTAINER.md"),
      "A5 MAINTAINER carries the beta111 record")
 
 print("B. every recreation names itself")
@@ -160,9 +160,9 @@ need("python3 scripts/test_v1532.py" in rel
      and rel.index("test_v1531.py ||") < rel.index("test_v1532.py ||"),
      "J3 release.sh wires test_v1532 after test_v1531")
 ci1, ci2 = rd(".github/workflows/release.yml"), rd("scripts/ci/release.yml")
-need(ci1 == ci2 and "259/0/0/3; beta112" in ci1, "J4 both CI copies are byte-identical and carry the 244/0/0/3 beta111 label")
+need(ci1 == ci2 and "276/0/0/3; beta113" in ci1, "J4 both CI copies are byte-identical and carry the 244/0/0/3 beta111 label")
 
-new_files = ["scripts/instant_load_probe_beta112.py", "scripts/test_v1532.py",
+new_files = ["scripts/instant_load_probe_beta113.py", "scripts/test_v1532.py",
              "scripts/repin_gates_1532.py", "scripts/v1437b111/review_trail.md",
              "scripts/v1437b111/zai_review_round0.md", SS, srt, wrt]
 bad = []

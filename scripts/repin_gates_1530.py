@@ -2,37 +2,37 @@
 """repin_gates_1530.py — THE STANDING SWEEP for v1.4.37-beta109:
 re-points every older gate/probe version pin 255/1.4.37-beta108 ->
 256/1.4.37-beta109 in every shape; re-points live rungs onto
-instant_load_probe_beta112; relabels both CI copies' Robolectric baseline
+instant_load_probe_beta113; relabels both CI copies' Robolectric baseline
 211/0/0/3 -> 216/0/0/3 (beta109: +5 — SettingsParityTest + SplitPaneBarsTest).
 Idempotent; never touches itself or its own new probe/gate."""
 import glob
 import os
 import sys
 
-OWN = ["scripts/test_v1530.py", "scripts/instant_load_probe_beta112.py",
+OWN = ["scripts/test_v1530.py", "scripts/instant_load_probe_beta113.py",
        "scripts/repin_gates_1530.py"]
 
 SUFFIXES = ["-beta%d" % n for n in range(108, -1, -1)]
 
 LAB_OLD = "(the local baseline: 211/0/0/3; beta108: the voice-model settings truth + storage diet probes (VoiceModelsTest) + beta107:"
-LAB_NEW = "(the local baseline: 259/0/0/3; beta112: the split-chrome + voice-truth probes (SplitPaneBarsTest v2 + VoiceSheetRowsTest + QuickSettingsSearchTest + SplitEntryPickTest + TinyAsrFinishTest v2 (qwen P1)) + beta111: the split-restore + rename-regression probes (SplitRestoreTest + WorkspacesRenameTest) + beta110: the split crash-repro + chrome FAB + TinyASR finish probes (CrashReproTest + ChromeFabTest + TinyAsrFinishTest) + beta109: the settings-parity + split-pane-bars probes (SettingsParityTest + SplitPaneBarsTest) + beta108: the voice-model settings truth + storage diet probes (VoiceModelsTest) + beta107:"
+LAB_NEW = "(the local baseline: 276/0/0/3; beta113: the split-exit-cleanup + gemini-voice-sheet + moonshine-retirement + net-suggestion-fill + true-file-rename + shortcut-dot probes (SplitPaneBarsTest v3 + VoiceOverlaySheetTest + VoiceModelsTest v3 + ChromeFabTest v3 + SdFolderDotTest + SuggestFillTest + DownloadRenameTest) + beta112: the split-chrome + voice-truth probes (SplitPaneBarsTest v2 + VoiceSheetRowsTest + QuickSettingsSearchTest + SplitEntryPickTest + TinyAsrFinishTest v2 (qwen P1)) + beta111: the split-restore + rename-regression probes (SplitRestoreTest + WorkspacesRenameTest) + beta110: the split crash-repro + chrome FAB + TinyASR finish probes (CrashReproTest + ChromeFabTest + TinyAsrFinishTest) + beta109: the settings-parity + split-pane-bars probes (SettingsParityTest + SplitPaneBarsTest) + beta108: the voice-model settings truth + storage diet probes (VoiceModelsTest) + beta107:"
 
 
 def dated_repoints(s):
     for old, new in (
-        ("instant_load_probe_beta108.py", "instant_load_probe_beta112.py"),
-        ("instant_load_probe_beta108", "instant_load_probe_beta112"),
+        ("instant_load_probe_beta108.py", "instant_load_probe_beta113.py"),
+        ("instant_load_probe_beta108", "instant_load_probe_beta113"),
         (LAB_OLD, LAB_NEW),
-        ('"211/0/0/3; beta108"', '"259/0/0/3; beta112"'),
-        ('== "211"', '== "259"'),
-        ('tally 211/0/0/3', 'tally 259/0/0/3'),
+        ('"211/0/0/3; beta108"', '"276/0/0/3; beta113"'),
+        ('== "211"', '== "260"'),
+        ('tally 211/0/0/3', 'tally 276/0/0/3'),
         ('byte-identical with the 211/0/0/3 label',
-         'byte-identical with the 259/0/0/3 label'),
+         'byte-identical with the 276/0/0/3 label'),
         ('r"(\\d+)/0/0/3; beta108"', 'r"(\\d+)/0/0/3; beta109"'),
-        ('RED-on-pristine-beta107 instrument', 'RED-on-pristine-beta111 instrument'),
-        ('the beta108 probe RETIRES', 'the beta112 probe RETIRES'),
-        ('m2.group(1) == "1.4.37-beta108"', 'm2.group(1) == "1.4.37-beta112"'),
-        ('"481/0/0/3; beta108"', '"481/0/0/3; beta112"'),
+        ('RED-on-pristine-beta107 instrument', 'RED-on-pristine-beta112 instrument'),
+        ('the beta108 probe RETIRES', 'the beta113 probe RETIRES'),
+        ('m2.group(1) == "1.4.37-beta108"', 'm2.group(1) == "1.4.37-beta113"'),
+        ('"481/0/0/3; beta108"', '"481/0/0/3; beta113"'),
     ):
         s = s.replace(old, new)
     return s

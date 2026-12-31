@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""instant_load_probe_beta112.py — v1.4.37-beta109 (SETTINGS PARITY + SPLIT
+"""instant_load_probe_beta113.py — v1.4.37-beta109 (SETTINGS PARITY + SPLIT
 PER-PANE BARS + LAST-BLOAT DIET; TinyASR third engine) RED->GREEN instrument.
 
 RED on the pristine beta108 tree (255 / beta108): Interaction search entries
@@ -58,9 +58,9 @@ SPB = rd("app/src/test/java/com/bolt/browser/ui/SplitPaneBarsTest.java")
 EXE = rd("scripts/release.sh")
 
 print("A. the version")
-need("versionCode 259" in GRADLE and 'versionName "1.4.37-beta112"' in GRADLE,
-     "A1 versionCode 259 / 1.4.37-beta112")
-need("## [1.4.37-beta112]" in CHANGELOG, "A2 the CHANGELOG carries the beta109 entry")
+need("versionCode 260" in GRADLE and 'versionName "1.4.37-beta113"' in GRADLE,
+     "A1 versionCode 260 / 1.4.37-beta113")
+need("## [1.4.37-beta113]" in CHANGELOG, "A2 the CHANGELOG carries the beta109 entry")
 
 print("B. P1 — SETTINGS SEARCH PARITY")
 _inter = _slice(SI, "private void buildInteractions(List<Row> rows) {", "\n    private void ")

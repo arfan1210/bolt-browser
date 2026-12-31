@@ -10525,3 +10525,122 @@ Branch `freebuff/b109` from wip/v1437 head 963a03ba (beta108 vc255).
   both byte-identical across repos). Dual publish SOURCE then RELEASES,
   both prerelease=true; /latest stays v1.4.36 on both; main UNMOVED.
   Full trail: scripts/v1437b109/publish_meta.json.
+
+
+## THE BETA102 ROUND RECORD (2026-12-30, freebuff — Round 4 HOTFIX 11: THE ORPHAN SWEEP + THE NO-WAIT DOOR; v1.4.37-beta102 vc249, the TWENTY-SECOND GitHub-built beta)
+
+**THE ROUND** (the owner's beta101 field log — "Everything seems to work
+fine"; base beta101 vc248 = the head 5ec553ef). THE FIELD LOG: `container
+open n=2 mode=copy jar=seeded multiprofile=1` → `container seed wait=1501
+state=cap` → `container seed clone files=20 dir=Profile 6 via=new-dir
+lock=1 store=19` → `webview= door=container name=bolt-cv2-2-my9182sv-1` →
+`container seed readback google=17 accounts=24 chess=30`. Logins carry over
+and stay isolated (owner-confirmed). THE TWO COSTS THE ROUND NAMED: (a)
+every container open allocates a brand-new profile dir and a Copy open
+seeds up to ~48 MB into it; the previous dir is never deleted — app
+storage grows with every open; (b) the first navigation burned the full
+1500 ms seed-wait cap for a copy seed that had not started yet (its clone
+runs synchronously inside the WebView construction that follows).
+
+**THE FIX** —
+(P1) THE ORPHAN SWEEP: Tab.pruneContainerProfiles(Context) sweeps
+registered `bolt-cv2-*` profiles (pref_store profile.list, path matching
+"Profile <k>") whose name no slot maps. Kept = every persisted p<n> in
+SharedPreferences "bolt_container_profiles" + the in-memory cache. Legacy
+`bolt-container-*`, foreign names, Default, unregistered dirs and every
+mapped profile stay untouched; a missing/big/unparsable registry skips that
+root (never a guess); 512 entries / 32 deletions per sweep; a daemon thread
+scheduled by allocContainerProfileName; diag `container profiles prune
+removed=<N>`. The registry is NOT rewritten (Chromium holds it in memory —
+an edit would be undone; a stale entry whose dir is gone is harmless).
+(P2) THE NO-WAIT DOOR: Tab.seedCopyArmed(int) reads the one-shot copy want;
+awaitContainerSeed returns at once while the copy seed is still ARMED (no
+WebView exists yet to navigate — the clone lands synchronously in buildWeb
+→ createContainerWeb before the WebView + the first load). The 1500 ms
+latch still bounds the fresh clear (async).
+
+**PROBES/GATES**: ContainerSeedTest +3 (Robolectric 143/0/0/3, 28 classes):
+orphanedContainerProfiles_arePruned_mappedOnesKept,
+prune_skipsUnreadableRegistry_neverDeletes,
+seedCopyArmed_tracksTheOneShotWant; rung #195 test_v1523 (A-F);
+instant_load_probe_beta102 (RED 9 on pristine beta101 5ec553ef, GREEN
+here); repin_gates_1523 (idempotent; 248/beta101 → 249/beta102; probe
+re-points; CI Robolectric label 143/0/0/3 on both byte-identical workflow
+copies); HANDBACK.md rebuilt (anchor-sliced); the beta99 record archived.
+
+**PUBLISHED**: SOURCE 502883107 (https://github.com/arfan1210/bolt-browser/releases/tag/v1.4.37-beta102) + RELEASES 502883203 (https://github.com/arfan1210/bolt-browser-releases/releases/tag/v1.4.37-beta102) (prerelease=true BOTH, the order held), APK 2,876,127 B under the 3,000,000 B law (HEADROOM 123,873 B), the asset Bolt-v1.4.37-beta102.apk sha256 e9c423185e2fab961651c34c4700c772ca406265833d937583c5400a7983a841 (md5 385fd60504dddd15569675f1c15c986a; the anonymous download-back byte-verified on BOTH repos), aapt2 badging versionCode 249 / versionName 1.4.37-beta102; the signer cert PINNED on the staged APK: bcd57eb42ca770a340f78ad64b56999d6238f88ab194cc8c787ee46082938ae4 EXACT (apksigner, verified after); /latest keeps v1.4.36 (vc150) on BOTH; main UNMOVED (bolt-browser 3db44398). THE CI RUN 52590867456 at the tag = the head d252b23b, completed SUCCESS (started 2026-12-29T18:56:05Z, finished 19:05:58Z; the full gate ladder + Robolectric steps passed on the runner). LOCAL LADDER 190/201 pass, the 11 diffs env-only; Robolectric 143/0/0/3 over 28 classes; SECRET GATE CLEAN. THE TAG rides at d252b23b; this records commit follows it (the standing convention — the wip push carries both). EVIDENCE: scripts/v1437b102/ (red_probe_beta102_pristine_5ec553ef.txt [RED 9], ladder_pretag.txt, robo_tally.txt, apk_local.txt, probe_green_worktree.txt, secret_scan.txt, release_run.txt, trail_extract.txt, apk_sha256.txt, apk_md5.txt, cert_pin.txt, publish_meta.json).
+
+
+
+## THE BETA110 ROUND RECORD (v1.4.37-beta110, versionCode 257)
+
+Branch `freebuff/b110` from wip/v1437 head b038e1ca (beta109 vc256 published).
+- P1 split crash + visibility: new `CrashLog` writes privacy-safe
+  `files/crash/last.txt` (sig/top/thread/top 12 frames, never the message);
+  BoltApp logs `crash caught sig=... top=...` then next launch `crash last=`
+  and clears it; BrowserActivity logs `crash restore workspace=<name>
+  tabs=<n>`. The split-pick result returns `tab_tid` and resolves by
+  identity (`pickTabForPaneByTid`, stale id = `stale=1` no-op).
+  Workspaces.markLive on switch + reconcileLive at cold start. New
+  Robolectric CrashReproTest (r1-r6 + stale + crash record). Reality notes:
+  `rendererPolicies ... tabs=` counts tabs with a WebView (diagCounts), not
+  total tabs; BoltApp already had an uncaught handler since v1.3.20.
+- P2 chrome single owner + FAB: `applySplitChrome` sole owner of global bars
+  in split; guards in showBarsNow/hideBarsNow/ensureBarsShown/
+  reassertKbBarState/IME transition/onResume/hideCustomViewInternal; pane
+  overflow gains Fullscreen (`split fullscreen on=1|0 src=pane|global|page`);
+  the draggable HoverButton is the floating chrome button (pref `chromeFab`
+  default on, Interactions row "Floating chrome button", diag `chrome fab
+  toggle hidden=1|0 mode=normal|split`). New ChromeFabTest.
+- P3 TinyASR finish contract: stopAndDecodeTiny resets tinyCommitted BEFORE
+  applying the finish events (replace wins), diag `voice tinyasr finish
+  mode=replace|reset commits=<n> words=<n>`; belt `TinyAsr.dedupeHalves`
+  (<=30% token-ED, `voice dedupe fired=1`). Fixed-WAV probe
+  scripts/tinyasr_finish_probe_beta110.py (rubik's -> 10 words once, two
+  sentences -> 8 words once each) + TinyAsrFinishTest.
+- P4 System (online) tier: kind 3 SpeechRecognizer, 0 MB, partials + rms
+  spectrum, en-US, explicit consent sheet (pref voiceSysConsent, never
+  default), Online badge in the engine list, diag `voice engine=system
+  stream=1 partials=<n> rms=<n>`. WASM lane verdict (log: threads=1 sab=0
+  iso=0) -> relabeled "slow offline fallback" (scripts/v1437b110/
+  WASM_VERDICT.md).
+- P5 settings house style: Ui.sheetHeading / sheetNote / sheetRow (48 dp) /
+  badge; showVoiceModels + voiceModelSheet rebuilt on them; Local/Online
+  badges; no raw LinearLayout rows in showVoiceModels.
+- P6 launch + diet guards: deepReclaim deferred 1500 ms after first paint
+  (`armDeepReclaimDeferred`, startblock stays bounded); DeepReclaim breakdown
+  passes 1500 -> 300 ms resumable; Tab.trimProfileCacheDir clears
+  cacheDir/Profile N; favicon sweep aims 64 KB under 1 MB + trims .miss +
+  logs `total=<n>kb`; StorageTruth classifies `crash`.
+- Gates: scripts/instant_load_probe_beta110.py, scripts/test_v1531.py,
+  scripts/repin_gates_1531.py, release.sh rung, CI label 233/0/0/3 beta110
+  (216 + 17 = CrashReproTest 8 + ChromeFabTest 5 + TinyAsrFinishTest 4).
+  Honest limit: no JDK/Gradle/Android SDK in the Freebuff workspace -> CI is
+  the first compile; device checklist in HANDBACK.
+- **THE ZAI REVIEW (same day, on-branch — the first real compile): the
+  first push COMPILED clean** (Freebuff's self-review commit f9f8288f fixed
+  their own compile errors pre-push — the first round that happened).
+  **2 catches, both fixed:** (1) a REAL device bug ChromeFabTest caught on
+  the first full-suite run (233/1/0/3) — the FAB's show path called
+  showBarsNow (translation-only) after the hide path set the bars GONE, so
+  tap-to-hide worked but tap-to-show brought back NOTHING; the show branch
+  now re-asserts VISIBLE on top_group/topbar/bottombar; (2) rung test_v1460
+  dated re-point (the beta57 "Fast live · online" chip pin -> the
+  consent-gated System (online) shape; the law unchanged). zai also
+  verified Freebuff's two REALITY CORRECTIONS vs the brief TRUE against the
+  log: `tabs cold=126` was the SAME restored-126 workspace (the wrong-
+  workspace theory was a red herring; reconcileLive stays as belt) and the
+  uncaught-exception handler has existed since v1.3.20 (the corpse was stack
+  LOSS; CrashLog fixes durability). Verified on the fixed tree: Robolectric
+  233/0/0/3, the full ladder ALL GREEN (193 rungs), probe RED 72 on pristine
+  beta109 head -> GREEN, finish probe GREEN, repin idempotent + complete
+  (185 files), secret gate CLEAN, CI copies byte-identical.
+- **PUBLISHED (zai, Actions run 52940638887 SUCCESS — the tag push auto-ran
+  release.yml; no dispatch, no local build).** APK 2,928,647 B (sha256
+  e16e9535…22ef, md5 ab4af0c4…c9ce4), aapt2 257/1.4.37-beta110, cert pin
+  EXACT (three-way verified incl. the anonymous download-back). The engine
+  .so + manifest re-attached (same pinned c2e03f26 build, nothing new
+  bundled). Dual publish SOURCE then RELEASES, both prerelease=true;
+  /latest stays v1.4.36 on both; main UNMOVED. Full trail:
+  scripts/v1437b110/publish_meta.json.
+
