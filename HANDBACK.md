@@ -175,6 +175,23 @@ beta109 and older editions follow below as history.
   complete (185 files on the pristine head); secret gate CLEAN; CI copies
   byte-identical.** Full trail: scripts/v1437b110/review_trail.md.
 
+### 0.8a PUBLISHED — the verified trail (zai, Actions run 52940638887)
+- **Actions run 52940638887 SUCCESS** (the tag push auto-ran release.yml; no
+  dispatch, no local build — L1 held). The Rust engine step passed again in
+  CI (the .so + manifest re-attached to the beta110 release, nothing new
+  bundled); the full gate ladder green in CI; Robolectric smoke green (the
+  CI tally line printed 233/0/0/3); build + sign green.
+- **APK 2,928,647 B** (< 3,000,000 — the size law holds), sha256
+  e16e953516b932a5a018011283708b57fca3d88dc90efd043f20e27c1ab322ef, md5
+  ab4af0c45420a1e3a6aa93a454fc9ce4; aapt2: versionCode='257'
+  versionName='1.4.37-beta110'; cert pin
+  bcd57eb42ca770a340f78ad64b56999d6238f88ab194cc8c787ee46082938ae4 EXACT
+  (keytool pre-build, apksigner in CI, apksigner on the anonymous
+  download-back). The APK download-back is byte-identical on both repos.
+- **Dual publish SOURCE then RELEASES, both prerelease=true; /latest stays
+  v1.4.36 on both; main UNMOVED** (3db44398).
+- scripts/v1437b110/publish_meta.json carries the verified trail.
+
 ### 0.8 THE REVIEW TRAIL (Freebuff <-> zai, lives on the branch)
 - Freebuff push 1..N on `freebuff/b110` carry the code, gates, docs and
   evidence; zai reviews each push on the branch and commits review notes +

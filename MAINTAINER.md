@@ -664,86 +664,7 @@ Branch `freebuff/b109` from wip/v1437 head 963a03ba (beta108 vc255).
   both prerelease=true; /latest stays v1.4.36 on both; main UNMOVED.
   Full trail: scripts/v1437b109/publish_meta.json.
 
-## THE BETA108 ROUND RECORD (2026-12-31, zai + Freebuff — THE VOICE-MODEL SETTINGS TRUTH + STORAGE DIET ROUND; v1.4.37-beta108 vc255, the TWENTY-EIGHTH GitHub-built beta)
-
-**THE CONSULTATION (L2, round 2 — the first round Freebuff showed up for).**
-Freebuff pushed 419a1ccf + 8a70889f on freebuff/b108 (from the beta107 tag
-point 135e5074) BEFORE zai wrote a line; zai reviewed on-branch: the
-direction was right — Freebuff found the phantom-search root cause
-independently (the beta107 rows lived in `buildPrivacy` while their search
-entries deep-link `CAT=advanced`; moved into `buildAdvanced`: fixed by
-BUILDING) and shaped the per-model sheet + keep toggle — but the push DID
-NOT COMPILE (two errors: `topNames(File…)` after its own `List<File>`
-signature change; a `Row sb` collision), retitled HANDBACK's first line as
-a beta108 edition, left the budget toast without its tap action, kept
-prefsTop skipping every name over 48 chars, wrote a second favicon LRU
-beside `FaviconStore`'s own, added no tests/gate/repin, and dropped the
-beta107 honesty ("voice search keeps working") from the sheet. All fixed
-in-branch (scripts/v1437b108/review_trail.md); the standing beta107 rung
-caught the wording regression.
-
-**THE PHANTOM SEARCH (P1.1)**: file:line in the record above. Proof line
-`settings voice row shown models=<n> bytes=<kb>`.
-
-**THE VOICE HOARD (P1.2-P1.4)** — why both tiers persisted:
-`VoiceWasm.pruneLegacy` keeps BOTH `ModelSet` names (a tier switch must
-never re-download a set the other tier still needs) and nothing ever
-evicted the non-active one; the budget named `biggest=voiceModels` and
-dead-ended. Now: per-model Delete + Delete all (`voice models delete
-name=<model> freedBytes=<kb>`, a fresh `phase=afterVoiceDelete`
-breakdown); the upgrade pass evicts the NON-ACTIVE tier (`voice tier evict
-name=<unused> freedBytes=`) — REALITY VS THE BRIEF: the default tier is
-moonshine-BASE (`setFor`: pref `voiceModel==1` -> tiny, else base), so on a
-default install the evict frees ~31 MB (tiny) and idle Data stays ~87 MB
-with base kept; only the keep-OFF shutdown evict reaches the <=50 MB
-target (~24 MB walk + the system share). "Keep voice models between
-sessions" defaults OFF: close-Bolt evicts the files (`voice evict shutdown
-freedBytes=`), the next voice use shows the tier's size and the keep rule.
-The budget raises a TAP-ABLE bar ("Voice models use N MB" · Review -> the
-row) and never deletes a model. FREED BY MECHANISM (owner's log): unused
-tier ~31,412kb; delete-all 96,844kb; shutdown evict = everything on disk
-when keep is off; favicons ~1,400kb over the new cap; prefs/dormant-trim:
-device-pending (the diet's dirs carry `webviewMisc=0kb` — nothing to trim,
-now SAID by `profile trim kept= trimmed= freedBytes=`).
-
-**THE HONEST DIET (P3)**: prefsTop sanitized (never skipped) + `prefsFiles=
-prefsRest=` + `noBackup` its own class; the 4.1 MB is NOT nameable from
-code (Bolt's own settings are JSON files — the >4 KB migration the brief
-asked for has nothing to migrate; the dir belongs to Chromium/libraries) —
-the line names it on the device. Favicons 50 MB -> 1 MB in the store's own
-LRU (block-accurate). `offline` = the USER's saved pages: never evicted.
-THE ANDROID GAP (P3.6): the walk prints KiB, Android prints 1000-based MB
-(120,928 KiB = 123.8 MB, not 132); the rest is the ART/dalvik cache and
-profiles (unreadable by any app) + the device-protected dir (now measured,
-`deDir`).
-
-**P2 VERDICTS (no swap; Moonshine stays active)**: P2-B Blood port — its
-README: macOS 15+/Apple Silicon only, "Intel Macs, Linux and Windows are
-not supported", "for clips of a few seconds, TinyASR itself is faster";
-g1 (Actions build) and g2 (the RMX2020) fail before any port — dossier
-only. P2-A Rust TinyASR — Apache-2.0 incl. models, English 31.9 MiB,
-FLEURS EN WER 7.8; no Android build documented, no on-device English
-benchmark vs Moonshine obtainable this round, same on-disk size as
-moonshine-tiny (31.4 MB): no measured win -> no swap. blood-stt (GPL-3.0)
-rejected. Both moonshine tiers are English-only: no other language pack
-is downloaded or stored (the owner's language rule holds by construction).
-
-**DISAGREEMENTS WITH THE BRIEF (reality wins)**: (a) active tier = base
-not tiny (above); (b) prefs compaction not shipped (nothing to migrate);
-(c) `offline` is user data, not cache-class; (d) "release via
-workflow_dispatch": release.yml auto-runs on a pushed v* tag and its
-concurrency group would queue a dispatch as a SECOND run — the tag push
-alone is the Actions-only publish (L1); (e) "owner-verified on beta107:
-split pick" — kept; the swap still has no device proof (no `split swap`
-line in the log: untested on device, code verified by the beta107 test).
-
-**PROBES/GATES**: instant_load_probe_beta108 RED 33 on pristine 311ac073
--> GREEN; VoiceModelsTest +6; Robolectric 211/0/0/3 (205 + 6); rung #201
-test_v1529; repin_gates_1529 (179 files, idempotent 0; the beta105/106/107
-probes carried GREEN); CI label 211/0/0/3 beta108. Evidence under
-scripts/v1437b108/.
-
-**PUBLISHED**: Actions run 52901375981 (L1: the tag push auto-ran release.yml); cert pinned three times; APK 2,909,239 B (sha256 1650675a…071, md5 cfbde9c1…79ef); aapt2 vc255/1.4.37-beta108; SOURCE then RELEASES, both prerelease; /latest stays v1.4.36 on both; download-back byte-identical; main unmoved. The records commit follows the tag.
+## THE BETA108 ROUND RECORD (2026-12-31, zai + Freebuff — THE VOICE-MODEL SETTINGS TRUTH + STORAGE DIET ROUND; v1.4.37-beta108 vc255, the TWENTY-EIGHTH GitHub-built beta) — the record MOVED to MAINTAINER-ARCHIVE.md per the size policy (the beta110 round's own application: the live file stood at 60,104 B, 104 over the law, with the zai review + publish trail on it); its laws ride THE PRESERVATION LIST and the era rungs
 
 ## THE BETA110 ROUND RECORD (v1.4.37-beta110, versionCode 257)
 
@@ -790,3 +711,29 @@ Branch `freebuff/b110` from wip/v1437 head b038e1ca (beta109 vc256 published).
   (216 + 17 = CrashReproTest 8 + ChromeFabTest 5 + TinyAsrFinishTest 4).
   Honest limit: no JDK/Gradle/Android SDK in the Freebuff workspace -> CI is
   the first compile; device checklist in HANDBACK.
+- **THE ZAI REVIEW (same day, on-branch — the first real compile): the
+  first push COMPILED clean** (Freebuff's self-review commit f9f8288f fixed
+  their own compile errors pre-push — the first round that happened).
+  **2 catches, both fixed:** (1) a REAL device bug ChromeFabTest caught on
+  the first full-suite run (233/1/0/3) — the FAB's show path called
+  showBarsNow (translation-only) after the hide path set the bars GONE, so
+  tap-to-hide worked but tap-to-show brought back NOTHING; the show branch
+  now re-asserts VISIBLE on top_group/topbar/bottombar; (2) rung test_v1460
+  dated re-point (the beta57 "Fast live · online" chip pin -> the
+  consent-gated System (online) shape; the law unchanged). zai also
+  verified Freebuff's two REALITY CORRECTIONS vs the brief TRUE against the
+  log: `tabs cold=126` was the SAME restored-126 workspace (the wrong-
+  workspace theory was a red herring; reconcileLive stays as belt) and the
+  uncaught-exception handler has existed since v1.3.20 (the corpse was stack
+  LOSS; CrashLog fixes durability). Verified on the fixed tree: Robolectric
+  233/0/0/3, the full ladder ALL GREEN (193 rungs), probe RED 72 on pristine
+  beta109 head -> GREEN, finish probe GREEN, repin idempotent + complete
+  (185 files), secret gate CLEAN, CI copies byte-identical.
+- **PUBLISHED (zai, Actions run 52940638887 SUCCESS — the tag push auto-ran
+  release.yml; no dispatch, no local build).** APK 2,928,647 B (sha256
+  e16e9535…22ef, md5 ab4af0c4…c9ce4), aapt2 257/1.4.37-beta110, cert pin
+  EXACT (three-way verified incl. the anonymous download-back). The engine
+  .so + manifest re-attached (same pinned c2e03f26 build, nothing new
+  bundled). Dual publish SOURCE then RELEASES, both prerelease=true;
+  /latest stays v1.4.36 on both; main UNMOVED. Full trail:
+  scripts/v1437b110/publish_meta.json.

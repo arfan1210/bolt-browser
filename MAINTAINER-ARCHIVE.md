@@ -10374,3 +10374,84 @@ both byte-identical workflow copies); HANDBACK.md rebuilt (anchor-sliced);
 the beta100 record archived.
 
 **PUBLISHED**: SOURCE 503321677 (https://github.com/arfan1210/bolt-browser/releases/tag/v1.4.37-beta103) + RELEASES 503321703 (https://github.com/arfan1210/bolt-browser-releases/releases/tag/v1.4.37-beta103) (prerelease=true BOTH, the order held), APK 2,876,127 B under the 3,000,000 B law (HEADROOM 123,873 B), the asset Bolt-v1.4.37-beta103.apk sha256 d38b083d49ff0b24e2902f0810b0817b6b3c66fd922ba0f8cca826ce8cd66e28 (md5 9bcd1ae073c3266a5b034ff77d66021e; the anonymous download-back byte-verified, sha256 + md5 + size), aapt2 badging versionCode 250 / versionName 1.4.37-beta103; the signer cert PINNED on the downloaded APK: bcd57eb42ca770a340f78ad64b56999d6238f88ab194cc8c787ee46082938ae4 EXACT (apksigner, verified on the download-back); /latest keeps v1.4.36 (vc150) on BOTH; main UNMOVED (bolt-browser 3db44398). THE CI RUN 52661629344 at the tag = the head 990d2059, completed SUCCESS (run #37; the full gate ladder 202 commands + Robolectric 146/0/0/3 + launch smoke + size/cert/notes + publish steps all passed on the runner). LOCAL LADDER 191/202 pass, the 11 diffs env-only (sitewipe, reloadgate, fs, notifsync, test_v1435, v1437, v1437d, v1437e, v1475, v1481, v1482); Robolectric 146/0/0/3 over 29 classes; SECRET GATE CLEAN. THE TAG rides at 990d2059; this records commit follows it (the standing convention — the wip push carries both). EVIDENCE: scripts/v1437b103/ (probe_beta103_RED_beta102.txt [RED 14], probe_beta103_green.txt, ladder_pretag.txt, robo_tally.txt, apk_meta.txt, secret_scan.txt, release_run.txt, publish_meta.json, apk_sha256.txt, apk_md5.txt, cert_pin.txt). TAG TRAIL: the tag was created at 990d2059 by the one-off tag-bootstrap workflow on the temporary branch ci/mktag-b103 (GITHUB_TOKEN tag push + workflow_dispatch with input tag=v1.4.37-beta103); the wip tree and the tag tree carry no trace of it.
+
+## THE BETA108 ROUND RECORD (2026-12-31, zai + Freebuff — THE VOICE-MODEL SETTINGS TRUTH + STORAGE DIET ROUND; v1.4.37-beta108 vc255, the TWENTY-EIGHTH GitHub-built beta)
+
+**THE CONSULTATION (L2, round 2 — the first round Freebuff showed up for).**
+Freebuff pushed 419a1ccf + 8a70889f on freebuff/b108 (from the beta107 tag
+point 135e5074) BEFORE zai wrote a line; zai reviewed on-branch: the
+direction was right — Freebuff found the phantom-search root cause
+independently (the beta107 rows lived in `buildPrivacy` while their search
+entries deep-link `CAT=advanced`; moved into `buildAdvanced`: fixed by
+BUILDING) and shaped the per-model sheet + keep toggle — but the push DID
+NOT COMPILE (two errors: `topNames(File…)` after its own `List<File>`
+signature change; a `Row sb` collision), retitled HANDBACK's first line as
+a beta108 edition, left the budget toast without its tap action, kept
+prefsTop skipping every name over 48 chars, wrote a second favicon LRU
+beside `FaviconStore`'s own, added no tests/gate/repin, and dropped the
+beta107 honesty ("voice search keeps working") from the sheet. All fixed
+in-branch (scripts/v1437b108/review_trail.md); the standing beta107 rung
+caught the wording regression.
+
+**THE PHANTOM SEARCH (P1.1)**: file:line in the record above. Proof line
+`settings voice row shown models=<n> bytes=<kb>`.
+
+**THE VOICE HOARD (P1.2-P1.4)** — why both tiers persisted:
+`VoiceWasm.pruneLegacy` keeps BOTH `ModelSet` names (a tier switch must
+never re-download a set the other tier still needs) and nothing ever
+evicted the non-active one; the budget named `biggest=voiceModels` and
+dead-ended. Now: per-model Delete + Delete all (`voice models delete
+name=<model> freedBytes=<kb>`, a fresh `phase=afterVoiceDelete`
+breakdown); the upgrade pass evicts the NON-ACTIVE tier (`voice tier evict
+name=<unused> freedBytes=`) — REALITY VS THE BRIEF: the default tier is
+moonshine-BASE (`setFor`: pref `voiceModel==1` -> tiny, else base), so on a
+default install the evict frees ~31 MB (tiny) and idle Data stays ~87 MB
+with base kept; only the keep-OFF shutdown evict reaches the <=50 MB
+target (~24 MB walk + the system share). "Keep voice models between
+sessions" defaults OFF: close-Bolt evicts the files (`voice evict shutdown
+freedBytes=`), the next voice use shows the tier's size and the keep rule.
+The budget raises a TAP-ABLE bar ("Voice models use N MB" · Review -> the
+row) and never deletes a model. FREED BY MECHANISM (owner's log): unused
+tier ~31,412kb; delete-all 96,844kb; shutdown evict = everything on disk
+when keep is off; favicons ~1,400kb over the new cap; prefs/dormant-trim:
+device-pending (the diet's dirs carry `webviewMisc=0kb` — nothing to trim,
+now SAID by `profile trim kept= trimmed= freedBytes=`).
+
+**THE HONEST DIET (P3)**: prefsTop sanitized (never skipped) + `prefsFiles=
+prefsRest=` + `noBackup` its own class; the 4.1 MB is NOT nameable from
+code (Bolt's own settings are JSON files — the >4 KB migration the brief
+asked for has nothing to migrate; the dir belongs to Chromium/libraries) —
+the line names it on the device. Favicons 50 MB -> 1 MB in the store's own
+LRU (block-accurate). `offline` = the USER's saved pages: never evicted.
+THE ANDROID GAP (P3.6): the walk prints KiB, Android prints 1000-based MB
+(120,928 KiB = 123.8 MB, not 132); the rest is the ART/dalvik cache and
+profiles (unreadable by any app) + the device-protected dir (now measured,
+`deDir`).
+
+**P2 VERDICTS (no swap; Moonshine stays active)**: P2-B Blood port — its
+README: macOS 15+/Apple Silicon only, "Intel Macs, Linux and Windows are
+not supported", "for clips of a few seconds, TinyASR itself is faster";
+g1 (Actions build) and g2 (the RMX2020) fail before any port — dossier
+only. P2-A Rust TinyASR — Apache-2.0 incl. models, English 31.9 MiB,
+FLEURS EN WER 7.8; no Android build documented, no on-device English
+benchmark vs Moonshine obtainable this round, same on-disk size as
+moonshine-tiny (31.4 MB): no measured win -> no swap. blood-stt (GPL-3.0)
+rejected. Both moonshine tiers are English-only: no other language pack
+is downloaded or stored (the owner's language rule holds by construction).
+
+**DISAGREEMENTS WITH THE BRIEF (reality wins)**: (a) active tier = base
+not tiny (above); (b) prefs compaction not shipped (nothing to migrate);
+(c) `offline` is user data, not cache-class; (d) "release via
+workflow_dispatch": release.yml auto-runs on a pushed v* tag and its
+concurrency group would queue a dispatch as a SECOND run — the tag push
+alone is the Actions-only publish (L1); (e) "owner-verified on beta107:
+split pick" — kept; the swap still has no device proof (no `split swap`
+line in the log: untested on device, code verified by the beta107 test).
+
+**PROBES/GATES**: instant_load_probe_beta108 RED 33 on pristine 311ac073
+-> GREEN; VoiceModelsTest +6; Robolectric 211/0/0/3 (205 + 6); rung #201
+test_v1529; repin_gates_1529 (179 files, idempotent 0; the beta105/106/107
+probes carried GREEN); CI label 211/0/0/3 beta108. Evidence under
+scripts/v1437b108/.
+
+**PUBLISHED**: Actions run 52901375981 (L1: the tag push auto-ran release.yml); cert pinned three times; APK 2,909,239 B (sha256 1650675a…071, md5 cfbde9c1…79ef); aapt2 vc255/1.4.37-beta108; SOURCE then RELEASES, both prerelease; /latest stays v1.4.36 on both; download-back byte-identical; main unmoved. The records commit follows the tag.

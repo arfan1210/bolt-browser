@@ -1,0 +1,54 @@
+{
+  "tag": "v1.4.37-beta110",
+  "versionCode": 257,
+  "versionName": "1.4.37-beta110",
+  "published": "2026-12-31",
+  "publisher": "zai (GitHub Actions ONLY — L1; the tag push auto-ran release.yml, no dispatch, no local build)",
+  "actions_run": {
+    "id": 52940638887,
+    "url": "https://github.com/arfan1210/bolt-browser/actions/runs/52940638887",
+    "conclusion": "success"
+  },
+  "apk": {
+    "asset": "Bolt-v1.4.37-beta110.apk",
+    "size_bytes": 2928647,
+    "sha256": "e16e953516b932a5a018011283708b57fca3d88dc90efd043f20e27c1ab322ef",
+    "md5": "ab4af0c45420a1e3a6aa93a454fc9ce4",
+    "size_law": "PASS (2,928,647 < 3,000,000)",
+    "aapt2_badging": "package: name='com.bolt.browser' versionCode='257' versionName='1.4.37-beta110'",
+    "cert_sha256": "bcd57eb42ca770a340f78ad64b56999d6238f88ab194cc8c787ee46082938ae4",
+    "cert_pin": "EXACT MATCH (keytool pre-build + apksigner in CI + apksigner on the anonymous download-back)",
+    "download_back": "byte-identical on both repos (anonymous)"
+  },
+  "tinyasr_engine_assets": {
+    "note": "re-attached by the workflow from the same pinned upstream c2e03f26 (nothing new bundled; the app downloads them sha256-verified on demand)",
+    "so_bytes": 1808136,
+    "manifest_bytes": 372
+  },
+  "local_verification": {
+    "first_compile": "GREEN on Freebuff's first push (their self-review commit fixed compile errors pre-push — a first)",
+    "first_suite_run": "233/1/0/3 (ChromeFabTest caught the FAB show-path visibility bug — a real device defect, fixed on-branch)",
+    "final_tally": "233/0/0/3",
+    "gate_ladder": "ALL GREEN — 193 ordered rungs (the exact release.sh order; incl. test_v1531)",
+    "repin": "idempotent + complete (185 files re-pointed on the pristine beta109 head)",
+    "probe": "RED 72 on pristine beta109 head -> GREEN",
+    "finish_probe": "GREEN (rubik's 10 words ONCE; 2-sentence each once; dedupe belt verified)",
+    "secret_gate": "CLEAN",
+    "ci_copies": "byte-identical (233/0/0/3 beta110 label)"
+  },
+  "dual_publish": {
+    "source_repo": "https://github.com/arfan1210/bolt-browser/releases/tag/v1.4.37-beta110",
+    "releases_repo": "https://github.com/arfan1210/bolt-browser-releases/releases/tag/v1.4.37-beta110",
+    "prerelease": true,
+    "both": true,
+    "latest_stays": "v1.4.36 on both",
+    "main_unmoved": "3db44398 (parked since 2026-12-22; never touched)"
+  },
+  "review": {
+    "branch": "freebuff/b110",
+    "freebuff_pushes": 5,
+    "zai_catches": 2,
+    "zai_rounds": 1,
+    "trail": "scripts/v1437b110/review_trail.md"
+  }
+}
