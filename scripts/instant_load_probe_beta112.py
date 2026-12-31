@@ -254,18 +254,109 @@ def main():
     # Filled by qwen after the P7 research/implementation lands.
     print("  (TODO qwen: P7 consent/honesty checks land with the P7 commit)")
 
-    print("P2-P6. SPLIT-CHROME + SETTINGS (zai)")
-    # zai owns these; stubbed so the probe is extensible without failing on
-    # qwen's hard-core pass. zai wires the voice-row label width, quick-search
-    # index, split-entry picker, split chrome container hide + exit cleanup,
-    # and the recreation-trigger guard here.
-    print("  (TODO zai: P2 voice-row width / P3 quick-search / P4 split picker "
-          "/ P5 chrome container hide + exit cleanup / P6 recreation guard)")
+    # ============================================================ zai P2-P6
+    print("P2. THE VOICE-SHEET ENGINE ROWS (zai — owner e)")
+    SI = rd("app/src/main/java/com/bolt/browser/ui/SettingsItemsActivity.java")
+    UIJ = rd("app/src/main/java/com/bolt/browser/util/Ui.java")
+    _svm = _slice(SI, "void showVoiceModels() {", "private void clearDataDialog() {")
+    need("public static LinearLayout sheetBlock(Context c)" in UIJ,
+         "P2.1 Ui.sheetBlock — the shared multi-line settings container")
+    need(_svm.count("com.bolt.browser.util.Ui.sheetBlock(this)") >= 3,
+         "P2.2 every engine row rides the shared vertical block (>=3 sites)")
+    need(_svm.count("com.bolt.browser.util.Ui.sheetRow(this)") >= 3
+         and _svm.count('Ui.badge(this, "Local")') >= 2
+         and _svm.count('Ui.badge(this, "Online")') >= 1,
+         "P2.3 the house style holds: label/badge lines + action lines are sheetRows with badges")
+    need("lab.setMaxLines(2)" in _svm and "lab.setEllipsize" in _svm
+         and "new LinearLayout.LayoutParams(0, -2, 1f)" in _svm,
+         "P2.4 the label is the weighted child of ITS OWN line and ellipsizes "
+         "(never the beta111 ~1ch vertical wrap)")
+    need("private LinearLayout.LayoutParams voiceBtnSlot()" in SI
+         and "new LinearLayout.LayoutParams(0, -2, 1f)" in _slice(
+             SI, "private LinearLayout.LayoutParams voiceBtnSlot()", "v1.4.37-beta107 (P1.2)"),
+         "P2.5 the action buttons take equal-thirds weighted slots (no label starvation)")
+    need("tlab.setMaxLines(2)" in _svm,
+         "P2.6 the TinyASR engine row carries the same two-line card law")
+
+    print("P3. THE REAL QUICK-SETTINGS SEARCH (zai — owner f)")
+    SH = rd("app/src/main/java/com/bolt/browser/ui/SettingsHomeActivity.java")
+    BA = rd("app/src/main/java/com/bolt/browser/ui/BrowserActivity.java")
+    _qs = _slice(BA, "(1) SEARCH field", "(2) BOLT × WORKSPACES")
+    need("public interface Sink" in SH and "static List<Entry> buildIndexFor(Context c, Sink sink)" in SH,
+         "P3.1 the settings index is SHARED (the Sink + the shared builder)")
+    need("Ui.launchSatellite(BrowserActivity.this,\n                                SettingsHomeActivity.class);" not in _qs
+         and "final EditText shEt = new EditText(this);" in _qs
+         and 'shEt.setHint(getString(R.string.settings_search_hint))' in _qs,
+         "P3.2 the fake tap-through field is dead — a REAL EditText rides the QS sheet")
+    need("SettingsHomeActivity.buildIndexFor(this, qsSettingsSink())" in _qs,
+         "P3.3 the QS sheet searches the SAME 81-entry index (one index, two consumers)")
+    need('com.bolt.browser.util.Diag.log(this, "quick search len="' in _qs
+         and '" results=" + found' in _qs and '" shown=" + shown' in _qs,
+         "P3.4 the diag: quick search len=<n> results=<m> shown=<s> (privacy — never the query text)")
+    need("private static final int QS_SEARCH_ROW_CAP = 8" in BA
+         and "protected View qsSearchResultRow(final SettingsHomeActivity.Entry e)" in BA,
+         "P3.5 the bounded results column + the shared row builder")
+    need("protected SettingsHomeActivity.Sink qsSettingsSink()" in BA
+         and 'deep("privacy", getString(R.string.adblock_master))' in BA,
+         "P3.6 the QS sink answers every door (surface cards land on honest rows)")
+
+    print("P4. THE SPLIT ENTRY PICKER (zai — owner d)")
+    need("protected static final int REQ_SPLIT_ENTER = 1043;" in BA
+         and 'i.putExtra("pick_enter", true);' in BA,
+         "P4.1 the split ENTER rides a dedicated result + the entry flag")
+    need("protected void enterSplitViaPicker()" in BA
+         and "enterSplitViaPicker()" in BA.split("rows.add(row(R.drawable.ic_bars")[1][:1200],
+         "P4.2 the menu door opens the picker (the auto new-tab enter is retired)")
+    need("protected void enterSplitWithTab(Tab bot)" in BA
+         and "a failed mount must NOT close it" in BA,
+         "P4.3 the picked tab mounts below the current one and is NEVER closed")
+    need('getBooleanExtra("new_blank", false)' in BA
+         and '"split enter pick=menu second=new"' in BA,
+         "P4.4 the explicit New blank tab marker answers through the legacy fresh-tab enter")
+    need('"split enter pick=menu second=" + tid' in BA,
+         "P4.5 the diag: split enter pick=menu second=<tid|new|top noop|stale>")
+    TABS = rd("app/src/main/java/com/bolt/browser/ui/TabsActivity.java")
+    need("out.putExtra(\"new_blank\", true)" in TABS
+         and "Pick the 2nd split tab" in TABS,
+         "P4.6 the tabs deck answers in entry mode (the dock's New tab = New blank tab)")
+
+    print("P5. THE SPLIT CHROME (zai — owner a,b,c,g)")
+    need("private void applyPaneBarInset(View v, boolean topPane)" in BA
+         and "private boolean paneBarShown()" in BA
+         and "private void syncPaneBarInsets()" in BA,
+         "P5.1 the bar-inset law has a single owner (hide -> the page fills the pane)")
+    need("syncPaneBarInsets();" in _slice(BA, "protected void refreshSplitPaneBarVisibility()",
+                                          "v1.4.37-beta110 (P2.2)"),
+         "P5.2 hiding the pane bars collapses the web insets in the same pass (the black bar dies)")
+    need("android.view.Gravity.BOTTOM" in _slice(BA, "splitBotPane.addView(buildSplitPaneBar(true)",
+                                                 "PressFx.reserve(splitTopBar)"),
+         "P5.3 the bottom pane's bar anchors at the screen bottom (the bottom tab bar)")
+    need("m.add(0, 5, 4, \"Settings\");" in BA and 'm.add(0, 6, 5, "Dark / light toggle");' in BA
+         and "protected void splitFlipTheme()" in BA,
+         "P5.4 the bottom bar's overflow carries Settings + the Dark/Light door (<=2 taps)")
+    need("private int resetPaneMargins(FrameLayout pane)" in BA
+         and '"split exit cleanup views=" + cleaned' in BA,
+         "P5.5 exit cleanup resets the pane insets + the diag names it")
+    need("resetPaneMargins(top); } catch (Throwable ignored) {}\n        try { resetPaneMargins(bot);" in BA
+         or _slice(BA, "showTab(idx, false);", "if (tTop.isHome").count("resetPaneMargins") >= 2,
+         "P5.6 the remount arm resets the insets BEFORE the ordinary single-pane pass")
+    need('"Fullscreen uses notch area"' not in BA.split("case \"fullscreen\":")[1][:900]
+         and "setSplitFullscreen(!splitFullscreen, \"pane\")" in BA,
+         "P5.7 split fullscreen stays the pane-overflow door (both pane bars + grip hide)")
+
+    print("P6. THE RECREATION TRIGGER (zai — the owner's gen=0->2 corpse)")
+    _theme = _slice(BA, 'case "theme": {', 'case "anim": {')
+    need("int prev = prefs.i(\"theme\", 1);" in _theme
+         and "if (w == prev) { showQuickSettings(); return; }" in _theme,
+         "P6.1 a VALUE-EQUAL theme re-pick never bumps skinGen (the no-change recreate dies)")
+    _fs = _slice(BA, "protected void toggleFullscreenMode() {", "Fx.toast(this, now ?")
+    need("skinGen" not in _fs,
+         "P6.2 the fullscreen toggle's DEAD skinGen bump is removed (the live apply owns the window)")
 
     if FAILS:
         print("\nRED %d — the beta112 probe fails" % len(FAILS))
         sys.exit(1)
-    print("\nALL GREEN — the beta112 hard-core (P1) contract holds")
+    print("\nALL GREEN — the beta112 contract holds (P1 + P2-P6)")
 
 
 if __name__ == "__main__":
