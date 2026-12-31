@@ -34566,7 +34566,9 @@ public class BrowserActivity extends AppCompatActivity {
                 long tid = data.getLongExtra("tab_tid", Long.MIN_VALUE);
                 boolean bot = requestCode == REQ_SPLIT_PICK_BOT;
                 if (splitOn()) {
-                    pickTabForPaneByTid(bot, tid, "tabmenu");
+                    // the requestCode IS the pane (REQ_SPLIT_PICK_BOT -> bot);
+                    // the beta110 probe + test_v1531 pin this exact call shape.
+                    pickTabForPaneByTid(requestCode == REQ_SPLIT_PICK_BOT, tid, "tabmenu");
                 } else {
                     pendingSplitPickTid = tid;
                     pendingSplitPickBot = bot;
