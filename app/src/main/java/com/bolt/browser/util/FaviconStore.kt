@@ -378,8 +378,10 @@ object FaviconStore {
                 val fs = dir.listFiles() ?: return 0L
                 val icons = fs.filter { it.isFile && it.name.endsWith(".png") && !it.name.endsWith(".miss") }
                 if (icons.isEmpty()) return 0L
+                // block-accurate: the budget and Android count 4 KB units,
+                // not logical lengths (a 50,000-byte icon costs 51,200)
                 val stamps = icons.map { Pair(try { it.lastModified() } catch (t: Throwable) { 0L },
-                        try { it.length() } catch (t: Throwable) { 0L }) }
+                        try { StorageTruth.nodeBytes(it) } catch (t: Throwable) { 0L }) }
                 var freed = 0L
                 for (idx in selectEvictions(stamps, -1, MAX_ICONS, MAX_BYTES)) {
                     val victim = icons[idx]
