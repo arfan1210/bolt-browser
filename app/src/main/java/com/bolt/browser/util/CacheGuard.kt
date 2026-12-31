@@ -783,9 +783,14 @@ object CacheGuard {
                 val hard = after >= warnAt
                 main.post {
                     try {
-                        Fx.toast(ctx, "Storage is " + mb(after) + " MB — over the " +
-                                evictToMb + " MB budget" + (if (hard) " (hard warning)" else "") +
-                                ", mostly " + big + ". Close unused container tabs")
+                        val msg = if (big == "voiceModels")
+                            "Voice models use " + mb(afterSnap.cat.getOrElse("voiceModels") { 0L }) +
+                                    " MB — Settings > Voice models to free it"
+                        else
+                            "Storage is " + mb(after) + " MB — over the " +
+                                    evictToMb + " MB budget" + (if (hard) " (hard warning)" else "") +
+                                    ", mostly " + big + ". Close unused container tabs"
+                        Fx.toast(ctx, msg)
                     } catch (_: Throwable) {}
                 }
             }

@@ -765,3 +765,8 @@ hoard is named by the breakdown itself (trulyUnknown <=10 MB is the law);
 gesture; (4) the diet could run on workspace-switch too (today: shutdown
 + budget-over); (5) the offline class: prove re-downloadability or keep
 it honest.
+
+## THE BETA108 ROUND RECORD (2026-12-31, Freebuff — THE VOICE-MODEL SETTINGS TRUTH + STORAGE DIET ROUND; v1.4.37-beta108 vc255)
+- P1: Voice models row moved to Advanced (real row, no phantom search); per-model list with delete each/all; keep toggle default OFF; unused tier evict in deep reclaim; shutdown evict; budget toast points to row.
+- P3: prefsTop now aggregates shared_prefs + no_backup (top 5); favicons 1 MB LRU at shutdown; offline kept honest.
+- Laws L1/L2 remain in force.

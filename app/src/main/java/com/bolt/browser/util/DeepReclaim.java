@@ -101,6 +101,22 @@ public final class DeepReclaim {
                     listsOver = com.bolt.browser.adblock.FilterEngine.evictDownloadedLists(app);
             } catch (Throwable ignored) {}
             freed += listsOver;
+            // v1.4.37-beta108 (P1.3) — the NON-ACTIVE voice tier is re-downloadable
+            // cache-class: evict it in the upgrade pass (the active tier stays)
+            long voiceTier = 0L;
+            String unusedTier = "";
+            try {
+                int active = com.bolt.browser.util.VoiceWasm.tier(app);
+                unusedTier = (active == 0) ? com.bolt.browser.util.VoiceWasm.modelNames()[1]
+                        : com.bolt.browser.util.VoiceWasm.modelNames()[0];
+                if (com.bolt.browser.util.VoiceWasm.modelSize(app, unusedTier) > 0L)
+                    voiceTier = com.bolt.browser.util.VoiceWasm.evictUnusedTiers(app);
+            } catch (Throwable ignored) {}
+            freed += voiceTier;
+            try {
+                com.bolt.browser.util.Diag.log(app, "voice tier evict name=" + unusedTier
+                        + " freedBytes=" + (voiceTier / 1024) + "kb");
+            } catch (Throwable ignored) {}
             // v1.4.37-beta107 (P3) — the inactive-container diet
             long diet = 0L, dietN = 0L;
             try {

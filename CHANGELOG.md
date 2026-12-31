@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.4.37-beta108] — 2026-12-31 (Round 4 HOTFIX 17: THE VOICE-MODEL SETTINGS TRUTH + STORAGE DIET ROUND)
+
+- Voice models settings row is now real: moved to Advanced, shows per-model sizes, delete each/all, keep toggle default OFF.
+- Voice unused tier evicts in upgrade deep-reclaim; shutdown evicts when keep toggle OFF.
+- Budget toast points to Voice models row when voiceModels is largest.
+- prefsTop now reports top files across shared_prefs + no_backup.
+- Favicons capped to 1 MB LRU at shutdown.
+
 ## [1.4.37-beta107] — 2026-12-31 (Round 4 HOTFIX 16: THE DEFAULT-SIZE TRUTH + SPLIT CONTROL ROUND)
 
 versionCode 254 / "1.4.37-beta107". Base: the wip/v1437 head (8d5f6ff2).

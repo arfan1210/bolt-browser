@@ -384,7 +384,8 @@ object StorageTruth {
                     if (blob > 0) { s.add("histBlobs", blob); s.add("other", -blob) }
                     s.histTabs = tabs
                 } catch (t: Throwable) {}
-                try { s.prefsTop = topNames(File(ctx.filesDir.parentFile, "shared_prefs"), s) } catch (t: Throwable) {}
+                try { s.prefsTop = topNames(listOf(File(ctx.filesDir.parentFile, "shared_prefs"),
+                        File(ctx.filesDir.parentFile, "no_backup")), s) } catch (t: Throwable) {}
                 try { s.voiceTop = topNames(File(ctx.filesDir, "voicemodels"), s) } catch (t: Throwable) {}
             }
             // data = every category except httpCache (cache/ and code_cache/),
@@ -398,21 +399,23 @@ object StorageTruth {
 
     /** the biggest children of a dir as "name=kb" (top 4; app names only).
      *  Only ever pointed at shared_prefs/ and voicemodels/ — small trees. */
-    private fun topNames(dir: File, s: Snap): String {
+    private fun topNames(dirs: List<File>, s: Snap): String {
         try {
-            val kids = dir.listFiles() ?: return ""
             val sizes = ArrayList<Pair<String, Long>>()
-            for (k in kids) {
-                if (!k.isDirectory && !k.isFile) continue
-                if (!SAFE_NAME.matches(k.name)) continue
-                // the prefs' ".xml" suffix is Chromium's, not the reader's —
-                // the owner reads "bolt_dark_verdicts", not "…verdicts.xml"
-                val nm = if (k.name.endsWith(".xml")) k.name.dropLast(4) else k.name
-                sizes.add(Pair(nm, Walker(Long.MAX_VALUE).du(k)))
+            for (dir in dirs) {
+                val kids = dir.listFiles() ?: continue
+                for (k in kids) {
+                    if (!k.isDirectory && !k.isFile) continue
+                    // the prefs' ".xml" suffix is Chromium's, not the reader's —
+                    // the owner reads "bolt_dark_verdicts", not "…verdicts.xml"
+                    val nm = if (k.name.endsWith(".xml")) k.name.dropLast(4) else k.name
+                    if (!SAFE_NAME.matches(nm)) continue
+                    sizes.add(Pair(nm, Walker(Long.MAX_VALUE).du(k)))
+                }
             }
             sizes.sortByDescending { it.second }
             val sb = StringBuilder()
-            val top = sizes.take(4)
+            val top = sizes.take(5)
             for ((idx, e) in top.withIndex()) {
                 if (idx > 0) sb.append(';')
                 sb.append(e.first).append('=').append(kb(e.second)).append("kb")

@@ -238,6 +238,38 @@ public final class DataWipe {
             com.bolt.browser.util.Diag.log(app, "exit profile trim kept=1 profiles=" + r[0]
                     + " freedBytes=" + r[1]);
         } catch (Throwable ignored) {}
+        // v1.4.37-beta108 (P1.4) — voice models are cache-class: evict at close
+        // unless the user opted to keep them (default OFF)
+        try {
+            if (!com.bolt.browser.util.VoiceWasm.keepModels(app)) {
+                long f = com.bolt.browser.util.VoiceWasm.deleteModels(app);
+                com.bolt.browser.util.Diag.log(app, "voice evict shutdown freedBytes=" + (f / 1024) + "kb");
+            }
+        } catch (Throwable ignored) {}
+        // v1.4.37-beta108 (P3.2) — favicons cap 1 MB LRU (re-downloadable)
+        try {
+            java.io.File fav = new java.io.File(app.getFilesDir(), "favicons");
+            if (fav.isDirectory()) {
+                java.util.List<java.io.File> fs = new java.util.ArrayList<>();
+                collectFiles(fav, fs);
+                long total = 0L;
+                for (java.io.File f : fs) total += f.length();
+                long freed = 0L;
+                if (total > 1024L * 1024L) {
+                    fs.sort(new java.util.Comparator<java.io.File>() {
+                        public int compare(java.io.File a, java.io.File b) {
+                            return Long.compare(a.lastModified(), b.lastModified());
+                        }
+                    });
+                    for (java.io.File f : fs) {
+                        if (total <= 1024L * 1024L) break;
+                        long sz = f.length();
+                        if (f.delete()) { total -= sz; freed += sz; }
+                    }
+                }
+                com.bolt.browser.util.Diag.log(app, "favicons evict freedBytes=" + (freed / 1024) + "kb");
+            }
+        } catch (Throwable ignored) {}
         if (wCache) {
             // 4. flush Chromium's HTTP-cache bookkeeping with a throwaway WebView
             try {
@@ -450,5 +482,14 @@ public final class DataWipe {
      */
     public static long wipeRendererCaches(Context ctx) {
         return wipeWebViewCaches(ctx.getApplicationContext());
+    }
+
+    private static void collectFiles(java.io.File dir, java.util.List<java.io.File> out) {
+        java.io.File[] ks = dir.listFiles();
+        if (ks == null) return;
+        for (java.io.File k : ks) {
+            if (k.isDirectory()) collectFiles(k, out);
+            else if (k.isFile()) out.add(k);
+        }
     }
 }

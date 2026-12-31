@@ -323,30 +323,7 @@ public class SettingsItemsActivity extends BaseListActivity {
         Row st = action(R.drawable.ic_dl_arch, "Storage", null, this::showStorageReport);
         st.sub = "See what uses space · clean temporary data now";
         rows.add(st);
-        // v1.4.37-beta106 (P1.2) — THE STORAGE BUDGET ROW (the brief's ONE
-        // row: Android's "Data" evicted-to a chosen ceiling of cache-class;
-        // the sheet shows the categorized truth measured the way Android
-        // does it). Reachable in 2 taps (Settings > Advanced > Storage
-        // budget) and in 1 search (the index entry deep-links the sheet).
-        Row sb = action(R.drawable.ic_dl_arch, "Storage budget", null, this::showStorageBudget);
-        sb.sub = "Keep data under " + prefs.storageEvictMb() + " MB · see where it lives";
-        rows.add(sb);
-        // v1.4.37-beta107 (P1.2) — THE VOICE MODELS ROW: the on-disk truth of
-        // the model store (BOTH tiers are keepers: base ~67 MB + tiny ~32 MB)
-        // with a one-tap Delete — the feature re-downloads on next use.
-        final Row[] vmRef = new Row[1];
-        Row vm2 = action(R.drawable.ic_mic, "Voice models", null, this::showVoiceModels);
-        vmRef[0] = vm2;
-        rows.add(vm2);
-        new Thread(() -> {
-            final long b;
-            try { b = com.bolt.browser.util.VoiceWasm.diskBytes(this); }
-            catch (Throwable t) { return; }
-            final String sub = b > 0
-                    ? (b / (1024 * 1024)) + " MB on disk · tap to review or delete"
-                    : "None on disk · downloaded only when you use voice";
-            runOnUiThread(() -> { try { vmRef[0].sub = sub; adapter.notifyDataSetChanged(); } catch (Throwable ignored) {} });
-        }, "bolt-voice-size").start();
+        // v1.4.37-beta108 (P1.1) — moved to Advanced so browsing shows the rows
         // v1.3.38 — APP LOCK (menu item 8, opt-in as requested): the device
         // credential gates launching the browser; the re-lock row only
         // matters when the lock is on.
@@ -596,7 +573,6 @@ public class SettingsItemsActivity extends BaseListActivity {
      *  one-tap Delete (model FILES only — the tier choice stays), an
      *  honest re-download note, and the proof lines. */
     void showVoiceModels() {
-        final android.widget.TextView[] msgRef = new android.widget.TextView[1];
         final android.app.Dialog[] dRef = new android.app.Dialog[1];
         LinearLayout body = com.bolt.browser.util.Ui.sheetBody(this);
         TextView ttl = new TextView(this);
@@ -606,75 +582,81 @@ public class SettingsItemsActivity extends BaseListActivity {
         ttl.setTextColor(Fx.txt(this));
         ttl.setPadding(Fx.dp(this, 4), Fx.dp(this, 12), Fx.dp(this, 4), Fx.dp(this, 8));
         body.addView(ttl, new LinearLayout.LayoutParams(-1, -2));
-        TextView m = new TextView(this);
-        m.setText("Measuring…");
-        m.setTextSize(14);
-        m.setTextColor(Fx.dim(this));
-        m.setLineSpacing(Fx.dp(this, 2), 1f);
-        body.addView(m, new LinearLayout.LayoutParams(-1, -2));
-        msgRef[0] = m;
         TextView note = new TextView(this);
         note.setTextSize(13);
         note.setTextColor(Fx.dim(this));
-        note.setText("Deleting removes the model files only. Voice search keeps working — "
-                + "it falls back to the phone's engine, and Bolt's model downloads again "
-                + "the next time you use it.");
-        note.setPadding(Fx.dp(this, 4), Fx.dp(this, 10), Fx.dp(this, 4), Fx.dp(this, 4));
+        note.setText("Per model: size, active/unused. Delete frees bytes; the model "
+                + "re-downloads on next use. Keep toggle controls shutdown eviction.");
+        note.setPadding(Fx.dp(this, 4), Fx.dp(this, 4), Fx.dp(this, 4), Fx.dp(this, 8));
         body.addView(note, new LinearLayout.LayoutParams(-1, -2));
-        android.widget.Button del = com.bolt.browser.util.Ui.filled(this, "Delete models");
-        del.setOnClickListener(v -> {
+
+        String[] names = com.bolt.browser.util.VoiceWasm.modelNames();
+        for (final String name : names) {
+            long sz = com.bolt.browser.util.VoiceWasm.modelSize(this, name);
+            boolean active = com.bolt.browser.util.VoiceWasm.isActive(this, name);
+            LinearLayout row = new LinearLayout(this);
+            row.setOrientation(LinearLayout.HORIZONTAL);
+            row.setGravity(Gravity.CENTER_VERTICAL);
+            TextView lab = new TextView(this);
+            lab.setText(name + "  " + (sz / (1024 * 1024)) + " MB  "
+                    + (active ? "(active)" : "(unused)"));
+            lab.setTextSize(14);
+            lab.setTextColor(Fx.txt(this));
+            row.addView(lab, new LinearLayout.LayoutParams(0, -2, 1f));
+            android.widget.Button del = com.bolt.browser.util.Ui.quiet(this, "Delete");
+            final String dn = name;
+            del.setOnClickListener(v -> {
+                com.bolt.browser.util.Ui.tap(v);
+                new Thread(() -> {
+                    long freed = com.bolt.browser.util.VoiceWasm.deleteModel(this, dn);
+                    try {
+                        com.bolt.browser.util.Diag.log(this, "voice models delete name=" + dn
+                                + " freedBytes=" + (freed / 1024) + "kb");
+                        com.bolt.browser.util.StorageTruth.breakdown(this, "afterVoiceDelete", 0L);
+                    } catch (Throwable ignored) {}
+                    runOnUiThread(() -> {
+                        try { if (dRef[0] != null) dRef[0].dismiss(); } catch (Throwable ignored) {}
+                        Fx.toast(this, freed > 0
+                                ? "Deleted " + (freed / (1024 * 1024)) + " MB — downloads again on next use"
+                                : "No model on disk");
+                    });
+                }, "bolt-voice-delete").start();
+            });
+            row.addView(del, new LinearLayout.LayoutParams(-2, -2));
+            body.addView(row, new LinearLayout.LayoutParams(-1, -2));
+        }
+
+        // Keep toggle
+        android.widget.CheckBox keep = new android.widget.CheckBox(this);
+        keep.setText("Keep voice models between sessions");
+        keep.setChecked(com.bolt.browser.util.VoiceWasm.keepModels(this));
+        keep.setOnCheckedChangeListener((bv, on) ->
+                com.bolt.browser.util.VoiceWasm.setKeepModels(this, on));
+        body.addView(keep, new LinearLayout.LayoutParams(-1, -2));
+
+        // Delete all
+        android.widget.Button delAll = com.bolt.browser.util.Ui.filled(this, "Delete all models");
+        delAll.setOnClickListener(v -> {
             com.bolt.browser.util.Ui.tap(v);
             new Thread(() -> {
-                long freed = 0L;
-                try { freed = com.bolt.browser.util.VoiceWasm.deleteModels(this); }
-                catch (Throwable ignored) {}
-                final long fFreed = freed;
+                long freed = com.bolt.browser.util.VoiceWasm.deleteModels(this);
                 try {
-                    com.bolt.browser.util.Diag.log(this, "voice models delete freedBytes=" + fFreed);
+                    com.bolt.browser.util.Diag.log(this, "voice models delete name=all freedBytes=" + (freed / 1024) + "kb");
                     com.bolt.browser.util.StorageTruth.breakdown(this, "afterVoiceDelete", 0L);
                 } catch (Throwable ignored) {}
                 runOnUiThread(() -> {
                     try { if (dRef[0] != null) dRef[0].dismiss(); } catch (Throwable ignored) {}
-                    Fx.toast(this, fFreed > 0
-                            ? "Deleted " + (fFreed / (1024 * 1024)) + " MB of voice models — they download again on next use"
+                    Fx.toast(this, freed > 0
+                            ? "Deleted " + (freed / (1024 * 1024)) + " MB — downloads again on next use"
                             : "No voice models were on disk");
                 });
             }, "bolt-voice-delete").start();
         });
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, Fx.dp(this, 48));
         lp.topMargin = Fx.dp(this, 12);
-        body.addView(del, lp);
+        body.addView(delAll, lp);
+
         dRef[0] = com.bolt.browser.util.Ui.showSheet(this, body);
-        new Thread(() -> {
-            final String rep;
-            try {
-                StringBuilder sb = new StringBuilder();
-                long total = 0L;
-                java.io.File root = new java.io.File(prefs.filesDir(), "voicemodels");
-                java.io.File[] kids = root.listFiles();
-                if (kids != null && kids.length > 0) {
-                    sb.append("On disk\n");
-                    for (java.io.File k : kids) {
-                        long b = duBlocks(k);
-                        total += b;
-                        sb.append("  ").append(k.getName()).append("  ")
-                                .append(String.format(java.util.Locale.US, "%.1f MB", b / 1024.0 / 1024.0))
-                                .append("\n");
-                    }
-                }
-                total += 0L;
-                total = com.bolt.browser.util.VoiceWasm.diskBytes(this);
-                sb.append("Total  ").append(String.format(java.util.Locale.US,
-                        "%.1f MB", total / 1024.0 / 1024.0)).append('\n');
-                if (total == 0L) sb.append("\nNothing on disk — models download only when you use voice.");
-                rep = sb.toString();
-            } catch (Throwable t) { return; }
-            final String r = rep;
-            runOnUiThread(() -> {
-                try { if (dRef[0] != null && dRef[0].isShowing()) msgRef[0].setText(r); }
-                catch (Throwable ignored) {}
-            });
-        }, "bolt-voice-report").start();
     }
 
     private void clearDataDialog() {
@@ -936,6 +918,28 @@ public class SettingsItemsActivity extends BaseListActivity {
         // the search index keep resolving (the "scripts" cat key still
         // routes here through the same builders).
         buildScripts(rows);
+        // v1.4.37-beta108 (P1.1/P1.2) — THE REAL ROWS (not phantom search):
+        // Storage budget + Voice models live here so browsing Settings shows them.
+        Row sb = action(R.drawable.ic_dl_arch, "Storage budget", null, this::showStorageBudget);
+        sb.sub = "Keep data under " + prefs.storageEvictMb() + " MB · see where it lives";
+        rows.add(sb);
+        final Row[] vmRef = new Row[1];
+        Row vm2 = action(R.drawable.ic_mic, "Voice models", null, this::showVoiceModels);
+        vmRef[0] = vm2;
+        rows.add(vm2);
+        new Thread(() -> {
+            final long b;
+            try { b = com.bolt.browser.util.VoiceWasm.diskBytes(this); }
+            catch (Throwable t) { return; }
+            final int models = com.bolt.browser.util.VoiceWasm.modelCount(this);
+            final String sub = b > 0
+                    ? (b / (1024 * 1024)) + " MB on disk · tap to review or delete"
+                    : "None on disk · downloaded only when you use voice";
+            try { com.bolt.browser.util.Diag.log(this,
+                    "settings voice row shown models=" + models + " bytes=" + (b / 1024) + "kb"); }
+            catch (Throwable ignored) {}
+            runOnUiThread(() -> { try { vmRef[0].sub = sub; adapter.notifyDataSetChanged(); } catch (Throwable ignored) {} });
+        }, "bolt-voice-size").start();
         // v1.4.37-beta9 (T7) — the BACKUP DOOR rides its named category now
         // ("Backup & advanced"): export/import + weekly auto-backup
         rows.add(action(R.drawable.ic_backup, getString(R.string.backup_export),

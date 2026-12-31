@@ -220,6 +220,69 @@ object VoiceWasm {
 
     /** the voice-model ROOT (holds the per-model directories). */
     @JvmStatic
+    fun modelNames(): Array<String> = arrayOf(BASE.name, TINY.name)
+
+    @JvmStatic
+    fun modelSize(c: Context, name: String): Long {
+        try {
+            val d = File(voiceRoot(c), name)
+            if (!d.isDirectory) return 0L
+            var n = 0L
+            val stack = ArrayDeque<File>()
+            stack.addLast(d)
+            while (stack.isNotEmpty()) {
+                val f = stack.removeLast()
+                n += StorageTruth.nodeBytes(f)
+                if (f.isDirectory) f.listFiles()?.forEach { stack.addLast(it) }
+            }
+            return n
+        } catch (_: Throwable) { return 0L }
+    }
+
+    @JvmStatic
+    fun isActive(c: Context, name: String): Boolean =
+        name == setFor(c).name
+
+    @JvmStatic
+    fun modelCount(c: Context): Int {
+        var n = 0
+        for (name in modelNames()) if (modelSize(c, name) > 0) n++
+        return n
+    }
+
+    @JvmStatic
+    fun deleteModel(c: Context, name: String): Long {
+        try {
+            val d = File(voiceRoot(c), name)
+            if (!d.isDirectory) return 0L
+            val before = modelSize(c, name)
+            d.deleteRecursively()
+            val after = modelSize(c, name)
+            return maxOf(0L, before - after)
+        } catch (_: Throwable) { return 0L }
+    }
+
+    @JvmStatic
+    fun evictUnusedTiers(c: Context): Long {
+        var freed = 0L
+        val active = setFor(c).name
+        for (name in modelNames()) {
+            if (name == active) continue
+            freed += deleteModel(c, name)
+        }
+        return freed
+    }
+
+    @JvmStatic
+    fun keepModels(c: Context): Boolean =
+        try { Prefs.get(c).b("keepVoiceModels", false) } catch (_: Throwable) { false }
+
+    @JvmStatic
+    fun setKeepModels(c: Context, on: Boolean) {
+        try { Prefs.get(c).set("keepVoiceModels", on) } catch (_: Throwable) {}
+    }
+
+    @JvmStatic
     fun voiceRoot(c: Context): File =
         File(Prefs.get(c).filesDir(), "voicemodels")
 

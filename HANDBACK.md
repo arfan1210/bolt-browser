@@ -1,4 +1,4 @@
-# HANDBACK — v1.4.37-beta107 (THE DEFAULT-SIZE TRUTH + SPLIT CONTROL ROUND)
+# HANDBACK — v1.4.37-beta108 (THE VOICE-MODEL SETTINGS TRUTH + STORAGE DIET ROUND)
 
 versionCode 254 / "1.4.37-beta107" on wip/v1437 (main UNMOVED). Base = the
 wip/v1437 head (8d5f6ff2; beta106 was never published — it ended HELD per
