@@ -1,0 +1,10 @@
+beta110 local static ladder (Freebuff workspace, no JDK):
+  instant_load_probe_beta109.py        GREEN (preserved beta109 laws)
+  instant_load_probe_beta110.py        RED 68 on pristine b038e1ca (beta109 head) -> GREEN here
+  tinyasr_finish_probe_beta110.py      GREEN (rubik's 10 words once; two sentences 8 words each once)
+  test_v1531.py                        GREEN
+  repin_gates_1531.py                  idempotent (second run: 0 files)
+  test_v15xx sweep                     GREEN except the javac-on-PATH environment gates
+                                       (test_v1513/1517/1518/1519/1520/1521/1522 require javac on PATH;
+                                       the same gates fail on the pristine base in this workspace)
+  CI copies                            byte-identical (233/0/0/3; beta110)

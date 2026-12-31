@@ -42,7 +42,7 @@ public class TinyAsrFinishTest {
         TinyAsr.ParsedEvents p1 = TinyAsr.parseEvents(
                 "[{\"type\":\"commit\",\"words\":[{\"text\":\"What\"},{\"text\":\"is\"},"
                         + "{\"text\":\"the\"},{\"text\":\"fastest\"},{\"text\":\"way\"}]}]");
-        assertEquals(5, TinyAsr.wordCount(p1.commit));
+        assertEquals(5, TinyAsr.wordCount(p1.getCommit()));
         // ...then finish re-decodes the whole utterance with a replace event
         TinyAsr.ParsedEvents p2 = TinyAsr.parseEvents(
                 "[{\"type\":\"replace\",\"words\":[{\"text\":\"What\"},{\"text\":\"is\"},"
@@ -50,9 +50,9 @@ public class TinyAsrFinishTest {
                         + "{\"text\":\"to\"},{\"text\":\"solve\"},{\"text\":\"a\"},"
                         + "{\"text\":\"Rubik's\"},{\"text\":\"cube\"}]}]");
         // THE FINISH CONTRACT: reset before applying; replace wins
-        StringBuilder committed = new StringBuilder(p1.commit);
+        StringBuilder committed = new StringBuilder(p1.getCommit());
         committed.setLength(0);
-        if (p2.replace != null) committed.append(p2.replace);
+        if (p2.getReplace() != null) committed.append(p2.getReplace());
         assertEquals(10, TinyAsr.wordCount(committed.toString()));
         assertNull("a clean finish is not a duplicate", TinyAsr.dedupeHalves(committed.toString()));
     }
@@ -62,7 +62,7 @@ public class TinyAsrFinishTest {
         TinyAsr.ParsedEvents p = TinyAsr.parseEvents(
                 "[{\"type\":\"commit\",\"words\":[{\"text\":\"Hello\"},{\"text\":\"world\"}]},"
                         + "{\"type\":\"commit\",\"words\":[{\"text\":\"Goodbye\"},{\"text\":\"moon\"}]}]");
-        assertEquals(4, TinyAsr.wordCount(p.commit));
-        assertNull(TinyAsr.dedupeHalves(p.commit));
+        assertEquals(4, TinyAsr.wordCount(p.getCommit()));
+        assertNull(TinyAsr.dedupeHalves(p.getCommit()));
     }
 }

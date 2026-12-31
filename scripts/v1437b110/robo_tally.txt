@@ -1,0 +1,6 @@
+beta110 Robolectric expectation (no JDK/Gradle in the Freebuff workspace -> CI is the first compile):
+  baseline beta109 (CI verified): 216/0/0/3
+  added CrashReproTest      +8 (r1..r6, staleTid, crashRecord)
+  added ChromeFabTest       +5 (normal toggle, split toggle, fullscreen, resume ghost, IME reassert)
+  added TinyAsrFinishTest   +4 (dedupe pair, distinct untouched, finish replace reset, two-sentence)
+  expected: 233/0/0/3; beta110  (CI label on both byte-identical workflow copies)

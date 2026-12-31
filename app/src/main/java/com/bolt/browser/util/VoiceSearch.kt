@@ -431,7 +431,7 @@ object VoiceSearch {
             fastLive.setOnClickListener {
                 try {
                     if (!Prefs.get(a).b("voiceSysConsent", false)) {
-                        askOnlineConsent(a, Runnable { runOnlineLane() })
+                        VoiceSearch.askOnlineConsent(a, Runnable { runOnlineLane() })
                     } else {
                         runOnlineLane()
                     }
@@ -505,7 +505,7 @@ object VoiceSearch {
                 "bolt" -> startWasm()
                 "online" -> {
                     if (!Prefs.get(a).b("voiceSysConsent", false)) {
-                        askOnlineConsent(a, Runnable { runOnlineLane() })
+                        VoiceSearch.askOnlineConsent(a, Runnable { runOnlineLane() })
                     } else {
                         runOnlineLane()
                     }

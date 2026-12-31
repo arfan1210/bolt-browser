@@ -814,7 +814,7 @@ public class Ui {
         b.setTextColor(Fx.accentText(c));
         b.setPadding(Fx.dp(c, 8), Fx.dp(c, 3), Fx.dp(c, 8), Fx.dp(c, 3));
         GradientDrawable g = new GradientDrawable();
-        g.setCornerRadius(Fx.dp(c, 999).toFloat());
+        g.setCornerRadius(Fx.dp(c, 999));
         g.setColor(Fx.accentSoft(c));
         b.setBackground(g);
         return b;
