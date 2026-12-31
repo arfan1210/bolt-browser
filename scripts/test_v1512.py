@@ -63,7 +63,11 @@ need("Round 4" in CHANGELOG.split("## [1.4.37-beta111]")[1][:400],
      "A4 the entry names Round 4")
 
 print("B. P1 THE SETTINGS-SEARCH PERF")
-need('private static class Entry {' in SHA and 'this.key = (title + " " + cat).toLowerCase();' in SHA,
+# v1.4.37-beta112 re-point (2026-12-31, zai P3): Entry widened private->
+# package for the SHARED settings index (SettingsHomeActivity.buildIndexFor
+# feeds the quick-settings sheet too); the key law itself is unchanged.
+need(('private static class Entry {' in SHA or 'static class Entry {' in SHA)
+     and 'this.key = (title + " " + cat).toLowerCase();' in SHA,
      "B1 the precomputed lowercase key at index-build time")
 need("uiHandler.postDelayed(searchDebounce, 120);" in SHA
      and "removeCallbacks(searchDebounce)" in SHA

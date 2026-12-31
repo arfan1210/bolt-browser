@@ -106,7 +106,10 @@ need('" voiceTop="' in ST and '" prefsTop="' in ST and "dropLast(4)" in ST,
 
 print("C. P1.2 THE VOICE MODELS ROW")
 need('"Voice models"' in SI and "showVoiceModels" in SI, "C1 the Advanced row")
-need('putExtra("pick", "voice_models")' in SH and '"Voice models"' in SH,
+# v1.4.37-beta112 re-point (2026-12-31, zai P3): the entry moved into the
+# shared settings index (sink.deep — identical intent); inline form kept.
+need(('putExtra("pick", "voice_models")' in SH or 'sink.deep("advanced", "voice_models")' in SH)
+     and '"Voice models"' in SH,
      "C2 the search index (one word: \"voice\")")
 need("fun diskBytes(" in VW and "fun deleteModels(" in VW, "C3 VoiceWasm measures + deletes (blocks)")
 need("voice models delete name=" in SI and 'breakdown(this, "afterVoiceDelete"' in SI,

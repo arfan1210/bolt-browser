@@ -104,7 +104,8 @@ need("elapsedRealtime() >= deadline" in ST,
 print("D. P1.2 THE VOICE MODELS ROW (found, sized, deletable)")
 need('"Voice models"' in SI and '"voice_models"' in SI and "showVoiceModels" in SI,
      "D1 the Advanced list carries the Voice models row (deep-link pick=voice_models)")
-need('"Voice models"' in SH and 'putExtra("pick", "voice_models")' in SH,
+need('"Voice models"' in SH and ('putExtra("pick", "voice_models")' in SH
+     or 'sink.deep("advanced", "voice_models")' in SH),  # v1.4.37-beta112 re-point (2026-12-31, zai P3): the entry routes through the shared index sink
      "D2 the search index finds it (one search: \"voice\")")
 need("fun diskBytes(" in VW and "fun deleteModels(" in VW,
      "D3 VoiceWasm measures and deletes the model store (both tiers)")

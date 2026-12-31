@@ -85,8 +85,12 @@ _row = 'action(R.drawable.ic_mic, "Voice models", null, this::showVoiceModels)'
 _bud = 'action(R.drawable.ic_dl_arch, "Storage budget", null, this::showStorageBudget)'
 need(_row in _adv and _bud in _adv, "B1 both rows are BUILT in the Advanced list")
 need(_row not in _priv and _bud not in _priv, "B2 neither row stays in the Privacy list")
-need('putExtra(DeepSettingsActivity.CAT, "advanced")' in _slice(SH, '"Voice models", getString(R.string.cat_advanced)', "}))")
-     and 'putExtra("pick", "voice_models")' in SH, "B3 the search entry deep-links the list that holds the row")
+# v1.4.37-beta112 re-point (2026-12-31, zai P3): the entry moved into the
+# shared settings index; the sink builds the identical CAT/pick intent.
+need(('putExtra(DeepSettingsActivity.CAT, "advanced")' in _slice(SH, '"Voice models", getString(R.string.cat_advanced)', "}))")
+     and 'putExtra("pick", "voice_models")' in SH)
+     or 'sink.deep("advanced", "voice_models")' in SH,
+     "B3 the search entry deep-links the list that holds the row")
 need('"settings voice row shown models="' in SI, "B4 the proof line")
 
 print("C. THE ROW + THE ONE-ACTIVE-TIER LAW + THE NET-LOADABLE DEFAULT")

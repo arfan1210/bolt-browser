@@ -81,7 +81,7 @@ REL = read("scripts/release.sh")
 
 print("A. THE 4x4 MATRIX + THE RISE WINDOW (P3)")
 print("-" * 64)
-qst = BA.split("protected void qsTap")[1][:8200]
+qst = BA.split("protected void qsTap")[1][:9200]  # v1.4.37-beta112 re-point (2026-12-31, zai P6): the theme case grew (the no-change re-pick guard); the newtab case's call shape is unchanged (8200->9200)
 # v1.4.37-beta13 DATED RE-POINT (P2, the square-ish round): the page
 # math is ADAPTIVE (perPage = cols * 4, cols grown 4 -> 6 past the 100dp
 # tile ceiling) and the peek/padding trimmed so the tiles go WIDER
@@ -167,7 +167,7 @@ need("DEFAULT_BETA11" in QT
      and "raw.equals(old11.toString()) || raw.equals(old17.toString())" in QT
      and "save(c, Arrays.asList(DEFAULT))" in QT,  # beta18: the migration chain grew both keys
      "THE DATED MIGRATION (the beta11 default upgrades once; a re-picked list rides)")
-qst = BA.split("protected void qsTap")[1][:8200]
+qst = BA.split("protected void qsTap")[1][:9200]  # v1.4.37-beta112 re-point (2026-12-31, zai P6): the theme case grew (the no-change re-pick guard); the newtab case's call shape is unchanged (8200->9200)
 for case in ("duplicate", "ai", "bookmarks", "history", "downloads",
             "saved", "workspaces", "recent", "qr", "__customize__"):
     need('case "%s":' % case in qst, 'the qsTap "%s" case' % case)

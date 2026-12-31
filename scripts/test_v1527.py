@@ -128,8 +128,12 @@ need("StorageTruth.measure(ctx, 300L)" in CG and "EVICT_TO_DEFAULT_MB = 64L" in 
      and "WARN_ABOVE_MB = 32L" in CG and "HARD = 32L * 1024 * 1024" in CG,
      "C3 the true budget: evict-to 64 / warn 96 / http cache 32 MB")
 need("fun trimHttpCacheOldestFirst(" in CG and "sortedBy { it.at }" in CG, "C4 oldest-first eviction")
+# v1.4.37-beta112 re-point (2026-12-31, zai P3): the search entry routes
+# through the shared index sink (sink.deep builds the identical CAT/pick
+# intent); the pre-beta112 inline form stays accepted.
 need('"Storage budget", null, this::showStorageBudget' in SI
-     and 'putExtra("pick", "storage_budget")' in SH,
+     and ('putExtra("pick", "storage_budget")' in SH
+          or 'sink.deep("advanced", "storage_budget")' in SH),
      "C5 ONE Storage budget row (Advanced + the search index)")
 need('"storage deepReclaim freedMB="' in DR and 'DeepReclaim.runOnce(this)' in BA
      and "deepReclaim-before" in DR and "deepReclaim-after" in DR,

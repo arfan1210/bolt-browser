@@ -129,8 +129,12 @@ need("HARD = 32L * 1024 * 1024" in CG, "D2 the http cache hard cap is 32 MB")
 need("fun trimHttpCacheOldestFirst(" in CG and "sortedBy { it.at }" in CG and '" biggest="' in CG,
      "D3 oldest-first eviction before whole empties; the line names the biggest class")
 need("public long storageEvictMb()" in PF, "D4 the budget is a preference (default 64)")
-need('"Storage budget", null, this::showStorageBudget' in SI and 'putExtra("pick", "storage_budget")' in SH
-     and '"Storage budget", getString(R.string.cat_advanced)' in SH,
+# v1.4.37-beta112 re-point (2026-12-31, zai P3): the entry routes through
+# the shared settings index sink; the inline form stays accepted.
+need('"Storage budget", null, this::showStorageBudget' in SI
+     and ('putExtra("pick", "storage_budget")' in SH or 'sink.deep("advanced", "storage_budget")' in SH)
+     and ('"Storage budget", getString(R.string.cat_advanced)' in SH
+          or '"Storage budget", c.getString(R.string.cat_advanced)' in SH),
      "D5 ONE \"Storage budget\" row: in Advanced (2 taps) + in the search index (1 search)")
 
 print("E. DEEP RECLAIM + CAPS (P1.4 / P1.5)")

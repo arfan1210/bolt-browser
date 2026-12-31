@@ -235,7 +235,7 @@ need("case \"fullscreen\": return com.bolt.browser.util.Fullscreen.on(this);" in
      "qsOn reads the REAL pref for every toggle")
 need("Motion.label(this)" in BA and "prefs.urlBarBottom() ? \"Bottom\" : \"Top\"" in BA,
      "qsState reads the LIVE value for multi-state tiles")
-qtap = BA.split("protected void qsTap")[1][:4000]  # v1.4.37-beta27 re-point (2026-12-13): the window widens for the master-switch + live-sweep tiles' dated comments (the beta25 precedent: the incognito window 2500->4000)
+qtap = BA.split("protected void qsTap")[1][:6000]  # v1.4.37-beta27 re-point (2026-12-13): the window widens for the master-switch + live-sweep tiles' dated comments (the beta25 precedent: the incognito window 2500->4000). v1.4.37-beta112 re-point (2026-12-31, zai P6): the theme case carries the no-change re-pick guard's own comment (4000->6000; the fullscreen case's call shape is unchanged)
 need("closeQuickSettings();       // T6: the user must SEE the page" in qtap,
      "the T6 auto-close law rides the page-affecting flips")
 need("closeQuickSettings();\n                toggleFullscreenMode();" in qtap

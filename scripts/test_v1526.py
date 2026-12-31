@@ -86,7 +86,7 @@ need("Open a web page first — split shows two pages" in SE
 need("tm.close(botIdx)" in SE and "Can't split this tab" in SE,
      "B5 a failed enter closes the fresh tab (no leak)")
 need("unmountSplit();" in BA.split("protected void exitSplitView(boolean toast)")[1][:1200]
-     and "top.removeAllViews()" in BA.split("protected void unmountSplit()")[1][:900],
+     and "top.removeAllViews()" in BA.split("protected void unmountSplit()")[1][:1900],  # v1.4.37-beta112 re-point (2026-12-31, zai P5.3): the P5.3 exit-cleanup block (inset reset + diag) rides ahead of the detach; the detach-before-showTab law is unchanged (900->1900)
      "B6 exit/unmount detach pane children before showTab")
 need("if (homeView.getParent() != null && homeView.getParent() != flContent)" in BA,
      "B7 showTab detaches the shared home view from any old parent")
