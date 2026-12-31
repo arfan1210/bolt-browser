@@ -6,6 +6,7 @@ import android.view.ViewGroup;
 import com.bolt.browser.R;
 import com.bolt.browser.core.Tab;
 
+import org.junit.Before;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.robolectric.Robolectric;
@@ -27,6 +28,15 @@ import static org.junit.Assert.assertTrue;
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk = 34)
 public class ChromeFabTest {
+
+    /** zai review round 0: the FAB's hidden-chrome state persists now (it
+     *  survives a restart by design) — each probe starts from a clean record. */
+    @Before
+    public void clearSavedChromeState() {
+        com.bolt.browser.util.Prefs.get(org.robolectric.RuntimeEnvironment.getApplication())
+                .remove("splitState");
+        com.bolt.browser.util.Prefs.get(org.robolectric.RuntimeEnvironment.getApplication()).set("chromeHidden", false);
+    }
 
     private static ActivityController<BrowserActivity> controller() {
         ActivityController<BrowserActivity> c =
