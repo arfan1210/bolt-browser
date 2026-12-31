@@ -89,3 +89,12 @@ compile verified).
   Dated re-points (9): beta113 D1, beta114 C1/C2/C4/F4, beta110 E2,
   test_v1448/v1449/v1459/v1460 — all GREEN. Suite 283/0/0/3, ladder
   176/176. Next: the beta115 probe skeleton, then the P3 audit sweep.
+
+## Log (cont. 2)
+- 2027-01-01 (zai-A): the beta115 probe SKELETON landed — 13 active
+  needles (A publish gate 262/test_v1536 RED-by-design; B-E the P1
+  label/geometry/glass/motion laws; F the Song verdict; I the audit
+  table) + G/H/I placeholders for zai-B's P4/P2 lanes. PROOF: RED
+  13/13 on the published beta114 head da166d6b (worktree); GREEN
+  9/13 on the round tree (the 4: the publish gate + my own next item
+  I1, the audit table). Next: the P3 audit sweep.
