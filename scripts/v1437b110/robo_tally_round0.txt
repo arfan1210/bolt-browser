@@ -1,0 +1,4 @@
+# Robolectric tally — beta110 zai review round 0 (reviewer/fixer), fixed tree
+# gradle 8.9 / JDK 21 / android-34, testDebugUnitTest, 2026-12-31
+# baseline on 35944e24 (same workspace): TOTAL tests=233 failures=0 errors=0 skipped=3
+TOTAL tests=241 failures=0 errors=0 skipped=3
