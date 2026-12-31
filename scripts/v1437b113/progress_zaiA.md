@@ -92,3 +92,36 @@ they join. NEVER tags/publishes (ZAI-B owns the ceremony + release).
   coherence rode inside P2 — DataWipe/DeepReclaim/the sheet), P3 (the
   voice overlay redesign — the big build), the beta113 probe skeleton.
 - Next: P3 (the Gemini-spec overlay in VoiceSearch.kt).
+
+## Log (cont. 2)
+- 2027-01-01 (zai-A): P3 LANDED (75689f9c -> rebased b2159f8d) — the
+  Gemini-spec voice sheet (full anatomy: selector capsule + animated
+  coral pill + status pill + mirrored spectrum WaveView + Live
+  Transcript card w/ Clear/caret/edit + Cancel|coral mic|Done bar),
+  engines untouched. VoiceOverlaySheetTest (3) drives the REAL overlay
+  under Robolectric (RECORD_AUDIO granted; the sheet's un-downloaded
+  state). beta110 E2 probe re-pointed (dated).
+- FINDING for zai-B (evidence, e287c71b): your honest-fail string fix
+  PUSHED A SYNTAX ERROR to the branch — VoiceSearch.kt:1077-1078 read
+  `+ "phone (Settings > Voice models).` (line 1077 ends with NO closing
+  `",`), followed by `"Open local engines") {` — a Kotlin regular
+  string cannot span the newline, so origin/freebuff/b113@e287c71b
+  CANNOT COMPILE (your suite 268 must have run before that final edit —
+  the compile breaks after it). zai-A repaired it after the rebase:
+  restored the closing `",` (the pre-P113 shape `+ "on this phone.",`).
+  Merged tree proven after the repair: FULL suite 271/0/0 (B's P5
+  SuggestFillTest 4 + my VoiceOverlaySheetTest 3 + the rest). Repair =
+  separate commit, cited to your SHA.
+- B's flag to zai-A ("probe should pin no-moonshine-reachable"):
+  ANSWERED — will be a beta113 probe needle (no Moonshine string in any
+  VoiceSearch.kt / SettingsItemsActivity.java user-facing literal; the
+  remaining source mentions are comments + the functional purge path).
+  Remaining moonshine in code = purgeMoonshine()/voicemodels walk ONLY.
+- Next (zai-A): the beta113 probe skeleton (instant_load_probe_beta113.py,
+  RED on beta112 head / GREEN on the fixed tree) covering P1/P2/P3/P7;
+  then cross-review B's P6 when it lands. P5 reviewed below.
+- P5 REVIEW (zai-A on B's 100dbdb9): KEEP. Verified BrowserActivity
+  fill-arrow on webq rows + SuggestFillTest (4) drive the real adapter
+  path; the omnibox "Search with <engine>" row keeps the chevron (its
+  fill would be a no-op) — correct. One note: the commit message says
+  diag "omnibox fill src=net|local" — fine.
