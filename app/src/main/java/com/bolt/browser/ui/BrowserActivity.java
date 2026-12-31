@@ -27690,12 +27690,23 @@ public class BrowserActivity extends AppCompatActivity {
         // touches on the rest of the cell keep the full gesture set.
         android.widget.ImageButton more = new android.widget.ImageButton(this);
         more.setImageResource(R.drawable.ic_more);
+        // v1.4.37-beta113 (P7) — THE BLACK-BLOB CORPSE: Ui.iconify(more,false)
+        // used to run AFTER bg_tab_btn was set, REPLACING the opaque
+        // surface+outline circle with a dark surface2 rounded-rect and
+        // leaving the glyph at Fx.tint — a 20dp dark slab carrying three
+        // ~1.5dp dots reads as the owner's "solid black dot" on the dark
+        // folder window. The working reference is the tab card's member
+        // menu (TabsActivity ~4776): ic_more ON bg_tab_btn, NO iconify, an
+        // explicit tint. Same law here: keep the circle built to read on
+        // any skin, tint the glyph with the live text token (bright on
+        // dark skins, dark on light), and give the 3-dot a 24dp target.
         more.setBackground(getDrawable(R.drawable.bg_tab_btn));
         more.setScaleType(android.widget.ImageView.ScaleType.CENTER_INSIDE);
         more.setPadding(Fx.dp(this, 3), Fx.dp(this, 3), Fx.dp(this, 3), Fx.dp(this, 3));
-        try { com.bolt.browser.util.Ui.iconify(more, false); } catch (Throwable ignored) {}
+        more.setColorFilter(Fx.txt(this));
+        more.setContentDescription("Shortcut menu");
         android.widget.FrameLayout.LayoutParams mlp = new android.widget.FrameLayout.LayoutParams(
-                Fx.dp(this, 20), Fx.dp(this, 20), Gravity.TOP | Gravity.END);
+                Fx.dp(this, 24), Fx.dp(this, 24), Gravity.TOP | Gravity.END);
         mlp.rightMargin = Fx.dp(this, -2);
         mlp.topMargin = Fx.dp(this, -2);
         more.setLayoutParams(mlp);
