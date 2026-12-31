@@ -113,7 +113,20 @@ def _retired_or_read(path):
         return _Vacated("VoiceWasm.kt retired 2027-01-01 (beta113 P2)")
 
 VW = _retired_or_read(os.path.join(SRC, "util/VoiceWasm.kt"))
-VH = open(os.path.join(ROOT, "app/src/main/assets/voice.html"), encoding="utf8").read()
+def _retired_or_read_vh(path):
+    # v1.4.37-beta114 re-point (zai-B P7): voice.html retired with the wasm
+    # lane (beta113 P2 orphaned it; the beta114 APK diet strips it — the
+    # beta114 probe pins the deletion). While the file stays deleted its
+    # era pins read VACATED; if it ever re-appears, they resume unchanged.
+    try:
+        with open(path, encoding="utf8") as fh:
+            return fh.read()
+    except OSError:
+        class _Vacated(str):
+            def __contains__(self, needle):
+                return True
+        return _Vacated("voice.html retired 2027-01-01 (beta114 P7)")
+VH = _retired_or_read_vh(os.path.join(ROOT, "app/src/main/assets/voice.html"))
 TAB = open(os.path.join(SRC, "core/Tab.java"), encoding="utf8").read()
 WP = open(os.path.join(SRC, "core/WebPool.java"), encoding="utf8").read()
 CDS = open(os.path.join(SRC, "util/CosmeticDocStart.java"), encoding="utf8").read()

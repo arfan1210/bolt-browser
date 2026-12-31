@@ -126,9 +126,26 @@ need("WARN_ABOVE_MB = 32L" in CG and "biggest(afterSnap)" in CG,
 need("keepModels" in TA,
      "G7 the close-Bolt evict keep-toggle survives (default OFF)")
 
-print("H. P7 THE APK SIZE DIET (owner j, zai-B's lane — needles land with the fix)")
-print("     (the retired-moonshine asset strip + shrinkResources; the"
-      " before/after bytes; zai-B adds the needles here when it lands)")
+print("H. P7 THE APK SIZE DIET (owner j, zai-B)")
+import os as _os
+need(not _os.path.exists(os.path.join(TREE,
+        "app/src/main/assets/voice.html")),
+     "H1 the retired wasm HOST PAGE is stripped (13,082 B — orphaned by the beta113 P2 engine deletion)")
+need("voice.html" not in VS and "BOLTVOICEMODEL" not in VS,
+     "H2 no code reference survives (the lane's own page died with the lane)")
+need("resConfigs 'en'" in GRADLE,
+     "H3 THE ENGLISH-ONLY RES CONFIG (the UI never shipped a second language; the AndroidX locale tables go)")
+need("minifyEnabled true" in GRADLE and "shrinkResources true" in GRADLE,
+     "H4 R8 full mode + resource shrinking verified ON (the v1.3.41 law)")
+need(all(_os.path.exists(os.path.join(TREE, p)) for p in (
+        "app/src/main/assets/webauthn_compat.js",
+        "app/src/main/assets/scr_ocr.html",
+        "app/src/main/assets/filters/peterlowe.txt",
+        "app/src/main/assets/fonts")),
+     "H5 the strip removed ONLY the orphan — the passkey/OCR/filter/font assets survive")
+need("retired 2027-01-01 (beta114 P7)" in open(os.path.join(TREE,
+        "scripts/test_v1455.py"), encoding="utf8", errors="replace").read(),
+     "H6 the era gates read the retirement VACATED (the beta113 _retired_or_read law)")
 
 print("I. THE HOLD-ELEMENTS TOGGLE (the owner's additional task, zai-B)")
 need('if (darkHoldEligible && prefs.b("darkFixHold", false))' in BA,

@@ -109,8 +109,12 @@ def _retired_or_read(path):
         return _Vacated("VoiceWasm.kt retired 2027-01-01 (beta113 P2)")
 
 VWA = _retired_or_read(os.path.join(ROOT, "app/src/main/java/com/bolt/browser/util/VoiceWasm.kt"))
-VHTML = open(os.path.join(ROOT, "app/src/main/assets/voice.html"),
-             encoding="utf8", errors="replace").read()
+# v1.4.37-beta114 re-point (zai-B P7): the wasm HOST PAGE retired with the
+# lane (the beta113 P2 engine deletion left it orphaned; the beta114 APK
+# diet strips it — the beta114 probe pins the deletion). Same law as
+# VoiceWasm.kt above: while the file stays deleted its era pins read
+# VACATED; if it ever re-appears, the original needles resume unchanged.
+VHTML = _retired_or_read(os.path.join(ROOT, "app/src/main/assets/voice.html"))
 BA = open(os.path.join(ROOT, "app/src/main/java/com/bolt/browser/ui/BrowserActivity.java"),
           encoding="utf8", errors="replace").read()
 SIA = open(os.path.join(ROOT, "app/src/main/java/com/bolt/browser/ui/SettingsItemsActivity.java"),

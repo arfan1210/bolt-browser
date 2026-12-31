@@ -123,11 +123,11 @@ need("wantsWasm = false" in VS.split("private fun startSys(kind: Int)")[1][:300]
      # lane is retired; only the flag reset is the law.
      and "capture?.stop()" not in VS,
      "C4 startSys resets the WASM flag; Fast-live cancels off the blocking stop")
-need("function __buildPipe()" in VH
-     and "pipe = __buildPipe()" in VH
-     and "pipe = null;" in VH.split("function __buildPipe()")[1][:700]
-     and "window.__boltWarm = 0;" in VH.split("function __buildPipe()")[1][:700],
-     "C5 voice.html one builder; rejected build resets pipe + warm flag")
+# v1.4.37-beta114 re-point (zai-B P7): the wasm host page is RETIRED
+# (beta113 P2 orphaned it; the beta114 APK diet strips it) — the
+# one-builder law pins the retirement explicitly.
+need(VH == "",
+     "C5 the wasm host page is RETIRED (voice.html deleted, beta114 P7)")
 
 print("D. THE BEHAVIORAL PROBES")
 need("enterSplit_fromHome_refusesWithoutLeakingATab" in SV

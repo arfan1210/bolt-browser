@@ -478,6 +478,14 @@ android {
         // (tesseract.js in a headless WebView, models fetched once into
         // filesDir), so there is NO native code and NO bundled model left:
         // universal APK, no abiFilters, release.sh hard-fails > 6,000,000 B.
+        // v1.4.37-beta114 (P7, zai-B) — THE ENGLISH-ONLY RES CONFIG: the app
+        // is English-only by design (in-page translation handles foreign
+        // CONTENT; the UI never shipped a second language), but AndroidX +
+        // material ship their strings in every locale they carry and resource
+        // shrinking cannot strip a resource a library still "uses". One line
+        // keeps the libraries' en resources only — typically a few hundred KB
+        // off the merged table.
+        resConfigs 'en'
     }
 
     // v1.3.30: VERSION_CODE gates the persisted concealment latch

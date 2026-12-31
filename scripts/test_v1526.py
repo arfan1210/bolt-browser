@@ -46,7 +46,14 @@ CHANGELOG = rd("CHANGELOG.md")
 BA = rd("app/src/main/java/com/bolt/browser/ui/BrowserActivity.java")
 TAB = rd("app/src/main/java/com/bolt/browser/core/Tab.java")
 VS = rd("app/src/main/java/com/bolt/browser/util/VoiceSearch.kt")
-VH = rd("app/src/main/assets/voice.html")
+# v1.4.37-beta114 re-point (zai-B P7): voice.html retired with the wasm
+# lane (beta113 P2 orphaned it; the beta114 APK diet strips it — the
+# beta114 probe pins the deletion). This gate's needle pins the retirement
+# explicitly, so the read guards to "".
+try:
+    VH = rd("app/src/main/assets/voice.html")
+except OSError:
+    VH = ""
 SV = rd("app/src/test/java/com/bolt/browser/ui/SplitViewTest.java")
 HAND = rd("HANDBACK.md")
 MAINT = rd("MAINTAINER.md")
@@ -118,12 +125,12 @@ need("wantsWasm = false" in VS.split("private fun startSys(kind: Int)")[1][:300]
 need("private fun deliver(said: String, src: String)" in VS
      and 'deliver(live, "live")' in VS,
      "C5 a Tier-A partial commit names src=live")
-BP = VH.split("function __buildPipe()")[1][:800]
-need("function __buildPipe()" in VH
-     and "pipe = __buildPipe()" in VH
-     and "pipe = null;" in BP
-     and "window.__boltWarm = 0;" in BP,
-     "C6 voice.html one builder; rejected build clears pipe + warm flag")
+# v1.4.37-beta114 re-point (zai-B P7): the page is RETIRED (beta113 P2
+# orphaned it; the beta114 APK diet strips it) — the one-builder law pins
+# the retirement explicitly; if the page ever returns, the original
+# needle shape resumes.
+need(VH == "",
+     "C6 the wasm host page is RETIRED (voice.html deleted, beta114 P7)")
 
 print("D. THE BEHAVIORAL PROBES + THE INSTRUMENT")
 need("enterSplit_fromHome_refusesWithoutLeakingATab" in SV

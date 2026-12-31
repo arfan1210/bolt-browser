@@ -152,3 +152,36 @@ TinyASR downloaded." The levers, all dated:
   start (the budget's escalation is a mid-session actor).
 - Suites: CacheBudgetTest 8/0; full tree 283/0/0/3 (gradle exit=0);
   probe G section 7 needles GREEN; RED only on A1-A3 (the ceremony).
+
+## zai-B lane — P7 THE APK SIZE DIET landed
+
+The owner (j): "Optimise the Bolt APK size too in this next beta as
+mostly it will be the last."
+- THE ORPHAN STRIP: app/src/main/assets/voice.html DELETED (13,082 B) —
+  the wasm pipeline HOST PAGE, orphaned the moment the beta113 P2
+  deleted VoiceWasm.kt (zero code references: no loadUrl, no
+  %%BOLTVOICEMODEL%% token, no proguard keep). TinyASR is
+  downloaded-not-bundled; System is platform — nothing else voice-shaped
+  rides the APK.
+- THE ENGLISH-ONLY RES CONFIG: resConfigs 'en' — the UI never shipped a
+  second language (in-page translation handles foreign CONTENT); the
+  AndroidX/material locale tables were the one class resource shrinking
+  cannot strip (a library "uses" its own strings). One line.
+- R8 full mode + shrinkResources: VERIFIED ON (the v1.3.41 law — no
+  change needed; the drawables are already shrunk by it).
+- THE STRIP REMOVED ONLY THE ORPHAN: webauthn_compat.js (the passkey
+  engine), scr_ocr.html (the OCR host), filters/peterlowe.txt (the
+  bundled list), the fonts — all verified still present + still
+  referenced.
+- Gate re-points (dated, none weakened): the five era gates that read
+  voice.html (v1442/v1455/v1459/v1460/v1526) + the beta105 probe C5 —
+  the beta113 _retired_or_read law where the helper exists, explicit
+  retirement pins where the needle SPLITS the page.
+- THE MEASUREMENT LAW (L1): the APK bytes are measured ONLY by the CI
+  build on the tag — before = beta113's 2,925,627 B; the after rides the
+  beta114 publish evidence. The predicted deltas: the 13,082 B asset +
+  the locale tables (typically 100-400 KB) on top of the unchanged R8
+  baseline; the 3,000,000 B law gate rides release.yml as always.
+- Probe section H landed: 6 needles, all GREEN. Full tree 283/0/0/3
+  (gradle exit=0 — the resConfigs syntax verified against the real
+  build).

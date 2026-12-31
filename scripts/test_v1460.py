@@ -538,7 +538,11 @@ def _retired_or_read(path):
 
 VW = _retired_or_read(os.path.join(ROOT, "app/src/main/java/com/bolt/browser/util/VoiceWasm.kt"))
 VS = rd("app/src/main/java/com/bolt/browser/util/VoiceSearch.kt")
-VH = rd("app/src/main/assets/voice.html")
+# v1.4.37-beta114 re-point (zai-B P7): voice.html retired with the wasm
+# lane (beta113 P2 orphaned it; the beta114 APK diet strips it — the
+# beta114 probe pins the deletion). While the file stays deleted its era
+# pins read VACATED; if it ever re-appears, they resume unchanged.
+VH = _retired_or_read("app/src/main/assets/voice.html")
 SIA = rd("app/src/main/java/com/bolt/browser/ui/SettingsItemsActivity.java")
 need('wv.loadUrl("https://bolt.voice/host/voice.html")' in VW
      and 'loadDataWithBaseURL("https://cdn.jsdelivr.net/"' in VW,

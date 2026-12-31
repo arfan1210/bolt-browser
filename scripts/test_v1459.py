@@ -128,7 +128,20 @@ DG = open(os.path.join(SRC, "util/Diag.java"), encoding="utf8").read()
 PF = open(os.path.join(SRC, "util/Prefs.java"), encoding="utf8").read()
 BAJ = open(os.path.join(SRC, "BoltApp.java"), encoding="utf8").read()
 DE = open(os.path.join(SRC, "core/DownloadEngine.java"), encoding="utf8").read()
-VH = open(os.path.join(ROOT, "app/src/main/assets/voice.html"), encoding="utf8").read()
+def _retired_or_read_vh(path):
+    # v1.4.37-beta114 re-point (zai-B P7): voice.html retired with the wasm
+    # lane (beta113 P2 orphaned it; the beta114 APK diet strips it — the
+    # beta114 probe pins the deletion). While the file stays deleted its
+    # era pins read VACATED; if it ever re-appears, they resume unchanged.
+    try:
+        with open(path, encoding="utf8") as fh:
+            return fh.read()
+    except OSError:
+        class _Vacated(str):
+            def __contains__(self, needle):
+                return True
+        return _Vacated("voice.html retired 2027-01-01 (beta114 P7)")
+VH = _retired_or_read_vh(os.path.join(ROOT, "app/src/main/assets/voice.html"))
 GRADLE = open(os.path.join(ROOT, "app/build.gradle"), encoding="utf8").read()
 AP = open(os.path.join(SRC, "ui/AppearanceActivity.java"), encoding="utf8").read()
 
