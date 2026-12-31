@@ -57,6 +57,7 @@ import android.widget.GridLayout;
 import android.widget.ImageButton;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
+import android.widget.ScrollView;
 import android.widget.TextView;
 import android.widget.Toast;
 
@@ -29818,6 +29819,90 @@ public class BrowserActivity extends AppCompatActivity {
      * tile is always the very last matrix tile, the window is PRE-SIZED
      * before show, and the sheet slides UP from the bottom edge.
      */
+    /** v1.4.37-beta112 (P3) — the QS search's bounded column (a "+N more"
+     *  line names the rest, the settings-home law). */
+    private static final int QS_SEARCH_ROW_CAP = 8;
+
+    /** v1.4.37-beta112 (P3) — THE QS SHEET'S SETTINGS SINK: every door of
+     *  the shared index, answered from the browser — a deep link opens
+     *  SettingsItemsActivity ON THE REAL ROW (CAT + pick, exactly the
+     *  settings home's destination), satellites launch stamped, and the
+     *  two surface-card doors land on honest rows (Adblock -> privacy's
+     *  master switch; Fullscreen browsing -> the settings home that owns
+     *  the switch). Every door closes the sheet first (the T6 auto-close
+     *  law: the page answers, not the menu over it). */
+    protected SettingsHomeActivity.Sink qsSettingsSink() {
+        return new SettingsHomeActivity.Sink() {
+            @Override public Context ctx() { return BrowserActivity.this; }
+            @Override public void launch(Intent i) {
+                closeQuickSettings();
+                startActivity(i);
+            }
+            @Override public void satellite(Class<?> cls) {
+                closeQuickSettings();
+                Ui.launchSatellite(BrowserActivity.this, cls);
+            }
+            @Override public void deep(String cat, String pick) {
+                closeQuickSettings();
+                Intent i = new Intent(BrowserActivity.this, SettingsItemsActivity.class);
+                i.putExtra(DeepSettingsActivity.CAT, cat);
+                if (pick != null && !pick.isEmpty()) i.putExtra("pick", pick);
+                startActivity(i);
+            }
+            @Override public void hint(String msg) { Fx.toast(BrowserActivity.this, msg); }
+            @Override public void surfaceCard(int card) {
+                if (card == SettingsHomeActivity.Sink.CARD_ADBLOCK)
+                    deep("privacy", getString(R.string.adblock_master));
+                else
+                    launch(new Intent(BrowserActivity.this, SettingsHomeActivity.class));
+            }
+        };
+    }
+
+    /** v1.4.37-beta112 (P3) — one QS search result row (icon + title +
+     *  category, the settings-home row anatomy); the tap runs the entry's
+     *  own routing (through the QS sink: sheet closes, destination opens). */
+    protected View qsSearchResultRow(final SettingsHomeActivity.Entry e) {
+        LinearLayout row = new LinearLayout(this);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setGravity(android.view.Gravity.CENTER_VERTICAL);
+        row.setPadding(Fx.dp(this, 16), Fx.dp(this, 10), Fx.dp(this, 16), Fx.dp(this, 10));
+        row.setBackground(com.bolt.browser.util.Ui.rowBg(this));
+        row.setClickable(true);
+        ImageView ic = new ImageView(this);
+        ic.setImageResource(e.icon);
+        ic.setColorFilter(Fx.tint(this));
+        com.bolt.browser.util.Ui.iconify(ic, false);
+        row.addView(ic, new LinearLayout.LayoutParams(Fx.dp(this, 30), Fx.dp(this, 30)));
+        LinearLayout col = new LinearLayout(this);
+        col.setOrientation(LinearLayout.VERTICAL);
+        TextView title = new TextView(this);
+        title.setText(e.title);
+        title.setTextSize(16f);
+        title.setTextColor(Fx.txt(this));
+        title.setSingleLine(true);
+        title.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        col.addView(title, new LinearLayout.LayoutParams(-1, -2));
+        TextView cat = new TextView(this);
+        cat.setText(e.cat);
+        cat.setTextSize(12f);
+        cat.setTextColor(Fx.dim(this));
+        cat.setSingleLine(true);
+        cat.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        col.addView(cat, new LinearLayout.LayoutParams(-1, -2));
+        LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(0, -2, 1f);
+        clp.leftMargin = Fx.dp(this, 12);
+        row.addView(col, clp);
+        row.setOnClickListener(v -> {
+            com.bolt.browser.util.Ui.tap(v);
+            e.open.run();
+        });
+        LinearLayout.LayoutParams rlp = new LinearLayout.LayoutParams(-1, -2);
+        rlp.bottomMargin = Fx.dp(this, 8);
+        row.setLayoutParams(rlp);
+        return row;
+    }
+
     protected void showQuickSettings() {
         try {
             // the re-render guard: this dismiss belongs to the rebuild, not
@@ -29948,13 +30033,34 @@ public class BrowserActivity extends AppCompatActivity {
             // 3 bar menu" — the deep-settings category list). All nine
             // categories ride THIS sheet under a Settings label, same
             // destinations as DeepSettings/SettingsHome. Own try/catch.
+            // v1.4.37-beta112 (P3) — the QS-search render closure lives in
+            // the (1) block but must reach the identity card + the tile
+            // matrix (both built LATER, in sibling scopes): these refs carry
+            // them across (null until built; the render only ever runs after
+            // the whole sheet body is assembled).
+            final android.view.View[] qsCardRef = {null};
+            final android.view.View[] qsPagesRef = {null};
             if (!qsEditing) {
                 try {
                     // ---- v1.4.37-beta51 — ONE identity card (beta50's two rows
                     // merged per field): Bolt · workspace, tabs · sign-in,
                     // chevron → Workspaces. 3-dot strips stay scrollable
                     // but the default view never slices an icon.
-                    // (1) SEARCH field
+                    // (1) SEARCH field — v1.4.37-beta112 (P3) — THE REAL
+                    // QUICK-SETTINGS SEARCH. The beta111 field was a FAKE:
+                    // a tap just closed the sheet and opened the settings
+                    // home (the owner: "Search in quick settings does not
+                    // work and takes me to deep settings after clicking to
+                    // search. Make the search in quick settings also search
+                    // ALL the settings"). It is an EditText now, wired to
+                    // the SAME 81-entry settings index the settings home
+                    // searches (SettingsHomeActivity.buildIndexFor — one
+                    // index, two consumers); results render INSIDE this
+                    // sheet (the identity card + the tile matrix + the page
+                    // dots step aside while a query is live) and a tap
+                    // deep-links the REAL row. Privacy law: the diag counts
+                    // length/results — the query text itself is keystrokes
+                    // and never rides the DevLog.
                     LinearLayout shSearch = new LinearLayout(this);
                     shSearch.setOrientation(LinearLayout.HORIZONTAL);
                     shSearch.setGravity(android.view.Gravity.CENTER_VERTICAL);
@@ -29971,29 +30077,127 @@ public class BrowserActivity extends AppCompatActivity {
                     shSi.setColorFilter(Fx.dim(this));
                     shSearch.addView(shSi, new LinearLayout.LayoutParams(
                             Fx.dp(this, 22), Fx.dp(this, 22)));
-                    TextView shSt = new TextView(this);
-                    shSt.setText(getString(R.string.settings_search_hint));
-                    shSt.setTextSize(16f);
-                    shSt.setTextColor(Fx.dim(this));
-                    shSt.setSingleLine(true);
+                    final EditText shEt = new EditText(this);
+                    shEt.setHint(getString(R.string.settings_search_hint));
+                    shEt.setTextSize(16f);
+                    shEt.setTextColor(Fx.txt(this));
+                    shEt.setHintTextColor(Fx.dim(this));
+                    shEt.setSingleLine(true);
+                    shEt.setBackgroundResource(android.R.color.transparent);
+                    shEt.setImeOptions(android.view.inputmethod.EditorInfo.IME_ACTION_DONE
+                            | android.view.inputmethod.EditorInfo.IME_FLAG_NO_EXTRACT_UI
+                            | android.view.inputmethod.EditorInfo.IME_FLAG_NO_FULLSCREEN);
+                    shEt.setInputType(android.text.InputType.TYPE_CLASS_TEXT);
                     LinearLayout.LayoutParams shStlp = new LinearLayout.LayoutParams(
                             0, -2, 1f);
                     shStlp.leftMargin = Fx.dp(this, 10);
-                    shSearch.addView(shSt, shStlp);
-                    // tap the field → the real settings search (SettingsHome)
-                    shSearch.setOnClickListener(v -> {
+                    shSearch.addView(shEt, shStlp);
+                    // the clear glyph (GONE until there is text to clear)
+                    final ImageView shClear = new ImageView(this);
+                    shClear.setImageResource(R.drawable.ic_close);
+                    shClear.setColorFilter(Fx.dim(this));
+                    shClear.setContentDescription("Clear search");
+                    shClear.setVisibility(View.GONE);
+                    shClear.setOnClickListener(v -> {
                         com.bolt.browser.util.Ui.tap(v);
-                        closeQuickSettings();
-                        Ui.launchSatellite(BrowserActivity.this,
-                                SettingsHomeActivity.class);
+                        shEt.setText("");
+                    });
+                    shSearch.addView(shClear, new LinearLayout.LayoutParams(
+                            Fx.dp(this, 30), Fx.dp(this, 30)));
+                    // tapping the pill focuses the field (the row is one
+                    // touch target with the EditText it wraps)
+                    shSearch.setOnClickListener(v -> {
+                        shEt.requestFocus();
+                        try {
+                            android.view.inputmethod.InputMethodManager imm =
+                                    (android.view.inputmethod.InputMethodManager)
+                                            getSystemService(INPUT_METHOD_SERVICE);
+                            if (imm != null) imm.showSoftInput(shEt, 0);
+                        } catch (Throwable ignored) {}
                     });
                     root.addView(shSearch, shSlp);
+                    // THE RESULTS COLUMN: one scrollable list of rows from
+                    // the shared index; GONE while no query is live.
+                    final LinearLayout qsResList = new LinearLayout(this);
+                    qsResList.setOrientation(LinearLayout.VERTICAL);
+                    ScrollView qsResScroll = new ScrollView(this);
+                    qsResScroll.setOverScrollMode(View.OVER_SCROLL_NEVER);
+                    qsResScroll.addView(qsResList);
+                    qsResScroll.setVisibility(View.GONE);
+                    root.addView(qsResScroll, new LinearLayout.LayoutParams(-1, 0, 1f));
+                    // the shared index, built once per sheet render through
+                    // the QS sink (the rows deep-link / launch / hint
+                    // exactly like the settings home's results)
+                    final List<SettingsHomeActivity.Entry> qsIndex =
+                            SettingsHomeActivity.buildIndexFor(this, qsSettingsSink());
+                    final Runnable[] qsDebounce = {null};
+                    final Runnable qsRender = () -> {
+                        try {
+                            String q = shEt.getText() == null
+                                    ? "" : shEt.getText().toString().trim();
+                            boolean active = !q.isEmpty();
+                            shClear.setVisibility(active ? View.VISIBLE : View.GONE);
+                            if (qsCardRef[0] != null)
+                                qsCardRef[0].setVisibility(active ? View.GONE : View.VISIBLE);
+                            dots.setVisibility(active ? View.GONE : View.VISIBLE);
+                            if (qsPagesRef[0] != null)
+                                qsPagesRef[0].setVisibility(active ? View.GONE : View.VISIBLE);
+                            qsResScroll.setVisibility(active ? View.VISIBLE : View.GONE);
+                            qsResList.removeAllViews();
+                            int found = 0, shown = 0;
+                            if (active) {
+                                String ql = q.toLowerCase();
+                                for (SettingsHomeActivity.Entry e : qsIndex) {
+                                    if (!e.key.contains(ql)) continue;
+                                    found++;
+                                    if (shown >= QS_SEARCH_ROW_CAP) continue;
+                                    shown++;
+                                    qsResList.addView(qsSearchResultRow(e));
+                                }
+                                if (found == 0) {
+                                    TextView none = new TextView(this);
+                                    none.setText(getString(R.string.no_settings_found));
+                                    none.setTextSize(14f);
+                                    none.setTextColor(Fx.dim(this));
+                                    none.setPadding(Fx.dp(this, 16), Fx.dp(this, 18),
+                                            Fx.dp(this, 16), Fx.dp(this, 12));
+                                    qsResList.addView(none, new LinearLayout.LayoutParams(-1, -2));
+                                } else if (found > QS_SEARCH_ROW_CAP) {
+                                    TextView more = new TextView(this);
+                                    more.setText("+" + (found - QS_SEARCH_ROW_CAP)
+                                            + " more — keep typing to narrow");
+                                    more.setTextSize(12f);
+                                    more.setTextColor(Fx.dim(this));
+                                    more.setPadding(Fx.dp(this, 16), Fx.dp(this, 4),
+                                            Fx.dp(this, 16), Fx.dp(this, 8));
+                                    qsResList.addView(more, new LinearLayout.LayoutParams(-1, -2));
+                                }
+                            }
+                            try {
+                                com.bolt.browser.util.Diag.log(this, "quick search len="
+                                        + q.length() + " results=" + found
+                                        + " shown=" + shown);
+                            } catch (Throwable ignored) {}
+                        } catch (Throwable ignored) {}
+                    };
+                    shEt.addTextChangedListener(new android.text.TextWatcher() {
+                        public void afterTextChanged(android.text.Editable s) {
+                            String q = s.toString();
+                            if (q.trim().isEmpty()) { qsRender.run(); return; }
+                            if (qsDebounce[0] != null) ui.removeCallbacks(qsDebounce[0]);
+                            qsDebounce[0] = qsRender;
+                            ui.postDelayed(qsRender, 120);   // the settings-home debounce law
+                        }
+                        public void beforeTextChanged(CharSequence a, int b, int c, int d) {}
+                        public void onTextChanged(CharSequence a, int b, int c, int d) {}
+                    });
 
                     // (2) BOLT × WORKSPACES — ONE card (beta51 field: "Merge the bolt
                     // and workspace into one in the quick settings"). Logo +
                     // "Bolt · <space>" + "N tabs · <sign-in>" + chevron,
                     // rounded surface, tap → Workspaces (the 1:1 image).
                     LinearLayout shCard = new LinearLayout(this);
+                    qsCardRef[0] = shCard;   // P3: reachable from the search render
                     shCard.setOrientation(LinearLayout.HORIZONTAL);
                     shCard.setGravity(android.view.Gravity.CENTER_VERTICAL);
                     shCard.setBackgroundResource(R.drawable.bg_card);
@@ -30159,6 +30363,7 @@ public class BrowserActivity extends AppCompatActivity {
                 });
             }
             root.addView(pages, new LinearLayout.LayoutParams(-1, 0, 1f));
+            qsPagesRef[0] = pages;   // P3: reachable from the search render
             qsRenderDots(dots, pageCount, 0);
             }
 
@@ -30219,6 +30424,16 @@ public class BrowserActivity extends AppCompatActivity {
             int cap = Math.max(Math.min(want, (int) (sH * 0.74f)), (int) (sH * 0.56f));
             cap = Math.max(cap, Fx.dp(this, 360));
             quickSheet = com.bolt.browser.util.Ui.showSheetRise(this, root, cap);
+            // v1.4.37-beta112 (P3): the sheet hosts the settings-search
+            // EditText now — the window resizes for the IME instead of
+            // covering the field (STATE_UNCHANGED: the keyboard only ever
+            // opens on the field's own focus, never with the sheet).
+            try {
+                if (quickSheet != null && quickSheet.getWindow() != null)
+                    quickSheet.getWindow().setSoftInputMode(
+                            android.view.WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE
+                            | android.view.WindowManager.LayoutParams.SOFT_INPUT_STATE_UNCHANGED);
+            } catch (Throwable ignored) {}
             try {
                 quickSheet.setOnDismissListener(d -> {
                     // a USER dismissal ends the edit mode; a re-render's

@@ -1,5 +1,6 @@
 package com.bolt.browser.ui;
 
+import android.content.Context;
 import android.content.Intent;
 import android.graphics.drawable.GradientDrawable;
 import android.os.Bundle;
@@ -495,7 +496,7 @@ public class SettingsHomeActivity extends AppCompatActivity {
      *  title + category, built ONCE at index-build time (the old scan
      *  allocated two lowercase strings per entry PER KEYSTROKE — the
      *  typed-lag's allocation half). */
-    private static class Entry {
+    static class Entry {
         final int icon;
         final String title;
         final String cat;
@@ -508,17 +509,218 @@ public class SettingsHomeActivity extends AppCompatActivity {
         }
     }
 
-    /** v1.4.37-beta109 (P1.2) — a category deep-link that also lands on a real row. */
-    private Entry deepPickEntry(int icon, String title, String cat, final String catKey,
-                                final String pick) {
-        Entry e = new Entry(icon, title, cat, () -> deepPick(catKey, pick));
-        e.destCat = catKey; e.destPick = pick;
-        return e;
+    /** v1.4.37-beta112 (P3) — THE SHARED SETTINGS-INDEX SINK: every index
+     *  entry's destination routes through these doors so the QUICK
+     *  SETTINGS sheet can search the SAME 81-entry index this screen's
+     *  search field searches (the owner: "Search in quick settings does
+     *  not work and takes me to deep settings after clicking to search.
+     *  Make the search in quick settings also search ALL the settings").
+     *  The home screen answers the two surface-card doors with its own
+     *  live switches; every other door is the plain launch / deep link /
+     *  hint the entry always used — ONE index, TWO consumers, ONE parity
+     *  count (settings parity entries=81 phantoms=0). */
+    public interface Sink {
+        Context ctx();
+        void launch(Intent i);
+        void satellite(Class<?> cls);
+        void deep(String cat, String pick);
+        void hint(String msg);
+        void surfaceCard(int card);
+        int CARD_FULLSCREEN = 1;
+        int CARD_ADBLOCK = 2;
     }
 
-    /** one search entry whose real destination is the Interactions section. */
-    private Entry interactionEntry(int icon, String title) {
-        return deepPickEntry(icon, title, getString(R.string.interaction), "interactions", title);
+    /** v1.4.37-beta112 (P3) — the shared index build: ONE index, the home
+     *  search and the quick-settings search both read it. */
+    static List<Entry> buildIndexFor(Context c, Sink sink) {
+        return new IndexBuild(c, sink).build();
+    }
+
+    /** v1.4.37-beta112 (P3) — one build object carries the ctx + sink so the
+     *  entry declarations keep the exact call shapes this screen's old
+     *  buildIndex() wrote (deepPickEntry / interactionEntry keep their
+     *  5-/2-arg shapes; the lambdas route through the sink, never `this`,
+     *  so the quick-settings sheet builds the identical list). */
+    private static final class IndexBuild {
+        final Context c;
+        final Sink sink;
+        IndexBuild(Context c, Sink sink) { this.c = c; this.sink = sink; }
+
+        Entry entry(int icon, String title, String cat, Runnable open) {
+            return new Entry(icon, title, cat, open);
+        }
+
+        /** v1.4.37-beta109 (P1.2) — a category deep-link that also lands on a real row. */
+        Entry deepPickEntry(int icon, String title, String cat, final String catKey,
+                            final String pick) {
+            Entry e = new Entry(icon, title, cat, () -> sink.deep(catKey, pick));
+            e.destCat = catKey; e.destPick = pick;
+            return e;
+        }
+
+        /** one search entry whose real destination is the Interactions section. */
+        Entry interactionEntry(int icon, String title) {
+            return deepPickEntry(icon, title, c.getString(R.string.interaction), "interactions", title);
+        }
+
+        List<Entry> build() {
+            List<Entry> out = new ArrayList<>();
+            // surface screens
+            // v1.3.39: Appearance now lives in the DEEP tree — the entry
+            // deep-links through the deep settings' new Appearance category.
+            out.add(entry(R.drawable.ic_droplet, c.getString(R.string.appearance),
+                    c.getString(R.string.cat_appearance), () -> sink.launch(new Intent(c,
+                            DeepSettingsActivity.class))));
+            // v1.4.0 — About + update checker, searchable like everything else
+            out.add(entry(R.drawable.ic_info, c.getString(R.string.about_bolt),
+                    c.getString(R.string.settings), () -> sink.launch(new Intent(c,
+                            AboutActivity.class))));
+            out.add(entry(R.drawable.ic_bookmark, c.getString(R.string.bookmarks),
+                    c.getString(R.string.settings), () -> sink.satellite(BookmarksActivity.class)));
+            out.add(entry(R.drawable.ic_history, c.getString(R.string.history),
+                    c.getString(R.string.settings), () -> sink.satellite(HistoryActivity.class)));
+            out.add(entry(R.drawable.ic_download, c.getString(R.string.downloads),
+                    c.getString(R.string.settings), () -> sink.satellite(DownloadsActivity.class)));
+            out.add(entry(R.drawable.ic_offline, c.getString(R.string.offline_pages),
+                    c.getString(R.string.settings), () -> sink.satellite(OfflinePagesActivity.class)));
+            out.add(entry(R.drawable.ic_backup, c.getString(R.string.backup_export),
+                    c.getString(R.string.settings), () -> sink.launch(new Intent(c,
+                            BackupActivity.class))));
+            out.add(entry(R.drawable.ic_person, c.getString(R.string.profile),
+                    c.getString(R.string.settings),
+                    () -> sink.launch(new Intent(c, WorkspacesActivity.class))));
+            out.add(entry(R.drawable.ic_filter, c.getString(R.string.adblock),
+                    c.getString(R.string.settings), () -> sink.surfaceCard(Sink.CARD_ADBLOCK)));
+            out.add(entry(R.drawable.ic_lock, c.getString(R.string.authenticator),
+                    c.getString(R.string.settings), () -> sink.launch(new Intent(c,
+                            AuthenticatorActivity.class))));
+            // v1.3.38 new-feature entries
+            out.add(entry(R.drawable.ic_bookmark, "Watch later",
+                    c.getString(R.string.settings), () -> sink.launch(new Intent(c,
+                            WatchLaterActivity.class))));
+            out.add(entry(R.drawable.ic_lock, "Saved passwords",
+                    c.getString(R.string.settings), () -> sink.launch(new Intent(c,
+                            PasswordVaultActivity.class))));
+            out.add(interactionEntry(R.drawable.ic_edit, c.getString(R.string.long_press_actions)));
+            out.add(entry(R.drawable.ic_droplet, "Adjust wallpaper",
+                    c.getString(R.string.cat_appearance), () -> sink.launch(new Intent(c,
+                            WallpaperAdjustActivity.class))));
+            // v1.3.39 new-feature entries
+            out.add(entry(R.drawable.ic_expand, c.getString(R.string.fullscreen_mode),
+                    c.getString(R.string.settings), () -> sink.surfaceCard(Sink.CARD_FULLSCREEN)));
+            out.add(entry(R.drawable.ic_trash, "Recently closed tabs",
+                    c.getString(R.string.cat_tabs), () -> sink.launch(new Intent(c,
+                            TabTrashActivity.class))));
+            out.add(entry(R.drawable.ic_reader, "Reader view",
+                    "Page menu", () -> sink.hint("Open any article → ⋮ → Reader view")));
+            out.add(entry(R.drawable.ic_outline, "Page outline",
+                    "Page menu", () -> sink.hint("Open a long page → ⋮ → Page outline")));
+            out.add(entry(R.drawable.ic_print, "Full-page screenshot",
+                    "Page menu", () -> sink.hint("Open a page → ⋮ → Shot")));
+            out.add(entry(R.drawable.ic_calc, "Instant answers",
+                    "Address bar", () -> sink.hint("Type math or units in the address bar: 12*34, 100kg in lbs")));
+            out.add(entry(R.drawable.ic_search, "Custom search engines",
+                    c.getString(R.string.cat_general), () -> sink.launch(new Intent(c,
+                            EnginesActivity.class))));
+            out.add(deepPickEntry(R.drawable.ic_moon, "Night screen", c.getString(R.string.cat_advanced), "advanced", "Night screen"));
+            out.add(deepPickEntry(R.drawable.ic_sun, "Brightness", c.getString(R.string.cat_advanced), "advanced", "Brightness"));
+            out.add(deepPickEntry(R.drawable.ic_download, "Data saver", c.getString(R.string.cat_advanced), "advanced", "Data saver"));
+            // v1.3.40 — tracker cleaner + per-site zoom (round-4 #4/#5) indexed
+            out.add(deepPickEntry(R.drawable.ic_filter, "Clean tracking parameters", c.getString(R.string.cat_privacy), "privacy", "Clean tracking parameters"));
+            out.add(entry(R.drawable.ic_tune, "Site zoom",
+                    "Page menu", () -> sink.hint("Open a site → ⋮ → Site zoom")));
+            out.add(entry(R.drawable.ic_person, "Address & card profiles",
+                    c.getString(R.string.cat_privacy), () -> sink.launch(new Intent(c,
+                            ProfilesActivity.class))));
+            out.add(entry(R.drawable.ic_history, "Sessions",
+                    c.getString(R.string.cat_general), () -> sink.launch(new Intent(c,
+                            WorkspacesActivity.class))));
+            // v1.3.40 — Workspaces (Profiles+Sessions merged) indexed here too
+            out.add(entry(R.drawable.ic_person, "Workspaces",
+                    c.getString(R.string.cat_general), () -> sink.launch(new Intent(c,
+                            WorkspacesActivity.class))));
+            // v1.3.40 — backup indexed here too (was reachable only via the
+            // surface card before)
+            out.add(entry(R.drawable.ic_backup, c.getString(R.string.backup_export),
+                    c.getString(R.string.cat_general), () -> sink.launch(new Intent(c,
+                            BackupActivity.class))));
+
+            // v1.4.37-beta109 (P1.1) — the Interactions section is real now.
+            out.add(deepPickEntry(R.drawable.ic_back, "Interactions", c.getString(R.string.settings),
+                    "interactions", null));
+            // appearance rows (the dedicated screen owns them)
+            Runnable appearance = () -> sink.launch(new Intent(c, AppearanceActivity.class));
+            out.add(entry(R.drawable.ic_globe, "Suggested sites",
+                    c.getString(R.string.cat_appearance), appearance));
+            out.add(interactionEntry(R.drawable.ic_mic, "Voice search"));
+            for (String skin : new String[]{"Classic", "Aura", "Mono", "Origins", "Pulse"}) {
+                out.add(entry(R.drawable.ic_droplet, skin + " theme", c.getString(R.string.cat_appearance), appearance));
+            }
+            out.add(entry(R.drawable.ic_moon, c.getString(R.string.mode), c.getString(R.string.cat_appearance), appearance));
+            // v1.3.40 — per-site dark exceptions manager (round-4 #12)
+            out.add(entry(R.drawable.ic_moon, "Per-site dark overrides",
+                    c.getString(R.string.cat_appearance), () ->
+                            sink.launch(new Intent(c, SiteDarkActivity.class))));
+            // v1.3.40 — weekly auto-backup (round-4 #14) deep-links to the screen
+            out.add(entry(R.drawable.ic_backup, "Weekly auto-backup",
+                    c.getString(R.string.backup_export), () ->
+                            sink.launch(new Intent(c, BackupActivity.class))));
+            out.add(entry(R.drawable.ic_droplet, c.getString(R.string.accent_color), c.getString(R.string.cat_appearance), appearance));
+            out.add(entry(R.drawable.ic_moon, c.getString(R.string.dark_web_pages), c.getString(R.string.cat_appearance), appearance));
+            out.add(entry(R.drawable.ic_edit, c.getString(R.string.font_size), c.getString(R.string.cat_appearance), appearance));
+            out.add(interactionEntry(R.drawable.ic_reload, c.getString(R.string.pull_to_refresh)));
+            out.add(interactionEntry(R.drawable.ic_arrow_down, c.getString(R.string.url_bar_bottom)));
+            out.add(interactionEntry(R.drawable.ic_back, c.getString(R.string.edge_swipe)));
+            out.add(interactionEntry(R.drawable.ic_arrow_down, c.getString(R.string.hide_bars_scroll)));
+            out.add(interactionEntry(R.drawable.ic_check, c.getString(R.string.haptics)));
+
+            // deep categories
+            out.add(deepPickEntry(R.drawable.ic_search, c.getString(R.string.search_engine), c.getString(R.string.cat_general), "general", c.getString(R.string.search_engine)));
+            out.add(deepPickEntry(R.drawable.ic_home, c.getString(R.string.homepage), c.getString(R.string.cat_general), "general", c.getString(R.string.homepage)));
+            out.add(deepPickEntry(R.drawable.ic_tabcount, c.getString(R.string.restore_tabs), c.getString(R.string.cat_general), "general", c.getString(R.string.restore_tabs)));
+            out.add(deepPickEntry(R.drawable.ic_close, c.getString(R.string.confirm_tab_close), c.getString(R.string.cat_general), "general", c.getString(R.string.confirm_tab_close)));
+            out.add(deepPickEntry(R.drawable.ic_plus, c.getString(R.string.new_tab_background), c.getString(R.string.cat_general), "general", c.getString(R.string.new_tab_background)));
+
+            out.add(deepPickEntry(R.drawable.ic_folder, c.getString(R.string.groups_position), c.getString(R.string.cat_tabs), "tabs", c.getString(R.string.groups_position)));
+            out.add(deepPickEntry(R.drawable.ic_tabcount, c.getString(R.string.tab_view), c.getString(R.string.cat_tabs), "tabs", c.getString(R.string.tab_view)));
+            out.add(deepPickEntry(R.drawable.ic_moon, "Sleep background tabs", c.getString(R.string.cat_tabs), "tabs", "Sleep background tabs"));
+
+            out.add(deepPickEntry(R.drawable.ic_filter, c.getString(R.string.adblock_master), c.getString(R.string.cat_privacy), "privacy", c.getString(R.string.adblock_master)));
+            out.add(entry(R.drawable.ic_script, c.getString(R.string.filter_lists), c.getString(R.string.cat_privacy),
+                    () -> sink.launch(new Intent(c, FilterListsActivity.class))));
+            out.add(deepPickEntry(R.drawable.ic_close, c.getString(R.string.popup_blocker), c.getString(R.string.cat_privacy), "privacy", c.getString(R.string.popup_blocker)));
+            out.add(deepPickEntry(R.drawable.ic_shieldoff, c.getString(R.string.block_adult), c.getString(R.string.cat_privacy), "privacy", c.getString(R.string.block_adult)));
+            out.add(deepPickEntry(R.drawable.ic_info, c.getString(R.string.do_not_track), c.getString(R.string.cat_privacy), "privacy", c.getString(R.string.do_not_track)));
+            out.add(deepPickEntry(R.drawable.ic_delete, c.getString(R.string.clear_browsing_data), c.getString(R.string.cat_privacy), "privacy", c.getString(R.string.clear_browsing_data)));
+            out.add(deepPickEntry(R.drawable.ic_power, c.getString(R.string.clear_on_exit), c.getString(R.string.cat_privacy), "privacy", c.getString(R.string.clear_on_exit)));
+            out.add(deepPickEntry(R.drawable.ic_lock, "App lock", c.getString(R.string.cat_privacy), "privacy", "App lock"));
+
+            out.add(deepPickEntry(R.drawable.ic_volume, c.getString(R.string.background_play), c.getString(R.string.cat_media), "media", c.getString(R.string.background_play)));
+            out.add(deepPickEntry(R.drawable.ic_volume, c.getString(R.string.media_booster), c.getString(R.string.cat_media), "media", c.getString(R.string.media_booster)));
+            out.add(deepPickEntry(R.drawable.ic_speak, c.getString(R.string.vocal_boost), c.getString(R.string.cat_media), "media", c.getString(R.string.vocal_boost)));
+            out.add(deepPickEntry(R.drawable.ic_power, c.getString(R.string.background_survival), c.getString(R.string.cat_media), "media", c.getString(R.string.background_survival)));
+            out.add(deepPickEntry(R.drawable.ic_volume, c.getString(R.string.max_volume), c.getString(R.string.cat_media), "media", c.getString(R.string.max_volume)));
+            out.add(deepPickEntry(R.drawable.ic_arrow_up, "Auto picture-in-picture", c.getString(R.string.cat_media), "media", "Auto picture-in-picture"));
+
+            out.add(deepPickEntry(R.drawable.ic_script, c.getString(R.string.scripts_enabled), c.getString(R.string.cat_scripts), "scripts", c.getString(R.string.scripts_enabled)));
+            out.add(entry(R.drawable.ic_code, c.getString(R.string.userscripts), c.getString(R.string.cat_scripts),
+                    () -> sink.launch(new Intent(c,
+                            com.bolt.browser.scripts.UserscriptsActivity.class))));
+
+            out.add(deepPickEntry(R.drawable.ic_mobile, c.getString(R.string.global_ua), c.getString(R.string.cat_advanced), "advanced", c.getString(R.string.global_ua)));
+            out.add(deepPickEntry(R.drawable.ic_sun, c.getString(R.string.keep_screen_on), c.getString(R.string.cat_advanced), "advanced", c.getString(R.string.keep_screen_on)));
+            out.add(deepPickEntry(R.drawable.ic_lock, "Passkey status", c.getString(R.string.cat_advanced), "advanced", "Passkey status"));
+            out.add(deepPickEntry(R.drawable.ic_lock, "Stored passkeys", c.getString(R.string.cat_advanced), "advanced", "Stored passkeys"));
+            out.add(deepPickEntry(R.drawable.ic_info, "Copy diagnostics", c.getString(R.string.cat_advanced), "advanced", "Copy diagnostics"));
+            out.add(deepPickEntry(R.drawable.ic_fire, "Repair web engine", c.getString(R.string.cat_advanced), "advanced", "Repair web engine"));
+            // v1.4.37-beta107 (P1.2) — THE VOICE MODELS: findable by "voice"
+            out.add(entry(R.drawable.ic_mic, "Voice models", c.getString(R.string.cat_advanced),
+                    () -> sink.deep("advanced", "voice_models")));
+            // v1.4.37-beta106 (P1.2) — THE STORAGE BUDGET: one search opens the sheet
+            out.add(entry(R.drawable.ic_dl_arch, "Storage budget", c.getString(R.string.cat_advanced),
+                    () -> sink.deep("advanced", "storage_budget")));
+            return out;
+        }
     }
 
     private void deepPick(String cat, String pick) {
@@ -530,175 +732,30 @@ public class SettingsHomeActivity extends AppCompatActivity {
 
     private List<Entry> index;
 
-    /** the full settings index — every row the app exposes, each pointing at
-     *  the screen that owns it. Rows render from here for search results. */
-    private List<Entry> buildIndex() {
-        List<Entry> out = new ArrayList<>();
-        // surface screens
-        // v1.3.39: Appearance now lives in the DEEP tree — the entry
-        // deep-links through the deep settings' new Appearance category.
-        out.add(new Entry(R.drawable.ic_droplet, getString(R.string.appearance),
-                getString(R.string.cat_appearance), () -> startActivity(new Intent(this,
-                        DeepSettingsActivity.class))));
-        // v1.4.0 — About + update checker, searchable like everything else
-        out.add(new Entry(R.drawable.ic_info, getString(R.string.about_bolt),
-                getString(R.string.settings), () -> startActivity(new Intent(this,
-                        AboutActivity.class))));
-        out.add(new Entry(R.drawable.ic_bookmark, getString(R.string.bookmarks),
-                getString(R.string.settings), () -> Ui.launchSatellite(this, BookmarksActivity.class)));
-        out.add(new Entry(R.drawable.ic_history, getString(R.string.history),
-                getString(R.string.settings), () -> Ui.launchSatellite(this, HistoryActivity.class)));
-        out.add(new Entry(R.drawable.ic_download, getString(R.string.downloads),
-                getString(R.string.settings), () -> Ui.launchSatellite(this, DownloadsActivity.class)));
-        out.add(new Entry(R.drawable.ic_offline, getString(R.string.offline_pages),
-                getString(R.string.settings), () -> Ui.launchSatellite(this, OfflinePagesActivity.class)));
-        out.add(new Entry(R.drawable.ic_backup, getString(R.string.backup_export),
-                getString(R.string.settings), () -> startActivity(new Intent(this, BackupActivity.class))));
-        out.add(new Entry(R.drawable.ic_person, getString(R.string.profile),
-                getString(R.string.settings),
-                () -> startActivity(new Intent(this, WorkspacesActivity.class))));
-        out.add(new Entry(R.drawable.ic_filter, getString(R.string.adblock),
-                getString(R.string.settings), () -> {
-                    if (adSwitch != null) adSwitch.toggle(true);
-                }));
-        out.add(new Entry(R.drawable.ic_lock, getString(R.string.authenticator),
-                getString(R.string.settings), () -> startActivity(new Intent(this,
-                        com.bolt.browser.ui.AuthenticatorActivity.class))));
-        // v1.3.38 new-feature entries
-        out.add(new Entry(R.drawable.ic_bookmark, "Watch later",
-                getString(R.string.settings), () -> startActivity(new Intent(this,
-                        com.bolt.browser.ui.WatchLaterActivity.class))));
-        out.add(new Entry(R.drawable.ic_lock, "Saved passwords",
-                getString(R.string.settings), () -> startActivity(new Intent(this,
-                        com.bolt.browser.ui.PasswordVaultActivity.class))));
-        out.add(interactionEntry(R.drawable.ic_edit, getString(R.string.long_press_actions)));
-        out.add(new Entry(R.drawable.ic_droplet, "Adjust wallpaper",
-                getString(R.string.cat_appearance), () -> startActivity(new Intent(this,
-                        com.bolt.browser.ui.WallpaperAdjustActivity.class))));
-        // v1.3.39 new-feature entries
-        out.add(new Entry(R.drawable.ic_expand, getString(R.string.fullscreen_mode),
-                getString(R.string.settings), () -> {
-                    if (fsSwitch != null) fsSwitch.toggle(true);
-                }));
-        out.add(new Entry(R.drawable.ic_trash, "Recently closed tabs",
-                getString(R.string.cat_tabs), () -> startActivity(new Intent(this,
-                        com.bolt.browser.ui.TabTrashActivity.class))));
-        out.add(new Entry(R.drawable.ic_reader, "Reader view",
-                "Page menu", () -> Fx.toast(this, "Open any article → ⋮ → Reader view")));
-        out.add(new Entry(R.drawable.ic_outline, "Page outline",
-                "Page menu", () -> Fx.toast(this, "Open a long page → ⋮ → Page outline")));
-        out.add(new Entry(R.drawable.ic_print, "Full-page screenshot",
-                "Page menu", () -> Fx.toast(this, "Open a page → ⋮ → Shot")));
-        out.add(new Entry(R.drawable.ic_calc, "Instant answers",
-                "Address bar", () -> Fx.toast(this, "Type math or units in the address bar: 12*34, 100kg in lbs")));
-        out.add(new Entry(R.drawable.ic_search, "Custom search engines",
-                getString(R.string.cat_general), () -> startActivity(new Intent(this,
-                        com.bolt.browser.ui.EnginesActivity.class))));
-        out.add(deepPickEntry(R.drawable.ic_moon, "Night screen", getString(R.string.cat_advanced), "advanced", "Night screen"));
-        out.add(deepPickEntry(R.drawable.ic_sun, "Brightness", getString(R.string.cat_advanced), "advanced", "Brightness"));
-        out.add(deepPickEntry(R.drawable.ic_download, "Data saver", getString(R.string.cat_advanced), "advanced", "Data saver"));
-        // v1.3.40 — tracker cleaner + per-site zoom (round-4 #4/#5) indexed
-        out.add(deepPickEntry(R.drawable.ic_filter, "Clean tracking parameters", getString(R.string.cat_privacy), "privacy", "Clean tracking parameters"));
-        out.add(new Entry(R.drawable.ic_tune, "Site zoom",
-                "Page menu", () -> Fx.toast(this, "Open a site → ⋮ → Site zoom")));
-        out.add(new Entry(R.drawable.ic_person, "Address & card profiles",
-                getString(R.string.cat_privacy), () -> startActivity(new Intent(this,
-                        com.bolt.browser.ui.ProfilesActivity.class))));
-        out.add(new Entry(R.drawable.ic_history, "Sessions",
-                getString(R.string.cat_general), () -> startActivity(new Intent(this,
-                        com.bolt.browser.ui.WorkspacesActivity.class))));
-        // v1.3.40 — Workspaces (Profiles+Sessions merged) indexed here too
-        out.add(new Entry(R.drawable.ic_person, "Workspaces",
-                getString(R.string.cat_general), () -> startActivity(new Intent(this,
-                        com.bolt.browser.ui.WorkspacesActivity.class))));
-        // v1.3.40 — backup indexed here too (was reachable only via the
-        // surface card before)
-        out.add(new Entry(R.drawable.ic_backup, getString(R.string.backup_export),
-                getString(R.string.cat_general), () -> startActivity(new Intent(this,
-                        com.bolt.browser.ui.BackupActivity.class))));
-
-        // v1.4.37-beta109 (P1.1) — the Interactions section is real now.
-        out.add(deepPickEntry(R.drawable.ic_back, "Interactions", getString(R.string.settings),
-                "interactions", null));
-        // appearance rows (the dedicated screen owns them)
-        Runnable appearance = () -> startActivity(new Intent(this, AppearanceActivity.class));
-        out.add(new Entry(R.drawable.ic_globe, "Suggested sites",
-                getString(R.string.cat_appearance), appearance));
-        out.add(interactionEntry(R.drawable.ic_mic, "Voice search"));
-        for (String skin : new String[]{"Classic", "Aura", "Mono", "Origins", "Pulse"}) {
-            out.add(new Entry(R.drawable.ic_droplet, skin + " theme", getString(R.string.cat_appearance), appearance));
+    /** v1.4.37-beta112 (P3) — the HOME sink: this screen's two surface-card
+     *  doors answer with their own live switches (the search entries keep
+     *  their one-tap toggles exactly as the old inline lambdas had them). */
+    private final Sink homeSink = new Sink() {
+        @Override public Context ctx() { return SettingsHomeActivity.this; }
+        @Override public void launch(Intent i) { startActivity(i); }
+        @Override public void satellite(Class<?> cls) {
+            Ui.launchSatellite(SettingsHomeActivity.this, cls);
         }
-        out.add(new Entry(R.drawable.ic_moon, getString(R.string.mode), getString(R.string.cat_appearance), appearance));
-        // v1.3.40 — per-site dark exceptions manager (round-4 #12)
-        out.add(new Entry(R.drawable.ic_moon, "Per-site dark overrides",
-                getString(R.string.cat_appearance), () ->
-                        startActivity(new Intent(this, SiteDarkActivity.class))));
-        // v1.3.40 — weekly auto-backup (round-4 #14) deep-links to the screen
-        out.add(new Entry(R.drawable.ic_backup, "Weekly auto-backup",
-                getString(R.string.backup_export), () ->
-                        startActivity(new Intent(this, BackupActivity.class))));
-        out.add(new Entry(R.drawable.ic_droplet, getString(R.string.accent_color), getString(R.string.cat_appearance), appearance));
-        out.add(new Entry(R.drawable.ic_moon, getString(R.string.dark_web_pages), getString(R.string.cat_appearance), appearance));
-        out.add(new Entry(R.drawable.ic_edit, getString(R.string.font_size), getString(R.string.cat_appearance), appearance));
-        out.add(interactionEntry(R.drawable.ic_reload, getString(R.string.pull_to_refresh)));
-        out.add(interactionEntry(R.drawable.ic_arrow_down, getString(R.string.url_bar_bottom)));
-        out.add(interactionEntry(R.drawable.ic_back, getString(R.string.edge_swipe)));
-        out.add(interactionEntry(R.drawable.ic_arrow_down, getString(R.string.hide_bars_scroll)));
-        out.add(interactionEntry(R.drawable.ic_check, getString(R.string.haptics)));
+        @Override public void deep(String cat, String pick) { deepPick(cat, pick); }
+        @Override public void hint(String msg) { Fx.toast(SettingsHomeActivity.this, msg); }
+        @Override public void surfaceCard(int card) {
+            if (card == Sink.CARD_FULLSCREEN) { if (fsSwitch != null) fsSwitch.toggle(true); }
+            else if (card == Sink.CARD_ADBLOCK) { if (adSwitch != null) adSwitch.toggle(true); }
+        }
+    };
 
-        // deep categories
-        out.add(deepPickEntry(R.drawable.ic_search, getString(R.string.search_engine), getString(R.string.cat_general), "general", getString(R.string.search_engine)));
-        out.add(deepPickEntry(R.drawable.ic_home, getString(R.string.homepage), getString(R.string.cat_general), "general", getString(R.string.homepage)));
-        out.add(deepPickEntry(R.drawable.ic_tabcount, getString(R.string.restore_tabs), getString(R.string.cat_general), "general", getString(R.string.restore_tabs)));
-        out.add(deepPickEntry(R.drawable.ic_close, getString(R.string.confirm_tab_close), getString(R.string.cat_general), "general", getString(R.string.confirm_tab_close)));
-        out.add(deepPickEntry(R.drawable.ic_plus, getString(R.string.new_tab_background), getString(R.string.cat_general), "general", getString(R.string.new_tab_background)));
-
-        out.add(deepPickEntry(R.drawable.ic_folder, getString(R.string.groups_position), getString(R.string.cat_tabs), "tabs", getString(R.string.groups_position)));
-        out.add(deepPickEntry(R.drawable.ic_tabcount, getString(R.string.tab_view), getString(R.string.cat_tabs), "tabs", getString(R.string.tab_view)));
-        out.add(deepPickEntry(R.drawable.ic_moon, "Sleep background tabs", getString(R.string.cat_tabs), "tabs", "Sleep background tabs"));
-
-        out.add(deepPickEntry(R.drawable.ic_filter, getString(R.string.adblock_master), getString(R.string.cat_privacy), "privacy", getString(R.string.adblock_master)));
-        out.add(new Entry(R.drawable.ic_script, getString(R.string.filter_lists), getString(R.string.cat_privacy),
-                () -> startActivity(new Intent(this, FilterListsActivity.class))));
-        out.add(deepPickEntry(R.drawable.ic_close, getString(R.string.popup_blocker), getString(R.string.cat_privacy), "privacy", getString(R.string.popup_blocker)));
-        out.add(deepPickEntry(R.drawable.ic_shieldoff, getString(R.string.block_adult), getString(R.string.cat_privacy), "privacy", getString(R.string.block_adult)));
-        out.add(deepPickEntry(R.drawable.ic_info, getString(R.string.do_not_track), getString(R.string.cat_privacy), "privacy", getString(R.string.do_not_track)));
-        out.add(deepPickEntry(R.drawable.ic_delete, getString(R.string.clear_browsing_data), getString(R.string.cat_privacy), "privacy", getString(R.string.clear_browsing_data)));
-        out.add(deepPickEntry(R.drawable.ic_power, getString(R.string.clear_on_exit), getString(R.string.cat_privacy), "privacy", getString(R.string.clear_on_exit)));
-        out.add(deepPickEntry(R.drawable.ic_lock, "App lock", getString(R.string.cat_privacy), "privacy", "App lock"));
-
-        out.add(deepPickEntry(R.drawable.ic_volume, getString(R.string.background_play), getString(R.string.cat_media), "media", getString(R.string.background_play)));
-        out.add(deepPickEntry(R.drawable.ic_volume, getString(R.string.media_booster), getString(R.string.cat_media), "media", getString(R.string.media_booster)));
-        out.add(deepPickEntry(R.drawable.ic_speak, getString(R.string.vocal_boost), getString(R.string.cat_media), "media", getString(R.string.vocal_boost)));
-        out.add(deepPickEntry(R.drawable.ic_power, getString(R.string.background_survival), getString(R.string.cat_media), "media", getString(R.string.background_survival)));
-        out.add(deepPickEntry(R.drawable.ic_volume, getString(R.string.max_volume), getString(R.string.cat_media), "media", getString(R.string.max_volume)));
-        out.add(deepPickEntry(R.drawable.ic_arrow_up, "Auto picture-in-picture", getString(R.string.cat_media), "media", "Auto picture-in-picture"));
-
-        out.add(deepPickEntry(R.drawable.ic_script, getString(R.string.scripts_enabled), getString(R.string.cat_scripts), "scripts", getString(R.string.scripts_enabled)));
-        out.add(new Entry(R.drawable.ic_code, getString(R.string.userscripts), getString(R.string.cat_scripts),
-                () -> startActivity(new Intent(this, com.bolt.browser.scripts.UserscriptsActivity.class))));
-
-        out.add(deepPickEntry(R.drawable.ic_mobile, getString(R.string.global_ua), getString(R.string.cat_advanced), "advanced", getString(R.string.global_ua)));
-        out.add(deepPickEntry(R.drawable.ic_sun, getString(R.string.keep_screen_on), getString(R.string.cat_advanced), "advanced", getString(R.string.keep_screen_on)));
-        out.add(deepPickEntry(R.drawable.ic_lock, "Passkey status", getString(R.string.cat_advanced), "advanced", "Passkey status"));
-        out.add(deepPickEntry(R.drawable.ic_lock, "Stored passkeys", getString(R.string.cat_advanced), "advanced", "Stored passkeys"));
-        out.add(deepPickEntry(R.drawable.ic_info, "Copy diagnostics", getString(R.string.cat_advanced), "advanced", "Copy diagnostics"));
-        out.add(deepPickEntry(R.drawable.ic_fire, "Repair web engine", getString(R.string.cat_advanced), "advanced", "Repair web engine"));
-        // v1.4.37-beta107 (P1.2) — THE VOICE MODELS: findable by "voice"
-        out.add(new Entry(R.drawable.ic_mic, "Voice models", getString(R.string.cat_advanced), () -> {
-            Intent i = new Intent(this, SettingsItemsActivity.class);
-            i.putExtra(DeepSettingsActivity.CAT, "advanced");
-            i.putExtra("pick", "voice_models");
-            startActivity(i);
-        }));
-        // v1.4.37-beta106 (P1.2) — THE STORAGE BUDGET: one search opens the sheet
-        out.add(new Entry(R.drawable.ic_dl_arch, "Storage budget", getString(R.string.cat_advanced), () -> {
-            Intent i = new Intent(this, SettingsItemsActivity.class);
-            i.putExtra(DeepSettingsActivity.CAT, "advanced");
-            i.putExtra("pick", "storage_budget");
-            startActivity(i);
-        }));
-        return out;
+    /** the full settings index — every row the app exposes, each pointing at
+     *  the screen that owns it. Rows render from here for search results.
+     *  v1.4.37-beta112 (P3): the body moved into the shared IndexBuild
+     *  (buildIndexFor) so the quick-settings sheet searches the SAME list;
+     *  this screen's own search behavior is unchanged. */
+    private List<Entry> buildIndex() {
+        return buildIndexFor(this, homeSink);
     }
 
     private void deepLink(String cat) {
