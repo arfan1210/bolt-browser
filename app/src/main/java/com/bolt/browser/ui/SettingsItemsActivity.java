@@ -638,6 +638,17 @@ public class SettingsItemsActivity extends BaseListActivity {
         return n;
     }
 
+    /** v1.4.37-beta112 (P2) — one EQUAL-THIRDS slot for an engine block's
+     *  button line (weight 1 + a 3dp breathing margin each side): the
+     *  buttons share their OWN line, so no weighted label can ever be
+     *  starved to a ~1ch vertical wrap again (the beta111 corpse). */
+    private LinearLayout.LayoutParams voiceBtnSlot() {
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, -2, 1f);
+        lp.leftMargin = Fx.dp(this, 3);
+        lp.rightMargin = Fx.dp(this, 3);
+        return lp;
+    }
+
     /** v1.4.37-beta107 (P1.2) — THE VOICE MODELS SHEET: the on-disk truth
      *  per tier (BOTH dirs are keepers: base ~67 MB + tiny ~32 MB), a
      *  one-tap Delete (model FILES only — the tier choice stays), an
@@ -667,15 +678,29 @@ public class SettingsItemsActivity extends BaseListActivity {
             final int tierIdx = mi;
             long sz = com.bolt.browser.util.VoiceWasm.modelSize(this, name);
             boolean active = !tinyOn && com.bolt.browser.util.VoiceWasm.isActive(this, name);
-            LinearLayout row = com.bolt.browser.util.Ui.sheetRow(this);
+            // v1.4.37-beta112 (P2) — THE VERTICAL ENGINE BLOCK: every engine
+            // row is a TWO-LINE card — [name+size+active | Local badge] over
+            // [Download | Use | Delete] at equal thirds. The beta111 shape
+            // (label + badge + THREE ~100dp buttons on ONE horizontal line)
+            // starved the weighted label to ~0 width so it wrapped VERTICALLY
+            // (the owner's screenshot: single letters stacked down the left
+            // edge); the label now owns its own whole line, and the three
+            // buttons own theirs — the collapse is structurally impossible.
+            LinearLayout block = new LinearLayout(this);
+            block.setOrientation(LinearLayout.VERTICAL);
+            LinearLayout labLine = com.bolt.browser.util.Ui.sheetRow(this);
             TextView lab = new TextView(this);
             lab.setText(name + "  " + (sz / (1024 * 1024)) + " MB  "
                     + (active ? "(active)" : "(unused)"));
             lab.setTextSize(14);
             lab.setTextColor(Fx.txt(this));
-            row.addView(lab, new LinearLayout.LayoutParams(0, -2, 1f));
-            row.addView(com.bolt.browser.util.Ui.badge(this, "Local"),
+            lab.setMaxLines(2);
+            lab.setEllipsize(android.text.TextUtils.TruncateAt.END);
+            labLine.addView(lab, new LinearLayout.LayoutParams(0, -2, 1f));
+            labLine.addView(com.bolt.browser.util.Ui.badge(this, "Local"),
                     new LinearLayout.LayoutParams(-2, -2));
+            block.addView(labLine, new LinearLayout.LayoutParams(-1, -2));
+            LinearLayout row = com.bolt.browser.util.Ui.sheetRow(this);
             android.widget.Button dl = com.bolt.browser.util.Ui.quiet(this, "Download");
             dl.setOnClickListener(v -> {
                 com.bolt.browser.util.Ui.tap(v);
@@ -693,7 +718,7 @@ public class SettingsItemsActivity extends BaseListActivity {
                     });
                 }, "bolt-voice-download").start();
             });
-            row.addView(dl, new LinearLayout.LayoutParams(-2, -2));
+            row.addView(dl, voiceBtnSlot());
             android.widget.Button use = com.bolt.browser.util.Ui.quiet(this, "Use");
             use.setOnClickListener(v -> {
                 com.bolt.browser.util.Ui.tap(v);
@@ -705,7 +730,7 @@ public class SettingsItemsActivity extends BaseListActivity {
                 Fx.toast(this, name + " active");
                 showVoiceModels();
             });
-            row.addView(use, new LinearLayout.LayoutParams(-2, -2));
+            row.addView(use, voiceBtnSlot());
             android.widget.Button del = com.bolt.browser.util.Ui.quiet(this, "Delete");
             final String dn = name;
             del.setOnClickListener(v -> {
@@ -725,8 +750,9 @@ public class SettingsItemsActivity extends BaseListActivity {
                     });
                 }, "bolt-voice-delete").start();
             });
-            row.addView(del, new LinearLayout.LayoutParams(-2, -2));
-            body.addView(row, new LinearLayout.LayoutParams(-1, -2));
+            row.addView(del, voiceBtnSlot());
+            block.addView(row, new LinearLayout.LayoutParams(-1, -2));
+            body.addView(block, new LinearLayout.LayoutParams(-1, -2));
         }
 
         // Keep toggle + Delete all stay ahead of the third-engine row so the
@@ -769,15 +795,23 @@ public class SettingsItemsActivity extends BaseListActivity {
         {
             final long tsz = com.bolt.browser.util.TinyAsr.diskBytes(this);
             final boolean tact = com.bolt.browser.util.TinyAsr.isActive(this);
-            LinearLayout row = com.bolt.browser.util.Ui.sheetRow(this);
+            // v1.4.37-beta112 (P2) — the same VERTICAL ENGINE BLOCK as the
+            // Moonshine rows (label+badge line over the three-button line).
+            LinearLayout block = new LinearLayout(this);
+            block.setOrientation(LinearLayout.VERTICAL);
+            LinearLayout labLine = com.bolt.browser.util.Ui.sheetRow(this);
             final TextView tlab = new TextView(this);
             tlab.setText("TinyASR English  " + (tsz / (1024 * 1024)) + " MB  "
                     + (tact ? "(active)" : "(unused)"));
             tlab.setTextSize(14);
             tlab.setTextColor(Fx.txt(this));
-            row.addView(tlab, new LinearLayout.LayoutParams(0, -2, 1f));
-            row.addView(com.bolt.browser.util.Ui.badge(this, "Local"),
+            tlab.setMaxLines(2);
+            tlab.setEllipsize(android.text.TextUtils.TruncateAt.END);
+            labLine.addView(tlab, new LinearLayout.LayoutParams(0, -2, 1f));
+            labLine.addView(com.bolt.browser.util.Ui.badge(this, "Local"),
                     new LinearLayout.LayoutParams(-2, -2));
+            block.addView(labLine, new LinearLayout.LayoutParams(-1, -2));
+            LinearLayout row = com.bolt.browser.util.Ui.sheetRow(this);
             final android.widget.Button tdl = com.bolt.browser.util.Ui.quiet(this, "Download");
             tdl.setOnClickListener(v -> {
                 com.bolt.browser.util.Ui.tap(v);
@@ -799,7 +833,7 @@ public class SettingsItemsActivity extends BaseListActivity {
                     });
                 }, "bolt-tinyasr-download").start();
             });
-            row.addView(tdl, new LinearLayout.LayoutParams(-2, -2));
+            row.addView(tdl, voiceBtnSlot());
             android.widget.Button tuse = com.bolt.browser.util.Ui.quiet(this, "Use");
             tuse.setOnClickListener(v -> {
                 com.bolt.browser.util.Ui.tap(v);
@@ -810,7 +844,7 @@ public class SettingsItemsActivity extends BaseListActivity {
                         ? "TinyASR active" : "TinyASR selected — Download to finish");
                 showVoiceModels();
             });
-            row.addView(tuse, new LinearLayout.LayoutParams(-2, -2));
+            row.addView(tuse, voiceBtnSlot());
             android.widget.Button tdel = com.bolt.browser.util.Ui.quiet(this, "Delete");
             tdel.setOnClickListener(v -> {
                 com.bolt.browser.util.Ui.tap(v);
@@ -829,24 +863,34 @@ public class SettingsItemsActivity extends BaseListActivity {
                     });
                 }, "bolt-voice-delete").start();
             });
-            row.addView(tdel, new LinearLayout.LayoutParams(-2, -2));
-            body.addView(row, new LinearLayout.LayoutParams(-1, -2));
+            row.addView(tdel, voiceBtnSlot());
+            block.addView(row, new LinearLayout.LayoutParams(-1, -2));
+            body.addView(block, new LinearLayout.LayoutParams(-1, -2));
         }
 
         // v1.4.37-beta110 (P4.3) — THE ONLINE TIER in the engine list: zero
         // model storage, labeled Online with its privacy note; Use asks
         // consent first (never default).
         {
-            LinearLayout row = com.bolt.browser.util.Ui.sheetRow(this);
+            // v1.4.37-beta112 (P2) — the same VERTICAL ENGINE BLOCK: label +
+            // Online badge line, then the full-width Use button (its own
+            // line; the beta111 single-line shape worked only because this
+            // row has one button — every row now reads the same way).
+            LinearLayout block = new LinearLayout(this);
+            block.setOrientation(LinearLayout.VERTICAL);
+            LinearLayout labLine = com.bolt.browser.util.Ui.sheetRow(this);
             TextView lab = new TextView(this);
             final boolean onlineActive = "online".equals(prefs.voiceEngine());
             lab.setText("System (online)  0 MB  "
                     + (onlineActive ? "(active)" : "(on demand)"));
             lab.setTextSize(14);
             lab.setTextColor(Fx.txt(this));
-            row.addView(lab, new LinearLayout.LayoutParams(0, -2, 1f));
-            row.addView(com.bolt.browser.util.Ui.badge(this, "Online"),
+            lab.setMaxLines(2);
+            lab.setEllipsize(android.text.TextUtils.TruncateAt.END);
+            labLine.addView(lab, new LinearLayout.LayoutParams(0, -2, 1f));
+            labLine.addView(com.bolt.browser.util.Ui.badge(this, "Online"),
                     new LinearLayout.LayoutParams(-2, -2));
+            block.addView(labLine, new LinearLayout.LayoutParams(-1, -2));
             android.widget.Button ouse = com.bolt.browser.util.Ui.quiet(this, "Use");
             ouse.setOnClickListener(v -> {
                 com.bolt.browser.util.Ui.tap(v);
@@ -859,8 +903,8 @@ public class SettingsItemsActivity extends BaseListActivity {
                 if (prefs.b("voiceSysConsent", false)) apply.run();
                 else com.bolt.browser.util.VoiceSearch.askOnlineConsent(this, apply);
             });
-            row.addView(ouse, new LinearLayout.LayoutParams(-2, -2));
-            body.addView(row, new LinearLayout.LayoutParams(-1, -2));
+            block.addView(ouse, new LinearLayout.LayoutParams(-1, Fx.dp(this, 48)));
+            body.addView(block, new LinearLayout.LayoutParams(-1, -2));
         }
 
         dRef[0] = com.bolt.browser.util.Ui.showSheet(this, body);
