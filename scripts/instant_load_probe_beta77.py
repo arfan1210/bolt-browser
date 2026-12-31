@@ -170,9 +170,9 @@ need('"redirect unwrap from=google q="' in BA
      and '"mobile rewrite host=www.youtube.com->m.youtube.com"' in BA,
      "the collapse's own diag lines (base domains only — the "
      "no-secret-diag law)")
-need('versionCode 257' in GRADLE
-     and 'versionName "1.4.37-beta110"' in GRADLE,
-     "the version pins 224 / 1.4.37-beta110")
+need('versionCode 258' in GRADLE
+     and 'versionName "1.4.37-beta111"' in GRADLE,
+     "the version pins 224 / 1.4.37-beta111")
 need(chg85.find("## [1.4.37-beta77]") < chg85.find("## [1.4.37-beta76]")  # v1.4.37-beta85 re-point (2026-12-27, the merge + the STABLE-ONLY array retirement)
      and chg85.find("## [1.4.37-beta76]") < chg85.find("## [1.4.37-beta75]"),
      "the About changelog order (beta77 at [0], beta76 slid to [1])")

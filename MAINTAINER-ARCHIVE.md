@@ -10455,3 +10455,73 @@ probes carried GREEN); CI label 211/0/0/3 beta108. Evidence under
 scripts/v1437b108/.
 
 **PUBLISHED**: Actions run 52901375981 (L1: the tag push auto-ran release.yml); cert pinned three times; APK 2,909,239 B (sha256 1650675a…071, md5 cfbde9c1…79ef); aapt2 vc255/1.4.37-beta108; SOURCE then RELEASES, both prerelease; /latest stays v1.4.36 on both; download-back byte-identical; main unmoved. The records commit follows the tag.
+
+## THE BETA109 ROUND RECORD (v1.4.37-beta109, versionCode 256)
+
+Branch `freebuff/b109` from wip/v1437 head 963a03ba (beta108 vc255).
+- P1 settings parity: real `interactions` section (8 rows, Voice search bound
+  to pref `voiceSearch` default on; BrowserActivity.startVoiceSearch honours it),
+  `pick=<title>` deep links + `scrollToRowTitle`, `settings pick cat=... found=`,
+  `settings parity entries=<n> phantoms=0`, `settings interactions built rows=`.
+  Permanent Robolectric gate `SettingsParityTest`.
+- P2 split: per-pane 44 dp bars [title][field][overflow], field navigates only
+  that pane; title opens existing grouped TabsActivity in pick_pane mode;
+  same-tab pick no-op; other-pane pick auto-swaps; visible swap button on slim
+  hairline divider; old thick pick chips retired; `SplitPaneBarsTest`.
+- P3 TinyASR staged cleanly (no half-wire): dossier + blocking gate in
+  scripts/v1437b109/. Blood deferral roadmap note above.
+- P4: favicon 1 MB sweep at startup+exit; IncognitoWipe physical dir wipe;
+  cache-guard `freedBy=` sums to `freed=` + `found=` post-sweep classes;
+  offline kept as user data; StorageTruth [C]/[U] badges + ~5.7 MB gap note.
+- Gates: `scripts/instant_load_probe_beta109.py` (RED 55 on beta108 head,
+  GREEN tree), `scripts/test_v1530.py`, `scripts/repin_gates_1530.py`,
+  release.sh rung, CI label 216/0/0/3 (expected; CI first compile).
+- Honest limit: no JDK/Gradle/Android SDK in Freebuff workspace, so compile +
+  Robolectric + device checks are for CI/zai/owner; static gates only locally.
+- **THE ZAI REVIEW (same day, on-branch — the first real compile): 8 catches,
+  all fixed, all verified.** (1) the parity gate caught a LIVE phantom
+  (media/Background playback — the row title carried the live site host; now
+  a stable title with the host in the sub-line: a device-visible parity fix);
+  (2) the pane bar COVERED the page top (web now 44 dp below its toolbar,
+  pinned in SplitPaneBarsTest — the github-header corpse); (3) a compile
+  error in the new test (androidx.test.core → RuntimeEnvironment);
+  (4) reload-gate red (url-bar-bottom row moved files: dated re-point 0->1,
+  the P10-hub precedent); (5) the incognito wipe moved into
+  wipeIncognitoData (after the WebView teardown — rides both doors);
+  (6) the orphaned beta107 picker sheet deleted; (7) repin_gates_1530 had
+  DROPPED beta108's 14-file extras list (5 stale probe pins — rungs
+  1484/1488 caught them); (8) 5 standing rungs re-dated (the 216 label, the
+  CHANGELOG window 6000->9000 at 7,439 deep, the retired-chip laws).
+  Verified on the fixed tree: Robolectric 216/0/0/3, the full ladder ALL
+  GREEN (192 rungs), repin idempotent, secret gate CLEAN. Evidence:
+  scripts/v1437b109/review_trail.md + ladder_evidence.txt + robo_tally.txt.
+- **THE P3 REVERSAL (Freebuff pushes 2-4, mid-review) — zai ACCEPTED after
+  verification.** Freebuff abandoned the staging and implemented the full
+  third engine. zai verified the EXTERNAL truths against live sources, not
+  the brief: the pinned upstream tinyasr.h signatures match the JNI shim
+  exactly (incl. the clock-callback slot), tinyasr_version()==10, the
+  Cargo.toml carries the c-api staticlib feature the build script expects,
+  and the HF API's file sizes + LFS sha256s match TinyAsr.kt's pins
+  byte-exactly (33,400,935 B / 5215d4e6…, 1,936,861 B / 4f4fd094…); the
+  event parser matches the header's documented event schema verbatim.
+  Two compile errors fixed on-branch (a Kotlin line-continuation `+`, the
+  stale TinyAsrEngine draft name) — the 977 new Kotlin lines had never
+  been compiled. NO logic defects found (downloader/engine thread/capture/
+  selector/evict). The COMBINED tree: Robolectric 216/0/0/3 + the full
+  ladder ALL GREEN + repin idempotent + secret gate CLEAN, all re-verified
+  locally. The Rust/NDK .so build is workflow-only (its step precedes the
+  ladder: a failing build kills the release before anything publishes);
+  assets attach to both releases; the app downloads them sha256-verified
+  from the beta109 release. The G80 dotprod/NEON fallback + streaming +
+  spectrum + A/B remain the owner's device checklist (HANDBACK 0.6/0.7).
+- **PUBLISHED (zai, Actions run 52925678305 SUCCESS — the tag push
+  auto-ran release.yml; no dispatch, no local build).** The Rust engine
+  step passed IN CI (the round's biggest risk — the cross-compile works).
+  APK 2,928,591 B (sha256 a62b2772…b874c, md5 9924dce2…f600), aapt2
+  256/1.4.37-beta109, cert pin EXACT (three-way verified incl. the
+  anonymous download-back). Engine assets on BOTH releases
+  (Bolt-tinyasr-arm64.so 1,808,136 B sha256 40776ca2…3315 +
+  Bolt-tinyasr-engine.json whose sha/size match the .so byte-exactly;
+  both byte-identical across repos). Dual publish SOURCE then RELEASES,
+  both prerelease=true; /latest stays v1.4.36 on both; main UNMOVED.
+  Full trail: scripts/v1437b109/publish_meta.json.

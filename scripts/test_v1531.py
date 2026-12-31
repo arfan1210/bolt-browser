@@ -31,15 +31,15 @@ def rd(p):
 
 
 def main():
-    q = subprocess.run([sys.executable, os.path.join(ROOT, "scripts", "instant_load_probe_beta110.py")],
+    q = subprocess.run([sys.executable, os.path.join(ROOT, "scripts", "instant_load_probe_beta111.py")],
                        capture_output=True, text=True)
-    need(q.returncode == 0, "A1 instant_load_probe_beta110.py GREEN on this tree")
+    need(q.returncode == 0, "A1 instant_load_probe_beta111.py GREEN on this tree")
     if q.returncode != 0:
         print("      " + "\n      ".join((q.stdout + q.stderr).strip().split("\n")[-14:]))
     ci1 = rd(".github/workflows/release.yml")
     ci2 = rd("scripts/ci/release.yml")
     need(ci1 == ci2 and bool(ci1), "A2 both CI copies are byte-identical")
-    need("233/0/0/3; beta110" in ci1 and "233/0/0/3; beta110" in ci2,
+    need("244/0/0/3; beta111" in ci1 and "244/0/0/3; beta111" in ci2,
          "A3 both CI copies carry the 233/0/0/3 beta110 label")
     rel = rd("scripts/release.sh")
     need("python3 scripts/test_v1531.py" in rel
@@ -57,13 +57,13 @@ def main():
     need(n_new == 17, "A7 the new suites add 17 @Test methods (got %d)" % n_new)
     need(216 + n_new == 233, "A8 the CI label arithmetic holds: 216 + 17 = 233")
     gradle = rd("app/build.gradle")
-    need("versionCode 257" in gradle and 'versionName "1.4.37-beta110"' in gradle,
-         "A9 versionCode 257 / 1.4.37-beta110")
-    need("## [1.4.37-beta110]" in rd("CHANGELOG.md"), "A10 CHANGELOG carries the beta110 entry")
+    need("versionCode 258" in gradle and 'versionName "1.4.37-beta111"' in gradle,
+         "A9 versionCode 258 / 1.4.37-beta111")
+    need("## [1.4.37-beta111]" in rd("CHANGELOG.md"), "A10 CHANGELOG carries the beta110 entry")
     need(os.path.isfile(os.path.join(ROOT, "scripts/v1437b110/WASM_VERDICT.md"))
          and "slow offline fallback" in rd("scripts/v1437b110/WASM_VERDICT.md"),
          "A11 the wasm verdict is recorded under scripts/v1437b110")
-    new_files = ["scripts/instant_load_probe_beta110.py",
+    new_files = ["scripts/instant_load_probe_beta111.py",
                  "scripts/tinyasr_finish_probe_beta110.py",
                  "scripts/repin_gates_1531.py",
                  "scripts/v1437b110/WASM_VERDICT.md",

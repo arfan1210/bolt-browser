@@ -1,9 +1,115 @@
-# HANDBACK — v1.4.37-beta110 (SPLIT TRUTH + CHROME FAB + TINYASR FINISH + SYSTEM ONLINE VOICE + HOUSE STYLE + LAUNCH GUARDS)
+# HANDBACK — v1.4.37-beta111 (RECREATION TRUTH + RENAME-REGRESSION HOTFIX)
+
+versionCode 258 / 1.4.37-beta111 on branch `freebuff/b111` from wip/v1437 head
+03b04860 (beta110 vc257 published). main UNMOVED. Freebuff = thinker + coder;
+zai = reviewer/fixer/ONLY publisher. This is the ONE beta111 edition; the
+beta110 and older editions follow below as history.
+
+## (0) THE BETA111 ROUND
+
+### 0.1 WHY — beta110 was published before its review
+beta110 (vc257, tag -> 35944e24) went live at 09:45 UTC, before the review
+record landed on the branch. That review (`scripts/v1437b110/zai_review_round0.md`,
+restated in `scripts/v1437b111/zai_review_round0.md`) found two things the
+published build could not be left with:
+- it did NOT fix the owner's split-screen problem, because the problem was
+  mis-diagnosed as a crash;
+- it DID carry a workspace-rename regression.
+The beta110 tag and assets are untouched; a superseded-by warning was appended
+to both beta110 release notes (notes only).
+
+### 0.2 THE CORRECTED DIAGNOSIS (the owner's beta109 log, now in the repo)
+Evidence: `scripts/v1437b111/owner_log_beta109.txt` (both captures, verbatim).
+- 14:12:49.979 `split bar pane=bot action=pick` -> 14:12:52.677 `tabs cold=126
+  active=1 act=android.intent.action.MAIN`: the browser screen was RE-CREATED.
+- The process was ALIVE the whole time: no `UNCAUGHT` line (the handler at
+  `BoltApp.java:250-263` has logged every uncaught exception synchronously since
+  v1.3.20 — `grep -c UNCAUGHT` on the file = 0); no second `app start`
+  (`grep -c "app start v"` = 1, at 14:11:48.926); and the restart reads
+  `filters coalesce skip=unchanged gen=2`, `web pool take=hit … prewarmMs=19`,
+  `tab hist restore idx=1 warm` — warm-process lines.
+- Split was never re-entered after the re-creation. That is the owner-visible
+  bug. WHAT triggered the re-creation is unknown: beta109 logged nothing at the
+  silent re-theme gate or at activity create/destroy. beta111 logs both.
+- RETRACTED: "the wrong workspace was restored". `tabs cold=` counts the whole
+  tab list (`BrowserActivity` onCreate) and fires on a re-creation too; the
+  session held ~126 tabs all along (`launch deferred restore=126`, 14:11:54).
+- RETRACTED: "the pick path crashed". It resolved tabs by id before beta110;
+  the second picker session (14:12:49) never returned a result at all.
+- THE RENAME REGRESSION (real, in beta110): `Workspaces.rename` updated the
+  active-workspace pref but not the new live marker, so the FIRST cold start
+  after renaming the ACTIVE workspace saw a mismatch and replaced the open tab
+  list with the workspace's older snapshot — a ONE-TIME loss of everything
+  opened since the last workspace switch. Later cold starts were no-ops (the
+  marker is repaired inside `reconcileLive`), and renaming an INACTIVE
+  workspace could not trigger it.
+
+### 0.3 WHAT SHIPPED (per-fix verification; file:line at the release head)
+| Fix | Where | Test |
+|---|---|---|
+| Every re-creation is logged | `BrowserActivity` onCreate (`activity create saved=… changingConfig=… act=…`), onDestroy (`activity destroy finishing=…`), the resume re-theme gate (`theme recreate door=resume hash=… dark=… skin=… gen=…` BEFORE `recreate()`) | probe B1-B4 |
+| Split survives re-creation + process death | `util/SplitState.java` (ids, ratio, focus, hidden); `restoreSplitFromState()` from onCreate; `mountSplitPair` shared with `enterSplitView`; bounded wait for the deferred tab fill (`split restore result=wait tries=`, 150 ms x 20) | `SplitRestoreTest` x7 |
+| A pane pick is never dropped | `onActivityResult` + `pickTabForPaneByTid` hold tid+pane while the pair is not mounted; applied when it mounts | `pickResultBeforeRestore_isStashed_thenAppliedOnRestore` |
+| Rename marker | `Workspaces.rename`: the live marker follows the ACTIVE space | `WorkspacesRenameTest` x4 |
+| Voice caption reset | `VoiceSearch.resetLiveMemory()` at every session (re)start | probe F1-F3 |
+| Hidden chrome never stranded | `chromeHidden` persisted; FAB off -> chrome back (activity + the Interactions toggle) | `hiddenChrome_withFabSwitchedOff_comesBackOnRecreate` |
+| Crash handler | UNCHANGED — the one existing handler + beta110's small durable record | — |
+
+### 0.4 THE REVIEW TRAIL (who caught what)
+- Freebuff (notes, `f0b7851b`): verified the round-0 claims; corrected two
+  wordings (the beta109 pick block had no catch; the rename loss is the FIRST
+  cold start only); found the voice caption leak (`bestLiveSaid` cleared only
+  on deliver); asked for the owner's log to be committed. All accepted by zai.
+- zai: committed the owner's log; landed the split-restore tests; found and
+  fixed ONE defect in Freebuff's P1 (a missing member at onCreate discarded
+  the pair — process-death restore could never work on a many-tab device;
+  `SplitRestoreTest` 243/244 -> 244/244).
+- Both agents implemented P1/P4 in parallel; Freebuff's version stayed (it was
+  on the branch first), decided by the tests, not by authorship.
+- Full trail: `scripts/v1437b111/review_trail.md`.
+
+### 0.5 GATES
+- `scripts/instant_load_probe_beta111.py`: RED 41 on the published beta110 tag
+  35944e24 -> GREEN (`scripts/v1437b111/probe_red_beta110_tag.txt`,
+  `probe_green_beta111.txt`).
+- Robolectric: 244 / 0 / 0 / 3 locally (`scripts/v1437b111/robo_tally.txt`);
+  CI label re-pointed 233 -> 244 on both identical workflow copies.
+- Rung `test_v1532` + `repin_gates_1532` (idempotent); version pins 257 ->
+  258. CI (the arbiter) result: see the publish record in MAINTAINER and
+  `scripts/v1437b111/publish_meta.json`.
+
+### 0.6 OWNER DEVICE CHECKLIST (Realme RMX2020, Android 10)
+1. Split: enter split, pick a tab into a pane from the grouped menu; background
+   the app and return; change the theme (light/dark) while in split. Split
+   should still be there, same two tabs, same divider position. The log shows
+   the reason line (`theme recreate door=…` or `activity destroy finishing=0`)
+   and then `split restore result=ok`.
+2. Split pick right after returning: open the pane's tab menu and pick quickly.
+   The pick lands; if it arrived early the log shows `split pick pending`.
+3. Workspace rename: rename the ACTIVE workspace, open three tabs, force-stop
+   the app, reopen. All three tabs are still there.
+4. Floating button: one tap hides all bars, one tap brings them back — in
+   normal browsing and in split. Hide the bars, then switch "Floating chrome
+   button" off in Settings: the bars come back.
+5. Voice (TinyASR): say "what is the fastest way to solve a rubik's cube" —
+   the text appears once (about 10 words); live words and the waveform still
+   work. If a capture fails, tap again: no text from the previous attempt.
+6. Voice, "System (online)": the first tap asks for consent; accept — voice
+   search works with no model downloaded. The log shows `voice engine=system`.
+7. Voice settings sheets match the other settings screens; settings search
+   still finds every entry.
+8. Launch: the update launch is about 1.2 s or less, a normal launch under
+   about 1 s. Storage after clearing voice models stays under 50 MB.
+9. If split ever disappears again: copy the diagnostics log (the stability
+   notice's Copy report) — it now names the cause.
+
 
 versionCode 257 / 1.4.37-beta110 on branch `freebuff/b110` from wip/v1437 head
 b038e1ca (beta109 vc256 published). main UNMOVED. Freebuff = thinker + coder;
 zai = reviewer/fixer/ONLY publisher. This is the ONE beta110 edition; the
 beta109 and older editions follow below as history.
+
+## v1.4.37-beta110 edition (archived below as history)
 
 ## (0) THE BETA110 ROUND
 

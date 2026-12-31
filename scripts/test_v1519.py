@@ -71,11 +71,11 @@ HAND = rd("HANDBACK.md")
 MAINT = rd("MAINTAINER.md")
 
 print("A. THE VERSION STAMP + THE ROUND'S IDENTITY")
-need("versionCode 257" in GRADLE, "A1 versionCode 257")
-need('versionName "1.4.37-beta110"' in GRADLE, "A2 versionName 1.4.37-beta110")
-need("## [1.4.37-beta110]" in CHANGELOG,
+need("versionCode 258" in GRADLE, "A1 versionCode 258")
+need('versionName "1.4.37-beta111"' in GRADLE, "A2 versionName 1.4.37-beta111")
+need("## [1.4.37-beta111]" in CHANGELOG,
      "A3 the CHANGELOG carries the beta98 entry at the top")
-need("Round 4" in CHANGELOG.split("## [1.4.37-beta110]")[1][:400],
+need("Round 4" in CHANGELOG.split("## [1.4.37-beta111]")[1][:400],
      "A4 the entry names Round 4")
 
 print("B. P1 THE CLOBBER GUARD (BrowserActivity.java)")
@@ -171,11 +171,11 @@ if os.path.isfile(_javac):
 else:
     need(False, "javac on PATH (the ladder law — the JDK rides PATH at gates)")
 r = subprocess.run([sys.executable,
-                    os.path.join(ROOT, "scripts/instant_load_probe_beta110.py")],
+                    os.path.join(ROOT, "scripts/instant_load_probe_beta111.py")],
                    capture_output=True, text=True)
 need(r.returncode == 0,
-     "E3 the probe is GREEN on this tree (instant_load_probe_beta110 — the "
-     "RED-on-pristine-beta109 instrument; the beta102 probe RETIRES behind it, "
+     "E3 the probe is GREEN on this tree (instant_load_probe_beta111 — the "
+     "RED-on-pristine-beta110 instrument; the beta102 probe RETIRES behind it, "
      "the standing convention)")
 
 print("F. THE STANDING INVARIANTS")

@@ -1,5 +1,54 @@
 # Changelog
 
+## [1.4.37-beta111] — 2026-12-31 (Round 6: RECREATION TRUTH + RENAME-REGRESSION HOTFIX — Round 4 wins preserved)
+
+versionCode 258 / "1.4.37-beta111". Base: published beta110 vc257.
+
+**Why this build exists.** beta110 was published before its review landed, and
+that review changed two things. First, the owner's "split screen crash" was
+not a crash: the app process stayed alive and the browser screen was
+re-created inside it (the log shows the filter engine, a warm WebView pool and
+a warm tab restore at the restart, and no exception line), and split view was
+simply never re-entered. beta110 did not fix that. Second, beta110 carried a
+regression: after renaming the ACTIVE workspace, the FIRST cold start replaced
+the open tabs with that workspace's older saved snapshot (tabs opened since the
+last workspace switch were lost once; later cold starts were unaffected).
+beta110 is superseded by this build.
+
+(P1) **RECREATION TRUTH + SPLIT SURVIVAL.** Every screen re-creation now
+writes a log line (`activity create saved=… changingConfig=… act=…`,
+`activity destroy finishing=…`, and the previously silent re-theme check:
+`theme recreate door=resume hash=… dark=… skin=… gen=…`), so the next
+occurrence is identifiable from the device log alone. Split view survives a
+re-creation and a process death: the two tabs (by id), the divider ratio, the
+focused pane and the hidden-chrome state are saved and restored at start; on a
+cold start the restore waits for the rest of the tab list to load
+(`split restore result=ok|wait|skip`). A pane pick that arrives before split
+is back is held and then applied (`split pick pending …`), never discarded.
+The existing crash handler is unchanged (no second handler was added).
+
+(P2) **WORKSPACE RENAME.** Renaming the active workspace now carries the
+"live workspace" marker with it, so the next cold start leaves the open tabs
+alone. Renaming a non-active workspace was never affected.
+
+(P3) **VOICE.** beta110's TinyASR fix (the sentence appears once, not twice)
+and the System (online) voice option are kept. The remembered live caption is
+now cleared every time a voice session (re)starts, so a retry cannot show the
+previous utterance's text.
+
+**Kept from earlier builds:** the beta107 split controls (a bar per pane, the swap button, the draggable divider with 30/50/70 presets), the settings search, the storage diet and the TinyASR engine.
+
+(P4) **FLOATING CHROME BUTTON.** The hidden-chrome state now survives a
+restart, and turning the button off in Settings while the bars are hidden
+brings the bars back (they can no longer be hidden with no way to show them).
+
+**Verification.** Robolectric 244 tests, 0 failures (beta110: 233; +11 for the
+split-restore and workspace-rename suites). The owner's field log that the
+diagnosis rests on is in the repository (`scripts/v1437b111/owner_log_beta109.txt`).
+What caused the original re-creation is still unknown — it was not recorded by
+beta109; this build records it. Device confirmation is the owner's checklist in
+HANDBACK.
+
 ## [1.4.37-beta110] — 2026-12-31 (Round 5: SPLIT TRUTH + CHROME FAB + TINYASR FINISH + SYSTEM ONLINE VOICE + HOUSE STYLE + LAUNCH GUARDS — Round 4 wins preserved)
 
 versionCode 257 / "1.4.37-beta110". Base: published beta109 vc256.

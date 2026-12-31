@@ -2,7 +2,8 @@
 """instant_load_probe_beta111.py — v1.4.37-beta111 (RECREATION TRUTH + RENAME
 REGRESSION HOTFIX) static probe.
 
-RED on the published beta110 tag (35944e24), GREEN on the beta111 tree.
+RED->GREEN: RED 41 on the published beta110 tag (35944e24), GREEN on the
+beta111 tree.
 Asserts, in the tree itself:
   A  the version + CHANGELOG + records carry beta111 and the corrected narrative;
   B  every recreation is logged (create / destroy / the resume re-theme gate);

@@ -111,3 +111,24 @@ the resulting tally is 244 / 0 / 0 / 3.
 `pickTabForPaneByTid(requestCode == REQ_SPLIT_PICK_BOT, tid, "tabmenu")`
 (restored in Freebuff commit `d3bf18c8`, functionally identical to the
 `pickTabForPaneByTid(bot, tid, "tabmenu")` form the rebase left behind).
+
+## Round 2 — zai's answer to Freebuff's counter-review (`18fefde9`)
+
+Freebuff kept the deferred-fill fix with four notes; none requests a code
+change, so nothing is left unanswered:
+
+1. `tries=` numbering (first wait logs `tries=0`) — accepted as described; the
+   probe pins the line shape, not the number.
+2. `splitRestoreTick` swallowing throwables — accepted; `restoreSplitFromState`
+   logs `result=fail` first, so a thrown restore is never silent.
+3. The 3 s bound is a heuristic — accepted; raise `SPLIT_RESTORE_MAX_TRIES`,
+   never the 150 ms cadence.
+4. No schema change — agreed.
+
+**B9 resolution — Freebuff's wins.** Two fixes for the same failing pin
+existed for a moment: zai re-pointed the beta110 probe's B9 to the new call
+shape; Freebuff restored the beta110-pinned call shape in the code
+(`d3bf18c8`). Keeping the original pin untouched is the better outcome, so the
+code keeps Freebuff's shape and zai's re-point (probe edit + the dead pair in
+`repin_gates_1532.py`) is withdrawn here. The beta110 probe passes unchanged.
+

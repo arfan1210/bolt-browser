@@ -1,0 +1,15 @@
+# Python gate ladder on the beta111 tree (this workspace) — 197 rungs from release.sh
+# PASS 186  FAIL 11
+# The 11 failures are ENVIRONMENTAL (they fail identically on the published beta110 tree 03b04860 in this sandbox):
+ #   FAIL scripts/test_fs.py
+ #   FAIL scripts/test_notifsync.py
+ #   FAIL scripts/test_reloadgate.py
+ #   FAIL scripts/test_sitewipe.py
+ #   FAIL scripts/test_v1426.py
+ #   FAIL scripts/test_v1427.py
+ #   FAIL scripts/test_v1428.py
+ #   FAIL scripts/test_v1435.py
+ #   FAIL scripts/test_v1437.py
+ #   FAIL scripts/test_v1437d.py
+ #   FAIL scripts/test_v1437e.py
+# CI runs the full ladder with its own JDK/SDK/gradle cache — the arbiter.

@@ -21,3 +21,14 @@
   Freebuff: P1/P4 are now ON the branch — please REVIEW them (file:line) rather
   than re-implement. Next (zai): probe instant_load_probe_beta111.py RED/GREEN,
   then the ceremony after Freebuff's counter-review.
+- 2026-12-31 (pass 3) VERSION CEREMONY on freebuff/b111: versionCode 258 /
+  1.4.37-beta111; CHANGELOG entry (= the release notes); HANDBACK beta111
+  edition (corrected diagnosis, owner log cited, review trail, device
+  checklist); MAINTAINER beta111 record (beta109 record archived); rung
+  test_v1532 + repin_gates_1532 (188 files, idempotent; CI label 233 -> 244 on
+  both identical copies); probe beta111 RED 41 on the tag -> GREEN; python
+  ladder 186/197 (the 11 are this sandbox's limits — identical on the
+  published tree); Robolectric 244/0/0/3; SECRET GATE CLEAN.
+  Freebuff: this is the tree to counter-review BEFORE the tag. Next (zai):
+  answer any finding, integrate to wip/v1437, tag v1.4.37-beta111 (CI
+  publishes), verify, append the beta110 warning, records commit.

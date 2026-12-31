@@ -83,9 +83,9 @@ if os.path.exists(redp):
     REDTXT = open(redp, encoding="utf8", errors="replace").read()
 
 print("A. P1 NOTIF NEXT/PREV (the commands + the skip callbacks + the metadata hardening)")
-need("versionCode 257" in GRADLE
-     and 'versionName "1.4.37-beta110"' in GRADLE,
-     "A1 the source of truth: build.gradle 237 / 1.4.37-beta110")
+need("versionCode 258" in GRADLE
+     and 'versionName "1.4.37-beta111"' in GRADLE,
+     "A1 the source of truth: build.gradle 237 / 1.4.37-beta111")
 need("CMD_NEXT = 7, CMD_PREV = 8" in MCS,
      "A2 the next/prev commands exist (7/8; the ±10s seek keeps 2/3)")
 need("@Override public void onSkipToNext() { dispatch(CMD_NEXT); }" in MCS
@@ -264,7 +264,7 @@ need('"filters coalesce cancelled by swap"' in FE,
      "pending preset reload)")
 need("BOLT_PLAYER_GUARD" in FE or "player guard" in FE,
      "F6 the YouTube player guard preserved")
-need("1.4.37-beta110" in CHG.split("## [")[1][:80],
+need("1.4.37-beta111" in CHG.split("## [")[1][:80],
      "F7 the CHANGELOG top names beta90")
 STRINGS = rd("app/src/main/res/values/strings.xml")
 aboutArr = STRINGS.split('<string-array name="about_changelog">')
@@ -282,11 +282,11 @@ if REDTXT:
     need("RED" in REDTXT and "failures" in REDTXT.lower(),
          "F11 the RED transcript exists (the count from the transcript)")
 r = subprocess.run([sys.executable,
-                    os.path.join(ROOT, "scripts/instant_load_probe_beta110.py")],
+                    os.path.join(ROOT, "scripts/instant_load_probe_beta111.py")],
                    capture_output=True, text=True)
 need(r.returncode == 0,
      "F12 the probe is GREEN on this tree (instant_load_probe_beta100 — "
-     "the RED-on-pristine-beta109 instrument; the beta102 probe RETIRES "
+     "the RED-on-pristine-beta110 instrument; the beta102 probe RETIRES "
      "behind it, the standing convention)")
 
 print()

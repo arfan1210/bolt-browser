@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """test_v1473.py — the v1.4.37-beta53 gate (THE VERDICT-CAP WIDENING
-ROUND; versionCode 257 / versionName "1.4.37-beta110"). ONE COHERENT BUG
+ROUND; versionCode 258 / versionName "1.4.37-beta111"). ONE COHERENT BUG
 (the brain's beta53 brief): the YouTube favicon STILL rode on beta52 —
 the beta52 vivid-ride watchdog NAMED it (the owner's 12-19 14:18 log:
 vr=1 + vividride=svg|inline|sg|#D93025, Google red, vivid) while the
@@ -185,9 +185,9 @@ need(".__boltCR{" not in MH and "function svgMedia(el){try{" not in MH
      and "String darkSvgCrispJs" not in MH
      and "MediaHook.darkSvgCrispJs()" not in BA,
      "the crisp arm stays retired (the beta52 rollback law — the owner dropped blur)")
-need("versionCode 257" in GRADLE
-     and 'versionName "1.4.37-beta110"' in GRADLE,
-     "the version pins (219 / 1.4.37-beta110-beta72-beta71-beta70-beta69-beta68-beta65-beta64-beta63-beta62-beta61-beta60-beta59-beta58-beta57-beta56-beta55-beta54)")
+need("versionCode 258" in GRADLE
+     and 'versionName "1.4.37-beta111"' in GRADLE,
+     "the version pins (219 / 1.4.37-beta111-beta72-beta71-beta70-beta69-beta68-beta65-beta64-beta63-beta62-beta61-beta60-beta59-beta58-beta57-beta56-beta55-beta54)")
 need("## [1.4.37-beta53]" in chg85  # v1.4.37-beta85 re-point (2026-12-27, the merge + the STABLE-ONLY array retirement)
      and chg85.find("## [1.4.37-beta53]") < chg85.find("## [1.4.37-beta52]"),
      "the About changelog carries the beta53 entry at [0]")

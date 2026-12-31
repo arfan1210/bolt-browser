@@ -2,7 +2,7 @@
 """repin_gates_1531.py — THE STANDING SWEEP for v1.4.37-beta110:
 re-points every older gate/probe version pin 256/1.4.37-beta109 ->
 257/1.4.37-beta110 in every shape; re-points live rungs onto
-instant_load_probe_beta110; relabels both CI copies' Robolectric baseline
+instant_load_probe_beta111; relabels both CI copies' Robolectric baseline
 216/0/0/3 -> 233/0/0/3 (beta110: +17 — CrashReproTest + ChromeFabTest +
 TinyAsrFinishTest). Idempotent; never touches itself or its own new
 probe/gate."""
@@ -10,33 +10,33 @@ import glob
 import os
 import sys
 
-OWN = ["scripts/test_v1531.py", "scripts/instant_load_probe_beta110.py",
+OWN = ["scripts/test_v1531.py", "scripts/instant_load_probe_beta111.py",
        "scripts/repin_gates_1531.py", "scripts/tinyasr_finish_probe_beta110.py"]
 
 SUFFIXES = ["-beta%d" % n for n in range(109, -1, -1)]
 
 LAB_OLD = "(the local baseline: 216/0/0/3; beta109: the settings-parity + split-pane-bars probes (SettingsParityTest + SplitPaneBarsTest) + beta108:"
-LAB_NEW = "(the local baseline: 233/0/0/3; beta110: the split crash-repro + chrome FAB + TinyASR finish probes (CrashReproTest + ChromeFabTest + TinyAsrFinishTest) + beta109: the settings-parity + split-pane-bars probes (SettingsParityTest + SplitPaneBarsTest) + beta108:"
+LAB_NEW = "(the local baseline: 244/0/0/3; beta111: the split-restore + rename-regression probes (SplitRestoreTest + WorkspacesRenameTest) + beta110: the split crash-repro + chrome FAB + TinyASR finish probes (CrashReproTest + ChromeFabTest + TinyAsrFinishTest) + beta109: the settings-parity + split-pane-bars probes (SettingsParityTest + SplitPaneBarsTest) + beta108:"
 
 
 def dated_repoints(s):
     for old, new in (
-        ("instant_load_probe_beta109.py", "instant_load_probe_beta110.py"),
-        ("instant_load_probe_beta109", "instant_load_probe_beta110"),
+        ("instant_load_probe_beta109.py", "instant_load_probe_beta111.py"),
+        ("instant_load_probe_beta109", "instant_load_probe_beta111"),
         (LAB_OLD, LAB_NEW),
         # the bare label body (old gates compare the CI label without the
         # "(the local baseline: " prefix — zai's beta109 re-point did the same)
         (LAB_OLD[len("(the local baseline: "):], LAB_NEW[len("(the local baseline: "):]),
-        ('"216/0/0/3; beta109"', '"233/0/0/3; beta110"'),
-        ('== "216"', '== "233"'),
-        ('tally 216/0/0/3', 'tally 233/0/0/3'),
+        ('"216/0/0/3; beta109"', '"244/0/0/3; beta111"'),
+        ('== "216"', '== "244"'),
+        ('tally 216/0/0/3', 'tally 244/0/0/3'),
         ('byte-identical with the 216/0/0/3 label',
-         'byte-identical with the 233/0/0/3 label'),
+         'byte-identical with the 244/0/0/3 label'),
         ('r"(\\d+)/0/0/3; beta109"', 'r"(\\d+)/0/0/3; beta110"'),
-        ('RED-on-pristine-beta108 instrument', 'RED-on-pristine-beta109 instrument'),
-        ('the beta109 probe RETIRES', 'the beta110 probe RETIRES'),
-        ('m2.group(1) == "1.4.37-beta109"', 'm2.group(1) == "1.4.37-beta110"'),
-        ('"481/0/0/3; beta109"', '"481/0/0/3; beta110"'),
+        ('RED-on-pristine-beta108 instrument', 'RED-on-pristine-beta110 instrument'),
+        ('the beta109 probe RETIRES', 'the beta111 probe RETIRES'),
+        ('m2.group(1) == "1.4.37-beta109"', 'm2.group(1) == "1.4.37-beta111"'),
+        ('"481/0/0/3; beta109"', '"481/0/0/3; beta111"'),
     ):
         s = s.replace(old, new)
     return s
