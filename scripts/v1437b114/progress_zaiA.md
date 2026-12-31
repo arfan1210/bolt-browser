@@ -94,3 +94,34 @@ search leg (music.youtube.com/search?q=). Keep; add the
   deception: sys-13 produces no audio on the RMX2020) + coarse partial
   cadence — both named in the heartbeat's brief-vs-tree section.
   Next: the P2/P5/P3 compact glass overlay rebuild.
+
+## Log (cont. 3) — the P2/P5/P3 compact glass reflow
+- 2027-01-01 (zai-A): P2+P5+P3 LANDED — the overlay is the COMPACT GLASS
+  SHEET now: window min(356dp, screen-28dp) bottom-centered, dim 0.35,
+  tap-outside dismisses (setCanceledOnTouchOutside), the page visible
+  behind; the surface is the design's #1D1E23 at 95% alpha + hairline
+  (the honest CHEAP GLASS — real backdrop blur needs the window snapshot
+  and janks on G80-class; SHIPPED: translucent glass, noted honestly).
+  THE REFLOW (owner f): the card's MIDDLE is the live preview — the
+  card is the EditText (112dp) + one folded footer line ("Transcribing
+  speech in real-time · Tap text to edit"); the header row is GONE.
+  THE ACTION ROW (owner f+g): [Song][Clear][Done/Download] BELOW the
+  card — Done/Download is the THEME filled coral pill (filledPill,
+  P3): "Download" while the active engine's model is missing (the
+  existing INLINE downloadBlocking path rewrites it: Download -> "42 %" ->
+  Done + startTiny — NO settings jump), "Done" otherwise (commitNow).
+  Cancel = the top-row outline pill beside the drag handle. THE MIC
+  (compact): one halo + 46dp coral circle + inline caption, below the
+  action row. Spectrum 56dp. Glass card at 90% alpha.
+  P5.3 SONG verdict: wired (asSong -> commitNow -> deliver ->
+  onSong -> YT-Music search); diag "voice song action=route" added,
+  logged AFTER commitNow so the era 120-char needle holds.
+- ENV NOTE (recorded to memory too): the sandbox recycled mid-round
+  (lost /home/z/jdk21's runtime bits + askpass) — the JDK was re-grafted
+  MANUALLY (the full lib/ + conf/security sweep; setup_toolchain.sh
+  does NOT exist — the prior memory was wrong; corrected). A half-graft
+  passes javac --version then crashes like a code bug (tzdb.dat
+  InternalError) — diagnosed before re-pointing anything.
+- EVIDENCE at this tree: Robolectric 278/0/0; FULL LADDER 175/175
+  (v1449 dated re-point x2: the header->action-row reflow + the theme
+  Done pill); beta113 probe GREEN.

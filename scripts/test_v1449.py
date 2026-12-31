@@ -112,17 +112,22 @@ need('song = android.widget.Button(a)' in VS,
      "the song chip is the labelled pill (P3)")
 # v1.4.37-beta113 re-point (2027-01-01, zai-A P3): the chip moved from the
 # wave row into the Live Transcript card's header (the design's own place).
-need("header.addView(song, snlp)" in VS
-     and "snlp.marginEnd" in VS,
-     "the chip rides INSIDE the transcript card header")
+# v1.4.37-beta114 re-point (2027-01-01, zai-A P5): the owner's reflow ("Move
+# the Song/Clear button below") — the chip now rides the ACTION ROW below the
+# card, beside Clear and the theme Done/Download pill.
+need("bar.addView(song" in VS and "bar.addView(clear, clp)" in VS,
+     "the chip rides the action row below the transcript card")
 # v1.4.37-beta113 re-point (2027-01-01, zai-A P2+P3): the built-in row
 # retired with the moonshine round; the System choice is the capsule's half.
 need('"System Speech (Built-in)"' in VS and "askOnlineConsent" in VS,
      "the System choice keeps its consent-gated door (the capsule half)")
 # v1.4.37-beta113 re-point (2027-01-01, zai-A P3): the action bar is the
 # design's Cancel | coral mic | Done — the mic owns the middle.
-need('outlinePill("Cancel", false)' in VS and 'outlinePill("Done", true)' in VS,
-     "the action bar carries the design's Cancel + Done pills")
+# v1.4.37-beta114 re-point (2027-01-01, zai-A P2/P5): the compact reflow —
+# the action row is [Song][Clear][Done/Download] (Done = the THEME filled
+# pill, P3); Cancel rides the top row beside the drag handle.
+need('outlinePill("Cancel", false)' in VS and 'filledPill("Done")' in VS,
+     "the row carries the theme Done pill + the top-row Cancel pill")
 need('val sglp = LinearLayout.LayoutParams(0, Fx.dp(a, 44), 0.72f)' not in VS,
      "the cramped 0.72-weight song pill is gone")
 need('song.visibility = android.view.View.GONE' in VS,
