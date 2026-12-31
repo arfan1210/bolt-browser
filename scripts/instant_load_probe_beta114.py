@@ -77,14 +77,19 @@ need("selectorPill_singleActive_followsTheActualEngine" in VOST,
      "B5 the single-active law is test-pinned")
 
 print("C. P2 THE COMPACT GLASS OVERLAY (owner c)")
-need("lp.width = Math.min(maxW, scrW)" in VS,
-     "C1 the window is content-sized (min(356dp, screen-28dp)) — not the full screen")
-need("setDimAmount(0.35f)" in VS,
-     "C2 the light dim — the page stays visible behind the sheet")
+# v1.4.37-beta115 re-point (2027-01-01, zai-A P1): the beta115 geometry —
+# the square-ish CENTERED card (full-ish width, glass over blur, dim 0.32).
+need("lp.width = a.resources.displayMetrics.widthPixels - Fx.dp(a, 28)" in VS
+     and "Gravity.CENTER_HORIZONTAL or Gravity.CENTER_VERTICAL" in VS,
+     "C1 the window is the square-ish centered card (beta115: screen-28dp, centered)")
+need("setDimAmount(0.32f)" in VS,
+     "C2 the light dim — the page stays visible behind the sheet (beta115: 0.32)")
 need("setCanceledOnTouchOutside(true)" in VS,
      "C3 the tap-outside dismissal (the backdrop is the cancel affordance)")
-need("0xF21D1E23" in VS,
-     "C4 the glass surface (the design fill at 95% alpha + hairline)")
+# v1.4.37-beta115 re-point (2027-01-01, zai-A P1): the beta115 geometry —
+# the square-ish CENTERED card (full-ish width, glass over blur, dim 0.32).
+need("0x9E1D1E23" in VS and "glassBackdrop()" in VS and "StackBlur.blur" in VS,
+     "C4 the glass surface (beta115: the fill at ~62% over the blurred backdrop)")
 
 print("D. P3 THE THEME DONE/DOWNLOAD BUTTON (owner b,g)")
 need("private fun filledPill(" in VS and 'filledPill("Done")' in VS,
@@ -106,8 +111,11 @@ need('"voice song action=route"' in VS,
      "F2 the Song verdict's diag (wired: the YT-Music leg, not a showpiece)")
 need("Transcribing speech in real-time · Tap text to edit" in VS,
      "F3 the folded footer (the card's middle is the live preview)")
-need('"TinyASR (Offline, 37 MB)"' in VS and '"System Speech (Built-in)"' in VS,
-     "F4 exactly TWO selector options (no excess chips)")
+# v1.4.37-beta115 re-point (2027-01-01, zai-A P1): the owner's beta115 order —
+# the pills read the SHORT labels ("TinyASR" / "System") and the detail moved
+# to the line under the selector (refreshEngineDetail).
+need('tinyLabel.text = "TinyASR"' in VS and 'sysLabel.text = "System"' in VS,
+     "F4 exactly TWO selector options (no excess chips — short beta115 labels)")
 
 print("G. P6 THE STORAGE DIET (owner i, zai-B)")
 need("SOFT = 12L * 1024 * 1024" in CG and "HARD = 20L * 1024 * 1024" in CG,

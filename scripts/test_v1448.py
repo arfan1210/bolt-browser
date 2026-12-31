@@ -145,7 +145,10 @@ need("fun legFail(code: Int, why: String)" in VW
 # v1.4.37-beta113 re-point (2027-01-01, zai-A P2+P3): the owner retired the
 # "Use built-in voice instead" pill (named in the feedback); the ask-first
 # law lives on the online lane's consent + the capsule's System half.
-need("askOnlineConsent" in VS and '"System Speech (Built-in)"' in VS,
+# v1.4.37-beta115 re-point (2027-01-01, zai-A P1): the owner's beta115 order —
+# the pills read the SHORT labels ("TinyASR" / "System") and the detail moved
+# to the line under the selector (refreshEngineDetail).
+need("askOnlineConsent" in VS and 'sysLabel.text = "System"' in VS,
      "the alternative is the capsule's System half, consent-gated")
 # v1.4.37-beta113 re-point (2027-01-01, zai-A P3): the System choice is the
 # selector capsule's second half — selectEngine routes it.

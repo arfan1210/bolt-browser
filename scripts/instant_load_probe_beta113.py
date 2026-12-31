@@ -146,8 +146,11 @@ need("moonshinePurge_deletesEveryMoonshineFile_includingCorrupted" in VMT
      "C9 VoiceModelsTest proves the purge + the migration on disk")
 
 print("D. P3 THE GEMINI-SPEC VOICE SHEET (owner c)")
-need('"TinyASR (Offline, 37 MB)"' in VS and '"System Speech (Built-in)"' in VS,
-     "D1 the two-option selector capsule with its exact labels")
+# v1.4.37-beta115 re-point (2027-01-01, zai-A P1): the owner's beta115 order —
+# the pills read the SHORT labels ("TinyASR" / "System") and the detail moved
+# to the line under the selector (refreshEngineDetail).
+need('tinyLabel.text = "TinyASR"' in VS and 'sysLabel.text = "System"' in VS,
+     "D1 the two-option selector capsule with its exact (short beta115) labels")
 need('"Live Transcript"' in VS and "Transcribing speech in real-time" in VS
      and "Tap text to edit" in VS,
      "D2 the Live Transcript card + its footer (never 'Translating')")

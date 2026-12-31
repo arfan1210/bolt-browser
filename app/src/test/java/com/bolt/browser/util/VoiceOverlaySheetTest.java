@@ -120,7 +120,7 @@ public class VoiceOverlaySheetTest {
                 pill.getTranslationX() < w / 2f);
         // flipping to System moves the pill to the right half — exactly one
         // active side at a time, never both.
-        View sysLabel = findTextView(decor, "System Speech (Built-in)");
+        View sysLabel = findTextView(decor, "System");
         assertNotNull("the System half is tappable", sysLabel);
         sysLabel.performClick();
         org.robolectric.shadows.ShadowLooper.idleMainLooper();
@@ -128,7 +128,7 @@ public class VoiceOverlaySheetTest {
                 pill.getTranslationX() >= w / 2f);
         // and back to TinyASR (the listener rides the tinyHalf LinearLayout,
         // the label's clickable parent)
-        View tinyLabel = findTextView(decor, "TinyASR (Offline, 37 MB)");
+        View tinyLabel = findTextView(decor, "TinyASR");
         assertNotNull(tinyLabel);
         View tinyHalf = (View) tinyLabel.getParent();
         tinyHalf.performClick();
@@ -219,11 +219,19 @@ public class VoiceOverlaySheetTest {
     public void theSheetCarriesTheGeminiAnatomy() {
         Dialog d = sheet();
         View decor = d.getWindow().getDecorView();
-        // (A) the two-option selector — TinyASR the recommended default
-        assertTrue("the selector names TinyASR (Offline, 37 MB)",
-                hasText(decor, "TinyASR (Offline, 37 MB)"));
-        assertTrue("the selector names System Speech (Built-in)",
-                hasText(decor, "System Speech (Built-in)"));
+        // (A) the two-option selector — TinyASR the recommended default.
+        // v1.4.37-beta115 (P1.1): the pills read the SHORT labels exactly
+        // ("TinyASR" / "System" — the owner: "The texts of the models are
+        // too big with the brackets and details") and the detail moved to
+        // the line under the selector.
+        assertNotNull("the TinyASR pill reads the short label",
+                findTextView(decor, "TinyASR"));
+        assertNotNull("the System pill reads the short label",
+                findTextView(decor, "System"));
+        assertTrue("the detail line carries the moved detail",
+                hasText(decor, "Offline"));
+        assertTrue("no bracketed label text anywhere",
+                !hasText(decor, "(Offline,") && !hasText(decor, "(Built-i"));
         // no retired strings reachable in the voice UI (owner b + Image B)
         assertTrue("no Fast tier anywhere", !hasText(decor, "Fast"));
         assertTrue("no Base tier anywhere", !hasText(decor, "Base"));
@@ -381,7 +389,7 @@ public class VoiceOverlaySheetTest {
 
         // TinyASR is the ACTIVE engine (the default) with a live lane ->
         // tapping ITS half must NOT restart (the restart zeroes the buffer)
-        View tinyLabel = findTextView(decor, "TinyASR (Offline, 37 MB)");
+        View tinyLabel = findTextView(decor, "TinyASR");
         assertNotNull(tinyLabel);
         View tinyHalf = (View) tinyLabel.getParent();
         tinyHalf.performClick();
@@ -400,7 +408,7 @@ public class VoiceOverlaySheetTest {
         List<EditText> eds = new ArrayList<>();
         collectEdits(decor, eds);
         eds.get(0).setText("sys live words");
-        View sysLabel = findTextView(decor, "System Speech (Built-in)");
+        View sysLabel = findTextView(decor, "System");
         assertNotNull(sysLabel);
         sysLabel.performClick();
         org.robolectric.shadows.ShadowLooper.idleMainLooper();

@@ -568,7 +568,10 @@ need("' sab=' + __sab + ' iso=' + (__iso ? 1 : 0)" in VH,
 # v1.4.37-beta113 re-point (2027-01-01, zai-A P3): the online chip became the
 # capsule's System Speech half; the consent gate + the online recognizer
 # lane are unchanged.
-need('"System Speech (Built-in)"' in VS
+# v1.4.37-beta115 re-point (2027-01-01, zai-A P1): the owner's beta115 order —
+# the pills read the SHORT labels ("TinyASR" / "System") and the detail moved
+# to the line under the selector (refreshEngineDetail).
+need('sysLabel.text = "System"' in VS
      and "askOnlineConsent" in VS
      and "startSys(3)" in VS and "voiceSysConsent" in VS,
      "the capsule's System half routes the session to the "

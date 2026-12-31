@@ -56,3 +56,36 @@ compile verified).
 ## Log
 - 2027-01-01 (zai-A) @ da166d6b: base verified, env rebuilt, this plan
   + the brief reconciliation. Next: P1 implementation.
+
+## Log (cont. 1)
+- 2027-01-01 (zai-A): P1 LANDED (the geometry/labels/glass/motion):
+  LABELS: the pills read exactly "TinyASR" / "System" (14sp); the
+  detail ("Offline · <label> · downloaded|not downloaded" /
+  "Built-in speech · 0 MB") moved to the NEW detail line under the
+  selector (refreshEngineDetail, updated on flips + download-OK).
+  GEOMETRY: the window is the square-ish centered card — width =
+  screen-28dp (the 356dp skinny cap dropped), WRAP-content height,
+  Gravity.CENTER slightly above middle (y = -h/24), radius 22dp ALL
+  corners, dim 0.32.
+  GLASS: REAL translucency now — the house pipeline: the activity's
+  decor snapshot -> downsample 1/6 -> StackBlur(radius 3 on the small
+  bitmap — cheap on G80) -> cached per show (glassCache) under the
+  design fill at ~62% alpha (0x9E1D1E23) + hairline; any snapshot
+  failure falls back to the plain translucent fill.
+  MOTION: the enter rides up 24dp + fade (Motion.ms 220, decel —
+  the Ui.snackbar law); close() rides down + fade (180, accel) THEN
+  the real dismiss (the system-dismiss paths stay native); the coral
+  pill GLIDES to its half now (Motion.ms 170 — beta113/114's
+  hard-set after animate().cancel() was a comment that lied); the
+  card + action row settle in a 50/110ms stagger.
+  P1.5 SONG VERDICT: WIRED (not a showpiece) — song -> asSong ->
+  commitNow -> deliver -> onSong.accept -> BrowserActivity's YT-Music
+  search leg (music.youtube.com/search?q=<transcript>): identifying a
+  song by its lyrics IS the music-search flow. No dead button exists;
+  kept as-is with the beta114 "voice song action=route" diag. The
+  owner's "could still do more work" rides the FINAL REPORT honestly:
+  the next step would be a real audio fingerprint backend, which is
+  a new-engine decision for the owner, not this round.
+  Dated re-points (9): beta113 D1, beta114 C1/C2/C4/F4, beta110 E2,
+  test_v1448/v1449/v1459/v1460 — all GREEN. Suite 283/0/0/3, ladder
+  176/176. Next: the beta115 probe skeleton, then the P3 audit sweep.

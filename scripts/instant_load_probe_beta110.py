@@ -188,7 +188,10 @@ need("fun askOnlineConsent(a: Activity, onOk: Runnable)" in VS
 # v1.4.37-beta113 re-point (2027-01-01, zai-A P3): the chip became the
 # SELECTOR CAPSULE's System Speech (Built-in) half; the lane + its honest
 # state label ride as before.
-need(('"System speech — 0 MB, partials as you speak"' in VS or '"System Speech (Built-in)"' in VS)
+# v1.4.37-beta115 re-point (2027-01-01, zai-A P1): the owner's beta115 order —
+# the pills read the SHORT labels ("TinyASR" / "System") and the detail moved
+# to the line under the selector (refreshEngineDetail).
+need(('"System speech — 0 MB, partials as you speak"' in VS or 'sysLabel.text = "System"' in VS)
      and "private fun runOnlineLane()" in VS and "startSys(3)" in VS,
      "E2 the System (online) lane exists (kind 3, 0 MB, streaming partials)")
 need("3 -> SpeechRecognizer.createSpeechRecognizer(a)" in VS

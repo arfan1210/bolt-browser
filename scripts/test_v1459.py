@@ -224,8 +224,11 @@ need("private fun positionCoralPill(" in VS and "selectEngine(" in VS,
      "the selector capsule + its re-decide (selectEngine)")
 # v1.4.37-beta113 re-point (2027-01-01, zai-A P2): the capsule half names the
 # recommended engine's own size.
-need('"TinyASR (Offline, 37 MB)"' in VS,
-     "the selector names the recommended engine's own bytes")
+# v1.4.37-beta115 re-point (2027-01-01, zai-A P1): the owner's beta115 order —
+# the pills read the SHORT labels ("TinyASR" / "System") and the detail moved
+# to the line under the selector (refreshEngineDetail).
+need('tinyLabel.text = "TinyASR"' in VS and 'refreshEngineDetail' in VS,
+     "the selector names the recommended engine + its detail line")
 need("h.builtModel == wantModel" in VW,
      "the host rebuilds on a tier flip (the model-name guard's per-tier shape)")
 need('"voice decode ms="' in VW and '" model=" + setFor(a).name' in VW

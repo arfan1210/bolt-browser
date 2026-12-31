@@ -119,7 +119,10 @@ need("bar.addView(song" in VS and "bar.addView(clear, clp)" in VS,
      "the chip rides the action row below the transcript card")
 # v1.4.37-beta113 re-point (2027-01-01, zai-A P2+P3): the built-in row
 # retired with the moonshine round; the System choice is the capsule's half.
-need('"System Speech (Built-in)"' in VS and "askOnlineConsent" in VS,
+# v1.4.37-beta115 re-point (2027-01-01, zai-A P1): the owner's beta115 order —
+# the pills read the SHORT labels ("TinyASR" / "System") and the detail moved
+# to the line under the selector (refreshEngineDetail).
+need('sysLabel.text = "System"' in VS and "askOnlineConsent" in VS,
      "the System choice keeps its consent-gated door (the capsule half)")
 # v1.4.37-beta113 re-point (2027-01-01, zai-A P3): the action bar is the
 # design's Cancel | coral mic | Done — the mic owns the middle.

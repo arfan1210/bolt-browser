@@ -205,6 +205,12 @@ object VoiceSearch {
         private var pillWrap: android.view.View? = null
         private var coralPill: android.view.View? = null
         private var micCaption: TextView? = null
+        // v1.4.37-beta115 (P1) — the sheet's own bits: the engine detail
+        // line under the selector, the cached glass backdrop, the exit-
+        // animation guard.
+        private var engineDetail: TextView? = null
+        private var glassCache: android.graphics.Bitmap? = null
+        private var exiting = false
         /** v1.4.37-beta29 (P2) — THE SONG CHIP: the music leg rides INSIDE
          *  the wave row (a compact round pill beside the spectrum) — see
          *  THE TIDY CARD note in show(). */
@@ -254,32 +260,45 @@ object VoiceSearch {
         fun show() {
             // v1.4.37-beta113 (P3) — THE GEMINI-SPEC VOICE SHEET (the owner:
             // "The button layouts and the entire voice input screen look
-            // unpolished. Redesign it per the Gemini design below"): a
-            // full-width dark bottom sheet over a dimmed page — the drag
-            // handle, the two-option selector capsule (TinyASR | System
-            // Speech, the animated coral pill), the live status pill, the
-            // mirrored coral-blue spectrum, the Live Transcript card (Clear
-            // + the blinking caret + tap-to-edit), and the Cancel / coral
-            // mic / Done action bar. The palette is the design's own
-            // (#1D1E23 surface, coral #F08A6E, blue-violet-coral spectrum).
-            // The recognition lanes (TinyASR streaming + System speech) are
-            // UNTOUCHED — this is the UI/UX redesign, not an engine rewrite.
+            // unpolished. Redesign it per the Gemini design below"): the
+            // two-option selector capsule (TinyASR | System Speech, the
+            // animated coral pill), the live status pill, the mirrored
+            // coral-blue spectrum, the Live Transcript card (the blinking
+            // caret + tap-to-edit), and the Song/Clear/Done action row.
+            // The palette is the design's own (#1D1E23 surface, coral
+            // #F08A6E, blue-violet-coral spectrum). The recognition lanes
+            // (TinyASR streaming + System speech) are UNTOUCHED — this is
+            // the UI/UX redesign, not an engine rewrite.
+            // v1.4.37-beta115 (P1) — THE SQUARE-ISH CENTERED GLASS CARD
+            // (the owner: "Make the entire menu more square-ish and centered
+            // on screen or a bit near the top but not too much. The skinny
+            // thin menu looks bad. Also not glassy/fade-y/transparency
+            // enough — barely transparent currently"): the sheet becomes a
+            // centered card with SHORT selector labels ("TinyASR" /
+            // "System" — the detail moves to the line under the selector),
+            // a REAL glass surface (the house pipeline: the activity's own
+            // decor snapshot -> downsample -> StackBlur -> the translucent
+            // fill over it, cached per show, plain translucent fallback),
+            // and the house motion beat on enter/exit + the state swaps.
             val body = LinearLayout(a)
             body.orientation = LinearLayout.VERTICAL
-            // v1.4.37-beta114 (P2) — THE GLASS SHEET: the surface is the
-            // design's dark fill at 95% alpha (a clean translucent dark
-            // glass — the honest cheap route over a real backdrop blur,
-            // which would need the window snapshot and janks on the
-            // G80-class device) + a hairline edge, rounded top 26dp.
-            val sheetBg = android.graphics.drawable.GradientDrawable()
-            sheetBg.setColor(0xF21D1E23.toInt())
-            sheetBg.cornerRadii = floatArrayOf(
-                    Fx.dp(a, 26).toFloat(), Fx.dp(a, 26).toFloat(),
-                    Fx.dp(a, 26).toFloat(), Fx.dp(a, 26).toFloat(), 0f, 0f, 0f, 0f)
-            sheetBg.setStroke(Math.max(1, Fx.dp(a, 1)), 0x2EFFFFFF)
-            body.background = sheetBg
             val ph = Fx.dp(a, 14)
             body.setPadding(ph, Fx.dp(a, 8), ph, Fx.dp(a, 12))
+            // THE GLASS LAYERS: the blurred backdrop (the page reads
+            // through) under the design's fill at ~62% alpha + hairline,
+            // radius 22dp on ALL corners (the square-ish card law).
+            val fill = android.graphics.drawable.GradientDrawable()
+            fill.setColor(0x9E1D1E23.toInt())
+            fill.cornerRadius = Fx.dp(a, 22).toFloat()
+            fill.setStroke(Math.max(1, Fx.dp(a, 1)), 0x2EFFFFFF)
+            try {
+                val blur = glassBackdrop()
+                if (blur != null) {
+                    val layers = android.graphics.drawable.LayerDrawable(
+                            arrayOf(blur, fill))
+                    body.background = layers
+                } else body.background = fill
+            } catch (ignored: Throwable) { body.background = fill }
 
             // (0) the drag handle + the Cancel affordance (one row: the
             // handle centered, Cancel at the end — the compact sheet has no
@@ -350,8 +369,12 @@ object VoiceSearch {
             cklp.marginEnd = Fx.dp(a, 4)
             tinyHalf.addView(check, cklp)
             val tinyLabel = TextView(a)
-            tinyLabel.text = "TinyASR (Offline, 37 MB)"
-            tinyLabel.textSize = 13.5f
+            // v1.4.37-beta115 (P1.1): the SHORT label (the owner: "The
+            // texts of the models are too big with the brackets and
+            // details. Keep only TinyASR and System in the model selector
+            // pills") — the detail moved to the line under the selector.
+            tinyLabel.text = "TinyASR"
+            tinyLabel.textSize = 14f
             tinyLabel.typeface = Ui.medium()
             tinyLabel.setTextColor(0xFFEAEBED.toInt())
             tinyLabel.setSingleLine(true)
@@ -359,8 +382,8 @@ object VoiceSearch {
                     ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT))
             halves.addView(tinyHalf, LinearLayout.LayoutParams(0, Fx.dp(a, 46), 1f))
             val sysLabel = TextView(a)
-            sysLabel.text = "System Speech (Built-in)"
-            sysLabel.textSize = 13.5f
+            sysLabel.text = "System"
+            sysLabel.textSize = 14f
             sysLabel.setTextColor(0xFFC8CBD4.toInt())
             sysLabel.setSingleLine(true)
             sysLabel.gravity = Gravity.CENTER
@@ -398,6 +421,22 @@ object VoiceSearch {
                 } else selectEngine(false)
             }
             body.addView(selRoot, selLp)
+            // v1.4.37-beta115 (P1.1) — THE DETAIL LINE under the selector
+            // (the label detail moved off the pills): the ACTIVE engine's
+            // own state — TinyASR: offline + the pack size + downloaded or
+            // not; System: built-in speech, 0 MB. Updated on every flip +
+            // the download's completion.
+            val detail = TextView(a)
+            detail.textSize = 11.5f
+            detail.setTextColor(0xFF9FA3B0.toInt())
+            detail.gravity = Gravity.CENTER
+            detail.setSingleLine(true)
+            val dlp = LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
+            dlp.topMargin = Fx.dp(a, 6)
+            body.addView(detail, dlp)
+            engineDetail = detail
+            refreshEngineDetail()
             // the coral pill sizes itself to half the capsule once laid out
             try {
                 selRoot.post {
@@ -644,6 +683,28 @@ object VoiceSearch {
             done.setOnClickListener { commitNow() }
             bar.addView(done, LinearLayout.LayoutParams(0, Fx.dp(a, 40), 1.25f))
             body.addView(bar, barlp)
+            // v1.4.37-beta115 (P1.4) — THE STAGGER SETTLE: the transcript
+            // card and the action row settle in after the surface (a 50/
+            // 110ms stagger, Motion-scaled, Off lands directly) — the
+            // sheet assembles like every other house surface instead of
+            // appearing fully-formed.
+            try {
+                val cardSettle = com.bolt.browser.util.Motion.ms(a, 190L)
+                if (cardSettle > 0L) {
+                    val settles = ArrayList<Pair<android.view.View, Long>>()
+                    settles.add(Pair<android.view.View, Long>(card, 50L))
+                    settles.add(Pair<android.view.View, Long>(bar, 110L))
+                    for ((v, delay) in settles) {
+                        v.translationY = Fx.dp(a, 12).toFloat()
+                        v.alpha = 0f
+                        v.animate().translationY(0f).alpha(1f)
+                                .setDuration(cardSettle)
+                                .setStartDelay(delay)
+                                .setInterpolator(android.view.animation.DecelerateInterpolator())
+                                .start()
+                    }
+                }
+            } catch (ignored: Throwable) {}
 
             // (F) THE MIC ROW — compact: one soft halo + the coral mic
             // circle + its caption inline to the right (the session's
@@ -701,22 +762,25 @@ object VoiceSearch {
             try { dlg.requestWindowFeature(android.view.Window.FEATURE_NO_TITLE) }
             catch (ignored: Throwable) {}
             dlg.setContentView(body)
-            // v1.4.37-beta114 (P2) — THE COMPACT WINDOW: sized to its
-            // content, centered, at the bottom — the page stays visible
-            // behind a light dim + the tap-outside dismisses (the backdrop
-            // is the cancel affordance too). The keyboard resizes the sheet
-            // (the edit mode) and the bottom safe area rides the sheet's
-            // own bottom padding.
+            // v1.4.37-beta114 (P2) — THE COMPACT WINDOW; v1.4.37-beta115
+            // (P1.2) — THE SQUARE-ISH CENTERED CARD: width = the screen
+            // minus 28dp total margins (full-ish, never the skinny 356dp
+            // column), height content-wrapped CAPPED at ~62% of the screen,
+            // vertically centered slightly above the middle (the owner:
+            // "centered on screen or a bit near the top but not too much")
+            // — not a bottom-anchored tall column. The page stays visible
+            // behind the light dim + the glass; tap-outside dismisses; the
+            // keyboard still resizes the sheet (the edit mode).
             try { dlg.setCanceledOnTouchOutside(true) } catch (ignored: Throwable) {}
             try {
                 dlg.window?.let { w ->
                     w.setBackgroundDrawable(android.graphics.drawable.ColorDrawable(0x00000000))
-                    w.setDimAmount(0.35f)
-                    w.setGravity(Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL)
+                    w.setDimAmount(0.32f)
+                    w.setGravity(Gravity.CENTER_HORIZONTAL or Gravity.CENTER_VERTICAL)
                     val lp = w.attributes
-                    val maxW = Fx.dp(a, 356)
-                    val scrW = a.resources.displayMetrics.widthPixels - Fx.dp(a, 28)
-                    lp.width = Math.min(maxW, scrW)
+                    lp.width = a.resources.displayMetrics.widthPixels - Fx.dp(a, 28)
+                    lp.height = android.view.WindowManager.LayoutParams.WRAP_CONTENT
+                    lp.y = -(a.resources.displayMetrics.heightPixels / 24)  // a touch above center
                     lp.softInputMode = android.view.WindowManager.LayoutParams
                             .SOFT_INPUT_ADJUST_RESIZE
                     w.attributes = lp
@@ -724,6 +788,19 @@ object VoiceSearch {
             } catch (ignored: Throwable) {}
             dlg.setOnCancelListener { teardown() }
             dlg.show()
+            // v1.4.37-beta115 (P1.4) — THE HOUSE MOTION BEAT on the enter:
+            // the card rides up 24dp + fades in (the Motion tier scales it;
+            // Off lands directly — the toast/snackbar law, Ui.java :596).
+            try {
+                val inMs = com.bolt.browser.util.Motion.ms(a, 220L)
+                if (inMs > 0L) {
+                    body.translationY = Fx.dp(a, 24).toFloat()
+                    body.alpha = 0f
+                    body.animate().translationY(0f).alpha(1f).setDuration(inMs)
+                            .setInterpolator(android.view.animation.DecelerateInterpolator())
+                            .start()
+                }
+            } catch (ignored: Throwable) {}
             start()
             startCaret()
         }
@@ -793,14 +870,67 @@ object VoiceSearch {
                 val halfW = parent.width / 2
                 val w = pill.layoutParams.width.takeIf { it > 0 } ?: (halfW - Fx.dp(a, 6))
                 val target = if (tinySide) Fx.dp(a, 3) else halfW + Fx.dp(a, 3)
-                pill.animate().cancel()
-                pill.translationX = target.toFloat()
                 if (pill.width == 0) {
                     val lp = pill.layoutParams
                     lp.width = w
                     pill.layoutParams = lp
                 }
+                // v1.4.37-beta115 (P1.4): the pill GLIDES to its half (the
+                // Motion tier scales it; Off lands directly) — beta113/114
+                // hard-set translationX after cancelling the animator, so
+                // the "animated pill" was a comment that lied.
+                val ms = com.bolt.browser.util.Motion.ms(a, 170L)
+                if (ms <= 0L || pill.width == 0) {
+                    pill.animate().cancel()
+                    pill.translationX = target.toFloat()
+                } else {
+                    pill.animate().translationX(target.toFloat())
+                            .setDuration(ms)
+                            .setInterpolator(android.view.animation.DecelerateInterpolator())
+                            .start()
+                }
             } catch (ignored: Throwable) {}
+        }
+
+        /** v1.4.37-beta115 (P1.1) — the ACTIVE engine's own detail line (the
+         *  label detail moved OFF the pills: "Offline · <size> · downloaded
+         *  | not downloaded" / "Built-in speech · 0 MB"). */
+        private fun refreshEngineDetail() {
+            try {
+                val d = engineDetail ?: return
+                d.text = if (TinyAsr.isActive(a)) {
+                    if (TinyAsr.ready(a)) "Offline · " + TinyAsr.totalLabel() + " · downloaded"
+                    else "Offline · " + TinyAsr.totalLabel() + " · not downloaded"
+                } else "Built-in speech · 0 MB"
+            } catch (ignored: Throwable) {}
+        }
+
+        /** v1.4.37-beta115 (P1.3) — THE GLASS BACKDROP (the house pipeline):
+         *  the activity's own decor snapshot, downsampled to 1/6 and
+         *  StackBlurred (the WallpaperStyle path's own helper, radius 3 on
+         *  the small bitmap — cheap on a G80), stretched under the
+         *  translucent fill so the page reads through the sheet. Cached
+         *  per show (never recomputed mid-session); any failure falls back
+         *  to the plain translucent fill (the beta114 surface). */
+        private fun glassBackdrop(): android.graphics.drawable.BitmapDrawable? {
+            try {
+                if (glassCache != null) {
+                    return android.graphics.drawable.BitmapDrawable(a.resources, glassCache)
+                }
+                val decor = a.window?.decorView ?: return null
+                decor.setDrawingCacheEnabled(true)
+                val shot = try { decor.drawingCache } catch (t: Throwable) { null }
+                if (shot == null || shot.width <= 0) return null
+                val w = shot.width / 6
+                val h = shot.height / 6
+                if (w <= 0 || h <= 0) return null
+                val small = android.graphics.Bitmap.createScaledBitmap(shot, w, h, true)
+                val blurred = com.bolt.browser.util.StackBlur.blur(small, 3)
+                glassCache = blurred
+                return android.graphics.drawable.BitmapDrawable(a.resources, blurred)
+            } catch (t: Throwable) {
+                return null
+            }
         }
 
         /** v1.4.37-beta113 (P3) — the selector's answer: tiny=true routes the
@@ -812,6 +942,7 @@ object VoiceSearch {
                 stopSys()
                 positionCoralPill(true)
                 editing = false; paused = false
+                refreshEngineDetail()
                 try {
                     com.bolt.browser.util.Diag.log(a, "voice selector active=tinyasr")
                 } catch (ignored: Throwable) {}
@@ -825,6 +956,7 @@ object VoiceSearch {
                 stopTinyLane()
                 positionCoralPill(false)
                 editing = false; paused = false
+                refreshEngineDetail()
                 try {
                     com.bolt.browser.util.Diag.log(a, "voice selector active=system")
                 } catch (ignored: Throwable) {}
@@ -1573,6 +1705,7 @@ object VoiceSearch {
                             try {
                                 if (!TinyAsr.isActive(a)) TinyAsr.setActive(a, true)
                                 positionCoralPill(true)
+                                refreshEngineDetail()
                                 com.bolt.browser.util.Diag.log(a,
                                         "voice selector active=tinyasr")
                             } catch (ignored: Throwable) {}
@@ -1628,8 +1761,30 @@ object VoiceSearch {
         }
 
         private fun close() {
+            // v1.4.37-beta115 (P1.4) — THE HOUSE MOTION BEAT on the exit:
+            // the card rides down + fades (Motion-scaled; Off lands
+            // directly), then the real dismiss — the same law the toast/
+            // snackbar exit follows (Ui.java :615). The system-dismiss
+            // paths (outside-tap/back) keep the native instant exit.
+            if (exiting) return
+            exiting = true
             delivered = true
             teardown()
+            val outMs = try { com.bolt.browser.util.Motion.ms(a, 180L) } catch (t: Throwable) { 0L }
+            val bodyView = try {
+                (dlg.findViewById<android.view.View>(android.R.id.content)
+                        as? android.view.ViewGroup)?.getChildAt(0)
+            } catch (t: Throwable) { null }
+            if (outMs > 0L && bodyView != null) {
+                try {
+                    bodyView.animate().translationY(Fx.dp(a, 24).toFloat())
+                            .alpha(0f).setDuration(outMs)
+                            .setInterpolator(android.view.animation.AccelerateInterpolator())
+                            .withEndAction { try { dlg.dismiss() } catch (ignored: Throwable) {} }
+                            .start()
+                    return
+                } catch (ignored: Throwable) {}
+            }
             try { dlg.dismiss() } catch (ignored: Throwable) {}
         }
 
