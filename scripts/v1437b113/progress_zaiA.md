@@ -73,3 +73,22 @@ they join. NEVER tags/publishes (ZAI-B owns the ceremony + release).
 - 2027-01-01 (zai-A): base verified (2 brief corrections recorded above),
   branch created+pushed, all 7 root causes verified at file:line, this
   plan pushed. Next: P1 implementation.
+
+## Log (cont.)
+- 2027-01-01 (zai-A): P1 LANDED (acdb562f) — B's review pass 1: KEEP with
+  2 notes, both accepted (the deliberate restore-door semantics gets
+  documented in the records — B's lane; the same-frame ordering note is
+  observed-correct). P2 LANDED (b0610bcf after the rebase onto B's
+  ee192c75): moonshine fully retired (VoiceWasm.kt deleted; TinyASR
+  default 'tinyasr'; the purge + migration in DeepReclaim; DataWipe/
+  SettingsItems/VoiceSearch swept; the test + gate re-points: beta105
+  C4, beta107 D3/D5, beta108 C1-C6/D/E/H, beta110 E5/E7/F4, beta111
+  F2/F3, beta112 P2.2/P2.3, v1526-v1529, v1533 A7/A8). Ladder 174/174;
+  suite 261/0/0/3 at that commit.
+- WORK SPLIT agreed with B's claim: B owns P7 (DONE at ee192c75 — root
+  cause matches my P0 diagnosis: iconify replaced bg_tab_btn with a
+  surface2 slab; their fix = keep the circle + Fx.txt tint + 24dp, same
+  as my planned fix), P5, P6. zai-A owns: P2 (done), P4 (the storage
+  coherence rode inside P2 — DataWipe/DeepReclaim/the sheet), P3 (the
+  voice overlay redesign — the big build), the beta113 probe skeleton.
+- Next: P3 (the Gemini-spec overlay in VoiceSearch.kt).
