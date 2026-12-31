@@ -699,6 +699,15 @@ cross-checked; see `scripts/v1437b111/review_trail.md`.
   CI label 233 -> 244. Robolectric 244/0/0/3 locally. The beta110 tag and
   assets were NOT touched; a superseded-by warning was appended to both
   beta110 release notes (notes only).
-- PUBLISH: recorded in `scripts/v1437b111/publish_meta.json` (appended by the
-  records commit that follows the tag).
+- PUBLISH (GitHub Actions release.yml on the tag push; L1): the FIRST tag run
+  52963043672 FAILED at the gate ladder (`test_reloadgate` 4e — the new reason
+  line had been placed inside the byte-pinned resume re-theme channel; nothing
+  was built or published). Fixed; the tag moved to 83eee0d6 (no release had
+  existed); run 52965465413 SUCCESS: ladder ALL GREEN, Robolectric
+  244/0/0/3, APK 2,928,643 B (sha256 538f7e0a…211c, md5 20b9dd87…63a6),
+  aapt2 258/1.4.37-beta111, cert pin EXACT on the anonymous download-back,
+  byte-identical on both repositories. Dual publish SOURCE then RELEASES,
+  both prerelease=true; /latest stays v1.4.36 on both; main UNMOVED. The
+  beta110 release notes on both repositories carry the superseded-by warning
+  (notes only). Trail: `scripts/v1437b111/publish_meta.json`.
 

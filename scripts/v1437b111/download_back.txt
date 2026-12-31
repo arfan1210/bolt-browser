@@ -1,0 +1,5 @@
+Anonymous download-back, 2026-12-31 (curl, no credentials):
+source   Bolt-v1.4.37-beta111.apk  2928643 B  sha256 538f7e0a392c716bdbd744346c0681164cfc5ffd9868add3b917ddad928c211c  md5 20b9dd875cce61bbcaa50f153e4a63a6
+releases Bolt-v1.4.37-beta111.apk  2928643 B  sha256 538f7e0a392c716bdbd744346c0681164cfc5ffd9868add3b917ddad928c211c  md5 20b9dd875cce61bbcaa50f153e4a63a6
+byte-identical: APK yes; Bolt-tinyasr-arm64.so yes (1808136 B)
+aapt2 dump badging: versionCode='258' versionName='1.4.37-beta111'

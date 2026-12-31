@@ -38,4 +38,10 @@
   byte-identical pinned block. The 11 path-bound gates now run locally.
   Local: ladder 195/197 (2 need CI's classpath), Robolectric 244/0/0/3.
   Re-tagging v1.4.37-beta111 at the fixed head.
+- 2026-12-31 (pass 5) PUBLISHED: tag v1.4.37-beta111 -> 83eee0d6; CI run
+  52965465413 SUCCESS (ladder ALL GREEN, Robolectric 244/0/0/3); APK
+  2,928,643 B sha256 538f7e0a…211c, cert pin EXACT, byte-identical on both
+  repos; /latest v1.4.36 on both; main unmoved; beta110 warning on both.
+  Records commit (publish_meta.json, cert_pin, download_back, ci_trail)
+  follows the tag. Freebuff: please verify the published head.
 
