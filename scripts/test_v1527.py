@@ -75,22 +75,26 @@ CI1 = rd_opt(".github/workflows/release.yml")
 CI2 = rd_opt("scripts/ci/release.yml")
 HB = rd_opt("HANDBACK.md")
 MAINT = rd_opt("MAINTAINER.md")
-PROBE = rd_opt("scripts/instant_load_probe_beta113.py")
+PROBE = rd_opt("scripts/instant_load_probe_beta114.py")
 
 print("A. THE VERSION STAMP + THE ROUND'S IDENTITY")
-need("versionCode 260" in GRADLE and 'versionName "1.4.37-beta113"' in GRADLE,
-     "A1 build.gradle 253 / 1.4.37-beta113")
+need("versionCode 261" in GRADLE and 'versionName "1.4.37-beta114"' in GRADLE,
+     "A1 build.gradle 253 / 1.4.37-beta114")
 # v1.4.37-beta109 DATED RE-POINT (zai review): the beta109+beta108 entries
 # (the rounds' full documentation) now occupy 7439 chars before the beta106
 # mention — the 6000-char window was calibrated for shorter entries; the LAW
 # (the beta106 entry still exists in history right below) is unchanged.
 # v1.4.37-beta109 second re-point (zai, after Freebuff's P3 reversal): the
 # beta109+beta108+P3 entries are 9,909 chars before the beta106 mention.
+# v1.4.37-beta114 ceremony re-point (zai-B, 2027-01-01): the beta114
+# entry is 5,380 chars; the beta106 mention rides at 21,982 — the window
+# recalibrates 18000->24000; the LAW (the beta106 entry still exists in
+# history right below) is unchanged.
 # v1.4.37-beta113 re-point (zai-B, 2027-01-01): the beta113 entry is
 # 4,930 chars; the beta106 mention rides at 16,599 — the window recalibrates
 # 12000->18000; the LAW (the beta106 entry still exists in history right
 # below) is unchanged.
-need("## [1.4.37-beta113]" in CHANGELOG and "beta106" in CHANGELOG.split("## [1.4.37-beta113]")[1][:18000],
+need("## [1.4.37-beta114]" in CHANGELOG and "beta106" in CHANGELOG.split("## [1.4.37-beta114]")[1][:24000],
      "A2 the CHANGELOG carries the beta106 entry")
 need("STORAGE-TRUTH" in CHANGELOG or "STORAGE TRUTH" in CHANGELOG,
      "A3 the CHANGELOG names the round (THE STORAGE-TRUTH + ADJUSTABLE-SPLIT ROUND)")
@@ -128,9 +132,12 @@ need("object StorageTruth" in ST and "Os.lstat" in ST and "st_blocks * 512L" in 
 need('"storage breakdown phase="' in ST and 'breakdown(this, "startup"' in BA and '"shutdown"' in DW
      and 'breakdown(app, "close"' in TAB,
      "C2 the breakdown fires at startup, at shutdown, after each container close")
-need("StorageTruth.measure(ctx, 300L)" in CG and "EVICT_TO_DEFAULT_MB = 64L" in CG
-     and "WARN_ABOVE_MB = 32L" in CG and "HARD = 32L * 1024 * 1024" in CG,
-     "C3 the true budget: evict-to 64 / warn 96 / http cache 32 MB")
+# v1.4.37-beta114 re-point (zai-B P6): the owner's during-use <= 50 MB
+# TOTAL law — evict-to 64 -> 42 (warn 32 above it = 74), the http-cache
+# hard cap 32 -> 20 (SOFT 24 -> 12 rides CacheGuard)
+need("StorageTruth.measure(ctx, 300L)" in CG and "EVICT_TO_DEFAULT_MB = 42L" in CG
+     and "WARN_ABOVE_MB = 32L" in CG and "HARD = 20L * 1024 * 1024" in CG,
+     "C3 the true budget: evict-to 42 / warn 74 / http cache 20 MB (beta114)")
 need("fun trimHttpCacheOldestFirst(" in CG and "sortedBy { it.at }" in CG, "C4 oldest-first eviction")
 # v1.4.37-beta112 re-point (2026-12-31, zai P3): the search entry routes
 # through the shared index sink (sink.deep builds the identical CAT/pick
@@ -183,7 +190,7 @@ need('"split enter top="' in BA and '"split remount top="' in BA
 
 print("E. THE INSTRUMENT + THE BEHAVIOURAL PROBES")
 need("RED 46" in PROBE or "RED->GREEN" in PROBE, "E1 the probe documents its RED")
-_p = subprocess.run([sys.executable, os.path.join(ROOT, "scripts/instant_load_probe_beta113.py")],
+_p = subprocess.run([sys.executable, os.path.join(ROOT, "scripts/instant_load_probe_beta114.py")],
                     capture_output=True, text=True)
 need(_p.returncode == 0, "E2 the beta106 probe is GREEN on this tree")
 if _p.returncode != 0:
@@ -197,12 +204,12 @@ need("minPaneLaw_eachPaneKeepsItsMinimum" in STT or "minPaneLaw_eachPaneKeepsIts
 need('\\"profile\\": {\\"list\\"' in CB, "E6 CacheBudgetTest's fixture is Chromium-true (nested)")
 
 print("F. THE FENCES")
-need(HB.startswith("# HANDBACK — v1.4.37-beta113") or "# HANDBACK — v1.4.37-beta106" in HB[:400],
+need(HB.startswith("# HANDBACK — v1.4.37-beta114") or "# HANDBACK — v1.4.37-beta106" in HB[:400],
      "F1 HANDBACK.md is the ONE beta106 edition")
 need(HB.count("# HANDBACK — v1.4.37-beta") == 1, "F2 exactly one edition header")
 need("THE BETA106 ROUND RECORD" in MAINT and len(MAINT.encode("utf8")) < 60000,
      "F3 MAINTAINER.md carries the beta106 record and stays under 60,000 B (%d B)" % len(MAINT.encode("utf8")))
-_m = re.search(r"(\d+)/0/0/3; beta113", CI1)
+_m = re.search(r"(\d+)/0/0/3; beta114", CI1)
 need(_m is not None and "beta106" in CI2, "F4 the CI label carries beta106 on both copies")
 if _m:
     need(_m.group(1) in CI2 and CI1.count(_m.group(1) + "/0/0/3") == CI2.count(_m.group(1) + "/0/0/3"),

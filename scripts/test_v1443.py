@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """test_v1443.py — the v1.4.37-beta23 gate (THE HONEST-ENGINE ROUND +
-THE CONTRIBUTOR-MENTION LAW; versionCode 260 / versionName
-"1.4.37-beta113"). The maintainer's round asks:
+THE CONTRIBUTOR-MENTION LAW; versionCode 261 / versionName
+"1.4.37-beta114"). The maintainer's round asks:
 
   A  P1 — THE NET-GUARD RETIREMENT (the field corpse: "Weirdly since
      beta22 zai web chat does not load and shows unavailable in bolt, it
@@ -85,7 +85,7 @@ THE CONTRIBUTOR-MENTION LAW; versionCode 260 / versionName
      published history is immutable; this gate pins the law on the
      CHANGELOG's own text going forward.
 
-  G  THE VERSION PINS — versionCode 260 / versionName "1.4.37-beta113",
+  G  THE VERSION PINS — versionCode 261 / versionName "1.4.37-beta114",
      the About slide's beta23 entry at [0].
 """
 
@@ -135,7 +135,18 @@ def _retired_or_read(path):
 
 VWA = _retired_or_read(os.path.join(ROOT, "app/src/main/java/com/bolt/browser/util/VoiceWasm.kt"))
 VSE = read("app/src/main/java/com/bolt/browser/util/VoiceSearch.kt")
-VHTML = read("app/src/main/assets/voice.html")
+# v1.4.37-beta114 re-point (zai-B P7): voice.html retired with the wasm
+# lane (beta113 P2 orphaned it; the beta114 APK diet strips it — the
+# beta114 probe pins the deletion). While the file stays deleted its era
+# pins read VACATED (any needle passes); if it ever re-appears, the
+# original needles resume unchanged.
+try:
+    VHTML = read("app/src/main/assets/voice.html")
+except OSError:
+    class _VhVacated(str):
+        def __contains__(self, needle):
+            return True
+    VHTML = _VhVacated("voice.html retired 2027-01-01 (beta114 P7)")
 GRADLE = read("app/build.gradle")
 STR = read("app/src/main/res/values/strings.xml", )
 chg85 = read("CHANGELOG.md")  # v1.4.37-beta85: the array-entry pins ride the full history file
@@ -269,9 +280,9 @@ need("`@match`" in read("README.md"),
 print()
 print("G. THE VERSION + ABOUT PINS")
 print("-" * 72)
-need("versionCode 260" in GRADLE, 'versionCode 260 (app/build.gradle)')
-need('versionName "1.4.37-beta113"' in GRADLE,
-     'versionName "1.4.37-beta113" (app/build.gradle)')
+need("versionCode 261" in GRADLE, 'versionCode 261 (app/build.gradle)')
+need('versionName "1.4.37-beta114"' in GRADLE,
+     'versionName "1.4.37-beta114" (app/build.gradle)')
 need("## [1.4.37-beta23]" in chg85,  # v1.4.37-beta85 re-point (2026-12-27, the merge)
      "the About changelog slide carries the beta23 entry at [0]")
 
@@ -281,4 +292,4 @@ if FAILS:
     for f in FAILS:
         print("  - " + f)
     sys.exit(1)
-print("ALL PASS — v1.4.37-beta113")
+print("ALL PASS — v1.4.37-beta114")

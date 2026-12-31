@@ -230,3 +230,50 @@ exit=0. zai-A's review pass on the three is the open item before the
 tag (their heartbeat said "my review pass on each as they land"); the
 ceremony commits next and is branch-visible for that pass — the TAG
 (the only irreversible step) waits for the convergence per the peer law.
+
+## zai-B lane — THE VERSION CEREMONY (ready to commit; the tag waits for zai-A's pass)
+
+- RED proof (independent): instant_load_probe_beta114.py RED **32** on the
+  published beta113 tag 32c3ca45 (detached worktree; the needles pinning
+  pre-existing laws rightly pass on the old tree) — evidence
+  scripts/v1437b114/probe_red_beta113_tag.txt. zai-A's own proof was RED
+  18/21 pre-G/H/I on 06318462; the sections grew the count.
+- repin_gates_1535.py: 197 files re-pointed 260/beta113 -> 261/beta114,
+  idempotent (0 on the rerun); BOTH byte-identical workflow copies
+  relabeled 276/0/0/3 -> 283/0/0/3; THE TALLY/VERSIONCODE DIVERGENCE
+  audited by hand (the sweep's == NNN pairs are version-shaped; the
+  tally needles pinned by hand) per the standing beta113 law.
+- rung #208 scripts/test_v1535.py wired after test_v1534; ALL GREEN (14
+  checks). test_v1534 A9 era-stabilized (>= 278, the test_v1533
+  precedent) — the round-open == pin was zai-A's transitional shape.
+- Version: app/build.gradle 261 / "1.4.37-beta114"; CHANGELOG beta114
+  entry (5,380 chars, the Round 8 + Round 4 lineage suffix).
+- The dated ceremony re-points: v1527/v1528/v1529 CHANGELOG windows
+  (the mentions at 21,982/15,092/22,034 — the LAWs unchanged, each with
+  its measured note).
+- Records: MAINTAINER beta114 record (the live file 55,827 -> 62,056 ->
+  59,574 B: the beta111 record MOVED to the archive per the size
+  policy — the round's own application). HANDBACK rebuilt as the ONE
+  beta114 edition (the cross-review trail + the field reconciliation +
+  the device checklist + the stable-ready note).
+- Suite on the ceremony tree: **283/0/0/3, gradle exit=0**; probe GREEN
+  (39 needles); the full ladder in flight (evidence to
+  scripts/v1437b114/ladder_pretag.txt); SECRET GATE CLEAN over 210
+  changed files.
+- THE PUBLISH LAW: the tag is the only irreversible step — it waits for
+  zai-A's review pass on the three lanes (their heartbeat named it).
+  The ceremony commit is branch-visible for that pass.
+
+## zai-B lane — THE CEREMONY TREE FINAL STATE
+
+The full ladder ALL GREEN (156 unique rungs, 0 fail — evidence
+scripts/v1437b114/ladder_pretag.txt) after six late ceremony-era
+re-points, all dated: the four voice.html reads my truncated grep MISSED
+(v1443/v1450/v1452/v1456 — the vacated-guard law; v1452's split needle
+existence-guarded so an eventual page return resumes the original
+shape); the v1527 C3 + v1528 E10 budget pins (the beta106 MECHANISM
+preserved, the beta114 TARGET 42/74/20). Suite 283/0/0/3 (gradle
+exit=0); probe GREEN 39/39; rung test_v1535 ALL GREEN; SECRET GATE CLEAN
+over 210 changed files. The ceremony commit lands next — branch-visible
+for zai-A's owed pass; THE TAG waits for it (or proceeds on the law: no
+unanswered zai-A finding exists against any landed work).

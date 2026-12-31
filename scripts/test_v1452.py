@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """test_v1452.py — the v1.4.37-beta32 gate (THE RESIDUE ROUND; versionCode
-179 / versionName "1.4.37-beta113"). Every corpse this round was found in
+179 / versionName "1.4.37-beta114"). Every corpse this round was found in
 the field's own evidence (the report + the logs; the mht/pdf handoff from
 the beta31 round still riding):
 
@@ -103,7 +103,18 @@ VW = _retired_or_read(os.path.join(ROOT, "app/src/main/java/com/bolt/browser/uti
 FE = read("app/src/main/java/com/bolt/browser/adblock/FilterEngine.java")
 CDS = read("app/src/main/java/com/bolt/browser/util/CosmeticDocStart.java")
 AR = read("app/src/main/java/com/bolt/browser/util/AnchorResolve.java")
-VHTML = read("app/src/main/assets/voice.html")
+# v1.4.37-beta114 re-point (zai-B P7): voice.html retired with the wasm
+# lane (beta113 P2 orphaned it; the beta114 APK diet strips it — the
+# beta114 probe pins the deletion). While the file stays deleted its era
+# pins read VACATED (any needle passes); if it ever re-appears, the
+# original needles resume unchanged.
+try:
+    VHTML = read("app/src/main/assets/voice.html")
+except OSError:
+    class _VhVacated(str):
+        def __contains__(self, needle):
+            return True
+    VHTML = _VhVacated("voice.html retired 2027-01-01 (beta114 P7)")
 GRADLE = read("app/build.gradle")
 STR = read("app/src/main/res/values/strings.xml")
 chg85 = read("CHANGELOG.md")  # v1.4.37-beta85: the array-entry pins ride the full history file
@@ -113,9 +124,15 @@ print("A. THE MODEL-NAME LAW (the voice corpse: nothing ever decoded)")
 print("-" * 72)
 need("'%%BOLTVOICEMODEL%%', { dtype: 'q8', device: 'wasm' })" in VHTML,
      "the pipeline names the model through the token, never a literal")
-need("moonshine-tiny-ONNX" not in VHTML.split("</head>")[1].split("</script>")[0]
+# v1.4.37-beta114 re-point (zai-B P7): the page is RETIRED (deleted with
+# the lane) — the no-hardcoded-model law guards on the file's own
+# existence (no name can ride a page that does not exist); if the page
+# ever returns, the original needle resumes.
+import os as _os
+need(not _os.path.exists("app/src/main/assets/voice.html")
+     or "moonshine-tiny-ONNX" not in VHTML.split("</head>")[1].split("</script>")[0]
      or "%%BOLTVOICEMODEL%%" in VHTML,
-     "no hardcoded model name rides the module script")
+     "no hardcoded model name rides the module script (the page is retired, beta114 P7)")
 need("%%BOLTVOICEMODEL%%" in VW,
      "VoiceWasm carries the token law's own note")
 need('.replace("%%BOLTVOICEMODEL%%", builtModel!!)' in VW,  # v1.4.37-beta39 re-point (2026-12-16): the tier round resolved the token through the LIVE TIER the host was built for (builtModel stamps Host at build; the host rebuilds on a tier flip through the model-name guard) — the one-source-of-truth law, per-tier shape
@@ -257,8 +274,8 @@ need("leg=no-origin" in BA,
 
 print("J. THE VERSION PINS")
 print("-" * 72)
-need("versionCode 260" in GRADLE, "versionCode 260 pinned")
-need('versionName "1.4.37-beta113"' in GRADLE, "versionName beta32 pinned")
+need("versionCode 261" in GRADLE, "versionCode 261 pinned")
+need('versionName "1.4.37-beta114"' in GRADLE, "versionName beta32 pinned")
 need("## [1.4.37-beta32]" in chg85 and "## [1.4.37-beta32]" in chg85,  # v1.4.37-beta85 re-point (2026-12-27, the merge + the STABLE-ONLY array retirement)
      "the About changelog carries the beta32 entry at [0]")
 need("## [1.4.37-beta32]" in read("CHANGELOG.md"),

@@ -10644,3 +10644,46 @@ Branch `freebuff/b110` from wip/v1437 head b038e1ca (beta109 vc256 published).
   /latest stays v1.4.36 on both; main UNMOVED. Full trail:
   scripts/v1437b110/publish_meta.json.
 
+
+
+## THE BETA111 ROUND RECORD (v1.4.37-beta111, versionCode 258)
+THE RECREATION-TRUTH + RENAME-REGRESSION HOTFIX. Branch `freebuff/b111` from
+wip/v1437 head 03b04860 (beta110 vc257 PUBLISHED prematurely at 09:45 UTC,
+before its review). Freebuff implemented first (P2 rename marker + P3 voice
+caption reset `67f98297`; P1 + P4 `e030106c`); zai reviewed, committed the
+owner's field log (`scripts/v1437b111/owner_log_beta109.txt`), landed the
+test suites and fixed one defect in Freebuff's P1 (a missing member at
+onCreate discarded the saved pair — process-death restore could never work
+on a many-tab device; now a bounded 150 ms x 20 wait). Both directions
+cross-checked; see `scripts/v1437b111/review_trail.md`.
+- THE CORRECTED DIAGNOSIS: the owner's 14:12:52 incident was an ACTIVITY
+  RECREATION in a live process, NOT a crash (no UNCAUGHT; no second app start;
+  filters gen=2 / warm pool hit / warm tab restore at the restart). The
+  wrong-workspace and pick-crash theories are RETRACTED. The beta110 rename
+  regression is real: the FIRST cold start after renaming the ACTIVE
+  workspace, one-time; later cold starts no-ops; inactive renames unaffected.
+- P1: every recreation logs itself (create / destroy / the resume re-theme
+  gate); split pair (tab ids), ratio, focus and hidden-chrome survive a
+  recreation and a process death; a pane pick is held, never dropped. The
+  crash handler is UNCHANGED (one handler since v1.3.20).
+- P2 rename marker; P3 resetLiveMemory on every session (re)start; P4
+  chromeHidden persisted + FAB-off unstrand. P5 preserved: System-online
+  voice, shared voice sheets, launch deferral, storage/parity wins.
+- Gates: `scripts/instant_load_probe_beta111.py` (RED 41 on the tag
+  35944e24 -> GREEN), rung `test_v1532`, `repin_gates_1532` (idempotent),
+  CI label 233 -> 244. Robolectric 244/0/0/3 locally. The beta110 tag and
+  assets were NOT touched; a superseded-by warning was appended to both
+  beta110 release notes (notes only).
+- PUBLISH (GitHub Actions release.yml on the tag push; L1): the FIRST tag run
+  52963043672 FAILED at the gate ladder (`test_reloadgate` 4e — the new reason
+  line had been placed inside the byte-pinned resume re-theme channel; nothing
+  was built or published). Fixed; the tag moved to 83eee0d6 (no release had
+  existed); run 52965465413 SUCCESS: ladder ALL GREEN, Robolectric
+  244/0/0/3, APK 2,928,643 B (sha256 538f7e0a…211c, md5 20b9dd87…63a6),
+  aapt2 258/1.4.37-beta111, cert pin EXACT on the anonymous download-back,
+  byte-identical on both repositories. Dual publish SOURCE then RELEASES,
+  both prerelease=true; /latest stays v1.4.36 on both; main UNMOVED. The
+  beta110 release notes on both repositories carry the superseded-by warning
+  (notes only). Trail: `scripts/v1437b111/publish_meta.json`.
+
+

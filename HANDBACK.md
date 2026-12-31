@@ -1,13 +1,146 @@
-# HANDBACK — v1.4.37-beta113 (SPLIT-EXIT + VOICE-REDESIGN + SEARCH/DOWNLOADS/SHORTCUTS POLISH)
+# HANDBACK — v1.4.37-beta114 (VOICE-OVERLAY FINISH + SIZE-DIET)
 
-versionCode 260 / 1.4.37-beta113 on branch `freebuff/b113` from wip/v1437 head
-91217f95 (beta112 vc259 published, tag v1.4.37-beta112 -> 1394fd6b, APK
-2,944,975 B — verified on the repo before the round began). main UNMOVED.
-The owner's round order this round: TWO zai agents as PEERS — zai-A first
-(23:49; the implementer, never tags/publishes), zai-B second (thinks
-independently, reviews/fixes in parallel, and is the SOLE publisher: final
-review + version ceremony + the GitHub Actions release). This is the ONE
-beta113 edition; the beta112 and older editions follow below as history.
+versionCode 261 / 1.4.37-beta114 on branch `freebuff/b114` from wip/v1437 head
+06318462 (beta113 vc260 published, tag v1.4.37-beta113 -> 32c3ca45, APK
+2,925,627 B). main UNMOVED. The owner's round order: TWO zai agents as
+PEERS again — zai-A first (2:48; P1+P4, then the P2/P5/P3 overlay
+rebuild + the probe skeleton), zai-B second (the independent review +
+the hold-elements ask + P6 + P7 + the SOLE publication). This is the ONE
+beta114 edition; the beta113 and older editions follow below as history.
+
+## (0) THE BETA114 ROUND
+
+### 0.1 WHO DID WHAT (the cross-review trail)
+- **zai-A** (first): P0 the brief-vs-tree reconciliation (three findings:
+  the inverted-pill argument CONFIRMED at file:line; P3.2 PARTIALLY
+  REFUTED — the overlay's Download path was always inline, the owner's
+  deep-settings journey was the inverted pill's fault via the sys-fail
+  sheet's door; P4 REFUTED ON CODE — the live binding already existed,
+  pinned instead of re-wired); P1 the selector single-active (four
+  root-caused fixes + the selector diag + the pill test);
+  P4 the live-transcript PIN (the real overlay driven through
+  handleTinyJson with parseEvents' own JSON shape + the words-count
+  diag); P2/P5/P3 the compact glass overlay (content-sized window, the
+  honest cheap glass, the reflow, the theme Done/Download pill, the
+  inline download restored to the button, the Song route diag); the
+  beta114 probe skeleton (RED 18/18 on the beta113 head). The v1449
+  re-points x2. Every item landed as its own pushed commit (L2).
+- **zai-B** (second, the publisher): the P1/P4 review (BOTH KEEP);
+  THE MID-SESSION TAP GUARD (the P1 always-route law restarted the
+  engine when the owner tapped the already-active half mid-utterance —
+  the live transcript died silently; both halves now no-op on
+  already-active + live-lane, a dead lane still re-routes; pinned by
+  its own test); the overlay review pass (KEEP + two no-action
+  observations recorded); THE HOLD-ELEMENTS TOGGLE (the owner's
+  additional ask, this prompt only: both dark-fix hold doors opt-in,
+  default OFF, the Appearance row + the shared-index entry 81 -> 82 +
+  the reason=hold-off diag + HoldDarkFixTest); P6 THE STORAGE DIET (the
+  42 MB total law, the 12/20/4 renderer-cache diet, the model-aware
+  escalation skip + the keep=voiceModels skip=1 diag, two dated
+  CacheBudgetTest re-points + two new laws); P7 THE APK SIZE DIET
+  (voice.html stripped — 13,082 B orphaned by the beta113 engine
+  deletion; resConfigs 'en'; the five era-gate + beta105-probe
+  re-points); the version ceremony (261/beta114, rung test_v1535, repin
+  1535, the 283 label, the CHANGELOG, this HANDBACK, the MAINTAINER
+  record) and the SOLE publication.
+- **The debug corpses** (recorded for the record): the sandbox recycled
+  mid-round BOTH sides (the toolchain rebuilt per the standing recipe —
+  zai-A re-grafted their JDK manually and corrected the memory);
+  zai-B's CacheBudgetTest fixtures hit three real laws learning the
+  budget machinery (the trim's entry-group naming; StorageTruth's
+  EXPANDED cat keys — "voiceModels", never "@voiceModels"; the startup
+  sweep owns caches over SOFT at cold start, the budget's escalation is
+  a mid-session actor) — all three now pinned in the tests' comments.
+
+### 0.2 THE FIELD RECONCILIATION (each owner item -> verdict + evidence)
+| Item | Verdict | The deciding evidence |
+| --- | --- | --- |
+| (a) both segments look active / wrong pill | PROVEN FIXED | the beta113 argument was !isActive && engine=="online" — FALSE with TinyASR active, so the coral pill sat on System (the owner's Image B); the pill follows TinyAsr.isActive now; the System choice persists (setActive(false)); the ready-honoring fall; the download-finish re-render; `voice selector active=tinyasr\|system`; +the pill test + the mid-session tap guard |
+| (b) deep-settings journey to download the model | PROVEN FIXED (the diagnosis) | the overlay's Download was ALWAYS inline (downloadBlocking + the metered ask + progress in the sheet); the journey was the inverted pill -> sys-13 fail -> the honest-fail sheet's "Open local engines" door -> Settings. The pill fix + the theme Download button (b/g) close the loop — NO settings jump in the overlay path |
+| (c) the whole screen + the glass ask | SHIPPED | content-sized bottom sheet (min(356dp, screen-28dp)), 0.35 dim, the page visible behind, tap-outside dismisses; THE HONEST CHEAP GLASS: #1D1E23 at 95% alpha + a hairline — real blur janks on the G80-class device; translucent shipped and said so (the brief allowed exactly this) |
+| (d) only TinyASR + System in their button | VERIFIED | the capsule carries EXACTLY two options (no Fast/Base/built-in leftovers — pinned by the probe + the beta113 suite) |
+| (e) is the Song button a showpiece? | WIRED — KEPT | song -> asSong=true -> commitNow -> deliver -> the YT-Music search leg (music.youtube.com/search?q=); the route diag `voice song action=route` |
+| (f) Song/Clear below; the middle for the live preview | SHIPPED | the card middle IS the EditText (112dp) + the folded one-line footer; the action row below = [Song][Clear][Done/Download]; Cancel rides the top row with the handle |
+| (g) the 3rd button Done/Download, theme colour | SHIPPED | filledPill = the coral theme fill; "Download" while the model is missing (inline download), "Done" when ready/System |
+| (h) the live transcript is not live | PINNED (the binding was already live) | both lanes render streaming events into the card as they arrive (the beta112 correctness untouched); the field's blank card traces to the System-lane deception + coarse partial cadence; the law is now a test driving the REAL overlay through its own handleTinyJson; `voice live update words=<n>` (counts only) |
+| (i) during-use under 50 MB | THE BUDGET LAW SHIPPED | EVICT_TO 64 -> 42 (App ~6.5 + Data <=42 + cache ~0.5 < 50 total without the model); SOFT 24->12 / HARD 32->20 / TRIM_KEEP 8->4; THE MODEL-AWARE SKIP keeps the with-model session from thrashing (honest math: ~52-60 with the model — under-50-with-model is not reachable while the 37 MB model stays; the keep-toggle default OFF evicts at close) |
+| (j) the APK size | THE DIET SHIPPED | voice.html stripped (13,082 B — the wasm host page the beta113 engine deletion orphaned; zero references); resConfigs 'en' (the AndroidX locale tables); R8 + shrinkResources verified ON; the passkey/OCR/filter/font assets verified present. L1: the bytes are the CI's to measure — the law gate rides release.yml (< 3,000,000 B) |
+| the additional ask (hold for dark fixes) | SHIPPED, DEFAULT OFF | both hold doors opt-in on the darkFixHold pref; the Appearance "Hold for dark fixes" row; the shared index 81 -> 82; `reason=hold-off` on the refusal; HoldDarkFixTest pins the default-off + the row + the index entry |
+
+### 0.3 THE OWNER DEVICE CHECKLIST (RMX2020, Android 10)
+1. Voice overlay: a COMPACT sheet over the visible page (not full
+   screen); tap the page -> it dismisses; the surface reads translucent
+   dark glass.
+2. The selector: exactly ONE active — with TinyASR working the coral
+   pill + check sit on the TinyASR half; tapping System moves ONE pill;
+   tapping the active half mid-speech does NOT restart or clear.
+3. No model: the coral third button reads "Download" — tapping it
+   downloads INSIDE the sheet (the metered ask once, the % line), then
+   it listens; the pill re-renders to TinyASR. NO Settings jump.
+4. Speak: live text appears in the card MIDDLE while speaking with the
+   blinking caret; Song + Clear + Done sit BELOW the text.
+5. Song: with words in the card, tap Song -> the YouTube Music search
+   for those words (it does something real).
+6. Storage: browse a while WITHOUT the model -> Android's Total stays
+   under ~50 MB (the Settings > Storage budget row reads 42); WITH the
+   model expect ~52-60 during use honestly (the model is the floor) and
+   the log line `storage budget ... keep=voiceModels skip=1` — no
+   constant cache-clearing thrash.
+7. Long-press a page element in dark mode: the text SELECTS (no
+   dark-fixes popup) — the popup only after enabling Appearance > "Hold
+   for dark fixes" (off by default).
+8. APK: smaller than beta113 (the wasm host page + the locale tables
+   gone); every feature intact — passkeys, OCR, filters, fonts.
+9. Regressions: split exit clean, omnibox net fill, downloads true
+   rename, in-group 3-dot, quick search (82 entries now), launch
+   ~950 ms.
+
+### 0.4 THE GATES (the machine truth)
+- instant_load_probe_beta114.py: **RED 32 on the published beta113 tag
+  (32c3ca45 — verified in a detached worktree; the publish gate A1-A3
+  red by design until the ceremony; the needles pinning pre-existing
+  laws rightly pass on the old tree) -> ALL GREEN on this tree** (39
+  needles: A x3 + B x5 + C x4 + D x2 + E x2 + F x4 + G x7 + H x6 +
+  I x6).
+- The full ladder: ALL GREEN (the javac gates with the rebuilt JDK led
+  on PATH; evidence scripts/v1437b114/ladder_pretag.txt).
+- Robolectric: **283 tests / 0 failures / 0 errors / 3 skipped**
+  (beta113: 276 + 7: VoiceOverlaySheet +3 — the selector pill, the
+  live-transcript pin, the mid-session tap guard; HoldDarkFixTest +2;
+  CacheBudgetTest +2 — the model skip, the escalation-still-fires; the
+  re-pointed classes count-neutral).
+- The beta114 rung: scripts/test_v1535.py ALL GREEN (14 checks) +
+  repin_gates_1535.py (197 files re-pointed, idempotent — 0 on the
+  rerun; the CI Robolectric label 276/0/0/3 -> 283/0/0/3 in BOTH
+  byte-identical workflow copies; the tally/versionCode divergence
+  audited by hand per the standing law).
+- Dated re-points this ceremony: test_v1534 A9 era-stabilized (>= 278 —
+  the beta113 rung's round-open == pin; the exact beta114 arithmetic
+  rides test_v1535); v1527/v1528/v1529 the CHANGELOG history windows
+  (the beta114 entry is 5,380 chars; the mentions ride at
+  21,982/15,092/22,034 — the LAWs unchanged); the QS test comment +
+  the beta112 probe P3.3 description re-dated at the index change.
+
+### 0.5 THE STABLE-READY NOTE (the owner: "mostly it will be the last")
+The functional surface is complete on this round's evidence: every
+beta113 + beta114 law is pinned, the engines are TinyASR + System only,
+and the remaining axes are accuracy (TinyASR mis-hears — needs a device
+A/B on beam/second-pass tuning) and the with-model storage floor (the
+37 MB model itself). If the device checklist confirms, a stable v1.4.37
+needs: the version ceremony to a non-beta versionName, the /latest flip
+decision, and the store-facing notes — no known functional blocker.
+
+### 0.6 NEXT-ROUND CANDIDATES (if a stable polish round happens)
+- TinyASR accuracy: beam / second-pass tuning in startSession — a
+  device A/B.
+- The sys-lane edit-resume still replaces the visible text with fresh
+  partials (that lane's own contract; a sys-side prefix buffer would be
+  new work) — recorded since beta113.
+- A smaller English model upstream would move the with-model total
+  under 50 — watch the TinyASR releases; no engine swap mid-round.
+- The Song-in-download-state edge (tapping Song with no transcript +
+  no engine closes the sheet silently — pre-existing; a disabled state
+  or a hint toast would polish it).
 
 ## (0) THE BETA113 ROUND
 

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """test_v1447.py — the v1.4.37-beta27 gate (THE POPUP-AD ROUND;
-versionCode 260 / versionName "1.4.37-beta113"). The field's round asks:
+versionCode 261 / versionName "1.4.37-beta114"). The field's round asks:
 
   A  P1 — THE POPUP-AD GATE (the field: "still it could not block pop up
      ads in the daily star website"). THE CORPSE: the parser skipRule'd
@@ -52,7 +52,7 @@ versionCode 260 / versionName "1.4.37-beta113"). The field's round asks:
      one-byte total probe (Range: bytes=0-0), the moving bar, the
      honest (non-gzip) total.
 
-  G  THE VERSION + ABOUT PINS — versionCode 260 / versionName
+  G  THE VERSION + ABOUT PINS — versionCode 261 / versionName
      "1.4.37-beta27", the About slide's beta27 entry at [0].
 """
 
@@ -243,10 +243,10 @@ need('"gzip".equals(encPre, true)) 0L' in VW,
 print()
 print("G. THE VERSION + ABOUT PINS")
 print("-" * 72)
-need("versionCode 260" in GRADLE,
-     'versionCode 260 (app/build.gradle)')
-need('versionName "1.4.37-beta113"' in GRADLE,
-     'versionName "1.4.37-beta113" (app/build.gradle)')
+need("versionCode 261" in GRADLE,
+     'versionCode 261 (app/build.gradle)')
+need('versionName "1.4.37-beta114"' in GRADLE,
+     'versionName "1.4.37-beta114" (app/build.gradle)')
 need("## [1.4.37-beta27]" in chg85,  # v1.4.37-beta85 re-point (2026-12-27, the merge)
      "the About changelog carries the beta27 entry at [0]")
 need("popup-ad round" in chg85.lower()
@@ -263,4 +263,4 @@ if FAILS:
     for f in FAILS:
         print("  - " + f)
     sys.exit(1)
-print("ALL PASS — v1.4.37-beta113")
+print("ALL PASS — v1.4.37-beta114")

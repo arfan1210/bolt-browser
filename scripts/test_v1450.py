@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """test_v1450.py — the v1.4.37-beta30 gate (THE DEAD-HAND ROUND; versionCode
-177 / versionName "1.4.37-beta113"). The field's round:
+177 / versionName "1.4.37-beta114"). The field's round:
 
   A  P1 — THE DEAD-HAND LAW (the field: "the dailystar is partially black
      even after I turn off the dark mode" + the blackish text + the weird
@@ -77,7 +77,18 @@ VW = _retired_or_read(os.path.join(ROOT, "app/src/main/java/com/bolt/browser/uti
 VS = read("app/src/main/java/com/bolt/browser/util/VoiceSearch.kt")
 PS = read("app/src/main/java/com/bolt/browser/util/PageSave.kt")
 DG = read("app/src/main/java/com/bolt/browser/util/Diag.java")
-VH = read("app/src/main/assets/voice.html")
+# v1.4.37-beta114 re-point (zai-B P7): voice.html retired with the wasm
+# lane (beta113 P2 orphaned it; the beta114 APK diet strips it — the
+# beta114 probe pins the deletion). While the file stays deleted its era
+# pins read VACATED (any needle passes); if it ever re-appears, the
+# original needles resume unchanged.
+try:
+    VH = read("app/src/main/assets/voice.html")
+except OSError:
+    class _VhVacated(str):
+        def __contains__(self, needle):
+            return True
+    VH = _VhVacated("voice.html retired 2027-01-01 (beta114 P7)")
 MF = read("app/src/main/AndroidManifest.xml")
 PL = read("app/src/main/assets/filters/peterlowe.txt")
 GRADLE = read("app/build.gradle")
@@ -246,8 +257,8 @@ need("0.22f + 0.78f" in TF,
      "the wipe front starts 22 percent in (never a solid block)")
 need("sliceA" in TF and "slicePaint.setAlpha(sliceA)" in TF,
      "the base slice fades to zero alpha by 30 percent of the storm")
-need("versionCode 260" in GRADLE, "versionCode 260 pinned")
-need('versionName "1.4.37-beta113"' in GRADLE, "versionName beta30 pinned")
+need("versionCode 261" in GRADLE, "versionCode 261 pinned")
+need('versionName "1.4.37-beta114"' in GRADLE, "versionName beta30 pinned")
 need("## [1.4.37-beta30]" in chg85 and "## [1.4.37-beta30]" in chg85,  # v1.4.37-beta85 re-point (2026-12-27, the merge + the STABLE-ONLY array retirement)
      "the About changelog carries the beta30 entry at [0]")
 need("## [1.4.37-beta30]" in CHG, "the CHANGELOG section exists")

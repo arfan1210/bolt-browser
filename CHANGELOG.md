@@ -1,5 +1,99 @@
 # Changelog
 
+## [1.4.37-beta114] — 2027-01-01 (Round 9: THE VOICE-OVERLAY FINISH + SIZE-DIET ROUND — Round 8 + Round 4 wins preserved)
+
+versionCode 261 / "1.4.37-beta114". Base: published beta113 vc260.
+
+**(a) THE SELECTOR, SINGLE-ACTIVE + ENGINE-HONORING.** The beta113 pill
+argument was inverted: with TinyASR active (the default) the coral pill
+sat on the SYSTEM half — the owner's image exactly ("TinyASR is selected
+and working but the System is still selected"). The pill follows the
+ACTUAL active engine now (voiceBackend), the System choice persists
+symmetrically (the pill can always come back), a ready TinyASR engine
+never sits under a stale Download offer, the download's finish marks the
+engine active + re-renders the pill, and the truncated engine subtitle
+left the pill row (`voice selector active=tinyasr|system`). Tapping the
+ALREADY-ACTIVE half mid-utterance is a no-op (the review fix — the tap
+restarts nothing, the live transcript survives; a dead lane still
+re-routes).
+
+**(b,g) THE DONE/DOWNLOAD THEME BUTTON + THE INLINE DOWNLOAD.** The
+third action button is the coral filled pill: "Download" while the
+active engine's model is missing — tapping downloads INLINE in the
+sheet (the metered ask, the progress line, then it listens; NEVER a
+Settings jump — the deep-settings journey was the inverted pill's
+fault), "Done" once the model is there or System is chosen.
+
+**(c) THE COMPACT GLASS OVERLAY.** The voice UI is a content-sized
+bottom sheet now (min(356 dp, screen−28 dp)) over a lightly-dimmed
+visible page — tap-outside dismisses — instead of the near-full-screen
+sheet. The surface is the honest cheap glass: the design's #1D1E23 at
+95% alpha + a hairline (real backdrop blur needs the window snapshot
+and janks on G80-class devices; translucent shipped and says so).
+
+**(d,e,f) THE REFLOW + THE SONG VERDICT.** The card's middle IS the live
+transcript preview; Song + Clear + Done/Download sit in one row BELOW
+it; Cancel rides the top row with the drag handle; the mic is compact
+(one halo + a 46 dp circle + inline caption). The selector carries
+EXACTLY two options. The Song button is WIRED, not a showpiece: it
+routes the transcript to a YouTube Music search
+(`voice song action=route`).
+
+**(h) THE LIVE TRANSCRIPT, PINNED.** The binding was already live on
+both lanes (the streaming events render in the card as they arrive —
+the beta112 single-utterance correctness untouched); the blank card on
+the field device traced to the System-lane deception (the inverted pill
+— sys-13 produces no audio there) and coarse partial cadence. The law
+is now a pinned test: every streaming event renders immediately, the
+growing partial replaces the stale one, committed words stay
+(`voice live update words=<n>` — counts only, never the utterance).
+
+**(i) THE STORAGE DIET.** The app-data budget 64 → 42 MB: Android's
+TOTAL = App ~6.5 + Data ≤ 42 + top-level cache ~0.5 — the during-use
+TOTAL stays under 50 MB WITHOUT the model, the v1.3.77 promise finally
+on the budget axis. The renderer-cache diet: the rolling cap 24 → 12 MB,
+the Code Cache sweep tier 32 → 20 MB, the per-dormant-profile keep
+8 → 4 MB. THE MODEL-AWARE ESCALATION SKIP: with the ~40 MB TinyASR
+model present the 42 target can never be met (the model is a deliberate
+keep) — when the non-model data is already under the target the second
+round (emptying dormant caches + clearing the open renderers' caches)
+would thrash the with-model session every pass for nothing; it skips
+(`keep=voiceModels skip=1`), the rolling pressure still runs, and
+genuine overgrowth still escalates. The honest with-model math:
+~52–60 MB during use — under 50 WITH the model is not reachable while
+the 37 MB model stays; the keep-toggle (default OFF) evicts at close so
+idle stays small.
+
+**(j) THE APK SIZE DIET.** The retired wasm HOST PAGE (voice.html,
+13 KB — orphaned the moment beta113 deleted the engine) is stripped;
+`resConfigs 'en'` drops the AndroidX locale tables (the UI never
+shipped a second language — in-page translation handles foreign
+content); R8 full mode + resource shrinking verified on. The passkey /
+OCR / filter-list / font assets are untouched and verified present.
+
+**THE ADDITIONAL ASK — HOLD ELEMENTS FOR DARK FIXES, OFF BY DEFAULT.**
+The long-press dark-fixes picker interfered with text selection (a
+text-bearing wrapper resolves with empty own text and the picker stole
+the long-press). Both hold doors (the bare-element picker + the link
+sheet's dark row) are now OPT-IN on the new Appearance toggle, default
+OFF — long-press returns to the native text-selection path
+(`reason=hold-off`); the site menu's dark-fixes editor stays (it is not
+hold-triggered).
+
+**Kept from earlier builds:** every beta113 win (the split-exit full
+restore + the hover door law, moonshine retired, the net-suggestion
+fill, the true downloads rename, the in-group 3-dot), the beta112 split
+chrome + voice truth, the settings parity (82 entries, 0 phantoms),
+launch ~950 ms, and the floating chrome button.
+
+**Verification.** Robolectric 283 tests, 0 failures (beta113: 276; +7:
+the selector single-active + the live-transcript pin + the
+mid-session-tap-guard + the hold-elements pair + the model-skip pair).
+The full gate ladder ALL GREEN with the beta114 probe RED 32 on the
+published beta113 tag (the publish gate red by design until this
+ceremony) -> GREEN here. Device confirmation is the owner's checklist
+in HANDBACK.
+
 ## [1.4.37-beta113] — 2027-01-01 (Round 8: THE SPLIT-EXIT + VOICE-REDESIGN + SEARCH/DOWNLOADS/SHORTCUTS POLISH ROUND — Round 7 + Round 4 wins preserved)
 
 versionCode 260 / "1.4.37-beta113". Base: published beta112 vc259.

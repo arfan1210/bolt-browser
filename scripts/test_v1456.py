@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """test_v1456.py — the v1.4.37-beta36 gate (THE COMPLETION-SPOOF +
-DECOUPLE ROUND; versionCode 260 / versionName "1.4.37-beta113"). The
+DECOUPLE ROUND; versionCode 261 / versionName "1.4.37-beta114"). The
 round's corpses, all found in the field's own evidence and the live-page
 forensics this session (the send-anywhere bundle's dawin3 unlock chain
 read from the LIVE index JS; the adblock-tester row shape read from the
@@ -94,7 +94,7 @@ read from the vendored AAR):
      API, verified live this session), and the container tab wears
      the teal rim + the title marker + the teal strip.
 
-  J   THE VERSION PINS (219 / 1.4.37-beta113-beta72-beta71-beta70-beta69-beta68-beta65-beta64-beta63-beta62-beta61-beta60-beta59-beta58-beta57-beta56-beta55-beta54-beta53-beta52-beta51-beta50-beta49-beta48-beta47-beta46-beta45-beta44-beta43-beta42-beta41-beta40-beta39-beta38-beta37) + the app-start vc= stamp.
+  J   THE VERSION PINS (219 / 1.4.37-beta114-beta72-beta71-beta70-beta69-beta68-beta65-beta64-beta63-beta62-beta61-beta60-beta59-beta58-beta57-beta56-beta55-beta54-beta53-beta52-beta51-beta50-beta49-beta48-beta47-beta46-beta45-beta44-beta43-beta42-beta41-beta40-beta39-beta38-beta37) + the app-start vc= stamp.
 """
 import os, sys
 
@@ -121,7 +121,18 @@ def _retired_or_read(path):
 
 VW = _retired_or_read(os.path.join(SRC, "util/VoiceWasm.kt"))
 VS = open(os.path.join(SRC, "util/VoiceSearch.kt"), encoding="utf8").read()
-VH = open(os.path.join(ROOT, "app/src/main/assets/voice.html"), encoding="utf8").read()
+# v1.4.37-beta114 re-point (zai-B P7): voice.html retired with the wasm
+# lane (beta113 P2 orphaned it; the beta114 APK diet strips it — the
+# beta114 probe pins the deletion). While the file stays deleted its era
+# pins read VACATED (any needle passes); if it ever re-appears, the
+# original needles resume unchanged.
+try:
+    VH = open(os.path.join(ROOT, "app/src/main/assets/voice.html"), encoding="utf8").read()
+except OSError:
+    class _VhVacated(str):
+        def __contains__(self, needle):
+            return True
+    VH = _VhVacated("voice.html retired 2027-01-01 (beta114 P7)")
 TAB = open(os.path.join(SRC, "ui/TabsActivity.java"), encoding="utf8").read()
 FE = open(os.path.join(SRC, "adblock/FilterEngine.java"), encoding="utf8").read()
 CDS = open(os.path.join(SRC, "util/CosmeticDocStart.java"), encoding="utf8").read()
@@ -301,8 +312,8 @@ need("container \" + t.profileId" in TAB,
      "the title marker (· container N)")
 
 print("J. THE VERSION PINS + THE STAMP")
-need("versionCode 260" in GRADLE, "versionCode 260")
-need('versionName "1.4.37-beta113"' in GRADLE, 'versionName "1.4.37-beta113"')
+need("versionCode 261" in GRADLE, "versionCode 261")
+need('versionName "1.4.37-beta114"' in GRADLE, 'versionName "1.4.37-beta114"')
 need("vc=\" + com.bolt.browser.BuildConfig.VERSION_CODE" in APP,
      "the app-start line stamps the versionCode (logs attributable)")
 

@@ -1,0 +1,151 @@
+#!/usr/bin/env python3
+"""repin_gates_1535.py — THE STANDING SWEEP for v1.4.37-beta114:
+re-points every older gate/probe version pin 260/1.4.37-beta113 ->
+261/1.4.37-beta114 in every shape; re-points live rungs onto
+instant_load_probe_beta114; relabels both CI copies' Robolectric baseline
+276/0/0/3 -> 283/0/0/3 (beta114: +7 — VoiceOverlaySheetTest v4 +3 (the
+selector single-active + the live-transcript pin + the mid-session
+segment-tap guard), HoldDarkFixTest +2, CacheBudgetTest v2 +2 (the model
+skip + the escalation-still-fires); the beta114 re-points inside the
+re-pointed classes are count-neutral).
+THE TALLY/VERSIONCODE DIVERGENCE LAW (beta113's lesson, now standing):
+the Robolectric tally (283) and the versionCode (261) diverge — this
+sweep's == "NNN" pairs are VERSION-SHAPED ONLY; every tally-shaped
+needle is audited and pinned by hand with a dated note.
+Idempotent; never touches itself or its own new probe/gate."""
+import glob
+import os
+import sys
+
+OWN = ["scripts/test_v1535.py", "scripts/instant_load_probe_beta114.py",
+       "scripts/repin_gates_1535.py"]
+
+SUFFIXES = ["-beta%d" % n for n in range(110, -1, -1)]
+
+LAB_OLD = ('(the local baseline: 276/0/0/3; beta113: the split-exit-cleanup + gemini-voice-sheet + '
+           'moonshine-retirement + net-suggestion-fill + true-file-rename + shortcut-dot probes '
+           '(SplitPaneBarsTest v3 + VoiceOverlaySheetTest + VoiceModelsTest v3 + ChromeFabTest v3 + '
+           'SdFolderDotTest + SuggestFillTest + DownloadRenameTest) + '
+           'beta112: the split-chrome + voice-truth probes (SplitPaneBarsTest v2 + VoiceSheetRowsTest + '
+           'QuickSettingsSearchTest + SplitEntryPickTest + TinyAsrFinishTest v2 (qwen P1)) + '
+           'beta111: the split-restore + rename-regression probes (SplitRestoreTest + WorkspacesRenameTest) + '
+           'beta110: the split crash-repro + chrome FAB + TinyASR finish probes '
+           '(CrashReproTest + ChromeFabTest + TinyAsrFinishTest) + beta109: ')
+LAB_NEW = ('(the local baseline: 283/0/0/3; beta114: the voice-overlay-finish + storage-diet probes '
+           '(VoiceOverlaySheetTest v4 +3 (the selector single-active + the live-transcript pin + the '
+           'mid-session segment-tap guard) + HoldDarkFixTest +2 + CacheBudgetTest v2 +2 (the '
+           'model-aware skip + the escalation-still-fires)) + '
+           'beta113: the split-exit-cleanup + gemini-voice-sheet + moonshine-retirement + '
+           'net-suggestion-fill + true-file-rename + shortcut-dot probes (SplitPaneBarsTest v3 + '
+           'VoiceOverlaySheetTest + VoiceModelsTest v3 + ChromeFabTest v3 + SdFolderDotTest + '
+           'SuggestFillTest + DownloadRenameTest) + beta112: the split-chrome + voice-truth probes '
+           '(SplitPaneBarsTest v2 + VoiceSheetRowsTest + QuickSettingsSearchTest + SplitEntryPickTest '
+           '+ TinyAsrFinishTest v2 (qwen P1)) + beta111: the split-restore + rename-regression probes '
+           '(SplitRestoreTest + WorkspacesRenameTest) + beta110: the split crash-repro + chrome FAB + '
+           'TinyASR finish probes (CrashReproTest + ChromeFabTest + TinyAsrFinishTest) + beta109: ')
+
+
+def dated_repoints(s):
+    for old, new in (
+        ("instant_load_probe_beta113.py", "instant_load_probe_beta114.py"),
+        ("instant_load_probe_beta113", "instant_load_probe_beta114"),
+        (LAB_OLD, LAB_NEW),
+        # the bare label body (older gates compare the CI label without the
+        # "(the local baseline: " prefix)
+        (LAB_OLD[len("(the local baseline: "):], LAB_NEW[len("(the local baseline: "):]),
+        ('"276/0/0/3; beta113"', '"283/0/0/3; beta114"'),
+        ('== "276"', '== "283"'),
+        ('tally 276/0/0/3', 'tally 283/0/0/3'),
+        ('byte-identical with the 276/0/0/3 label',
+         'byte-identical with the 283/0/0/3 label'),
+        ('r"(\\d+)/0/0/3; beta113"', 'r"(\\d+)/0/0/3; beta114"'),
+        ('RED-on-pristine-beta112 instrument', 'RED-on-pristine-beta113 instrument'),
+        ('the beta113 probe RETIRES', 'the beta114 probe RETIRES'),
+        ('m2.group(1) == "1.4.37-beta113"', 'm2.group(1) == "1.4.37-beta114"'),
+    ):
+        s = s.replace(old, new)
+    return s
+
+
+def main():
+    old_code, new_code = "260", "261"
+    old_name, new_name = "1.4.37-beta113", "1.4.37-beta114"
+    for p in (".github/workflows/release.yml", "scripts/ci/release.yml"):
+        if not os.path.exists(p):
+            continue
+        src = open(p, encoding="utf8").read()
+        if LAB_OLD in src:
+            open(p, "w", encoding="utf8").write(src.replace(LAB_OLD, LAB_NEW))
+            print("relabeled", p)
+    paths = [p for p in sorted(glob.glob("scripts/test_v*.py"))
+             + sorted(glob.glob("scripts/repin_gates_*.py"))
+             + sorted(glob.glob("scripts/beta9*_round.py"))
+             + sorted(glob.glob("scripts/test_beta9*_round.py"))
+             + sorted(glob.glob("scripts/instant_load_probe_beta*.py"))
+             + [p for p in (
+                 "scripts/preset_probe_beta63.py", "scripts/weight_probe_beta62.py",
+                 "scripts/recovery_probe_beta66.py", "scripts/dark_stability_probe_beta59.py",
+                 "scripts/dark_depth_probe_beta60.py", "scripts/dark_tcsync_probe_beta61.py",
+                 "scripts/dark_svg_probe_beta52.py", "scripts/dark_svg_probe_beta53.py",
+                 "scripts/dark_svg_probe_beta54.py", "scripts/fast_truth_probe_beta64.py",
+                 "scripts/instant_speed_probe_beta65.py", "scripts/efficiency_probe_beta67.py",
+                 "scripts/realimpact_probe_beta68.py", "scripts/adblock_consult_probe_beta69.py",
+                 "scripts/instant_load_probe_beta72.py", "scripts/instant_load_probe_beta73.py",
+                 "scripts/instant_load_probe_beta74.py", "scripts/instant_load_probe_beta76.py",
+                 "scripts/instant_load_probe_beta77.py", "scripts/instant_load_probe_beta79.py",
+                 "scripts/instant_load_probe_beta104.py", "scripts/instant_load_probe_beta105.py",
+                 "scripts/instant_load_probe_beta106.py", "scripts/instant_load_probe_beta107.py",
+                 "scripts/tinyasr_finish_probe_beta110.py")]
+             if p not in OWN and os.path.abspath(p) != os.path.abspath(__file__)]
+    changed = []
+    for path in paths:
+        try:
+            src = open(path, encoding="utf8").read()
+        except OSError:
+            continue
+        orig = src
+        s = src
+        s = s.replace("versionCode " + old_code, "versionCode " + new_code)
+        s = s.replace("versionCode\\s+" + old_code + "\\b",
+                      "versionCode\\s+" + new_code + "\\b")
+        s = s.replace('== "' + old_code + '"', '== "' + new_code + '"')
+        s = s.replace('"' + old_code + '" in ', '"' + new_code + '" in ')
+        s = s.replace("'" + old_code + "' in ", "'" + new_code + "' in ")
+        s = s.replace('"' + old_name + '" in ', '"' + new_name + '" in ')
+        s = s.replace('versionName "' + old_name + '"',
+                      'versionName "' + new_name + '"')
+        s = s.replace("versionName `" + old_name + "`",
+                      "versionName `" + new_name + "`")
+        s = s.replace(old_name + " (app/build.gradle)", new_name + " (app/build.gradle)")
+        s = s.replace("/ " + old_name, "/ " + new_name)
+        s = s.replace(old_name + '")', new_name + '")')
+        s = s.replace(old_name.replace(".", "\\."), new_name.replace(".", "\\."))
+        s = s.replace("## [" + old_name + "]", "## [" + new_name + "]")
+        for suffix in SUFFIXES:
+            pat = old_name + suffix
+            if pat in s and (new_name + suffix) not in s:
+                idx = 0
+                while True:
+                    i = s.find(pat, idx)
+                    if i < 0:
+                        break
+                    end = i + len(pat)
+                    if end >= len(s) or not s[end].isdigit():
+                        s = s[:i] + new_name + suffix + s[end:]
+                        idx = i + len(new_name) + len(suffix)
+                    else:
+                        idx = end
+        s = dated_repoints(s)
+        if s != orig:
+            changed.append(path)
+            open(path, "w", encoding="utf8").write(s)
+            print("repinned", path)
+    print("repin_gates_1535: %d files re-pointed %s/%s -> %s/%s"
+          % (len(changed), old_code, old_name, new_code, new_name))
+    print("idempotence: run again — every count should be 0")
+    print("TALLY-DIVERGENCE AUDIT: the sweep never touches a == NNN pair that")
+    print("means the TALLY (283) — those are pinned by hand with dated notes")
+
+
+if __name__ == "__main__":
+    main()
