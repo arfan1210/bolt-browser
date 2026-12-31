@@ -1,5 +1,61 @@
 # Changelog
 
+## [1.4.37-beta110] — 2026-12-31 (Round 5: SPLIT TRUTH + CHROME FAB + TINYASR FINISH + SYSTEM ONLINE VOICE + HOUSE STYLE + LAUNCH GUARDS — Round 4 wins preserved)
+
+versionCode 257 / "1.4.37-beta110". Base: published beta109 vc256.
+
+(P1) **SPLIT CRASH + CRASH VISIBILITY.** A house uncaught-exception handler
+(BoltApp) writes a privacy-safe record (signature, top frame, thread, top
+12 frames — no URLs/cookies/tokens) to `files/crash/last.txt`, logs
+`crash caught sig=... top=...`, and the next launch logs `crash last=...`
+and `crash restore workspace=<name> tabs=<n>`. The split-pick result now
+returns a tab ID and resolves by identity against the live list
+(`pickTabForPaneByTid`); a vanished id is an honest no-op (`stale=1`). The
+active workspace is persisted on every switch (`Workspaces.markLive`) and
+reconciled at cold start (`reconcileLive`). New Robolectric replay suite
+CrashReproTest (r1-r6 + stale id + crash record).
+
+(P2) **ONE CHROME OWNER + THE FLOATING CHROME BUTTON.** `applySplitChrome`
+is the only owner of the global bars in split; every bars/IME/inset/
+fullscreen path early-returns when `splitOn()`, so the ghost bottom bar can
+never reappear over a pane. Every pane overflow has a Fullscreen entry
+(`split fullscreen on=1|0 src=pane|global|page`) hiding both pane bars and
+the divider grip. The existing draggable/snap/persisted HoverButton is now
+the floating chrome button (default ON, pref `chromeFab`, Interactions row
+"Floating chrome button"): one tap hides/shows ALL chrome at will in normal
+and split mode (`chrome fab toggle hidden=1|0 mode=normal|split`). New
+Robolectric ChromeFabTest.
+
+(P3) **TINYASR FINISH CONTRACT + DEDUPE BELT.** `stopAndDecodeTiny` resets
+the streaming preview commits before applying the finish pass (replace
+wins), so the utterance appears ONCE (`voice tinyasr finish mode=replace|
+reset commits=<n> words=<n>`). The belt `TinyAsr.dedupeHalves` collapses a
+near-duplicate half pair (`voice dedupe fired=1`). New fixed-WAV probe
+`scripts/tinyasr_finish_probe_beta110.py` (rubik's sentence -> 10 words
+once; 2-sentence -> each once) + Robolectric TinyAsrFinishTest.
+
+(P4) **SYSTEM (ONLINE) VOICE TIER.** A new "System (online) — 0 MB" tier
+via Android SpeechRecognizer: streaming partials into the live text,
+onRmsChanged drives the same spectrum, en-US default, zero model storage.
+It is NEVER default: the first use asks an explicit consent sheet
+(`voiceSysConsent`), and the engine row carries an Online badge. Diag
+`voice engine=system stream=1 partials=<n> rms=<n>`. The wasm lane is
+relabeled honestly ("slow offline fallback") after the beta109 log showed
+threads=1 sab=0 iso=0 (no crossOriginIsolated on WebView 159).
+
+(P5) **SETTINGS HOUSE STYLE.** Shared builders in Ui (`sheetHeading`,
+`sheetNote`, `sheetRow`, `badge`) replace the bespoke voice-model sheet
+text/rows; engine rows carry Local/Online badges and the 48 dp rhythm.
+
+(P6) **LAUNCH + DIET GUARDS.** deepReclaim is deferred 1500 ms after first
+paint (`armDeepReclaimDeferred`) and its breakdown passes are bounded to
+300 ms and resume (was 1500 ms, ms=1588 on the owner's launch). Profile
+trim also clears the real cache dir (`cacheDir/Profile N`). Favicon sweep
+aims 64 KB under the 1 MB cap and trims .miss flags so the class lands
+<= 1024 KB. StorageTruth counts `crash` in its own class.
+
+WINS PRESERVED (beta106 + beta107 + beta108 + beta109): the beta108 PHANTOM SEARCH fix + settings parity entries=81 phantoms=0, interactions rows=8, prefs<=148kb, idle Data <=50MB, voiceModels diag + budget notice tap=1, favicon cap 1MB, cache-guard honest freedBy line, incognito wipe, TinyASR speed + partials + spectrum.
+
 ## [1.4.37-beta109] — 2026-12-31 (Round 4: SETTINGS PARITY + SPLIT PER-PANE BARS + TINYASR THIRD ENGINE + LAST-BLOAT DIET)
 
 versionCode 256 / "1.4.37-beta109". Base: published beta108 vc255.

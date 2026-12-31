@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""instant_load_probe_beta109.py — v1.4.37-beta108 (THE VOICE-MODEL SETTINGS
+"""instant_load_probe_beta110.py — v1.4.37-beta108 (THE VOICE-MODEL SETTINGS
 TRUTH + STORAGE DIET ROUND)'s RED->GREEN instrument. Started by Freebuff
 (8a70889f, 10 checks); extended by zai to the full law set.
 
@@ -60,9 +60,9 @@ TAB = rd("app/src/main/java/com/bolt/browser/core/Tab.java")
 VMT = rd("app/src/test/java/com/bolt/browser/util/VoiceModelsTest.java")
 
 print("A. the version")
-need("versionCode 256" in GRADLE and 'versionName "1.4.37-beta109"' in GRADLE,
-     "A1 versionCode 256 / 1.4.37-beta109")
-need("## [1.4.37-beta109]" in CHANGELOG, "A2 the CHANGELOG carries the beta108 entry")
+need("versionCode 257" in GRADLE and 'versionName "1.4.37-beta110"' in GRADLE,
+     "A1 versionCode 257 / 1.4.37-beta110")
+need("## [1.4.37-beta110]" in CHANGELOG, "A2 the CHANGELOG carries the beta108 entry")
 
 print("B. P1.1 THE PHANTOM SEARCH IS FIXED BY BUILDING THE ROWS")
 _adv = _slice(SI, "private void buildAdvanced(List<Row> rows) {", "\n    private void ", 60000)

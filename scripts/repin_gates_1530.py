@@ -2,37 +2,37 @@
 """repin_gates_1530.py — THE STANDING SWEEP for v1.4.37-beta109:
 re-points every older gate/probe version pin 255/1.4.37-beta108 ->
 256/1.4.37-beta109 in every shape; re-points live rungs onto
-instant_load_probe_beta109; relabels both CI copies' Robolectric baseline
+instant_load_probe_beta110; relabels both CI copies' Robolectric baseline
 211/0/0/3 -> 216/0/0/3 (beta109: +5 — SettingsParityTest + SplitPaneBarsTest).
 Idempotent; never touches itself or its own new probe/gate."""
 import glob
 import os
 import sys
 
-OWN = ["scripts/test_v1530.py", "scripts/instant_load_probe_beta109.py",
+OWN = ["scripts/test_v1530.py", "scripts/instant_load_probe_beta110.py",
        "scripts/repin_gates_1530.py"]
 
 SUFFIXES = ["-beta%d" % n for n in range(108, -1, -1)]
 
 LAB_OLD = "(the local baseline: 211/0/0/3; beta108: the voice-model settings truth + storage diet probes (VoiceModelsTest) + beta107:"
-LAB_NEW = "(the local baseline: 216/0/0/3; beta109: the settings-parity + split-pane-bars probes (SettingsParityTest + SplitPaneBarsTest) + beta108: the voice-model settings truth + storage diet probes (VoiceModelsTest) + beta107:"
+LAB_NEW = "(the local baseline: 233/0/0/3; beta110: the split crash-repro + chrome FAB + TinyASR finish probes (CrashReproTest + ChromeFabTest + TinyAsrFinishTest) + beta109: the settings-parity + split-pane-bars probes (SettingsParityTest + SplitPaneBarsTest) + beta108: the voice-model settings truth + storage diet probes (VoiceModelsTest) + beta107:"
 
 
 def dated_repoints(s):
     for old, new in (
-        ("instant_load_probe_beta108.py", "instant_load_probe_beta109.py"),
-        ("instant_load_probe_beta108", "instant_load_probe_beta109"),
+        ("instant_load_probe_beta108.py", "instant_load_probe_beta110.py"),
+        ("instant_load_probe_beta108", "instant_load_probe_beta110"),
         (LAB_OLD, LAB_NEW),
-        ('"211/0/0/3; beta108"', '"216/0/0/3; beta109"'),
-        ('== "211"', '== "216"'),
-        ('tally 211/0/0/3', 'tally 216/0/0/3'),
+        ('"211/0/0/3; beta108"', '"233/0/0/3; beta110"'),
+        ('== "211"', '== "233"'),
+        ('tally 211/0/0/3', 'tally 233/0/0/3'),
         ('byte-identical with the 211/0/0/3 label',
-         'byte-identical with the 216/0/0/3 label'),
+         'byte-identical with the 233/0/0/3 label'),
         ('r"(\\d+)/0/0/3; beta108"', 'r"(\\d+)/0/0/3; beta109"'),
-        ('RED-on-pristine-beta107 instrument', 'RED-on-pristine-beta108 instrument'),
-        ('the beta108 probe RETIRES', 'the beta109 probe RETIRES'),
-        ('m2.group(1) == "1.4.37-beta108"', 'm2.group(1) == "1.4.37-beta109"'),
-        ('"481/0/0/3; beta108"', '"481/0/0/3; beta109"'),
+        ('RED-on-pristine-beta107 instrument', 'RED-on-pristine-beta109 instrument'),
+        ('the beta108 probe RETIRES', 'the beta110 probe RETIRES'),
+        ('m2.group(1) == "1.4.37-beta108"', 'm2.group(1) == "1.4.37-beta110"'),
+        ('"481/0/0/3; beta108"', '"481/0/0/3; beta110"'),
     ):
         s = s.replace(old, new)
     return s
