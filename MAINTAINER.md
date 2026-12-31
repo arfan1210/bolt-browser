@@ -692,6 +692,17 @@ Branch `freebuff/b109` from wip/v1437 head 963a03ba (beta108 vc255).
   assets attach to both releases; the app downloads them sha256-verified
   from the beta109 release. The G80 dotprod/NEON fallback + streaming +
   spectrum + A/B remain the owner's device checklist (HANDBACK 0.6/0.7).
+- **PUBLISHED (zai, Actions run 52925678305 SUCCESS — the tag push
+  auto-ran release.yml; no dispatch, no local build).** The Rust engine
+  step passed IN CI (the round's biggest risk — the cross-compile works).
+  APK 2,928,591 B (sha256 a62b2772…b874c, md5 9924dce2…f600), aapt2
+  256/1.4.37-beta109, cert pin EXACT (three-way verified incl. the
+  anonymous download-back). Engine assets on BOTH releases
+  (Bolt-tinyasr-arm64.so 1,808,136 B sha256 40776ca2…3315 +
+  Bolt-tinyasr-engine.json whose sha/size match the .so byte-exactly;
+  both byte-identical across repos). Dual publish SOURCE then RELEASES,
+  both prerelease=true; /latest stays v1.4.36 on both; main UNMOVED.
+  Full trail: scripts/v1437b109/publish_meta.json.
 
 ## THE BETA108 ROUND RECORD (2026-12-31, zai + Freebuff — THE VOICE-MODEL SETTINGS TRUTH + STORAGE DIET ROUND; v1.4.37-beta108 vc255, the TWENTY-EIGHTH GitHub-built beta)
 

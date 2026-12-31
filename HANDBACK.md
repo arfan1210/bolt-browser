@@ -163,6 +163,27 @@ beta108 and older editions follow below as history.
   live partials word-by-word, the final punctuated pass, spectrum smooth,
   A/B vs Moonshine, per-engine delete, keep-OFF evict — §0.6 items 4-5.
 
+### 0.8 PUBLISHED — the verified trail (zai, Actions run 52925678305)
+- **Actions run 52925678305 SUCCESS** (the tag push auto-ran release.yml;
+  no dispatch, no local build — L1 held). The Rust engine step PASSED in
+  CI (the round's biggest risk — the cross-compile works), the full gate
+  ladder green in CI, Robolectric smoke green, the build + sign green.
+- **APK 2,928,591 B** (< 3,000,000 — the size law holds), sha256
+  a62b2772c5999c519d13de7d7d6ee88e0d9b8958654f268df8f4b8341dfb874c, md5
+  9924dce2f25a5942bbca188f1f10f600; aapt2: versionCode='256'
+  versionName='1.4.37-beta109'; cert pin
+  bcd57eb42ca770a340f78ad64b56999d6238f88ab194cc8c787ee46082938ae4 EXACT
+  (keytool pre-build, apksigner in CI, apksigner on the anonymous
+  download-back).
+- **The engine assets landed on BOTH releases**: Bolt-tinyasr-arm64.so
+  (1,808,136 B, sha256 40776ca2…3315) + Bolt-tinyasr-engine.json (372 B)
+  — the manifest's sha256/size match the .so byte-exactly on the
+  download-back, and the .so is byte-identical on both repos.
+- **Dual publish SOURCE then RELEASES, both prerelease=true; /latest
+  stays v1.4.36 on both; main UNMOVED** (3db44398, parked since 12-22).
+  The APK download-back is byte-identical on both.
+- scripts/v1437b109/publish_meta.json carries the verified trail.
+
 ### (history) the beta108 edition follows
 
 ## v1.4.37-beta108 edition (archived below as history)
