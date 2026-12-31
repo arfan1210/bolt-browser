@@ -87,3 +87,28 @@ version ceremony 259/beta112, CI publish, records.
   SettingsHomeActivity index+search, BrowserActivity QS sheet + split
   + resume gate, TabsActivity pick mode, SplitState, mountPane/showTab
   attach paths). Plan written. Next: P2.
+
+## Log (cont.)
+- 2026-12-31 (zai): ALL FIVE TRACTABLE ITEMS LANDED on freebuff/b112
+  (each commit pushed the same step; compile leg green each time):
+  - 730a5b56 P0 plan (heartbeat)
+  - 03c8e6ae P2 voice sheet two-line engine cards (SettingsItemsActivity;
+    audit verdict: the other multi-button rows use narrow chips — not
+    starved; the voice sheet was the only corpse)
+  - 6a78eea5 P3 the REAL quick-settings search (shared 81-entry index via
+    SettingsHomeActivity.buildIndexFor + Sink; EditText + in-sheet results;
+    diag quick search len=<n> results=<m> shown=<s>)
+  - 8ac57fb1 P4 split entry PICKER (REQ_SPLIT_ENTER=1043, pick_enter extra,
+    new_blank marker; enterSplitWithTab never closes a pre-existing tab)
+  - 258afd08 P5+P6 (bar-inset law + bottom-anchored bottom bar + Settings/
+    Dark-Light overflow door + exit inset cleanup; P6 kills the two
+    no-change skinGen bumps — value-equal theme re-pick + the dead
+    fullscreen bump)
+  Compile: compileDebugJavaWithJavac BUILD SUCCESSFUL after each item.
+  Split Robolectric suites green: ChromeFabTest 5, CrashReproTest 8,
+  SplitPaneBarsTest 5 (+2 new: fullscreen inset collapse, exit inset
+  reset), SplitRestoreTest 7, SplitViewTest 4 — 29/29, 0 failures.
+- Next: the beta112 probe (RED on beta111 tag/GREEN here), the voice-sheet +
+  quick-search Robolectric tests, full suite + ladder locally, then qwen
+  P1/P7 review + the version ceremony. qwen not yet on the branch
+  (checked at 258afd08; will re-fetch before review).
