@@ -585,8 +585,13 @@ public class SettingsItemsActivity extends BaseListActivity {
         TextView note = new TextView(this);
         note.setTextSize(13);
         note.setTextColor(Fx.dim(this));
-        note.setText("Per model: size, active/unused. Delete frees bytes; the model "
-                + "re-downloads on next use. Keep toggle controls shutdown eviction.");
+        // beta108: Freebuff's rewrite dropped the beta107 honesty ("voice
+        // search keeps working"); both truths ride the note
+        note.setText("Per model: size, active/unused. Deleting removes the model files "
+                + "only — voice search keeps working (it falls back to the phone's "
+                + "engine) and Bolt's model downloads again the next time you use it. "
+                + "With \"Keep voice models\" off (the default) the models also leave "
+                + "when you close Bolt.");
         note.setPadding(Fx.dp(this, 4), Fx.dp(this, 4), Fx.dp(this, 4), Fx.dp(this, 8));
         body.addView(note, new LinearLayout.LayoutParams(-1, -2));
 

@@ -80,8 +80,8 @@ def need(ok, name):
 
 
 print("A — P1: THE NET ROTATION + POSTURE + MEASURED CORRECTION LAWS")
-need('versionCode 254' in build and 'versionName "1.4.37-beta107"' in build,
-     "the release bump: versionCode 254 / versionName 1.4.36")
+need('versionCode 255' in build and 'versionName "1.4.37-beta108"' in build,
+     "the release bump: versionCode 255 / versionName 1.4.36")
 need("netDisplayed" in geom and "displayDegForPosture" in geom
      and "rotCorrection" in geom,
      "the three v1.4.36 geometry laws exist (netDisplayed / "

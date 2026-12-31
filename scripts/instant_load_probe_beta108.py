@@ -1,36 +1,147 @@
 #!/usr/bin/env python3
-"""instant_load_probe_beta108.py"""
-import os, sys
-ROOT=os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-TREE=sys.argv[1] if len(sys.argv)>1 else ROOT
-FAILS=[]
-def need(c,w):
-    if not c: FAILS.append(w); print("  FAIL: "+w)
-    else: print("  ok:   "+w)
+"""instant_load_probe_beta108.py — v1.4.37-beta108 (THE VOICE-MODEL SETTINGS
+TRUTH + STORAGE DIET ROUND)'s RED->GREEN instrument. Started by Freebuff
+(8a70889f, 10 checks); extended by zai to the full law set.
+
+RED exit-1-BY-DESIGN on the pristine beta107 tree (254 / 1.4.37-beta107: the
+"Voice models" and "Storage budget" rows were built in buildPrivacy while
+their search entries deep-link CAT=advanced — search showed them under
+Advanced and the tap opened a list with no such row; both voice tiers were
+keepers forever; the budget named biggest=voiceModels and offered nothing;
+prefsTop explained 36kb of a 4260kb class and skipped any name over 48
+chars; favicons had a 50 MB budget; no keep toggle, no shutdown evict, no
+per-model delete; the diet logged nothing when it freed nothing) — GREEN
+here. An optional tree path argument runs it against another checkout."""
+import os
+import sys
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+TREE = sys.argv[1] if len(sys.argv) > 1 else ROOT
+FAILS = []
+
+
+def need(cond, what):
+    if not cond:
+        FAILS.append(what)
+        print("  FAIL: " + what)
+    else:
+        print("  ok:   " + what)
+
+
 def rd(p):
     try:
-        with open(os.path.join(TREE,p),encoding="utf8",errors="replace") as f: return f.read()
-    except OSError: return ""
-GRADLE=rd("app/build.gradle"); ST=rd("app/src/main/java/com/bolt/browser/util/StorageTruth.kt")
-VW=rd("app/src/main/java/com/bolt/browser/util/VoiceWasm.kt")
-SI=rd("app/src/main/java/com/bolt/browser/ui/SettingsItemsActivity.java")
-DW=rd("app/src/main/java/com/bolt/browser/util/DataWipe.java")
-DR=rd("app/src/main/java/com/bolt/browser/util/DeepReclaim.java")
-CG=rd("app/src/main/java/com/bolt/browser/util/CacheGuard.kt")
-print("A version")
-need("versionCode 255" in GRADLE and 'versionName "1.4.37-beta108"' in GRADLE, "A1 version")
-print("B voice settings truth")
-need('"Voice models"' in SI and "showVoiceModels" in SI, "B1 row")
-need('settings voice row shown models=' in SI, "B2 shown diag")
-need('voice models delete name=' in SI, "B3 delete diag")
-need('voice tier evict name=' in DR, "B4 tier evict")
-need('voice evict shutdown freedBytes=' in DW, "B5 shutdown evict")
-print("C prefs")
-need("no_backup" in ST and "take(5)" in ST, "C1 prefsTop")
-print("D favicons")
-need('favicons evict freedBytes=' in DW, "D1 favicons")
-print("E budget")
-need('Settings > Voice models to free it' in CG, "E1 budget toast")
+        with open(os.path.join(TREE, p), encoding="utf8", errors="replace") as fh:
+            return fh.read()
+    except OSError:
+        return ""
+
+
+def _slice(text, a, b, n=9000):
+    if a not in text:
+        return ""
+    t = text.split(a, 1)[1]
+    if b and b in t:
+        t = t.split(b, 1)[0]
+    return t[:n]
+
+
+GRADLE = rd("app/build.gradle")
+CHANGELOG = rd("CHANGELOG.md")
+SI = rd("app/src/main/java/com/bolt/browser/ui/SettingsItemsActivity.java")
+SH = rd("app/src/main/java/com/bolt/browser/ui/SettingsHomeActivity.java")
+VW = rd("app/src/main/java/com/bolt/browser/util/VoiceWasm.kt")
+VS = rd("app/src/main/java/com/bolt/browser/util/VoiceSearch.kt")
+DW = rd("app/src/main/java/com/bolt/browser/util/DataWipe.java")
+DR = rd("app/src/main/java/com/bolt/browser/util/DeepReclaim.java")
+CG = rd("app/src/main/java/com/bolt/browser/util/CacheGuard.kt")
+ST = rd("app/src/main/java/com/bolt/browser/util/StorageTruth.kt")
+FV = rd("app/src/main/java/com/bolt/browser/util/FaviconStore.kt")
+TAB = rd("app/src/main/java/com/bolt/browser/core/Tab.java")
+VMT = rd("app/src/test/java/com/bolt/browser/util/VoiceModelsTest.java")
+
+print("A. the version")
+need("versionCode 255" in GRADLE and 'versionName "1.4.37-beta108"' in GRADLE,
+     "A1 versionCode 255 / 1.4.37-beta108")
+need("## [1.4.37-beta108]" in CHANGELOG, "A2 the CHANGELOG carries the beta108 entry")
+
+print("B. P1.1 THE PHANTOM SEARCH IS FIXED BY BUILDING THE ROWS")
+_adv = _slice(SI, "private void buildAdvanced(List<Row> rows) {", "\n    private void ", 60000)
+_needle = 'action(R.drawable.ic_mic, "Voice models", null, this::showVoiceModels)'
+_needle2 = 'action(R.drawable.ic_dl_arch, "Storage budget", null, this::showStorageBudget)'
+_priv = _slice(SI, "private void buildPrivacy(List<Row> rows) {", "\n    private void ", 80000)
+need(_needle in _adv, "B1 the Voice models row is BUILT in the Advanced list (the search entry's own category)")
+need(_needle2 in _adv, "B2 the Storage budget row is BUILT in the Advanced list too (the same phantom)")
+need(_needle not in _priv and _needle2 not in _priv, "B3 neither row stays behind in the Privacy list")
+need('putExtra(DeepSettingsActivity.CAT, "advanced")' in _slice(SH, '"Voice models", getString(R.string.cat_advanced)', "}))")
+     and 'putExtra("pick", "voice_models")' in SH,
+     "B4 the search entry deep-links CAT=advanced + pick=voice_models (the list that now holds the row)")
+need('"settings voice row shown models="' in SI, "B5 the diag: settings voice row shown models=<n> bytes=<kb>")
+
+print("C. P1.2 THE ROW: per-model truth + delete each + delete all")
+need("fun modelNames()" in VW and "fun modelSize(" in VW and "fun deleteModel(" in VW
+     and "fun isActive(" in VW and "fun modelCount(" in VW,
+     "C1 VoiceWasm names, sizes, deletes and ranks the models")
+_need = _slice(SI, "void showVoiceModels() {", "private void clearDataDialog() {")
+need("VoiceWasm.modelNames()" in _need and '"Delete"' in _need and "VoiceWasm.deleteModel(this, dn)" in _need,
+     "C2 the sheet lists every model with its own Delete")
+need('(active ? "(active)" : "(unused)")' in _need, "C3 each model says active / unused")
+need('"voice models delete name=" + dn' in _need and '" freedBytes="' in _need,
+     "C4 the diag: voice models delete name=<model> freedBytes=<kb>")
+need('"Delete all models"' in _need and "VoiceWasm.deleteModels(this)" in _need
+     and '"voice models delete name=all freedBytes="' in _need,
+     "C5 Delete all + its diag")
+need('breakdown(this, "afterVoiceDelete"' in _need, "C6 a breakdown follows the delete (voiceModels= must drop to match)")
+
+print("D. P1.3 THE ONE-ACTIVE-TIER LAW")
+need("fun evictUnusedTiers(" in VW and "if (name == active) continue" in VW,
+     "D1 the unused-tier evict skips the ACTIVE tier")
+_need = _slice(DR, "// v1.4.37-beta108 (P1.3)", "// v1.4.37-beta107 (P3)")
+need("VoiceWasm.evictUnusedTiers(app)" in _need and '"voice tier evict name="' in _need,
+     "D2 the upgrade deep-reclaim pass evicts the unused tier + names it")
+
+print("E. P1.4 THE NET-LOADABLE DEFAULT")
+need('Prefs.get(c).b("keepVoiceModels", false)' in VW, "E1 the keep toggle defaults OFF")
+_need = _slice(DW, "// v1.4.37-beta108 (P1.4)", "if (wCache) {")
+need("!com.bolt.browser.util.VoiceWasm.keepModels(app)" in _need and "VoiceWasm.deleteModels(app)" in _need
+     and '"voice evict shutdown freedBytes="' in _need,
+     "E2 close-Bolt evicts the models unless the user opted to keep them")
+need('keep.setText("Keep voice models between sessions")' in SI and "setKeepModels(this, on)" in SI,
+     "E3 the toggle rides the sheet")
+need('VoiceWasm.keepModels(a)' in VS and "VoiceWasm.tierLabel(a)" in VS,
+     "E4 the first-use prompt shows the tier size + the keep rule (honest re-download)")
+
+print("F. P1.5 THE BUDGET HAS NO DEAD-END")
+need('if (big == "voiceModels")' in CG and "Ui.snackbar(a, msg, \"Review\", open)" in CG
+     and 'putExtra("pick", "voice_models")' in CG,
+     "F1 biggest=voiceModels raises a TAP-ABLE bar that opens the row")
+need('"storage budget notice=voiceModels bytes="' in CG, "F2 the diag: storage budget notice=voiceModels bytes=")
+need("VoiceWasm.deleteModel" not in _slice(CG, "private fun budgetPass(", "/** the category holding the most bytes"),
+     "F3 the budget path NEVER auto-deletes a model")
+
+print("G. P3 THE HONEST DIET")
+need("private fun safePrint(" in ST and "sizes.take(5)" in ST, "G1 prefsTop: top 5, names sanitized")
+need("if (!SAFE_NAME.matches" not in ST, "G2 no name is skipped for its shape any more")
+need('" prefsFiles="' in ST and '" prefsRest="' in ST, "G3 the line carries the share the list cannot explain")
+need('n == "no_backup" -> "@noBackup"' in ST and '"noBackup", "deDir"' in ST,
+     "G4 no_backup is its own class")
+need("createDeviceProtectedStorageContext().dataDir" in ST and "1000-based" in ST,
+     "G5 P3.6: the device-protected dir is measured; the sheet states the Android gap")
+need("const val MAX_BYTES = 1024L * 1024L" in FV and "fun sweepOverBudget(" in FV
+     and "FaviconStore.sweepOverBudget(app)" in DW and '"favicons evict freedBytes="' in DW,
+     "G6 favicons: 1 MB budget in the store's own LRU, applied at shutdown")
+need('"profile trim kept=" + keptN' in TAB and '" trimmed=" + trimmed' in TAB,
+     "G7 the diet logs its summary even when it frees nothing")
+need("PROFILE_PREF_NAME" in TAB, "G8 the dangling-prefs sweep accepts prefixed profile prefs names")
+
+print("H. THE BEHAVIOURAL PROBES")
+for t in ("oneActiveTier_defaultIsBase_theOtherEvictsWhole", "perModelDelete_freesThatTierOnly_deleteAllFreesBoth",
+          "keepToggle_defaultsOff_andPersists", "faviconBudget_isOneMegabyte_theStoresOwnLruAppliesIt",
+          "prefsTop_namesLongAndOddNames_andTheLineCarriesTheRest",
+          "danglingPrefsSweep_understandsPrefixedProfileNames"):
+    need(t in VMT, "H1 VoiceModelsTest: " + t)
+
+print()
 if FAILS:
-    print("RED %d"%len(FAILS)); sys.exit(1)
-print("GREEN")
+    print("RED %d — the beta108 laws are absent (pristine beta107 tree)" % len(FAILS))
+    sys.exit(1)
+print("GREEN — the beta108 probe passes on this tree")

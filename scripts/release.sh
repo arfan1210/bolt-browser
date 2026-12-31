@@ -2531,6 +2531,7 @@ python3 scripts/test_v1525.py || { echo "ERROR: beta104 gate failed"; exit 1; }
 python3 scripts/test_v1526.py || { echo "ERROR: beta105 gate failed"; exit 1; }
 python3 scripts/test_v1527.py || { echo "ERROR: beta106 gate failed"; exit 1; }
 python3 scripts/test_v1528.py || { echo "ERROR: beta107 gate failed"; exit 1; }
+python3 scripts/test_v1529.py || { echo "ERROR: beta108 gate failed"; exit 1; }
 
 # v1.4.37-beta85 (the feat/features-fixes -> wip/v1437 merge, 2026-12-27)
 # — THE FEAT GATE FAMILY WIRES THE MERGED TREE: the beta97/98/99 round

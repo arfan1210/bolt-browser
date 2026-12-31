@@ -109,9 +109,9 @@ mh_code = strip(mh_raw)
 thin_code = strip(thin)
 
 print("V0 — version + changelog")
-need(re.search(r"versionCode\s+254\b", gradle) is not None, "versionCode 254")
-need(re.search(r'versionName\s+"1\.4\.37-beta107"', gradle) is not None,
-     'versionName "1.4.37-beta107"')
+need(re.search(r"versionCode\s+255\b", gradle) is not None, "versionCode 255")
+need(re.search(r'versionName\s+"1\.4\.37-beta108"', gradle) is not None,
+     'versionName "1.4.37-beta108"')
 need("## [1.4.25]" in chg85, "the 1.4.25 About-changelog entry landed")  # v1.4.37-beta85 re-point (2026-12-27, the merge + the STABLE-ONLY array retirement)
 need("math fonts" in chg85.lower(),
      "the changelog tells the math-reliability story")  # v1.4.37-beta85 re-point (2026-12-27, the merge + the STABLE-ONLY array retirement)  # v1.4.37-beta85 re-point (2026-12-27, the merge + the STABLE-ONLY array retirement)

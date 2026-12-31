@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""instant_load_probe_beta107.py — v1.4.37-beta107 (THE DEFAULT-SIZE TRUTH +
+"""instant_load_probe_beta108.py — v1.4.37-beta107 (THE DEFAULT-SIZE TRUTH +
 SPLIT CONTROL ROUND)'s RED->GREEN instrument.
 
 RED exit-1-BY-DESIGN on the pristine beta106 tree (253 / 1.4.37-beta106: the
@@ -67,9 +67,9 @@ SRT = rd_opt("app/src/test/java/com/bolt/browser/util/SplitRatioTest.java")
 R2T = rd_opt("app/src/test/java/com/bolt/browser/core/ReclaimV2Test.java")
 
 print("A. the version")
-need("versionCode 254" in GRADLE and 'versionName "1.4.37-beta107"' in GRADLE,
-     "A1 versionCode 254 / 1.4.37-beta107")
-need("## [1.4.37-beta107]" in CHANGELOG, "A2 the CHANGELOG carries the beta107 entry")
+need("versionCode 255" in GRADLE and 'versionName "1.4.37-beta108"' in GRADLE,
+     "A1 versionCode 255 / 1.4.37-beta108")
+need("## [1.4.37-beta108]" in CHANGELOG, "A2 the CHANGELOG carries the beta107 entry")
 
 print("B. P1.1 THE HOARD IS NAMED (every class, no faceless 'other')")
 for k in ("voiceModels", "favicons", "codeCache", "gpuCache", "blob", "localStorage",
@@ -108,7 +108,7 @@ need('"Voice models"' in SH and 'putExtra("pick", "voice_models")' in SH,
      "D2 the search index finds it (one search: \"voice\")")
 need("fun diskBytes(" in VW and "fun deleteModels(" in VW,
      "D3 VoiceWasm measures and deletes the model store (both tiers)")
-need("voice models delete freedBytes=" in SI and 'breakdown(this, "afterVoiceDelete"' in SI,
+need("voice models delete name=" in SI and 'breakdown(this, "afterVoiceDelete"' in SI,
      "D4 Delete frees the bytes and PROVES it: the diag line + the after-breakdown")
 need("downloads again" in SI and "falls back to the phone" in SI,
      "D5 the sheet says the models re-download on next use (honest fallback note)")
