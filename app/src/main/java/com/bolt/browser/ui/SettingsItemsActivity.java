@@ -107,7 +107,13 @@ public class SettingsItemsActivity extends BaseListActivity {
         // v1.4.37-beta110 (P2.3) — THE FLOATING CHROME BUTTON toggle (<=2 taps
         // / 1 search: the Interactions section's own search entry).
         rows.add(toggle(R.drawable.ic_bars, "Floating chrome button",
-                prefs.b("chromeFab", true), (b, on) -> prefs.set("chromeFab", on)));
+                prefs.b("chromeFab", true), (b, on) -> {
+                    prefs.set("chromeFab", on);
+                    // v1.4.37-beta111 (P4) — FAB OFF while the bars are hidden
+                    // must bring the bars back (never stranded): the hidden
+                    // state is cleared at the toggle itself.
+                    if (!on) prefs.set("chromeHidden", false);
+                }));
         rows.add(toggle(R.drawable.ic_check, getString(R.string.haptics),
                 prefs.haptics(), (b, on) -> prefs.set("haptics", on)));
         Row lp = choice(R.drawable.ic_edit, getString(R.string.long_press_actions),

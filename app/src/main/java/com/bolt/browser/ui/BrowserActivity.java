@@ -630,8 +630,20 @@ public class BrowserActivity extends AppCompatActivity {
         createdUpMs = android.os.SystemClock.uptimeMillis();
         Fx.theme(this);
         super.onCreate(savedInstanceState);
+        // v1.4.37-beta111 (P1.1) — EVERY creation names saved/changingConfig/act:
+        // a recreation in a live process is now identifiable from the log alone.
+        try {
+            com.bolt.browser.util.Diag.log(this, "activity create saved="
+                    + (savedInstanceState != null ? 1 : 0)
+                    + " changingConfig=" + (isChangingConfigurations() ? 1 : 0)
+                    + " act=" + (getIntent() == null ? "null"
+                            : String.valueOf(getIntent().getAction())));
+        } catch (Throwable ignored) {}
         setContentView(R.layout.activity_browser);
         prefs = Prefs.get(this);
+        // v1.4.37-beta111 (P4) — the persisted chrome-hidden state (FAB off
+        // ships the bars back; never stranded).
+        restoreChromeHiddenPref();
         // v1.4.33 — THE CHOOSER-IS-NOT-CONSENT MIGRATION (dated 2026-11-27):
         // the popup destination law FLIPPED the same-site default — a
         // classified popup whose first navigation carries NO OAuth shape
@@ -828,6 +840,10 @@ public class BrowserActivity extends AppCompatActivity {
         }
         showTab(tm.active < 0 ? 0 : tm.active);
         updateBars();
+        // v1.4.37-beta111 (P1.2/P4) — THE SPLIT + CHROME RESTORE: the pair
+        // comes back by tab TIDs when both are still live; the hidden FAB
+        // state re-applies to whichever chrome owns the screen.
+        try { restoreSplitAndChrome(); } catch (Throwable ignored) {}
         armDeepReclaimDeferred();
         // v1.3.21: after a troubled session the evidence follows the user —
         // one tap on the startup dialog copies the diag report (WebView
@@ -1358,6 +1374,16 @@ public class BrowserActivity extends AppCompatActivity {
         } catch (Throwable ignored) {}
         int nowHash = Fx.accent(this) + (prefs.isDark() ? 1 : 0) * 100000 + prefs.skin() * 10000000;
         if (nowHash != themeHash || Fx.skinGen != seenGen) {
+            // v1.4.37-beta111 (P1.1) — the silent resume re-theme site names
+            // its reason + both hashes BEFORE the recreate (the old line said
+            // nothing; the next occurrence is now identifiable from the log).
+            try {
+                com.bolt.browser.util.Diag.log(this, "theme recreate door=resume hash="
+                        + themeHash + "->" + nowHash
+                        + " dark=" + (prefs.isDark() ? 1 : 0)
+                        + " skin=" + prefs.skin()
+                        + " gen=" + seenGen + "->" + Fx.skinGen);
+            } catch (Throwable ignored) {}
             seenGen = Fx.skinGen;
             recreate();
             return;
@@ -1619,6 +1645,10 @@ public class BrowserActivity extends AppCompatActivity {
             com.bolt.browser.util.Diag.log(this, "sess mark=pause "
                     + "bg=" + (activityBackground ? 1 : 0));
         } catch (Throwable ignored) {}
+        // v1.4.37-beta111 (P1.2/P4) — the pause belt: the live split pair and
+        // the chrome-hidden state persist BEFORE a process death can land.
+        try { persistSplitState(); } catch (Throwable ignored) {}
+        try { prefs.set("chromeHidden", chromeHidden); } catch (Throwable ignored) {}
         // v1.4.37-beta39 (P0) — THE FLUSH DOOR: persist the buffered diag
         //  lines at the pause boundary (BoltApp's onActivityStopped covers
         //  the full leave; this belt catches dialog-covered pauses too)
@@ -2175,6 +2205,12 @@ public class BrowserActivity extends AppCompatActivity {
 
     @Override
     protected void onDestroy() {
+        // v1.4.37-beta111 (P1.1) — every destroy names finishing= (a recreate
+        // is finishing=0; a real close is finishing=1).
+        try {
+            com.bolt.browser.util.Diag.log(this, "activity destroy finishing="
+                    + (isFinishing() ? 1 : 0));
+        } catch (Throwable ignored) {}
         // v1.4.37-beta4 (P3) — the live-apply watcher dies with its owner
         try { prefs.removeListener(gesturePrefWatcher); } catch (Throwable ignored) {}
         // v1.4.37-beta3 (P10) — the second door dies with its owner (a
@@ -10699,6 +10735,11 @@ public class BrowserActivity extends AppCompatActivity {
     // v1.4.37-beta110 (P2.1/P2.2/P2.3) — single chrome owner + FAB state
     protected boolean chromeHidden = false;
     protected boolean splitFullscreen = false;
+    // v1.4.37-beta111 (P1.3) — THE PENDING PICK: a RESULT_OK pane pick that
+    // lands while the pair is not mounted (early result / recreate) is held
+    // by tid + pane and applied once the pair mounts; never silently dropped.
+    protected long pendingSplitPickTid = Long.MIN_VALUE;
+    protected boolean pendingSplitPickBot = false;
     protected android.view.View splitDividerView, splitGripView;
     protected static final int REQ_SPLIT_PICK_TOP = 1041;
     protected static final int REQ_SPLIT_PICK_BOT = 1042;
@@ -10924,6 +10965,9 @@ public class BrowserActivity extends AppCompatActivity {
     protected void toggleChromeByFab() {
         try {
             chromeHidden = !chromeHidden;
+            // v1.4.37-beta111 (P4) — the hidden state persists across a
+            // recreation / process death (no stale FAB-invisible trap).
+            try { prefs.set("chromeHidden", chromeHidden); } catch (Throwable ignored) {}
             if (splitOn()) {
                 if (splitFullscreen) splitFullscreen = false;
                 applySplitChrome(true);
@@ -10953,6 +10997,155 @@ public class BrowserActivity extends AppCompatActivity {
                 com.bolt.browser.util.Diag.log(this, "chrome fab toggle hidden="
                         + (chromeHidden ? 1 : 0) + " mode=" + (splitOn() ? "split" : "normal"));
             } catch (Throwable ignored) {}
+            try { persistSplitState(); } catch (Throwable ignored) {}
+        } catch (Throwable ignored) {}
+    }
+
+    /** v1.4.37-beta111 (P4) — read the persisted chrome-hidden state; the FAB
+     *  off ships the bars back (never stranded) and clears the stale pref. */
+    protected void restoreChromeHiddenPref() {
+        try {
+            boolean fabOn = prefs.b("chromeFab", true);
+            boolean was = prefs.b("chromeHidden", false);
+            if (!fabOn && was) {
+                prefs.set("chromeHidden", false);
+                was = false;
+                try {
+                    com.bolt.browser.util.Diag.log(this, "chrome fab off unstrand restored=1");
+                } catch (Throwable ignored) {}
+            }
+            chromeHidden = fabOn && was;
+        } catch (Throwable ignored) {}
+    }
+
+    /** v1.4.37-beta111 (P4) — hide the global chrome for chromeHidden (normal). */
+    protected void applyFabChromeHidden() {
+        try {
+            if (splitOn()) { applySplitChrome(true); return; }
+            View tg = findViewById(R.id.top_group);
+            View bb = findViewById(R.id.bottombar);
+            if (tg != null) tg.setVisibility(View.GONE);
+            if (bb != null) bb.setVisibility(View.GONE);
+            barsShown = false; barsAutoHidden = false;
+            applyContentInsets(true);
+        } catch (Throwable ignored) {}
+    }
+
+    /** v1.4.37-beta111 (P4) — show the bars again (FAB-on / FAB-off unstrand). */
+    protected void showGlobalBarsFromFab() {
+        try {
+            View tg = findViewById(R.id.top_group);
+            View tb = findViewById(R.id.topbar);
+            View bb = findViewById(R.id.bottombar);
+            if (tg != null && tg.getVisibility() != View.VISIBLE) tg.setVisibility(View.VISIBLE);
+            if (tb != null && tb.getVisibility() != View.VISIBLE) tb.setVisibility(View.VISIBLE);
+            if (bb != null && bb.getVisibility() != View.VISIBLE) bb.setVisibility(View.VISIBLE);
+            barsShown = true; barsAutoHidden = false;
+            showBarsNow(false);
+        } catch (Throwable ignored) {}
+    }
+
+    /** v1.4.37-beta111 (P1.2) — save the live pair by tab TIDs (never indexes)
+     *  + ratio + focused pane + chrome-hidden state. */
+    protected void persistSplitState() {
+        try {
+            if (splitOn() && splitTopTab != null && splitBotTab != null
+                    && splitTopTab.tid > 0 && splitBotTab.tid > 0
+                    && splitTopTab.tid != splitBotTab.tid) {
+                com.bolt.browser.util.SplitState.save(this,
+                        splitTopTab.tid, splitBotTab.tid, splitWeight,
+                        tm.active == splitIndexOf(splitBotTab), chromeHidden);
+            }
+        } catch (Throwable ignored) {}
+    }
+
+    /** v1.4.37-beta111 (P1.2) — restore the persisted pair in onCreate when
+     *  both TIDs are still live; a vanished member clears the record honestly. */
+    protected boolean restoreSplitFromState() {
+        try {
+            if (splitOn() || incognito) return false;
+            com.bolt.browser.util.SplitState st = com.bolt.browser.util.SplitState.load(this);
+            if (st == null) return false;
+            int ti = -1, bi = -1;
+            synchronized (tm.tabs) {
+                for (int i = 0; i < tm.tabs.size(); i++) {
+                    Tab t = tm.tabs.get(i);
+                    if (t == null) continue;
+                    if (t.tid == st.topTid) ti = i;
+                    if (t.tid == st.botTid) bi = i;
+                }
+            }
+            if (ti < 0 || bi < 0 || ti == bi) {
+                com.bolt.browser.util.SplitState.clear(this);
+                try {
+                    com.bolt.browser.util.Diag.log(this, "split restore result=skip reason=gone");
+                } catch (Throwable ignored) {}
+                return false;
+            }
+            Tab tTop = tm.tabs.get(ti), tBot = tm.tabs.get(bi);
+            // rebuild both members' views through the ordinary single-pane pass
+            tm.active = ti;
+            showTab(ti);
+            showTab(bi);
+            showTab(ti);
+            if (homeView == null) {
+                try { buildHomeView(); } catch (Throwable ignored) {}
+            }
+            View topView = splitViewOf(tTop);
+            View botView = splitViewOf(tBot);
+            if (topView == null || botView == null || topView == botView) {
+                com.bolt.browser.util.SplitState.clear(this);
+                try {
+                    com.bolt.browser.util.Diag.log(this, "split restore result=skip reason=view");
+                } catch (Throwable ignored) {}
+                return false;
+            }
+            mountSplitPair(tTop, tBot, ti, bi, topView, botView,
+                    st.ratio, st.focusBot, false);
+            if (splitOn()) {
+                try {
+                    com.bolt.browser.util.Diag.log(this, "split restore result=ok top=" + ti
+                            + " bot=" + bi + " ratio="
+                            + com.bolt.browser.util.SplitRatio.pct(splitWeight)
+                            + " focus=" + (st.focusBot ? "bot" : "top")
+                            + " hidden=" + (chromeHidden ? 1 : 0));
+                } catch (Throwable ignored) {}
+                return true;
+            }
+            return false;
+        } catch (Throwable t) {
+            try {
+                com.bolt.browser.util.Diag.log(this, "split restore result=fail cls="
+                        + t.getClass().getSimpleName());
+            } catch (Throwable ignored) {}
+            return false;
+        }
+    }
+
+    /** v1.4.37-beta111 (P1.2/P4) — onCreate door: pair restore, then the
+     *  hidden FAB state on whichever chrome owns the screen. */
+    protected void restoreSplitAndChrome() {
+        try { restoreSplitFromState(); } catch (Throwable ignored) {}
+        try {
+            if (chromeHidden) {
+                if (splitOn()) applySplitChrome(true);
+                else applyFabChromeHidden();
+            }
+        } catch (Throwable ignored) {}
+    }
+
+    /** v1.4.37-beta111 (P1.3) — apply a held pane pick once the pair is mounted. */
+    protected void applyPendingSplitPick() {
+        try {
+            long tid = pendingSplitPickTid;
+            if (tid == Long.MIN_VALUE || !splitOn()) return;
+            boolean bot = pendingSplitPickBot;
+            pendingSplitPickTid = Long.MIN_VALUE;
+            try {
+                com.bolt.browser.util.Diag.log(this, "split pick pending apply pane="
+                        + (bot ? "bot" : "top"));
+            } catch (Throwable ignored) {}
+            pickTabForPaneByTid(bot, tid, "pending");
         } catch (Throwable ignored) {}
     }
 
@@ -11038,6 +11231,9 @@ public class BrowserActivity extends AppCompatActivity {
             splitTopField = null; splitBotField = null;
             splitDividerView = null; splitGripView = null;
             splitFullscreen = false;
+            // v1.4.37-beta111 (P1.2) — a real unmount clears the survival
+            // record (remountSplitFor bypasses this on purpose).
+            try { com.bolt.browser.util.SplitState.clear(this); } catch (Throwable ignored) {}
             try { if (top != null) top.removeAllViews(); } catch (Throwable ignored) {}
             try { if (bot != null) bot.removeAllViews(); } catch (Throwable ignored) {}
             try {
@@ -11153,7 +11349,11 @@ public class BrowserActivity extends AppCompatActivity {
         } catch (Throwable ignored) {}
         showTab(idx, false);   // ordinary pass: builds/attaches the new view
         if (tTop == null || tBot == null || splitIndexOf(tTop) < 0
-                || splitIndexOf(tBot) < 0) return;   // a member vanished mid-pass
+                || splitIndexOf(tBot) < 0) {
+            // a member vanished mid-pass: the survival record goes too
+            try { com.bolt.browser.util.SplitState.clear(this); } catch (Throwable ignored) {}
+            return;
+        }
         if (tTop.isHome && tBot.isHome) {
             // both halves want the ONE shared home view: collapse to the
             // focused tab (the ordinary pass already showed it)
@@ -11162,6 +11362,7 @@ public class BrowserActivity extends AppCompatActivity {
             shownTabRef = activeTab();
             shownTabIndex = Math.max(0, tm.active);
             updateBars();
+            try { com.bolt.browser.util.SplitState.clear(this); } catch (Throwable ignored) {}
             return;
         }
         splitLL = ll;
@@ -11179,6 +11380,8 @@ public class BrowserActivity extends AppCompatActivity {
             com.bolt.browser.util.Diag.log(this, "split remount top="
                     + splitTopIdx + " bot=" + splitBotIdx);
         } catch (Throwable ignored) {}
+        try { persistSplitState(); } catch (Throwable ignored) {}
+        applyPendingSplitPick();
     }
 
     /** v1.4.37-beta106 (P2) — the per-pair ratios are loaded from Prefs
@@ -11192,6 +11395,7 @@ public class BrowserActivity extends AppCompatActivity {
             prefs.setSplitRatio(splitWeight);
             com.bolt.browser.util.SplitRatio.remember(pairKey, splitWeight);
             prefs.setSplitPairs(com.bolt.browser.util.SplitRatio.toJson());
+            persistSplitState();
             splitRatioLine(src, pairKey);
         } catch (Throwable ignored) {}
     }
@@ -11241,7 +11445,19 @@ public class BrowserActivity extends AppCompatActivity {
      *  an honest no-op (the caller's result simply expires). */
     protected void pickTabForPaneByTid(boolean botPane, long tid, String via) {
         try {
-            if (!splitOn() || tid == Long.MIN_VALUE) return;
+            if (tid == Long.MIN_VALUE) return;
+            if (!splitOn()) {
+                // v1.4.37-beta111 (P1.3) — NEVER DROP A PICK: hold it by tid +
+                // pane and apply it once the pair mounts.
+                pendingSplitPickTid = tid;
+                pendingSplitPickBot = botPane;
+                try {
+                    com.bolt.browser.util.Diag.log(this, "split pick pending pane="
+                            + (botPane ? "bot" : "top") + " via=" + via
+                            + " reason=not-mounting");
+                } catch (Throwable ignored) {}
+                return;
+            }
             int idx = -1;
             synchronized (tm.tabs) {
                 for (int i = 0; i < tm.tabs.size(); i++) {
@@ -11331,6 +11547,7 @@ public class BrowserActivity extends AppCompatActivity {
             com.bolt.browser.util.Diag.log(this, "split swap top=" + splitTopIdx
                     + " bot=" + splitBotIdx + " ratio=" + top + "/" + (100 - top));
             refreshSplitPaneBars();
+            try { persistSplitState(); } catch (Throwable ignored) {}
         } catch (Throwable t) {
             try { com.bolt.browser.util.Diag.log(this, "split swap failed cls="
                     + t.getClass().getSimpleName()); } catch (Throwable ignored) {}
@@ -11412,6 +11629,22 @@ public class BrowserActivity extends AppCompatActivity {
                 catch (Throwable ignored) {}
                 return;
             }
+            mountSplitPair(tTop, tBot, topIdx, botIdx, topView, botView, -1f, false, true);
+        } catch (Throwable t) {
+            try { unmountSplit(); } catch (Throwable ignored) {}
+            try { showTab(Math.max(0, tm.active)); } catch (Throwable ignored) {}
+        }
+    }
+
+    /** v1.4.37-beta111 (P1.2) — THE PAIR MOUNT: extracted from enterSplitView so
+     *  the onCreate restore reuses the exact same mount (views, bars, divider,
+     *  ratio, chrome owner) with a persisted pair; [forcedRatio] <= 0 uses the
+     *  pair's remembered ratio, [focusBot] restores the focused pane, and
+     *  [announce] is false on a restore (no entry toast). */
+    private void mountSplitPair(Tab tTop, Tab tBot, int topIdx, int botIdx,
+            View topView, View botView, float forcedRatio, boolean focusBot,
+            boolean announce) {
+        try {
             // build the pair container
             LinearLayout ll = new LinearLayout(this);
             ll.setOrientation(LinearLayout.VERTICAL);
@@ -11581,14 +11814,15 @@ public class BrowserActivity extends AppCompatActivity {
                     com.bolt.browser.util.SplitRatio.load(prefs.splitPairs());
                 }
             } catch (Throwable ignored) {}
-            splitWeight = com.bolt.browser.util.SplitRatio.clamp(
-                    com.bolt.browser.util.SplitRatio.recall(pairKey, prefs.splitRatio()), ll.getHeight(), minPanePx);
+            float wantRatio = forcedRatio > 0f ? forcedRatio
+                    : com.bolt.browser.util.SplitRatio.recall(pairKey, prefs.splitRatio());
+            splitWeight = com.bolt.browser.util.SplitRatio.clamp(wantRatio, ll.getHeight(), minPanePx);
             topLp.weight = splitWeight;
             botLp.weight = 1f - splitWeight;
             mountSplitPanes();
             refreshSplitPaneBars();
             applySplitChrome(true);
-            setSplitFocus(false);
+            setSplitFocus(focusBot);
             shownTabRef = tTop;
             shownTabIndex = topIdx;
             updateBars();
@@ -11599,7 +11833,10 @@ public class BrowserActivity extends AppCompatActivity {
                         + " bot=" + botIdx);
             } catch (Throwable ignored) {}
             splitRatioLine("restore", pairKey);
-            Fx.toast(this, "Split view — each pane has its own bar · drag the divider to resize · ⇅ swaps · long-press: 30/50/70");
+            if (announce) Fx.toast(this, "Split view — each pane has its own bar · drag the divider to resize · ⇅ swaps · long-press: 30/50/70");
+            // v1.4.37-beta111 (P1.2/P1.3) — save the pair + apply any held pick.
+            persistSplitState();
+            applyPendingSplitPick();
         } catch (Throwable t) {
             try { unmountSplit(); } catch (Throwable ignored) {}
             try { showTab(Math.max(0, tm.active)); } catch (Throwable ignored) {}
@@ -11632,6 +11869,7 @@ public class BrowserActivity extends AppCompatActivity {
                 shownTabIndex = idx;
                 updateBars();
                 try { tm.scheduleSave(); } catch (Throwable ignored) {}
+                try { persistSplitState(); } catch (Throwable ignored) {}
             }
         } catch (Throwable ignored) {}
     }
@@ -28652,8 +28890,26 @@ public class BrowserActivity extends AppCompatActivity {
                     toggleChromeByFab();
                 });
             }
+            // v1.4.37-beta111 (P4) — FAB OFF while the bars are hidden brings
+            // them back (never stranded): the toggle path reaches here on the
+            // next resume, and the onCreate door covers a cold start.
+            boolean fabOn = prefs.b("chromeFab", true);
+            if (!fabOn && chromeHidden) {
+                chromeHidden = false;
+                try { prefs.set("chromeHidden", false); } catch (Throwable ignored) {}
+                if (splitOn()) {
+                    if (splitFullscreen) splitFullscreen = false;
+                    applySplitChrome(true);
+                    refreshSplitPaneBarVisibility();
+                } else {
+                    showGlobalBarsFromFab();
+                }
+                try {
+                    com.bolt.browser.util.Diag.log(this, "chrome fab off unstrand restored=1");
+                } catch (Throwable ignored) {}
+            }
             if (hoverBtn != null)
-                hoverBtn.setVisible(prefs.b("chromeFab", true) && customView == null);
+                hoverBtn.setVisible(fabOn && customView == null);
         } catch (Throwable ignored) {}
     }
 
@@ -34266,9 +34522,23 @@ public class BrowserActivity extends AppCompatActivity {
             // v1.4.37-beta110 (P1.2) — the result resolves by tab IDENTITY
             // against the CURRENT live list (a stale/global index can never
             // index into tab list); a vanished id is an honest no-op.
-            if (resultCode == RESULT_OK && data != null && splitOn()) {
+            // v1.4.37-beta111 (P1.3) — NEVER DROP A RESULT_OK: when the pair is
+            // not mounted yet (early result / recreate) the pick is held by
+            // tid + pane and applied once the pair mounts.
+            if (resultCode == RESULT_OK && data != null) {
                 long tid = data.getLongExtra("tab_tid", Long.MIN_VALUE);
-                pickTabForPaneByTid(requestCode == REQ_SPLIT_PICK_BOT, tid, "tabmenu");
+                boolean bot = requestCode == REQ_SPLIT_PICK_BOT;
+                if (splitOn()) {
+                    pickTabForPaneByTid(bot, tid, "tabmenu");
+                } else {
+                    pendingSplitPickTid = tid;
+                    pendingSplitPickBot = bot;
+                    try {
+                        com.bolt.browser.util.Diag.log(this, "split pick pending pane="
+                                + (bot ? "bot" : "top") + " via=tabmenu"
+                                + " reason=not-mounting");
+                    } catch (Throwable ignored) {}
+                }
             }
             return;
         }
