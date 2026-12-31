@@ -2,11 +2,84 @@
 
 ## [1.4.37-beta108] — 2026-12-31 (Round 4 HOTFIX 17: THE VOICE-MODEL SETTINGS TRUTH + STORAGE DIET ROUND)
 
-- Voice models settings row is now real: moved to Advanced, shows per-model sizes, delete each/all, keep toggle default OFF.
-- Voice unused tier evicts in upgrade deep-reclaim; shutdown evicts when keep toggle OFF.
-- Budget toast points to Voice models row when voiceModels is largest.
-- prefsTop now reports top files across shared_prefs + no_backup.
-- Favicons capped to 1 MB LRU at shutdown.
+versionCode 255 / "1.4.37-beta108". Base: the PUBLISHED beta107 vc254
+(wip/v1437 head 311ac073). The owner's asks: "voice options show in
+search but do not exist in settings; no delete option exists"; idle Data
+132 MB against a <=50 MB target (evidence pack A/B: voiceModels=96844kb —
+both moonshine tiers kept — with the budget naming the hoard and offering
+nothing; prefs=4260kb with a top list explaining 36kb).
+
+(P1.1) **THE PHANTOM SEARCH, ROOT-CAUSED AND FIXED BY BUILDING.** The
+beta107 rows "Voice models" and "Storage budget" were built in
+`buildPrivacy` (SettingsItemsActivity ~L330) while their search-index
+entries declare the Advanced category and deep-link `CAT=advanced`: search
+listed them under Advanced, the tap opened the Advanced list, and the pick
+found no row — a result that exists in search and nowhere in Settings. Both
+rows are now built in `buildAdvanced` (browsing shows them in 2 taps; the
+search deep-link lands on the real row); `settings voice row shown
+models=<n> bytes=<kb>` proves it. Found independently by Freebuff (the
+move) and zai (the file:line); Freebuff's push did not compile — fixed
+on-branch (see HANDBACK's review trail).
+
+(P1.2) **THE ROW**: per-model list (name, size, active/unused, Delete
+each) + "Delete all models"; `voice models delete name=<model>
+freedBytes=<kb>` and a fresh `phase=afterVoiceDelete` breakdown.
+
+(P1.3) **THE ONE-ACTIVE-TIER LAW.** The active tier is whatever the voice
+pref says — the DEFAULT is moonshine-BASE (67 MB), not tiny as the brief
+guessed; the other tier is re-downloadable cache-class and evicts in the
+upgrade deep-reclaim pass (`voice tier evict name=<unused>
+freedBytes=<kb>`). The active model is never deleted automatically.
+
+(P1.4) **THE NET-LOADABLE DEFAULT.** "Keep voice models between sessions"
+defaults OFF: closing Bolt evicts the model files (`voice evict shutdown
+freedBytes=<kb>`); the next voice use shows the honest prompt with the
+tier's size and the keep rule. With both tiers gone the owner's install
+reads ~24 MB + the system share — under the 50 MB target; any model kept
+shows honestly on the row (base kept: ~90 MB).
+
+(P1.5) **THE BUDGET HAS NO DEAD-END.** When the biggest class is
+voiceModels and the install is over budget, a tap-able bar ("Voice models
+use N MB" · Review) opens the row (a Toast cannot be tapped). The budget
+path never deletes a model.
+
+(P3) **THE HONEST DIET.** prefsTop lists the top-5 pref files with their
+names sanitized — never skipped for their shape (beta107 dropped any name
+over 48 characters, the likely hiding place of the 4.1 MB) — and the line
+carries `prefsFiles=` and `prefsRest=` (the share the list cannot
+explain); `no_backup` is its own class (`noBackup`, `noBackupTop=`); the
+dangling per-profile prefs sweep understands Chromium's prefixed prefs
+names. Favicons: the store's own LRU budget drops 50 MB -> 1 MB and is
+applied to an existing dir at shutdown (`favicons evict freedBytes=`).
+The inactive-container diet logs its summary even when it frees nothing
+(`profile trim kept=<n> trimmed=<n> freedBytes=`) — on the owner's device
+`webviewMisc=0kb` means those dirs carry no cache-class to trim. THE
+ANDROID-vs-WALK GAP: the in-app figure is KiB and Android's is 1000-based
+MB (about 7% higher), Android adds system files no app can read (ART and
+dalvik caches), and the device-protected data dir — the app's own, counted
+by the system, outside the walk — is now measured (`deDir`). `offline` is
+the pages the USER saved for offline reading: user data, never evicted.
+Prefs compaction to files is NOT shipped: Bolt's settings already live in
+JSON files (`Prefs.java`), so there is no >4 KB value to migrate — the
+line will name the real bulk on the device.
+
+(P2) **THE ENGINE TRACKS — VERDICTS, NO SWAP.** The active engine stays
+Moonshine. P2-B (the Blood port of TinyASR, hand-written Metal kernels):
+its own README — "Intel Macs, Linux and Windows are not supported" and
+"for clips of a few seconds, TinyASR itself is faster" — fails the device
+and build gates before any port attempt (macOS 15+ / Apple Silicon only;
+no Android compute path exists); it stays a dossier. P2-A (official Rust
+TinyASR, Apache-2.0 incl. models, English pack 31.9 MiB, FLEURS English
+WER 7.8): re-verified live, but no Android build, no on-device English
+benchmark against Moonshine, and the same on-disk size as moonshine-tiny
+(31.4 MB) — no measured win, so no swap this round. blood-stt (GPL-3.0)
+is rejected. Both moonshine tiers are English-only models: no extra
+language pack is downloaded or stored.
+
+GATES: `scripts/instant_load_probe_beta108.py` (RED on the pristine beta107
+head / GREEN here); `scripts/test_v1529.py` (the ladder's next rung);
+Robolectric 211/0/0/3 (beta107's 205 + VoiceModelsTest 6); the full gate
+ladder via `scripts/run_gates.py`.
 
 ## [1.4.37-beta107] — 2026-12-31 (Round 4 HOTFIX 16: THE DEFAULT-SIZE TRUTH + SPLIT CONTROL ROUND)
 
