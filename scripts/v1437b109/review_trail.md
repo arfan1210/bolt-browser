@@ -117,3 +117,37 @@
   P4.5 verified in code: `TIER_PREF` default 0 = BASE was the active tier —
   the surviving `moonshine-base-ONNX` WAS the active one; no wrong-tier bug.
 
+
+## zai review round 2 — Freebuff's P3 reversal (pushes 2-4)
+- The reversal ACCEPTED: the engine ships, on-demand, nothing bundled.
+- External truths verified against LIVE sources (not the brief):
+  - pinned upstream include/tinyasr.h: every signature the shim calls
+    exists exactly (tinyasr_load_file(asr, vad, err, errlen),
+    session_new(m, lang, clock, beam, low_cpu, err, errlen) — the clock
+    slot passed NULL is real), tinyasr_version()==10, opaque structs.
+  - Cargo.toml at the pin: crate "tinyasr", feature "c-api" present,
+    crate-type includes "staticlib" -> libtinyasr.a exactly as the build
+    script consumes it.
+  - HF API (huggingface.co/api/models/TelegramMessenger/TinyASR/tree/main/
+    models): en-ru-uk.tzf.gz = 33,400,935 B, LFS sha256
+    5215d4e6c90b9c119f1267862d83833ba5b6ea9c28c5df4ebefe4265e26f2f53;
+    silero_vad.onnx.gz = 1,936,861 B, sha256
+    4f4fd094f7d05a852d037c5c190c91fd2c0b87047f4f788da63ad7322e7fbc13 —
+    BOTH byte-exact matches to TinyAsr.kt's pins.
+  - the header's event docs match parseEvents verbatim (commit/words,
+    partial/open+tail, replace-at-finish-with-tinypar, eou; join=true on
+    tinypar's newline words).
+- zai catches (3): Kotlin line-continuation `+` (VoiceSearch.kt:1026) and
+  the stale `TinyAsrEngine` draft name (TinyAsr.kt:137) — both compile
+  errors, both fixed; the v1527 CHANGELOG window re-pointed a second time
+  (9,909 deep after the P3 paragraphs). No logic defects found in the
+  downloader (resumable + sha256-gated + idempotent), engine thread
+  (single daemon, frees on close/switch/shutdown), capture (same noise
+  floor + spectrum + VAD as Moonshine), selector, or evict wiring.
+- The combined tree, verified locally: BUILD SUCCESSFUL, Robolectric
+  216/0/0/3, the full release.sh ladder ALL GREEN (192 rungs), repin
+  idempotent, secret gate CLEAN, CI copies byte-identical.
+- The Rust/NDK build remains CI-only (L1): the workflow's engine step runs
+  BEFORE the ladder — a failed build fails the release before anything
+  publishes. The .so + manifest attach to BOTH releases; the app fetches
+  the manifest from the v1.4.37-beta109 release assets and sha256-verifies.

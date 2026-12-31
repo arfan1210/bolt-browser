@@ -51,8 +51,13 @@ beta108). Keep-toggle stays default OFF and shutdown evict now also deletes
 TinyASR (`tinyasr evict shutdown freedBytes=`); StorageTruth counts
 `files/voice` under voiceModels. Attribution (Apache-2.0, Silero MIT,
 YODAS v3 CC-BY-3.0) is in THIRDPARTY.md. Blood stays deferred (roadmap note
-in MAINTAINER). Note: local workspace has no JDK/Gradle/NDK/ARM device —
-CI build/compile and the owner's RMX2020 device checklist remain pending.
+in MAINTAINER). **zai verified the external truths against live sources
+(the pinned tinyasr.h signatures, the c-api staticlib feature, the HF
+sizes+sha256s byte-exact) and the combined tree compiles + runs Robolectric
+216/0/0/3 + the full ladder ALL GREEN after fixing two compile errors (a
+Kotlin line-continuation `+`, a stale `TinyAsrEngine` draft name). The
+Rust/NDK .so build is CI-only by law; the owner's device checklist rides
+HANDBACK §0.6.**
 
 (P4) **LAST-BLOAT DIET + HONEST DIAGS.** Favicon 1 MB LRU cap now runs at
 startup and exit with `favicons evict freedBytes=`; incognito WebView dirs

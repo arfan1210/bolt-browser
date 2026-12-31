@@ -134,7 +134,9 @@ object TinyAsr {
         try {
             val dir = root(c)
             if (!dir.isDirectory) return 0L
-            TinyAsrEngine.unloadNow()
+            // zai review fix: stale draft name (TinyAsrEngine) — the engine
+            // object is the nested `Engine` (line ~555).
+            Engine.unloadNow()
             val before = diskBytes(c)
             dir.deleteRecursively()
             return maxOf(0L, before - diskBytes(c))

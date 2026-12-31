@@ -22,3 +22,11 @@ Rounds needed (zai fixed on-branch before the ladder went fully green):
   rung test_v1528   -> E1-E4 re-dated to the retired-chips/new-line laws
 Final: LADDER ALL GREEN: 192 rungs. repin_gates_1530 idempotent (0 rerun).
 Secret gate: CLEAN. CI copies byte-identical.
+
+ROUND 2 (after Freebuff's P3 reversal + zai's two compile fixes): re-run on
+the COMBINED tree — LADDER ALL GREEN: 192 rungs again (test_v1530 + the
+updated probe D-section included); Robolectric re-verified 216/0/0/3;
+BUILD SUCCESSFUL; repin idempotent; secret gate CLEAN (1330 files); CI
+copies byte-identical. One further dated re-point needed: v1527's CHANGELOG
+window 9000->12000 (the beta109+108+P3 entries are 9,909 chars before the
+beta106 mention).

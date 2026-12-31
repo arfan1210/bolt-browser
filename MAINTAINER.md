@@ -673,6 +673,25 @@ Branch `freebuff/b109` from wip/v1437 head 963a03ba (beta108 vc255).
   Verified on the fixed tree: Robolectric 216/0/0/3, the full ladder ALL
   GREEN (192 rungs), repin idempotent, secret gate CLEAN. Evidence:
   scripts/v1437b109/review_trail.md + ladder_evidence.txt + robo_tally.txt.
+- **THE P3 REVERSAL (Freebuff pushes 2-4, mid-review) — zai ACCEPTED after
+  verification.** Freebuff abandoned the staging and implemented the full
+  third engine. zai verified the EXTERNAL truths against live sources, not
+  the brief: the pinned upstream tinyasr.h signatures match the JNI shim
+  exactly (incl. the clock-callback slot), tinyasr_version()==10, the
+  Cargo.toml carries the c-api staticlib feature the build script expects,
+  and the HF API's file sizes + LFS sha256s match TinyAsr.kt's pins
+  byte-exactly (33,400,935 B / 5215d4e6…, 1,936,861 B / 4f4fd094…); the
+  event parser matches the header's documented event schema verbatim.
+  Two compile errors fixed on-branch (a Kotlin line-continuation `+`, the
+  stale TinyAsrEngine draft name) — the 977 new Kotlin lines had never
+  been compiled. NO logic defects found (downloader/engine thread/capture/
+  selector/evict). The COMBINED tree: Robolectric 216/0/0/3 + the full
+  ladder ALL GREEN + repin idempotent + secret gate CLEAN, all re-verified
+  locally. The Rust/NDK .so build is workflow-only (its step precedes the
+  ladder: a failing build kills the release before anything publishes);
+  assets attach to both releases; the app downloads them sha256-verified
+  from the beta109 release. The G80 dotprod/NEON fallback + streaming +
+  spectrum + A/B remain the owner's device checklist (HANDBACK 0.6/0.7).
 
 ## THE BETA108 ROUND RECORD (2026-12-31, zai + Freebuff — THE VOICE-MODEL SETTINGS TRUTH + STORAGE DIET ROUND; v1.4.37-beta108 vc255, the TWENTY-EIGHTH GitHub-built beta)
 

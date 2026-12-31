@@ -1022,9 +1022,11 @@ object VoiceSearch {
             catch (ignored: Throwable) {}
             try { song.visibility = android.view.View.GONE } catch (ignored: Throwable) {}
             status.text = "TinyASR English"
-            sub.text = "Download " + TinyAsr.totalLabel()
+            // zai review fix: the `+` cannot START a line outside parens in
+            // Kotlin (Unresolved reference) — the concatenation is wrapped.
+            sub.text = ("Download " + TinyAsr.totalLabel()
                     + (if (TinyAsr.keepModels(a)) ""
-                       else " · kept until you close Bolt (Settings > Voice models to keep)")
+                       else " · kept until you close Bolt (Settings > Voice models to keep)"))
             done.text = "Download"
             done.isEnabled = true
             builtIn.visibility = android.view.View.VISIBLE

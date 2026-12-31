@@ -84,7 +84,9 @@ need("versionCode 256" in GRADLE and 'versionName "1.4.37-beta109"' in GRADLE,
 # (the rounds' full documentation) now occupy 7439 chars before the beta106
 # mention — the 6000-char window was calibrated for shorter entries; the LAW
 # (the beta106 entry still exists in history right below) is unchanged.
-need("## [1.4.37-beta109]" in CHANGELOG and "beta106" in CHANGELOG.split("## [1.4.37-beta109]")[1][:9000],
+# v1.4.37-beta109 second re-point (zai, after Freebuff's P3 reversal): the
+# beta109+beta108+P3 entries are 9,909 chars before the beta106 mention.
+need("## [1.4.37-beta109]" in CHANGELOG and "beta106" in CHANGELOG.split("## [1.4.37-beta109]")[1][:12000],
      "A2 the CHANGELOG carries the beta106 entry")
 need("STORAGE-TRUTH" in CHANGELOG or "STORAGE TRUTH" in CHANGELOG,
      "A3 the CHANGELOG names the round (THE STORAGE-TRUTH + ADJUSTABLE-SPLIT ROUND)")

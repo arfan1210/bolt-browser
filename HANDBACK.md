@@ -129,6 +129,40 @@ beta108 and older editions follow below as history.
 5. Regressions: container close delete=1, workspace switch, shutdown cache
    clear, launch ~950ms, animations smooth.
 
+### 0.7 THE ZAI REVIEW OF FREEBUFF'S P3 REVERSAL (pushes 2-4 — verified)
+- **The reversal is ACCEPTED**: TinyASR ships this round as the third engine
+  (on-demand, nothing bundled). zai re-verified the whole combined tree.
+- **External truths verified against live sources (not the brief's claims):**
+  the pinned upstream c2e03f26…'s include/tinyasr.h carries EXACTLY the
+  signatures the JNI shim calls (incl. the clock callback slot passed NULL);
+  tinyasr_version() == 10; Cargo.toml has the `c-api` feature and builds
+  `staticlib` (libtinyasr.a) exactly as build_tinyasr_engine.sh expects; the
+  HF API lists models/en-ru-uk.tzf.gz at 33,400,935 B with LFS sha256
+  5215d4e6…f2f53 and silero_vad.onnx.gz at 1,936,861 B with sha256
+  4f4fd094…bc13 — both match TinyAsr.kt's pins byte-exactly; the event
+  parser (commit/partial{open,tail}/replace/eou, words text+join) matches
+  the header's own event documentation verbatim.
+- **zai catches on pushes 2-4 (3, both compile-level, both fixed):** a
+  Kotlin line-continuation error (`+` starting a line in VoiceSearch.kt) and
+  a stale draft name `TinyAsrEngine.unloadNow()` (the object is the nested
+  `Engine`) — Freebuff's 977 new Kotlin lines were again never compiled
+  before push; plus the v1527 CHANGELOG window re-pointed a second time
+  (9,909 deep now). NO logic defects found in the downloader (resumable,
+  sha256-gated, gunzip, idempotent), the engine thread (single daemon,
+  frees on close/switch/shutdown), the capture lane (same noise floor +
+  spectrum + VAD-silence as Moonshine), the selector, or the evict wiring.
+- **The combined tree, verified by zai locally: compile + Robolectric
+  216/0/0/3; the full release.sh ladder ALL GREEN (192 rungs); repin
+  idempotent; secret gate CLEAN; CI copies byte-identical.** The Rust/NDK
+  build happens ONLY in the workflow (engine build step before the
+  ladder — a failing build fails the release before anything publishes);
+  the .so + manifest attach to BOTH releases; the app downloads them from
+  the v1.4.37-beta109 release assets with sha256 verification.
+- **Remaining honest gap (owner's device):** load on RMX2020 (G80: the
+  dotprod/NEON fallback must engage — tinyasr's own runtime dispatch),
+  live partials word-by-word, the final punctuated pass, spectrum smooth,
+  A/B vs Moonshine, per-engine delete, keep-OFF evict — §0.6 items 4-5.
+
 ### (history) the beta108 edition follows
 
 ## v1.4.37-beta108 edition (archived below as history)
