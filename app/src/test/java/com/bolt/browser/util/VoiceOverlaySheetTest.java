@@ -1,0 +1,196 @@
+package com.bolt.browser.util;
+
+import android.app.Dialog;
+import android.text.Editable;
+import android.view.View;
+import android.view.ViewGroup;
+import android.widget.Button;
+import android.widget.EditText;
+import android.widget.TextView;
+
+import org.junit.After;
+import org.junit.Test;
+import org.junit.runner.RunWith;
+import org.robolectric.Robolectric;
+import org.robolectric.RobolectricTestRunner;
+import org.robolectric.Shadows;
+import org.robolectric.annotation.Config;
+import org.robolectric.shadows.ShadowDialog;
+
+import java.util.ArrayList;
+import java.util.List;
+
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertTrue;
+
+/**
+ * v1.4.37-beta113 (P3) — THE GEMINI-SPEC VOICE SHEET.
+ *
+ * The owner: "The button layouts and the entire voice input screen look
+ * unpolished. Redesign it per the Gemini design below." This walks the REAL
+ * overlay (VoiceSearch.launch under Robolectric; TinyASR not downloaded, so
+ * the sheet lands in its download-needed state) and pins the design's
+ * anatomy: the two-option selector capsule (TinyASR | System Speech), the
+ * live status pill, the Live Transcript card (Clear + tap-to-edit + the
+ * footer's "Transcribing" — never "Translating"), and the Cancel / coral
+ * mic / Done action bar with the pause toggle.
+ */
+@RunWith(RobolectricTestRunner.class)
+@Config(sdk = 34)
+public class VoiceOverlaySheetTest {
+
+    private android.app.Activity a;
+
+    @After
+    public void tearDown() {
+        try { VoiceSearch.onPermissionResult(false); } catch (Throwable ignored) {}
+        try {
+            java.lang.reflect.Field f = VoiceSearch.class.getDeclaredField("pendingLaunch");
+            f.setAccessible(true); f.set(null, null);
+        } catch (Throwable ignored) {}
+        try { if (a != null) a.finish(); } catch (Throwable ignored) {}
+        try {
+            java.lang.reflect.Field f = Prefs.class.getDeclaredField("instance");
+            f.setAccessible(true); f.set(null, null);
+        } catch (Throwable ignored) {}
+    }
+
+    private Dialog sheet() {
+        a = Robolectric.buildActivity(android.app.Activity.class).setup().get();
+        // RECORD_AUDIO granted: launch() would otherwise park in pendingLaunch
+        // waiting for the runtime permission dialog and never show the sheet.
+        Shadows.shadowOf(a.getApplication()).grantPermissions(
+                android.Manifest.permission.RECORD_AUDIO);
+        assertTrue("the overlay launches", VoiceSearch.launch(a, false,
+                s -> {}, null));
+        Dialog d = ShadowDialog.getLatestDialog();
+        assertNotNull("the voice sheet shows", d);
+        return d;
+    }
+
+    private static void collectTexts(View v, List<TextView> out) {
+        if (v instanceof TextView && !(v instanceof EditText) && !(v instanceof Button))
+            out.add((TextView) v);
+        if (v instanceof Button) out.add((Button) v);
+        if (v instanceof ViewGroup) {
+            ViewGroup g = (ViewGroup) v;
+            for (int i = 0; i < g.getChildCount(); i++) collectTexts(g.getChildAt(i), out);
+        }
+    }
+
+    private static boolean hasText(View v, String want) {
+        List<TextView> all = new ArrayList<>();
+        collectTexts(v, all);
+        for (TextView t : all)
+            if (String.valueOf(t.getText()).contains(want)) return true;
+        return false;
+    }
+
+    private static View byDesc(View root, String want) {
+        if (root == null) return null;
+        CharSequence cd = root.getContentDescription();
+        if (cd != null && want.contentEquals(cd)) return root;
+        if (root instanceof ViewGroup) {
+            ViewGroup g = (ViewGroup) root;
+            for (int i = 0; i < g.getChildCount(); i++) {
+                View r = byDesc(g.getChildAt(i), want);
+                if (r != null) return r;
+            }
+        }
+        return null;
+    }
+
+    @Test
+    public void theSheetCarriesTheGeminiAnatomy() {
+        Dialog d = sheet();
+        View decor = d.getWindow().getDecorView();
+        // (A) the two-option selector — TinyASR the recommended default
+        assertTrue("the selector names TinyASR (Offline, 37 MB)",
+                hasText(decor, "TinyASR (Offline, 37 MB)"));
+        assertTrue("the selector names System Speech (Built-in)",
+                hasText(decor, "System Speech (Built-in)"));
+        // no retired strings reachable in the voice UI (owner b + Image B)
+        assertTrue("no Fast tier anywhere", !hasText(decor, "Fast"));
+        assertTrue("no Base tier anywhere", !hasText(decor, "Base"));
+        assertTrue("no 'Use built-in voice instead'",
+                !hasText(decor, "Use built-in voice instead"));
+        // (D) the Live Transcript card
+        assertTrue("the card title", hasText(decor, "Live Transcript"));
+        assertTrue("the Clear pill", hasText(decor, "Clear"));
+        assertTrue("the footer says Transcribing (never Translating)",
+                hasText(decor, "Transcribing speech in real-time"));
+        assertTrue(!hasText(decor, "Translating"));
+        assertTrue("the edit hint rides the footer", hasText(decor, "Tap text to edit"));
+        // the transcript area is a REAL EditText (tap to edit)
+        List<EditText> eds = new ArrayList<>();
+        collectEdits(decor, eds);
+        assertEquals("one editable transcript area", 1, eds.size());
+        // (E) the action bar
+        assertTrue("Cancel pill", hasText(decor, "Cancel"));
+        assertTrue("Done pill (or its download state)", hasText(decor, "Done")
+                || hasText(decor, "Download"));
+        assertTrue("the mic's caption", hasText(decor, "Tap to pause"));
+        // (B) the live status pill
+        assertTrue("the status pill", hasText(decor, "Listening..."));
+        // the song leg stays reachable (the shipped music-search feature)
+        assertTrue("the Song chip", hasText(decor, "Song"));
+    }
+
+    private static void collectEdits(View v, List<EditText> out) {
+        if (v instanceof EditText) out.add((EditText) v);
+        if (v instanceof ViewGroup) {
+            ViewGroup g = (ViewGroup) v;
+            for (int i = 0; i < g.getChildCount(); i++) collectEdits(g.getChildAt(i), out);
+        }
+    }
+
+    @Test
+    public void theMicTogglesPause_resumeKeepsTheTranscript() {
+        Dialog d = sheet();
+        View decor = d.getWindow().getDecorView();
+        View mic = byDesc(decor, "Pause or resume listening");
+        assertNotNull("the coral mic carries its description", mic);
+        // pause: the caption flips + the pill reads Paused (no text discard)
+        Editable before = null;
+        List<EditText> eds = new ArrayList<>();
+        collectEdits(decor, eds);
+        if (!eds.isEmpty()) before = eds.get(0).getText();
+        mic.performClick();
+        assertTrue("the caption flips to resume", hasText(decor, "Tap to resume"));
+        assertTrue("the pill reads Paused", hasText(decor, "Paused"));
+        if (before != null)
+            assertEquals("pausing never discards the transcript",
+                    before.toString(), eds.get(0).getText().toString());
+        // resume: back to listening
+        mic.performClick();
+        assertTrue(hasText(decor, "Tap to pause"));
+    }
+
+    @Test
+    public void clearEmptiesTheTranscript() {
+        Dialog d = sheet();
+        View decor = d.getWindow().getDecorView();
+        List<EditText> eds = new ArrayList<>();
+        collectEdits(decor, eds);
+        EditText et = eds.get(0);
+        et.setText("some live words");
+        View clear = findButton(decor, "Clear");
+        assertNotNull(clear);
+        clear.performClick();
+        assertEquals("Clear empties the transcript", "", et.getText().toString());
+    }
+
+    private static View findButton(View root, String label) {
+        if (root instanceof Button && label.contentEquals(((Button) root).getText()))
+            return root;
+        if (root instanceof ViewGroup) {
+            ViewGroup g = (ViewGroup) root;
+            for (int i = 0; i < g.getChildCount(); i++) {
+                View r = findButton(g.getChildAt(i), label);
+                if (r != null) return r;
+            }
+        }
+        return null;
+    }
+}

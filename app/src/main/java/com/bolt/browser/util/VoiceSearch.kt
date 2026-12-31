@@ -191,6 +191,20 @@ object VoiceSearch {
         private lateinit var sub: TextView
         private var waveView: WaveView? = null
         private lateinit var done: android.widget.Button
+        // v1.4.37-beta113 (P3) — THE GEMINI-SPEC OVERLAY STATE: the pause
+        // toggle (the mic circle), the editable transcript, the blinking
+        // caret, the resume prefix (a paused TinyASR session continues its
+        // transcript), and the selector's animated coral pill.
+        private var paused = false
+        private var editing = false
+        private var caretOn = false
+        private var resumePrefix: String? = null
+        private var lastSysIntent: android.content.Intent? = null
+        private var pillDot: android.view.View? = null
+        private var pillLabel: TextView? = null
+        private var pillWrap: android.view.View? = null
+        private var coralPill: android.view.View? = null
+        private var micCaption: TextView? = null
         /** v1.4.37-beta29 (P2) — THE SONG CHIP: the music leg rides INSIDE
          *  the wave row (a compact round pill beside the spectrum) — see
          *  THE TIDY CARD note in show(). */
@@ -238,133 +252,401 @@ object VoiceSearch {
         }
 
         fun show() {
+            // v1.4.37-beta113 (P3) — THE GEMINI-SPEC VOICE SHEET (the owner:
+            // "The button layouts and the entire voice input screen look
+            // unpolished. Redesign it per the Gemini design below"): a
+            // full-width dark bottom sheet over a dimmed page — the drag
+            // handle, the two-option selector capsule (TinyASR | System
+            // Speech, the animated coral pill), the live status pill, the
+            // mirrored coral-blue spectrum, the Live Transcript card (Clear
+            // + the blinking caret + tap-to-edit), and the Cancel / coral
+            // mic / Done action bar. The palette is the design's own
+            // (#1D1E23 surface, coral #F08A6E, blue-violet-coral spectrum).
+            // The recognition lanes (TinyASR streaming + System speech) are
+            // UNTOUCHED — this is the UI/UX redesign, not an engine rewrite.
             val body = LinearLayout(a)
             body.orientation = LinearLayout.VERTICAL
-            body.setBackground(ZenTokens.pillBg(a))
-            body.setPadding(Fx.dp(a, 26), Fx.dp(a, 26), Fx.dp(a, 26), Fx.dp(a, 18))
-            body.layoutParams = ViewGroup.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT)
+            // the sheet surface: rounded-top 26dp, the design's dark fill
+            val sheetBg = android.graphics.drawable.GradientDrawable()
+            sheetBg.setColor(0xFF1D1E23.toInt())
+            sheetBg.cornerRadii = floatArrayOf(
+                    Fx.dp(a, 26).toFloat(), Fx.dp(a, 26).toFloat(),
+                    Fx.dp(a, 26).toFloat(), Fx.dp(a, 26).toFloat(), 0f, 0f, 0f, 0f)
+            body.background = sheetBg
+            val ph = Fx.dp(a, 18)
+            body.setPadding(ph, Fx.dp(a, 8), ph, Fx.dp(a, 16))
 
-            // v1.4.37-beta29 (P2) — THE TIDY CARD (the field report: "the
-            // buttons on the voice option are not well organised/designed
-            // and look out of place and ugly. Like the music, download
-            // buttons don't fit in the wave box and come out"). THE LAWS:
-            // (a) the Song action rides INSIDE the wave row — a compact
-            //     44dp round chip at the spectrum's right end, beside the
-            //     audio it acts on — not a cramped 26%-width pill in the
-            //     action row;
-            // (b) the action row carries exactly TWO pills everywhere
-            //     (Cancel + Done/Download, equal weight) so labels never
-            //     wrap, never overflow, and the card keeps one shape in
-            //     every state;
-            // (c) the download state swaps the SAME two-pill row's labels
-            //     (Download) and adds the one full-width built-in choice
-            //     above it — the card grows one row, nothing moves.
-            val waveRow = LinearLayout(a)
-            waveRow.orientation = LinearLayout.HORIZONTAL
-            waveRow.gravity = Gravity.CENTER_VERTICAL
-            val wrlp = LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, Fx.dp(a, 96))
-            wrlp.bottomMargin = Fx.dp(a, 14)
-            val mic = ImageView(a)
-            mic.setImageResource(com.bolt.browser.R.drawable.ic_mic)
-            mic.setColorFilter(Fx.accent(a))
-            val mlp2 = LinearLayout.LayoutParams(Fx.dp(a, 26), Fx.dp(a, 26))
-            mlp2.marginEnd = Fx.dp(a, 14)
-            waveRow.addView(mic, mlp2)
+            // (0) the drag handle pill
+            val handle = android.view.View(a)
+            val hbg = android.graphics.drawable.GradientDrawable()
+            hbg.setColor(0xFF5E606A.toInt())
+            hbg.cornerRadius = Fx.dp(a, 2).toFloat()
+            handle.background = hbg
+            val hlp = LinearLayout.LayoutParams(Fx.dp(a, 38), Fx.dp(a, 4))
+            hlp.gravity = Gravity.CENTER_HORIZONTAL
+            hlp.topMargin = Fx.dp(a, 2)
+            body.addView(handle, hlp)
+
+            // (A) THE MODEL SELECTOR — the segmented capsule, TWO options
+            val selRoot = android.widget.FrameLayout(a)
+            val selLp = LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, Fx.dp(a, 46))
+            selLp.topMargin = Fx.dp(a, 14)
+            val capsule = android.graphics.drawable.GradientDrawable()
+            capsule.setColor(0xFF1A1B20.toInt())
+            capsule.cornerRadius = Fx.dp(a, 999).toFloat()
+            capsule.setStroke(Math.max(1, Fx.dp(a, 1)), 0xFF4A4D57.toInt())
+            selRoot.background = capsule
+
+            // the animated coral pill (behind the ACTIVE half)
+            val coral = android.graphics.drawable.GradientDrawable()
+            coral.setColor(0xFF2B2223.toInt())
+            coral.cornerRadius = Fx.dp(a, 999).toFloat()
+            coral.setStroke(Math.max(1, Fx.dp(a, 2)), 0xFFF08A6E.toInt())
+            val pill = android.view.View(a)
+            pill.background = coral
+            selRoot.addView(pill, android.widget.FrameLayout.LayoutParams(
+                    0, Fx.dp(a, 40), Gravity.START or Gravity.CENTER_VERTICAL))
+            coralPill = pill
+            val coralGlow = android.graphics.drawable.GradientDrawable()
+            coralGlow.setColor(0x33F08A6E)
+            coralGlow.cornerRadius = Fx.dp(a, 999).toFloat()
+            try { pill.background = android.graphics.drawable.LayerDrawable(
+                    arrayOf(coralGlow, coral)) } catch (ignored: Throwable) {}
+
+            // the two halves' labels ride ON TOP of the pill
+            val halves = LinearLayout(a)
+            halves.orientation = LinearLayout.HORIZONTAL
+            val tinyHalf = LinearLayout(a)
+            tinyHalf.orientation = LinearLayout.HORIZONTAL
+            tinyHalf.gravity = Gravity.CENTER
+            val check = ImageView(a)
+            check.setImageResource(com.bolt.browser.R.drawable.ic_check)
+            check.setColorFilter(0xFFF08A6E.toInt())
+            val cklp = LinearLayout.LayoutParams(Fx.dp(a, 14), Fx.dp(a, 14))
+            cklp.marginEnd = Fx.dp(a, 4)
+            tinyHalf.addView(check, cklp)
+            val tinyLabel = TextView(a)
+            tinyLabel.text = "TinyASR (Offline, 37 MB)"
+            tinyLabel.textSize = 13.5f
+            tinyLabel.typeface = Ui.medium()
+            tinyLabel.setTextColor(0xFFEAEBED.toInt())
+            tinyLabel.setSingleLine(true)
+            tinyHalf.addView(tinyLabel, LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+            halves.addView(tinyHalf, LinearLayout.LayoutParams(0, Fx.dp(a, 46), 1f))
+            val sysLabel = TextView(a)
+            sysLabel.text = "System Speech (Built-in)"
+            sysLabel.textSize = 13.5f
+            sysLabel.setTextColor(0xFFC8CBD4.toInt())
+            sysLabel.setSingleLine(true)
+            sysLabel.gravity = Gravity.CENTER
+            halves.addView(sysLabel, LinearLayout.LayoutParams(0, Fx.dp(a, 46), 1f))
+            selRoot.addView(halves, android.widget.FrameLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+            tinyHalf.setOnClickListener {
+                Ui.tap(it)
+                if (!TinyAsr.isActive(a) || paused) selectEngine(true)
+                else setPill("listening")
+            }
+            sysLabel.setOnClickListener {
+                Ui.tap(it)
+                selectEngine(false)
+            }
+            body.addView(selRoot, selLp)
+            // the coral pill sizes itself to half the capsule once laid out
+            try {
+                selRoot.post {
+                    try {
+                        val halfW = selRoot.width / 2
+                        val lp = pill.layoutParams as android.widget.FrameLayout.LayoutParams
+                        lp.width = halfW - Fx.dp(a, 3) * 2
+                        pill.layoutParams = lp
+                        positionCoralPill(!TinyAsr.isActive(a) && try {
+                            Prefs.get(a).s("voiceEngine", "auto") == "online"
+                        } catch (t: Throwable) { false })
+                    } catch (ignored: Throwable) {}
+                }
+            } catch (ignored: Throwable) {}
+
+            // (B + the state line) THE LIVE STATUS PILL + the engine line
+            val stateRow = LinearLayout(a)
+            stateRow.orientation = LinearLayout.HORIZONTAL
+            stateRow.gravity = Gravity.CENTER_VERTICAL
+            val srlp = LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
+            srlp.topMargin = Fx.dp(a, 10)
+            sub = TextView(a)
+            sub.text = "On-device"
+            sub.textSize = 12.5f
+            sub.setTextColor(0xFF9FA3B0.toInt())
+            sub.setSingleLine(true)
+            sub.ellipsize = android.text.TextUtils.TruncateAt.END
+            stateRow.addView(sub, LinearLayout.LayoutParams(0,
+                    ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+            // the pill capsule (the pulsing dot + the label)
+            val pillBox = LinearLayout(a)
+            pillBox.orientation = LinearLayout.HORIZONTAL
+            pillBox.gravity = Gravity.CENTER_VERTICAL
+            val pillBg = android.graphics.drawable.GradientDrawable()
+            pillBg.setColor(0x24F08A6E)
+            pillBg.cornerRadius = Fx.dp(a, 999).toFloat()
+            pillBg.setStroke(Math.max(1, Fx.dp(a, 1)), 0x59F08A6E)
+            pillBox.background = pillBg
+            pillBox.setPadding(Fx.dp(a, 12), Fx.dp(a, 6), Fx.dp(a, 12), Fx.dp(a, 6))
+            val dot = android.view.View(a)
+            val dotBg = android.graphics.drawable.GradientDrawable()
+            dotBg.setColor(0xFFF08A6E.toInt())
+            dotBg.cornerRadius = Fx.dp(a, 999).toFloat()
+            dot.background = dotBg
+            pillBox.addView(dot, LinearLayout.LayoutParams(Fx.dp(a, 7), Fx.dp(a, 7)))
+            val pillTxt = TextView(a)
+            pillTxt.text = "Listening..."
+            pillTxt.textSize = 13f
+            pillTxt.typeface = Ui.medium()
+            pillTxt.setTextColor(0xFFF2957A.toInt())
+            val ptlp = LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT)
+            ptlp.marginStart = Fx.dp(a, 7)
+            pillBox.addView(pillTxt, ptlp)
+            stateRow.addView(pillBox, LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+            body.addView(stateRow, srlp)
+            pillDot = dot
+            pillLabel = pillTxt
+            pillWrap = pillBox
+            // the dot's pulse
+            try {
+                dot.animate().alpha(0.35f).setDuration(530L)
+                        .withEndAction { dot.animate().alpha(1f).setDuration(530L).start() }
+                        .start()
+            } catch (ignored: Throwable) {}
+
+            // (C) THE SPECTRUM — the mirrored gradient bars
             val wave = WaveView(a)
             waveView = wave
-            waveRow.addView(wave, LinearLayout.LayoutParams(
-                0, ViewGroup.LayoutParams.MATCH_PARENT, 1f))
-            // v1.4.37-beta28 (P2) was a "\u266A Song" pill shoehorned into
-            // the action row at weight 0.72 — the music leg's new home is
-            // HERE: one 44dp round chip, one glyph, always where the audio
-            // is. The tap keeps its meaning: the next decode routes to the
-            // music search (asSong).
-            song = Ui.quiet(a, "\u266A")
-            song.textSize = 18f
+            val wvlp = LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, Fx.dp(a, 100))
+            wvlp.topMargin = Fx.dp(a, 14)
+            body.addView(wave, wvlp)
+
+            // (D) THE LIVE TRANSCRIPT CARD
+            val card = LinearLayout(a)
+            card.orientation = LinearLayout.VERTICAL
+            val cardBg = android.graphics.drawable.GradientDrawable(
+                    android.graphics.drawable.GradientDrawable.Orientation.TL_BR,
+                    intArrayOf(0xFF31292A.toInt(), 0xFF27282F.toInt(), 0xFF262D3B.toInt()))
+            cardBg.cornerRadius = Fx.dp(a, 20).toFloat()
+            cardBg.setStroke(Math.max(1, Fx.dp(a, 1)), 0x29FFFFFF)
+            card.background = cardBg
+            card.setPadding(Fx.dp(a, 16), Fx.dp(a, 14), Fx.dp(a, 16), Fx.dp(a, 14))
+            val clp2 = LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
+            clp2.topMargin = Fx.dp(a, 16)
+            clp2.bottomMargin = Fx.dp(a, 6)
+
+            // the header row: [transcript icon + Live Transcript] [Song] [Clear]
+            val header = LinearLayout(a)
+            header.orientation = LinearLayout.HORIZONTAL
+            header.gravity = Gravity.CENTER_VERTICAL
+            val docIcon = ImageView(a)
+            docIcon.setImageResource(com.bolt.browser.R.drawable.ic_outline)
+            docIcon.setColorFilter(0xFFB8BCC8.toInt())
+            header.addView(docIcon, LinearLayout.LayoutParams(Fx.dp(a, 16), Fx.dp(a, 16)))
+            val cardTitle = TextView(a)
+            cardTitle.text = "Live Transcript"
+            cardTitle.textSize = 13.5f
+            cardTitle.setTextColor(0xFFC2C6D2.toInt())
+            val ctlp = LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT)
+            ctlp.marginStart = Fx.dp(a, 7)
+            header.addView(cardTitle, ctlp)
+            val headerSpring = android.view.View(a)
+            header.addView(headerSpring, LinearLayout.LayoutParams(0,
+                    ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+            // the Song chip (the shipped music-search leg, restyled)
+            song = android.widget.Button(a)
+            song.text = "Song"
+            song.isAllCaps = false
+            song.textSize = 13f
+            song.typeface = Ui.medium()
+            song.setTextColor(0xFFE4E6EC.toInt())
+            val songBg = android.graphics.drawable.GradientDrawable()
+            songBg.setColor(0x0AFFFFFF)
+            songBg.cornerRadius = Fx.dp(a, 999).toFloat()
+            songBg.setStroke(Math.max(1, Fx.dp(a, 1)), 0xFF5A5D68.toInt())
+            song.background = songBg
+            song.setPadding(Fx.dp(a, 12), 0, Fx.dp(a, 12), 0)
+            song.minimumHeight = Fx.dp(a, 32)
+            song.visibility = android.view.View.VISIBLE
             try { song.contentDescription = "Search song" } catch (ignored: Throwable) {}
-            song.setPadding(0, 0, 0, 0)
-            val snlp = LinearLayout.LayoutParams(Fx.dp(a, 44), Fx.dp(a, 44))
-            snlp.marginStart = Fx.dp(a, 10)
             song.setOnClickListener {
+                Ui.tap(it)
                 asSong = true
                 commitNow()
             }
-            waveRow.addView(song, snlp)
-            body.addView(waveRow, wrlp)
-
-            // the status line (live partials land here)
-            status = TextView(a)
-            status.text = "Listening…"
-            status.textSize = 17f
-            status.typeface = Ui.medium()
-            status.setTextColor(Fx.txt(a))
-            status.gravity = Gravity.CENTER
-            val slp = LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
-            body.addView(status, slp)
-
-            // the engine line
-            sub = TextView(a)
-            sub.text = "On-device"
-            sub.textSize = 13f
-            sub.setTextColor(Fx.dim(a))
-            sub.gravity = Gravity.CENTER
-            val ubp = LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
-            ubp.topMargin = Fx.dp(a, 4)
-            ubp.bottomMargin = Fx.dp(a, 16)
-            body.addView(sub, ubp)
-
-            // v1.4.37-beta40 (P7) — THE FAST-LIVE (ONLINE) CHIP (the brief's
-            // leg 2: surface the EXISTING online system recognizer as a
-            // clearly-labeled OPT-IN choice ON THE CARD — the moment the
-            // user FEELS the on-device latency; the default lanes stay
-            // on-device, this chip is the user's own explicit online route).
-            // A tap routes THIS session to the online recognizer (kind 2 —
-            // Google's service; the phone's own engine is the settings
-            // chooser's own row) with the honest label: live partials as
-            // you speak, speech goes to the service.
-            // v1.4.37-beta110 (P4.1) — THE SYSTEM (ONLINE) TIER: zero model
-            // storage, streaming partials, onRmsChanged drives the SAME
-            // spectrum. Explicit opt-in only: the first tap shows the honest
-            // consent sheet (audio may leave the device).
-            val fastLive = Ui.quiet(a, "System speech · 0 MB")
-            fastLive.textSize = 12f
-            fastLive.setOnClickListener {
-                try {
-                    if (!Prefs.get(a).b("voiceSysConsent", false)) {
-                        VoiceSearch.askOnlineConsent(a, Runnable { runOnlineLane() })
-                    } else {
-                        runOnlineLane()
-                    }
-                } catch (ignored: Throwable) {}
+            val snlp = LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT, Fx.dp(a, 32))
+            snlp.marginEnd = Fx.dp(a, 8)
+            header.addView(song, snlp)
+            // the Clear pill (trash icon + label)
+            val clear = android.widget.Button(a)
+            clear.text = "Clear"
+            clear.isAllCaps = false
+            clear.textSize = 13f
+            clear.typeface = Ui.medium()
+            clear.setTextColor(0xFFE4E6EC.toInt())
+            val clearBg = android.graphics.drawable.GradientDrawable()
+            clearBg.setColor(0x0AFFFFFF)
+            clearBg.cornerRadius = Fx.dp(a, 999).toFloat()
+            clearBg.setStroke(Math.max(1, Fx.dp(a, 1)), 0xFF5A5D68.toInt())
+            clear.background = clearBg
+            clear.setPadding(Fx.dp(a, 12), 0, Fx.dp(a, 12), 0)
+            clear.minimumHeight = Fx.dp(a, 32)
+            val trash = resourcesCompat(TrashRes)
+            if (trash != null) {
+                androidx.core.graphics.drawable.DrawableCompat.setTint(trash.mutate(), 0xFFDCDFE6.toInt())
+                clear.setCompoundDrawablesWithIntrinsicBounds(trash, null, null, null)
+                clear.compoundDrawablePadding = Fx.dp(a, 6)
             }
-            val fllp = LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, Fx.dp(a, 32))
-            fllp.bottomMargin = Fx.dp(a, 6)
-            body.addView(fastLive, fllp)
+            clear.setOnClickListener {
+                Ui.tap(it)
+                status.text = ""
+                tinyCommitted.setLength(0)
+                tinyPartial = ""
+                bestLiveSaid = null
+                lastSysText = null
+            }
+            header.addView(clear, LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT, Fx.dp(a, 32)))
+            card.addView(header, LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
 
-            // the button row — v1.4.37-beta29 (P2): exactly TWO pills
-            // (THE TIDY CARD law) — Cancel quiet, Done filled; the Song
-            // leg lives in the wave row above; the download state relabels
-            // Done into Download on the same two-pill shape
-            val row = LinearLayout(a)
-            row.orientation = LinearLayout.HORIZONTAL
-            row.gravity = Gravity.CENTER
-            val rlp2 = LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, Fx.dp(a, 44))
-            val cancel = Ui.quiet(a, "Cancel")
-            val clp = LinearLayout.LayoutParams(0, Fx.dp(a, 44), 1f)
-            clp.marginEnd = Fx.dp(a, 8)
+            // the transcript area: an EditText (tap to edit) carrying the
+            // live partials + the blinking caret
+            val et = android.widget.EditText(a)
+            et.textSize = 20f
+            et.typeface = Ui.medium()
+            et.setTextColor(0xFFF4F5F7.toInt())
+            et.setHint("Start speaking...")
+            et.setHintTextColor(0xFF6B6F7B.toInt())
+            et.setBackgroundColor(0x00000000)
+            et.gravity = Gravity.TOP.or(Gravity.START)
+            et.setLineSpacing(Fx.dp(a, 5).toFloat(), 1f)
+            et.isFocusableInTouchMode = false
+            et.isFocusable = false
+            et.isCursorVisible = false
+            et.inputType = android.text.InputType.TYPE_CLASS_TEXT
+                    .or(android.text.InputType.TYPE_TEXT_FLAG_MULTI_LINE)
+                    .or(android.text.InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS)
+            et.minHeight = Fx.dp(a, 150)
+            et.isVerticalScrollBarEnabled = true
+            status = et
+            card.addView(et, LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+            // tap the text -> the edit mode (recognition pauses; Clear/Done stay)
+            et.setOnClickListener {
+                if (!editing && !delivered) enterEditing()
+            }
+
+            // the footer (the design's two muted lines)
+            val foot = TextView(a)
+            foot.text = "Transcribing speech in real-time\nTap text to edit"
+            foot.textSize = 12.5f
+            foot.setTextColor(0xFF9B9FAD.toInt())
+            foot.setLineSpacing(Fx.dp(a, 3).toFloat(), 1f)
+            val flp = LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
+            flp.topMargin = Fx.dp(a, 10)
+            card.addView(foot, flp)
+            body.addView(card, clp2)
+
+            // (E) THE ACTION BAR — Cancel | the coral mic | Done
+            val bar = LinearLayout(a)
+            bar.orientation = LinearLayout.HORIZONTAL
+            bar.gravity = Gravity.CENTER_VERTICAL
+            val barlp = LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
+            barlp.topMargin = Fx.dp(a, 24)
+            barlp.bottomMargin = Fx.dp(a, 10)
+
+            val cancel = outlinePill("Cancel", false)
             cancel.setOnClickListener { close() }
-            row.addView(cancel, clp)
-            done = Ui.filled(a, "Done")
-            val dlp = LinearLayout.LayoutParams(0, Fx.dp(a, 44), 1.12f)
+            bar.addView(cancel, LinearLayout.LayoutParams(
+                    Fx.dp(a, 108), Fx.dp(a, 44)))
+
+            // the center column: the glowing coral mic + its caption BELOW
+            // (the pills stay vertically centered on the circle)
+            val mid = LinearLayout(a)
+            mid.orientation = LinearLayout.VERTICAL
+            mid.gravity = Gravity.CENTER_HORIZONTAL
+            val micCol = android.widget.FrameLayout(a)
+            val micColLp = LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT)
+            val halo = android.graphics.drawable.GradientDrawable()
+            halo.setColor(0x38F08A6E)
+            halo.cornerRadius = Fx.dp(a, 999).toFloat()
+            val haloView = android.view.View(a)
+            haloView.background = halo
+            micCol.addView(haloView, android.widget.FrameLayout.LayoutParams(
+                    Fx.dp(a, 104), Fx.dp(a, 104), Gravity.CENTER))
+            val halo2 = android.graphics.drawable.GradientDrawable()
+            halo2.setColor(0x24F08A6E)
+            halo2.cornerRadius = Fx.dp(a, 999).toFloat()
+            val halo2View = android.view.View(a)
+            halo2View.background = halo2
+            micCol.addView(halo2View, android.widget.FrameLayout.LayoutParams(
+                    Fx.dp(a, 128), Fx.dp(a, 128), Gravity.CENTER))
+            val ring = android.graphics.drawable.GradientDrawable()
+            ring.setColor(0x59F08A6E)
+            ring.cornerRadius = Fx.dp(a, 999).toFloat()
+            val ringView = android.view.View(a)
+            ringView.background = ring
+            micCol.addView(ringView, android.widget.FrameLayout.LayoutParams(
+                    Fx.dp(a, 80), Fx.dp(a, 80), Gravity.CENTER))
+            val micBg = android.graphics.drawable.GradientDrawable()
+            micBg.setColor(0xFFF08A6E.toInt())
+            micBg.cornerRadius = Fx.dp(a, 999).toFloat()
+            val micBtn = android.widget.ImageButton(a)
+            micBtn.setImageResource(com.bolt.browser.R.drawable.ic_mic)
+            micBtn.setColorFilter(0xFFFFFFFF.toInt())
+            micBtn.background = micBg
+            micBtn.setPadding(Fx.dp(a, 18), Fx.dp(a, 18), Fx.dp(a, 18), Fx.dp(a, 18))
+            micBtn.contentDescription = "Pause or resume listening"
+            micCol.addView(micBtn, android.widget.FrameLayout.LayoutParams(
+                    Fx.dp(a, 66), Fx.dp(a, 66), Gravity.CENTER))
+            mid.addView(micCol, micColLp)
+            val caption = TextView(a)
+            caption.text = "Tap to pause"
+            caption.textSize = 13f
+            caption.setTextColor(0xFFA6AAB7.toInt())
+            caption.gravity = Gravity.CENTER
+            val caplp = LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT)
+            caplp.topMargin = Fx.dp(a, 8)
+            mid.addView(caption, caplp)
+            micCaption = caption
+            micBtn.setOnClickListener {
+                Ui.tap(it)
+                togglePause()
+            }
+            // the halo pulse (the gentle outward beat)
+            try {
+                haloView.animate().scaleX(1.14f).scaleY(1.14f).setDuration(900L)
+                        .withEndAction {
+                            haloView.animate().scaleX(1f).scaleY(1f).setDuration(900L)
+                                    .withEndAction { haloView.postInvalidate() }.start()
+                        }.start()
+            } catch (ignored: Throwable) {}
+            val midlp = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1.35f)
+            midlp.gravity = Gravity.CENTER
+            bar.addView(mid, midlp)
+
+            done = outlinePill("Done", true)
             done.setOnClickListener { commitNow() }
-            row.addView(done, dlp)
-            body.addView(row, rlp2)
+            bar.addView(done, LinearLayout.LayoutParams(
+                    Fx.dp(a, 108), Fx.dp(a, 44)))
+            body.addView(bar, barlp)
 
             try { dlg.requestWindowFeature(android.view.Window.FEATURE_NO_TITLE) }
             catch (ignored: Throwable) {}
@@ -372,15 +654,199 @@ object VoiceSearch {
             try {
                 dlg.window?.let { w ->
                     w.setBackgroundDrawable(android.graphics.drawable.ColorDrawable(0x00000000))
-                    w.setDimAmount(0.4f)
+                    w.setDimAmount(0.60f)
+                    w.setGravity(Gravity.BOTTOM)
                     val lp = w.attributes
-                    lp.width = (a.resources.displayMetrics.widthPixels * 0.82f).toInt()
+                    lp.width = a.resources.displayMetrics.widthPixels
+                    lp.softInputMode = android.view.WindowManager.LayoutParams
+                            .SOFT_INPUT_ADJUST_RESIZE
                     w.attributes = lp
                 }
             } catch (ignored: Throwable) {}
             dlg.setOnCancelListener { teardown() }
             dlg.show()
             start()
+            startCaret()
+        }
+
+        /** v1.4.37-beta113 (P3) — one outlined pill (Cancel / Done) per the
+         *  design: radius 999, 1px #565963 hairline, label #F0F1F4 15sp
+         *  medium; Done carries a leading coral check. */
+        private fun outlinePill(label: String, withCheck: Boolean): android.widget.Button {
+            val b = android.widget.Button(a)
+            b.text = label
+            b.isAllCaps = false
+            b.textSize = 15f
+            b.typeface = Ui.medium()
+            b.setTextColor(0xFFF0F1F4.toInt())
+            val bg = android.graphics.drawable.GradientDrawable()
+            bg.setColor(0x0AFFFFFF)
+            bg.cornerRadius = Fx.dp(a, 999).toFloat()
+            bg.setStroke(Math.max(1, Fx.dp(a, 1)), 0xFF565963.toInt())
+            b.background = bg
+            b.setPadding(Fx.dp(a, 14), 0, Fx.dp(a, 14), 0)
+            b.minimumHeight = Fx.dp(a, 44)
+            if (withCheck) {
+                try {
+                    val d = androidx.core.content.ContextCompat.getDrawable(
+                            a, com.bolt.browser.R.drawable.ic_check)
+                    if (d != null) androidx.core.graphics.drawable.DrawableCompat.setTint(d.mutate(), 0xFFF08A6E.toInt())
+                    b.setCompoundDrawablesWithIntrinsicBounds(d, null, null, null)
+                    b.compoundDrawablePadding = Fx.dp(a, 6)
+                } catch (ignored: Throwable) {}
+            }
+            return b
+        }
+
+        /** the trash icon for the Clear pill. */
+        private val TrashRes get() = com.bolt.browser.R.drawable.ic_trash
+        private fun resourcesCompat(res: Int): android.graphics.drawable.Drawable? =
+                try { androidx.core.content.ContextCompat.getDrawable(a, res) }
+                catch (t: Throwable) { null }
+
+        /** v1.4.37-beta113 (P3) — position the animated coral pill on its
+         *  half (true = TinyASR/left, false = System/right). */
+        private fun positionCoralPill(tinySide: Boolean) {
+            try {
+                val pill = coralPill ?: return
+                val parent = pill.parent as? android.view.View ?: return
+                val halfW = parent.width / 2
+                val w = pill.layoutParams.width.takeIf { it > 0 } ?: (halfW - Fx.dp(a, 6))
+                val target = if (tinySide) Fx.dp(a, 3) else halfW + Fx.dp(a, 3)
+                pill.animate().cancel()
+                pill.translationX = target.toFloat()
+                if (pill.width == 0) {
+                    val lp = pill.layoutParams
+                    lp.width = w
+                    pill.layoutParams = lp
+                }
+            } catch (ignored: Throwable) {}
+        }
+
+        /** v1.4.37-beta113 (P3) — the selector's answer: tiny=true routes the
+         *  TinyASR lane (its download state if the engine is missing),
+         *  false routes the System speech lane (its consent gate). */
+        private fun selectEngine(tiny: Boolean) {
+            if (tiny) {
+                if (!TinyAsr.isActive(a)) TinyAsr.setActive(a, true)
+                stopSys()
+                positionCoralPill(true)
+                editing = false; paused = false
+                startTiny()
+            } else {
+                stopTinyLane()
+                positionCoralPill(false)
+                editing = false; paused = false
+                if (!Prefs.get(a).b("voiceSysConsent", false)) {
+                    VoiceSearch.askOnlineConsent(a, Runnable { runOnlineLane() })
+                } else runOnlineLane()
+            }
+        }
+
+        /** v1.4.37-beta113 (P3) — the live status pill + its states. */
+        private fun setPill(state: String) {
+            val box = pillWrap ?: return
+            val txt = pillLabel ?: return
+            try {
+                when (state) {
+                    "listening" -> {
+                        txt.text = "Listening..."
+                        txt.setTextColor(0xFFF2957A.toInt())
+                        pillDot?.visibility = android.view.View.VISIBLE
+                    }
+                    "paused" -> {
+                        txt.text = "Paused"
+                        txt.setTextColor(0xFF9FA3B0.toInt())
+                        pillDot?.visibility = android.view.View.INVISIBLE
+                    }
+                    else -> {
+                        txt.text = state
+                        txt.setTextColor(0xFF9FA3B0.toInt())
+                        pillDot?.visibility = android.view.View.INVISIBLE
+                    }
+                }
+            } catch (ignored: Throwable) {}
+        }
+
+        /** v1.4.37-beta113 (P3) — THE PAUSE TOGGLE (the coral mic): pauses
+         *  the recognition WITHOUT discarding the transcript; resume
+         *  CONTINUES it (the TinyASR lane re-arms with its committed text
+         *  as the resume prefix; the System lane re-starts listening). */
+        private fun togglePause() {
+            if (delivered) return
+            if (!paused) {
+                paused = true
+                micCaption?.text = "Tap to resume"
+                setPill("paused")
+                try {
+                    if (tinyCapture != null) {
+                        val keep = tinyCommitted.toString()
+                        resumePrefix = keep
+                        stopTinyLane()
+                    } else {
+                        sysSr?.stopListening()
+                    }
+                } catch (ignored: Throwable) {}
+            } else {
+                paused = false
+                micCaption?.text = "Tap to pause"
+                setPill("listening")
+                try {
+                    if (tinyWants || TinyAsr.isActive(a)) {
+                        if (tinyCapture == null) startTiny()   // applies resumePrefix
+                    } else sysSr?.startListening(lastSysIntent)
+                } catch (ignored: Throwable) {}
+            }
+        }
+
+        /** v1.4.37-beta113 (P3) — the edit door: a tap on the transcript
+         *  pauses the recognition and turns the text editable; Done
+         *  delivers the EDITED text. */
+        private fun enterEditing() {
+            editing = true
+            paused = true
+            micCaption?.text = "Tap to resume"
+            setPill("Editing")
+            try {
+                if (tinyCapture != null) {
+                    resumePrefix = tinyCommitted.toString()
+                    stopTinyLane()
+                } else sysSr?.stopListening()
+            } catch (ignored: Throwable) {}
+            try {
+                status.isFocusableInTouchMode = true
+                status.isFocusable = true
+                status.isCursorVisible = true
+                status.requestFocus()
+                val imm = a.getSystemService(Context.INPUT_METHOD_SERVICE)
+                        as android.view.inputmethod.InputMethodManager
+                imm.showSoftInput(status, 0)
+            } catch (ignored: Throwable) {}
+        }
+
+        /** v1.4.37-beta113 (P3) — the blinking caret: while listening (not
+         *  paused, not editing) the live transcript carries a soft blue-grey
+         *  "|" after the latest word, blinking ~2Hz. */
+        private val caretTick = object : Runnable {
+            override fun run() {
+                try {
+                    if (delivered || paused || editing || !dlg.isShowing) return
+                    caretOn = !caretOn
+                    val cur = status.text.toString()
+                    val base = cur.trimEnd('|')
+                    if (base.isEmpty()) return
+                    val span = android.text.SpannableString(base + if (caretOn) "|" else "")
+                    if (caretOn) span.setSpan(
+                            android.text.style.ForegroundColorSpan(0xFFB8C0D4.toInt()),
+                            base.length, base.length + 1,
+                            android.text.Spannable.SPAN_EXCLUSIVE_EXCLUSIVE)
+                    status.text = span
+                } catch (ignored: Throwable) {}
+                main.postDelayed(this, 530L)
+            }
+        }
+        private fun startCaret() {
+            try { main.postDelayed(caretTick, 530L) } catch (ignored: Throwable) {}
         }
 
         /** THE LADDER, CHOOSER-AWARE (v1.4.37-beta26 P4): the engine
@@ -543,6 +1009,9 @@ object VoiceSearch {
                     // v1.4.37-beta110 (P4.1): System (online), en-US default
                     i.putExtra(RecognizerIntent.EXTRA_LANGUAGE, "en-US")
                 }
+                // v1.4.37-beta113 (P3): the intent rides a field so the
+                // pause/resume toggle can re-startListening verbatim.
+                lastSysIntent = i
                 sr.startListening(i)
                 // Tier A is a black box with no progress: fall to Tier B
                 // when nothing at all arrives (no partial, no result)
@@ -686,6 +1155,14 @@ object VoiceSearch {
          *  system recognizer when Tier A owns it, else just close.
          */
         private fun commitNow() {
+            // v1.4.37-beta113 (P3) — THE EDIT DOOR: an edited transcript is
+            // what the user meant — deliver the EditText's own text, never
+            // the engine's last partial.
+            if (editing) {
+                val t = status.text.toString().trim()
+                if (t.isEmpty()) close() else deliver(t, "edited")
+                return
+            }
             if (tinyCapture != null) stopAndDecodeTiny()
             else if (sysSr != null) finishSys()
             else close()
@@ -790,6 +1267,9 @@ object VoiceSearch {
             tinyCommitted.setLength(0)
             tinyPartial = ""
             tinyPartials = 0
+            // v1.4.37-beta113 (P3): a resumed session continues its transcript
+            resumePrefix?.let { tinyCommitted.append(it) }
+            resumePrefix = null
             try {
                 TinyAsr.Engine.startSession(a, TinyAsr.LANG, 4, 1) { session, err ->
                     main.post {
@@ -1014,6 +1494,9 @@ object VoiceSearch {
         }
 
         private fun teardown() {
+            try { main.removeCallbacks(caretTick) } catch (ignored: Throwable) {}
+            paused = false
+            editing = false
             stopSys()
             stopTinyLane()
             try { TinyAsr.Engine.unload() } catch (ignored: Throwable) {}
@@ -1029,19 +1512,15 @@ object VoiceSearch {
         }
 
         /**
-         * v1.4.37-beta24 (P5) — THE LIGHTNING SPECTRUM (the maintainer's
-         * ask: "I want the spectrum/wave to be more taller and
-         * preferably add a lightning style theme"): the row grows to
-         * 104 dp and the bars trade their round-pill look for the
-         * electric treatment — sharp-edged cores whose color climbs a
-         * lightning gradient (deep indigo base -> electric cyan -> a
-         * white-hot tip on the tallest), each bar wearing a soft outer
-         * glow; a voice level JUMP fires a jagged lightning strike
-         * across the panel that burns out over ~300 ms. Pure canvas,
-         * zero APK bytes, still no animation framework.
+         * v1.4.37-beta113 (P3) — THE GEMINI SPECTRUM: ~40 rounded-cap bars
+         * MIRRORED above/below a 1px center hairline, a horizontal
+         * blue-violet-coral-blue gradient, soft bloom behind the tall bars,
+         * organic peaks in the center tapering to dots at the edges, driven
+         * by the live mic level (the beta29 dancer engine is kept — this is
+         * the restyle only; the lightning strike retired with the old card).
          */
         private class WaveView(ctx: Context) : View(ctx) {
-            private val bars = 28
+            private val bars = 40
             private val heights = FloatArray(bars) { 0.05f }
             @Volatile private var level = 0f
             private var avgLevel = 0f
@@ -1049,44 +1528,20 @@ object VoiceSearch {
                 android.graphics.Paint.ANTI_ALIAS_FLAG)
             private val glow = android.graphics.Paint(
                 android.graphics.Paint.ANTI_ALIAS_FLAG)
-            private val bolt = android.graphics.Paint(
+            private val line = android.graphics.Paint(
                 android.graphics.Paint.ANTI_ALIAS_FLAG)
-            private var accent = 0xFF4F8CFF.toInt()
-            /** a live strike: the fire time + the jagged points (null when cold). */
-            private var strikeAt = 0L
-            private var strikePts: FloatArray? = null
+            private var grad: android.graphics.LinearGradient? = null
 
             init {
-                try { accent = Fx.accent(ctx) } catch (ignored: Throwable) {}
                 paint.style = android.graphics.Paint.Style.FILL
                 glow.style = android.graphics.Paint.Style.FILL
-                bolt.style = android.graphics.Paint.Style.STROKE
-                bolt.strokeWidth = 3f
-                bolt.strokeCap = android.graphics.Paint.Cap.ROUND
-                bolt.strokeJoin = android.graphics.Paint.Join.ROUND
+                line.style = android.graphics.Paint.Style.STROKE
+                line.strokeWidth = 1f
             }
 
             fun setLevel(v: Float) {
                 level = v
-                // THE STRIKE ARM: a sharp jump over the running average
-                // fires the lightning flash (a clap, a stressed syllable)
-                if (v > avgLevel + 0.22f && v > 0.25f && strikePts == null) {
-                    strikeAt = android.os.SystemClock.uptimeMillis()
-                    strikePts = jag()
-                }
                 try { postInvalidateOnAnimation() } catch (ignored: Throwable) {}
-            }
-
-            /** a jagged polyline across the panel (the bolt's geometry). */
-            private fun jag(): FloatArray {
-                val pts = FloatArray(14)
-                val seed = android.os.SystemClock.uptimeMillis() % 1000
-                for (i in 0 until 7) {
-                    pts[i * 2] = -0.05f + 1.1f * i / 6f
-                    pts[i * 2 + 1] = 0.15f + 0.7f * kotlin.math.abs(
-                        kotlin.math.sin(i * 2.399f + seed))
-                }
-                return pts
             }
 
             override fun onAttachedToWindow() {
@@ -1105,73 +1560,63 @@ object VoiceSearch {
                     val w = width.toFloat()
                     val h = height.toFloat()
                     if (w <= 0f || h <= 0f) { loop(); return }
+                    if (grad == null) {
+                        // blue #5E94F5 -> violet #8378EC -> coral #F08A6E ->
+                        // coral #F27B63 -> blue #6294F5
+                        grad = android.graphics.LinearGradient(
+                                0f, 0f, w, 0f,
+                                intArrayOf(0xFF5E94F5.toInt(), 0xFF8378EC.toInt(),
+                                        0xFFF08A6E.toInt(), 0xFFF27B63.toInt(),
+                                        0xFF6294F5.toInt()),
+                                floatArrayOf(0f, 0.35f, 0.55f, 0.75f, 1f),
+                                android.graphics.Shader.TileMode.CLAMP)
+                        paint.shader = grad
+                    }
                     val t = android.os.SystemClock.uptimeMillis() / 1000f
                     val lv = level
                     avgLevel += (lv - avgLevel) * 0.08f
+                    // the center hairline: #464A5C
+                    line.color = 0xFF464A5C.toInt()
+                    canvas.drawLine(0f, h / 2f, w, h / 2f, line)
                     val slot = w / bars
-                    val bw = slot * 0.42f
-                    val usable = h * 0.96f
+                    val bw = slot * 0.55f
+                    val usable = h * 0.42f          // each half's reach
                     for (i in 0 until bars) {
                         val phase = i * 0.62f
-                        // each bar chases its own dancer: the live level
-                        // scaled by two out-of-phase sines — a spectrum,
-                        // never one moving block
+                        // each bar chases its own dancer (the beta29 law):
+                        // two out-of-phase sines — a spectrum, never one
+                        // moving block
                         val dance = 0.5f + 0.5f *
                                 kotlin.math.sin(t * 2.6f + phase)
                         val dance2 = 0.5f + 0.5f *
                                 kotlin.math.sin(t * 4.1f + phase * 1.7f + 1.1f)
+                        // organic peaks in the CENTER; the edges taper to dots
+                        val centerBias = kotlin.math.sin(Math.PI * (i + 0.5) / bars).toFloat()
                         val target = if (lv > 0.012f) {
                             val amp = Math.pow(lv.toDouble(), 0.72).toFloat()
-                            (0.30f + 0.70f * (0.35f * dance + 0.65f * dance2)) * amp
+                            (0.30f + 0.70f * (0.35f * dance + 0.65f * dance2)) *
+                                    (0.35f + 0.65f * centerBias) * amp
                         } else {
-                            // the electric simmer: a low uneven idle with a
-                            // spark walking the row
-                            val spark = if ((i + (t * 3).toInt()) % 9 == 0) 0.14f else 0f
-                            0.06f + 0.05f * (0.5f + 0.5f *
-                                    kotlin.math.sin(t * 1.3f + phase)) + spark
+                            // the idle simmer: a low uneven breathing
+                            0.05f + 0.05f * (0.5f + 0.5f *
+                                    kotlin.math.sin(t * 1.3f + phase)) * centerBias
                         }
                         var cur = heights[i] + (target - heights[i]) * 0.38f
-                        cur = cur.coerceIn(0.05f, 1f)
+                        cur = cur.coerceIn(0.04f, 1f)
                         heights[i] = cur
-                        val bh = (cur * usable).coerceAtLeast(slot * 0.9f)
-                        val top = (h - bh) / 2f
+                        val half = (cur * usable).coerceAtLeast(slot * 0.4f)
+                        val top = h / 2f - half
+                        val bot = h / 2f + half
                         val left = i * slot + (slot - bw) / 2f
-                        // THE LIGHTNING PAIR: a soft wide glow body behind
-                        // a sharp core whose color climbs with the bar's
-                        // own height — deep indigo short bars, electric
-                        // cyan mid bars, a white-hot tip at full voice
-                        val heat = (cur * 1.25f).coerceAtMost(1f)
-                        val r = (40 + 130 * heat).toInt()
-                        val g = (70 + 165 * heat).toInt()
-                        val b = (140 + 115 * heat).toInt()
-                        glow.color = (0x30 shl 24) or (r shl 16) or (g shl 8) or b
-                        canvas.drawRoundRect(left - bw * 0.35f, top - bw * 0.35f,
-                                left + bw * 1.35f, top + bh + bw * 0.35f,
-                                bw * 0.55f, bw * 0.55f, glow)
-                        paint.color = (0xFF shl 24) or (r shl 16) or (g shl 8) or b
-                        canvas.drawRect(left, top, left + bw, top + bh, paint)
-                    }
-                    // THE STRIKE: a jagged bolt burns across the panel for
-                    // ~300 ms after a level jump — a white core over a cyan
-                    // halo, fading as it goes
-                    val pts = strikePts
-                    if (pts != null) {
-                        val age = android.os.SystemClock.uptimeMillis() - strikeAt
-                        if (age > 320) {
-                            strikePts = null
-                        } else {
-                            val fade = 1f - age / 320f
-                            val path = android.graphics.Path()
-                            for (i in 0 until 7) {
-                                val px = pts[i * 2] * w
-                                val py = pts[i * 2 + 1] * h
-                                if (i == 0) path.moveTo(px, py) else path.lineTo(px, py)
-                            }
-                            bolt.color = ((0x66 * fade).toInt() shl 24) or 0x00CFFF
-                            canvas.drawPath(path, bolt)
-                            bolt.color = ((0xEE * fade).toInt() shl 24) or 0xFFFFFF
-                            canvas.drawPath(path, bolt)
+                        // the soft bloom behind the tall bars
+                        if (cur > 0.45f) {
+                            glow.color = 0x2EF08A6E
+                            canvas.drawRoundRect(left - bw * 0.5f, top - bw * 0.4f,
+                                    left + bw * 1.5f, bot + bw * 0.4f,
+                                    bw * 0.8f, bw * 0.8f, glow)
                         }
+                        canvas.drawRoundRect(left, top, left + bw, bot,
+                                bw / 2f, bw / 2f, paint)
                     }
                 } catch (ignored: Throwable) {}
                 loop()
