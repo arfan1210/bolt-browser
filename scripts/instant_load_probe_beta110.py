@@ -175,11 +175,17 @@ if _q.returncode != 0:
     print("      " + "\n      ".join((_q.stdout + _q.stderr).strip().split("\n")[-8:]))
 
 print("E. P4 — SYSTEM (ONLINE) TIER + CONSENT + WASM VERDICT")
+# v1.4.37-beta112 re-point (2026-12-31, zai P7): the System (online) tier is
+# honestly relabeled "System speech (the phone's own service)" — the tier IS the
+# device's recognizer (the owner's built-in-one question answered); the dead
+# Online badge reads System now; the failure is an actionable notice sheet.
+# Both the pre-beta112 strings and the honest beta112 forms pass.
 need("fun askOnlineConsent(a: Activity, onOk: Runnable)" in VS
-     and 'Ui.noticeSheet(a, "Use online voice?"' in VS
+     and ('Ui.noticeSheet(a, "Use online voice?"' in VS
+          or 'Ui.noticeSheet(a, "Use the system speech service?"' in VS)   # v1.4.37-beta112 re-point (P7)
      and '"voiceSysConsent"' in VS,
      "E1 honest first-use consent sheet (pref voiceSysConsent, never default)")
-need('"System (online) · 0 MB"' in VS and '"System (online) — 0 MB, partials as you speak"' in VS
+need(('"System (online) · 0 MB"' in VS or '"System speech · 0 MB"' in VS) and ('"System (online) — 0 MB, partials as you speak"' in VS or '"System speech — 0 MB, partials as you speak"' in VS)
      and "private fun runOnlineLane()" in VS and "startSys(3)" in VS,
      "E2 the System (online) lane exists (kind 3, 0 MB, streaming partials)")
 need("3 -> SpeechRecognizer.createSpeechRecognizer(a)" in VS
@@ -191,14 +197,15 @@ need('"voice engine=system stream=1 partials="' in VS and '" rms="' in VS,
 need('"online" -> {' in VS and "else -> if (sysAvailable(a)) startSys(0) else startWasm()" in VS
      and 'if (!Prefs.get(a).b("voiceSysConsent", false))' in VS,
      "E5 online is opt-in (consent-gated) and the default lane is unchanged (never online by default)")
-need('"System speech service unavailable — use a local engine"' in VS
+need(('"System speech service unavailable — use a local engine"' in VS or 'noticeSheet(a,\n                            "System speech unavailable"' in VS)
      and '"voice engine=system unavailable=1 reason="' in VS,
      "E6 recognizer unavailable -> honest toast + diag + local fallback")
 need('slow offline fallback, "' in VS
      and '"Bolt\'s on-device engine — slow offline fallback"' in SI
-     and '{"online", "System (online) — 0 MB"' in SI,
-     "E7 wasm lane relabeled honestly + the engine list carries System (online) — 0 MB")
-need('Ui.badge(this, "Online")' in SI and "VoiceSearch.askOnlineConsent(this, apply)" in SI,
+     and ('{"online", "System (online) — 0 MB"' in SI
+          or '{"online", "System speech (the phone\'s service) — 0 MB"' in SI),   # v1.4.37-beta112 re-point (P7)
+     "E7 wasm lane relabeled honestly + the engine list carries the system speech tier")
+need(('Ui.badge(this, "Online")' in SI or 'Ui.badge(this, "System")' in SI) and "VoiceSearch.askOnlineConsent(this, apply)" in SI,
      "E8 engine row carries the Online badge + Use asks consent")
 need(os.path.isfile(os.path.join(ROOT, "scripts", "v1437b110", "WASM_VERDICT.md"))
      and "threads=1" in rd("scripts/v1437b110/WASM_VERDICT.md")
@@ -219,7 +226,8 @@ need('com.bolt.browser.util.Ui.sheetHeading(this, "Voice models")' in _svm
      "F3 voice-models sheet uses the shared heading + note")
 need(_svm.count("com.bolt.browser.util.Ui.sheetRow(this)") >= 3
      and _svm.count('Ui.badge(this, "Local")') >= 2
-     and _svm.count('Ui.badge(this, "Online")') >= 1,
+     and (_svm.count('Ui.badge(this, "Online")') >= 1
+          or _svm.count('Ui.badge(this, "System")') >= 1),   # v1.4.37-beta112 re-point (P7): the honest badge reads System
      "F4 every engine row is built with the shared row + Local/Online badge")
 need("new LinearLayout(this)" not in _svm,
      "F5 no bespoke raw LinearLayout rows remain in showVoiceModels")

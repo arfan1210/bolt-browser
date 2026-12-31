@@ -143,18 +143,22 @@ object VoiceSearch {
         SpeechRecognizer.isRecognitionAvailable(ctx)
     } catch (t: Throwable) { false }
 
-    /** v1.4.37-beta110 (P4.1) — THE ONLINE CONSENT: the System (online) tier
+    /** v1.4.37-beta110 (P4.1) — THE ONLINE CONSENT: the System speech tier
      *  is NEVER default. Its first use asks plainly: the device's speech
      *  service gets the audio and it may leave the device. Accepting writes
-     *  the voiceSysConsent pref; declining keeps the local engines. */
+     *  the voiceSysConsent pref; declining keeps the local engines.
+     *  v1.4.37-beta112 (P7): the sheet says what the tier really is — the
+     *  phone's OWN speech service (the owner's "what difference is it from
+     *  the built-in one" — none), never a Bolt-served online lane. */
     @JvmStatic
     fun askOnlineConsent(a: Activity, onOk: Runnable) {
         try {
-            Ui.noticeSheet(a, "Use online voice?",
-                "System (online) uses your device's speech service. Audio may "
-                        + "leave the device. It stores no model (0 MB). You can "
-                        + "switch back to a local engine any time.",
-                "Use online", Runnable {
+            Ui.noticeSheet(a, "Use the system speech service?",
+                "This tier uses the phone's own speech service — the same one "
+                        + "other apps use. Audio may leave the device (the "
+                        + "service decides). No model is stored (0 MB). You "
+                        + "can switch back to a local engine any time.",
+                "Use system speech", Runnable {
                     try { Prefs.get(a).set("voiceSysConsent", true) } catch (ignored: Throwable) {}
                     try { onOk.run() } catch (ignored: Throwable) {}
                 })
@@ -426,7 +430,7 @@ object VoiceSearch {
             // storage, streaming partials, onRmsChanged drives the SAME
             // spectrum. Explicit opt-in only: the first tap shows the honest
             // consent sheet (audio may leave the device).
-            val fastLive = Ui.quiet(a, "System (online) · 0 MB")
+            val fastLive = Ui.quiet(a, "System speech · 0 MB")
             fastLive.textSize = 12f
             fastLive.setOnClickListener {
                 try {
@@ -531,7 +535,7 @@ object VoiceSearch {
                 sysRetries = 0
                 resetLiveMemory()
                 status.text = "Listening…"
-                sub.text = "System (online) — 0 MB, partials as you speak"
+                sub.text = "System speech — 0 MB, partials as you speak"
                 startSys(3)
             } catch (ignored: Throwable) {}
         }
@@ -550,7 +554,7 @@ object VoiceSearch {
             sub.text = when (kind) {
                 1 -> "Phone's built-in engine"
                 2 -> "Google voice engine"
-                3 -> "System (online) — speech service, 0 MB"
+                3 -> "System speech — the phone's service, 0 MB"
                 else -> if (Build.VERSION.SDK_INT >= 31)
                     "System on-device engine" else "System engine (offline preferred)"
             }
@@ -691,9 +695,35 @@ object VoiceSearch {
             if (wasOnline) {
                 try {
                     com.bolt.browser.util.Diag.log(a, "voice engine=system unavailable=1 reason=" + why)
+                    // v1.4.37-beta112 (P7) — THE ACTIONABLE FAILURE: the old
+                    // bare toast named nothing; the notice sheet names the
+                    // missing service, states the online verdict (no honest
+                    // keyless cloud STT exists — every candidate needs an app
+                    // key or a user account; the Web Speech API is absent from
+                    // WebView), and offers the LOCAL engines one tap away
+                    // (the owner's device: sys-3/sys-13, the phone's speech
+                    // service never produces audio).
+                    com.bolt.browser.util.Diag.log(a, "voice sys fail sheet=1 reason=" + why)
                 } catch (ignored: Throwable) {}
-                try { Fx.toast(a, "System speech service unavailable — use a local engine") }
-                catch (ignored: Throwable) {}
+                try {
+                    com.bolt.browser.util.Ui.noticeSheet(a,
+                            "System speech unavailable",
+                            "The phone's own speech service did not answer (reason "
+                                    + why + "). There is no honest free online engine "
+                                    + "to fall back to — every keyless-looking cloud "
+                                    + "candidate needs an app key or a user account, "
+                                    + "and the Web Speech API does not exist in "
+                                    + "WebView. The local engines are the fallback: "
+                                    + "Moonshine and TinyASR download once and run "
+                                    + "on this phone.",
+                            "Open local engines") {
+                        val i = android.content.Intent(a,
+                                com.bolt.browser.ui.SettingsItemsActivity::class.java)
+                        i.putExtra(com.bolt.browser.ui.DeepSettingsActivity.CAT, "advanced")
+                        i.putExtra("pick", "voice_models")
+                        a.startActivity(i)
+                    }
+                } catch (ignored: Throwable) {}
             }
             if (VoiceWasm.ready(a)) startWasm()
             else showDownloadState()

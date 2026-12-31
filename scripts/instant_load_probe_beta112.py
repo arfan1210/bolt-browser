@@ -250,14 +250,36 @@ def main():
     need(deliver_belt(two) == two,
          "P1.11 distinct sentences pass the belt untouched")
 
-    print("P7. ONLINE VOICE VERDICT (qwen) — consent + honesty")
-    # Filled by qwen after the P7 research/implementation lands.
-    print("  (TODO qwen: P7 consent/honesty checks land with the P7 commit)")
+    SI = rd("app/src/main/java/com/bolt/browser/ui/SettingsItemsActivity.java")
+    UIJ = rd("app/src/main/java/com/bolt/browser/util/Ui.java")
+    print("P7. ONLINE VOICE VERDICT (honest-fail — zai took the item over)")
+    need('"System speech (the phone\'s own service)' in SI
+         and 'Ui.badge(this, "System")' in SI
+         and 'Ui.badge(this, "Online")' not in SI,
+         "P7.1 the voice-sheet tier says what it IS (the phone's own service); "
+         "the dead Online badge is retired")
+    need("Why no online engine" in SI
+         and "Web Speech API does not exist in WebView" in SI,
+         "P7.2 the sheet carries the online verdict (no keyless cloud STT exists)")
+    need('"voice sys fail sheet=1 reason="' in VS
+         and '"System speech unavailable"' in VS
+         and '"Open local engines"' in VS
+         and '"pick", "voice_models"' in VS,
+         "P7.3 a dead system lane fails ACTIONABLY: the notice sheet names "
+         "the missing service + offers the local engines one tap away")
+    need('Ui.noticeSheet(a, "Use the system speech service?"' in VS
+         and '"voiceSysConsent"' in VS
+         and "if (!Prefs.get(a).b(\"voiceSysConsent\", false))" in VS,
+         "P7.4 the consent gate stays opt-in, never default (honest wording)")
+    need("System (online)" not in SI and '"System (online) · 0 MB"' not in VS,
+         "P7.5 no fake online label survives anywhere in the tier's UI")
+    _vd = rd("scripts/v1437b112/online_voice_verdict.md")
+    need("No honest keyless free cloud STT lane ships today" in _vd
+         and "Puter.js" in _vd and "Web Speech API" in _vd,
+         "P7.6 the research dossier is in the repo (candidates + reasons)")
 
     # ============================================================ zai P2-P6
     print("P2. THE VOICE-SHEET ENGINE ROWS (zai — owner e)")
-    SI = rd("app/src/main/java/com/bolt/browser/ui/SettingsItemsActivity.java")
-    UIJ = rd("app/src/main/java/com/bolt/browser/util/Ui.java")
     _svm = _slice(SI, "void showVoiceModels() {", "private void clearDataDialog() {")
     need("public static LinearLayout sheetBlock(Context c)" in UIJ,
          "P2.1 Ui.sheetBlock — the shared multi-line settings container")
@@ -265,7 +287,8 @@ def main():
          "P2.2 every engine row rides the shared vertical block (>=3 sites)")
     need(_svm.count("com.bolt.browser.util.Ui.sheetRow(this)") >= 3
          and _svm.count('Ui.badge(this, "Local")') >= 2
-         and _svm.count('Ui.badge(this, "Online")') >= 1,
+         and (_svm.count('Ui.badge(this, "Online")') >= 1
+              or _svm.count('Ui.badge(this, "System")') >= 1),   # P7: the honest badge
          "P2.3 the house style holds: label/badge lines + action lines are sheetRows with badges")
     need("lab.setMaxLines(2)" in _svm and "lab.setEllipsize" in _svm
          and "new LinearLayout.LayoutParams(0, -2, 1f)" in _svm,
@@ -356,7 +379,7 @@ def main():
     if FAILS:
         print("\nRED %d — the beta112 probe fails" % len(FAILS))
         sys.exit(1)
-    print("\nALL GREEN — the beta112 contract holds (P1 + P2-P6)")
+    print("\nALL GREEN — the beta112 contract holds (P1 + P2-P6 + P7)")
 
 
 if __name__ == "__main__":

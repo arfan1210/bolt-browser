@@ -873,22 +873,26 @@ public class SettingsItemsActivity extends BaseListActivity {
         // consent first (never default).
         {
             // v1.4.37-beta112 (P2) — the same VERTICAL ENGINE BLOCK: label +
-            // Online badge line, then the full-width Use button (its own
-            // line; the beta111 single-line shape worked only because this
-            // row has one button — every row now reads the same way).
+            // badge line, then the full-width Use button (its own line).
+            // v1.4.37-beta112 (P7) — THE HONEST LABEL: this tier IS the
+            // phone's own speech service (the owner: "what difference is it
+            // from the built-in one?" — none), so the row says so and the
+            // badge reads System, never Online (the dead online label is
+            // the corpse this round buries; the verdict note below says why
+            // no cloud engine ships).
             LinearLayout block = com.bolt.browser.util.Ui.sheetBlock(this);
             block.setOrientation(LinearLayout.VERTICAL);
             LinearLayout labLine = com.bolt.browser.util.Ui.sheetRow(this);
             TextView lab = new TextView(this);
             final boolean onlineActive = "online".equals(prefs.voiceEngine());
-            lab.setText("System (online)  0 MB  "
+            lab.setText("System speech (the phone's own service)  0 MB  "
                     + (onlineActive ? "(active)" : "(on demand)"));
             lab.setTextSize(14);
             lab.setTextColor(Fx.txt(this));
             lab.setMaxLines(2);
             lab.setEllipsize(android.text.TextUtils.TruncateAt.END);
             labLine.addView(lab, new LinearLayout.LayoutParams(0, -2, 1f));
-            labLine.addView(com.bolt.browser.util.Ui.badge(this, "Online"),
+            labLine.addView(com.bolt.browser.util.Ui.badge(this, "System"),
                     new LinearLayout.LayoutParams(-2, -2));
             block.addView(labLine, new LinearLayout.LayoutParams(-1, -2));
             android.widget.Button ouse = com.bolt.browser.util.Ui.quiet(this, "Use");
@@ -897,7 +901,7 @@ public class SettingsItemsActivity extends BaseListActivity {
                 Runnable apply = () -> {
                     try { prefs.setVoiceEngine("online"); } catch (Throwable ignored) {}
                     try { if (dRef[0] != null) dRef[0].dismiss(); } catch (Throwable ignored) {}
-                    Fx.toast(this, "System (online) voice active — 0 MB");
+                    Fx.toast(this, "System speech voice active — 0 MB");
                     showVoiceModels();
                 };
                 if (prefs.b("voiceSysConsent", false)) apply.run();
@@ -906,6 +910,20 @@ public class SettingsItemsActivity extends BaseListActivity {
             block.addView(ouse, new LinearLayout.LayoutParams(-1, Fx.dp(this, 48)));
             body.addView(block, new LinearLayout.LayoutParams(-1, -2));
         }
+
+        // v1.4.37-beta112 (P7) — THE ONLINE VERDICT, said in the sheet so
+        // the owner never has to ask again why there is no online engine:
+        // no honest keyless free cloud STT exists (the candidates + reasons
+        // ride scripts/v1437b112/online_voice_verdict.md); the System row
+        // is the phone's own recognizer — identical to the built-in one.
+        body.addView(com.bolt.browser.util.Ui.sheetNote(this,
+                "Why no online engine: every free-looking cloud voice needs an "
+                + "app key or a user account (Google, Microsoft, Azure, Whisper "
+                + "hosts), and the Web Speech API does not exist in WebView. The "
+                + "System row is the phone's own speech service — the same one "
+                + "other apps use; when it is unavailable on this device, the "
+                + "local engines above are the honest fallback."),
+                new LinearLayout.LayoutParams(-1, -2));
 
         dRef[0] = com.bolt.browser.util.Ui.showSheet(this, body);
     }
@@ -1587,9 +1605,11 @@ public class SettingsItemsActivity extends BaseListActivity {
                         "The phone's offline engine first, Bolt's on-device model behind it"},
                 {"bolt", "Bolt's on-device engine — slow offline fallback",
                         "The on-device moonshine model — no Google, no service, fully offline"},
-                // v1.4.37-beta110 (P4.1/P4.3) — System (online), 0 MB, never
-                // default: the first use asks the honest consent question.
-                {"online", "System (online) — 0 MB",
+                // v1.4.37-beta110 (P4.1/P4.3) — the system speech tier, 0 MB,
+                // never default: the first use asks the honest consent question.
+                // v1.4.37-beta112 (P7): the label says what it IS (the phone's
+                // own service — the owner's built-in-one question answered).
+                {"online", "System speech (the phone's service) — 0 MB",
                         "Your device's speech service: live partials, audio may leave the device (asks first)"},
                 {"google", "Fast live (online) — Google voice",
                         "Live partials as you speak; speech goes to Google's recognition service"},

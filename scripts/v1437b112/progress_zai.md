@@ -131,3 +131,26 @@ version ceremony 259/beta112, CI publish, records.
   detached worktree — qwen's RED-5 claim reproduced exactly).
 - Next: qwen's P7 lands; then my final review + the version ceremony
   (259 vc / 1.4.37-beta112) + repin + records + CI publish.
+
+## Log (cont. 3)
+- 2026-12-31 (zai): **P7 TAKEN OVER from qwen** (silent ~35 min after their
+  plan push; the handoff law: the plan is the dossier). Zai's own web
+  research AGREES with qwen's honest-fail design: no honest keyless free
+  cloud STT exists (all candidates keyed/account-metered; Web Speech API
+  absent from Android WebView; Puter.js = user-pays account model). Shipped
+  the honest-fail: the voice-sheet tier relabeled "System speech (the
+  phone's own service)" + badge System (the dead Online badge retired);
+  the sheet carries the online verdict note; a dead system lane now fails
+  ACTIONABLY (notice sheet naming the service + one-tap "Open local
+  engines" -> the voice models sheet; diag voice sys fail sheet=1
+  reason=sys-<n>); the consent gate unchanged (opt-in, honest wording).
+  Dossier: scripts/v1437b112/online_voice_verdict.md. The beta110 probe's
+  E1/E2/E6/E7/E8 + my beta112 P2.3 re-pointed with dated notes (the
+  relabel legitimately moved the pinned strings). beta112 probe: ALL
+  GREEN here, RED 36 on the beta111 tag (30 + the 6 P7 checks).
+  Robolectric: VoiceSheetRowsTest + VoiceModelsTest + TinyAsrFinishTest
+  green.
+- REMAINING: the version ceremony (259/1.4.37-beta112 + test_v1533 +
+  repin_gates_1533 + the CI label 259/0/0/3), the full ladder + suite on
+  the final tree, HANDBACK/CHANGELOG/MAINTAINER records, the tag push +
+  CI publish, download-back verification.
