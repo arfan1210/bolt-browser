@@ -2131,6 +2131,12 @@ public class Tab {
                 java.io.File dir = containerProfileDir(c, name);
                 if (dir == null) continue;
                 long f = trimProfileCaches(dir);
+                // v1.4.37-beta110 (P6.2) — THE REAL CACHE DIR: Chromium lays
+                // the profile's HTTP cache at <cacheDir>/Profile N (Android
+                // "Cache", the owner's ~7 MB per container). The old trim
+                // only looked inside files/app_webview*/Profile N and
+                // answered trimmed=0 while the cache sat in cacheDir.
+                f += trimProfileCacheDir(c, dir);
                 if (f > 0) {
                     trimmed++;
                     freed += f;
@@ -2145,6 +2151,7 @@ public class Tab {
                 java.io.File dir = containerProfileDir(c, name);
                 if (dir == null) continue;
                 long f = trimProfileCaches(dir);
+                f += trimProfileCacheDir(c, dir);
                 if (f > 0) {
                     trimmed++;
                     freed += f;
@@ -2164,6 +2171,20 @@ public class Tab {
             } catch (Throwable ignored) {}
     } catch (Throwable ignored) {}
     return new long[]{trimmed, freed};
+    }
+
+    /** v1.4.37-beta110 (P6.2) — trim the profile's REAL cache dir (cacheDir/
+     *  Profile N — entirely cache-class, so the whole tree goes) and return
+     *  the honest block-accurate bytes freed. 0 when absent. */
+    static long trimProfileCacheDir(Context c, java.io.File profileDir) {
+        long freed = 0L;
+        try {
+            java.io.File cd = containerProfileCacheDir(c, profileDir);
+            if (cd == null || !cd.isDirectory()) return 0L;
+            freed = treeBytes(cd);
+            deleteTree(cd);
+        } catch (Throwable ignored) {}
+        return freed;
     }
 
     /** the cache-class subtrees INSIDE one profile dir (the login state

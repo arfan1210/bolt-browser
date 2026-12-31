@@ -104,6 +104,10 @@ public class SettingsItemsActivity extends BaseListActivity {
                 prefs.edgeNav(), (b, on) -> prefs.set("edgeNav", on)));
         rows.add(toggle(R.drawable.ic_arrow_down, getString(R.string.hide_bars_scroll),
                 prefs.b("hideBarsScroll", true), (b, on) -> prefs.set("hideBarsScroll", on)));
+        // v1.4.37-beta110 (P2.3) — THE FLOATING CHROME BUTTON toggle (<=2 taps
+        // / 1 search: the Interactions section's own search entry).
+        rows.add(toggle(R.drawable.ic_bars, "Floating chrome button",
+                prefs.b("chromeFab", true), (b, on) -> prefs.set("chromeFab", on)));
         rows.add(toggle(R.drawable.ic_check, getString(R.string.haptics),
                 prefs.haptics(), (b, on) -> prefs.set("haptics", on)));
         Row lp = choice(R.drawable.ic_edit, getString(R.string.long_press_actions),
@@ -635,25 +639,19 @@ public class SettingsItemsActivity extends BaseListActivity {
     void showVoiceModels() {
         final android.app.Dialog[] dRef = new android.app.Dialog[1];
         LinearLayout body = com.bolt.browser.util.Ui.sheetBody(this);
-        TextView ttl = new TextView(this);
-        ttl.setText("Voice models");
-        ttl.setTextSize(18);
-        ttl.setTypeface(com.bolt.browser.util.Ui.medium());
-        ttl.setTextColor(Fx.txt(this));
-        ttl.setPadding(Fx.dp(this, 4), Fx.dp(this, 12), Fx.dp(this, 4), Fx.dp(this, 8));
-        body.addView(ttl, new LinearLayout.LayoutParams(-1, -2));
-        TextView note = new TextView(this);
-        note.setTextSize(13);
-        note.setTextColor(Fx.dim(this));
+        // v1.4.37-beta110 (P5.1) — the shared house-style components (heading /
+        // note / 48 dp row / badge) replace the bespoke text + row builds.
+        body.addView(com.bolt.browser.util.Ui.sheetHeading(this, "Voice models"),
+                new LinearLayout.LayoutParams(-1, -2));
         // beta108: Freebuff's rewrite dropped the beta107 honesty ("voice
         // search keeps working"); both truths ride the note
-        note.setText("Three engines: Moonshine Tiny, Moonshine Base and TinyASR English "
+        TextView note = com.bolt.browser.util.Ui.sheetNote(this,
+                "Three engines: Moonshine Tiny, Moonshine Base and TinyASR English "
                 + "(on-device, streaming). Per engine: size on disk, active/unused, "
                 + "Download, Use and Delete. Deleting removes that engine's files only — "
                 + "voice search keeps working (it falls back to the phone's engine) and "
                 + "Bolt downloads it again the next time you use it. With \"Keep voice "
                 + "models\" off (the default) all engines leave when you close Bolt.");
-        note.setPadding(Fx.dp(this, 4), Fx.dp(this, 4), Fx.dp(this, 4), Fx.dp(this, 8));
         body.addView(note, new LinearLayout.LayoutParams(-1, -2));
 
         String[] names = com.bolt.browser.util.VoiceWasm.modelNames();
@@ -663,15 +661,15 @@ public class SettingsItemsActivity extends BaseListActivity {
             final int tierIdx = mi;
             long sz = com.bolt.browser.util.VoiceWasm.modelSize(this, name);
             boolean active = !tinyOn && com.bolt.browser.util.VoiceWasm.isActive(this, name);
-            LinearLayout row = new LinearLayout(this);
-            row.setOrientation(LinearLayout.HORIZONTAL);
-            row.setGravity(Gravity.CENTER_VERTICAL);
+            LinearLayout row = com.bolt.browser.util.Ui.sheetRow(this);
             TextView lab = new TextView(this);
             lab.setText(name + "  " + (sz / (1024 * 1024)) + " MB  "
                     + (active ? "(active)" : "(unused)"));
             lab.setTextSize(14);
             lab.setTextColor(Fx.txt(this));
             row.addView(lab, new LinearLayout.LayoutParams(0, -2, 1f));
+            row.addView(com.bolt.browser.util.Ui.badge(this, "Local"),
+                    new LinearLayout.LayoutParams(-2, -2));
             android.widget.Button dl = com.bolt.browser.util.Ui.quiet(this, "Download");
             dl.setOnClickListener(v -> {
                 com.bolt.browser.util.Ui.tap(v);
@@ -765,15 +763,15 @@ public class SettingsItemsActivity extends BaseListActivity {
         {
             final long tsz = com.bolt.browser.util.TinyAsr.diskBytes(this);
             final boolean tact = com.bolt.browser.util.TinyAsr.isActive(this);
-            LinearLayout row = new LinearLayout(this);
-            row.setOrientation(LinearLayout.HORIZONTAL);
-            row.setGravity(Gravity.CENTER_VERTICAL);
+            LinearLayout row = com.bolt.browser.util.Ui.sheetRow(this);
             final TextView tlab = new TextView(this);
             tlab.setText("TinyASR English  " + (tsz / (1024 * 1024)) + " MB  "
                     + (tact ? "(active)" : "(unused)"));
             tlab.setTextSize(14);
             tlab.setTextColor(Fx.txt(this));
             row.addView(tlab, new LinearLayout.LayoutParams(0, -2, 1f));
+            row.addView(com.bolt.browser.util.Ui.badge(this, "Local"),
+                    new LinearLayout.LayoutParams(-2, -2));
             final android.widget.Button tdl = com.bolt.browser.util.Ui.quiet(this, "Download");
             tdl.setOnClickListener(v -> {
                 com.bolt.browser.util.Ui.tap(v);
@@ -826,6 +824,36 @@ public class SettingsItemsActivity extends BaseListActivity {
                 }, "bolt-voice-delete").start();
             });
             row.addView(tdel, new LinearLayout.LayoutParams(-2, -2));
+            body.addView(row, new LinearLayout.LayoutParams(-1, -2));
+        }
+
+        // v1.4.37-beta110 (P4.3) — THE ONLINE TIER in the engine list: zero
+        // model storage, labeled Online with its privacy note; Use asks
+        // consent first (never default).
+        {
+            LinearLayout row = com.bolt.browser.util.Ui.sheetRow(this);
+            TextView lab = new TextView(this);
+            final boolean onlineActive = "online".equals(prefs.voiceEngine());
+            lab.setText("System (online)  0 MB  "
+                    + (onlineActive ? "(active)" : "(on demand)"));
+            lab.setTextSize(14);
+            lab.setTextColor(Fx.txt(this));
+            row.addView(lab, new LinearLayout.LayoutParams(0, -2, 1f));
+            row.addView(com.bolt.browser.util.Ui.badge(this, "Online"),
+                    new LinearLayout.LayoutParams(-2, -2));
+            android.widget.Button ouse = com.bolt.browser.util.Ui.quiet(this, "Use");
+            ouse.setOnClickListener(v -> {
+                com.bolt.browser.util.Ui.tap(v);
+                Runnable apply = () -> {
+                    try { prefs.setVoiceEngine("online"); } catch (Throwable ignored) {}
+                    try { if (dRef[0] != null) dRef[0].dismiss(); } catch (Throwable ignored) {}
+                    Fx.toast(this, "System (online) voice active — 0 MB");
+                    showVoiceModels();
+                };
+                if (prefs.b("voiceSysConsent", false)) apply.run();
+                else com.bolt.browser.util.VoiceSearch.askOnlineConsent(this, apply);
+            });
+            row.addView(ouse, new LinearLayout.LayoutParams(-2, -2));
             body.addView(row, new LinearLayout.LayoutParams(-1, -2));
         }
 
@@ -1493,13 +1521,9 @@ public class SettingsItemsActivity extends BaseListActivity {
         final android.widget.LinearLayout body =
                 com.bolt.browser.util.Ui.sheetBody(this);
         final android.app.Dialog[] sheet = new android.app.Dialog[1];
-        final android.widget.TextView t = new android.widget.TextView(this);
-        t.setText("Voice input");
-        t.setTextSize(18);
-        t.setTypeface(com.bolt.browser.util.Ui.medium());
-        t.setTextColor(com.bolt.browser.util.Fx.txt(this));
-        t.setPadding(Fx.dp(this, 6), Fx.dp(this, 12), Fx.dp(this, 6), Fx.dp(this, 8));
-        body.addView(t, new android.widget.LinearLayout.LayoutParams(-1, -2));
+        // v1.4.37-beta110 (P5.1) — the shared house-style heading.
+        body.addView(com.bolt.browser.util.Ui.sheetHeading(this, "Voice input"),
+                new android.widget.LinearLayout.LayoutParams(-1, -2));
         final android.widget.TextView st = new android.widget.TextView(this);
 
         // ---- v1.4.37-beta26 (P4) THE ENGINE CHOOSER ROWS ----
@@ -1511,8 +1535,12 @@ public class SettingsItemsActivity extends BaseListActivity {
         final String[][] ENGINES = {
                 {"auto", "Automatic (recommended)",
                         "The phone's offline engine first, Bolt's on-device model behind it"},
-                {"bolt", "Bolt's built-in engine",
+                {"bolt", "Bolt's on-device engine — slow offline fallback",
                         "The on-device moonshine model — no Google, no service, fully offline"},
+                // v1.4.37-beta110 (P4.1/P4.3) — System (online), 0 MB, never
+                // default: the first use asks the honest consent question.
+                {"online", "System (online) — 0 MB",
+                        "Your device's speech service: live partials, audio may leave the device (asks first)"},
                 {"google", "Fast live (online) — Google voice",
                         "Live partials as you speak; speech goes to Google's recognition service"},
                 {"phone", "Fast live (online) — phone engine",
@@ -1546,6 +1574,15 @@ public class SettingsItemsActivity extends BaseListActivity {
             row.addView(rb, new android.widget.LinearLayout.LayoutParams(-2, -2));
             row.addView(txt, tlp);
             row.setOnClickListener(vv -> {
+                if ("online".equals(e[0]) && !prefs.b("voiceSysConsent", false)) {
+                    com.bolt.browser.util.VoiceSearch.askOnlineConsent(this, () -> {
+                        try { prefs.setVoiceEngine("online"); } catch (Throwable ignored) {}
+                        try { if (sheet[0] != null) sheet[0].dismiss(); } catch (Throwable ignored) {}
+                        Fx.toast(this, "Voice engine: " + e[1]);
+                        refresh();
+                    });
+                    return;
+                }
                 try { prefs.setVoiceEngine(e[0]); } catch (Throwable ignored) {}
                 if (sheet[0] != null) sheet[0].dismiss();
                 Fx.toast(this, "Voice engine: " + e[1]);

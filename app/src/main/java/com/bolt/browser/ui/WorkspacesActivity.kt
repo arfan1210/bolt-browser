@@ -380,6 +380,10 @@ class WorkspacesActivity : ZenSubActivity() {
             val savedActive = target?.activeIdx ?: -1
             tm.active = if (savedActive in tm.tabs.indices) savedActive else tm.tabs.size - 1
             tm.save()
+            // v1.4.37-beta110 (P1.3): the live space marker follows the
+            // saved session — a cold start after a crash mid-switch can
+            // tell "saved target" from "old space's tabs.json".
+            Workspaces.markLive(this, s.name)
             try {
                 com.bolt.browser.util.Diag.log(this, "workspace switch tabs=" + tm.tabs.size
                         + " groups=" + (target?.groups?.length() ?: 0)

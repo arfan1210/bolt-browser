@@ -768,6 +768,58 @@ public class Ui {
      * the translucent fill + hairline rim), a grab-handle pill at the top,
      * and padded column to add rows into. Returns the LinearLayout to fill.
      */
+    // ---------------------------------------------------------------- v1.4.37-beta110 (P5.1) shared settings components
+
+    /** v1.4.37-beta110 (P5.1) — THE SHARED SETTINGS-SHEET COMPONENTS (house
+     *  style): one heading, one note, one 48 dp row, one badge. Settings
+     *  sheets/screens build their rows with these so typography, spacing
+     *  and tint stay identical across screens (no ad-hoc LinearLayout lists). */
+    public static TextView sheetHeading(Context c, String text) {
+        TextView t = new TextView(c);
+        t.setText(text);
+        t.setTextSize(18f);
+        t.setTypeface(medium());
+        t.setTextColor(Fx.txt(c));
+        t.setPadding(Fx.dp(c, 4), Fx.dp(c, 12), Fx.dp(c, 4), Fx.dp(c, 8));
+        return t;
+    }
+
+    /** v1.4.37-beta110 (P5.1) — the shared sheet note (13sp dim, 1.4 line rhythm). */
+    public static TextView sheetNote(Context c, String text) {
+        TextView t = new TextView(c);
+        t.setText(text);
+        t.setTextSize(13f);
+        t.setTextColor(Fx.dim(c));
+        t.setLineSpacing(Fx.dp(c, 2), 1f);
+        t.setPadding(Fx.dp(c, 4), Fx.dp(c, 4), Fx.dp(c, 4), Fx.dp(c, 8));
+        return t;
+    }
+
+    /** v1.4.37-beta110 (P5.1) — the shared 48 dp settings row (16 dp gutter rhythm). */
+    public static LinearLayout sheetRow(Context c) {
+        LinearLayout row = new LinearLayout(c);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        row.setMinimumHeight(Fx.dp(c, 48));
+        row.setPadding(Fx.dp(c, 4), Fx.dp(c, 6), Fx.dp(c, 4), Fx.dp(c, 6));
+        return row;
+    }
+
+    /** v1.4.37-beta110 (P5.1) — the shared engine badge (Local / Online / 0 MB). */
+    public static TextView badge(Context c, String text) {
+        TextView b = new TextView(c);
+        b.setText(text);
+        b.setTextSize(11f);
+        b.setTypeface(medium());
+        b.setTextColor(Fx.accentText(c));
+        b.setPadding(Fx.dp(c, 8), Fx.dp(c, 3), Fx.dp(c, 8), Fx.dp(c, 3));
+        GradientDrawable g = new GradientDrawable();
+        g.setCornerRadius(Fx.dp(c, 999).toFloat());
+        g.setColor(Fx.accentSoft(c));
+        b.setBackground(g);
+        return b;
+    }
+
     public static LinearLayout sheetBody(Context c) {
         LinearLayout list = new LinearLayout(c);
         list.setOrientation(LinearLayout.VERTICAL);

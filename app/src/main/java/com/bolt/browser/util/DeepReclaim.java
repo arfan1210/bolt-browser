@@ -66,7 +66,11 @@ public final class DeepReclaim {
         final long t0 = SystemClock.elapsedRealtime();
         long freed = 0L;
         try {
-            StorageTruth.Snap before = StorageTruth.measure(app, 1500L);
+            // v1.4.37-beta110 (P6.1) — every breakdown pass walks with the
+            // 300 ms bound and RESUMES from its checkpoint (the old 1500 ms
+            // budget read ms=1588/2374 on the owner's device and sat on the
+            // update launch's critical path).
+            StorageTruth.Snap before = StorageTruth.measure(app, 300L);
             Diag.log(app, StorageTruth.line("deepReclaim-before", before));
 
             // (1) cache-class: the exit sweep, joined (bounded)
@@ -83,7 +87,7 @@ public final class DeepReclaim {
                     if (live == null) break;
                     try { live.join(100L); } catch (InterruptedException ignored) {}
                 }
-                StorageTruth.Snap mid = StorageTruth.measure(app, 1500L);
+                StorageTruth.Snap mid = StorageTruth.measure(app, 300L);
                 cache = Math.max(0L, before.getCache() - mid.getCache());
                 freed += cache;
             } catch (Throwable ignored) {}
@@ -185,7 +189,7 @@ public final class DeepReclaim {
             } catch (Throwable ignored) {}
             freed += crash;
 
-            StorageTruth.Snap after = StorageTruth.measure(app, 1500L);
+            StorageTruth.Snap after = StorageTruth.measure(app, 300L);
             long measured = Math.max(0L, before.total() - after.total());
             Diag.log(app, "storage deepReclaim freedMB=" + (measured / StorageTruth.MB)
                     + " items=cache=" + (cache / StorageTruth.MB)

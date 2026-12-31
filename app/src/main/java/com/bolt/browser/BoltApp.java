@@ -250,6 +250,12 @@ public class BoltApp extends Application {
         final Thread.UncaughtExceptionHandler prev =
                 Thread.getDefaultUncaughtExceptionHandler();
         Thread.setDefaultUncaughtExceptionHandler((t, e) -> {
+            // v1.4.37-beta110 (P1.1) — THE SMALL PRIVACY-SAFE RECORD FIRST:
+            // class + thread + top 12 frames to files/crash/last.txt (no
+            // message, no URLs/cookies/tokens) and the "crash caught" line,
+            // BEFORE the heavier full-stack diag write below.
+            try { com.bolt.browser.util.CrashLog.write(BoltApp.this, t, e); }
+            catch (Throwable ignored) {}
             try {
                 com.bolt.browser.util.Diag.logSync(BoltApp.this,
                         "UNCAUGHT " + (t == null ? "?" : t.getName()) + ": " + e);
@@ -306,6 +312,21 @@ public class BoltApp extends Application {
                             + " dev=" + android.os.Build.MODEL
                             + wv + wa);
         } catch (Throwable ignored) {}
+        // v1.4.37-beta110 (P1.1) — THE NEXT-LAUNCH CRASH READ: the previous
+        // process died with a record -> name it (sig + top frame) and arm
+        // the pending flag so the browser logs the crash-restore line and
+        // Storage's crash class counts the record. Main process only.
+        if (!pn.endsWith(":incognito")) {
+            try {
+                String[] last = com.bolt.browser.util.CrashLog.peekLast(this);
+                if (last != null) {
+                    com.bolt.browser.util.CrashLog.clearLast(this);
+                    com.bolt.browser.util.CrashLog.setPending(true);
+                    com.bolt.browser.util.Diag.logSync(this,
+                            "crash last=" + last[0] + " top=" + last[1]);
+                }
+            } catch (Throwable ignored) {}
+        }
         // v1.4.37-beta39 (P1) — THE STALE-PIN MIGRATION (the theme round's
         // root-cause leg: the field's device carried want=night +
         // renderer=1 stub=0 on light sites = a webDark=true pin the user

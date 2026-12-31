@@ -150,6 +150,9 @@ object StorageTruth {
         cn == "favicons" -> "favicons"
         cn == "databases" || cn == "db" -> "dbs"
         cn == "offline" -> "offline"
+        // v1.4.37-beta110 (P1.1): the privacy-safe crash records are named
+        // in the crash class (the Storage detail counts them honestly).
+        cn == "crash" -> "crash"
         cn.equals("Download", true) || cn.equals("Downloads", true) -> "downloads"
         VAULT_FILE.matches(cn) -> "vault"
         KNOWN_APP_FILES.contains(cn) -> "other"

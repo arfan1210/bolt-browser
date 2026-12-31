@@ -675,9 +675,9 @@ public class BrowserActivity extends AppCompatActivity {
         // budget, this is the one moment it can all be physically deleted
         // at zero risk. Own thread, never blocks the startup path.
         try { com.bolt.browser.util.CacheGuard.check(this, true); } catch (Throwable ignored) {}
-        // v1.4.37-beta106 (P1.1/P1.4) — the one-time DEEP RECLAIM on upgrade,
-        // then the startup breakdown (the owner's "what is the Data floor")
-        try { com.bolt.browser.util.DeepReclaim.runOnce(this); } catch (Throwable ignored) {}
+        // v1.4.37-beta110 (P6.1) — deepReclaim is OFF the launch critical
+        // path (the one-time upgrade pass runs post-first-paint via
+        // armDeepReclaimDeferred); the startup breakdown stays bounded.
         try { com.bolt.browser.util.StorageTruth.breakdown(this, "startup", 6000L); } catch (Throwable ignored) {}
         // v1.3.79 — a previous session's exit sweep that a process death
         // interrupted (start marker without done) finishes NOW, before any
@@ -810,8 +810,25 @@ public class BrowserActivity extends AppCompatActivity {
         } catch (Throwable ignored) {}
         handleIntent(getIntent());
         if (tm.tabs.isEmpty()) tm.addTab(new Tab());
+        // v1.4.37-beta110 (P1.3) — THE CRASH-RESTORE LAW: cold start honors
+        // the last-active workspace (the live marker mismatch re-applies the
+        // active space's saved record before any WebView is built).
+        try {
+            if (!incognito) com.bolt.browser.util.Workspaces.reconcileLive(this);
+        } catch (Throwable ignored) {}
+        if (com.bolt.browser.util.CrashLog.hasPending()) {
+            try {
+                String ws = "none";
+                if (com.bolt.browser.util.Workspaces.enabled(this))
+                    ws = com.bolt.browser.util.Workspaces.active(this);
+                com.bolt.browser.util.Diag.log(this, "crash restore workspace="
+                        + ws + " tabs=" + tm.tabs.size());
+            } catch (Throwable ignored) {}
+            com.bolt.browser.util.CrashLog.clearPending();
+        }
         showTab(tm.active < 0 ? 0 : tm.active);
         updateBars();
+        armDeepReclaimDeferred();
         // v1.3.21: after a troubled session the evidence follows the user —
         // one tap on the startup dialog copies the diag report (WebView
         // version, renderer didCrash/priority fingerprints, exception stacks)
@@ -848,6 +865,20 @@ public class BrowserActivity extends AppCompatActivity {
                             try { Fx.toast(this, "Copy failed"); } catch (Throwable ignored) {}
                         }
                     });
+        } catch (Throwable ignored) {}
+    }
+
+    /** v1.4.37-beta110 (P6.1) — THE DEFERRED DEEP RECLAIM: the one-time
+     *  upgrade pass used to run inline in onCreate (the owner's perf launch
+     *  ms=2887 carried deepReclaim ms=2374 on the critical path). It now
+     *  arms after the first paint (1.5 s idle delay) so the home draws
+     *  first; the pass itself walks with the 300 ms bounded budget. */
+    protected void armDeepReclaimDeferred() {
+        try {
+            new Handler(Looper.getMainLooper()).postDelayed(() -> {
+                try { com.bolt.browser.util.DeepReclaim.runOnce(this); }
+                catch (Throwable ignored) {}
+            }, 1500L);
         } catch (Throwable ignored) {}
     }
 
@@ -1376,11 +1407,21 @@ public class BrowserActivity extends AppCompatActivity {
         // scroll-hide translation
         if (customView == null) {
             try {
-                View tb = findViewById(R.id.topbar);
-                View bb = findViewById(R.id.bottombar);
-                if (tb != null && tb.getVisibility() != View.VISIBLE) tb.setVisibility(View.VISIBLE);
-                if (bb != null && bb.getVisibility() != View.VISIBLE) bb.setVisibility(View.VISIBLE);
-                showBarsNow(false);
+                if (splitOn()) {
+                    // v1.4.37-beta110 (P2.1) — THE RESUME GHOST KILL: returning
+                    // from the picker/another app used to force the GLOBAL bars
+                    // VISIBLE over the panes. In split only the pane bars
+                    // follow the FAB state; applySplitChrome keeps the global
+                    // bars GONE.
+                    applySplitChrome(true);
+                    refreshSplitPaneBarVisibility();
+                } else if (!chromeHidden) {
+                    View tb = findViewById(R.id.topbar);
+                    View bb = findViewById(R.id.bottombar);
+                    if (tb != null && tb.getVisibility() != View.VISIBLE) tb.setVisibility(View.VISIBLE);
+                    if (bb != null && bb.getVisibility() != View.VISIBLE) bb.setVisibility(View.VISIBLE);
+                    showBarsNow(false);
+                }
             } catch (Throwable ignored) {}
         }
         // resume ALL WebViews paused by onPause() (v1.3.11: the pause decision
@@ -2108,12 +2149,16 @@ public class BrowserActivity extends AppCompatActivity {
                 // Mirror the normal hide-path restore exactly: visibility
                 // first, then the shelf / FAB rules, then the skin, bars.
                 try {
-                    View tg = findViewById(R.id.top_group);
-                    View tb = findViewById(R.id.topbar);
-                    View bb = findViewById(R.id.bottombar);
-                    if (tg != null) tg.setVisibility(View.VISIBLE);
-                    if (tb != null) tb.setVisibility(View.VISIBLE);
-                    if (bb != null) bb.setVisibility(View.VISIBLE);
+                    if (!splitOn()) {
+                        View tg = findViewById(R.id.top_group);
+                        View tb = findViewById(R.id.topbar);
+                        View bb = findViewById(R.id.bottombar);
+                        if (tg != null) tg.setVisibility(View.VISIBLE);
+                        if (tb != null) tb.setVisibility(View.VISIBLE);
+                        if (bb != null) bb.setVisibility(View.VISIBLE);
+                    } else {
+                        applySplitChrome(true);
+                    }
                 } catch (Throwable ignored) {}
                 try { updateDlShelf(); } catch (Throwable ignored) {}
                 try {
@@ -10651,8 +10696,12 @@ public class BrowserActivity extends AppCompatActivity {
     protected LinearLayout splitTopBar, splitBotBar;
     protected TextView splitTopTitle, splitBotTitle;
     protected EditText splitTopField, splitBotField;
-    private static final int REQ_SPLIT_PICK_TOP = 1041;
-    private static final int REQ_SPLIT_PICK_BOT = 1042;
+    // v1.4.37-beta110 (P2.1/P2.2/P2.3) — single chrome owner + FAB state
+    protected boolean chromeHidden = false;
+    protected boolean splitFullscreen = false;
+    protected android.view.View splitDividerView, splitGripView;
+    protected static final int REQ_SPLIT_PICK_TOP = 1041;
+    protected static final int REQ_SPLIT_PICK_BOT = 1042;
     private static final String TAG_SPLIT_BAR = "split_bar";
 
     /** v1.4.37-beta109 (P2.1) — one compact 44 dp bar per pane:
@@ -10792,29 +10841,107 @@ public class BrowserActivity extends AppCompatActivity {
             android.view.Menu m = pm.getMenu();
             m.add(0, 1, 0, "Choose tab\u2026");
             m.add(0, 2, 1, "Swap top \u2194 bottom");
-            m.add(0, 3, 2, "Exit split");
+            // v1.4.37-beta110 (P2.2) — fullscreen rides EVERY pane's overflow:
+            // hides both pane bars + the divider grip, restores on tap again.
+            m.add(0, 3, 2, "Fullscreen");
+            m.add(0, 4, 3, "Exit split");
             pm.setOnMenuItemClickListener(item -> {
                 if (item.getItemId() == 1) { openSplitTabMenu(botPane); return true; }
                 if (item.getItemId() == 2) { swapSplitPanes(); return true; }
-                if (item.getItemId() == 3) { exitSplitView(true); return true; }
+                if (item.getItemId() == 3) {
+                    setSplitFullscreen(!splitFullscreen, "pane");
+                    return true;
+                }
+                if (item.getItemId() == 4) { exitSplitView(true); return true; }
                 return false;
             });
             pm.show();
         } catch (Throwable ignored) {}
     }
 
-    /** in split mode the global chrome yields to the two per-pane bars. */
+    /** v1.4.37-beta110 (P2.1) — in split mode the global chrome yields to the
+     *  two per-pane bars. THIS method is the ONLY owner of top_group /
+     *  bottombar visibility while split is on: every other bars / IME /
+     *  inset / fullscreen path defers to it (see showBarsNow/hideBarsNow's
+     *  splitOn guards + the IME listener's !splitOn guard), so the global
+     *  bottom bar can never reappear over a pane (the ghost). */
     protected void applySplitChrome(boolean on) {
         try {
             View tg = findViewById(R.id.top_group);
             View bb = findViewById(R.id.bottombar);
-            if (tg != null) tg.setVisibility(on ? View.GONE : View.VISIBLE);
-            if (bb != null) bb.setVisibility(on ? View.GONE : View.VISIBLE);
-            if (!on) {
+            if (on) {
+                kbBarHidden = false;
+                if (tg != null) { tg.setVisibility(View.GONE); tg.setTranslationY(0f); }
+                if (bb != null) { bb.setVisibility(View.GONE); bb.setTranslationY(0f); }
                 barsShown = true; barsAutoHidden = false;
-                if (tg != null) tg.setTranslationY(0f);
-                if (bb != null) bb.setTranslationY(0f);
+                refreshSplitPaneBarVisibility();
+            } else {
+                boolean show = !chromeHidden;
+                if (tg != null) { tg.setVisibility(show ? View.VISIBLE : View.GONE); tg.setTranslationY(0f); }
+                if (bb != null) { bb.setVisibility(show ? View.VISIBLE : View.GONE); bb.setTranslationY(0f); }
+                barsShown = show; barsAutoHidden = false;
+                splitFullscreen = false;
+                applyContentInsets(true);
             }
+        } catch (Throwable ignored) {}
+    }
+
+    /** v1.4.37-beta110 (P2.3) — THE SINGLE CHROME OWNER (split): both pane
+     *  bars + the divider grip follow the FAB state / split fullscreen. */
+    protected void refreshSplitPaneBarVisibility() {
+        try {
+            boolean showPane = !chromeHidden && !splitFullscreen;
+            if (splitTopBar != null) {
+                splitTopBar.setVisibility(showPane ? View.VISIBLE : View.GONE);
+                if (showPane) splitTopBar.setTranslationY(0f);
+            }
+            if (splitBotBar != null) {
+                splitBotBar.setVisibility(showPane ? View.VISIBLE : View.GONE);
+                if (showPane) splitBotBar.setTranslationY(0f);
+            }
+            if (splitGripView != null) splitGripView.setAlpha(showPane ? 1f : 0f);
+        } catch (Throwable ignored) {}
+    }
+
+    /** v1.4.37-beta110 (P2.2) — split fullscreen: hides ALL chrome (both pane
+     *  bars + divider grip; global bars are already GONE in split) and
+     *  restores it consistently. src = pane|global|page. */
+    protected void setSplitFullscreen(boolean on, String src) {
+        if (!splitOn()) return;
+        splitFullscreen = on;
+        try { refreshSplitPaneBarVisibility(); } catch (Throwable ignored) {}
+        try {
+            com.bolt.browser.util.Diag.log(this, "split fullscreen on=" + (on ? 1 : 0)
+                    + " src=" + src);
+        } catch (Throwable ignored) {}
+    }
+
+    /** v1.4.37-beta110 (P2.3) — THE OWNER'S FLOATING CHROME BUTTON: TAP
+     *  toggles ALL chrome hidden/shown at will — normal mode = the global
+     *  top + bottom bars; split mode = BOTH pane bars (+ divider grip
+     *  visual; the drag band stays functional). The single source of truth,
+     *  so the FAB never fights the scroll/IME animators. */
+    protected void toggleChromeByFab() {
+        try {
+            chromeHidden = !chromeHidden;
+            if (splitOn()) {
+                if (splitFullscreen) splitFullscreen = false;
+                applySplitChrome(true);
+            } else if (chromeHidden) {
+                View tg = findViewById(R.id.top_group);
+                View bb = findViewById(R.id.bottombar);
+                if (tg != null) tg.setVisibility(View.GONE);
+                if (bb != null) bb.setVisibility(View.GONE);
+                barsShown = false; barsAutoHidden = false;
+                applyContentInsets(true);
+            } else {
+                barsShown = true; barsAutoHidden = false;
+                showBarsNow(false);
+            }
+            try {
+                com.bolt.browser.util.Diag.log(this, "chrome fab toggle hidden="
+                        + (chromeHidden ? 1 : 0) + " mode=" + (splitOn() ? "split" : "normal"));
+            } catch (Throwable ignored) {}
         } catch (Throwable ignored) {}
     }
 
@@ -10898,6 +11025,8 @@ public class BrowserActivity extends AppCompatActivity {
             splitTopBar = null; splitBotBar = null;
             splitTopTitle = null; splitBotTitle = null;
             splitTopField = null; splitBotField = null;
+            splitDividerView = null; splitGripView = null;
+            splitFullscreen = false;
             try { if (top != null) top.removeAllViews(); } catch (Throwable ignored) {}
             try { if (bot != null) bot.removeAllViews(); } catch (Throwable ignored) {}
             try {
@@ -11095,13 +11224,40 @@ public class BrowserActivity extends AppCompatActivity {
         pickTabForPane(botPane, idx, "tabmenu");
     }
 
+    /** v1.4.37-beta110 (P1.2) — THE IDENTITY DOOR: the picker returns a tab
+     *  id, never an index into a possibly-stale/other workspace list. The
+     *  id resolves against the CURRENT live list by object; -1 (gone) is
+     *  an honest no-op (the caller's result simply expires). */
+    protected void pickTabForPaneByTid(boolean botPane, long tid, String via) {
+        try {
+            if (!splitOn() || tid == Long.MIN_VALUE) return;
+            int idx = -1;
+            synchronized (tm.tabs) {
+                for (int i = 0; i < tm.tabs.size(); i++) {
+                    Tab t = tm.tabs.get(i);
+                    if (t != null && t.tid == tid) { idx = i; break; }
+                }
+            }
+            if (idx < 0) {
+                try {
+                    com.bolt.browser.util.Diag.log(this, "split pick pane="
+                            + (botPane ? "bot" : "top") + " via=" + via + " stale=1");
+                } catch (Throwable ignored) {}
+                return;
+            }
+            pickTabForPane(botPane, idx, via);
+        } catch (Throwable ignored) {}
+    }
+
     protected void pickTabForPane(boolean botPane, int idx, String via) {
         try {
             if (!splitOn()) return;
+            final Tab chosen;
             synchronized (tm.tabs) {
                 if (idx < 0 || idx >= tm.tabs.size()) return;
+                chosen = tm.tabs.get(idx);
             }
-            Tab chosen = tm.tabs.get(idx);
+            if (chosen == null) return;
             Tab cur = botPane ? splitBotTab : splitTopTab;
             String pane = botPane ? "bot" : "top";
             if (chosen == cur) {
@@ -11277,6 +11433,10 @@ public class BrowserActivity extends AppCompatActivity {
                         Fx.dp(this, 36), Fx.dp(this, 4));
                 glp.gravity = android.view.Gravity.CENTER;
                 divider.addView(grip, glp);
+                // v1.4.37-beta110 (P2.2): the grip + divider are tracked so
+                // split fullscreen can hide the grip visual (the band stays).
+                splitDividerView = divider;
+                splitGripView = grip;
                 divider.setContentDescription(
                         "Split divider — drag to resize, long-press for 30/50/70");
                 // v1.4.37-beta109 (P2.3/P2.4) — the thick pick chips are
@@ -11303,6 +11463,7 @@ public class BrowserActivity extends AppCompatActivity {
             splitTopBar = null; splitBotBar = null;
             splitTopTitle = null; splitBotTitle = null;
             splitTopField = null; splitBotField = null;
+            splitFullscreen = false;
             try {
                 splitTopPane.addView(buildSplitPaneBar(false),
                         new FrameLayout.LayoutParams(-1, Fx.dp(this, 44),
@@ -15075,7 +15236,7 @@ public class BrowserActivity extends AppCompatActivity {
                     // — the same shape the fullscreen IME pad proved in the
                     // field); the old corpse was the ANIMATED second
                     // resize, not the instant one.
-                    if (!com.bolt.browser.util.Fullscreen.on(this)
+                    if (!splitOn() && !com.bolt.browser.util.Fullscreen.on(this)
                             && customView == null && prefs.kbHideBar()) {
                         if (kb != kbBarHidden) {
                             kbBarHidden = kb;
@@ -15111,7 +15272,7 @@ public class BrowserActivity extends AppCompatActivity {
                                 bbx.setTranslationY(flipx ? -off : off);
                             }
                         }
-                    } else if (kbBarHidden) {
+                    } else if (kbBarHidden && !splitOn()) {
                         // the pref flipped mid-IME or fullscreen took over:
                         // restore the bar, the inset pass recomputes
                         kbBarHidden = false;
@@ -15148,6 +15309,10 @@ public class BrowserActivity extends AppCompatActivity {
      *  (see THE HIDDEN-BAR REBASE at the call site). */
     protected void reassertKbBarState(boolean kb) {
         try {
+            // v1.4.37-beta110 (P2.1) — the split guard: global bars stay GONE
+            // in split, the keyboard law must never resurrect the bottom bar
+            // over a pane (the ghost's IME door).
+            if (splitOn()) { kbBarHidden = false; return; }
             boolean hideNow = kb && prefs.kbHideBar()
                     && !com.bolt.browser.util.Fullscreen.on(this)
                     && customView == null;
@@ -15290,6 +15455,9 @@ public class BrowserActivity extends AppCompatActivity {
      *  show-side twin (a mid-fling WebView shrink was the remaining
      *  resize flash while scrolling up). */
     protected void showBarsNow(boolean animate, boolean scrollDriven) {
+        // v1.4.37-beta110 (P2.1) — in split mode the pane bars own chrome:
+        // never touch the global top_group / bottombar from here.
+        if (splitOn()) { barsShown = true; barsAutoHidden = false; return; }
         barsShown = true;
         barsAutoHidden = false;
         // v1.4.37-beta32 (P9) — the deferred inset dies with the show: the
@@ -15439,6 +15607,7 @@ public class BrowserActivity extends AppCompatActivity {
      * sequence's 50 ms beat (never raced a fling).
      */
     protected void hideBarsNow(boolean animate, boolean scrollDriven) {
+        if (splitOn()) return;                   // v1.4.37-beta110 (P2.1): pane bars own chrome in split
         if (customView != null) return;          // fullscreen video owns the screen
         if (findbar.getVisibility() == View.VISIBLE
                 || ttsbar.getVisibility() == View.VISIBLE) return;
@@ -15645,6 +15814,7 @@ public class BrowserActivity extends AppCompatActivity {
     /** call whenever an overlay opens that anchors to the bars (omnibox,
      *  quick panel, find bar) so the bars are guaranteed visible */
     protected void ensureBarsShown() {
+        if (splitOn()) return;                   // P2.1: the FAB owns split chrome
         if (!barsShown) showBarsNow(true);
     }
 
@@ -20816,6 +20986,10 @@ public class BrowserActivity extends AppCompatActivity {
             // strip + find/tts bars ride inside top_group and would otherwise
             // paint over the video)
             findViewById(R.id.top_group).setVisibility(View.GONE);
+            // v1.4.37-beta110 (P2.2) — a page video in split is split
+            // fullscreen too: both pane bars + grip hide, and on hide the
+            // PANE chrome returns (never the global bars).
+            if (splitOn()) { try { setSplitFullscreen(true, "page"); } catch (Throwable ignored) {} }
             // v1.3.61: a pseudo-fullscreen state must never outlive the real
             // one — the watcher's sweep is fully undone by the real path's own
             // restore in hideCustomViewInternal
@@ -27929,12 +28103,19 @@ public class BrowserActivity extends AppCompatActivity {
             pseudoFullscreen = false;
             try { com.bolt.browser.util.Diag.log(this, "fs pseudo off via hide"); } catch (Throwable ignored) {}
         }
-        View tg = findViewById(R.id.top_group);
-        View tb = findViewById(R.id.topbar);
-        View bb = findViewById(R.id.bottombar);
-        if (tg != null) tg.setVisibility(View.VISIBLE);
-        if (tb != null) tb.setVisibility(View.VISIBLE);
-        if (bb != null) bb.setVisibility(View.VISIBLE);
+        if (splitOn()) {
+            // v1.4.37-beta110 (P2.1/P2.2) — exiting a page video in split
+            // restores the PANE chrome (through the single owner), never the
+            // global top_group/bottombar (the ghost's fullscreen door).
+            try { setSplitFullscreen(false, "page"); } catch (Throwable ignored) {}
+        } else if (!chromeHidden) {
+            View tg = findViewById(R.id.top_group);
+            View tb = findViewById(R.id.topbar);
+            View bb = findViewById(R.id.bottombar);
+            if (tg != null) tg.setVisibility(View.VISIBLE);
+            if (tb != null) tb.setVisibility(View.VISIBLE);
+            if (bb != null) bb.setVisibility(View.VISIBLE);
+        }
         // v1.3.60: the media FAB returns with the chrome — per its own rule
         // (only while media plays AND the booster is on); it was not hidden
         // on enter (it sits BELOW the customView in z-order), but its state
@@ -28453,14 +28634,15 @@ public class BrowserActivity extends AppCompatActivity {
             if (hoverBtn == null && flRoot != null) {
                 hoverBtn = new com.bolt.browser.util.HoverButton(this, flRoot);
                 hoverBtn.onTap(() -> {
-                    // press = bring the chrome (and the system bars) back;
-                    // pressing again while shown slides everything away.
-                    if (barsShown) hideBarsNow(true);
-                    else showBarsNow(true);
+                    // v1.4.37-beta110 (P2.3) — THE FLOATING CHROME BUTTON:
+                    // TAP toggles ALL chrome hidden/shown at will — normal
+                    // mode = the global top + bottom bars; split mode = BOTH
+                    // pane bars (+ divider grip). One source of truth.
+                    toggleChromeByFab();
                 });
             }
             if (hoverBtn != null)
-                hoverBtn.setVisible(fullscreenOn() && customView == null);
+                hoverBtn.setVisible(prefs.b("chromeFab", true) && customView == null);
         } catch (Throwable ignored) {}
     }
 
@@ -28472,6 +28654,7 @@ public class BrowserActivity extends AppCompatActivity {
         Fx.toast(this, now ? getString(R.string.fullscreen_mode) + " ON"
                 : getString(R.string.fullscreen_mode) + " OFF");
         // apply immediately here too (no restart needed in THIS window)
+        if (splitOn()) setSplitFullscreen(now, "global");
         com.bolt.browser.util.Fullscreen.apply(this, barsShown);
         setupHoverButton();
         applyContentInsets();
@@ -34069,18 +34252,12 @@ public class BrowserActivity extends AppCompatActivity {
         super.onActivityResult(requestCode, resultCode, data);
         // v1.4.37-beta109 (P2.2) — the grouped tab menu's pick-for-pane result.
         if (requestCode == REQ_SPLIT_PICK_TOP || requestCode == REQ_SPLIT_PICK_BOT) {
+            // v1.4.37-beta110 (P1.2) — the result resolves by tab IDENTITY
+            // against the CURRENT live list (a stale/global index can never
+            // index into tab list); a vanished id is an honest no-op.
             if (resultCode == RESULT_OK && data != null && splitOn()) {
                 long tid = data.getLongExtra("tab_tid", Long.MIN_VALUE);
-                if (tid != Long.MIN_VALUE) {
-                    int idx = -1;
-                    synchronized (tm.tabs) {
-                        for (int i = 0; i < tm.tabs.size(); i++) {
-                            Tab t = tm.tabs.get(i);
-                            if (t != null && t.tid == tid) { idx = i; break; }
-                        }
-                    }
-                    if (idx >= 0) pickTabForPane(requestCode == REQ_SPLIT_PICK_BOT, idx, "tabmenu");
-                }
+                pickTabForPaneByTid(requestCode == REQ_SPLIT_PICK_BOT, tid, "tabmenu");
             }
             return;
         }

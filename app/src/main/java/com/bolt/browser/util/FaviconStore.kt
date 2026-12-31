@@ -383,7 +383,15 @@ object FaviconStore {
                 val stamps = icons.map { Pair(try { it.lastModified() } catch (t: Throwable) { 0L },
                         try { StorageTruth.nodeBytes(it) } catch (t: Throwable) { 0L }) }
                 var freed = 0L
-                for (idx in selectEvictions(stamps, -1, MAX_ICONS, MAX_BYTES)) {
+                // v1.4.37-beta110 (P6.3) — THE EXACT CAP: the beta109 log
+                // still read favicons=1092kb under a 1024 KB cap. THE MATH:
+                // the old selection counted only .png logical/block bytes and
+                // left the .miss backoff flags + the directory's own blocks
+                // outside the budget. The sweep now aims 64 KB UNDER the cap
+                // (headroom for the dir's own blocks + one new icon) so the
+                // StorageTruth class lands <= 1024 KB after every sweep.
+                val pngBudget = Math.max(1L, MAX_BYTES - 64L * 1024L)
+                for (idx in selectEvictions(stamps, -1, MAX_ICONS, pngBudget)) {
                     val victim = icons[idx]
                     val b = StorageTruth.nodeBytes(victim)
                     if (victim.delete()) freed += b
@@ -392,9 +400,25 @@ object FaviconStore {
                         try { mem.remove(host) } catch (ignored: Throwable) {}
                     }
                 }
+                // the 0-byte .miss backoff flags cost a block each and are
+                // re-creatable: when the class still reads over the cap the
+                // oldest ones go too (never an icon).
+                var total = try { com.bolt.browser.core.Tab.treeBytes(dir) } catch (t: Throwable) { 0L }
+                if (total > MAX_BYTES) {
+                    val misses = fs.filter { it.isFile && it.name.endsWith(".miss") }
+                        .sortedBy { try { it.lastModified() } catch (t: Throwable) { 0L } }
+                    for (m in misses) {
+                        if (total <= MAX_BYTES) break
+                        val b = StorageTruth.nodeBytes(m)
+                        if (m.delete()) { freed += b; total -= b }
+                    }
+                }
+                var totalKb = (try { com.bolt.browser.core.Tab.treeBytes(dir) } catch (t: Throwable) { 0L }) / 1024L
                 // v1.4.37-beta109 (P4.1) — the 1 MB LRU cap now names what it
                 // reclaimed, and it runs at startup + exit (CacheGuard).
-                try { Diag.log(c, "favicons evict freedBytes=$freed") } catch (_: Throwable) {}
+                // v1.4.37-beta110 (P6.3): the resulting class size is named
+                // too (exact <= 1024kb proof in the next field log).
+                try { Diag.log(c, "favicons evict freedBytes=$freed total=${totalKb}kb") } catch (_: Throwable) {}
                 return freed
             }
         } catch (t: Throwable) { return 0L }

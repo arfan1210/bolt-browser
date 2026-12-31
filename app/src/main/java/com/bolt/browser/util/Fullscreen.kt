@@ -137,7 +137,7 @@ class HoverButton(private val activity: Activity, root: ViewGroup) {
         val pad = Fx.dp(activity, 8)
         btn.setPadding(pad, pad, pad, pad)
         btn.visibility = View.GONE
-        btn.contentDescription = "Show bars"
+        btn.contentDescription = "Hide or show bars"
         val size = Fx.dp(activity, 36)
         val lp = android.widget.FrameLayout.LayoutParams(size, size)
         restore(lp)

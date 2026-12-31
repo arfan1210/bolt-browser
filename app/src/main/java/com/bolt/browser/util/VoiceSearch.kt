@@ -143,6 +143,26 @@ object VoiceSearch {
         SpeechRecognizer.isRecognitionAvailable(ctx)
     } catch (t: Throwable) { false }
 
+    /** v1.4.37-beta110 (P4.1) — THE ONLINE CONSENT: the System (online) tier
+     *  is NEVER default. Its first use asks plainly: the device's speech
+     *  service gets the audio and it may leave the device. Accepting writes
+     *  the voiceSysConsent pref; declining keeps the local engines. */
+    @JvmStatic
+    fun askOnlineConsent(a: Activity, onOk: Runnable) {
+        try {
+            Ui.noticeSheet(a, "Use online voice?",
+                "System (online) uses your device's speech service. Audio may "
+                        + "leave the device. It stores no model (0 MB). You can "
+                        + "switch back to a local engine any time.",
+                "Use online", Runnable {
+                    try { Prefs.get(a).set("voiceSysConsent", true) } catch (ignored: Throwable) {}
+                    try { onOk.run() } catch (ignored: Throwable) {}
+                })
+        } catch (t: Throwable) {
+            try { onOk.run() } catch (ignored: Throwable) {}
+        }
+    }
+
     // ------------------------------------------------------ the overlay
 
     /**
@@ -225,6 +245,9 @@ object VoiceSearch {
         private var sysKind = 0
         private var sysStopping = false
         private var sysRetries = 0
+        // v1.4.37-beta110 (P4.1) — the System (online) lane's diag counters
+        private var sysPartials = 0
+        private var sysRms = 0
         @Volatile private var lastSysText: String? = null
         private var sysStopTimer: Runnable? = null
 
@@ -399,20 +422,19 @@ object VoiceSearch {
             // Google's service; the phone's own engine is the settings
             // chooser's own row) with the honest label: live partials as
             // you speak, speech goes to the service.
-            val fastLive = Ui.quiet(a, "Fast live · online")
+            // v1.4.37-beta110 (P4.1) — THE SYSTEM (ONLINE) TIER: zero model
+            // storage, streaming partials, onRmsChanged drives the SAME
+            // spectrum. Explicit opt-in only: the first tap shows the honest
+            // consent sheet (audio may leave the device).
+            val fastLive = Ui.quiet(a, "System (online) · 0 MB")
             fastLive.textSize = 12f
             fastLive.setOnClickListener {
                 try {
-                    stopSys()
-                    // stop the wasm capture lane quietly (cancel, not the
-                    // blocking stop() — this handler runs on the UI thread)
-                    try { capture?.cancel() } catch (ignored: Throwable) {}
-                    capture = null
-                    stopTinyLane()
-                    sysRetries = 0
-                    status.text = "Listening…"
-                    sub.text = "Fast live · online — partials as you speak"
-                    startSys(2)
+                    if (!Prefs.get(a).b("voiceSysConsent", false)) {
+                        askOnlineConsent(a, Runnable { runOnlineLane() })
+                    } else {
+                        runOnlineLane()
+                    }
                 } catch (ignored: Throwable) {}
             }
             val fllp = LinearLayout.LayoutParams(
@@ -481,10 +503,35 @@ object VoiceSearch {
             if (TinyAsr.isActive(a)) { startTiny(); return }
             when (eng) {
                 "bolt" -> startWasm()
+                "online" -> {
+                    if (!Prefs.get(a).b("voiceSysConsent", false)) {
+                        askOnlineConsent(a, Runnable { runOnlineLane() })
+                    } else {
+                        runOnlineLane()
+                    }
+                }
                 "google" -> startSys(2)
                 "phone" -> startSys(1)
                 else -> if (sysAvailable(a)) startSys(0) else startWasm()
             }
+        }
+
+        /** v1.4.37-beta110 (P4.1) — THE SYSTEM (ONLINE) LANE (kind 3): plain
+         *  SpeechRecognizer with partials + rms, en-US default, no offline
+         *  preference, no model on disk. */
+        private fun runOnlineLane() {
+            try {
+                stopSys()
+                try { capture?.cancel() } catch (ignored: Throwable) {}
+                capture = null
+                stopTinyLane()
+                sysPartials = 0
+                sysRms = 0
+                sysRetries = 0
+                status.text = "Listening…"
+                sub.text = "System (online) — 0 MB, partials as you speak"
+                startSys(3)
+            } catch (ignored: Throwable) {}
         }
 
         // ---- TIER A: the system engine (kind 0 = offline preferred, the
@@ -500,6 +547,7 @@ object VoiceSearch {
             sub.text = when (kind) {
                 1 -> "Phone's built-in engine"
                 2 -> "Google voice engine"
+                3 -> "System (online) — speech service, 0 MB"
                 else -> if (Build.VERSION.SDK_INT >= 31)
                     "System on-device engine" else "System engine (offline preferred)"
             }
@@ -524,6 +572,7 @@ object VoiceSearch {
                         }
                     }
                     1 -> SpeechRecognizer.createSpeechRecognizer(a)
+                    3 -> SpeechRecognizer.createSpeechRecognizer(a)
                     else -> if (Build.VERSION.SDK_INT >= 31)
                         SpeechRecognizer.createOnDeviceSpeechRecognizer(a)
                     else SpeechRecognizer.createSpeechRecognizer(a)
@@ -531,12 +580,14 @@ object VoiceSearch {
                 sysSr = sr
                 sr.setRecognitionListener(object : RecognitionListener {
                     override fun onRmsChanged(rmsdB: Float) {
+                        if (kind == 3) sysRms++
                         wave(((rmsdB.coerceIn(0f, 12f)) / 12f))
                     }
                     override fun onPartialResults(partial: android.os.Bundle?) {
                         val ps = partial?.getStringArrayList(
                             SpeechRecognizer.RESULTS_RECOGNITION)
                         if (!ps.isNullOrEmpty() && ps[0].isNotBlank()) {
+                            if (kind == 3) sysPartials++
                             stampLive("sys")
                             lastSysText = ps[0]
                             sysRetries = 0
@@ -590,6 +641,10 @@ object VoiceSearch {
                 if (kind == 0 && Build.VERSION.SDK_INT >= 23) {
                     i.putExtra(RecognizerIntent.EXTRA_PREFER_OFFLINE, true)
                 }
+                if (kind == 3) {
+                    // v1.4.37-beta110 (P4.1): System (online), en-US default
+                    i.putExtra(RecognizerIntent.EXTRA_LANGUAGE, "en-US")
+                }
                 sr.startListening(i)
                 // Tier A is a black box with no progress: fall to Tier B
                 // when nothing at all arrives (no partial, no result)
@@ -616,8 +671,19 @@ object VoiceSearch {
         private fun tierAFailed(why: String) {
             cancelSysStopTimer()
             sysStopping = false
+            val wasOnline = sysKind == 3
             lastSysText = null
             stopSys()
+            // v1.4.37-beta110 (P4.1): an unavailable online service is named
+            // honestly and the local engines are offered (never a silent
+            // full — and never a fake "online" label on a dead lane).
+            if (wasOnline) {
+                try {
+                    com.bolt.browser.util.Diag.log(a, "voice engine=system unavailable=1 reason=" + why)
+                } catch (ignored: Throwable) {}
+                try { Fx.toast(a, "System speech service unavailable — use a local engine") }
+                catch (ignored: Throwable) {}
+            }
             if (VoiceWasm.ready(a)) startWasm()
             else showDownloadState()
         }
@@ -704,7 +770,12 @@ object VoiceSearch {
         private fun startWasm() {
             if (!VoiceWasm.ready(a)) { showDownloadState(); return }
             wantsWasm = true
-            sub.text = "On-device moonshine engine (" +
+            // v1.4.37-beta110 (P4.2) — THE WASM VERDICT: WebView 159 never
+            // arms crossOriginIsolated on intercepted main frames (the
+            // beta109 log: threads=1 sab=0 iso=0), so this lane is a SLOW
+            // offline fallback. Labeled honestly — it is no longer called
+            // fast or online.
+            sub.text = "On-device moonshine engine (slow offline fallback, " +
                     (if (VoiceWasm.tier(a) == 1) "tiny" else "base") + ")"
             status.text = "Listening…"
             // v1.4.37-beta31 (P4) — the engine kind line: the overlay names
@@ -989,10 +1060,32 @@ object VoiceSearch {
                     main.post {
                         if (delivered || gen != tinyGen) return@post
                         val ev = TinyAsr.parseEvents(json)
+                        // v1.4.37-beta110 (P3.1) — THE FINISH SEMANTICS:
+                        // tinyasr_session_finish's second pass re-decodes the
+                        // WHOLE session audio — its events REPLACE the utterance,
+                        // never append to the streaming commits that only fed
+                        // the live preview (the owner's duplicated sentence).
+                        val streamed = tinyCommitted.length
+                        tinyCommitted.setLength(0)
+                        tinyPartial = ""
                         applyTinyEvents(ev)
-                        val finalText = buildTinyLive().trim()
-                        val words = if (finalText.isBlank()) 0
-                        else finalText.split(Regex("\\s+")).count { it.isNotEmpty() }
+                        val finishMode = if (ev.replace != null) "replace" else "reset"
+                        var finalText = buildTinyLive().trim()
+                        try {
+                            com.bolt.browser.util.Diag.log(a, "voice tinyasr finish mode="
+                                    + finishMode + " commits=" + streamed
+                                    + " words=" + TinyAsr.wordCount(finalText))
+                        } catch (ignored: Throwable) {}
+                        // P3.2 — the belt: collapse a near-duplicate pair if
+                        // one ever arrives (the root fix is the reset above).
+                        val deduped = TinyAsr.dedupeHalves(finalText)
+                        if (deduped != null) {
+                            finalText = deduped
+                            try {
+                                com.bolt.browser.util.Diag.log(a, "voice dedupe fired=1")
+                            } catch (ignored: Throwable) {}
+                        }
+                        val words = TinyAsr.wordCount(finalText)
                         try {
                             com.bolt.browser.util.Diag.log(a,
                                 "voice engine=tinyasr stream=1 partials=" + tinyPartials
@@ -1177,6 +1270,12 @@ object VoiceSearch {
         private fun deliver(said: String, src: String) {
             if (delivered) return
             delivered = true
+            if (sysKind == 3) {
+                try {
+                    com.bolt.browser.util.Diag.log(a, "voice engine=system stream=1 partials="
+                            + sysPartials + " rms=" + sysRms)
+                } catch (ignored: Throwable) {}
+            }
             try {
                 com.bolt.browser.util.Diag.log(a, "voice result=committed"
                         + " src=" + src + " len=" + said.trim().length)

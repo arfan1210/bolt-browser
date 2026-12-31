@@ -40,7 +40,71 @@ object Workspaces {
 
     const val PREF_ENABLED = "workspaces"
     const val PREF_ACTIVE = "activeWorkspace"
+    /** v1.4.37-beta110 (P1.3) — the live session's space marker: written
+     *  AFTER the target space's tabs are saved to tabs.json; a mismatch at
+     *  cold start means the process died mid-switch. */
+    const val PREF_LIVE = "liveWorkspace"
     const val DEFAULT_SPACE = "Personal"
+
+    /** v1.4.37-beta110 (P1.3) — persist the LIVE space marker (after the
+     *  switch's tm.save wrote tabs.json). */
+    @JvmStatic
+    fun markLive(c: Context, name: String) {
+        try { if (name.isNotEmpty()) Prefs.get(c).set(PREF_LIVE, name) }
+        catch (_: Throwable) {}
+    }
+
+    /** v1.4.37-beta110 (P1.3) — THE CRASH-RESTORE LAW: cold start honors
+     *  the last-active workspace. Normal start (marker == active): no-op.
+     *  Crash/kill mid-switch (marker != active): the active space's saved
+     *  record is re-applied to the live TabManager (before any WebView is
+     *  built), tabs.json re-saved and the honest diag line logged.
+     *  Returns 1 when a restore ran, 0 otherwise. Never throws. */
+    @JvmStatic
+    fun reconcileLive(c: Context): Int {
+        try {
+            if (com.bolt.browser.core.TabManager.INCOGNITO) return 0
+            if (!enabled(c)) return 0
+            val p = Prefs.get(c)
+            val act = active(c)
+            val live = p.s(PREF_LIVE, "")
+            if (live.isEmpty()) { p.set(PREF_LIVE, act); return 0 }
+            if (live == act) return 0
+            val sp = list(c).firstOrNull { it.name == act }
+            if (sp == null) { p.set(PREF_LIVE, act); return 0 }
+            val tm = com.bolt.browser.core.TabManager.get(c)
+            val fresh = ArrayList<com.bolt.browser.core.Tab>()
+            for (o in sp.rawTabs) {
+                val t = com.bolt.browser.core.Tab()
+                val u = o.optString("url", "")
+                t.url = u
+                t.title = o.optString("title", "")
+                t.isHome = o.optBoolean("home", u.isEmpty())
+                if (o.has("tid")) { val rt = o.optLong("tid"); if (rt > 0) t.tid = rt }
+                if (o.has("group")) t.groupId = o.optLong("group")
+                if (o.has("pid")) { val pd = o.optInt("pid"); if (pd > 0) t.profileId = pd }
+                restoreTabIdentity(o, t)
+                if (o.has("ca")) t.createdAt = o.optLong("ca")
+                if (o.has("lv")) t.lastVisitedAt = o.optLong("lv")
+                if (o.has("op")) { val op = o.optLong("op"); if (op > 0) t.openerTid = op }
+                if (o.optBoolean("sw", false)) t.spawnedWithUrl = true
+                fresh.add(t)
+            }
+            if (fresh.isEmpty()) fresh.add(com.bolt.browser.core.Tab())
+            synchronized(tm.tabs) {
+                tm.tabs.clear()
+                tm.tabs.addAll(fresh)
+            }
+            sp.groups?.let { p.replaceGroups(it) }
+            tm.active = if (sp.activeIdx in tm.tabs.indices) sp.activeIdx else tm.tabs.size - 1
+            tm.save()
+            p.set(PREF_LIVE, act)
+            try {
+                Diag.log(c, "crash restore workspace=" + act + " tabs=" + tm.tabs.size)
+            } catch (_: Throwable) {}
+            return 1
+        } catch (_: Throwable) { return 0 }
+    }
 
     private fun file(c: Context): File =
             File(Prefs.get(c).filesDir(), "workspaces.json")

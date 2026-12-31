@@ -397,6 +397,63 @@ object TinyAsr {
         return sb.toString()
     }
 
+    /** v1.4.37-beta110 (P3.2) — word count of a transcript (0 when blank). */
+    @JvmStatic
+    fun wordCount(text: String?): Int {
+        val t = (text ?: "").trim()
+        if (t.isEmpty()) return 0
+        return t.split(Regex("\\s+")).count { it.isNotEmpty() }
+    }
+
+    private fun normTok(s: String): String =
+        s.lowercase().filter { it.isLetterOrDigit() }
+
+    /**
+     * v1.4.37-beta110 (P3.2) — THE DEDUPE BELT (only the belt; the ROOT fix
+     * is the finish reset in VoiceSearch). If [text] is two near-identical
+     * halves (the old finish-append shape: "what is the fastest way to solve
+     * a rubik's cube what is the fastest way to solve a rubiks cube"), keep
+     * the better half and return it; otherwise return null. The better half
+     * is the one with more characters (tie -> the first).
+     */
+    @JvmStatic
+    fun dedupeHalves(text: String?): String? {
+        val t = (text ?: "").trim()
+        if (t.isEmpty()) return null
+        val words = t.split(Regex("\\s+")).filter { it.isNotEmpty() }
+        val n = words.size
+        if (n < 6) return null
+        for (cut in intArrayOf(n / 2, (n + 1) / 2)) {
+            val other = n - cut
+            if (cut < 3 || other < 3) continue
+            if (Math.abs(cut - other) > 2) continue
+            val a = words.subList(0, cut)
+            val b = words.subList(cut, n)
+            val an = a.map { normTok(it) }.filter { it.isNotEmpty() }
+            val bn = b.map { normTok(it) }.filter { it.isNotEmpty() }
+            if (an.size < 3 || bn.size < 3) continue
+            val denom = Math.max(an.size, bn.size)
+            // token edit distance (the halves are short) — near-duplicate <= 30 %
+            val dp = IntArray(bn.size + 1) { it }
+            for (i in 1..an.size) {
+                var prev = dp[0]
+                dp[0] = i
+                for (j in 1..bn.size) {
+                    val tmp = dp[j]
+                    val cost = if (an[i - 1] == bn[j - 1]) 0 else 1
+                    dp[j] = Math.min(Math.min(dp[j] + 1, dp[j - 1] + 1), prev + cost)
+                    prev = tmp
+                }
+            }
+            if (dp[bn.size] * 10 <= denom * 3) {
+                val sa = a.joinToString(" ")
+                val sb = b.joinToString(" ")
+                return if (sb.length > sa.length) sb else sa
+            }
+        }
+        return null
+    }
+
     /** Parse a tinyasr_session_push/finish JSON event array (tinyasr.h v10). */
     @JvmStatic
     fun parseEvents(json: String?): ParsedEvents {
