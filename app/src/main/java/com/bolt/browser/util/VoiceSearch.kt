@@ -967,7 +967,22 @@ object VoiceSearch {
                 tinyCommitted.append(ev.replace)
             }
             if (ev.partialEvents > 0) tinyPartials += ev.partialEvents
-            if (ev.partial.isNotEmpty()) tinyPartial = ev.partial
+            // v1.4.37-beta112 (P1, qwen) — THE STALE-PARTIAL KILL (the live
+            // doubling root): upstream display() emits an EMPTY partial once
+            // a sentence freezes (session.rs: open drained -> the display key
+            // changes -> Partial{open:[],tail:[]}). Assign the partial
+            // UNCONDITIONALLY when the batch carries partial events so the
+            // empty one clears the old full-sentence partial. The beta111
+            // `isNotEmpty` guard kept the stale partial, so buildTinyLive =
+            // committed + stale partial = the owner's doubled sentence.
+            if (ev.partialEvents > 0) {
+                tinyPartial = ev.partial
+            } else if (ev.commit.isNotBlank() || ev.replace != null) {
+                // belt: a commit/replace batch with no partial event — the
+                // frozen words left the open region, so the old partial is
+                // stale (upstream always re-displays after a freeze).
+                tinyPartial = ""
+            }
         }
 
         private fun buildTinyLive(): String {
@@ -1073,24 +1088,29 @@ object VoiceSearch {
                     main.post {
                         if (delivered || gen != tinyGen) return@post
                         val ev = TinyAsr.parseEvents(json)
-                        // v1.4.37-beta110 (P3.1) — THE FINISH SEMANTICS:
-                        // tinyasr_session_finish's second pass re-decodes the
-                        // WHOLE session audio — its events REPLACE the utterance,
-                        // never append to the streaming commits that only fed
-                        // the live preview (the owner's duplicated sentence).
+                        // v1.4.37-beta112 (P1, qwen) — THE TRUE v10 FINISH
+                        // CONTRACT (pinned upstream tinyasr.h + session.rs
+                        // finish_here at c2e03f26): finish COMMITS the
+                        // still-open trailing words; it does NOT re-emit the
+                        // whole utterance. `replace` fires ONLY when tinypar
+                        // is loaded — Bolt never loads it. The beta110 reset
+                        // threw away the streamed sentence (the owner's
+                        // commits=43 words=0), forcing the doubled live
+                        // fallback. Keep the streamed commits; finish events
+                        // APPEND (applyTinyEvents honors replace if present).
                         val streamed = tinyCommitted.length
-                        tinyCommitted.setLength(0)
-                        tinyPartial = ""
                         applyTinyEvents(ev)
-                        val finishMode = if (ev.replace != null) "replace" else "reset"
+                        val finishMode = if (ev.replace != null) "replace" else "append"
                         var finalText = buildTinyLive().trim()
                         try {
                             com.bolt.browser.util.Diag.log(a, "voice tinyasr finish mode="
                                     + finishMode + " commits=" + streamed
-                                    + " words=" + TinyAsr.wordCount(finalText))
+                                    + " words=" + TinyAsr.wordCount(finalText)
+                                    + " raw=" + TinyAsr.eventShape(json))
                         } catch (ignored: Throwable) {}
-                        // P3.2 — the belt: collapse a near-duplicate pair if
-                        // one ever arrives (the root fix is the reset above).
+                        // P3.2 belt (kept): collapse a near-duplicate pair if
+                        // one ever arrives (the root fix is the stale-partial
+                        // kill + additive finish above).
                         val deduped = TinyAsr.dedupeHalves(finalText)
                         if (deduped != null) {
                             finalText = deduped
@@ -1282,6 +1302,19 @@ object VoiceSearch {
 
         private fun deliver(said: String, src: String) {
             if (delivered) return
+            // v1.4.37-beta112 (P1, qwen) — THE BELT ON EVERY DOOR: the
+            // bestLiveSaid fallback (tiny / wasm / sys) bypassed the
+            // final-text dedupe, so a doubled live string could commit.
+            // Collapse a near-duplicate pair HERE — the single commit door
+            // for every lane (brief 1.3: dedupe on EVERY deliver path).
+            var out = said.trim()
+            val dd = TinyAsr.dedupeHalves(out)
+            if (dd != null) {
+                out = dd
+                try {
+                    com.bolt.browser.util.Diag.log(a, "voice dedupe fired=1 src=" + src)
+                } catch (ignored: Throwable) {}
+            }
             delivered = true
             if (sysKind == 3) {
                 try {
@@ -1291,14 +1324,14 @@ object VoiceSearch {
             }
             try {
                 com.bolt.browser.util.Diag.log(a, "voice result=committed"
-                        + " src=" + src + " len=" + said.trim().length)
+                        + " src=" + src + " len=" + out.length)
             } catch (ignored: Throwable) {}
             bestLiveSaid = null
             val song = asSong
             asSong = false
             try {
-                if (song && onSong != null) onSong.accept(said)
-                else onSaid.accept(said)
+                if (song && onSong != null) onSong.accept(out)
+                else onSaid.accept(out)
             } catch (ignored: Throwable) {}
             close()
         }

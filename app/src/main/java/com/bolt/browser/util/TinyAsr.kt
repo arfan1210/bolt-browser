@@ -450,6 +450,21 @@ object TinyAsr {
                 val sb = b.joinToString(" ")
                 return if (sb.length > sa.length) sb else sa
             }
+            // v1.4.37-beta112 (P1, qwen) — THE MIS-HEAR NEAR-DUP: the owner's
+            // "Ruby's cube?" vs "a rubbery ski?" halves differ by 3/9 tokens
+            // (33%) — just over the 30% belt above. When the halves SHARE
+            // their first 4 normalized tokens (a strong duplication signal)
+            // allow up to 40% token-ED. ADDITIVE: the 30% rule is unchanged
+            // (gate D4 pins it); distinct sentences never share 4 leading
+            // tokens AND stay within 40% ED.
+            if (an.size >= 4 && bn.size >= 4
+                    && an[0] == bn[0] && an[1] == bn[1]
+                    && an[2] == bn[2] && an[3] == bn[3]
+                    && dp[bn.size] * 5 <= denom * 2) {
+                val sa = a.joinToString(" ")
+                val sb = b.joinToString(" ")
+                return if (sb.length > sa.length) sb else sa
+            }
         }
         return null
     }
@@ -492,6 +507,34 @@ object TinyAsr {
         } catch (_: Throwable) {}
         return ParsedEvents(commits.toString(), partial, replace, eou, partialEvents)
     }
+
+    /** v1.4.37-beta112 (P1, qwen) — TEXT-STRIPPED event shape for the diag.
+     *  Privacy law: the DevLog carries shapes/counts, never transcript text
+     *  (speech is as sensitive as keystrokes). "[commit:10w,eou,partial:0w]"
+     *  names the exact event sequence that produced a finish, reviewable
+     *  without leaking the utterance. */
+    @JvmStatic
+    fun eventShape(json: String?): String {
+        if (json.isNullOrBlank()) return "[]"
+        return try {
+            val arr = JSONArray(json)
+            val parts = ArrayList<String>()
+            for (i in 0 until arr.length()) {
+                val o = arr.optJSONObject(i) ?: continue
+                when (o.optString("type", "")) {
+                    "commit" -> parts.add("commit:" + wordObjs(o.optJSONArray("words")) + "w")
+                    "replace" -> parts.add("replace:" + wordObjs(o.optJSONArray("words")) + "w")
+                    "partial" -> parts.add("partial:" +
+                            (wordObjs(o.optJSONArray("open")) + wordObjs(o.optJSONArray("tail"))) + "w")
+                    "eou" -> parts.add("eou")
+                    else -> parts.add(o.optString("type", "?"))
+                }
+            }
+            "[" + parts.joinToString(",") + "]"
+        } catch (_: Throwable) { "[?]" }
+    }
+
+    private fun wordObjs(arr: JSONArray?): Int = arr?.length() ?: 0
 
     // --------------------------------------------------------------- capture
 

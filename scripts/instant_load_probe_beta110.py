@@ -152,9 +152,13 @@ for tag in ("fabExists_togglesNormalChrome", "fabTogglesSplitPaneBarsOnly",
 print("D. P3 — TINYASR FINISH CONTRACT + DEDUPE BELT + WAV PROBE")
 _fin = _slice(VS, "TinyAsr.Engine.finish(session)", "voice engine=tinyasr stream=1")
 need("val streamed = tinyCommitted.length" in _fin
-     and "tinyCommitted.setLength(0)" in _fin
-     and _fin.index("tinyCommitted.setLength(0)") < _fin.index("applyTinyEvents(ev)"),
-     "D1 stopAndDecodeTiny resets the streaming preview BEFORE applying the finish events")
+     and "applyTinyEvents(ev)" in _fin
+     and "tinyCommitted.setLength(0)" not in _fin,
+     "D1 stopAndDecodeTiny keeps the streaming commits; finish APPENDS "
+     "(beta112 repin: pinned upstream tinyasr.h v10 + session.rs finish_here "
+     "at c2e03f26 — commit appends, replace fires ONLY with tinypar which Bolt "
+     "never loads; the beta110 reset discarded the streamed sentence -> "
+     "words=0. See scripts/v1437b112/qwen_plan_p1.md)")
 need('"voice tinyasr finish mode="' in VS and '" commits="' in VS and '" words="' in VS,
      "D2 diag voice tinyasr finish mode=replace|reset commits=<n> words=<n>")
 need("TinyAsr.dedupeHalves(finalText)" in VS and '"voice dedupe fired=1"' in VS,
