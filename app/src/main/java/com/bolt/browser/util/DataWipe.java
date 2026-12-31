@@ -246,7 +246,12 @@ public final class DataWipe {
         try {
             if (!com.bolt.browser.util.VoiceWasm.keepModels(app)) {
                 long f = com.bolt.browser.util.VoiceWasm.deleteModels(app);
-                com.bolt.browser.util.Diag.log(app, "voice evict shutdown freedBytes=" + (f / 1024) + "kb");
+                long t = com.bolt.browser.util.TinyAsr.deleteAll(app);
+                com.bolt.browser.util.Diag.log(app, "voice evict shutdown freedBytes="
+                        + ((f + t) / 1024) + "kb");
+                if (t > 0L)
+                    com.bolt.browser.util.Diag.log(app, "tinyasr evict shutdown freedBytes="
+                            + (t / 1024) + "kb");
             }
         } catch (Throwable ignored) {}
         // v1.4.37-beta108 (P3.2) — the favicon budget (1 MB) applied by the

@@ -178,6 +178,15 @@ object VoiceSearch {
          *  card — the voice model's own visible tier choice. */
         private lateinit var tierFast: android.widget.Button
         private lateinit var tierAcc: android.widget.Button
+        private lateinit var tierTiny: android.widget.Button
+        // v1.4.37-beta109 (P3) — the TinyASR streaming lane
+        private var tinyCapture: TinyAsr.Capture? = null
+        private var tinySession = 0L
+        private val tinyCommitted = StringBuilder()
+        private var tinyPartial = ""
+        private var tinyPartials = 0
+        private var tinyWants = false
+        private var tinyGen = 0
 
         /** v1.4.37-beta39 (P4) — a tier flip re-decides the whole state:
          *  the engine re-checks readiness for the NEW tier's set (a
@@ -187,11 +196,22 @@ object VoiceSearch {
         private fun redecideAfterTierFlip() {
             try {
                 com.bolt.browser.util.Diag.log(a, "voice tier flip model="
-                        + VoiceWasm.tier(a))
+                        + VoiceWasm.tier(a) + " backend="
+                        + (if (TinyAsr.isActive(a)) "tinyasr" else "moonshine"))
             } catch (ignored: Throwable) {}
             try {
-                if (VoiceWasm.ready(a)) startWasm()
-                else showDownloadState()
+                cancelSysStopTimer()
+                stopSys()
+                try { capture?.cancel() } catch (ignored: Throwable) {}
+                capture = null
+                stopTinyLane()
+                if (TinyAsr.isActive(a)) {
+                    TinyAsr.releaseMoonshineHost()
+                    if (TinyAsr.ready(a)) startTiny() else showTinyDownloadState()
+                } else {
+                    if (VoiceWasm.ready(a)) startWasm()
+                    else showDownloadState()
+                }
             } catch (ignored: Throwable) {}
         }
         private var sysSr: SpeechRecognizer? = null
@@ -323,27 +343,44 @@ object VoiceSearch {
             tierRow.gravity = Gravity.CENTER
             tierFast = Ui.quiet(a, "")
             tierAcc = Ui.quiet(a, "")
-            tierFast.textSize = 12f
-            tierAcc.textSize = 12f
+            tierTiny = Ui.quiet(a, "")
+            tierFast.textSize = 11f
+            tierAcc.textSize = 11f
+            tierTiny.textSize = 11f
             val tfp = LinearLayout.LayoutParams(0, Fx.dp(a, 32), 1f)
-            tfp.marginEnd = Fx.dp(a, 6)
+            tfp.marginEnd = Fx.dp(a, 3)
             val tap = LinearLayout.LayoutParams(0, Fx.dp(a, 32), 1f)
+            tap.marginEnd = Fx.dp(a, 3)
+            val ttp = LinearLayout.LayoutParams(0, Fx.dp(a, 32), 1.2f)
             tierRow.addView(tierFast, tfp)
             tierRow.addView(tierAcc, tap)
+            tierRow.addView(tierTiny, ttp)
             fun renderTier() {
+                val tinyOn = TinyAsr.isActive(a)
                 val t = VoiceWasm.tier(a)
-                tierFast.text = if (t == 1) "● Fast · tiny" else "Fast · tiny"
-                tierAcc.text = if (t == 0) "● Accurate · base" else "Accurate · base"
+                tierFast.text = if (!tinyOn && t == 1) "● Fast" else "Fast"
+                tierAcc.text = if (!tinyOn && t == 0) "● Base" else "Base"
+                tierTiny.text = if (tinyOn) "● TinyASR" else "TinyASR"
             }
             renderTier()
+            tierTiny.setOnClickListener {
+                if (!TinyAsr.isActive(a)) {
+                    TinyAsr.setActive(a, true)
+                    renderTier(); redecideAfterTierFlip()
+                }
+            }
             tierFast.setOnClickListener {
-                if (VoiceWasm.tier(a) != 1) {
+                val wasTiny = TinyAsr.isActive(a)
+                if (wasTiny) TinyAsr.setActive(a, false)
+                if (VoiceWasm.tier(a) != 1 || wasTiny) {
                     try { Prefs.get(a).set("voiceModel", 1) } catch (ignored: Throwable) {}
                     renderTier(); redecideAfterTierFlip()
                 }
             }
             tierAcc.setOnClickListener {
-                if (VoiceWasm.tier(a) != 0) {
+                val wasTiny = TinyAsr.isActive(a)
+                if (wasTiny) TinyAsr.setActive(a, false)
+                if (VoiceWasm.tier(a) != 0 || wasTiny) {
                     try { Prefs.get(a).set("voiceModel", 0) } catch (ignored: Throwable) {}
                     renderTier(); redecideAfterTierFlip()
                 }
@@ -371,6 +408,7 @@ object VoiceSearch {
                     // blocking stop() — this handler runs on the UI thread)
                     try { capture?.cancel() } catch (ignored: Throwable) {}
                     capture = null
+                    stopTinyLane()
                     sysRetries = 0
                     status.text = "Listening…"
                     sub.text = "Fast live · online — partials as you speak"
@@ -440,6 +478,7 @@ object VoiceSearch {
                 com.bolt.browser.util.Diag.log(a, "voice tier start engine=" + eng)
             } catch (ignored: Throwable) {}
             sysRetries = 0
+            if (TinyAsr.isActive(a)) { startTiny(); return }
             when (eng) {
                 "bolt" -> startWasm()
                 "google" -> startSys(2)
@@ -647,7 +686,8 @@ object VoiceSearch {
          *  system recognizer when Tier A owns it, else just close.
          */
         private fun commitNow() {
-            if (capture != null) stopAndDecode()
+            if (tinyCapture != null) stopAndDecodeTiny()
+            else if (capture != null) stopAndDecode()
             else if (sysSr != null) finishSys()
             else close()
         }
@@ -816,6 +856,226 @@ object VoiceSearch {
             }, "bolt-voice-decode").start()
         }
 
+        // ---- TIER C: the on-device TinyASR streaming engine (P3) ----
+
+        /** stop the TinyASR capture + free its session (never leaves a
+         *  session or the 33 MB model resident after a card closes). */
+        private fun stopTinyLane() {
+            tinyWants = false
+            tinyGen++
+            try { tinyCapture?.cancel() } catch (ignored: Throwable) {}
+            tinyCapture = null
+            val s = tinySession
+            tinySession = 0L
+            if (s != 0L) {
+                try { TinyAsr.Engine.abort(s) } catch (ignored: Throwable) {}
+            }
+            try { TinyAsr.Engine.unload() } catch (ignored: Throwable) {}
+            tinyPartial = ""
+        }
+
+        private fun applyTinyEvents(ev: TinyAsr.ParsedEvents) {
+            if (ev.commit.isNotBlank()) {
+                if (tinyCommitted.isNotEmpty()) tinyCommitted.append(' ')
+                tinyCommitted.append(ev.commit)
+            }
+            if (ev.replace != null) {
+                tinyCommitted.setLength(0)
+                tinyCommitted.append(ev.replace)
+            }
+            if (ev.partialEvents > 0) tinyPartials += ev.partialEvents
+            if (ev.partial.isNotEmpty()) tinyPartial = ev.partial
+        }
+
+        private fun buildTinyLive(): String {
+            val c = tinyCommitted.toString().trim()
+            val p = tinyPartial.trim()
+            return when {
+                c.isEmpty() -> p
+                p.isEmpty() -> c
+                else -> "$c $p"
+            }
+        }
+
+        /** live word-by-word partials + commits from session_push. */
+        private fun handleTinyJson(json: String) {
+            try {
+                val ev = TinyAsr.parseEvents(json)
+                applyTinyEvents(ev)
+                val live = buildTinyLive()
+                if (live.isNotBlank()) {
+                    stampLive("tinyasr")
+                    bestLiveSaid = live
+                    if (status.text.toString() != live) status.text = live
+                }
+            } catch (ignored: Throwable) {}
+        }
+
+        private fun startTiny() {
+            if (!TinyAsr.ready(a)) { showTinyDownloadState(); return }
+            tinyWants = true
+            val gen = ++tinyGen
+            sub.text = "On-device TinyASR engine (en · streaming)"
+            status.text = "Listening…"
+            try { song.visibility = android.view.View.VISIBLE } catch (ignored: Throwable) {}
+            tinyCommitted.setLength(0)
+            tinyPartial = ""
+            tinyPartials = 0
+            try {
+                TinyAsr.Engine.startSession(a, TinyAsr.LANG, 4, 1) { session, err ->
+                    main.post {
+                        if (delivered || gen != tinyGen) {
+                            if (session != 0L) try { TinyAsr.Engine.abort(session) } catch (ignored: Throwable) {}
+                            return@post
+                        }
+                        if (session == 0L || err != null) {
+                            status.text = "TinyASR engine failed"
+                            sub.text = (err ?: "load").take(70) + " — try again"
+                            done.isEnabled = true
+                            return@post
+                        }
+                        tinySession = session
+                        val cap = TinyAsr.Capture(
+                            { lvl -> main.post { wave(lvl) } },
+                            { f, n ->
+                                TinyAsr.Engine.push(session, f, n) { json ->
+                                    if (!json.isNullOrBlank()) {
+                                        main.post {
+                                            if (!delivered && gen == tinyGen) handleTinyJson(json)
+                                        }
+                                    }
+                                }
+                            },
+                            {
+                                main.post {
+                                    try {
+                                        if (!delivered && gen == tinyGen && tinyCapture != null)
+                                            stopAndDecodeTiny()
+                                    } catch (ignored: Throwable) {}
+                                }
+                            }
+                        )
+                        tinyCapture = cap
+                        if (!cap.start(a)) {
+                            tinyCapture = null
+                            tinySession = 0L
+                            TinyAsr.Engine.abort(session)
+                            status.text = "Microphone unavailable"
+                            sub.text = "Another app may be recording"
+                            done.isEnabled = false
+                            return@post
+                        }
+                        done.isEnabled = true
+                    }
+                }
+            } catch (t: Throwable) {
+                status.text = "TinyASR engine failed"
+                sub.text = "Tap the mic and try again"
+                done.isEnabled = true
+            }
+        }
+
+        private fun stopAndDecodeTiny() {
+            val cap = tinyCapture ?: run { close(); return }
+            tinyCapture = null
+            val gen = tinyGen
+            val session = tinySession
+            tinySession = 0L
+            status.text = if (asSong) "Finding the song…" else "Decoding…"
+            done.isEnabled = false
+            Thread({
+                try { cap.stop() } catch (ignored: Throwable) {}
+                TinyAsr.Engine.finish(session) { json ->
+                    main.post {
+                        if (delivered || gen != tinyGen) return@post
+                        val ev = TinyAsr.parseEvents(json)
+                        applyTinyEvents(ev)
+                        val finalText = buildTinyLive().trim()
+                        val words = if (finalText.isBlank()) 0
+                        else finalText.split(Regex("\\s+")).count { it.isNotEmpty() }
+                        try {
+                            com.bolt.browser.util.Diag.log(a,
+                                "voice engine=tinyasr stream=1 partials=" + tinyPartials
+                                        + " finalWords=" + words + " spectrum="
+                                        + (if (waveView != null) 1 else 0))
+                        } catch (ignored: Throwable) {}
+                        if (finalText.isNotBlank()) {
+                            deliver(finalText, "final")
+                        } else {
+                            val live = bestLiveSaid
+                            if (!live.isNullOrBlank()) {
+                                deliver(live, "live")
+                            } else {
+                                status.text = "Didn't catch that"
+                                sub.text = "Tap the mic and speak again"
+                                done.isEnabled = true
+                                startTiny()
+                            }
+                        }
+                    }
+                }
+            }, "bolt-tinyasr-decode").start()
+        }
+
+        private fun showTinyDownloadState() {
+            try { com.bolt.browser.util.Diag.log(a, "voice tinyasr download-offer") }
+            catch (ignored: Throwable) {}
+            try { song.visibility = android.view.View.GONE } catch (ignored: Throwable) {}
+            status.text = "TinyASR English"
+            sub.text = "Download " + TinyAsr.totalLabel()
+                    + (if (TinyAsr.keepModels(a)) ""
+                       else " · kept until you close Bolt (Settings > Voice models to keep)")
+            done.text = "Download"
+            done.isEnabled = true
+            builtIn.visibility = android.view.View.VISIBLE
+            builtIn.setOnClickListener {
+                try { com.bolt.browser.util.Diag.log(a, "voice tier built-in pick") }
+                catch (ignored: Throwable) {}
+                builtIn.visibility = android.view.View.GONE
+                sysRetries = 0
+                startSys(0)
+            }
+            done.setOnClickListener {
+                val metered = try {
+                    val cm = a.getSystemService(Context.CONNECTIVITY_SERVICE)
+                            as android.net.ConnectivityManager
+                    cm.isActiveNetworkMetered
+                } catch (t: Throwable) { false }
+                if (metered && !Prefs.get(a).b("tinyAsrMeteredOk", false)) {
+                    sub.text = "Mobile data is on — download anyway?"
+                    done.text = "Download now"
+                    Prefs.get(a).set("tinyAsrMeteredOk", true)
+                    return@setOnClickListener
+                }
+                done.isEnabled = false
+                status.text = "Downloading…"
+                sub.text = "0 %"
+                Thread({
+                    val ok = try {
+                        TinyAsr.downloadBlocking(a) { p ->
+                            main.post { sub.text = "$p %" }
+                        }
+                    } catch (t: Throwable) { false }
+                    main.post {
+                        if (delivered) return@post
+                        if (ok) {
+                            status.text = "TinyASR ready"
+                            sub.text = "On-device TinyASR engine (en · streaming)"
+                            done.text = "Done"
+                            done.setOnClickListener { commitNow() }
+                            startTiny()
+                        } else {
+                            status.text = "Download failed"
+                            sub.text = "Check the connection and try again"
+                            done.text = "Retry"
+                            done.isEnabled = true
+                            done.setOnClickListener { showTinyDownloadState() }
+                        }
+                    }
+                }, "bolt-tinyasr-model").start()
+            }
+        }
+
         // ---- Tier B's missing-model state ----
 
         /**
@@ -930,6 +1190,7 @@ object VoiceSearch {
         }
 
         private fun close() {
+            delivered = true
             teardown()
             try { dlg.dismiss() } catch (ignored: Throwable) {}
         }
@@ -938,6 +1199,8 @@ object VoiceSearch {
             stopSys()
             try { capture?.cancel() } catch (ignored: Throwable) {}
             capture = null
+            stopTinyLane()
+            try { TinyAsr.Engine.unload() } catch (ignored: Throwable) {}
         }
 
         /** v1.4.37-beta23 (P1) — THE WAVE SPECTRUM DRIVER: every level

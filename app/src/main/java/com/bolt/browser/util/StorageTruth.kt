@@ -146,6 +146,7 @@ object StorageTruth {
         cn == "switch_snaps" -> "snaps"
         cn == "filters" -> "filtersDerived"
         cn == "voicemodels" -> "@voiceModels"
+        cn == "voice" -> "@voiceModels"
         cn == "favicons" -> "favicons"
         cn == "databases" || cn == "db" -> "dbs"
         cn == "offline" -> "offline"

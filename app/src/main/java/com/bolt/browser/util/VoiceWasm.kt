@@ -1199,6 +1199,16 @@ object VoiceWasm {
     @JvmStatic
     fun lane(): String? = lastThreads
 
+    /** v1.4.37-beta109 (P3) — unload the Moonshine WebView host when the
+     *  TinyASR engine takes over (the never-two-engines-resident law). */
+    @JvmStatic
+    @Synchronized
+    fun releaseHost() {
+        try { host?.destroy() } catch (_: Throwable) {}
+        host = null
+        hostAliveAt = 0L
+    }
+
     /** one host per process (rebuilt after a destroy, and after a TIER
      *  flip — v1.4.37-beta39 (P4): the page must re-name the model the
      *  disk now carries, the model-name law's per-tier shape). */
