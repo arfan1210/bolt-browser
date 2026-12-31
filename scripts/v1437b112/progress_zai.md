@@ -112,3 +112,22 @@ version ceremony 259/beta112, CI publish, records.
   quick-search Robolectric tests, full suite + ladder locally, then qwen
   P1/P7 review + the version ceremony. qwen not yet on the branch
   (checked at 258afd08; will re-fetch before review).
+
+## Log (cont. 2)
+- 2026-12-31 (zai): REVIEWED qwen's P1 (commits 9c0ce920 + 8f552ac4) with
+  evidence: the pinned upstream SHA c2e03f26 verified in
+  scripts/build_tinyasr_engine.sh:16; the plan file's upstream contract
+  (commit=appended, replace=tinypar-only-never-loaded, session.rs
+  finish_here gated on m.para) is internally consistent with the owner's
+  log (mode=reset commits=43 words=0 -> the beta110 reset WAS the bug).
+  Qwen's beta110-probe D1 repin (reset->appenditive) is a legitimate
+  dated re-point of a contract that was WRONG. Compile + FULL suite on
+  the merged tree: 259 tests, 0 failures, 3 skipped (254 mine-era + 6
+  qwen TinyAsrFinishTest... 9 total in the class). Ladder: 173/173 ALL
+  GREEN with the grafted JDK (env note: the sandbox recycle ate
+  ~/jdk21 — re-grafted from the deb per setup_toolchain.sh's recipe).
+- The beta112 probe extended with zai's P2-P6 sections (25 checks):
+  GREEN on branch; RED 30 on beta111 tag 83eee0d6 (verified myself in a
+  detached worktree — qwen's RED-5 claim reproduced exactly).
+- Next: qwen's P7 lands; then my final review + the version ceremony
+  (259 vc / 1.4.37-beta112) + repin + records + CI publish.
