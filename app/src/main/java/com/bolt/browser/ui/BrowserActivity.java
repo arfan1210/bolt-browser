@@ -33282,7 +33282,9 @@ public class BrowserActivity extends AppCompatActivity {
 
         /** v1.3.36 — the suggestion pass: OPEN TAB matches first (the "switch
          *  to tab" rows Chrome shows), then history, then bookmarks, then the
-         *  search row. "action" is either an URL, "search:q", or "tab:idx".
+         *  search row. "action" is either an URL, "search:q", "webq:q"
+         *  (v1.4.37-beta113: a LIVE network completion — same navigation as
+         *  search:, but it also carries the FILL affordance), or "tab:idx".
          *  v1.4.15 — THE OFF-THREAD BUILD: update() is now a DISPATCHER. The
          *  row build (the JSON walks) runs on SUGGEST_BUILD; the apply (items
          *  swap + notify) posts back through the activity's ui handler and
@@ -33489,8 +33491,15 @@ public class BrowserActivity extends AppCompatActivity {
             if (!wr.isEmpty() && q.trim().equalsIgnoreCase(wq)) {
                 for (String s : wr) {
                     if (out.size() >= 15) break;
+                    // v1.4.37-beta113 (P5) — THE NET-COMPLETION TYPE: "webq:"
+                    // navigates exactly like "search:" on a row-body tap, but
+                    // the row ALSO carries the fill button (the owner: "I
+                    // want a fill button beside the recommendation that fills
+                    // it into my typing space" — cut the 3, type blue). The
+                    // omnibox's own "Search with <engine>: q" row keeps its
+                    // chevron: filling the field with its own text is a no-op.
                     out.add(new Object[]{R.drawable.ic_search, s,
-                            getString(R.string.search_with, eng), "search:" + s});
+                            getString(R.string.search_with, eng), "webq:" + s});
                 }
             }
             return out;
@@ -33516,7 +33525,14 @@ public class BrowserActivity extends AppCompatActivity {
             // search row, instant answers, copy rows) keep the chevron.
             final String action = (String) it[3];
             String fillText = null;
-            if (action != null && !action.startsWith("search:")
+            String fillSrc = "local";
+            if (action != null && action.startsWith("webq:")) {
+                // v1.4.37-beta113 (P5) — the live network completion fills
+                // the omnibox with the full suggestion (cursor at the end,
+                // list re-filters on the new text, NO navigation).
+                fillText = action.substring(5);
+                fillSrc = "net";
+            } else if (action != null && !action.startsWith("search:")
                     && !action.startsWith("copy:")) {
                 String u = action;
                 if (action.startsWith("tab:")) {
@@ -33533,12 +33549,15 @@ public class BrowserActivity extends AppCompatActivity {
                 }
             }
             final String fill = fillText;
+            final String src = fillSrc;
             if (fill != null && h.fill != null && h.chev != null) {
                 h.fill.setVisibility(View.VISIBLE);
                 h.chev.setVisibility(View.GONE);
                 h.fill.setOnClickListener(v -> {
                     com.bolt.browser.util.Ui.tap(v);
                     try {
+                        com.bolt.browser.util.Diag.log(BrowserActivity.this,
+                                "omnibox fill src=" + src);
                         field.setText(fill);
                         field.setSelection(fill.length());
                         field.requestFocus();
@@ -33556,6 +33575,7 @@ public class BrowserActivity extends AppCompatActivity {
                 com.bolt.browser.util.Ui.tap(v);
                 String u = (String) it[3];
                 if (u.startsWith("search:")) loadInTab(u.substring(7));
+                else if (u.startsWith("webq:")) loadInTab(u.substring(5));
                 else if (u.startsWith("copy:")) {
                     try {
                         ClipboardManager cm = (ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
