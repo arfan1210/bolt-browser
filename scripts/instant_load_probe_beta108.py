@@ -49,7 +49,7 @@ GRADLE = rd("app/build.gradle")
 CHANGELOG = rd("CHANGELOG.md")
 SI = rd("app/src/main/java/com/bolt/browser/ui/SettingsItemsActivity.java")
 SH = rd("app/src/main/java/com/bolt/browser/ui/SettingsHomeActivity.java")
-VW = rd("app/src/main/java/com/bolt/browser/util/VoiceWasm.kt")
+TA = rd("app/src/main/java/com/bolt/browser/util/TinyAsr.kt")
 VS = rd("app/src/main/java/com/bolt/browser/util/VoiceSearch.kt")
 DW = rd("app/src/main/java/com/bolt/browser/util/DataWipe.java")
 DR = rd("app/src/main/java/com/bolt/browser/util/DeepReclaim.java")
@@ -87,36 +87,41 @@ need(('putExtra(DeepSettingsActivity.CAT, "advanced")' in _slice(SH, '"Voice mod
 need('"settings voice row shown models="' in SI, "B5 the diag: settings voice row shown models=<n> bytes=<kb>")
 
 print("C. P1.2 THE ROW: per-model truth + delete each + delete all")
-need("fun modelNames()" in VW and "fun modelSize(" in VW and "fun deleteModel(" in VW
-     and "fun isActive(" in VW and "fun modelCount(" in VW,
-     "C1 VoiceWasm names, sizes, deletes and ranks the models")
+# v1.4.37-beta113 re-point (2027-01-01, zai-A P2): the moonshine engine is
+# RETIRED — TinyAsr owns the voice model store (the era law stays: the
+# engine names, sizes and deletes its models).
+need("fun diskBytes(" in TA and "fun deleteAll(" in TA and "fun isActive(" in TA,
+     "C1 the voice engine names, sizes, deletes and ranks the models")
 _need = _slice(SI, "void showVoiceModels() {", "private void clearDataDialog() {")
-need("VoiceWasm.modelNames()" in _need and '"Delete"' in _need and "VoiceWasm.deleteModel(this, dn)" in _need,
-     "C2 the sheet lists every model with its own Delete")
-need('(active ? "(active)" : "(unused)")' in _need, "C3 each model says active / unused")
-need('"voice models delete name=" + dn' in _need and '" freedBytes="' in _need,
+need('"Delete"' in _need and "TinyAsr.delete(this)" in _need,   # v1.4.37-beta113 re-point (P2): TinyASR-only
+     "C2 the sheet lists the model with its own Delete")
+need('(tact ? "(active)" : "(unused)")' in _need, "C3 each model says active / unused")
+need('"voice models delete name=TinyASR' in _need,   # v1.4.37-beta113 re-point (P2)
      "C4 the diag: voice models delete name=<model> freedBytes=<kb>")
-need('"Delete all models"' in _need and "VoiceWasm.deleteModels(this)" in _need
-     and '"voice models delete name=all freedBytes="' in _need,
+need('"Delete all models"' in _need and "TinyAsr.deleteAll(this)" in _need,
      "C5 Delete all + its diag")
 need('breakdown(this, "afterVoiceDelete"' in _need, "C6 a breakdown follows the delete (voiceModels= must drop to match)")
 
 print("D. P1.3 THE ONE-ACTIVE-TIER LAW")
-need("fun evictUnusedTiers(" in VW and "if (name == active) continue" in VW,
-     "D1 the unused-tier evict skips the ACTIVE tier")
+# v1.4.37-beta113 re-point (2027-01-01, zai-A P2): the one-active-tier law
+# became THE MOONSHINE PURGE — the owner retired BOTH tiers, so the upgrade
+# pass now deletes every moonshine file once + migrates the legacy prefs.
+need("fun purgeMoonshine(" in TA and "fun migrateLegacyVoicePrefs(" in TA,
+     "D1 the upgrade purge removes the retired engine's files + pins")
 _need = _slice(DR, "// v1.4.37-beta108 (P1.3)", "// v1.4.37-beta107 (P3)")
-need("VoiceWasm.evictUnusedTiers(app)" in _need and '"voice tier evict name="' in _need,
-     "D2 the upgrade deep-reclaim pass evicts the unused tier + names it")
+need("TinyAsr.purgeMoonshine(app)" in _need and '"voice moonshine purge freedBytes="' in _need,
+     "D2 the upgrade deep-reclaim pass runs the purge + names it")
 
 print("E. P1.4 THE NET-LOADABLE DEFAULT")
-need('Prefs.get(c).b("keepVoiceModels", false)' in VW, "E1 the keep toggle defaults OFF")
+need('b("keepVoiceModels", false)' in TA,   # v1.4.37-beta113 re-point (P2): the toggle rides TinyAsr
+     "E1 the keep toggle defaults OFF")
 _need = _slice(DW, "// v1.4.37-beta108 (P1.4)", "if (wCache) {")
-need("!com.bolt.browser.util.VoiceWasm.keepModels(app)" in _need and "VoiceWasm.deleteModels(app)" in _need
-     and '"voice evict shutdown freedBytes="' in _need,
+need("!com.bolt.browser.util.TinyAsr.keepModels(app)" in _need and "TinyAsr.deleteAll(app)" in _need
+     and '"voice evict shutdown freedBytes="' in _need,   # v1.4.37-beta113 re-point (P2)
      "E2 close-Bolt evicts the models unless the user opted to keep them")
 need('keep.setText("Keep voice models between sessions")' in SI and "setKeepModels(this, on)" in SI,
      "E3 the toggle rides the sheet")
-need('VoiceWasm.keepModels(a)' in VS and "VoiceWasm.tierLabel(a)" in VS,
+need('TinyAsr.keepModels(a)' in VS and "TinyAsr.totalLabel()" in VS,   # v1.4.37-beta113 re-point (P2)
      "E4 the first-use prompt shows the tier size + the keep rule (honest re-download)")
 
 print("F. P1.5 THE BUDGET HAS NO DEAD-END")
@@ -143,7 +148,10 @@ need('"profile trim kept=" + keptN' in TAB and '" trimmed=" + trimmed' in TAB,
 need("PROFILE_PREF_NAME" in TAB, "G8 the dangling-prefs sweep accepts prefixed profile prefs names")
 
 print("H. THE BEHAVIOURAL PROBES")
-for t in ("oneActiveTier_defaultIsBase_theOtherEvictsWhole", "perModelDelete_freesThatTierOnly_deleteAllFreesBoth",
+# v1.4.37-beta113 re-point (2027-01-01, zai-A P2): the moonshine probes became
+# the PURGE + MIGRATION probes (TinyAsr.purgeMoonshine / migrateLegacyVoicePrefs).
+for t in ("moonshinePurge_deletesEveryMoonshineFile_includingCorrupted",
+          "legacyVoicePrefs_migrateToTheTinyAsrDefault",
           "keepToggle_defaultsOff_andPersists", "faviconBudget_isOneMegabyte_theStoresOwnLruAppliesIt",
           "prefsTop_namesLongAndOddNames_andTheLineCarriesTheRest",
           "danglingPrefsSweep_understandsPrefixedProfileNames"):

@@ -55,7 +55,7 @@ def _slice(text, a, b, n=12000):
 GRADLE = rd_opt("app/build.gradle")
 CHANGELOG = rd_opt("CHANGELOG.md")
 ST = rd_opt("app/src/main/java/com/bolt/browser/util/StorageTruth.kt")
-VW = rd_opt("app/src/main/java/com/bolt/browser/util/VoiceWasm.kt")
+TA = rd_opt("app/src/main/java/com/bolt/browser/util/TinyAsr.kt")   # v1.4.37-beta113 (P2)
 TAB = rd_opt("app/src/main/java/com/bolt/browser/core/Tab.java")
 BA = rd_opt("app/src/main/java/com/bolt/browser/ui/BrowserActivity.java")
 CG = rd_opt("app/src/main/java/com/bolt/browser/util/CacheGuard.kt")
@@ -111,10 +111,12 @@ need('"Voice models"' in SI and "showVoiceModels" in SI, "C1 the Advanced row")
 need(('putExtra("pick", "voice_models")' in SH or 'sink.deep("advanced", "voice_models")' in SH)
      and '"Voice models"' in SH,
      "C2 the search index (one word: \"voice\")")
-need("fun diskBytes(" in VW and "fun deleteModels(" in VW, "C3 VoiceWasm measures + deletes (blocks)")
+need("fun diskBytes(" in TA and "fun deleteAll(" in TA,   # v1.4.37-beta113 re-point (P2): TinyAsr owns the store
+     "C3 the voice engine measures + deletes (blocks)")
 need("voice models delete name=" in SI and 'breakdown(this, "afterVoiceDelete"' in SI,
      "C4 Delete proves itself: the diag line + the after-breakdown")
-need("downloads again" in SI and "falls back to the phone" in SI,
+need(("downloads again" in SI or "download again" in SI)   # v1.4.37-beta113 re-point (P2)
+     and ("falls back to the phone" in SI or "System speech" in SI),
      "C5 the honest re-download note (voice search keeps working)")
 
 print("D. P1.3 + P3 THE CACHE-CLASS RECLAIM + THE DIET")

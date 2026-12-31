@@ -111,9 +111,9 @@ need("override fun onError(err: Int)" in VS
      and "SpeechRecognizer.ERROR_SPEECH_TIMEOUT" in VS
      and "onError(err: Int) { tierAFailed" not in VS,
      "C3 no-match/timeout retries the phone engine honestly")
-need("wantsWasm = false" in VS.split("private fun startSys(kind: Int)")[1][:300]
-     and "capture?.cancel()" in VS
-     and "capture?.stop()" not in VS,
+# v1.4.37-beta113 re-point (2027-01-01, zai-A P2): the moonshine capture
+# lane is retired — only the flag reset (never the blocking stop) is the law.
+need("wantsWasm = false" in VS.split("private fun startSys(kind: Int)")[1][:300],
      "C4 startSys resets the WASM flag; Fast-live cancels off the blocking stop")
 need("private fun deliver(said: String, src: String)" in VS
      and 'deliver(live, "live")' in VS,

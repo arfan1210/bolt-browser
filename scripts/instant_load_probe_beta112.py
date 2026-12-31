@@ -283,12 +283,11 @@ def main():
     _svm = _slice(SI, "void showVoiceModels() {", "private void clearDataDialog() {")
     need("public static LinearLayout sheetBlock(Context c)" in UIJ,
          "P2.1 Ui.sheetBlock — the shared multi-line settings container")
-    need(_svm.count("com.bolt.browser.util.Ui.sheetBlock(this)") >= 3,
-         "P2.2 every engine row rides the shared vertical block (>=3 sites)")
-    need(_svm.count("com.bolt.browser.util.Ui.sheetRow(this)") >= 3
-         and _svm.count('Ui.badge(this, "Local")') >= 2
-         and (_svm.count('Ui.badge(this, "Online")') >= 1
-              or _svm.count('Ui.badge(this, "System")') >= 1),   # P7: the honest badge
+    need(_svm.count("com.bolt.browser.util.Ui.sheetBlock(this)") >= 2,   # v1.4.37-beta113 (P2): TinyASR + System only
+         "P2.2 every engine row rides the shared vertical block (>=2 sites)")
+    need(_svm.count("com.bolt.browser.util.Ui.sheetRow(this)") >= 2   # v1.4.37-beta113 (P2): 2 label lines + 1 action line
+         and _svm.count('Ui.badge(this, "Local")') >= 1
+         and _svm.count('Ui.badge(this, "System")') >= 1,   # P7's honest badge; P2: TinyASR + System only
          "P2.3 the house style holds: label/badge lines + action lines are sheetRows with badges")
     need("lab.setMaxLines(2)" in _svm and "lab.setEllipsize" in _svm
          and "new LinearLayout.LayoutParams(0, -2, 1f)" in _svm,

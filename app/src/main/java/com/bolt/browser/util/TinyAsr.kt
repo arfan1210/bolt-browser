@@ -73,24 +73,78 @@ object TinyAsr {
 
     @JvmStatic
     fun isActive(c: Context): Boolean =
-        try { Prefs.get(c).s("voiceBackend", "moonshine") == "tinyasr" } catch (_: Throwable) { false }
+        // v1.4.37-beta113 (P2) — THE DEFAULT IS TINYASR (the owner: "Make
+        // TinyASR the recommended one"): a fresh install reads the default
+        // "tinyasr"; a legacy "moonshine" pin is migrated away by the
+        // upgrade pass (migrateLegacyVoicePrefs) so it can never route
+        // the retired lane either.
+        try { Prefs.get(c).s("voiceBackend", "tinyasr") == "tinyasr" } catch (_: Throwable) { false }
 
     @JvmStatic
     fun setActive(c: Context, on: Boolean) {
         try {
-            Prefs.get(c).set("voiceBackend", if (on) "tinyasr" else "moonshine")
+            Prefs.get(c).set("voiceBackend", if (on) "tinyasr" else "system")
         } catch (_: Throwable) {}
     }
 
-    /** v1.4.37-beta109 (P3) — the never-two-engines-resident law: destroy
-     *  the Moonshine WebView host once the TinyASR backend is selected. */
+    /** v1.4.37-beta113 (P2) — the keep-models toggle (was VoiceWasm's; the
+     *  pref is unchanged so existing installs keep their choice). */
     @JvmStatic
-    fun releaseMoonshineHost() {
-        try { VoiceWasm.releaseHost() } catch (_: Throwable) {}
-    }
+    fun keepModels(c: Context): Boolean =
+        try { Prefs.get(c).b("keepVoiceModels", false) } catch (_: Throwable) { false }
 
     @JvmStatic
-    fun keepModels(c: Context): Boolean = VoiceWasm.keepModels(c)
+    fun setKeepModels(c: Context, on: Boolean) {
+        try { Prefs.get(c).set("keepVoiceModels", on) } catch (_: Throwable) {}
+    }
+
+    /** v1.4.37-beta113 (P2) — THE MOONSHINE PURGE (the upgrade pass): the
+     *  owner retired BOTH moonshine tiers ("the base one is too unusably
+     *  slow... One of the Moonshine ones corrupted too") — every moonshine
+     *  model file (including any corrupted one) leaves the disk once, and
+     *  the legacy voice prefs route to the new default. Returns the bytes
+     *  freed (the diag line names them). */
+    @JvmStatic
+    fun purgeMoonshine(c: Context): Long {
+        var freed = 0L
+        try {
+            val dir = File(c.filesDir, "voicemodels")
+            if (dir.isDirectory) {
+                freed = walkBytes(dir)
+                deleteRecursively(dir)
+            }
+        } catch (_: Throwable) {}
+        return freed
+    }
+
+    /** v1.4.37-beta113 (P2) — the pref migration: the legacy moonshine pins
+     *  ("voiceBackend=moonshine", the tier "voiceModel", the "bolt" engine
+     *  pin) clear so the defaults (TinyASR, the system-speech alternative)
+     *  own the routing. Returns what it migrated (for the diag). */
+    @JvmStatic
+    fun migrateLegacyVoicePrefs(c: Context): Int {
+        var n = 0
+        try {
+            val p = Prefs.get(c)
+            if (p.s("voiceBackend", "tinyasr") == "moonshine") { p.remove("voiceBackend"); n++ }
+            if (p.has("voiceModel")) { p.remove("voiceModel"); n++ }
+            if (p.s("voiceEngine", "auto") == "bolt") { p.remove("voiceEngine"); n++ }
+        } catch (_: Throwable) {}
+        return n
+    }
+
+    private fun walkBytes(f: File): Long {
+        var n = 0L
+        val kids = f.listFiles() ?: return 0L
+        for (k in kids) n += if (k.isDirectory) walkBytes(k) else k.length()
+        return n
+    }
+
+    private fun deleteRecursively(f: File) {
+        val kids = f.listFiles() ?: return
+        for (k in kids) if (k.isDirectory) deleteRecursively(k) else k.delete()
+        f.delete()
+    }
 
     @JvmStatic
     fun totalLabel(): String =
@@ -736,9 +790,7 @@ object TinyAsr {
             } catch (_: Throwable) {}
         }
 
-        /** Switching to TinyASR destroys the Moonshine WebView host (never two engines resident). */
-        fun disableWasmHost() {
-            try { VoiceWasm.releaseHost() } catch (_: Throwable) {}
-        }
+        // v1.4.37-beta113 (P2) — disableWasmHost is RETIRED with the
+        // moonshine engine (VoiceWasm is deleted; no host can exist).
     }
 }

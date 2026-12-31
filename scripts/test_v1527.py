@@ -171,7 +171,10 @@ need("applySplitRatioClamped(ll, topLp, botLp, minPanePx)" in _slice(
     BA, "ll.addOnLayoutChangeListener(", "for (View v : new View[] { topView, botView })"),
      "D6 the min-pane law re-applies on resize (rotation / IME / bars)")
 # the split trio stays coherent
-need('"split enter top="' in BA and '"split remount top="' in BA and '"split exit"' in BA,
+# v1.4.37-beta113 re-point (P1): the exit line became the full-restore line
+# ("split exit cleanup views=… hover=… bars=reset") — the trio stays coherent.
+need('"split enter top="' in BA and '"split remount top="' in BA
+     and '"split exit cleanup views="' in BA,
      "D7 split enter / remount / exit stay coherent")
 
 print("E. THE INSTRUMENT + THE BEHAVIOURAL PROBES")

@@ -7,6 +7,7 @@ import org.junit.Before;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.robolectric.RobolectricTestRunner;
+import org.robolectric.RuntimeEnvironment;
 import org.robolectric.annotation.Config;
 
 import java.io.File;
@@ -18,6 +19,9 @@ import static org.junit.Assert.assertTrue;
 
 /**
  * v1.4.37-beta108 — THE VOICE-MODEL SETTINGS TRUTH + STORAGE DIET probes.
+ * v1.4.37-beta113 (P2) — the moonshine engines are RETIRED: the first three
+ * probes became the MOONSHINE PURGE + the pref migration + the TinyASR
+ * default (TinyAsr.purgeMoonshine / migrateLegacyVoicePrefs / keepModels).
  * Against REAL dirs:
  *  - THE ONE-ACTIVE-TIER LAW: the active tier (default: moonshine-base —
  *    the brief guessed tiny; the code says base) is never touched by the
@@ -103,44 +107,48 @@ public class VoiceModelsTest {
     }
 
     @Test
-    public void oneActiveTier_defaultIsBase_theOtherEvictsWhole() throws Exception {
+    public void moonshinePurge_deletesEveryMoonshineFile_includingCorrupted() throws Exception {
         seedTiers();
-        assertEquals("the default tier is base (the brief guessed tiny)", 0, VoiceWasm.tier(ctx));
-        assertTrue(VoiceWasm.isActive(ctx, "moonshine-base-ONNX"));
-        assertFalse(VoiceWasm.isActive(ctx, "moonshine-tiny-ONNX"));
-        assertEquals(2, VoiceWasm.modelCount(ctx));
+        // the owner's corrupted model: unreadable/partial files ride the
+        // same recursive delete (the walk counts them, the delete removes
+        // them — no readiness check can strand a retired engine's files).
+        writeBytes(new File(ctx.getFilesDir(), "voicemodels/moonshine-base-ONNX/onnx/partial.bin"), 40_000);
+        assertEquals("two tier dirs (the corrupted file nests inside base)",
+                2, new java.io.File(ctx.getFilesDir(), "voicemodels").listFiles().length);
 
-        long freed = VoiceWasm.evictUnusedTiers(ctx);
+        long freed = TinyAsr.purgeMoonshine(ctx);
 
-        assertTrue("the unused tier's bytes", freed >= 120_000L);
-        assertFalse("the unused tier is gone",
-                new File(ctx.getFilesDir(), "voicemodels/moonshine-tiny-ONNX").exists());
-        assertTrue("the ACTIVE tier is never touched by the evict",
-                new File(ctx.getFilesDir(), "voicemodels/moonshine-base-ONNX/onnx/enc.onnx").isFile());
-        assertEquals(1, VoiceWasm.modelCount(ctx));
+        assertTrue("both tiers + the corrupted file left (" + freed + ")", freed >= 460_000L);
+        assertFalse("the whole moonshine tree is gone",
+                new File(ctx.getFilesDir(), "voicemodels").exists());
+        assertEquals("the purge is idempotent", 0L, TinyAsr.purgeMoonshine(ctx));
     }
 
     @Test
-    public void perModelDelete_freesThatTierOnly_deleteAllFreesBoth() throws Exception {
-        seedTiers();
-        long freed = VoiceWasm.deleteModel(ctx, "moonshine-base-ONNX");
-        assertTrue(freed >= 300_000L);
-        assertTrue(new File(ctx.getFilesDir(), "voicemodels/moonshine-tiny-ONNX/onnx/enc.onnx").isFile());
-        assertEquals("one model left", 1, VoiceWasm.modelCount(ctx));
+    public void legacyVoicePrefs_migrateToTheTinyAsrDefault() throws Exception {
+        Prefs.get(ctx).set("voiceBackend", "moonshine");
+        Prefs.get(ctx).set("voiceModel", 1);
+        Prefs.get(ctx).set("voiceEngine", "bolt");
 
-        long all = VoiceWasm.deleteModels(ctx);
-        assertTrue(all >= 120_000L);
-        assertEquals(0, VoiceWasm.modelCount(ctx));
-        assertEquals(0L, VoiceWasm.diskBytes(ctx));
+        int migrated = TinyAsr.migrateLegacyVoicePrefs(ctx);
+
+        assertEquals("three legacy pins migrated", 3, migrated);
+        assertTrue("the default backend is TinyASR (the owner: 'Make TinyASR the "
+                + "recommended one')", TinyAsr.isActive(ctx));
+        assertFalse("a stale 'moonshine' pin can never route the retired lane",
+                Prefs.get(ctx).s("voiceBackend", "tinyasr") == "moonshine");
+        assertEquals("the migration is idempotent", 0, TinyAsr.migrateLegacyVoicePrefs(ctx));
+        assertTrue("a FRESH install reads the TinyASR default",
+                TinyAsr.isActive(RuntimeEnvironment.getApplication()));
     }
 
     @Test
     public void keepToggle_defaultsOff_andPersists() throws Exception {
-        assertFalse("the net-loadable default: models evict at close", VoiceWasm.keepModels(ctx));
-        VoiceWasm.setKeepModels(ctx, true);
-        assertTrue(VoiceWasm.keepModels(ctx));
-        VoiceWasm.setKeepModels(ctx, false);
-        assertFalse(VoiceWasm.keepModels(ctx));
+        assertFalse("the net-loadable default: models evict at close", TinyAsr.keepModels(ctx));
+        TinyAsr.setKeepModels(ctx, true);
+        assertTrue(TinyAsr.keepModels(ctx));
+        TinyAsr.setKeepModels(ctx, false);
+        assertFalse(TinyAsr.keepModels(ctx));
     }
 
     @Test

@@ -56,7 +56,7 @@ GRADLE = rd_opt("app/build.gradle")
 CHANGELOG = rd_opt("CHANGELOG.md")
 SI = rd_opt("app/src/main/java/com/bolt/browser/ui/SettingsItemsActivity.java")
 SH = rd_opt("app/src/main/java/com/bolt/browser/ui/SettingsHomeActivity.java")
-VW = rd_opt("app/src/main/java/com/bolt/browser/util/VoiceWasm.kt")
+TA = rd_opt("app/src/main/java/com/bolt/browser/util/TinyAsr.kt")   # v1.4.37-beta113 (P2)
 VS = rd_opt("app/src/main/java/com/bolt/browser/util/VoiceSearch.kt")
 DW = rd_opt("app/src/main/java/com/bolt/browser/util/DataWipe.java")
 DR = rd_opt("app/src/main/java/com/bolt/browser/util/DeepReclaim.java")
@@ -99,24 +99,26 @@ need('"settings voice row shown models="' in SI, "B4 the proof line")
 
 print("C. THE ROW + THE ONE-ACTIVE-TIER LAW + THE NET-LOADABLE DEFAULT")
 _need = _slice(SI, "void showVoiceModels() {", "private void clearDataDialog() {")
-need("VoiceWasm.modelNames()" in _need and "VoiceWasm.deleteModel(this, dn)" in _need
-     and '"Delete all models"' in _need and "VoiceWasm.deleteModels(this)" in _need,
+# v1.4.37-beta113 re-point (2027-01-01, zai-A P2): the moonshine engines are
+# retired — the sheet deletes the ONE model (TinyASR) + Delete all.
+need('"Delete all models"' in _need and "TinyAsr.deleteAll(this)" in _need
+     and "TinyAsr.delete(this)" in _need,
      "C1 per-model Delete + Delete all")
-need('"voice models delete name=" + dn' in _need and '"voice models delete name=all freedBytes="' in _need,
+need('"voice models delete name=TinyASR' in _need
+     and '"voice models delete name=all freedBytes="' in _need,   # v1.4.37-beta113 re-point (P2)
      "C2 the delete diag lines")
 need('breakdown(this, "afterVoiceDelete"' in _need, "C3 the after-delete breakdown")
-need("fun evictUnusedTiers(" in VW and "if (name == active) continue" in VW
-     and 'Prefs.get(c).i(TIER_PREF, 0) == 1' in VW,
-     "C4 the unused-tier evict skips the ACTIVE tier (default tier = base)")
+need("fun purgeMoonshine(" in TA and "fun migrateLegacyVoicePrefs(" in TA,   # v1.4.37-beta113 re-point (P2): the purge owns the retired store
+     "C4 the retired-engine purge + the pref migration")
 _dr = _slice(DR, "// v1.4.37-beta108 (P1.3)", "// v1.4.37-beta107 (P3)")
-need("VoiceWasm.evictUnusedTiers(app)" in _dr and '"voice tier evict name="' in _dr,
-     "C5 the upgrade pass evicts the unused tier + names it")
-need('Prefs.get(c).b("keepVoiceModels", false)' in VW, "C6 the keep toggle defaults OFF")
+need("TinyAsr.purgeMoonshine(app)" in _dr and '"voice moonshine purge freedBytes="' in _dr,   # v1.4.37-beta113 re-point (P2)
+     "C5 the upgrade pass purges the retired engine + names it")
+need('b("keepVoiceModels", false)' in TA, "C6 the keep toggle defaults OFF"),   # v1.4.37-beta113 re-point (P2)
 _dw = _slice(DW, "// v1.4.37-beta108 (P1.4)", "if (wCache) {")
-need("!com.bolt.browser.util.VoiceWasm.keepModels(app)" in _dw and '"voice evict shutdown freedBytes="' in _dw,
-     "C7 close-Bolt evicts the models unless kept")
+need("!com.bolt.browser.util.TinyAsr.keepModels(app)" in _dw and '"voice evict shutdown freedBytes="' in _dw,
+     "C7 close-Bolt evicts the models unless kept"),   # v1.4.37-beta113 re-point (P2)
 need('keep.setText("Keep voice models between sessions")' in _need, "C8 the toggle rides the sheet")
-need("VoiceWasm.keepModels(a)" in VS and "VoiceWasm.tierLabel(a)" in VS and 'sub.text = "Downloads once' not in VS,
+need("TinyAsr.keepModels(a)" in VS and "TinyAsr.totalLabel()" in VS,   # v1.4.37-beta113 re-point (P2)
      "C9 the first-use prompt shows the size + the keep rule (no 'Downloads once')")
 
 print("D. P1.5 THE BUDGET HAS NO DEAD-END")
@@ -153,7 +155,7 @@ _p = subprocess.run([sys.executable, os.path.join(ROOT, "scripts/instant_load_pr
 need(_p.returncode == 0, "F1 the beta108 probe is GREEN on this tree")
 if _p.returncode != 0:
     print("      " + "\n      ".join((_p.stdout + _p.stderr).strip().split("\n")[-12:]))
-for t in ("oneActiveTier_defaultIsBase_theOtherEvictsWhole", "perModelDelete_freesThatTierOnly_deleteAllFreesBoth",
+for t in ("moonshinePurge_deletesEveryMoonshineFile_includingCorrupted", "legacyVoicePrefs_migrateToTheTinyAsrDefault",   # v1.4.37-beta113 re-point (P2)
           "keepToggle_defaultsOff_andPersists", "faviconBudget_isOneMegabyte_theStoresOwnLruAppliesIt",
           "prefsTop_namesLongAndOddNames_andTheLineCarriesTheRest",
           "danglingPrefsSweep_understandsPrefixedProfileNames"):
@@ -180,7 +182,7 @@ if _m:
 need("python3 scripts/test_v1529.py" in REL and REL.index("test_v1528.py ||") < REL.index("test_v1529.py ||"),
      "G8 the rung is wired after test_v1528")
 need(CI1 == CI2, "G9 both CI copies are byte-identical")
-_new = ST + FV + VW + _slice(DW, "// v1.4.37-beta108 (P1.4)", "if (wCache) {")
+_new = ST + FV + TA + _slice(DW, "// v1.4.37-beta108 (P1.4)", "if (wCache) {")   # v1.4.37-beta113 (P2)
 need("java.nio.file.Files" not in _new and "String.join(" not in _new and "java.time." not in _new,
      "G10 the import keep holds on the new code (minSdk 24)")
 

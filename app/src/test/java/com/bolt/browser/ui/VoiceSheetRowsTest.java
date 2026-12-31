@@ -41,7 +41,10 @@ public class VoiceSheetRowsTest {
     private static void collect(View v, List<TextView> labels) {
         if (v instanceof TextView) {
             TextView t = (TextView) v;
-            if (!(v instanceof Button) && String.valueOf(t.getText()).contains(" MB "))
+            // v1.4.37-beta113 (P2): match the ENGINE-ROW state marker (the
+            // sheet's intro note also carries " MB " now and is not a row).
+            if (!(v instanceof Button) && String.valueOf(t.getText()).matches(
+                    "(?s).* MB +\\((active|unused|on demand)\\).*"))
                 labels.add(t);
         }
         if (v instanceof ViewGroup) {
@@ -59,8 +62,9 @@ public class VoiceSheetRowsTest {
         assertNotNull("the voice models sheet shows", d);
         List<TextView> labels = new ArrayList<>();
         collect(d.getWindow().getDecorView(), labels);
-        // 2 moonshine + TinyASR + System (online) — plus any future engine
-        assertTrue("every engine label renders (>=4): " + labels.size(), labels.size() >= 4);
+        // v1.4.37-beta113 (P2): the moonshine engines are retired — the
+        // sheet carries TinyASR + the System speech tier only.
+        assertTrue("every engine label renders (>=2): " + labels.size(), labels.size() >= 2);
         for (TextView lab : labels) {
             assertTrue("the label ellipsizes horizontally (never a vertical wrap)",
                     lab.getEllipsize() == TextUtils.TruncateAt.END);

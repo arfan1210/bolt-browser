@@ -106,20 +106,24 @@ public final class DeepReclaim {
             } catch (Throwable ignored) {}
             freed += listsOver;
             // v1.4.37-beta108 (P1.3) — the NON-ACTIVE voice tier is re-downloadable
-            // cache-class: evict it in the upgrade pass (the active tier stays)
-            long voiceTier = 0L;
-            String unusedTier = "";
+            // cache-class: evict it in the upgrade pass (the active tier stays).
+            // v1.4.37-beta113 (P2) — THE MOONSHINE PURGE replaces that pass: the
+            // owner retired BOTH moonshine tiers (base: "too unusably slow";
+            // one model corrupted) — every moonshine file (corrupted or not)
+            // leaves once, and the legacy voice prefs migrate to the new
+            // default (TinyASR + the System alternative).
+            long voicePurge = 0L;
+            int migrated = 0;
             try {
-                int active = com.bolt.browser.util.VoiceWasm.tier(app);
-                unusedTier = (active == 0) ? com.bolt.browser.util.VoiceWasm.modelNames()[1]
-                        : com.bolt.browser.util.VoiceWasm.modelNames()[0];
-                if (com.bolt.browser.util.VoiceWasm.modelSize(app, unusedTier) > 0L)
-                    voiceTier = com.bolt.browser.util.VoiceWasm.evictUnusedTiers(app);
+                voicePurge = com.bolt.browser.util.TinyAsr.purgeMoonshine(app);
             } catch (Throwable ignored) {}
-            freed += voiceTier;
             try {
-                com.bolt.browser.util.Diag.log(app, "voice tier evict name=" + unusedTier
-                        + " freedBytes=" + (voiceTier / 1024) + "kb");
+                migrated = com.bolt.browser.util.TinyAsr.migrateLegacyVoicePrefs(app);
+            } catch (Throwable ignored) {}
+            freed += voicePurge;
+            try {
+                com.bolt.browser.util.Diag.log(app, "voice moonshine purge freedBytes="
+                        + (voicePurge / 1024) + "kb prefs=" + migrated);
             } catch (Throwable ignored) {}
             // v1.4.37-beta107 (P3) — the inactive-container diet
             long diet = 0L, dietN = 0L;

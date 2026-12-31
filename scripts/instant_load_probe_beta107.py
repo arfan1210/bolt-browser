@@ -53,7 +53,7 @@ def _slice(text, a, b, n=12000):
 GRADLE = rd_opt("app/build.gradle")
 CHANGELOG = rd_opt("CHANGELOG.md")
 ST = rd_opt("app/src/main/java/com/bolt/browser/util/StorageTruth.kt")
-VW = rd_opt("app/src/main/java/com/bolt/browser/util/VoiceWasm.kt")
+TA = rd("app/src/main/java/com/bolt/browser/util/TinyAsr.kt")   # v1.4.37-beta113 (P2): VoiceWasm is retired
 BA = rd_opt("app/src/main/java/com/bolt/browser/ui/BrowserActivity.java")
 CG = rd_opt("app/src/main/java/com/bolt/browser/util/CacheGuard.kt")
 DW = rd_opt("app/src/main/java/com/bolt/browser/util/DataWipe.java")
@@ -107,11 +107,14 @@ need('"Voice models"' in SI and '"voice_models"' in SI and "showVoiceModels" in 
 need('"Voice models"' in SH and ('putExtra("pick", "voice_models")' in SH
      or 'sink.deep("advanced", "voice_models")' in SH),  # v1.4.37-beta112 re-point (2026-12-31, zai P3): the entry routes through the shared index sink
      "D2 the search index finds it (one search: \"voice\")")
-need("fun diskBytes(" in VW and "fun deleteModels(" in VW,
-     "D3 VoiceWasm measures and deletes the model store (both tiers)")
+# v1.4.37-beta113 re-point (2027-01-01, zai-A P2): the moonshine engine is
+# RETIRED (VoiceWasm deleted); TinyAsr owns the voice-disk truth now.
+need("fun diskBytes(" in TA and "fun deleteAll(" in TA,
+     "D3 the voice engine measures and deletes the model store")
 need("voice models delete name=" in SI and 'breakdown(this, "afterVoiceDelete"' in SI,
      "D4 Delete frees the bytes and PROVES it: the diag line + the after-breakdown")
-need("downloads again" in SI and "falls back to the phone" in SI,
+need(("downloads again" in SI or "download again" in SI)   # v1.4.37-beta113 re-point (P2)
+     and ("falls back to the phone" in SI or "System speech" in SI),
      "D5 the sheet says the models re-download on next use (honest fallback note)")
 
 print("E. P1.3 RECLAIM THE CACHE-CLASS (never user data)")

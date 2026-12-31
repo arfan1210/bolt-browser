@@ -111,9 +111,12 @@ need("live.isEmpty() || live == old" in rd(WS),
 print("F. voice live-caption memory")
 _vs = rd(VS)
 need("private fun resetLiveMemory()" in _vs, "F1 resetLiveMemory() is defined")
-need(_vs.count("resetLiveMemory()") >= 6,
-     "F2 resetLiveMemory() runs on every session (re)start (start, online, sys, wasm, tiny)")
-for fn in ("private fun start()", "private fun startWasm()", "private fun startTiny()", "private fun startSys(kind: Int)"):
+# v1.4.37-beta113 re-point (2027-01-01, zai-A P2): the moonshine lane is
+# retired — the live-caption memory clears on the REMAINING lanes (start,
+# online, sys, tiny; the wasm lane no longer exists to clear it).
+need(_vs.count("resetLiveMemory()") >= 4,
+     "F2 resetLiveMemory() runs on every session (re)start (start, online, sys, tiny)")
+for fn in ("private fun start()", "private fun startTiny()", "private fun startSys(kind: Int)"):
     _a = _vs.find(fn)
     need(_a >= 0 and "resetLiveMemory()" in _vs[_a:_a + 900],
          "F3 %s clears the live-caption memory" % fn)

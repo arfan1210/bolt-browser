@@ -195,14 +195,6 @@ object VoiceSearch {
          *  the wave row (a compact round pill beside the spectrum) — see
          *  THE TIDY CARD note in show(). */
         private lateinit var song: android.widget.Button
-        /** v1.4.37-beta28 (P2) — the built-in-engine choice (the ask-first
-         *  law): a quiet pill shown only in the download state. */
-        private lateinit var builtIn: android.widget.Button
-        /** v1.4.37-beta39 (P4) — the tier chips (Fast/Accurate) on the
-         *  card — the voice model's own visible tier choice. */
-        private lateinit var tierFast: android.widget.Button
-        private lateinit var tierAcc: android.widget.Button
-        private lateinit var tierTiny: android.widget.Button
         // v1.4.37-beta109 (P3) — the TinyASR streaming lane
         private var tinyCapture: TinyAsr.Capture? = null
         private var tinySession = 0L
@@ -212,34 +204,7 @@ object VoiceSearch {
         private var tinyWants = false
         private var tinyGen = 0
 
-        /** v1.4.37-beta39 (P4) — a tier flip re-decides the whole state:
-         *  the engine re-checks readiness for the NEW tier's set (a
-         *  missing set re-opens the download offer for it; a ready one
-         *  starts the engine lane). Runs on the UI thread (the chips are
-         *  on it). */
-        private fun redecideAfterTierFlip() {
-            try {
-                com.bolt.browser.util.Diag.log(a, "voice tier flip model="
-                        + VoiceWasm.tier(a) + " backend="
-                        + (if (TinyAsr.isActive(a)) "tinyasr" else "moonshine"))
-            } catch (ignored: Throwable) {}
-            try {
-                cancelSysStopTimer()
-                stopSys()
-                try { capture?.cancel() } catch (ignored: Throwable) {}
-                capture = null
-                stopTinyLane()
-                if (TinyAsr.isActive(a)) {
-                    TinyAsr.releaseMoonshineHost()
-                    if (TinyAsr.ready(a)) startTiny() else showTinyDownloadState()
-                } else {
-                    if (VoiceWasm.ready(a)) startWasm()
-                    else showDownloadState()
-                }
-            } catch (ignored: Throwable) {}
-        }
         private var sysSr: SpeechRecognizer? = null
-        private var capture: VoiceWasm.Capture? = null
         private var delivered = false
         // v1.4.37-beta105 (P1) — THE TIER-A COMMIT STATE: the system engine
         // has no capture object — Done/Song stop the recognizer and deliver
@@ -268,11 +233,7 @@ object VoiceSearch {
             liveStamped = true
             try {
                 val ms = android.os.SystemClock.elapsedRealtime() - sessionStartMs
-                val extra = if (lane == "wasm") {
-                    " " + (try { com.bolt.browser.util.VoiceWasm.lane()
-                        ?: "threads=?" } catch (t: Throwable) { "threads=?" })
-                } else ""
-                com.bolt.browser.util.Diag.log(a, "voice tier=$lane live ms=$ms$extra")
+                com.bolt.browser.util.Diag.log(a, "voice tier=$lane live ms=$ms")
             } catch (ignored: Throwable) {}
         }
 
@@ -356,67 +317,6 @@ object VoiceSearch {
             ubp.bottomMargin = Fx.dp(a, 16)
             body.addView(sub, ubp)
 
-            // v1.4.37-beta39 (P4) — THE TIER ROW (the brain's fast-tier
-            // ask, landed as a visible choice on the card itself): Fast
-            // (moonshine-tiny, ~32 MB, ~2x faster decode — the slow-device
-            // tier the Helio-G70 field report needs) vs Accurate
-            // (moonshine-base, ~67 MB — the beta31 quality law). A tap
-            // writes the voiceModel pref and re-decides the state: a tier
-            // whose model is not on disk re-opens the download offer for
-            // THAT tier; a ready tier goes straight to the engine (the
-            // WASM host rebuilds itself through the model-name guard).
-            val tierRow = LinearLayout(a)
-            tierRow.orientation = LinearLayout.HORIZONTAL
-            tierRow.gravity = Gravity.CENTER
-            tierFast = Ui.quiet(a, "")
-            tierAcc = Ui.quiet(a, "")
-            tierTiny = Ui.quiet(a, "")
-            tierFast.textSize = 11f
-            tierAcc.textSize = 11f
-            tierTiny.textSize = 11f
-            val tfp = LinearLayout.LayoutParams(0, Fx.dp(a, 32), 1f)
-            tfp.marginEnd = Fx.dp(a, 3)
-            val tap = LinearLayout.LayoutParams(0, Fx.dp(a, 32), 1f)
-            tap.marginEnd = Fx.dp(a, 3)
-            val ttp = LinearLayout.LayoutParams(0, Fx.dp(a, 32), 1.2f)
-            tierRow.addView(tierFast, tfp)
-            tierRow.addView(tierAcc, tap)
-            tierRow.addView(tierTiny, ttp)
-            fun renderTier() {
-                val tinyOn = TinyAsr.isActive(a)
-                val t = VoiceWasm.tier(a)
-                tierFast.text = if (!tinyOn && t == 1) "● Fast" else "Fast"
-                tierAcc.text = if (!tinyOn && t == 0) "● Base" else "Base"
-                tierTiny.text = if (tinyOn) "● TinyASR" else "TinyASR"
-            }
-            renderTier()
-            tierTiny.setOnClickListener {
-                if (!TinyAsr.isActive(a)) {
-                    TinyAsr.setActive(a, true)
-                    renderTier(); redecideAfterTierFlip()
-                }
-            }
-            tierFast.setOnClickListener {
-                val wasTiny = TinyAsr.isActive(a)
-                if (wasTiny) TinyAsr.setActive(a, false)
-                if (VoiceWasm.tier(a) != 1 || wasTiny) {
-                    try { Prefs.get(a).set("voiceModel", 1) } catch (ignored: Throwable) {}
-                    renderTier(); redecideAfterTierFlip()
-                }
-            }
-            tierAcc.setOnClickListener {
-                val wasTiny = TinyAsr.isActive(a)
-                if (wasTiny) TinyAsr.setActive(a, false)
-                if (VoiceWasm.tier(a) != 0 || wasTiny) {
-                    try { Prefs.get(a).set("voiceModel", 0) } catch (ignored: Throwable) {}
-                    renderTier(); redecideAfterTierFlip()
-                }
-            }
-            val trlp = LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
-            trlp.bottomMargin = Fx.dp(a, 10)
-            body.addView(tierRow, trlp)
-
             // v1.4.37-beta40 (P7) — THE FAST-LIVE (ONLINE) CHIP (the brief's
             // leg 2: surface the EXISTING online system recognizer as a
             // clearly-labeled OPT-IN choice ON THE CARD — the moment the
@@ -445,15 +345,6 @@ object VoiceSearch {
                 ViewGroup.LayoutParams.MATCH_PARENT, Fx.dp(a, 32))
             fllp.bottomMargin = Fx.dp(a, 6)
             body.addView(fastLive, fllp)
-
-            // v1.4.37-beta28 (P2) — the built-in-choice pill (hidden until
-            // the download state shows it — the ask-first law)
-            builtIn = Ui.quiet(a, "Use built-in voice instead")
-            val bilp = LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, Fx.dp(a, 40))
-            bilp.bottomMargin = Fx.dp(a, 10)
-            builtIn.visibility = android.view.View.GONE
-            body.addView(builtIn, bilp)
 
             // the button row — v1.4.37-beta29 (P2): exactly TWO pills
             // (THE TIDY CARD law) — Cancel quiet, Done filled; the Song
@@ -507,7 +398,9 @@ object VoiceSearch {
             resetLiveMemory()
             if (TinyAsr.isActive(a)) { startTiny(); return }
             when (eng) {
-                "bolt" -> startWasm()
+                // v1.4.37-beta113 (P2): the moonshine lane is RETIRED —
+                // "bolt" (the old moonshine pin) falls to the TinyASR offer.
+                "bolt" -> showTinyDownloadState()
                 "online" -> {
                     if (!Prefs.get(a).b("voiceSysConsent", false)) {
                         VoiceSearch.askOnlineConsent(a, Runnable { runOnlineLane() })
@@ -517,7 +410,7 @@ object VoiceSearch {
                 }
                 "google" -> startSys(2)
                 "phone" -> startSys(1)
-                else -> if (sysAvailable(a)) startSys(0) else startWasm()
+                else -> if (sysAvailable(a)) startSys(0) else showTinyDownloadState()
             }
         }
 
@@ -527,8 +420,6 @@ object VoiceSearch {
         private fun runOnlineLane() {
             try {
                 stopSys()
-                try { capture?.cancel() } catch (ignored: Throwable) {}
-                capture = null
                 stopTinyLane()
                 sysPartials = 0
                 sysRms = 0
@@ -725,8 +616,10 @@ object VoiceSearch {
                     }
                 } catch (ignored: Throwable) {}
             }
-            if (VoiceWasm.ready(a)) startWasm()
-            else showDownloadState()
+            // v1.4.37-beta113 (P2): the moonshine lane is retired — the
+            // dead system lane falls to the TinyASR offer (beta112's
+            // actionable sheet already names it for the sys-3/sys-13 case).
+            showTinyDownloadState()
         }
 
         /** v1.4.37-beta105 (P1) — cancel the post-Done result timer. */
@@ -794,7 +687,6 @@ object VoiceSearch {
          */
         private fun commitNow() {
             if (tinyCapture != null) stopAndDecodeTiny()
-            else if (capture != null) stopAndDecode()
             else if (sysSr != null) finishSys()
             else close()
         }
@@ -806,168 +698,16 @@ object VoiceSearch {
             sysSr = null
         }
 
-        // ---- TIER B: the on-device WASM engine ----
-
-        private fun startWasm() {
-            if (!VoiceWasm.ready(a)) { showDownloadState(); return }
-            wantsWasm = true
-            resetLiveMemory()
-            // v1.4.37-beta110 (P4.2) — THE WASM VERDICT: WebView 159 never
-            // arms crossOriginIsolated on intercepted main frames (the
-            // beta109 log: threads=1 sab=0 iso=0), so this lane is a SLOW
-            // offline fallback. Labeled honestly — it is no longer called
-            // fast or online.
-            sub.text = "On-device moonshine engine (slow offline fallback, " +
-                    (if (VoiceWasm.tier(a) == 1) "tiny" else "base") + ")"
-            status.text = "Listening…"
-            // v1.4.37-beta31 (P4) — the engine kind line: the overlay names
-            // the QUALITY tier the user is on (base since beta31; a stale
-            // tiny-era install re-downloads to it).
-            // v1.4.37-beta30 (P5b) — THE HOST PREWARM: the decode Host
-            // (its WebView + the pipeline page) builds on the UI thread
-            // NOW, while the user is still speaking — the first Done tap
-            // pays neither the WebView construction nor the cold pipe
-            // build, and no worker thread ever constructs a View (the
-            // Done-crash corpse's other half).
-            try { VoiceWasm.prewarmHost(a) } catch (ignored: Throwable) {} 
-            // v1.4.37-beta29 (P2): the song chip rides again once the
-            // engine is live (it left with the download state)
-            try { song.visibility = android.view.View.VISIBLE } catch (ignored: Throwable) {}
-            // v1.4.37-beta30 (P6) — THE LIVE CAPTION (the field: I want
-            // a live preview of the word I said like live caption —
-            // this is important): the capture thread hands a WAV
-            // snapshot every ~2.5 s to the snapshot decoder; every
-            // partial transcript lands on the status line the same way
-            // Tier A's onPartialResults always did — the on-device tier
-            // finally captions live too.
-            val cap = VoiceWasm.Capture({ lvl -> wave(lvl / 100f) }, { pcm ->
-                try {
-                    // v1.4.37-beta36 (P6) — THE BOUNDED LIVE WINDOW: the
-                    // caption beat used to decode the WHOLE capture so far
-                    // (5 s, 12 s, 20 s…) — the live decode cost grew with
-                    // every spoken second (the "live text preview is even
-                    // slower" field read), and a Done landing mid-live
-                    // queued the FINAL decode behind a full-length one. THE
-                    // LAW: the live window is the last ~4 s of speech — the
-                    // caption's own horizon (the words being spoken NOW) —
-                    // while the FINAL decode still owns the full trimmed
-                    // capture (no accuracy loss where it matters).
-                    val tail = if (pcm.size > 4 * 32_000)
-                        pcm.copyOfRange(pcm.size - 4 * 32_000, pcm.size) else pcm
-                    val wav = VoiceWasm.Capture.Companion.wav(tail)
-                    VoiceWasm.liveDecode(a, wav) { said ->
-                        try {
-                            if (said.isNotBlank() && !delivered) {
-                                // v1.4.37-beta40 (P7) — the first live
-                                // caption stamps the wasm lane's own
-                                // live ms (the latency truth the brief
-                                // wants named per lane).
-                                stampLive("wasm")
-                                // v1.4.37-beta37 (P7) — THE BEST-RESULT
-                                // MEMORY: the last non-blank live caption
-                                // is kept as the fallback transcript (the
-                                // final decode of a short capture can answer
-                                // blank/garbage while the LIVE caption had
-                                // already read the words — committing the
-                                // best result, never the worse).
-                                bestLiveSaid = said
-                                main.post { if (!delivered) status.text = said }
-                            }
-                        } catch (ignored: Throwable) {}
-                    }
-                } catch (ignored: Throwable) {}
-            }, {
-                // v1.4.37-beta37 (P7) — THE VAD AUTO-STOP's overlay leg: the
-                // capture's own silence detector (speech then ~1.3 s of
-                // quiet) fires the EXACT Done path — finalize + decode, no
-                // per-keystroke-style races (stopAndDecode is idempotent
-                // through the capture=null swap). The diag names the stop's
-                // own reason so the next log separates the auto-stop from a
-                // user Done.
-                try {
-                    com.bolt.browser.util.Diag.log(a, "voice vad=stop reason=silence")
-                } catch (ignored: Throwable) {}
-                main.post {
-                    try {
-                        if (capture != null) stopAndDecode() else close()
-                    } catch (ignored: Throwable) {}
-                }
-            })
-            capture = cap
-            if (!cap.start(a)) {
-                status.text = "Microphone unavailable"
-                sub.text = "Another app may be recording"
-                done.isEnabled = false
-                return
-            }
-            done.isEnabled = true
-        }
-
-        private fun stopAndDecode() {
-            val cap = capture ?: run { close(); return }
-            capture = null
-            status.text = if (asSong) "Finding the song…" else "Decoding your words…"
-            done.isEnabled = false
-            Thread({
-                val wav = try { cap.stop() } catch (t: Throwable) { null }
-                // v1.4.37-beta36 (P6) — THE DONE VERDICT (the Done-too-fast
-                // race's evidence line): Done FINALIZES — a null capture
-                // names WHY (short | gate) and re-arms the mic honestly; a
-                // real capture decodes (the previous job's pipe is never
-                // reset-killed anymore — the per-utterance re-init corpse
-                // died in the page half). done=wait = a live decode still
-                // holds the pipe (the final queues behind, bounded by the
-                // 4 s live window now); done=decode = the final owns it.
-                try {
-                    com.bolt.browser.util.Diag.log(a, "voice done verdict="
-                            + (if (wav != null) "decode" else "no-burn"))
-                } catch (ignored: Throwable) {}
-                if (wav == null) {
-                    main.post {
-                        status.text = "Didn't catch that"
-                        sub.text = "Tap the mic and speak again"
-                        done.isEnabled = true
-                        capture = null
-                        startWasm()
-                    }
-                    return@Thread
-                }
-                VoiceWasm.transcribe(a, wav,
-                    { said ->
-                        main.post {
-                            if (said.isBlank()) {
-                                // v1.4.37-beta37 (P7) — THE BEST-RESULT COMMIT
-                                // (the brief's ask: "commit the BEST result,
-                                // never overwrite with a worse re-decode" —
-                                // the field's "the transcript changes to
-                                // wrong"): the final decode answered blank
-                                // but the LIVE caption had already read the
-                                // words — commit the LIVE transcript, never
-                                // the worse answer. The diag names the source
-                                // (src=live|final) so the next log counts
-                                // both roads.
-                                val live = bestLiveSaid
-                                if (live != null && live.isNotBlank()) {
-                                    deliver(live, "live")
-                                } else {
-                                    status.text = "Didn't catch that"
-                                    sub.text = "Tap the mic and speak again"
-                                    done.isEnabled = true
-                                    startWasm()
-                                }
-                            } else deliver(said, "final")
-                        }
-                    },
-                    { why ->
-                        main.post {
-                            status.text = "Voice engine failed"
-                            sub.text = why.take(60) + " — try again"
-                            done.isEnabled = true
-                            startWasm()
-                        }
-                    })
-            }, "bolt-voice-decode").start()
-        }
+        // ------------------------------------------------------------------
+        // v1.4.37-beta113 (P2) — THE MOONSHINE LANE IS RETIRED. The owner:
+        // "the base one is too unusably slow and the Moonshine fast one is
+        // about as accurate as TinyASR. So remove the Moonshines fully and
+        // keep TinyASR or System only. One of the Moonshine ones corrupted
+        // too." TIER B (startWasm / stopAndDecode / showDownloadState / the
+        // VoiceWasm.Capture lane) is DELETED, not disabled — no path can
+        // invoke it. The engines are TinyASR (default, on-device) and the
+        // System speech service (the phone's own recognizer).
+        // ------------------------------------------------------------------
 
         // ---- TIER C: the on-device TinyASR streaming engine (P3) ----
 
@@ -1185,14 +925,9 @@ object VoiceSearch {
                        else " · kept until you close Bolt (Settings > Voice models to keep)"))
             done.text = "Download"
             done.isEnabled = true
-            builtIn.visibility = android.view.View.VISIBLE
-            builtIn.setOnClickListener {
-                try { com.bolt.browser.util.Diag.log(a, "voice tier built-in pick") }
-                catch (ignored: Throwable) {}
-                builtIn.visibility = android.view.View.GONE
-                sysRetries = 0
-                startSys(0)
-            }
+            // v1.4.37-beta113 (P2): the "Use built-in voice instead" pill
+            // is RETIRED (the owner named it) — the System speech choice
+            // lives on the P113 selector capsule + the settings sheet.
             done.setOnClickListener {
                 val metered = try {
                     val cm = a.getSystemService(Context.CONNECTIVITY_SERVICE)
@@ -1234,100 +969,6 @@ object VoiceSearch {
             }
         }
 
-        // ---- Tier B's missing-model state ----
-
-        /**
-         * v1.4.37-beta28 (P2) — THE ASK-FIRST LAW (the field report: "it
-         *  does not ask if to download or use the built in voice to text
-         *  search"): the missing-model state offers BOTH roads up front —
-         *  Download Bolt's on-device model, or keep using the phone's
-         *  built-in (system) voice engine this session. The built-in leg
-         *  re-arms Tier A directly (kind 0, the offline-preferred engine —
-         *  the user whose engine pref fell through, or whose system tier
-         *  errored once, keeps their phone's voice with zero downloads);
-         *  if that tier fails again it honestly lands back here — the
-         *  choice stays the user's, every time, never a forced download.
-         */
-        private fun showDownloadState() {
-            try {
-                com.bolt.browser.util.Diag.log(a, "voice tier download-offer")
-            } catch (ignored: Throwable) {}
-            // v1.4.37-beta29 (P2) — THE TIDY CARD's download state: the song
-            // chip hides (no transcript exists to route yet) and the SAME
-            // two-pill action row relabels Done -> Download; the built-in
-            // choice stays the one full-width row above it. One card, one
-            // shape, no pill ever spills.
-            try { song.visibility = android.view.View.GONE } catch (ignored: Throwable) {}
-            status.text = "The on-device voice model"
-            // beta108: the size is honest and "once" no longer is — the
-            // models evict at close unless "Keep voice models" is on
-            sub.text = "Download " + VoiceWasm.tierLabel(a) +
-                    (if (VoiceWasm.keepModels(a)) "" else " · kept until you close Bolt (Settings > Voice models to keep)")
-            done.text = "Download"
-            done.isEnabled = true
-            builtIn.visibility = android.view.View.VISIBLE
-            builtIn.setOnClickListener {
-                try {
-                    com.bolt.browser.util.Diag.log(a, "voice tier built-in pick")
-                } catch (ignored: Throwable) {}
-                builtIn.visibility = android.view.View.GONE
-                sysRetries = 0
-                startSys(0)
-            }
-            done.setOnClickListener {
-                val metered = try {
-                    val cm = a.getSystemService(Context.CONNECTIVITY_SERVICE)
-                            as android.net.ConnectivityManager
-                    cm.isActiveNetworkMetered
-                } catch (t: Throwable) { false }
-                if (metered && !Prefs.get(a).b("voiceModelMeteredOk", false)) {
-                    sub.text = "Mobile data is on — download anyway?"
-                    done.text = "Download now"
-                    Prefs.get(a).set("voiceModelMeteredOk", true)
-                    return@setOnClickListener
-                }
-                done.isEnabled = false
-                status.text = "Downloading…"
-                sub.text = "0 %"
-                Thread({
-                    val ok = try {
-                        VoiceWasm.downloadBlocking(a) { p ->
-                            main.post { sub.text = "$p %" }
-                        }
-                    } catch (t: Throwable) { false }
-                    main.post {
-                        if (ok) {
-                            status.text = "Voice model ready"
-                            sub.text = "On-device moonshine engine (" +
-                                    (if (VoiceWasm.tier(a) == 1) "tiny" else "base") + ")"
-                            done.text = "Done"
-                            done.setOnClickListener { commitNow() }
-                            startWasm()
-                        } else {
-                            status.text = "Download failed"
-                            sub.text = "Check the connection and try again"
-                            done.text = "Retry"
-                            done.isEnabled = true
-                            done.setOnClickListener { showDownloadState() }
-                        }
-                    }
-                }, "bolt-voice-model").start()
-            }
-        }
-
-        // ---- the plumbing ----
-
-        /** route the transcript exactly like typing (the omnibox fill vs
-         *  the instant search) and close.
-         *  v1.4.37-beta28 (P2) — THE SONG ROUTE: a decode the Song button
-         *  asked for delivers to the music-search consumer (the onSong leg)
-         *  and clears the flag; a null onSong falls back to [onSaid].
-         *  v1.4.37-beta37 (P7) — THE COMMIT DIAG (the brief's ask:
-         *  result=committed|overwritten): every deliver names its source
-         *  (src=final the full-capture decode — the accurate road; src=live
-         *  the best-result fallback when the final answered blank) and the
-         *  live caption's memory is retired with the card (never a stale
-         *  transcript leaks into the next utterance). */
         private fun deliver(said: String) { deliver(said, "final") }
 
         private fun deliver(said: String, src: String) {
@@ -1374,8 +1015,6 @@ object VoiceSearch {
 
         private fun teardown() {
             stopSys()
-            try { capture?.cancel() } catch (ignored: Throwable) {}
-            capture = null
             stopTinyLane()
             try { TinyAsr.Engine.unload() } catch (ignored: Throwable) {}
         }

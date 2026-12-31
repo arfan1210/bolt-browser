@@ -242,13 +242,14 @@ public final class DataWipe {
                     + " freedBytes=" + r[1]);
         } catch (Throwable ignored) {}
         // v1.4.37-beta108 (P1.4) — voice models are cache-class: evict at close
-        // unless the user opted to keep them (default OFF)
+        // unless the user opted to keep them (default OFF).
+        // v1.4.37-beta113 (P2) — moonshine is RETIRED; TinyASR is the only
+        // model on disk (the System tier stores nothing).
         try {
-            if (!com.bolt.browser.util.VoiceWasm.keepModels(app)) {
-                long f = com.bolt.browser.util.VoiceWasm.deleteModels(app);
+            if (!com.bolt.browser.util.TinyAsr.keepModels(app)) {
                 long t = com.bolt.browser.util.TinyAsr.deleteAll(app);
                 com.bolt.browser.util.Diag.log(app, "voice evict shutdown freedBytes="
-                        + ((f + t) / 1024) + "kb");
+                        + (t / 1024) + "kb");
                 if (t > 0L)
                     com.bolt.browser.util.Diag.log(app, "tinyasr evict shutdown freedBytes="
                             + (t / 1024) + "kb");

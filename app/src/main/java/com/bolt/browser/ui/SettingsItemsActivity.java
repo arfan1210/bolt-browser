@@ -286,13 +286,13 @@ public class SettingsItemsActivity extends BaseListActivity {
         // on-device moonshine model behind it (no Google, no third-party
         // service — the transcript never leaves the phone). The row shows
         // the model state; the sheet owns download/delete.
-        long vmBytes = com.bolt.browser.util.VoiceWasm.downloadedBytes(this);
+        long vmBytes = com.bolt.browser.util.TinyAsr.diskBytes(this);
         Row vm = choice(R.drawable.ic_mic, "Voice input",
-                com.bolt.browser.util.VoiceWasm.ready(this)
-                        ? ("On-device model ready (" + vmBytes / 1048576 + " MB)")
+                com.bolt.browser.util.TinyAsr.ready(this)
+                        ? ("TinyASR ready (" + vmBytes / 1048576 + " MB)")
                         : (vmBytes > 0
-                            ? "Model incomplete — tap to finish the download"
-                            : "Model downloads on first use (~32 MB)"),
+                            ? "Engine incomplete — tap to finish the download"
+                            : "TinyASR downloads on first use (~37 MB)"),
                 () -> voiceModelSheet());
         vm.sub = "Fully on-device speech to text — fills the address bar, searches from the home pill";
         rows.add(vm);
@@ -660,109 +660,29 @@ public class SettingsItemsActivity extends BaseListActivity {
         // note / 48 dp row / badge) replace the bespoke text + row builds.
         body.addView(com.bolt.browser.util.Ui.sheetHeading(this, "Voice models"),
                 new LinearLayout.LayoutParams(-1, -2));
-        // beta108: Freebuff's rewrite dropped the beta107 honesty ("voice
-        // search keeps working"); both truths ride the note
+        // v1.4.37-beta113 (P2) — the moonshine engines are RETIRED (the
+        // owner: "remove the Moonshines fully and keep TinyASR or System
+        // only"); the sheet lists TinyASR (the default) + the System speech
+        // service, and the upgrade purge removed every moonshine file (the
+        // corrupted one included) — scripts/v1437b113/ carries the evidence.
         TextView note = com.bolt.browser.util.Ui.sheetNote(this,
-                "Three engines: Moonshine Tiny, Moonshine Base and TinyASR English "
-                + "(on-device, streaming). Per engine: size on disk, active/unused, "
-                + "Download, Use and Delete. Deleting removes that engine's files only — "
-                + "voice search keeps working (it falls back to the phone's engine) and "
-                + "Bolt downloads it again the next time you use it. With \"Keep voice "
-                + "models\" off (the default) all engines leave when you close Bolt.");
+                "Two engines: TinyASR English (the recommended default — "
+                + "on-device, streaming, ~37 MB download) and the System speech "
+                + "service (the phone's own recognizer, 0 MB). Deleting removes "
+                + "the downloaded engine's files only — voice search offers the "
+                + "download again the next time you use it. With \"Keep voice "
+                + "models\" off (the default) the engine's files leave when you "
+                + "close Bolt.");
         body.addView(note, new LinearLayout.LayoutParams(-1, -2));
-
-        String[] names = com.bolt.browser.util.VoiceWasm.modelNames();
-        boolean tinyOn = com.bolt.browser.util.TinyAsr.isActive(this);
-        for (int mi = 0; mi < names.length; mi++) {
-            final String name = names[mi];
-            final int tierIdx = mi;
-            long sz = com.bolt.browser.util.VoiceWasm.modelSize(this, name);
-            boolean active = !tinyOn && com.bolt.browser.util.VoiceWasm.isActive(this, name);
-            // v1.4.37-beta112 (P2) — THE VERTICAL ENGINE BLOCK: every engine
-            // row is a TWO-LINE card — [name+size+active | Local badge] over
-            // [Download | Use | Delete] at equal thirds. The beta111 shape
-            // (label + badge + THREE ~100dp buttons on ONE horizontal line)
-            // starved the weighted label to ~0 width so it wrapped VERTICALLY
-            // (the owner's screenshot: single letters stacked down the left
-            // edge); the label now owns its own whole line, and the three
-            // buttons own theirs — the collapse is structurally impossible.
-            LinearLayout block = com.bolt.browser.util.Ui.sheetBlock(this);
-            block.setOrientation(LinearLayout.VERTICAL);
-            LinearLayout labLine = com.bolt.browser.util.Ui.sheetRow(this);
-            TextView lab = new TextView(this);
-            lab.setText(name + "  " + (sz / (1024 * 1024)) + " MB  "
-                    + (active ? "(active)" : "(unused)"));
-            lab.setTextSize(14);
-            lab.setTextColor(Fx.txt(this));
-            lab.setMaxLines(2);
-            lab.setEllipsize(android.text.TextUtils.TruncateAt.END);
-            labLine.addView(lab, new LinearLayout.LayoutParams(0, -2, 1f));
-            labLine.addView(com.bolt.browser.util.Ui.badge(this, "Local"),
-                    new LinearLayout.LayoutParams(-2, -2));
-            block.addView(labLine, new LinearLayout.LayoutParams(-1, -2));
-            LinearLayout row = com.bolt.browser.util.Ui.sheetRow(this);
-            android.widget.Button dl = com.bolt.browser.util.Ui.quiet(this, "Download");
-            dl.setOnClickListener(v -> {
-                com.bolt.browser.util.Ui.tap(v);
-                try {
-                    com.bolt.browser.util.TinyAsr.setActive(this, false);
-                    prefs.set("voiceModel", tierIdx);
-                } catch (Throwable ignored) {}
-                Fx.toast(this, "Downloading " + name + "…");
-                new Thread(() -> {
-                    boolean ok = com.bolt.browser.util.VoiceWasm.downloadBlocking(this, p -> {});
-                    runOnUiThread(() -> {
-                        try { if (dRef[0] != null) dRef[0].dismiss(); } catch (Throwable ignored) {}
-                        Fx.toast(this, ok ? name + " downloaded" : name + " download failed");
-                        if (ok) showVoiceModels();
-                    });
-                }, "bolt-voice-download").start();
-            });
-            row.addView(dl, voiceBtnSlot());
-            android.widget.Button use = com.bolt.browser.util.Ui.quiet(this, "Use");
-            use.setOnClickListener(v -> {
-                com.bolt.browser.util.Ui.tap(v);
-                try {
-                    com.bolt.browser.util.TinyAsr.setActive(this, false);
-                    prefs.set("voiceModel", tierIdx);
-                } catch (Throwable ignored) {}
-                try { if (dRef[0] != null) dRef[0].dismiss(); } catch (Throwable ignored) {}
-                Fx.toast(this, name + " active");
-                showVoiceModels();
-            });
-            row.addView(use, voiceBtnSlot());
-            android.widget.Button del = com.bolt.browser.util.Ui.quiet(this, "Delete");
-            final String dn = name;
-            del.setOnClickListener(v -> {
-                com.bolt.browser.util.Ui.tap(v);
-                new Thread(() -> {
-                    long freed = com.bolt.browser.util.VoiceWasm.deleteModel(this, dn);
-                    try {
-                        com.bolt.browser.util.Diag.log(this, "voice models delete name=" + dn
-                                + " freedBytes=" + (freed / 1024) + "kb");
-                        com.bolt.browser.util.StorageTruth.breakdown(this, "afterVoiceDelete", 0L);
-                    } catch (Throwable ignored) {}
-                    runOnUiThread(() -> {
-                        try { if (dRef[0] != null) dRef[0].dismiss(); } catch (Throwable ignored) {}
-                        Fx.toast(this, freed > 0
-                                ? "Deleted " + (freed / (1024 * 1024)) + " MB — downloads again on next use"
-                                : "No model on disk");
-                    });
-                }, "bolt-voice-delete").start();
-            });
-            row.addView(del, voiceBtnSlot());
-            block.addView(row, new LinearLayout.LayoutParams(-1, -2));
-            body.addView(block, new LinearLayout.LayoutParams(-1, -2));
-        }
 
         // Keep toggle + Delete all stay ahead of the third-engine row so the
         // beta108 probe contract (the sheet's first 9,000 chars carry the
         // Delete-all diag) holds verbatim.
         android.widget.CheckBox keep = new android.widget.CheckBox(this);
         keep.setText("Keep voice models between sessions");
-        keep.setChecked(com.bolt.browser.util.VoiceWasm.keepModels(this));
+        keep.setChecked(com.bolt.browser.util.TinyAsr.keepModels(this));
         keep.setOnCheckedChangeListener((bv, on) ->
-                com.bolt.browser.util.VoiceWasm.setKeepModels(this, on));
+                com.bolt.browser.util.TinyAsr.setKeepModels(this, on));
         body.addView(keep, new LinearLayout.LayoutParams(-1, -2));
 
         // Delete all
@@ -770,8 +690,7 @@ public class SettingsItemsActivity extends BaseListActivity {
         delAll.setOnClickListener(v -> {
             com.bolt.browser.util.Ui.tap(v);
             new Thread(() -> {
-                long freed = com.bolt.browser.util.VoiceWasm.deleteModels(this)
-                        + com.bolt.browser.util.TinyAsr.deleteAll(this);
+                long freed = com.bolt.browser.util.TinyAsr.deleteAll(this);
                 try {
                     com.bolt.browser.util.Diag.log(this, "voice models delete name=all freedBytes=" + (freed / 1024) + "kb");
                     com.bolt.browser.util.StorageTruth.breakdown(this, "afterVoiceDelete", 0L);
@@ -838,7 +757,6 @@ public class SettingsItemsActivity extends BaseListActivity {
             tuse.setOnClickListener(v -> {
                 com.bolt.browser.util.Ui.tap(v);
                 com.bolt.browser.util.TinyAsr.setActive(this, true);
-                com.bolt.browser.util.TinyAsr.releaseMoonshineHost();
                 try { if (dRef[0] != null) dRef[0].dismiss(); } catch (Throwable ignored) {}
                 Fx.toast(this, com.bolt.browser.util.TinyAsr.ready(this)
                         ? "TinyASR active" : "TinyASR selected — Download to finish");
@@ -1208,11 +1126,11 @@ public class SettingsItemsActivity extends BaseListActivity {
         new Thread(() -> {
             final long b;
             try {
-                b = com.bolt.browser.util.VoiceWasm.diskBytes(this)
-                        + com.bolt.browser.util.TinyAsr.diskBytes(this);
+                b = com.bolt.browser.util.TinyAsr.diskBytes(this);
             } catch (Throwable t) { return; }
-            final int models = com.bolt.browser.util.VoiceWasm.modelCount(this)
-                    + ((com.bolt.browser.util.TinyAsr.diskBytes(this) > 0) ? 1 : 0);
+            // v1.4.37-beta113 (P2): moonshine retired — TinyASR is the only
+            // model on disk (the System speech tier stores nothing).
+            final int models = (b > 0) ? 1 : 0;
             final String sub = b > 0
                     ? (b / (1024 * 1024)) + " MB on disk · tap to review or delete"
                     : "None on disk · downloaded only when you use voice";
@@ -1601,10 +1519,12 @@ public class SettingsItemsActivity extends BaseListActivity {
         // the service) instead of the neutral engine names; the DEFAULT
         // stays the on-device ladder (auto).
         final String[][] ENGINES = {
+                // v1.4.37-beta113 (P2) — the moonshine engine row is RETIRED
+                // (the owner: "remove the Moonshines fully and keep TinyASR
+                // or System only"); the on-device model behind the automatic
+                // ladder is TinyASR now.
                 {"auto", "Automatic (recommended)",
-                        "The phone's offline engine first, Bolt's on-device model behind it"},
-                {"bolt", "Bolt's on-device engine — slow offline fallback",
-                        "The on-device moonshine model — no Google, no service, fully offline"},
+                        "The phone's offline engine first, TinyASR behind it"},
                 // v1.4.37-beta110 (P4.1/P4.3) — the system speech tier, 0 MB,
                 // never default: the first use asks the honest consent question.
                 // v1.4.37-beta112 (P7): the label says what it IS (the phone's
@@ -1664,51 +1584,62 @@ public class SettingsItemsActivity extends BaseListActivity {
             body.addView(row, rlp);
         }
 
-        boolean ready = com.bolt.browser.util.VoiceWasm.ready(this);
-        long mb = com.bolt.browser.util.VoiceWasm.downloadedBytes(this) / 1048576;
+        // v1.4.37-beta113 (P2) — the model section is TINYASR-ONLY (the
+        // moonshine lane is retired; the download/delete ride TinyAsr's own
+        // verified, sha256-pinned path — the same one the voice card uses).
+        boolean ready = com.bolt.browser.util.TinyAsr.ready(this);
+        long mb = com.bolt.browser.util.TinyAsr.diskBytes(this) / 1048576;
         st.setText(ready
-                ? "The on-device model is downloaded (" + mb + " MB). The Bolt "
-                        + "engine and the automatic ladder's offline fallback "
-                        + "run with no network at all."
-                : "Bolt's own engine needs the moonshine model (~32 MB, "
-                        + "downloaded once — the download now RESUMES where it "
-                        + "left off, in 2 MB chunks, so a weak connection can "
-                        + "finish it across retries).");
+                ? "TinyASR is downloaded (" + mb + " MB) — the recommended "
+                        + "on-device engine, streaming, no network at all."
+                : "TinyASR needs its one-time download (" + com.bolt.browser.util.TinyAsr.totalLabel()
+                        + ") — range-resumable, sha256-verified. The System "
+                        + "speech tier needs no download at all.");
         st.setTextSize(14);
         st.setTextColor(com.bolt.browser.util.Fx.dim(this));
         st.setPadding(Fx.dp(this, 6), Fx.dp(this, 16), Fx.dp(this, 6), Fx.dp(this, 12));
         body.addView(st, new android.widget.LinearLayout.LayoutParams(-1, -2));
         final android.widget.Button[] act = new android.widget.Button[1];
         if (ready) {
-            act[0] = com.bolt.browser.util.Ui.quiet(this, "Delete model");
+            act[0] = com.bolt.browser.util.Ui.quiet(this, "Delete engine files");
             act[0].setOnClickListener(vv -> {
-                try {
-                    java.io.File d = com.bolt.browser.util.VoiceWasm.modelDir(this);
-                    java.io.File[] fs = d.listFiles();
-                    if (fs != null) for (java.io.File f : fs) f.delete();
-                    d.delete();
-                } catch (Throwable ignored) {}
-                if (sheet[0] != null) sheet[0].dismiss();
-                Fx.toast(this, "Voice model deleted");
-                refresh();
+                new Thread(() -> {
+                    long freed = com.bolt.browser.util.TinyAsr.delete(this);
+                    runOnUiThread(() -> {
+                        try {
+                            com.bolt.browser.util.Diag.log(getApplicationContext(),
+                                    "voice models delete name=TinyASR freedBytes="
+                                            + (freed / 1024) + "kb");
+                        } catch (Throwable ignored) {}
+                        if (sheet[0] != null) sheet[0].dismiss();
+                        Fx.toast(this, "TinyASR files deleted — downloads again on next use");
+                        refresh();
+                    });
+                }, "bolt-voice-delete").start();
             });
         } else {
             act[0] = com.bolt.browser.util.Ui.filled(this,
-                    com.bolt.browser.util.VoiceWasm.downloadedBytes(this) > 0
-                            ? "Continue download (~" + (com.bolt.browser.util.VoiceWasm.approxBytes(this) / (1024 * 1024)) + " MB)"
-                            : "Download (~" + (com.bolt.browser.util.VoiceWasm.approxBytes(this) / (1024 * 1024)) + " MB)");
+                    com.bolt.browser.util.TinyAsr.diskBytes(this) > 0
+                            ? "Continue download (~" + mb + " MB)"
+                            : "Download " + com.bolt.browser.util.TinyAsr.totalLabel());
             act[0].setOnClickListener(vv -> {
                 act[0].setEnabled(false);
                 st.setText("Downloading… 0 %");
                 new Thread(() -> {
-                    final boolean ok = com.bolt.browser.util.VoiceWasm
-                            .downloadBlocking(this, p -> runOnUiThread(
-                                    () -> st.setText(p >= 0
-                                            ? "Downloading… " + p + " %"
-                                            : "Retrying… (resumes where it stopped)")));
+                    final boolean ok;
+                    try {
+                        ok = com.bolt.browser.util.TinyAsr.downloadBlockingInt(this,
+                                p -> runOnUiThread(() -> st.setText(
+                                        p >= 0 ? "Downloading… " + p + " %" : "Retrying…")));
+                    } catch (Throwable t) { runOnUiThread(() -> {
+                        Fx.toast(this, "Download failed");
+                        if (sheet[0] != null) sheet[0].dismiss();
+                        refresh();
+                    }); return; }
+                    final boolean fok = ok;
                     runOnUiThread(() -> {
-                        Fx.toast(this, ok ? "Voice model ready"
-                                : "Download stalled — tap again to resume");
+                        Fx.toast(this, fok ? "TinyASR ready"
+                                : "Download failed — tap again to retry");
                         if (sheet[0] != null) sheet[0].dismiss();
                         refresh();
                     });

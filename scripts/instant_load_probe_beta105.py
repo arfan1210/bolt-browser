@@ -119,7 +119,8 @@ need("onError(err: Int)" in VS
      and "onError(err: Int) { tierAFailed" not in VS,
      "C3 no-match/timeout retries the phone engine, not the download offer")
 need("wantsWasm = false" in VS.split("private fun startSys(kind: Int)")[1][:300]
-     and "capture?.cancel()" in VS
+     # v1.4.37-beta113 re-point (2027-01-01, zai-A P2): the moonshine capture
+     # lane is retired; only the flag reset is the law.
      and "capture?.stop()" not in VS,
      "C4 startSys resets the WASM flag; Fast-live cancels off the blocking stop")
 need("function __buildPipe()" in VH

@@ -194,14 +194,19 @@ need("3 -> SpeechRecognizer.createSpeechRecognizer(a)" in VS
      "E3 plain SpeechRecognizer, en-US default, partials + rms counters")
 need('"voice engine=system stream=1 partials="' in VS and '" rms="' in VS,
      "E4 diag voice engine=system stream=1 partials=<n> rms=<n>")
-need('"online" -> {' in VS and "else -> if (sysAvailable(a)) startSys(0) else startWasm()" in VS
+# v1.4.37-beta113 re-point (2027-01-01, zai-A P2): the moonshine lane is
+# retired — the dead system tier now falls to the TinyASR offer (never
+# online by default still holds; the consent gate is unchanged).
+need('"online" -> {' in VS and "else -> if (sysAvailable(a)) startSys(0) else showTinyDownloadState()" in VS
      and 'if (!Prefs.get(a).b("voiceSysConsent", false))' in VS,
      "E5 online is opt-in (consent-gated) and the default lane is unchanged (never online by default)")
 need(('"System speech service unavailable — use a local engine"' in VS or 'noticeSheet(a,\n                            "System speech unavailable"' in VS)
      and '"voice engine=system unavailable=1 reason="' in VS,
      "E6 recognizer unavailable -> honest toast + diag + local fallback")
-need('slow offline fallback, "' in VS
-     and '"Bolt\'s on-device engine — slow offline fallback"' in SI
+# v1.4.37-beta113 re-point (P2): the moonshine ("bolt") engine row is retired;
+# the on-device engine behind the automatic ladder is TinyASR now.
+need('Automatic (recommended)' in SI
+     and '"The phone\'s offline engine first, TinyASR behind it"' in SI
      and ('{"online", "System (online) — 0 MB"' in SI
           or '{"online", "System speech (the phone\'s service) — 0 MB"' in SI),   # v1.4.37-beta112 re-point (P7)
      "E7 wasm lane relabeled honestly + the engine list carries the system speech tier")
@@ -224,10 +229,12 @@ need(bool(_svm), "F2 showVoiceModels slice found")
 need('com.bolt.browser.util.Ui.sheetHeading(this, "Voice models")' in _svm
      and "com.bolt.browser.util.Ui.sheetNote(this," in _svm,
      "F3 voice-models sheet uses the shared heading + note")
-need(_svm.count("com.bolt.browser.util.Ui.sheetRow(this)") >= 3
-     and _svm.count('Ui.badge(this, "Local")') >= 2
+# v1.4.37-beta113 re-point (P2): the moonshine rows are gone — TinyASR +
+# System carry the two-line cards (2 label lines + 1 action line).
+need(_svm.count("com.bolt.browser.util.Ui.sheetRow(this)") >= 2
+     and _svm.count('Ui.badge(this, "Local")') >= 1
      and (_svm.count('Ui.badge(this, "Online")') >= 1
-          or _svm.count('Ui.badge(this, "System")') >= 1),   # v1.4.37-beta112 re-point (P7): the honest badge reads System
+          or _svm.count('Ui.badge(this, "System")') >= 1),   # v1.4.37-beta113 re-point (P2): TinyASR + System only (>=1 Local, >=1 System)
      "F4 every engine row is built with the shared row + Local/Online badge")
 need("new LinearLayout(this)" not in _svm,
      "F5 no bespoke raw LinearLayout rows remain in showVoiceModels")
