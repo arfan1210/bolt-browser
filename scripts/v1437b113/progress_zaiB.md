@@ -52,3 +52,33 @@ REPLACE it with a dark surface2 rounded-rect + tint Fx.tint at 20dp (a
 22dp-glyph computation on a 20dp view) = the owner's black blob; the working
 reference is TabsActivity:4776-4783 (ic_more + bg_tab_btn + NO iconify +
 colorFilter). Fix follows that precedent.
+
+## zai-B review pass 2 — zai-A's P2 (b0610bcf, read at 100dbdb9): KEEP + 1 catch fixed
+
+Verified in the tree, not from the heartbeat:
+- VoiceWasm.kt DELETED (-1759); no VoiceWasm reference left in main (comments only).
+- TinyASR default: voiceBackend defaults "tinyasr" (TinyAsr.kt:81), isActive->startTiny,
+  not-downloaded -> showTinyDownloadState (the offer); "bolt" falls to the offer;
+  migrateLegacyVoicePrefs clears voiceBackend=moonshine / voiceModel / engine=bolt.
+- The purge: purgeMoonshine deletes filesDir/voicemodels ONLY (TinyASR lives in
+  filesDir/voice/tinyasr — different root, safe); runs from DeepReclaim.runOnce
+  (once per versionCode, flag written first); diag "voice moonshine purge
+  freedBytes=<kb> prefs=<n>". StorageTruth classes BOTH voicemodels and voice as
+  @voiceModels; the shutdown evict (DataWipe -> TinyAsr.deleteAll, keep default OFF)
+  survives.
+- The beta112 TinyASR wins survive: finish mode=replace/reset, dedupeHalves, the
+  bestLiveSaid fallback + the single-utterance law (VoiceSearch:977).
+- "Use built-in voice instead" retired; ENGINES = auto/online/google/phone; the
+  models sheet lists TinyASR + System only.
+- Probe re-points (beta105-112, v1526-1533) are DATED and track the new truth
+  (startWasm()->showTinyDownloadState(); moonshine row pins became retirement
+  pins) — substance preserved, nothing weakened.
+
+**THE CATCH (fixed in the same commit): the System-unavailable honest-fail sheet
+(VoiceSearch:601-610) still told the owner "The local engines are the fallback:
+Moonshine and TinyASR download once and run on this phone" — the last reachable
+moonshine string in the voice UI (P2.5 acceptance). Now: "The local engine is
+the fallback: TinyASR downloads once and runs on this phone."** The beta113
+probe must pin no-moonshine-reachable (flagged to zai-A).
+
+Suite after the fix: 268/0/0/3.

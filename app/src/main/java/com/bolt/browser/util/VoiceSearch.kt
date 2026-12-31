@@ -604,9 +604,9 @@ object VoiceSearch {
                                     + "to fall back to — every keyless-looking cloud "
                                     + "candidate needs an app key or a user account, "
                                     + "and the Web Speech API does not exist in "
-                                    + "WebView. The local engines are the fallback: "
-                                    + "Moonshine and TinyASR download once and run "
-                                    + "on this phone.",
+                                    + "WebView. The local engine is the fallback: "
+                                    + "TinyASR downloads once and runs on this "
+                                    + "phone (Settings > Voice models).
                             "Open local engines") {
                         val i = android.content.Intent(a,
                                 com.bolt.browser.ui.SettingsItemsActivity::class.java)
