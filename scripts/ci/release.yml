@@ -191,6 +191,23 @@ jobs:
           ls "$AH/platforms/android-34/android.jar" "$AH/build-tools/34.0.0/apksigner" > /dev/null
           echo "platform android-34 + build-tools 34.0.0 present ($AH; sdkmanager: $SDKM)"
 
+      - name: Rust toolchain + aarch64-linux-android target (TinyASR engine build)
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-linux-android
+
+      - name: Build the on-demand TinyASR engine (P3 — NOT bundled in the APK)
+        run: |
+          set -euo pipefail
+          NDK_VER=26.3.11579264
+          SDKM="$(command -v sdkmanager)"
+          [ -x "$SDKM" ] || SDKM="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          yes | "$SDKM" --licenses > /dev/null 2>&1 || true
+          "$SDKM" --install "ndk;$NDK_VER" > /dev/null
+          export ANDROID_NDK_HOME="$ANDROID_HOME/ndk/$NDK_VER"
+          bash scripts/build_tinyasr_engine.sh
+          ls -l Bolt-tinyasr-arm64.so Bolt-tinyasr-engine.json
+
       - name: The ladder's Chromium lab deps (playwright, version-pinned)
         run: |
           set -euo pipefail
@@ -492,9 +509,9 @@ jobs:
           if gh release view "$TAG" --repo arfan1210/bolt-browser > /dev/null 2>&1; then
             echo "SOURCE: release $TAG exists — refreshing notes + re-uploading the asset"
             gh release edit "$TAG" --repo arfan1210/bolt-browser --title "Bolt $VER" --notes-file notes.md $FLAG
-            gh release upload "$TAG" --repo arfan1210/bolt-browser "Bolt-$TAG.apk" --clobber
+            gh release upload "$TAG" --repo arfan1210/bolt-browser "Bolt-$TAG.apk" "Bolt-tinyasr-arm64.so" "Bolt-tinyasr-engine.json" --clobber
           else
-            gh release create "$TAG" --repo arfan1210/bolt-browser --title "Bolt $VER" --notes-file notes.md $FLAG "Bolt-$TAG.apk"
+            gh release create "$TAG" --repo arfan1210/bolt-browser --title "Bolt $VER" --notes-file notes.md $FLAG "Bolt-$TAG.apk" "Bolt-tinyasr-arm64.so" "Bolt-tinyasr-engine.json"
           fi
           gh release view "$TAG" --repo arfan1210/bolt-browser --json url,isPrerelease,assets --jq '{url, isPrerelease, assets: [.assets[].name]}'
 
@@ -513,9 +530,9 @@ jobs:
           if gh release view "$TAG" --repo arfan1210/bolt-browser-releases > /dev/null 2>&1; then
             echo "RELEASES: release $TAG exists — refreshing notes + re-uploading the asset"
             gh release edit "$TAG" --repo arfan1210/bolt-browser-releases --title "Bolt $VER" --notes-file notes.md $FLAG
-            gh release upload "$TAG" --repo arfan1210/bolt-browser-releases "Bolt-$TAG.apk" --clobber
+            gh release upload "$TAG" --repo arfan1210/bolt-browser-releases "Bolt-$TAG.apk" "Bolt-tinyasr-arm64.so" "Bolt-tinyasr-engine.json" --clobber
           else
-            gh release create "$TAG" --repo arfan1210/bolt-browser-releases --title "Bolt $VER" --notes-file notes.md $FLAG "Bolt-$TAG.apk"
+            gh release create "$TAG" --repo arfan1210/bolt-browser-releases --title "Bolt $VER" --notes-file notes.md $FLAG "Bolt-$TAG.apk" "Bolt-tinyasr-arm64.so" "Bolt-tinyasr-engine.json"
           fi
           gh release view "$TAG" --repo arfan1210/bolt-browser-releases --json url,isPrerelease,assets --jq '{url, isPrerelease, assets: [.assets[].name]}'
 
