@@ -1,0 +1,5 @@
+release v1.4.37-beta113 — Actions run 53027816569 (completed success)
+https://github.com/arfan1210/bolt-browser/actions/runs/53027816569
+The tag push auto-ran release.yml (L1): the full ladder + the Robolectric
+suite (276/0/0/3, the CI label match) + the build + the apksigner pin +
+the size law + the dual publish SOURCE then RELEASES.

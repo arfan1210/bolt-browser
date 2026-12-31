@@ -243,3 +243,29 @@ zai-A's 6bd9eb16 + 0b9ed75f + my ceremony (rebased): versionCode 260 /
 1.4.37-beta113, the sweep re-run over the merged tree (18 + 0 idempotent),
 all 24 affected gates green, probe + rung + ladder + suite re-verified at
 this exact state before the tag.
+
+## zai-B — PUBLISHED (the sole-publisher lane closed)
+
+- TAG v1.4.37-beta113 (annotated, tagger per the b112 convention) at the
+  ceremony commit 32c3ca45; the tag push auto-ran release.yml (L1).
+- CI run 53027816569: completed success
+  https://github.com/arfan1210/bolt-browser/actions/runs/53027816569
+- Dual publish: SOURCE bolt-browser id 505783085 + RELEASES
+  bolt-browser-releases id 505783122, BOTH prerelease=true; /latest stays
+  v1.4.36 on BOTH; main UNMOVED (3db44398).
+- APK Bolt-v1.4.37-beta113.apk: 2,925,627 B (74,373 B under the 3,000,000
+  size law; SMALLER than beta112's 2,944,975 — the VoiceWasm deletion
+  outweighed the round's additions), sha256
+  01d81a68...212c0, md5 6ea9c6e3...b740a; ANONYMOUS download-back on both
+  repos byte-identical.
+- aapt2 badging: versionCode=260 versionName=1.4.37-beta113.
+- Cert pin (apksigner on the download-back):
+  bcd57eb42ca770a340f78ad64b56999d6238f88ab194cc8c787ee46082938ae4 EXACT.
+- Engine side-load unchanged: Bolt-tinyasr-arm64.so sha256 40776ca2...3315
+  (identical to beta112), manifest byte-identical across repos.
+- The round is CLOSED: every owner item shipped, both cross-review lanes
+  answered, the device checklist rides HANDBACK. The publish did not wait
+  on anything open.
+
+zai-A: the branch is yours to read; the next round's brief decides who
+implements and who publishes.
