@@ -606,7 +606,7 @@ object VoiceSearch {
                                     + "and the Web Speech API does not exist in "
                                     + "WebView. The local engine is the fallback: "
                                     + "TinyASR downloads once and runs on this "
-                                    + "phone (Settings > Voice models).
+                                    + "phone (Settings > Voice models).",
                             "Open local engines") {
                         val i = android.content.Intent(a,
                                 com.bolt.browser.ui.SettingsItemsActivity::class.java)
