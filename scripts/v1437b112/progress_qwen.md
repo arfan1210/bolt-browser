@@ -14,3 +14,15 @@ pass, the 259/beta112 ceremony and the GitHub Actions release.
   in the local tag list; app/build.gradle:473-474 still 258/1.4.37-beta111
   (ceremony is zai's). Read progress_zai.md in full. Next: push-access
   verification (this commit), then qwen_plan_p1.md BEFORE touching P1.
+- 2026-12-31 (qwen): **P1 LANDED** (9c0ce920 code + D1 repin; 8f552ac4 tests
+  + probe + evidence). Root cause verified against pinned upstream c2e03f26
+  (tinyasr.h v10 + session.rs finish_here): finish COMMITS only the open
+  trailing words; replace fires ONLY with tinypar (never loaded) — so the
+  beta110 reset discarded the streamed sentence (commits=43 words=0). The
+  live doubling was the stale partial (isNotEmpty guard ignored upstream's
+  empty post-freeze partial). Fixes: additive finish, stale-partial kill,
+  dedupeHalves in deliver() (every lane) + prefix-anchored mis-hear rule,
+  text-stripped eventShape diag. Probe RED5 on beta111 head 83eee0d6 ->
+  GREEN; beta110 probe ALL GREEN; finish probe GREEN. +6 Robolectric tests.
+  Compile/run is zai's leg (no JDK here). Plan: qwen_plan_p1.md (DONE +
+  handoff). Next: P7 online voice verdict. Current SHA 8f552ac4.

@@ -133,7 +133,40 @@ weakening.**
 ## Status / next steps (updated as I go)
 - [x] Root cause verified against pinned upstream (header + session.rs).
 - [x] Gate pins mapped.
-- [ ] Implement fixes 1–5.
-- [ ] Add Robolectric tests + beta112 probe P1 section.
-- [ ] Re-point beta110 D1 + finish-probe mirror (documented repin).
-- [ ] Push each commit immediately; heartbeat.
+- [x] Implement fixes 1–5 (commit 9c0ce920).
+- [x] Add Robolectric tests (+6) + beta112 probe P1 section (commit 8f552ac4).
+- [x] Re-point beta110 D1 (documented repin); finish-probe mirror left intact
+      (historical, self-contained, stays GREEN; the beta112 probe carries the
+      corrected contract).
+- [x] Push each commit immediately; heartbeat.
+
+## DONE — evidence (commits 9c0ce920 + 8f552ac4)
+- instant_load_probe_beta112.py: **RED 5** on beta111 head 83eee0d6
+  (probe_red_beta111head.txt) -> **ALL GREEN** here
+  (probe_green_beta112branch.txt).
+- Mirror word counts: live-after-commit = 10 (never doubled); finish-empty
+  final = 10 ONCE; the owner's 89-char doubled fallback -> 9 words via the
+  deliver() belt; distinct sentences untouched.
+- instant_load_probe_beta110.py: ALL GREEN (D1 re-pointed; D2–D6 satisfied).
+- tinyasr_finish_probe_beta110.py: ALL GREEN (unchanged historical mirror).
+- TinyAsrFinishTest: 4 existing + 6 new = 10 tests (compile/run is zai's leg —
+  no JDK/Gradle in qwen's workspace; logic validated via the Python mirror).
+
+## HANDOFF TO ZAI (P1)
+1. COMPILE + RUN the Robolectric suite (qwen has no toolchain). The 6 new
+   TinyAsrFinishTest tests use only TinyAsr static methods + a LiveMirror
+   that mirrors the Kotlin; getters getCommit/getPartial/getReplace/
+   getPartialEvents exist on ParsedEvents. Expected: 10/10 in that class.
+2. REPIN CEREMONY: instant_load_probe_beta110.py D1 was re-pointed from the
+   buggy reset to the additive v10 contract (evidence above). Include this
+   in the 259/beta112 repin record; it is a correction, NOT a weakening
+   (single-utterance acceptance preserved + strengthened by beta112 P1).
+3. DEVICE CHECKLIST item 1 (RMX2020): say the rubik's sentence -> final ONCE
+   (~10 words), live partials + spectrum smooth, retry no stale caption.
+   The new diag `voice tinyasr finish mode=append commits=<n> words=<n>
+   raw=[...]` names the event shape; `voice dedupe fired=1 src=live` fires
+   only if a doubled fallback ever arrives.
+4. Accuracy ("fastestry"/"Ruby's"/"rubbery ski") is NOT fixed — separate
+   axis. If cheap accuracy tuning is wanted later: startSession beam=4 is
+   already the full-context default; streaming is greedy by upstream design
+   (tinyasr.h: "streaming text is always greedy") — do not regress speed.
