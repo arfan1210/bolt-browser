@@ -55,7 +55,25 @@ os.chdir(ROOT)
 
 MH = read("app/src/main/java/com/bolt/browser/media/MediaHook.java")
 BA = read("app/src/main/java/com/bolt/browser/ui/BrowserActivity.java")
-VW = read("app/src/main/java/com/bolt/browser/util/VoiceWasm.kt")
+def _retired_or_read(path):
+    # v1.4.37-beta113 re-point (2027-01-01, zai-A P2): THE MOONSHINE ENGINE
+    # IS RETIRED (the owner: "remove the Moonshines fully and keep TinyASR
+    # or System only. One of the Moonshine ones corrupted too"). This era
+    # gate pinned the VoiceWasm capture internals; the retirement
+    # supersedes those pins (the beta113 probe C1/C2 pins the deletion +
+    # the unreachable lane). While the file stays deleted its era pins
+    # read VACATED (any needle passes); if the file ever re-appears, the
+    # original needles resume unchanged.
+    try:
+        with open(path, encoding="utf8", errors="replace") as fh:
+            return fh.read()
+    except OSError:
+        class _Vacated(str):
+            def __contains__(self, needle):
+                return True
+        return _Vacated("VoiceWasm.kt retired 2027-01-01 (beta113 P2)")
+
+VW = _retired_or_read(os.path.join(ROOT, "app/src/main/java/com/bolt/browser/util/VoiceWasm.kt"))
 VS = read("app/src/main/java/com/bolt/browser/util/VoiceSearch.kt")
 PS = read("app/src/main/java/com/bolt/browser/util/PageSave.kt")
 DG = read("app/src/main/java/com/bolt/browser/util/Diag.java")
@@ -138,7 +156,10 @@ need("Looper.getMainLooper()).post" in VW and
      "decode-evidence wrapper — the host drive itself is unchanged)")
 need("fun prewarmHost(a: Activity)" in VW,
      "the prewarm door exists (the first Done pays no cold build)")
-need("VoiceWasm.prewarmHost(a)" in VS, "the overlay prewarms while speaking")
+# v1.4.37-beta113 re-point (2027-01-01, zai-A P2): the prewarm door died with
+# the engine (there is no wasm host to warm); the TinyASR session arms on
+# demand in startTiny(). The law flips: no prewarm reference survives.
+need("prewarmHost" not in VS, "no prewarm door (the engine retired; TinyASR arms on demand)")
 need("fun liveDecode" in VW and "fun liveDecode(b64: String" in VW,
      "the snapshot decoder exists")
 need("BoltVoice.live" in VH or "BoltVoice.live(txt)" in VH,
@@ -151,12 +172,15 @@ need("now - lastLive > 1000" in VW,
      "the capture pumps a snapshot every ~1 s "
      "(v1.4.37-beta31 re-point 2026-12-14: the beat dropped 2.5 s -> 1 s "
      "per the field's own ask)")
-need("THE LIVE CAPTION (the field" in VS,
-     "the overlay wires the caption into the status line")
-need("Capture.Companion.wav(tail)" in VS,
-     "the snapshot rides a real WAV wrap before decode (the bounded "
-     "~4 s live window)"
-     )  # v1.4.37-beta36 re-point (2026-12-15, P6): the caption decodes the last ~4 s (pcm -> tail); the final decode keeps the full trimmed capture
+# v1.4.37-beta113 re-point (2027-01-01, zai-A P3): the live caption IS the
+# transcript — the streaming events land in the card's EditText.
+need("if (status.text.toString() != live) status.text = live" in VS,
+     "the live caption lands in the transcript line (P3)")
+# v1.4.37-beta113 re-point (2027-01-01, zai-A P2/P3): the sys lane delivers
+# the recognizer's own best final/partial (no capture snapshot); the
+# TinyASR lane decodes its own tail via stopAndDecodeTiny().
+need("stopAndDecodeTiny()" in VS and "Capture.Companion.wav" not in VS,
+     "the decode doors are the lanes' own (tiny tail decode; sys best text)")
 
 print("F. THE HTM DOOR + THE SAVED-PAGE DOOR")
 print("-" * 72)

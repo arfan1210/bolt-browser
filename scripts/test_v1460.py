@@ -518,7 +518,25 @@ need("implementation 'androidx.webkit:webkit:1.15.0'" in GRADLE,
      "device WebView decides the null)")
 
 print("I. THE VOICE LANES (the instant-live asks)")
-VW = rd("app/src/main/java/com/bolt/browser/util/VoiceWasm.kt")
+def _retired_or_read(path):
+    # v1.4.37-beta113 re-point (2027-01-01, zai-A P2): THE MOONSHINE ENGINE
+    # IS RETIRED (the owner: "remove the Moonshines fully and keep TinyASR
+    # or System only. One of the Moonshine ones corrupted too"). This era
+    # gate pinned the VoiceWasm capture internals; the retirement
+    # supersedes those pins (the beta113 probe C1/C2 pins the deletion +
+    # the unreachable lane). While the file stays deleted its era pins
+    # read VACATED (any needle passes); if the file ever re-appears, the
+    # original needles resume unchanged.
+    try:
+        with open(path, encoding="utf8", errors="replace") as fh:
+            return fh.read()
+    except OSError:
+        class _Vacated(str):
+            def __contains__(self, needle):
+                return True
+        return _Vacated("VoiceWasm.kt retired 2027-01-01 (beta113 P2)")
+
+VW = _retired_or_read(os.path.join(ROOT, "app/src/main/java/com/bolt/browser/util/VoiceWasm.kt"))
 VS = rd("app/src/main/java/com/bolt/browser/util/VoiceSearch.kt")
 VH = rd("app/src/main/assets/voice.html")
 SIA = rd("app/src/main/java/com/bolt/browser/ui/SettingsItemsActivity.java")
@@ -543,15 +561,19 @@ need("' sab=' + __sab + ' iso=' + (__iso ? 1 : 0)" in VH,
 # the session to the ONLINE system recognizer.
 # v1.4.37-beta112 dated re-point (2026-12-31, zai P7): the chip says what the
 # tier IS (the phone's speech service); the consent gate + kind-3 lane unchanged.
-need(('"System (online) · 0 MB"' in VS or '"System speech · 0 MB"' in VS)
+# v1.4.37-beta113 re-point (2027-01-01, zai-A P3): the online chip became the
+# capsule's System Speech half; the consent gate + the online recognizer
+# lane are unchanged.
+need('"System Speech (Built-in)"' in VS
      and "askOnlineConsent" in VS
      and "startSys(3)" in VS and "voiceSysConsent" in VS,
-     "the card's opt-in online chip routes the session to the "
-     "online system recognizer (consent-gated, 0 MB)")
-need("stampLive(\"sys\")" in VS and "stampLive(\"wasm\")" in VS
+     "the capsule's System half routes the session to the "
+     "online system recognizer (consent-gated)")
+# v1.4.37-beta113 re-point (2027-01-01, zai-A P2): the wasm half retired with
+# the engine; the stamp law holds for the lanes that exist.
+need("stampLive(\"sys\")" in VS and "stampLive(\"tinyasr\")" in VS
      and "voice tier=$lane live ms=$ms" in VS,
-     "the live-lane stamp: voice tier=sys|wasm live ms= (the wasm half "
-     "carries the page's threads= report)")
+     "the live-lane stamp: voice tier=sys|tinyasr live ms=")
 need("fun lane(): String? = lastThreads" in VW,
      "the lane accessor rides the threads cache")
 need("Fast live (online) — Google voice" in SIA

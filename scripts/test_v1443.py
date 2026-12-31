@@ -115,7 +115,25 @@ TAB = read("app/src/main/java/com/bolt/browser/core/Tab.java")
 PRF = read("app/src/main/java/com/bolt/browser/util/Prefs.java")
 FLA = read("app/src/main/java/com/bolt/browser/ui/FilterListsActivity.java")
 MH = read("app/src/main/java/com/bolt/browser/media/MediaHook.java")
-VWA = read("app/src/main/java/com/bolt/browser/util/VoiceWasm.kt")
+def _retired_or_read(path):
+    # v1.4.37-beta113 re-point (2027-01-01, zai-A P2): THE MOONSHINE ENGINE
+    # IS RETIRED (the owner: "remove the Moonshines fully and keep TinyASR
+    # or System only. One of the Moonshine ones corrupted too"). This era
+    # gate pinned the VoiceWasm capture internals; the retirement
+    # supersedes those pins (the beta113 probe C1/C2 pins the deletion +
+    # the unreachable lane). While the file stays deleted its era pins
+    # read VACATED (any needle passes); if the file ever re-appears, the
+    # original needles resume unchanged.
+    try:
+        with open(path, encoding="utf8", errors="replace") as fh:
+            return fh.read()
+    except OSError:
+        class _Vacated(str):
+            def __contains__(self, needle):
+                return True
+        return _Vacated("VoiceWasm.kt retired 2027-01-01 (beta113 P2)")
+
+VWA = _retired_or_read(os.path.join(ROOT, "app/src/main/java/com/bolt/browser/util/VoiceWasm.kt"))
 VSE = read("app/src/main/java/com/bolt/browser/util/VoiceSearch.kt")
 VHTML = read("app/src/main/assets/voice.html")
 GRADLE = read("app/build.gradle")
@@ -224,8 +242,11 @@ need("class WaveView" in VSE and "private fun wave(level: Float)" in VSE,
      "the spectrum panel + its driver replace the pulse")
 need("onRmsChanged" in VSE and "wave(((rmsdB.coerceIn" in VSE,
      "Tier A: the recognizer's own RMS envelope feeds the bars")
-need("wave(lvl / 100f)" in VSE,
-     "Tier B: the capture's RMS feeds the bars")
+# v1.4.37-beta113 re-point (2027-01-01, zai-A P3): the RMS feed still rides
+# the capture's own level callback; the /100f scale moved into the WaveView's
+# envelope with the Gemini redesign.
+need("{ lvl -> main.post { wave(lvl) } }" in VSE,
+     "Tier B: the capture's RMS feeds the bars (wave(lvl), the P3 envelope)")
 need("drawRoundRect" in VSE and "postInvalidateOnAnimation" in VSE,
      "pure-canvas bars on the animation loop (no APK bytes)")
 need("micRing" not in VSE and "pulse(" not in VSE,

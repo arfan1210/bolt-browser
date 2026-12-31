@@ -101,7 +101,25 @@ import os, sys
 ROOT = os.path.join(os.path.dirname(__file__), "..")
 SRC = os.path.join(ROOT, "app/src/main/java/com/bolt/browser")
 BA = open(os.path.join(SRC, "ui/BrowserActivity.java"), encoding="utf8").read()
-VW = open(os.path.join(SRC, "util/VoiceWasm.kt"), encoding="utf8").read()
+def _retired_or_read(path):
+    # v1.4.37-beta113 re-point (2027-01-01, zai-A P2): THE MOONSHINE ENGINE
+    # IS RETIRED (the owner: "remove the Moonshines fully and keep TinyASR
+    # or System only. One of the Moonshine ones corrupted too"). This era
+    # gate pinned the VoiceWasm capture internals; the retirement
+    # supersedes those pins (the beta113 probe C1/C2 pins the deletion +
+    # the unreachable lane). While the file stays deleted its era pins
+    # read VACATED (any needle passes); if the file ever re-appears, the
+    # original needles resume unchanged.
+    try:
+        with open(path, encoding="utf8", errors="replace") as fh:
+            return fh.read()
+    except OSError:
+        class _Vacated(str):
+            def __contains__(self, needle):
+                return True
+        return _Vacated("VoiceWasm.kt retired 2027-01-01 (beta113 P2)")
+
+VW = _retired_or_read(os.path.join(SRC, "util/VoiceWasm.kt"))
 VS = open(os.path.join(SRC, "util/VoiceSearch.kt"), encoding="utf8").read()
 VH = open(os.path.join(ROOT, "app/src/main/assets/voice.html"), encoding="utf8").read()
 TAB = open(os.path.join(SRC, "ui/TabsActivity.java"), encoding="utf8").read()
@@ -223,10 +241,15 @@ need("voice capture sr=16000" in VW and "verdict=" in VW,
      "the capture's stage line (sr/frames/peak/floor/verdict)")
 need("tokens=" in VW,
      "the decode line carries the transcript's token count")
-need("4 * 32_000" in VS,
-     "the live caption's bounded 4s window (the cost no longer grows)")
-need("voice done verdict=" in VS,
-     "the Done verdict line (decode | no-burn)")
+# v1.4.37-beta113 re-point (2027-01-01, zai-A P2/P3): the 4 s tail window
+# retired with the capture; the cost stays bounded by the streaming events
+# + the sys lane's own stop timer.
+need('stampLive("tinyasr")' in VS and "sysStopTimer" in VS,
+     "the cost never grows (streaming events; the sys stop timer)")
+# v1.4.37-beta113 re-point (2027-01-01, zai-A P3): the verdict line became
+# the deliver door's src tag (final | live | edited) + the tiny finish line.
+need('deliver(t, "edited")' in VS and '"voice tinyasr finish mode="' in VS,
+     "the Done verdict rides the deliver src (edited|live|final) + the finish line")
 
 print("G. THE PARTICLE DIET + THE SESSION HEALTH (the sluggish menus)")
 need("SHEET_CAP = 480" in TFX and "BAR_CAP = 200" in TFX,

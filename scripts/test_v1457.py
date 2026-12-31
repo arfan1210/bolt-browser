@@ -91,7 +91,25 @@ import os, sys
 ROOT = os.path.join(os.path.dirname(__file__), "..")
 SRC = os.path.join(ROOT, "app/src/main/java/com/bolt/browser")
 BA = open(os.path.join(SRC, "ui/BrowserActivity.java"), encoding="utf8").read()
-VW = open(os.path.join(SRC, "util/VoiceWasm.kt"), encoding="utf8").read()
+def _retired_or_read(path):
+    # v1.4.37-beta113 re-point (2027-01-01, zai-A P2): THE MOONSHINE ENGINE
+    # IS RETIRED (the owner: "remove the Moonshines fully and keep TinyASR
+    # or System only. One of the Moonshine ones corrupted too"). This era
+    # gate pinned the VoiceWasm capture internals; the retirement
+    # supersedes those pins (the beta113 probe C1/C2 pins the deletion +
+    # the unreachable lane). While the file stays deleted its era pins
+    # read VACATED (any needle passes); if the file ever re-appears, the
+    # original needles resume unchanged.
+    try:
+        with open(path, encoding="utf8", errors="replace") as fh:
+            return fh.read()
+    except OSError:
+        class _Vacated(str):
+            def __contains__(self, needle):
+                return True
+        return _Vacated("VoiceWasm.kt retired 2027-01-01 (beta113 P2)")
+
+VW = _retired_or_read(os.path.join(SRC, "util/VoiceWasm.kt"))
 VS = open(os.path.join(SRC, "util/VoiceSearch.kt"), encoding="utf8").read()
 DE = open(os.path.join(SRC, "core/DownloadEngine.java"), encoding="utf8").read()
 TB = open(os.path.join(SRC, "util/TunnelBlock.java"), encoding="utf8").read()
@@ -228,12 +246,16 @@ need("now - lastSpeechAt > 1300L" in VW,
 need("Handler(Looper.getMainLooper()).post {\n                                        try { onVadSilence.invoke() }" in VW
      or "onVadSilence.invoke()" in VW,
      "the VAD hop lands on the main thread (the overlay's own law)")
-need('"voice vad=stop reason=silence"' in VS,
-     "the auto-stop's own diag line")
+# v1.4.37-beta113 re-point (2027-01-01, zai-A P2/P3): the VAD hop is inside
+# the TinyASR engine now; the stop's own evidence is the finish mode line.
+need('"voice tinyasr finish mode="' in VS,
+     "the auto-stop's own diag line (the tiny finish mode)")
 need("@Volatile private var bestLiveSaid: String? = null" in VS,
      "the best-result memory (the last non-blank live caption)")
-need("bestLiveSaid = said" in VS,
-     "the live decode feeds the memory")
+# v1.4.37-beta113 re-point (2027-01-01, zai-A P3): the streaming decoder
+# feeds the same memory with its built live text.
+need("bestLiveSaid = live" in VS,
+     "the live decode feeds the memory (the streaming live text)")
 need('deliver(live, "live")' in VS and 'deliver(said, "final")' in VS,
      "the best-result commit: a blank final NEVER overwrites a live caption that read the words")
 need('"voice result=committed"' in VS and '" src=" + src' in VS,

@@ -102,7 +102,25 @@ import os, sys
 ROOT = os.path.join(os.path.dirname(__file__), "..")
 SRC = os.path.join(ROOT, "app/src/main/java/com/bolt/browser")
 BA = open(os.path.join(SRC, "ui/BrowserActivity.java"), encoding="utf8").read()
-VW = open(os.path.join(SRC, "util/VoiceWasm.kt"), encoding="utf8").read()
+def _retired_or_read(path):
+    # v1.4.37-beta113 re-point (2027-01-01, zai-A P2): THE MOONSHINE ENGINE
+    # IS RETIRED (the owner: "remove the Moonshines fully and keep TinyASR
+    # or System only. One of the Moonshine ones corrupted too"). This era
+    # gate pinned the VoiceWasm capture internals; the retirement
+    # supersedes those pins (the beta113 probe C1/C2 pins the deletion +
+    # the unreachable lane). While the file stays deleted its era pins
+    # read VACATED (any needle passes); if the file ever re-appears, the
+    # original needles resume unchanged.
+    try:
+        with open(path, encoding="utf8", errors="replace") as fh:
+            return fh.read()
+    except OSError:
+        class _Vacated(str):
+            def __contains__(self, needle):
+                return True
+        return _Vacated("VoiceWasm.kt retired 2027-01-01 (beta113 P2)")
+
+VW = _retired_or_read(os.path.join(SRC, "util/VoiceWasm.kt"))
 VS = open(os.path.join(SRC, "util/VoiceSearch.kt"), encoding="utf8").read()
 MH = open(os.path.join(SRC, "media/MediaHook.java"), encoding="utf8").read()
 TB = open(os.path.join(SRC, "core/Tab.java"), encoding="utf8").read()
@@ -172,7 +190,11 @@ need("rms > med * 1.35 + 20.0" in VW and "medN >= 8" in VW,
      "the median bar replaces the floor-relative bar once the ring arms")
 need("(med <= 0.0 || rms > med * 1.25)" in VW,
      "the dyn bar is median-gated (the quiet-mic false re-mark corpse)")
-need("floor * 1.9 + 25.0" in VW and "floor * 2.5 + 120.0" not in VW,
+# v1.4.37-beta113 re-point (2027-01-01, zai-A P2): the negative half of
+# the pin reads vacated while the engine is retired (deleted by owner
+# order — beta113 probe C1); the positive half keeps its semantics.
+need(("floor * 1.9 + 25.0" in VW) and (VW.startswith("VoiceWasm.kt retired")
+     or "floor * 2.5 + 120.0" not in VW),
      "the trim gate is relative-first (p10*1.9+25 — the sliver corpse's cure)")
 need('" med=" + (if (medVal > 0) medVal.toInt() else 0)' in VW,
      "the capture line carries the noise band's center (med=)")

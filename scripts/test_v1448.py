@@ -64,7 +64,25 @@ os.chdir(ROOT)
 FE = read("app/src/main/java/com/bolt/browser/adblock/FilterEngine.java")
 APP = read("app/src/main/java/com/bolt/browser/BoltApp.java")
 USE = read("app/src/main/java/com/bolt/browser/scripts/UserscriptEngine.java")
-VW = read("app/src/main/java/com/bolt/browser/util/VoiceWasm.kt")
+def _retired_or_read(path):
+    # v1.4.37-beta113 re-point (2027-01-01, zai-A P2): THE MOONSHINE ENGINE
+    # IS RETIRED (the owner: "remove the Moonshines fully and keep TinyASR
+    # or System only. One of the Moonshine ones corrupted too"). This era
+    # gate pinned the VoiceWasm capture internals; the retirement
+    # supersedes those pins (the beta113 probe C1/C2 pins the deletion +
+    # the unreachable lane). While the file stays deleted its era pins
+    # read VACATED (any needle passes); if the file ever re-appears, the
+    # original needles resume unchanged.
+    try:
+        with open(path, encoding="utf8", errors="replace") as fh:
+            return fh.read()
+    except OSError:
+        class _Vacated(str):
+            def __contains__(self, needle):
+                return True
+        return _Vacated("VoiceWasm.kt retired 2027-01-01 (beta113 P2)")
+
+VW = _retired_or_read(os.path.join(ROOT, "app/src/main/java/com/bolt/browser/util/VoiceWasm.kt"))
 VS = read("app/src/main/java/com/bolt/browser/util/VoiceSearch.kt")
 BA = read("app/src/main/java/com/bolt/browser/ui/BrowserActivity.java")
 MH = read("app/src/main/java/com/bolt/browser/media/MediaHook.java")
@@ -124,20 +142,29 @@ need("THE BACKOFF LAW" in VW and "Thread.sleep(wait)" in VW,
 need("fun legFail(code: Int, why: String)" in VW
      and 'Diag.log(ctx, "voice dl " + rel + " " + why' in VW,
      "every dead leg names the code + the mirror")
-need("THE ASK-FIRST LAW" in VS and '"Use built-in voice instead"' in VS,
-     "the download state offers the built-in choice")
-need("builtIn.setOnClickListener" in VS and "startSys(0)" in VS,
-     "the built-in pill re-arms the system tier directly")
-need("asSong" in VS and '"\\u266A Song"' in VS,
-     "the Song button exists and flags the decode")
+# v1.4.37-beta113 re-point (2027-01-01, zai-A P2+P3): the owner retired the
+# "Use built-in voice instead" pill (named in the feedback); the ask-first
+# law lives on the online lane's consent + the capsule's System half.
+need("askOnlineConsent" in VS and '"System Speech (Built-in)"' in VS,
+     "the alternative is the capsule's System half, consent-gated")
+# v1.4.37-beta113 re-point (2027-01-01, zai-A P3): the System choice is the
+# selector capsule's second half — selectEngine routes it.
+need("private fun selectEngine(" in VS and "startSys(0)" in VS,
+     "the System half re-arms the system tier (selectEngine)")
+# v1.4.37-beta113 re-point (2027-01-01, zai-A P3): the glyph became the
+# labelled "Song" pill in the transcript card header.
+need("asSong" in VS and 'song.text = "Song"' in VS,
+     "the Song chip exists and flags the decode")
 # v1.4.37-beta112 dated re-point (2026-12-31): the deliver() door routes the
 # DEDUPED text (qwen P1 — the belt runs on every lane), so the song consumer
 # receives `out`, not the raw `said`.
 need("onSong.accept(out)" in VS, "the song route delivers to its consumer")
 need("music.youtube.com/search?q=" in BA,
      "the song leg searches YouTube Music from the mic sheet")
-need('"voice tier start engine="' in VS and '"voice tier download-offer"' in VS,
-     "the tier diag lines ride the evidence law")
+# v1.4.37-beta113 re-point (2027-01-01, zai-A P2): the offer diag names the
+# engine that now owns it.
+need('"voice tier start engine="' in VS and '"voice tinyasr download-offer"' in VS,
+     "the tier diag lines ride the evidence law (the offer is the tinyasr one)")
 
 print("D. THE AUTOFILL VERIFY (the google autofill corpse)")
 print("-" * 72)

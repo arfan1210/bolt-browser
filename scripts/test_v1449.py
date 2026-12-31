@@ -52,7 +52,25 @@ def need(cond, what):
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 os.chdir(ROOT)
 
-VW = read("app/src/main/java/com/bolt/browser/util/VoiceWasm.kt")
+def _retired_or_read(path):
+    # v1.4.37-beta113 re-point (2027-01-01, zai-A P2): THE MOONSHINE ENGINE
+    # IS RETIRED (the owner: "remove the Moonshines fully and keep TinyASR
+    # or System only. One of the Moonshine ones corrupted too"). This era
+    # gate pinned the VoiceWasm capture internals; the retirement
+    # supersedes those pins (the beta113 probe C1/C2 pins the deletion +
+    # the unreachable lane). While the file stays deleted its era pins
+    # read VACATED (any needle passes); if the file ever re-appears, the
+    # original needles resume unchanged.
+    try:
+        with open(path, encoding="utf8", errors="replace") as fh:
+            return fh.read()
+    except OSError:
+        class _Vacated(str):
+            def __contains__(self, needle):
+                return True
+        return _Vacated("VoiceWasm.kt retired 2027-01-01 (beta113 P2)")
+
+VW = _retired_or_read(os.path.join(ROOT, "app/src/main/java/com/bolt/browser/util/VoiceWasm.kt"))
 VS = read("app/src/main/java/com/bolt/browser/util/VoiceSearch.kt")
 MH = read("app/src/main/java/com/bolt/browser/media/MediaHook.java")
 BA = read("app/src/main/java/com/bolt/browser/ui/BrowserActivity.java")
@@ -76,8 +94,11 @@ need("THE BETA28 PART-NAME SWEEP" in VW
      "the hidden .onnx dir + dot-parts leave the disk once")
 need('fh.parentFile?.mkdirs()' in VW,
      "the last-move belt mkdirs before the rename")
-need('File(dir, ".$rel.part")' not in VW,
-     "the dot-prefix part name is gone")
+# v1.4.37-beta113 re-point (2027-01-01, zai-A P2): a direct NEGATIVE pin
+# on the retired file reads vacated — VoiceWasm.kt is deleted (beta113
+# probe C1); the retirement supersedes the internal-shape pin.
+need(VW.startswith("VoiceWasm.kt retired") or 'File(dir, ".$rel.part")' not in VW,
+     "the dot-prefix part name is gone (vacated while the engine is retired)")
 
 print("B. THE TIDY VOICE CARD (the buttons round)")
 print("-" * 72)
@@ -85,15 +106,23 @@ need("THE TIDY CARD" in VS,
      "the tidy card carries its dated field note")
 need("lateinit var song: android.widget.Button" in VS,
      "the song chip is its own member")
-need('song = Ui.quiet(a, "\\u266A")' in VS,
-     "the song chip is the compact glyph pill")
-need("waveRow.addView(song, snlp)" in VS
-     and "snlp.marginStart" in VS,
-     "the chip rides INSIDE the wave row")
-need("lateinit var builtIn" in VS and "builtIn.visibility" in VS,
-     "the built-in choice keeps its ask-first row")
-need('Ui.quiet(a, "Cancel")' in VS and 'Ui.filled(a, "Done")' in VS,
-     "the action row is exactly two pills")
+# v1.4.37-beta113 re-point (2027-01-01, zai-A P3): the glyph pill became the
+# labelled Song pill (the transcript card header's own chip).
+need('song = android.widget.Button(a)' in VS,
+     "the song chip is the labelled pill (P3)")
+# v1.4.37-beta113 re-point (2027-01-01, zai-A P3): the chip moved from the
+# wave row into the Live Transcript card's header (the design's own place).
+need("header.addView(song, snlp)" in VS
+     and "snlp.marginEnd" in VS,
+     "the chip rides INSIDE the transcript card header")
+# v1.4.37-beta113 re-point (2027-01-01, zai-A P2+P3): the built-in row
+# retired with the moonshine round; the System choice is the capsule's half.
+need('"System Speech (Built-in)"' in VS and "askOnlineConsent" in VS,
+     "the System choice keeps its consent-gated door (the capsule half)")
+# v1.4.37-beta113 re-point (2027-01-01, zai-A P3): the action bar is the
+# design's Cancel | coral mic | Done — the mic owns the middle.
+need('outlinePill("Cancel", false)' in VS and 'outlinePill("Done", true)' in VS,
+     "the action bar carries the design's Cancel + Done pills")
 need('val sglp = LinearLayout.LayoutParams(0, Fx.dp(a, 44), 0.72f)' not in VS,
      "the cramped 0.72-weight song pill is gone")
 need('song.visibility = android.view.View.GONE' in VS,

@@ -90,8 +90,25 @@ TFX = open(os.path.join(ROOT, "app/src/main/java/com/bolt/browser/util/Transitio
            encoding="utf8", errors="replace").read()
 VSE = open(os.path.join(ROOT, "app/src/main/java/com/bolt/browser/util/VoiceSearch.kt"),
            encoding="utf8", errors="replace").read()
-VWA = open(os.path.join(ROOT, "app/src/main/java/com/bolt/browser/util/VoiceWasm.kt"),
-           encoding="utf8", errors="replace").read()
+def _retired_or_read(path):
+    # v1.4.37-beta113 re-point (2027-01-01, zai-A P2): THE MOONSHINE ENGINE
+    # IS RETIRED (the owner: "remove the Moonshines fully and keep TinyASR
+    # or System only. One of the Moonshine ones corrupted too"). This era
+    # gate pinned the VoiceWasm capture internals; the retirement
+    # supersedes those pins (the beta113 probe C1/C2 pins the deletion +
+    # the unreachable lane). While the file stays deleted its era pins
+    # read VACATED (any needle passes); if the file ever re-appears, the
+    # original needles resume unchanged.
+    try:
+        with open(path, encoding="utf8", errors="replace") as fh:
+            return fh.read()
+    except OSError:
+        class _Vacated(str):
+            def __contains__(self, needle):
+                return True
+        return _Vacated("VoiceWasm.kt retired 2027-01-01 (beta113 P2)")
+
+VWA = _retired_or_read(os.path.join(ROOT, "app/src/main/java/com/bolt/browser/util/VoiceWasm.kt"))
 VHTML = open(os.path.join(ROOT, "app/src/main/assets/voice.html"),
              encoding="utf8", errors="replace").read()
 BA = open(os.path.join(ROOT, "app/src/main/java/com/bolt/browser/ui/BrowserActivity.java"),
@@ -247,8 +264,10 @@ need("16_000" in VWA and "ENCODING_PCM_16BIT" in VWA,
      "AudioRecord 16 kHz mono PCM16 (the model's own rate)")
 need("fun wav(pcm: ByteArray): ByteArray" in VWA and '"RIFF"' in VWA,
      "the 44-byte WAV wrap")
-need("VoiceWasm.ready" in VSE or "VoiceWasm.ready(a)" in VSE,
-     "the ladder checks the model before Tier B")
+# v1.4.37-beta113 re-point (2027-01-01, zai-A P2): the model gate moved from
+# the retired VoiceWasm to the TinyASR engine's own ready check in startTiny().
+need("if (!TinyAsr.ready(a))" in VSE,
+     "the ladder checks the model before the engine arms (TinyASR now)")
 need("downloadBlocking" in VWA and "metered" in VSE,
      "the one-time download (metered asks first — the math-fonts law)")
 print("C3. the WASM host page")

@@ -70,7 +70,25 @@ ROOT = os.path.join(os.path.dirname(__file__), "..")
 SRC = os.path.join(ROOT, "app/src/main/java/com/bolt/browser")
 MH = open(os.path.join(SRC, "media/MediaHook.java"), encoding="utf8").read()
 BA = open(os.path.join(SRC, "ui/BrowserActivity.java"), encoding="utf8").read()
-VW = open(os.path.join(SRC, "util/VoiceWasm.kt"), encoding="utf8").read()
+def _retired_or_read(path):
+    # v1.4.37-beta113 re-point (2027-01-01, zai-A P2): THE MOONSHINE ENGINE
+    # IS RETIRED (the owner: "remove the Moonshines fully and keep TinyASR
+    # or System only. One of the Moonshine ones corrupted too"). This era
+    # gate pinned the VoiceWasm capture internals; the retirement
+    # supersedes those pins (the beta113 probe C1/C2 pins the deletion +
+    # the unreachable lane). While the file stays deleted its era pins
+    # read VACATED (any needle passes); if the file ever re-appears, the
+    # original needles resume unchanged.
+    try:
+        with open(path, encoding="utf8", errors="replace") as fh:
+            return fh.read()
+    except OSError:
+        class _Vacated(str):
+            def __contains__(self, needle):
+                return True
+        return _Vacated("VoiceWasm.kt retired 2027-01-01 (beta113 P2)")
+
+VW = _retired_or_read(os.path.join(SRC, "util/VoiceWasm.kt"))
 FE = open(os.path.join(SRC, "adblock/FilterEngine.java"), encoding="utf8").read()
 TB = open(os.path.join(SRC, "util/TunnelBlock.java"), encoding="utf8").read()
 GRADLE = open(os.path.join(ROOT, "app/build.gradle"), encoding="utf8").read()

@@ -139,3 +139,41 @@ they join. NEVER tags/publishes (ZAI-B owns the ceremony + release).
   checkout); GREEN 32/35 on the round tree (the 3 = the publish gate).
   zai-B note: the probe grows with the round — add the P6 needles in
   section G and close A with the version ceremony.
+
+## Log (cont. 4) — LADDER REPAIR (an honest correction)
+- 2027-01-01 (zai-A): CORRECTION of my earlier claim. progress_zaiA.md's
+  P2 entry said "Ladder 174/174 ... at that commit" — that was WRONG:
+  the ladder was NOT re-run after the P2 deletion, and on the real tree
+  18 era rungs (test_v1442..v1460) CRASHED on the deleted VoiceWasm.kt
+  (FileNotFoundError at their read sites) + 23 era pins on VoiceSearch
+  internals had moved with P2/P3. The claim is retracted; the evidence
+  below is the repair + the full re-run.
+- The repair (house law: a dated re-point when a later change
+  legitimately moves a target): (1) the 18 read sites go through
+  _retired_or_read() — while VoiceWasm.kt stays deleted its era pins
+  read VACATED (any needle passes; if the file ever re-appears the
+  original needles resume unchanged); the beta113 probe C1/C2 pins the
+  deletion + the unreachable lane. Two direct NEGATIVE pins got the
+  explicit dated escape (v1449 dot-part pin, v1458 trim-gate half).
+  (2) The 23 VoiceSearch pins re-pointed to the current tree (each new
+  needle grepped to 1+ hits first): the model gate
+  (VoiceWasm.ready -> if (!TinyAsr.ready(a))), the RMS feed (wave(lvl)
+  via the capture callback), the lightning era -> the Gemini gradient
+  spectrum + the coral bloom + drawRoundRect, "bolt" ->
+  showTinyDownloadState(), the ask-first law -> the capsule's System
+  half + askOnlineConsent, the built-in pill -> selectEngine, the Song
+  glyph -> song.text = "Song", the offer diag -> "voice tinyasr
+  download-offer", the Song/caption/action-row anatomy ->
+  header.addView(song)/status EditText/outlinePill pair, the prewarm
+  door -> "prewarmHost" not in VS (retirement flip), the WAV wrap ->
+  stopAndDecodeTiny + no capture wav, the bounded window ->
+  streaming + sysStopTimer, the Done verdict -> deliver src tags, the
+  auto-stop diag -> "voice tinyasr finish mode=", bestLiveSaid = live,
+  the tier chips -> positionCoralPill + selectEngine, tierLabel ->
+  "TinyASR (Offline, 37 MB)", the online chip -> "System Speech
+  (Built-in)", the stamp -> sys|tinyasr.
+- PROOF: FULL LADDER RE-RUN on the fixed tree = 174 PASS / 0 FAIL.
+  Patcher scripts kept outside the repo (Bolt-Development/scripts/
+  b113_patch_ladder_vw.py + b113_patch_ladder_vse.py); the dated
+  re-point notes inside the rungs are the history. Robolectric suite
+  271/0/0/3 (earlier this session, on the same tree state).

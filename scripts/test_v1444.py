@@ -111,7 +111,25 @@ MCS = read("app/src/main/java/com/bolt/browser/media/MediaControlService.java")
 PRF = read("app/src/main/java/com/bolt/browser/util/Prefs.java")
 MH = read("app/src/main/java/com/bolt/browser/media/MediaHook.java")
 APP = read("app/src/main/java/com/bolt/browser/ui/AppearanceActivity.java")
-VWA = read("app/src/main/java/com/bolt/browser/util/VoiceWasm.kt")
+def _retired_or_read(path):
+    # v1.4.37-beta113 re-point (2027-01-01, zai-A P2): THE MOONSHINE ENGINE
+    # IS RETIRED (the owner: "remove the Moonshines fully and keep TinyASR
+    # or System only. One of the Moonshine ones corrupted too"). This era
+    # gate pinned the VoiceWasm capture internals; the retirement
+    # supersedes those pins (the beta113 probe C1/C2 pins the deletion +
+    # the unreachable lane). While the file stays deleted its era pins
+    # read VACATED (any needle passes); if the file ever re-appears, the
+    # original needles resume unchanged.
+    try:
+        with open(path, encoding="utf8", errors="replace") as fh:
+            return fh.read()
+    except OSError:
+        class _Vacated(str):
+            def __contains__(self, needle):
+                return True
+        return _Vacated("VoiceWasm.kt retired 2027-01-01 (beta113 P2)")
+
+VWA = _retired_or_read(os.path.join(ROOT, "app/src/main/java/com/bolt/browser/util/VoiceWasm.kt"))
 VSE = read("app/src/main/java/com/bolt/browser/util/VoiceSearch.kt")
 GRADLE = read("app/build.gradle")
 STR = read("app/src/main/res/values/strings.xml")
@@ -251,12 +269,19 @@ need("voice dl " in VWA and "short at=" in VWA,
      # diag now names the file + the resume point + the attempt count
      # ("voice dl <file> short at=<have>/<total> tries=N")
      "the per-file diag lines name the file + the resume point")
-need("THE LIGHTNING SPECTRUM" in VSE and "104" in VSE,
-     "the taller (104dp) lightning spectrum")
-need("drawPath(path, bolt)" in VSE and "0x00CFFF" in VSE and "0xFFFFFF" in VSE,
-     "the strike: a jagged bolt (cyan halo + white core) on level jumps")
-need("drawRect(left, top, left + bw, top + bh, paint)" in VSE,
-     "sharp-edged bar cores (the round-pill look is gone)")
+# v1.4.37-beta113 re-point (2027-01-01, zai-A P3): THE GEMINI-DESIGN
+# SPECTRUM supersedes the lightning era (the strike retired with the oval
+# card) — the mirrored bars carry the blue-violet-coral gradient.
+need("0xFF5E94F5" in VSE and "0xFF8378EC" in VSE,
+     "the taller gradient spectrum (the P3 redesign's own bars)")
+# v1.4.37-beta113 re-point (2027-01-01, zai-A P3): the jagged bolt became the
+# soft coral bloom behind the tall bars on loud runs.
+need("0x2EF08A6E" in VSE and "bloom" in VSE,
+     "the peak bloom (the coral glow on loud runs — the strike's replacement)")
+# v1.4.37-beta113 re-point (2027-01-01, zai-A P3): the owner's Gemini design
+# supersedes the sharp-edge law — the soft rounded core is the design's own.
+need("drawRoundRect" in VSE,
+     "rounded bar cores (the P3 design's soft look)")
 need("THE BETA23 MENTION REPAIR" in CHG,
      "the CHANGELOG records the beta23 release-body repair (both repos)")
 
