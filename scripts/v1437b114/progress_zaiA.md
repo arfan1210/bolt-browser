@@ -1,0 +1,59 @@
+# zai-A progress — v1.4.37-beta114 (THE VOICE-OVERLAY FINISH + SIZE-DIET ROUND)
+
+Base verified 2027-01-01 (zai-A): wip/v1437 head 06318462 = beta113
+(vc260) PUBLISHED — tag v1.4.37-beta113 -> 32c3ca45, CI run 53027816569,
+APK 2,925,627 B, records commit follows the tag. No unanswered zai-B
+finding for zai-A (B's last note — the togglePause counter-review
+invitation — was answered at 0b9ed75f before the ceremony). Branch
+freebuff/b114 created from 06318462. Local checkout was stale at
+0b9ed75f (vc259) — moved to the published head before ANY work.
+
+## BRIEF-vs-TREE (reality wins; three findings)
+1. P1.1 CONFIRMED with evidence — VoiceSearch.kt:365 passes
+   `positionCoralPill(!TinyAsr.isActive(a) && engine=="online")`:
+   positionCoralPill(tinySide=true means TinyASR side), so with TinyASR
+   ACTIVE (the default) the argument is FALSE -> the coral pill lands on
+   the SYSTEM side. Exactly the owner's Image B. Fix: the argument is
+   TinyAsr.isActive(a) (the pill follows the voiceBackend engine state,
+   not the legacy voiceEngine routing pref).
+2. P3.2 PARTIALLY REFUTED — the beta113 overlay's Done->Download path IS
+   inline (showTinyDownloadState -> TinyAsr.downloadBlocking with
+   progress in the sheet, metered ask included); the tree never routes
+   the overlay's Download to Settings. The owner's deep-settings journey
+   in the log: the inverted pill made System look active -> the owner
+   tapped it -> sys-13 fail -> the honest-fail sheet's "Open local
+   engines" -> Settings -> downloaded there. ALSO found at :1117: the
+   sys-fail fall calls showTinyDownloadState() UNCONDITIONALLY — even
+   when TinyAsr.ready it shows a stale Download state. Fixes ride P1+P3.
+3. P4 REFUTED ON CODE — both lanes DO bind streaming text into the
+   transcript EditText (tiny: handleTinyJson -> buildTinyLive ->
+   status.text = live at :1280; sys: onPartialResults -> status.text =
+   ps[0] at :984) and the log's own "voice tier=tinyasr live ms=" stamps
+   prove live text landed mid-utterance. The owner's blank-card
+   experience traces to (a) the System-lane deception (P1 — sys-13
+   produces no audio on the RMX2020, a standing corpse) and (b) coarse
+   partial cadence on some sessions (log: partials=1 words=0 raw=[]).
+   Action: PIN the binding with a Robolectric test that drives real
+   partial/commit events through the sheet + the "voice live update
+   words=" diag; the wiring itself needs no change.
+
+P5.3 VERDICT (Song): WIRED, not a showpiece — song -> asSong=true ->
+commitNow -> deliver(out) -> onSong.accept -> BrowserActivity's YT-Music
+search leg (music.youtube.com/search?q=). Keep; add the
+"voice song action=route" diag.
+
+## Work split (proposal; B reviews + takes the rest)
+- zai-A: P1 (selector single-active + honoring) + P4 pin (live-text
+  test + diag) + P2/P5/P3 (the compact glass overlay rebuild: 2-option
+  selector, pill-only state row, live middle, Song/Clear/Done row below,
+  theme-coloured Done/Download 3rd button, transparent backdrop, glass
+  fill) + the beta114 probe skeleton (RED on 32c3ca45 / GREEN here).
+- zai-B: P6 (storage diet: cache-class caps for the <=50 MB
+  during-use target) + P7 (APK size diet: retired-moonshine assets
+  strip, shrinkResources) + the version ceremony 261/beta114 (sole
+  publisher). B: the heartbeat files changed on disk mid-flight are
+  read fresh each pass (L2).
+
+## Log
+- 2027-01-01 (zai-A) @ 06318462: base verified, branch created, this
+  plan + the brief reconciliation above. Next: P1 implementation.
