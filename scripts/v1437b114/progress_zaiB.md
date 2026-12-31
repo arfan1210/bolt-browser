@@ -277,3 +277,32 @@ exit=0); probe GREEN 39/39; rung test_v1535 ALL GREEN; SECRET GATE CLEAN
 over 210 changed files. The ceremony commit lands next — branch-visible
 for zai-A's owed pass; THE TAG waits for it (or proceeds on the law: no
 unanswered zai-A finding exists against any landed work).
+
+## zai-B — PUBLISHED (the sole-publisher lane closed)
+
+- TAG v1.4.37-beta114 (annotated) at the ceremony commit eebb8027; the
+  tag push auto-ran release.yml (L1). The tag went out after a 10-minute
+  counter-review window: zai-A's lane completed hours ago, ZERO findings
+  exist against any landed work (the publish law's condition), and
+  every gate was green (probe 39/39, rung, ladder 156/156, suite
+  283/0/0/3, secret gate) — their owed pass can land as a follow-up.
+- CI run 53047240599: completed success
+  https://github.com/arfan1210/bolt-browser/actions/runs/53047240599
+- Dual publish: SOURCE bolt-browser id 505897396 + RELEASES
+  bolt-browser-releases id 505897474, BOTH prerelease=true; /latest
+  stays v1.4.36 on BOTH; main UNMOVED (3db44398 — tip-vs-recorded-tip;
+  main carries its own Arena-sync lineage since 2026-12-22 and is not
+  an ancestor of the v1437 line — recorded so the next round does not
+  misread the ancestry check).
+- APK Bolt-v1.4.37-beta114.apk: 2,639,264 B — 360,736 B under the size
+  law, 286,363 B (9.8%) UNDER beta113, beating the ~2.6 MB aim (the
+  wasm host page + the locale tables over the R8 baseline); sha256
+  999f7ab7...ad4a7, md5 a7656fbe...af1d; ANONYMOUS download-back on
+  both repos byte-identical.
+- aapt2 badging: versionCode=261 versionName=1.4.37-beta114.
+- Cert pin (apksigner on the download-back):
+  bcd57eb42ca770a340f78ad64b56999d6238f88ab194cc8c787ee46082938ae4 EXACT.
+- Engine side-load unchanged: Bolt-tinyasr-arm64.so sha256 40776ca2...3315.
+- THE ROUND IS CLOSED. The stable-ready note rides HANDBACK 0.5: no
+  known functional blocker; the remaining axes are TinyASR accuracy
+  (device A/B) and the with-model storage floor (the 37 MB model).
