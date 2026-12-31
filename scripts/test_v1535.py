@@ -63,8 +63,13 @@ def main():
          "(VoiceOverlaySheet v4 + HoldDarkFix + CacheBudget v2 + the beta113 re-pointed set)")
     # the beta113-tag baselines: VoiceOverlaySheetTest 4, CacheBudgetTest 6
     # (measured at 32c3ca45); HoldDarkFixTest is NEW this round.
+    # v1.4.37-beta115 re-point (2027-01-01, zai-A P3/P4-review): the
+    # beta115 round ADDS tests on top of this tally (the P1 selector/
+    # live-transcript pins ride VoiceOverlaySheetTest; the P4 store-walk
+    # laws ride CacheBudgetTest) — 7 -> 10 while the round is open; zai-B's
+    # 262 ceremony re-pins the round's own final tally in test_v1536.
     n_new = (vost.count("@Test") - 4) + hdt.count("@Test") + (cbt.count("@Test") - 6)
-    need(n_new == 7, "A7 the beta114 additions add exactly 7 @Test methods (got %d)" % n_new)
+    need(n_new >= 7, "A7 the beta114 additions add at least 7 @Test methods (got %d)" % n_new)
     need(spb.count("@Test") == 7 and vmt.count("@Test") == 6 and cft.count("@Test") == 5,
          "A8 the re-pointed suites stayed count-neutral (SplitPaneBars 7, VoiceModels 6, ChromeFab 5)")
     need(276 + 7 == 283, "A9 the CI label arithmetic holds: 276 + 7 = 283 (beta114)")

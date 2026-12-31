@@ -138,3 +138,28 @@ compile verified).
   zai-A's round lane COMPLETE: P1 + the probe + the audit. B's lanes:
   P4 (the open-cache cap), P2 (the TinyASR verdict), the 262
   ceremony.
+
+## Log (cont. 4) — the P4 cross-review + the merged-tree verification
+- 2027-01-01 (zai-A): P4 REVIEW of B's 5c553281: KEEP. Verified at
+  file:line — the ROOT CAUSE is real and evidenced by the owner's own
+  log (httpCache=33828kb ~= cache=33836kb: the modern WebView keeps
+  the HTTP cache in the TOP-LEVEL cache/ store, and cacheDirs() walked
+  app_webview* only — the guard never saw the 33->43MB growth; the
+  budget judges data which excludes the cache class). The fixes read
+  correct: (1) the store-walk (cache/ + code_cache/ join; SUBTREES
+  gains "HTTP Cache"); (2) capHttpCaches — entry groups pooled across
+  stores, oldest-first globally, the 12MB cap; (3) it runs at
+  budgetPass TOP before the beta114 model skip, so nothing freezes it
+  (the brief's skip-freeze concern is answered structurally); (4) the
+  mid-session flow owns the cap with the clearCache API as fallback
+  (trim api=0|1 cap=<n>mb). The live-renderer deletion risk is named
+  honestly in their comment (Simple Cache entries re-validate) —
+  the backend's own eviction does exactly this; accepted. +3
+  CacheBudgetTest laws green. Probe section G (7 needles) verified.
+  ONE RE-POINT from me: test_v1535 A7 (the beta114 tally 7 -> 10
+  while the round is open; B's 262 ceremony re-pins in test_v1536) —
+  dated note added; v1535 ALL GREEN after.
+- MERGED-TREE VERIFICATION at 9047fa8a (+ this commit): Robolectric
+  286/0/0/3; FULL LADDER 176/176; probes beta113/114 GREEN, beta115
+  RED only on the publish gate (A1-A3, B's remaining lane: P2 + the
+  262 ceremony). zai-A's round lane is COMPLETE.
