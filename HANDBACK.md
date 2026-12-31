@@ -1,4 +1,4 @@
-# HANDBACK — v1.4.37-beta109 (SETTINGS PARITY + SPLIT PER-PANE BARS + LAST-BLOAT DIET; TinyASR staged)
+# HANDBACK — v1.4.37-beta109 (SETTINGS PARITY + SPLIT PER-PANE BARS + TINYASR THIRD ENGINE + LAST-BLOAT DIET)
 
 versionCode 256 / 1.4.37-beta109 on branch freebuff/b109 from wip/v1437 head
 963a03ba (beta108 vc255 verified). main UNMOVED. Freebuff = thinker + coder;
@@ -38,12 +38,30 @@ beta108 and older editions follow below as history.
   Diag split swap top=<idx> bot=<idx> ratio=<a>/<b>.
 - Web stays child 0 so the beta105 SplitViewTest contract holds.
 
-### 0.3 P3 — TINYASR STAGED, BLOOD DEFERRED
-- TinyASR is NOT shipped this round: no Rust/NDK cargo-ndk, no Android SDK and
-  no ARM device in the Freebuff workspace to prove load + streaming partials +
-  spectrum. Dossier scripts/v1437b109/TINYASR_DOSSIER.md and exact blocking
-  gate scripts/v1437b109/BLOCKING_GATE.md for beta110. Nothing half-wired.
+### 0.3 P3 — TINYASR THIRD ENGINE (IMPLEMENTED), BLOOD DEFERRED
+- The on-device third engine: `TinyAsrNative.java` + `native/tinyasr_jni.c`
+  bind tinyasr.h v10 (pinned upstream c2e03f26…, Apache-2.0 incl. models);
+  `scripts/build_tinyasr_engine.sh` cross-compiles the stripped
+  `libtinyasr_jni.so` arm64-v8a in the release workflow (NDK 26.3.11579264
+  clang + Rust aarch64-linux-android, `--features c-api`), writes
+  `Bolt-tinyasr-engine.json` (sha256/size/abi/revision); both assets attach
+  to SOURCE and RELEASES releases. NOTHING is bundled in the APK.
+- `TinyAsr.kt`: filesDir/voice/tinyasr; Range-resumable download of engine +
+  en-ru-uk pack (33,400,935 B, sha256 5215d4e6…2f53) + Silero VAD (1,936,861 B,
+  sha256 4f4fd094…bc13) with sha256 verify + gunzip; honest ~37 MB total
+  prompt; single daemon engine thread (C API thread contract); models freed
+  on close/switch. `VoiceSearch.kt`: Tier C chip, live partials/commits,
+  final finish pass, same spectrum WaveView, auto-stop VAD silence, diag
+  `voice engine=tinyasr stream=1 partials=<n> finalWords=<n> spectrum=1`.
+- `SettingsItemsActivity.showVoiceModels`: ALL THREE engines listed with size,
+  active marker, Download/Use/Delete; Delete all includes TinyASR; keep
+  toggle default OFF, shutdown evict adds TinyASR (`tinyasr evict shutdown
+  freedBytes=`), StorageTruth maps files/voice to voiceModels. THIRDPARTY
+  carries Apache-2.0 / Silero MIT / YODAS v3 CC-BY-3.0.
 - Blood port DEFERRED roadmap note added to MAINTAINER.md (macOS/Metal only).
+- HONEST GAP: local workspace has no JDK/Gradle/NDK/Rust/ARM device — CI
+  build/compile and the owner's RMX2020 device checklist remain pending.
+  `scripts/v1437b109/TINYASR_DOSSIER.md` + `BLOCKING_GATE.md` track them.
 
 ### 0.4 P4 — LAST-BLOAT DIET + HONEST DIAGS
 - Favicon 1 MB LRU cap now runs at startup (BoltApp) and exit (CacheGuard),
@@ -63,10 +81,11 @@ beta108 and older editions follow below as history.
   WAS the active tier, so no wrong-tier bug; preserved.
 
 ### 0.5 HONEST VERIFICATION STATUS
-- Static: probe beta109 RED 55 on pristine beta108 HEAD, GREEN on this tree;
+- Static: probe beta109 RED on pristine beta108 HEAD, GREEN on this tree;
   test_v1530 GREEN; repin_gates_1530 idempotent (0 on rerun); beta108/beta107/
   beta106 probes GREEN. No compile/Robolectric/device run possible here (no
-  JDK/Gradle/Android SDK). Expected Robolectric tally 216/0/0/3 (+5 tests).
+  JDK/Gradle/Android SDK/NDK/ARM device); the engine .so and APK are first
+  built in CI. Expected Robolectric tally 216/0/0/3 (no new test class added).
   CI is the first compile; zai reviews/fixes on branch.
 - Storage before/after table, incognito proof, parity enumeration and review
   trail live in scripts/v1437b109/.
@@ -82,7 +101,13 @@ beta108 and older editions follow below as history.
    favicons <=1 MB; incognito dir gone after private session exit; cache-guard
    line freedBy sums honestly; offline pages still listed as user data.
 4. Voice: beta108 wins preserved (models row, per-model delete, delete all,
-   keep-OFF shutdown evict); TinyASR not present until beta110 gate clears.
+   keep-OFF shutdown evict). Settings > Voice models lists Moonshine Tiny,
+   Moonshine Base and TinyASR English; TinyASR first use shows the honest
+   ~37 MB total prompt, downloads engine + en-ru-uk pack + Silero VAD, then
+   streams live partials with the spectrum moving and a final punctuated
+   pass; diag `voice engine=tinyasr stream=1 partials=<n> finalWords=<n>
+   spectrum=1`; switching engines unloads the previous; Delete/Delete all
+   report freedBytes; keep-OFF shutdown removes files/voice/tinyasr.
 5. Regressions: container close delete=1, workspace switch, shutdown cache
    clear, launch ~950ms, animations smooth.
 

@@ -137,6 +137,20 @@ and [JetBrains Mono](https://github.com/google/fonts/tree/main/ofl/jetbrainsmono
   headless WebView — no Google, no third-party service, no account; the
   transcript never leaves the phone. The APK carries only the ~4 KB host
   page (`assets/voice.html`).
+- **TinyASR** (github.com/dkaraush/tinyasr) — v1.4.37-beta109's third
+  on-device voice engine, NOT bundled in the APK: the release workflow
+  cross-compiles the stripped `libtinyasr_jni.so` (arm64-v8a, INT4
+  Zipformer, NEON/dotprod/i8mm runtime dispatch) from the pinned upstream
+  revision and publishes it as a release asset; the app downloads it on
+  demand into `filesDir/voice/tinyasr/` (sha256 verified), together with
+  the **en-ru-uk** model pack from `TelegramMessenger/TinyASR` and the
+  **Silero VAD** ONNX model. Engine and models: **Apache-2.0** (upstream
+  `tinyasr`). **Silero VAD**: **MIT** (Silero Team). Training data:
+  **YODAS v3** (English/Russian/Ukrainian speech corpus) under
+  **CC-BY-3.0** (CC BY 3.0) — attribution to the YODAS project. Nothing ships in the
+  APK; the download prompt names the honest ~37 MB total before any byte
+  is fetched. `tinypar` (optional punctuation model) and `tinylid`
+  (language ID) are not downloaded.
 
 ## Platform
 

@@ -1,7 +1,8 @@
-# TinyASR third-engine dossier — v1.4.37-beta109 (P3, STAGED to beta110)
+# TinyASR third-engine dossier — v1.4.37-beta109 (P3, IMPLEMENTED)
 
-Status: **DEFERRED — no half-wired code shipped in beta109.** P1 + P2 + P4
-ship; TinyASR is the explicit P3.7 staged deferral.
+Status: **IMPLEMENTED in beta109 — CI/device pending.** The workspace has no
+JDK/Gradle/NDK/Rust/ARM device, so the build and on-device checklist are
+verified in CI and on the owner's RMX2020.
 
 ## What the owner asked for
 A fully functional third on-device engine on the RMX2020 (Android 10, ARM64,
@@ -20,28 +21,34 @@ no i8mm), shown alongside Moonshine Tiny and Moonshine Base, with live
 - Attribution to add when shipped: Apache-2.0 (engine + models), Silero MIT,
   YODAS v3 CC-BY-3.0 in THIRDPARTY.md / NOTICE.
 
-## Intended shipping shape (for beta110)
-1. Nothing bundled in the APK (3 MB law): on-demand pack under
-   `files/voice/tinyasr/` — stripped JNI `.so` (arm64-v8a first, built by
-   `cargo-ndk` INSIDE the GitHub Actions workflow per L1) + en-ru-uk pack +
-   Silero VAD. Honest total-size prompt; sha256 verification; provenance +
-   sha256 recorded under `scripts/v1437b109/`.
-2. Streaming Session API: partial hypotheses render word-by-word live in the
-   voice sheet without flicker; final full-context pass replaces with
-   punctuation/capitalisation. Mic PCM/FFT levels feed the SAME visualizer the
-   Moonshine path uses (60 fps, no jank).
-   Diag: `voice engine=tinyasr stream=1 partials=<n> finalWords=<n> spectrum=1`.
-3. Engine selector lists ALL THREE (Moonshine Tiny ~31 MB, Moonshine Base
-   ~64 MB, TinyASR English ~32 MiB + engine/VAD) with size, downloaded/not,
-   active marker, per-engine Download/Delete. Default active stays
-   Moonshine Tiny until the owner's A/B verdict. Only one engine resident
-   (~100–120 MiB with TinyASR active); switching unloads the previous one.
-   All packs/binaries obey beta108 laws: keep-toggle default OFF -> shutdown
-   evict; honest re-download prompt; per-engine delete `freedBytes` diag.
-4. Blood (`mahimairaja/tinyasr.blood`) — NO code this round; roadmap note in
+## Implemented shipping shape (beta109)
+1. Nothing bundled in the APK: on-demand files under
+   `files/voice/tinyasr/` — stripped `libtinyasr_jni.so` (arm64-v8a, built in
+   the release workflow by `scripts/build_tinyasr_engine.sh` with NDK clang +
+   Rust `aarch64-linux-android`, not `cargo-ndk`, and attached as
+   `Bolt-tinyasr-arm64.so` + `Bolt-tinyasr-engine.json` to SOURCE and
+   RELEASES releases) + en-ru-uk pack gunzipped to `en-ru-uk.tzf` + Silero
+   VAD `silero_vad.onnx`. Honest ~37 MB total prompt; gz sha256 verified for
+   pack (`5215d4e6…2f53`, 33,400,935 B) and VAD (`4f4fd094…bc13`, 1,936,861 B);
+   engine sha256 comes from the manifest; Range-resumable downloader.
+2. Streaming Session API: `TinyAsr.parseEvents` handles commit/partial/
+   replace/eou; commits + live partials render in the voice sheet, final
+   finish pass replaces with the punctuated text. Mic PCM + adaptive level
+   feed the SAME spectrum WaveView. Diag:
+   `voice engine=tinyasr stream=1 partials=<n> finalWords=<n> spectrum=1`.
+3. Engine selector lists ALL THREE (Moonshine Tiny, Moonshine Base, TinyASR
+   English) with size, active marker, per-engine Download/Use/Delete + Delete
+   all. Default active stays beta108's Moonshine active tier (voiceModel=0
+   base). Only one engine resident: `VoiceWasm.releaseHost()` on switching to
+   TinyASR, TinyAsrEngine models/session freed on close/switch. Keep-toggle
+   default OFF -> shutdown evict includes TinyASR; per-engine delete emits
+   `voice models delete name=… freedBytes=…kb`; StorageTruth classifies
+   `files/voice` under voiceModels.
+4. Blood (`mahimairaja/tinyasr.blood`) — NO code; roadmap note in
    MAINTAINER.md.
 
-## Blocking gate for beta110
-See `BLOCKING_GATE.md`: CI must cross-compile the JNI `.so`, the pack must be
-downloadable and sha256-verified, and a real ARM device run must show live
-partials + final text + animated spectrum before the engine may ship.
+## Remaining verification (CI + device)
+See `BLOCKING_GATE.md`: the CI workflow must build the JNI `.so` cleanly (the
+first compile of the new Java/Kotlin + C shim happens there), the download
+must land and sha256-verify, and the RMX2020 run must show live partials +
+final text + animated spectrum before the owner accepts the engine.

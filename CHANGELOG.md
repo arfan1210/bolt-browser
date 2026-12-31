@@ -1,6 +1,6 @@
 # Changelog
 
-## [1.4.37-beta109] — 2026-12-31 (Round 4: SETTINGS PARITY + SPLIT PER-PANE BARS + LAST-BLOAT DIET; TinyASR staged)
+## [1.4.37-beta109] — 2026-12-31 (Round 4: SETTINGS PARITY + SPLIT PER-PANE BARS + TINYASR THIRD ENGINE + LAST-BLOAT DIET)
 
 versionCode 256 / "1.4.37-beta109". Base: published beta108 vc255.
 
@@ -24,10 +24,35 @@ pane's tab auto-swaps with a toast. One visible ⇅ swap button sits on the
 slim hairline divider (28 dp touch band, long-press 30/50/70); the thick
 pick chips are retired. `split swap top=<idx> bot=<idx> ratio=<a>/<b>`.
 
-(P3) **TINYASR — CLEANLY STAGED FOR beta110.** No half-wired engine: the
-workspace has no Rust/NDK cross-compile toolchain and no ARM device to
-prove load/streaming/spectrum. Dossier + exact blocking gate in
-`scripts/v1437b109/`. Blood stays deferred (roadmap note in MAINTAINER).
+(P3) **TINYASR — THE THIRD ON-DEVICE ENGINE (ON-DEMAND, NOTHING BUNDLED).**
+Official upstream `github.com/dkaraush/tinyasr` pinned at revision
+`c2e03f26…` (Apache-2.0 incl. models, C API version 10, INT4 Zipformer,
+NEON/dotprod/i8mm runtime dispatch so the RMX2020 G80-class CPU takes the
+non-i8mm fallback). `native/tinyasr_jni.c` is the JNI shim and
+`scripts/build_tinyasr_engine.sh` cross-compiles the stripped
+`libtinyasr_jni.so` in the release workflow with the NDK + Rust
+`aarch64-linux-android` target; the workflow attaches
+`Bolt-tinyasr-arm64.so` + `Bolt-tinyasr-engine.json` (sha256/size/abi/
+revision) to both releases and NOTHING enters the APK. The app downloads
+on demand into `filesDir/voice/tinyasr/`: engine (manifest sha256), the
+en-ru-uk pack (`en-ru-uk.tzf.gz`, 33,400,935 B, sha256 `5215d4e6…2f53`,
+gunzipped after verify) and Silero VAD (`silero_vad.onnx.gz`, 1,936,861 B,
+sha256 `4f4fd094…bc13`, MIT), resumable with Range chunks; the prompt
+states the honest ~37 MB total first. Streaming lane via TinyASR's Session
+API in `VoiceSearch`: live word-by-word partials + commits, final pass
+replaces them, same spectrum WaveView driven by mic levels, auto-stop VAD
+silence, diag `voice engine=tinyasr stream=1 partials=<n> finalWords=<n>
+spectrum=1`. The settings Voice models sheet now lists ALL THREE engines
+(Moonshine Tiny, Moonshine Base, TinyASR English) with size, active marker,
+per-engine Download/Use/Delete and Delete all; only one engine stays
+resident (Moonshine host destroyed on switch, TinyASR models freed on
+close/switch); default active remains Moonshine (voiceModel=0 base as
+beta108). Keep-toggle stays default OFF and shutdown evict now also deletes
+TinyASR (`tinyasr evict shutdown freedBytes=`); StorageTruth counts
+`files/voice` under voiceModels. Attribution (Apache-2.0, Silero MIT,
+YODAS v3 CC-BY-3.0) is in THIRDPARTY.md. Blood stays deferred (roadmap note
+in MAINTAINER). Note: local workspace has no JDK/Gradle/NDK/ARM device —
+CI build/compile and the owner's RMX2020 device checklist remain pending.
 
 (P4) **LAST-BLOAT DIET + HONEST DIAGS.** Favicon 1 MB LRU cap now runs at
 startup and exit with `favicons evict freedBytes=`; incognito WebView dirs

@@ -25,3 +25,24 @@
 - **Expected Robolectric tally:** 216/0/0/3 if the 5 new tests
   (SettingsParityTest x2, SplitPaneBarsTest x3) pass; CI must confirm.
 - **zai review:** pending on branch.
+
+## Freebuff push 2 — P3 TinyASR port (implemented)
+- **Freebuff (coder):** implemented the third on-device engine per the brief:
+  `TinyAsrNative.java` + `native/tinyasr_jni.c` (upstream tinyasr.h v10 C API),
+  `scripts/build_tinyasr_engine.sh` (pinned upstream sha
+  c2e03f26442ab2e4b9e14c3919a85eede2f86d84, NDK 26.3.11579264 clang + Rust
+  aarch64-linux-android staticlib, stripped `.so` + sha256 manifest), release
+  workflow build + attach to SOURCE and RELEASES (both CI copies byte-identical),
+  `TinyAsr.kt` (files/voice/tinyasr store, Range-resumable sha256-verified
+  download of engine + en-ru-uk pack + Silero VAD, gunzip, event parser, 16 kHz
+  capture, single-daemon engine thread), `VoiceSearch.kt` Tier C streaming lane
+  with live partials, final pass, spectrum and diag line, settings selector for
+  all three engines with Download/Use/Delete, shutdown evict, StorageTruth
+  voiceModels, THIRDPARTY attribution (Apache-2.0, Silero MIT, YODAS v3
+  CC-BY-3.0), CHANGELOG/HANDBACK/dossier/gate updates.
+- **Local gap (honest):** no JDK/Gradle/Android SDK, no Rust/NDK, no ARM device
+  in this workspace: the Java/Kotlin/C tree is NOT compiled here, the JNI `.so`
+  is NOT built here, and no device test was run. CI is the first compile/build;
+  the RMX2020 checklist in HANDBACK §0.6 covers load, SIMD fallback, partials,
+  final pass and spectrum. Static probe/gate checks run locally.
+- **zai review:** pending on branch.

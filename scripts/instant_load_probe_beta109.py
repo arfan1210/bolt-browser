@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """instant_load_probe_beta109.py — v1.4.37-beta109 (SETTINGS PARITY + SPLIT
-PER-PANE BARS + LAST-BLOAT DIET; TinyASR staged) RED->GREEN instrument.
+PER-PANE BARS + LAST-BLOAT DIET; TinyASR third engine) RED->GREEN instrument.
 
 RED on the pristine beta108 tree (255 / beta108): Interaction search entries
 deep-linked to screens with no Interaction rows; split had thick pick chips
@@ -122,17 +122,59 @@ need('splitTopPane.addView(topView, 0,' in BA or 'TAG_SPLIT_BAR' in BA,
 need('SplitPaneBarsTest' in SPB and 'rePickSameTab_isNoop' in SPB,
      "C12 Robolectric probe for bars/no-op/auto-swap/swap")
 
-print("D. P3 — TINYASR (staged, never half-wired) + Blood note")
+print("D. P3 — TINYASR THIRD ENGINE (on-demand, nothing bundled) + Blood note")
 DOS = rd("scripts/v1437b109/TINYASR_DOSSIER.md")
 GATE = rd("scripts/v1437b109/BLOCKING_GATE.md")
 MAINT = rd("MAINTAINER.md")
-need("STAGED" in DOS or "DEFERRED" in DOS, "D1 TinyASR dossier records the staging")
-need("cargo-ndk" in GATE and "sha256" in GATE and "RMX2020" in GATE,
-     "D2 exact blocking gate (CI .so build, sha256, on-device check)")
+JNI = rd("app/src/main/java/com/bolt/browser/util/TinyAsrNative.java")
+CSHIM = rd("native/tinyasr_jni.c")
+TAK = rd("app/src/main/java/com/bolt/browser/util/TinyAsr.kt")
+VSK = rd("app/src/main/java/com/bolt/browser/util/VoiceSearch.kt")
+BUILD = rd("scripts/build_tinyasr_engine.sh")
+CI1 = rd(".github/workflows/release.yml")
+need("tinyasr_load_file" in CSHIM and "tinyasr_session_new" in CSHIM
+     and "tinyasr_session_push" in CSHIM and "tinyasr_session_finish" in CSHIM
+     and "tinyasr_free" in CSHIM,
+     "D1 C JNI shim binds the upstream tinyasr.h v10 C API")
+need("nativeLoadFile" in JNI and "nativeSessionPush" in JNI
+     and "System.load(soPath)" in JNI and "tinyasr" in JNI.lower(),
+     "D2 TinyAsrNative loads the downloaded .so via System.load(path)")
+need("c2e03f26442ab2e4b9e14c3919a85eede2f86d84" in BUILD
+     and "aarch64-linux-android" in BUILD and "--features c-api" in BUILD
+     and "Bolt-tinyasr-engine.json" in BUILD and "sha256" in BUILD
+     and "llvm-strip" in BUILD,
+     "D3 CI build script: pinned upstream, cargo staticlib aarch64, NDK link, strip, sha256 manifest")
+need("build_tinyasr_engine.sh" in CI1 and "Bolt-tinyasr-arm64.so" in CI1
+     and "Bolt-tinyasr-engine.json" in CI1 and "ndk;" in CI1,
+     "D4 release workflow builds + attaches the on-demand engine assets")
+need("5215d4e6c90b9c119f1267862d83833ba5b6ea9c28c5df4ebefe4265e26f2f53" in TAK
+     and "4f4fd094f7d05a852d037c5c190c91fd2c0b87047f4f788da63ad7322e7fbc13" in TAK
+     and "en-ru-uk.tzf" in TAK and "silero_vad.onnx" in TAK
+     and "voice/tinyasr" in TAK and "Range" in TAK,
+     "D5 TinyAsr: en-ru-uk pack + Silero VAD sha256, resumable Range download, files/voice/tinyasr")
+need("voice engine=tinyasr stream=1 partials=" in VSK and "finalWords=" in VSK
+     and "spectrum=" in VSK and 'stampLive("tinyasr")' in VSK,
+     "D6 VoiceSearch: streaming partials lane + voice engine=tinyasr diag")
+need("TinyASR English" in SI and "TinyAsr.totalLabel()" in SI and "totalLabel" in TAK,
+     "D7 settings selector lists TinyASR English with Download/Use/Delete")
+need("totalLabel" in TAK and "~37 MB total" in TAK
+     and "sha256" in TAK.lower() and "GZIPInputStream" in TAK,
+     "D8 honest total-size prompt label + sha256 verify + gunzip")
+need("libtinyasr_jni" not in rd("app/build.gradle")
+     and "tinyasr" not in rd("app/src/main/AndroidManifest.xml")
+     and not os.path.exists(os.path.join(TREE, "app/src/main/jniLibs/arm64-v8a/libtinyasr_jni.so")),
+     "D9 nothing bundled in the APK (engine .so on demand only)")
+need("Apache-2.0" in rd("THIRDPARTY.md") and "TinyASR" in rd("THIRDPARTY.md")
+     and "Silero" in rd("THIRDPARTY.md") and "MIT" in rd("THIRDPARTY.md")
+     and "YODAS" in rd("THIRDPARTY.md"),
+     "D10 THIRDPARTY attribution: TinyASR Apache-2.0, Silero MIT, YODAS v3 CC-BY-3.0")
+need("TinyAsr.deleteAll" in rd("app/src/main/java/com/bolt/browser/util/DataWipe.java")
+     and 'cn == "voice"' in ST,
+     "D11 shutdown evict + StorageTruth voiceModels include TinyASR")
+need("IMPLEMENTED" in DOS or "CI pending" in DOS or "CI/device pending" in DOS,
+     "D12 TinyASR dossier records implemented + CI/device verification pending")
 need("Blood port" in MAINT and "DEFERRED" in MAINT and "Metal kernels" in MAINT,
-     "D3 Blood deferral roadmap note in MAINTAINER.md")
-need("libtinyasr_jni" not in rd("app/build.gradle") and "tinyasr" not in rd("app/src/main/AndroidManifest.xml"),
-     "D4 nothing half-wired for TinyASR in the APK this round")
+     "D13 Blood deferral roadmap note in MAINTAINER.md")
 
 print("E. P4 — LAST-BLOAT DIET + HONEST DIAGS")
 need("favicons evict freedBytes=" in FV, "E1 favicon LRU cap logs freedBytes")

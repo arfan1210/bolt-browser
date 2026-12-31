@@ -3,7 +3,8 @@
 - the beta109 probe is GREEN on this tree;
 - both CI copies are byte-identical and carry the 216/0/0/3 beta109 label;
 - release.sh wires test_v1530 after test_v1529;
-- TinyASR dossier + blocking gate + Blood roadmap note exist;
+- TinyASR third engine exists (JNI shim, on-demand build script, CI assets, Kotlin lane)
+  with nothing bundled in the APK; dossier + blocking gate + Blood roadmap note exist;
 - no secrets staged in the new docs/scripts."""
 import hashlib
 import os
@@ -56,6 +57,9 @@ def main():
     new_files = ["scripts/instant_load_probe_beta109.py",
                  "scripts/repin_gates_1530.py", "scripts/v1437b109/TINYASR_DOSSIER.md",
                  "scripts/v1437b109/BLOCKING_GATE.md",
+                 "scripts/build_tinyasr_engine.sh", "native/tinyasr_jni.c",
+                 "app/src/main/java/com/bolt/browser/util/TinyAsrNative.java",
+                 "app/src/main/java/com/bolt/browser/util/TinyAsr.kt",
                  "app/src/main/java/com/bolt/browser/util/IncognitoWipe.kt",
                  "app/src/test/java/com/bolt/browser/ui/SettingsParityTest.java",
                  "app/src/test/java/com/bolt/browser/ui/SplitPaneBarsTest.java"]
