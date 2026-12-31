@@ -737,11 +737,36 @@ object DlSheet {
 
         data class Act(val icon: Int, val label: String, val run: () -> Unit)
         val acts = ArrayList<Act>()
+        /** v1.4.37-beta113 (P6) — the rename prompt + the honest answers. */
+        fun renameDialog(act: Activity, it: Item) {
+            com.bolt.browser.util.Ui.inputSheet(act,
+                    act.getString(R.string.rename), "", it.name ?: "",
+                    act.getString(R.string.save)) { nn ->
+                val eng = DownloadEngine.get(act)
+                when (eng.rename(it.id, nn)) {
+                    DownloadEngine.REN_OK -> Unit   // the row rebinds via notifyUi
+                    DownloadEngine.REN_NO_ITEM -> Fx.toast(act, "That download is gone")
+                    DownloadEngine.REN_NOT_DONE -> Fx.toast(act, "Wait for the download to finish first")
+                    DownloadEngine.REN_BAD_NAME -> Fx.toast(act, "Enter a valid file name")
+                    DownloadEngine.REN_NO_FILE -> Fx.toast(act, "This download has no stored file to rename")
+                    DownloadEngine.REN_COLLISION -> Fx.toast(act, "A file with that name already exists there")
+                    DownloadEngine.REN_FAILED -> Fx.toast(act, "Could not rename the file (storage refused)")
+                    DownloadEngine.REN_MISSING -> Fx.toast(act, "The file is no longer on disk")
+                }
+            }
+        }
+
         when (it.status) {
             ST_DONE -> {
                 acts.add(Act(R.drawable.ic_folder, act.getString(R.string.open_file)) { openFile(act, it) })
                 acts.add(Act(R.drawable.ic_share, act.getString(R.string.share_file)) { shareFile(act, it) })
                 acts.add(Act(R.drawable.ic_copy, act.getString(R.string.copy_link)) { copyLink(act, it) })
+                // v1.4.37-beta113 (P6) — THE TRUE RENAME (the owner: "it
+                // should change the name of the file TRULY, not just in the
+                // download records"): the engine renames the DISK file
+                // (File.renameTo / DocumentsContract.renameDocument) and the
+                // record follows; every failure answers honestly.
+                acts.add(Act(R.drawable.ic_edit, act.getString(R.string.rename)) { renameDialog(act, it) })
                 acts.add(Act(R.drawable.ic_delete, act.getString(R.string.delete_entry)) { eng.delete(it.id) })
             }
             ST_RUNNING, ST_QUEUED -> {

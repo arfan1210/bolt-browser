@@ -690,6 +690,79 @@ public class DownloadEngine {
         persist(); notifyUi(true);
     }
 
+    // ---- v1.4.37-beta113 (P6) — THE TRUE RENAME (the owner: "I should be
+    // able to rename files and it should change the name of the file TRULY,
+    // not just in the download records"). deleteWithFile (:655) is the
+    // real-file precedent this mirrors: a content:// finalUri goes through
+    // DocumentsContract.renameDocument (scoped storage's own door; the
+    // returned Uri replaces the record's), a file path goes through
+    // File.renameTo — and NEVER a clobbering rename: File.renameTo on
+    // Linux atomically REPLACES an existing target, so the collision is
+    // checked first and answered honestly. The record (name + finalUri)
+    // updates only after the DISK succeeded, in the same persist() pass.
+
+    public static final int REN_OK = 0;
+    public static final int REN_NO_ITEM = 1;
+    public static final int REN_NOT_DONE = 2;
+    public static final int REN_BAD_NAME = 3;
+    public static final int REN_NO_FILE = 4;
+    public static final int REN_COLLISION = 5;
+    public static final int REN_FAILED = 6;
+    public static final int REN_MISSING = 7;
+
+    /** rename a COMPLETED download's file on disk + the record with it.
+     *  [rawName] may drop the extension — the old one is kept so the file
+     *  stays openable by type. Returns one of the REN_ codes. */
+    public int rename(long id, String rawName) {
+        Item it = byId(id);
+        if (it == null) return REN_NO_ITEM;
+        if (it.status != ST_DONE) return REN_NOT_DONE;
+        String nn = rawName == null ? "" : rawName.trim();
+        if (nn.isEmpty() || nn.contains("/") || nn.contains("\\")
+                || nn.indexOf('\0') >= 0 || ".".equals(nn))
+            return REN_BAD_NAME;
+        // keep the extension the owner did not retype ("photo" -> "photo.jpg")
+        String old = it.name == null ? "" : it.name;
+        int od = old.lastIndexOf('.');
+        if (od > 0 && nn.lastIndexOf('.') < 0) nn = nn + old.substring(od);
+        if (nn.length() > 200) nn = nn.substring(0, 200);
+        if (it.finalUri == null || it.finalUri.isEmpty()) return REN_NO_FILE;
+        Uri u;
+        try { u = Uri.parse(it.finalUri); } catch (Throwable t) { return REN_NO_FILE; }
+        String via;
+        if ("content".equals(u.getScheme())) {
+            try {
+                Uri out = DocumentsContract.renameDocument(
+                        ctx.getContentResolver(), u, nn);
+                // null = the provider renamed in place (the same Uri stays
+                // valid); anything else = the record follows the new Uri
+                if (out != null) it.finalUri = out.toString();
+                via = "saf";
+            } catch (Throwable safEx) {
+                return REN_FAILED;
+            }
+        } else {
+            String p = u.getPath() != null ? u.getPath() : it.finalUri;
+            if (!p.startsWith("/")) return REN_NO_FILE;
+            File src = new File(p);
+            if (!src.exists()) return REN_MISSING;
+            File dst = new File(src.getParentFile(), nn);
+            if (dst.exists() && !dst.equals(src)) return REN_COLLISION;
+            if (!src.renameTo(dst)) return REN_FAILED;
+            it.finalUri = Uri.fromFile(dst).toString();
+            via = "file";
+        }
+        String oldName = it.name;
+        it.name = nn;
+        persist();
+        notifyUi(true);
+        try {
+            com.bolt.browser.util.Diag.log(ctx, "dl rename ok=1 old=" + oldName
+                    + " new=" + nn + " via=" + via);
+        } catch (Throwable ignored) {}
+        return REN_OK;
+    }
+
     /** v1.4.37-beta21 (P4, serial audit) — THE SNAPSHOT ITERATION: the old
      *  loop iterated the LIVE ArrayList while cancel() on a QUEUED item
      *  re-entered removeItem() -> items.remove(it) under the same
