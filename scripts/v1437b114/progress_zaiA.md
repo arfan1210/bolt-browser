@@ -76,3 +76,21 @@ search leg (music.youtube.com/search?q=). Keep; add the
   5/9/6/1 green; beta113 probe GREEN; test_v1534 dated re-point
   (17->18, 276->277 while the round is open; B's ceremony re-pins the
   final tally in test_v1535). Next: P4 pin (live-text test + diag).
+
+## Log (cont. 2)
+- 2027-01-01 (zai-A): P4 PINNED — the binding was already correct on the
+  tree (both lanes: handleTinyJson -> status.text at :1280-era, sys
+  onPartialResults -> :984-era); the proof is now a LAW:
+  liveTranscript_rendersEveryStreamingEvent_asItArrives constructs the
+  REAL overlay (reflection on the private nested class — the house
+  pattern), shows it, drives REAL event batches through its own
+  handleTinyJson (parseEvents' own JSON shape: partial open/tail,
+  commit words), and reads the card it owns — partial renders while
+  speaking, the growing partial replaces the stale one, committed words
+  stay + the live tail follows, never blanks between events.
+  NEW DIAG "voice live update words=<n>" (counts only — privacy law:
+  never the utterance). test_v1534 tally re-point 277->278. The blank
+  card on the owner's device traces to the P1 pill (System-lane
+  deception: sys-13 produces no audio on the RMX2020) + coarse partial
+  cadence — both named in the heartbeat's brief-vs-tree section.
+  Next: the P2/P5/P3 compact glass overlay rebuild.

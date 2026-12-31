@@ -63,18 +63,19 @@ def main():
     # the pre-existing baselines inside the three re-pointed classes
     # (measured on the beta112 tag 1394fd6b): SplitPaneBarsTest 5,
     # VoiceModelsTest 6, ChromeFabTest 5 — all count-neutral this round.
-    # v1.4.37-beta114 re-point (2027-01-01, zai-A P1): the beta114 round
+    # v1.4.37-beta114 re-point (2027-01-01, zai-A P1+P4): the beta114 round
     # ADDS tests on top of this tally — selectorPill_singleActive_
-    # followsTheActualEngine rides VoiceOverlaySheetTest (17 -> 18, suite
-    # 276 -> 277 while the round is open; zai-B's 261 ceremony re-pins
-    # the round's own final tally in test_v1535).
+    # followsTheActualEngine + liveTranscript_rendersEveryStreamingEvent_
+    # asItArrives ride VoiceOverlaySheetTest (17 -> 19, suite 276 -> 278
+    # while the round is open; zai-B's 261 ceremony re-pins the round's
+    # own final tally in test_v1535).
     n_new = (vost.count("@Test") + sdt.count("@Test")
              + sft.count("@Test") + drt.count("@Test")
              + spb.count("@Test") - 5)
     need(n_new >= 17, "A7 the beta113 additions add at least 17 @Test methods (got %d)" % n_new)
     need(vmt.count("@Test") == 6 and cft.count("@Test") == 5,
          "A8 the re-pointed suites stayed count-neutral (VoiceModels 6, ChromeFab 5)")
-    need(259 + n_new == 277, "A9 the CI label arithmetic holds: 259 + 18 = 277 (beta113 + the beta114 P1 pin)")
+    need(259 + n_new == 278, "A9 the CI label arithmetic holds: 259 + 19 = 278 (beta113 + the beta114 P1/P4 pins)")
     pa = rd("scripts/v1437b113/progress_zaiA.md")
     pb = rd("scripts/v1437b113/progress_zaiB.md")
     need(bool(pa) and bool(pb)

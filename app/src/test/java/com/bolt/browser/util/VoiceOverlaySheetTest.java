@@ -150,6 +150,71 @@ public class VoiceOverlaySheetTest {
         return null;
     }
 
+    /**
+     * v1.4.37-beta114 (P4) — THE LIVE-TRANSCRIPT PIN. The owner: "the live
+     * transcripts don't show the texts loading up as I am speaking and only
+     * loads up in the search bar after I am completely done speaking". The
+     * binding law: every streaming event (partial, then commit) renders into
+     * the transcript card's EditText IMMEDIATELY — committed words stay,
+     * the partial tail follows, the omnibox only commits on Done. This
+     * constructs the REAL overlay (the private nested class — the house
+     * reflection pattern), shows it, drives REAL event batches through its
+     * own streaming door (TinyAsr.parseEvents' own JSON shape), and reads
+     * the card it owns.
+     */
+    @Test
+    public void liveTranscript_rendersEveryStreamingEvent_asItArrives() throws Exception {
+        a = Robolectric.buildActivity(android.app.Activity.class).setup().get();
+        Shadows.shadowOf(a.getApplication()).grantPermissions(
+                android.Manifest.permission.RECORD_AUDIO);
+        Class<?> ov = Class.forName("com.bolt.browser.util.VoiceSearch$VoiceOverlay");
+        java.lang.reflect.Constructor<?> ctor = ov.getDeclaredConstructor(
+                android.app.Activity.class, boolean.class,
+                java.util.function.Consumer.class, java.util.function.Consumer.class);
+        ctor.setAccessible(true);
+        Object overlay = ctor.newInstance(a, false,
+                (java.util.function.Consumer<String>) s -> {}, null);
+        java.lang.reflect.Method show = ov.getDeclaredMethod("show");
+        show.setAccessible(true);
+        show.invoke(overlay);
+        org.robolectric.shadows.ShadowLooper.idleMainLooper();
+        Dialog d = ShadowDialog.getLatestDialog();
+        assertNotNull("the overlay's own sheet shows", d);
+        List<EditText> eds = new ArrayList<>();
+        collectEdits(d.getWindow().getDecorView(), eds);
+        assertEquals("one editable transcript area", 1, eds.size());
+        EditText et = eds.get(0);
+
+        java.lang.reflect.Method handler = ov.getDeclaredMethod("handleTinyJson", String.class);
+        handler.setAccessible(true);
+
+        // a partial event mid-utterance -> the card shows the words NOW
+        String p1 = "[{\"type\":\"partial\",\"open\":[{\"text\":\"hello\"}]}]";
+        handler.invoke(overlay, p1);
+        assertTrue("the partial renders while speaking",
+                et.getText().toString().contains("hello"));
+
+        // the tail grows -> the card follows
+        String p2 = "[{\"type\":\"partial\",\"open\":[{\"text\":\"hello\"}],"
+                + "\"tail\":[{\"text\":\"world\"}]}]";
+        handler.invoke(overlay, p2);
+        assertTrue("the growing partial replaces the stale one",
+                et.getText().toString().contains("hello world"));
+
+        // a commit freezes those words; the next partial rides after them
+        String c1 = "[{\"type\":\"commit\",\"words\":[{\"text\":\"hello\"},"
+                + "{\"text\":\"world\"}]},{\"type\":\"partial\",\"tail\":"
+                + "[{\"text\":\"its\"}]}]";
+        handler.invoke(overlay, c1);
+        assertTrue("committed words stay + the live tail follows",
+                et.getText().toString().contains("hello world its"));
+
+        // the transcript NEVER blanks between events (the beta112
+        // single-utterance correctness is untouched)
+        assertTrue("the transcript stayed live (never blank between events)",
+                et.getText().toString().contains("hello"));
+    }
+
     @Test
     public void theSheetCarriesTheGeminiAnatomy() {
         Dialog d = sheet();

@@ -1321,6 +1321,15 @@ object VoiceSearch {
                     stampLive("tinyasr")
                     bestLiveSaid = live
                     if (status.text.toString() != live) status.text = live
+                    // v1.4.37-beta114 (P4) — THE LIVE-LINE: the streaming
+                    // events render in the transcript card WHILE speaking
+                    // (the owner: "only loads up in the search bar after I am
+                    // completely done speaking, so it is not live"). Privacy
+                    // law: word COUNTS only — never the utterance text.
+                    try {
+                        com.bolt.browser.util.Diag.log(a, "voice live update words="
+                                + TinyAsr.wordCount(live))
+                    } catch (ignored: Throwable) {}
                 }
             } catch (ignored: Throwable) {}
         }
