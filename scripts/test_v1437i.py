@@ -229,8 +229,14 @@ need("showQuickSettings" in BA and "zenToggleGrid(this, zenToggles())" not in BA
      "the quick settings sheet owns every toggle (the tier-1 grid retired)")
 # v1.4.37-beta14 DATED RE-POINT (the three-slot law): the All-settings
 # literal moved into the registry (QuickTiles)
+# v1.4.37-beta109 DATED RE-POINT (P1 parity): the customizer's deep index
+# entry deep-links to the Interactions "Long-press toolbar buttons" ROW now
+# (SettingsItemsActivity.buildInteractions owns the QuickActionsActivity
+# door) — the row is the parity-law destination; the customizer stays
+# reachable: search -> row -> its own door opens QuickActionsActivity.
 need('new Tile("allsettings", R.drawable.ic_gear' in read("app/src/main/java/com/bolt/browser/util/QuickTiles.java")
-     and "QuickActionsActivity.class" in SETHOME,
+     and "QuickActionsActivity.class" in read("app/src/main/java/com/bolt/browser/ui/SettingsItemsActivity.java")
+     and "buildInteractions" in read("app/src/main/java/com/bolt/browser/ui/SettingsItemsActivity.java"),
      "the sheet's dock tile + the customizer's deep index door")
 need("CompactMenuGrid.build(this, pageTiles)" in SETHOME
      and 'new Tile("bookmarks"' in read("app/src/main/java/com/bolt/browser/util/QuickTiles.java")

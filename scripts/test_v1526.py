@@ -154,8 +154,11 @@ need("THE BETA105 ROUND RECORD" in MAINT
      and "SPLIT-VIEW REPAIR" in MAINT.split("THE BETA105 ROUND RECORD")[1][:4000]
      and "VOICE SEARCH" in MAINT.split("THE BETA105 ROUND RECORD")[1][:4000],
      "E6 the beta105 record rides MAINTAINER.md")
+# v1.4.37-beta109 DATED RE-POINT (2026-12-31, zai review): the label grew
+# its beta109 head (216/0/0/3; beta109: the settings-parity + split-pane-bars
+# probes (SettingsParityTest + SplitPaneBarsTest) + …) ahead of the history.
 need(WF == WF2 and WF != ""
-     and "211/0/0/3; beta108: the voice-model settings truth + storage diet probes (VoiceModelsTest) + beta107: the default-size truth + split-control probes (StorageTruthTest v2 + ReclaimV2Test + SplitRatioTest swap) + beta106: the storage-truth + adjustable-split probes (ContainerRegistryTest + StorageTruthTest + SplitRatioTest + DeepReclaimTest) + beta105: the split-view repair + voice Tier-A commit + pipe-rebuild + the close-law / reference-sweep / cache-budget probes"
+     and "216/0/0/3; beta109: the settings-parity + split-pane-bars probes (SettingsParityTest + SplitPaneBarsTest) + beta108: the voice-model settings truth + storage diet probes (VoiceModelsTest) + beta107: the default-size truth + split-control probes (StorageTruthTest v2 + ReclaimV2Test + SplitRatioTest swap) + beta106: the storage-truth + adjustable-split probes (ContainerRegistryTest + StorageTruthTest + SplitRatioTest + DeepReclaimTest) + beta105: the split-view repair + voice Tier-A commit + pipe-rebuild + the close-law / reference-sweep / cache-budget probes"
          in WF,
      "E7 both CI workflow copies are byte-identical with the 216/0/0/3 label")
 need("python3 scripts/test_v1526.py" in RELSH,

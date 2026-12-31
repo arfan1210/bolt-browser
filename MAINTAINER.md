@@ -656,6 +656,23 @@ Branch `freebuff/b109` from wip/v1437 head 963a03ba (beta108 vc255).
   release.sh rung, CI label 216/0/0/3 (expected; CI first compile).
 - Honest limit: no JDK/Gradle/Android SDK in Freebuff workspace, so compile +
   Robolectric + device checks are for CI/zai/owner; static gates only locally.
+- **THE ZAI REVIEW (same day, on-branch — the first real compile): 8 catches,
+  all fixed, all verified.** (1) the parity gate caught a LIVE phantom
+  (media/Background playback — the row title carried the live site host; now
+  a stable title with the host in the sub-line: a device-visible parity fix);
+  (2) the pane bar COVERED the page top (web now 44 dp below its toolbar,
+  pinned in SplitPaneBarsTest — the github-header corpse); (3) a compile
+  error in the new test (androidx.test.core → RuntimeEnvironment);
+  (4) reload-gate red (url-bar-bottom row moved files: dated re-point 0->1,
+  the P10-hub precedent); (5) the incognito wipe moved into
+  wipeIncognitoData (after the WebView teardown — rides both doors);
+  (6) the orphaned beta107 picker sheet deleted; (7) repin_gates_1530 had
+  DROPPED beta108's 14-file extras list (5 stale probe pins — rungs
+  1484/1488 caught them); (8) 5 standing rungs re-dated (the 216 label, the
+  CHANGELOG window 6000->9000 at 7,439 deep, the retired-chip laws).
+  Verified on the fixed tree: Robolectric 216/0/0/3, the full ladder ALL
+  GREEN (192 rungs), repin idempotent, secret gate CLEAN. Evidence:
+  scripts/v1437b109/review_trail.md + ladder_evidence.txt + robo_tally.txt.
 
 ## THE BETA108 ROUND RECORD (2026-12-31, zai + Freebuff — THE VOICE-MODEL SETTINGS TRUTH + STORAGE DIET ROUND; v1.4.37-beta108 vc255, the TWENTY-EIGHTH GitHub-built beta)
 

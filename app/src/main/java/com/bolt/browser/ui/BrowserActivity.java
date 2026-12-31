@@ -2130,12 +2130,6 @@ public class BrowserActivity extends AppCompatActivity {
 
     @Override
     protected void onDestroy() {
-        // v1.4.37-beta109 (P4.3) — the private process's last door: wipe the
-        // suffixed WebView dirs when the incognito browser itself closes.
-        if (incognito) {
-            try { com.bolt.browser.util.IncognitoWipe.wipe(getApplicationContext()); }
-            catch (Throwable ignored) {}
-        }
         // v1.4.37-beta4 (P3) — the live-apply watcher dies with its owner
         try { prefs.removeListener(gesturePrefWatcher); } catch (Throwable ignored) {}
         // v1.4.37-beta3 (P10) — the second door dies with its owner (a
@@ -2328,6 +2322,15 @@ public class BrowserActivity extends AppCompatActivity {
             }
         }
         synchronized (tm.tabs) { tm.tabs.clear(); }
+        // v1.4.37-beta109 (P4.3, zai review move) — THE PHYSICAL HALF of the
+        // incognito wipe: after the WebViews die (their files are closed),
+        // delete the suffixed profile dirs themselves (app_webview_boltinc +
+        // no_backup/.webview_boltinc*) — the ~4.1 MB the beta108 log still
+        // carried after a private session. Rides BOTH doors (onDestroy's
+        // if(incognito) block and exitNow's early wipe) via this shared
+        // method; CacheGuard's exit sweep runs it too from the main process.
+        try { com.bolt.browser.util.IncognitoWipe.wipe(getApplicationContext()); }
+        catch (Throwable ignored) {}
     }
 
     // ------------------------------------------------------------ wiring
@@ -10926,6 +10929,20 @@ public class BrowserActivity extends AppCompatActivity {
             if (want.getParent() != pane)
                 pane.addView(want, 0, new FrameLayout.LayoutParams(-1, -1));
             else pane.bringChildToFront(want);
+            // v1.4.37-beta109 (zai review fix, P2.1): the pane bar is a
+            // TOOLBAR, not an overlay covering the page — the web sits BELOW
+            // the 44 dp bar (top margin), so the top strip of every page
+            // stays visible and clickable. Idempotent: applied on every
+            // mount, whichever path added the view first.
+            try {
+                if (want.getLayoutParams() instanceof FrameLayout.LayoutParams) {
+                    FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) want.getLayoutParams();
+                    lp.width = -1;
+                    lp.height = -1;
+                    lp.topMargin = Fx.dp(this, 44);
+                    want.setLayoutParams(lp);
+                }
+            } catch (Throwable ignored) {}
         } catch (Throwable ignored) {}
         try {
             for (int i = 0; i < pane.getChildCount(); i++)
@@ -11064,54 +11081,10 @@ public class BrowserActivity extends AppCompatActivity {
         } catch (Throwable ignored) {}
     }
 
-    /** v1.4.37-beta107 (P2) — THE PER-PANE PICKER: the tab sheet scoped to
-     *  one pane. Choosing a tab mounts it THERE; the other pane is
-     *  untouched; choosing the OTHER pane's current tab swaps the two
-     *  (the same gesture as the handle's Swap). */
-    private void showSplitPanePicker(final boolean botPane) {
-        try {
-            if (!splitOn()) return;
-            LinearLayout body = com.bolt.browser.util.Ui.sheetBody(this);
-            final android.app.Dialog[] dRef = new android.app.Dialog[1];
-            TextView ttl = new TextView(this);
-            ttl.setText(botPane ? "Choose the tab for the bottom pane"
-                    : "Choose the tab for the top pane");
-            ttl.setTextSize(16);
-            ttl.setTypeface(com.bolt.browser.util.Ui.medium());
-            ttl.setTextColor(Fx.txt(this));
-            ttl.setPadding(Fx.dp(this, 4), Fx.dp(this, 8), Fx.dp(this, 4), Fx.dp(this, 8));
-            body.addView(ttl, new LinearLayout.LayoutParams(-1, -2));
-            android.widget.ScrollView sc = new android.widget.ScrollView(this);
-            LinearLayout list = new LinearLayout(this);
-            list.setOrientation(LinearLayout.VERTICAL);
-            sc.addView(list, new android.view.ViewGroup.LayoutParams(-1, -2));
-            synchronized (tm.tabs) {
-                for (int i = 0; i < tm.tabs.size(); i++) {
-                    final int idx = i;
-                    final Tab t = tm.tabs.get(i);
-                    TextView row = new TextView(this);
-                    String title = t.title == null || t.title.isEmpty()
-                            ? (t.isHome ? "Start page" : "Tab " + (i + 1)) : t.title;
-                    if (title.length() > 44) title = title.substring(0, 44) + "…";
-                    String mark = "";
-                    if (t.containerProfile != null) mark = "  •";   // the container dot
-                    boolean isTop = t == splitTopTab, isBot = t == splitBotTab;
-                    row.setText((isTop ? "▲ " : isBot ? "▼ " : "") + title + mark);
-                    row.setTextSize(15);
-                    row.setTextColor(isTop || isBot ? Fx.txt(this) : Fx.dim(this));
-                    row.setPadding(Fx.dp(this, 8), Fx.dp(this, 12), Fx.dp(this, 8), Fx.dp(this, 12));
-                    row.setOnClickListener(v -> {
-                        com.bolt.browser.util.Ui.tap(v);
-                        try { dRef[0].dismiss(); } catch (Throwable ignored) {}
-                        pickTabForPane(botPane, idx);
-                    });
-                    list.addView(row, new LinearLayout.LayoutParams(-1, -2));
-                }
-            }
-            body.addView(sc, new LinearLayout.LayoutParams(-1, Fx.dp(this, 360)));
-            dRef[0] = com.bolt.browser.util.Ui.showSheet(this, body);
-        } catch (Throwable ignored) {}
-    }
+    // v1.4.37-beta109 (P2.4, zai review): the beta107 per-pane picker sheet
+    // is RETIRED (the owner's law: pick from the NORMAL grouped tab menu —
+    // openSplitTabMenu carries pick-for-pane now). The orphaned method was
+    // deleted, not left as a corpse.
 
     /** mount [idx] into [botPane]'s slot (the other pane untouched); the
      *  ordinary showTab pass builds/wires the view, remountSplitFor re-pairs.

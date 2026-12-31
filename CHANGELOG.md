@@ -63,6 +63,17 @@ post-sweep per-class list (keeps `ls-kept`). Offline pages classified as
 user data (`files/offline`, saved .mht — never evicted); Storage report
 adds [C]/[U] badges and the ~5.7 MB code_cache/ART/installer gap note.
 
+**zai review (the first real compile of this round — 8 catches, fixed
+on-branch):** the parity gate itself caught a live phantom
+(`media / Background playback`: the row title carried the live site host —
+now a stable title + host in the sub-line); the pane bar covered the page's
+top strip (the web now sits 44 dp BELOW its toolbar, pinned by
+SplitPaneBarsTest); the media-title/compile/reload-gate/order/repin/label
+fixes with 5 dated rung re-points (never weakened — every law still checked);
+the orphaned beta107 picker sheet deleted. Verified: Robolectric 216/0/0/3,
+full ladder 192 rungs ALL GREEN, repin idempotent, secret gate clean.
+Full trail: `scripts/v1437b109/review_trail.md`.
+
 ## [1.4.37-beta108] — 2026-12-31 (Round 4 HOTFIX 17: THE VOICE-MODEL SETTINGS TRUTH + STORAGE DIET ROUND)
 
 versionCode 255 / "1.4.37-beta108". Base: the PUBLISHED beta107 vc254

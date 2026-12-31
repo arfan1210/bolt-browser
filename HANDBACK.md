@@ -80,13 +80,31 @@ beta108 and older editions follow below as history.
   (voiceModel=0 -> base); the owner's surviving voiceTop=moonshine-base-ONNX
   WAS the active tier, so no wrong-tier bug; preserved.
 
-### 0.5 HONEST VERIFICATION STATUS
-- Static: probe beta109 RED on pristine beta108 HEAD, GREEN on this tree;
-  test_v1530 GREEN; repin_gates_1530 idempotent (0 on rerun); beta108/beta107/
-  beta106 probes GREEN. No compile/Robolectric/device run possible here (no
-  JDK/Gradle/Android SDK/NDK/ARM device); the engine .so and APK are first
-  built in CI. Expected Robolectric tally 216/0/0/3 (no new test class added).
-  CI is the first compile; zai reviews/fixes on branch.
+### 0.5 HONEST VERIFICATION STATUS (Freebuff's new-engine leg + zai's review — the FIRST REAL compile)
+- Freebuff's static run (their workspace, no JDK/Gradle/Android SDK/NDK/ARM
+  device): probe beta109 RED on pristine beta108 HEAD, GREEN on their tree;
+  test_v1530 GREEN; repin_gates_1530 idempotent; beta108/beta107/beta106
+  probes GREEN. The engine .so and APK are first built in CI.
+- **zai's review tree (JDK 21 + Android SDK + Gradle 8.9 + Robolectric deps)
+  compiled and ran everything — 8 catches on Freebuff push 1, all fixed
+  on-branch:** 1 compile error (androidx.test.core import ->
+  RuntimeEnvironment); 1 REAL phantom caught by the new parity gate on the
+  full suite (media / Background playback — the row title carried the live
+  host; title stabilized, host to the sub-line — a device-visible parity
+  fix); the pane bar COVERED the page's top strip (web now gets a 44 dp top
+  margin; SplitPaneBarsTest pins it); a dead Storage sub-line; the skinGen
+  reload-gate red (dated re-point, the row moved files); the incognito wipe
+  moved into wipeIncognitoData (after the WebView teardown — strictly
+  better); showSplitPanePicker deleted as an orphaned corpse; the repin
+  sweep's dropped extras list restored (5 stale probe pins) + 5 standing
+  rungs re-dated to the new label/window/laws.
+- zai's verified tallies on the push-1 review tree: Robolectric 216/0/0/3
+  (the +5 exactly); the full release.sh gate ladder ALL GREEN (192 ordered
+  rungs incl. test_v1530); repin idempotent; secret gate CLEAN; CI copies
+  byte-identical. **Freebuff's P3 reversal (pushes 2-4: the TinyASR engine
+  lands ON-DEMAND with a CI-built .so) arrived mid-review; zai re-verifies
+  the COMBINED tree below (0.7) — the numbers above are the push-1 state.**
+
 - Storage before/after table, incognito proof, parity enumeration and review
   trail live in scripts/v1437b109/.
 

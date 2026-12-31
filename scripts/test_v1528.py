@@ -146,15 +146,19 @@ need("passwords" not in _items and "bookmarks" not in _items and "History" not i
      "nor the voice models (that is the row's delete, a USER choice, never automatic)")
 
 print("E. P2 THE SPLIT CONTROL + THE beta106 LAWS KEPT")
+# v1.4.37-beta109 DATED RE-POINTS (zai review): the owner's law retired the
+# beta107 thick pick chips + the per-pane picker sheet — the pick now rides
+# the NORMAL grouped tab menu (pick-for-pane), same-tab re-pick is a no-op,
+# the other pane's tab auto-swaps, and the swap line names both indices.
 _need = _slice(BA, 'divider.setContentDescription(', "} catch (Throwable ignored) {}", 8000)
-need('"▲ pick tab"' in _need and '"▼ pick tab"' in _need,
-     "E1 the pick chips ride the handle band (top left, bottom right)")
-need("private void showSplitPanePicker(" in BA and "private void pickTabForPane(" in BA,
-     "E2 the per-pane picker + the mount")
-need('"split pick pane=" + (botPane ? "bot" : "top")' in BA and '" tab=" + idx + " title="' in BA,
-     "E3 the line: split pick pane=top|bot tab=<idx> title=<t>")
-need("protected void swapSplitPanes()" in BA and '"split swap ratio=top="' in BA,
-     "E4 the swap + its line")
+need('"▲ pick tab"' not in _need and '"▼ pick tab"' not in _need,
+     "E1 the beta107 pick chips are RETIRED (the slim divider carries the swap button)")
+need('"pick_pane"' in BA and "protected void pickTabForPane(" in BA,
+     "E2 the grouped tab menu opens in pick-for-pane mode + the mount")
+need('"split pick pane=" + pane' in BA and '" via=" + via + " title="' in BA,
+     "E3 the line: split pick pane=top|bot tab=<idx> via=<v> title=<t> (+ noop/auto)")
+need("protected void swapSplitPanes()" in BA and '"split swap top="' in BA,
+     "E4 the swap + its line (top=<idx> bot=<idx> ratio=<a>/<b>)")
 need('"Swap top ↔ bottom"' in BA and "if (t.startsWith(\"Swap\")) { swapSplitPanes(); return true; }" in BA,
      "E5 the presets menu carries Swap")
 need("now - lastHandleUp[0] < 350L" in BA, "E6 the double-tap swap on the handle")

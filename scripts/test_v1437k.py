@@ -172,7 +172,11 @@ need('"Buttons", "The bottom bar' not in BA
      "the de-dup: the four Appearance-group tiles + the quick-actions pair collapsed")
 need("Ui.launchSatellite(this, QuickActionsActivity.class);" in BA
      or "QuickActionsActivity.class" in read(
-        "app/src/main/java/com/bolt/browser/ui/DeepSettingsActivity.java"),
+        "app/src/main/java/com/bolt/browser/ui/DeepSettingsActivity.java")
+     # v1.4.37-beta109 DATED RE-POINT (P1 parity): the door moved with the
+     # row — Interactions' "Long-press toolbar buttons" owns it now
+     or "QuickActionsActivity.class" in read(
+        "app/src/main/java/com/bolt/browser/ui/SettingsItemsActivity.java"),
      "the long-press remap keeps its door (the beta8 pin's successor)")
 # v1.4.37-beta12 DATED RE-POINT (the one-menu dedup): the 3-dot sheet's
 # tier-1 quick-toggle grid RETIRED — the QS registry owns every toggle

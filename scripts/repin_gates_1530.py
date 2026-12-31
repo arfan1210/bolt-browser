@@ -53,6 +53,24 @@ def main():
              + sorted(glob.glob("scripts/beta9*_round.py"))
              + sorted(glob.glob("scripts/test_beta9*_round.py"))
              + sorted(glob.glob("scripts/instant_load_probe_beta*.py"))
+             # zai review fix: the EXTRA PROBE family beta108's sweep
+             # (repin_gates_1529.py) carried — Freebuff's beta109 sweep
+             # dropped the whole list and the version legs went stale
+             # (rungs test_v1484/test_v1488 caught them on the ladder).
+             + [p for p in (
+                 "scripts/preset_probe_beta63.py", "scripts/weight_probe_beta62.py",
+                 "scripts/recovery_probe_beta66.py", "scripts/dark_stability_probe_beta59.py",
+                 "scripts/dark_depth_probe_beta60.py", "scripts/dark_tcsync_probe_beta61.py",
+                 "scripts/dark_svg_probe_beta52.py", "scripts/dark_svg_probe_beta53.py",
+                 "scripts/dark_svg_probe_beta54.py", "scripts/fast_truth_probe_beta64.py",
+                 "scripts/instant_speed_probe_beta65.py", "scripts/efficiency_probe_beta67.py",
+                 "scripts/realimpact_probe_beta68.py", "scripts/adblock_consult_probe_beta69.py",
+                 "scripts/instant_load_probe_beta72.py", "scripts/instant_load_probe_beta73.py",
+                 "scripts/instant_load_probe_beta74.py", "scripts/instant_load_probe_beta76.py",
+                 "scripts/instant_load_probe_beta77.py", "scripts/instant_load_probe_beta79.py",
+                 "scripts/instant_load_probe_beta104.py", "scripts/instant_load_probe_beta105.py",
+                 "scripts/instant_load_probe_beta106.py", "scripts/instant_load_probe_beta107.py")
+                if p not in OWN]
              if p not in OWN and os.path.abspath(p) != os.path.abspath(__file__)]
     changed = []
     for path in paths:

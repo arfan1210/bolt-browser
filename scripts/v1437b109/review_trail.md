@@ -46,3 +46,74 @@
   the RMX2020 checklist in HANDBACK §0.6 covers load, SIMD fallback, partials,
   final pass and spectrum. Static probe/gate checks run locally.
 - **zai review:** pending on branch.
+
+- **zai review: DONE on branch — 8 catches, all fixed here (zai's tree
+  compiles + runs, the first REAL compile of this round):**
+
+  1. **COMPILE ERROR (the expected one):** `SettingsParityTest.java` imported
+     `androidx.test.core.app.ApplicationProvider` — that artifact is NOT on
+     this repo's test classpath (build.gradle: robolectric + junit only).
+     Fixed to the house convention `org.robolectric.RuntimeEnvironment
+     .getApplication()`. Freebuff's claim "CI is the first compile" was
+     correct: zai's workspace (JDK 21 grafted + Android SDK + Gradle 8.9 +
+     Robolectric deps) IS that first compile.
+  2. **THE PARITY GATE CAUGHT A REAL PHANTOM on the full suite:**
+     `media / Background playback`. Root cause: `buildMedia`'s row TITLE
+     carried the live site host ("Background playback (github.com)") while
+     the index deep-links by the stable title — broken both in the suite
+     (liveSiteHost leaks across sandbox-shared Robolectric classes) and ON
+     DEVICE while browsing. FIX: the title is now the STABLE
+     `R.string.background_play`; the live host rides the sub-line
+     ("Per-site whitelist · toggling <host> · off everywhere by default").
+     The parity law now holds with a live browser beside it.
+  3. **PANE BAR COVERED THE PAGE (P2.1):** Freebuff's pane bar was an
+     OVERLAY (web full-bounds at child 0, 44 dp bar on top) — the top strip
+     of every page sat under an opaque bar, unclickable (github's header
+     corpse). FIX: the web gets a 44 dp TOP MARGIN in `mountPane`
+     (idempotent, keeps the beta105 child-0 contract); the bar is a toolbar
+     that sits ABOVE content. `SplitPaneBarsTest` now pins the margin so the
+     cover can never silently return.
+  4. **DEAD LINE:** the Storage row's badge sub ("cache-class vs
+     user-data…") was assigned then overwritten one line later — merged.
+  5. **RELOAD-GATE RED (rung test_v1437i family):** the Interactions
+     url-bar-bottom row bumped `Fx.skinGen` in SettingsItemsActivity (allowed
+     0 there). The bump is a justified layout-level recreate (both directions
+     need the resume recreate; `applyChromeLayout` only reorders ->bottom),
+     so the reload gate's own dated-re-point pattern applied:
+     SettingsItemsActivity 0 -> 1 with the row-move justification (the
+     SettingsHome P10-hub precedent, the gate's own documented pattern).
+  6. **HANDLER-SWEEP ORDER (rung test_v1415):** Freebuff's IncognitoWipe
+     block sat at the TOP of `onDestroy`, before the sdWinH/suggestH sweeps
+     — the gate demands the sweeps first (both process paths). FIX (strictly
+     better): the wipe moved INTO `wipeIncognitoData()` — after the WebViews
+     die (files closed before deletion) — so it rides BOTH existing doors
+     (onDestroy's incognito block + exitNow) instead of a new top block.
+  7. **ORPHANED CODE:** `showSplitPanePicker` (the retired beta107 picker
+     sheet) had ZERO callers after the chips were retired — deleted as the
+     corpse it was (2,650 chars), per the hygiene law.
+  8. **REPIN SWEEP INCOMPLETE (rungs test_v1484/test_v1488/test_v1525/
+     test_v1526/test_v1527/test_v1528):** `repin_gates_1530.py` DROPPED
+     beta108's extras list (14 probe files), so 5 probes kept beta108
+     version pins; test_v1525/1526 pinned the old 211/0/0/3 CI label;
+     test_v1527's 6000-char CHANGELOG window no longer reached the beta106
+     mention (7,439 deep); test_v1528 E1-E4 still pinned the RETIRED thick
+     chips/picker/old line formats. All re-dated (never weakened: every law
+     still checked, the pins moved to the new tree's truth — the same dated
+     re-point pattern beta108 used on beta107's rungs).
+
+  **zai's verified tallies on the fixed tree (local, this workspace):**
+  probe beta109 RED 55 on pristine beta108 head / GREEN here; **Robolectric
+  216/0/0/3** (the +5 exactly as predicted); **full release.sh gate ladder
+  ALL GREEN** (192 ordered rungs incl. test_v1530); repin idempotent (0 on
+  rerun); secret gate CLEAN; CI copies byte-identical; the media-parity fix
+  verified in BOTH isolation and full-suite orderings.
+
+  **zai verdict on Freebuff's P3 staging:** ACCEPTED with evidence — the
+  blocking gate's claims check out here too (this workspace also lacks
+  Rust/cargo + the Android NDK, and no ARM device exists on either side;
+  only the owner holds the RMX2020). Shipping unverified JNI+Rust+streaming
+  wiring would have been the half-wired engine the brief forbids. The
+  dossier + BLOCKING_GATE.md are complete enough for beta110 to execute.
+  P4.5 verified in code: `TIER_PREF` default 0 = BASE was the active tier —
+  the surviving `moonshine-base-ONNX` WAS the active one; no wrong-tier bug.
+

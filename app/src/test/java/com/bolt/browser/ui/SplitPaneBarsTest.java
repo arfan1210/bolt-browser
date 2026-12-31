@@ -58,6 +58,15 @@ public class SplitPaneBarsTest {
         assertNotNull("bottom bar exists", a.splitBotBar);
         assertEquals("top web stays child 0", web.web, a.splitTopPane.getChildAt(0));
         assertEquals("bottom home stays child 0", a.homeView, a.splitBotPane.getChildAt(0));
+        // zai review fix pin: the pane bar is a toolbar, never an overlay —
+        // the web sits BELOW it (44 dp top margin), so the page's top strip
+        // stays visible and clickable (github's header corpse).
+        assertTrue("the web sits below the pane bar (no cover)",
+                ((android.widget.FrameLayout.LayoutParams) web.web.getLayoutParams()).topMargin
+                        == com.bolt.browser.util.Fx.dp(a, 44));
+        assertTrue("the bottom pane's view sits below its bar too",
+                ((android.widget.FrameLayout.LayoutParams) a.homeView.getLayoutParams()).topMargin
+                        == com.bolt.browser.util.Fx.dp(a, 44));
         assertTrue("swap button lives on the divider", hasText(a.splitLL, "\u21c5"));
         assertTrue("the thick pick chip is retired", !hasText(a.splitLL, "pick tab"));
     }

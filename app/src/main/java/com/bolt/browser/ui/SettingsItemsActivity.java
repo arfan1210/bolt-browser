@@ -379,8 +379,9 @@ public class SettingsItemsActivity extends BaseListActivity {
         // cache portion, APK, and the biggest WebView/filesDir growers —
         // and "Clean now" runs the same close-out sweep an app close runs.
         Row st = action(R.drawable.ic_dl_arch, "Storage", null, this::showStorageReport);
-        st.sub = "cache-class vs user-data · offline pages kept";
-        st.sub = "See what uses space · clean temporary data now";
+        // zai review fix: the badge line Freebuff added was dead (assigned
+        // then overwritten one line later) — merge both, badge first.
+        st.sub = "cache-class vs user-data · see what uses space · clean temporary data now";
         rows.add(st);
         // v1.4.37-beta108 (P1.1) — moved to Advanced so browsing shows the rows
         // v1.3.38 — APP LOCK (menu item 8, opt-in as requested): the device
@@ -936,9 +937,13 @@ public class SettingsItemsActivity extends BaseListActivity {
         // live site it says so honestly.
         String live = com.bolt.browser.ui.BrowserActivity.liveSiteHost;
         boolean liveOk = live != null && !live.isEmpty();
-        rows.add(toggle(R.drawable.ic_volume, liveOk
-                        ? getString(R.string.background_play) + " (" + live + ")"
-                        : getString(R.string.background_play),
+        // v1.4.37-beta109 (zai review fix, P1.2 parity law): the row TITLE is
+        // the STABLE identifier the search index deep-links by — the live
+        // host rode the title ("Background playback (github.com)") and broke
+        // the parity match both in the suite (liveSiteHost leaks across
+        // sandbox-shared classes) and ON DEVICE while browsing. The host
+        // now rides the sub-line; the title never mutates.
+        Row bgRow = toggle(R.drawable.ic_volume, getString(R.string.background_play),
                 liveOk && com.bolt.browser.util.Prefs.get(this).siteBgAllowed(live),
                 (b, on) -> {
                     if (!liveOk) {
@@ -960,7 +965,11 @@ public class SettingsItemsActivity extends BaseListActivity {
                                         .replace("'", "\\'") + "')";
                         try { t.web.evaluateJavascript(js, null); } catch (Throwable ignored) {}
                     }
-                }));
+                });
+        if (liveOk) bgRow.sub = "Per-site whitelist · toggling " + live
+                + " · off everywhere by default";
+        else bgRow.sub = "Per-site whitelist · open a website first";
+        rows.add(bgRow);
         // v1.3.13: the "media notification" toggle is gone — the media
         // notification is now intrinsic to playback (it IS the background
         // playback engine and its control surface, Opera-style: it appears

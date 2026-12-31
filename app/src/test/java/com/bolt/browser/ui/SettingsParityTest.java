@@ -89,7 +89,10 @@ public class SettingsParityTest {
 
     @Test
     public void interactionsSection_existsAndHasRows() {
-        Intent i = new Intent(androidx.test.core.app.ApplicationProvider.getApplicationContext(),
+        // zai review fix: androidx.test.core is NOT on this repo's test
+        // classpath (build.gradle: robolectric + junit only) — the house
+        // convention (SchemeContextTest et al.) is RuntimeEnvironment.
+        Intent i = new Intent(org.robolectric.RuntimeEnvironment.getApplication(),
                 SettingsItemsActivity.class);
         i.putExtra("cat", "interactions");
         SettingsItemsActivity a = Robolectric.buildActivity(SettingsItemsActivity.class, i).setup().get();

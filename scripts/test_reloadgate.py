@@ -184,7 +184,13 @@ allowed = {
     # in-window door, its own sanctioned bump) and its glass tile rides
     # the LIVE channel
     "ui/BrowserActivity.java": 2,         # fullscreen toggle (applies in-window) + the theme quick-toggle
-    "ui/SettingsItemsActivity.java": 0,  # v1.4.37-beta8 (2026-12-10): the notch row moved to Appearance — ZERO recreate-channel bumps (the old budget was 1 for it)
+    # v1.4.37-beta109 re-point (2026-12-31, zai review): the Interactions
+    # section (P1 parity) carries the url-bar-bottom row — the same chrome
+    # re-layout recreate Appearance's legacy row was allowed (both directions
+    # need the resume recreate; the live channel only reorders ->bottom).
+    # Dated re-point, NOT a new bump class: the row moved, the budget follows
+    # the row (the P10-hub precedent on SettingsHomeActivity below).
+    "ui/SettingsItemsActivity.java": 1,  # v1.4.37-beta8 (2026-12-10): the notch row moved to Appearance — ZERO recreate-channel bumps (the old budget was 1 for it); beta109: the urlBarBottom row moved IN from Appearance (parity law: the search deep-links the Interactions row)
     "ui/SettingsHomeActivity.java": 2,    # fullscreen toggle + the hub's dock flip (v1.4.37-beta3 re-point, 2026-12-01: the P10 hub moved the urlBarBottom row here from AppearanceActivity — the same chrome re-layout recreate the old row was allowed)
 }
 for p in sorted(BASE.glob("**/*.java")) + sorted(BASE.glob("**/*.kt")):

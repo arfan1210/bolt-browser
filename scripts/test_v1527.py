@@ -80,7 +80,11 @@ PROBE = rd_opt("scripts/instant_load_probe_beta109.py")
 print("A. THE VERSION STAMP + THE ROUND'S IDENTITY")
 need("versionCode 256" in GRADLE and 'versionName "1.4.37-beta109"' in GRADLE,
      "A1 build.gradle 253 / 1.4.37-beta109")
-need("## [1.4.37-beta109]" in CHANGELOG and "beta106" in CHANGELOG.split("## [1.4.37-beta109]")[1][:6000],
+# v1.4.37-beta109 DATED RE-POINT (zai review): the beta109+beta108 entries
+# (the rounds' full documentation) now occupy 7439 chars before the beta106
+# mention — the 6000-char window was calibrated for shorter entries; the LAW
+# (the beta106 entry still exists in history right below) is unchanged.
+need("## [1.4.37-beta109]" in CHANGELOG and "beta106" in CHANGELOG.split("## [1.4.37-beta109]")[1][:9000],
      "A2 the CHANGELOG carries the beta106 entry")
 need("STORAGE-TRUTH" in CHANGELOG or "STORAGE TRUTH" in CHANGELOG,
      "A3 the CHANGELOG names the round (THE STORAGE-TRUTH + ADJUSTABLE-SPLIT ROUND)")

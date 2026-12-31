@@ -1,6 +1,13 @@
 v1.4.37-beta109 Robolectric tally
 
-LOCAL RUN: NOT POSSIBLE in the Freebuff workspace (no JDK, Gradle or Android
-SDK installed). Expected CI tally: 216 tests / 0 failures / 0 errors / 3 skipped
-(beta108 was 211/0/0/3; +5 new tests: SettingsParityTest x2, SplitPaneBarsTest x3).
-CI (zai / release.yml) is the first real compile + Robolectric run.
+VERIFIED LOCALLY BY ZAI (the review tree, 2026-12-31): 216 tests /
+0 failures / 0 errors / 3 skipped — the first REAL compile + run of this
+round's code (Freebuff's workspace has no JDK/Gradle/SDK; zai's has the
+grafted JDK 21 + Android SDK + Gradle 8.9 + Robolectric deps).
+- first run: 1 COMPILE ERROR (SettingsParityTest's androidx.test.core
+  import — not on this repo's test classpath); fixed to RuntimeEnvironment.
+- second run: 216/1/0/3 — the NEW parity gate caught a real phantom
+  (media / Background playback: the row title carried the live site host,
+  breaking the deep-link match on device too); title stabilized, host to sub.
+- final tree: 216/0/0/3, re-run in BOTH isolation and full-suite orderings.
+CI must land the same 216/0/0/3 (the workflow's tally line prints it).
