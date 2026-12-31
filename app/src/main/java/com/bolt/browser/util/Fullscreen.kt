@@ -259,4 +259,7 @@ class HoverButton(private val activity: Activity, root: ViewGroup) {
     fun setVisible(on: Boolean) {
         btn.visibility = if (on) View.VISIBLE else View.GONE
     }
+
+    /** v1.4.37-beta113 (P1) — the visibility probe (tests + the exit diag). */
+    fun shown(): Boolean = btn.visibility == View.VISIBLE
 }

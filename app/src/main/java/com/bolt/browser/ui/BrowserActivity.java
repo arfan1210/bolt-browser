@@ -10990,16 +10990,20 @@ public class BrowserActivity extends AppCompatActivity {
             }
             if (splitGripView != null) splitGripView.setAlpha(showPane ? 1f : 0f);
             syncPaneBarInsets();
+            try { syncHoverDoor(com.bolt.browser.util.Prefs.get(this).b("chromeFab", true)); }
+            catch (Throwable ignored) {}   // P113: the restore door follows the pane-chrome state
         } catch (Throwable ignored) {}
     }
 
     /** v1.4.37-beta110 (P2.2) — split fullscreen: hides ALL chrome (both pane
      *  bars + divider grip; global bars are already GONE in split) and
-     *  restores it consistently. src = pane|global|page. */
+     *  restores it consistently. src = pane|global|page.
+     *  v1.4.37-beta113 (P1): the hover restore door follows the state. */
     protected void setSplitFullscreen(boolean on, String src) {
         if (!splitOn()) return;
         splitFullscreen = on;
         try { refreshSplitPaneBarVisibility(); } catch (Throwable ignored) {}
+        try { syncHoverDoor(prefs.b("chromeFab", true)); } catch (Throwable ignored) {}
         try {
             com.bolt.browser.util.Diag.log(this, "split fullscreen on=" + (on ? 1 : 0)
                     + " src=" + src);
@@ -11046,6 +11050,9 @@ public class BrowserActivity extends AppCompatActivity {
                 com.bolt.browser.util.Diag.log(this, "chrome fab toggle hidden="
                         + (chromeHidden ? 1 : 0) + " mode=" + (splitOn() ? "split" : "normal"));
             } catch (Throwable ignored) {}
+            // v1.4.37-beta113 (P1): the restore door follows the new state —
+            // hidden chrome shows it, restored chrome hides it.
+            try { syncHoverDoor(prefs.b("chromeFab", true)); } catch (Throwable ignored) {}
             try { persistSplitState(); } catch (Throwable ignored) {}
         } catch (Throwable ignored) {}
     }
@@ -11330,6 +11337,7 @@ public class BrowserActivity extends AppCompatActivity {
             int cleaned = 0;
             try { cleaned += resetPaneMargins(top); } catch (Throwable ignored) {}
             try { cleaned += resetPaneMargins(bot); } catch (Throwable ignored) {}
+            lastSplitExitCleanup = cleaned;   // P113: the exit line reports it
             try {
                 com.bolt.browser.util.Diag.log(this, "split exit cleanup views=" + cleaned);
             } catch (Throwable ignored) {}
@@ -13375,17 +13383,49 @@ public class BrowserActivity extends AppCompatActivity {
             int keepIdx = splitIndexOf(keep);
             unmountSplit();
             applySplitChrome(false);
+            // v1.4.37-beta113 (P1) — THE EXIT FULL-RESTORE (owner a: "The
+            // fullscreen button from the split screen still does not leave
+            // even after I move out from split screen" + "don't forget the
+            // fullscreen button and the dark bars in the toolbars to be
+            // removed after escaping the split screen"): the split session's
+            // hidden-chrome state dies with the split — chromeHidden clears,
+            // the global bars re-assert VISIBLE at translation 0 (the
+            // dark-rectangle corpse check), and the hover/FAB button hides
+            // under the P113 visibility law (restored chrome = no restore
+            // door needed). The owner's own normal-mode hidden state is one
+            // FAB tap away again — the exit never strands it.
+            try {
+                if (chromeHidden) {
+                    chromeHidden = false;
+                    try { prefs.set("chromeHidden", false); } catch (Throwable ignored) {}
+                }
+                View tg = findViewById(R.id.top_group);
+                View tb = findViewById(R.id.topbar);
+                View bb = findViewById(R.id.bottombar);
+                if (tg != null && tg.getVisibility() != View.VISIBLE) tg.setVisibility(View.VISIBLE);
+                if (tb != null && tb.getVisibility() != View.VISIBLE) tb.setVisibility(View.VISIBLE);
+                if (bb != null && bb.getVisibility() != View.VISIBLE) bb.setVisibility(View.VISIBLE);
+                if (tg != null) tg.setTranslationY(0f);
+                if (bb != null) bb.setTranslationY(0f);
+                barsShown = true; barsAutoHidden = false;
+            } catch (Throwable ignored) {}
             if (keepIdx < 0 || keepIdx >= tm.tabs.size())
                 keepIdx = splitIndexOf(activeTab());
             if (keepIdx < 0 || keepIdx >= tm.tabs.size())
                 keepIdx = Math.max(0, Math.min(tm.active, tm.tabs.size() - 1));
             showTab(keepIdx);
+            try { setupHoverButton(); } catch (Throwable ignored) {}
             if (toast) Fx.toast(this, "Split closed");
             try {
-                com.bolt.browser.util.Diag.log(this, "split exit");
+                com.bolt.browser.util.Diag.log(this, "split exit cleanup views="
+                        + lastSplitExitCleanup + " hover="
+                        + (hoverBtn != null && hoverBtn.shown() ? 1 : 0)
+                        + " bars=reset");
             } catch (Throwable ignored) {}
         } catch (Throwable ignored) {}
     }
+    /** the count the P5.3 unmount cleanup reported on the last exit. */
+    protected int lastSplitExitCleanup = 0;
 
     /**
      * v1.3.25 — the media tab's "dedicated RAM": a dynamic WebView renderer
@@ -29149,7 +29189,26 @@ public class BrowserActivity extends AppCompatActivity {
                 } catch (Throwable ignored) {}
             }
             if (hoverBtn != null)
-                hoverBtn.setVisible(fabOn && customView == null);
+                syncHoverDoor(fabOn);
+        } catch (Throwable ignored) {}
+    }
+
+    /** v1.4.37-beta113 (P1) — THE RESTORE-DOOR VISIBILITY LAW, the single
+     *  owner: the floating button shows ONLY when there IS hidden chrome to
+     *  bring back (the FAB's hidden state, split fullscreen, or fullscreen
+     *  browsing). In fully-restored normal browsing it is GONE — the owner:
+     *  "I don't want the fullscreen button due to split screen to remain
+     *  after I exit split screen." The beta111 "normal-mode FAB works" win
+     *  is preserved: the button shows the moment the chrome IS hidden, and
+     *  while fullscreen browsing is on (its original v1.3.39 job).
+     *  Every chrome-visibility door calls here (setupHoverButton,
+     *  setSplitFullscreen, toggleChromeByFab, refreshSplitPaneBarVisibility)
+     *  so the button can never lag the state it restores. */
+    protected void syncHoverDoor(boolean fabOn) {
+        try {
+            if (hoverBtn != null)
+                hoverBtn.setVisible(fabOn && customView == null
+                        && (chromeHidden || splitFullscreen || fullscreenOn()));
         } catch (Throwable ignored) {}
     }
 

@@ -9,6 +9,7 @@ import org.robolectric.RobolectricTestRunner;
 import org.robolectric.annotation.Config;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
@@ -123,6 +124,47 @@ public class SplitPaneBarsTest {
                 ((android.widget.FrameLayout.LayoutParams) web.web.getLayoutParams()).topMargin == 0);
         assertTrue("the bottom pane's view lost its inset",
                 ((android.widget.FrameLayout.LayoutParams) botHome.getLayoutParams()).bottomMargin == 0);
+    }
+
+    @Test
+    public void exitSplit_fullRestore_noHoverButtonNoHiddenChrome() {
+        BrowserActivity a = fresh();
+        Tab web = addWebTab(a, "https://example.com/");
+        a.enterSplitView();
+        assertTrue(a.splitOn());
+        // the split-induced hidden chrome (the FAB tap or split fullscreen)
+        a.toggleChromeByFab();
+        assertTrue("chrome hidden inside split", a.chromeHidden);
+        a.exitSplitView(false);
+        assertTrue(!a.splitOn());
+        // P113 (P1) — THE EXIT FULL-RESTORE: the split session's hidden-
+        // chrome state dies with the split; the global bars re-assert
+        // VISIBLE; the hover/FAB button (the restore door) leaves with
+        // nothing left to restore (the owner: "I don't want the fullscreen
+        // button due to split screen to remain after I exit split screen").
+        assertFalse("the split session's hidden chrome cleared", a.chromeHidden);
+        android.view.View tg = a.findViewById(com.bolt.browser.R.id.top_group);
+        android.view.View bb = a.findViewById(com.bolt.browser.R.id.bottombar);
+        assertTrue("the top bar container is back",
+                tg == null || tg.getVisibility() == android.view.View.VISIBLE);
+        assertTrue("the bottom bar is back",
+                bb == null || bb.getVisibility() == android.view.View.VISIBLE);
+        assertTrue("the hover button left with the split",
+                a.hoverBtn == null || !a.hoverBtn.shown());
+    }
+
+    @Test
+    public void splitFullscreen_showsTheRestoreDoor_restoredChromeHidesIt() {
+        BrowserActivity a = fresh();
+        Tab web = addWebTab(a, "https://example.com/");
+        a.enterSplitView();
+        assertTrue(a.splitOn());
+        a.setSplitFullscreen(true, "test");
+        assertTrue("the restore door shows while split fullscreen hides chrome",
+                a.hoverBtn != null && a.hoverBtn.shown());
+        a.setSplitFullscreen(false, "test");
+        assertTrue("restored pane chrome hides the door",
+                a.hoverBtn != null && !a.hoverBtn.shown());
     }
 
     @Test

@@ -82,19 +82,30 @@ public class ChromeFabTest {
         BrowserActivity a = controller().get();
         View f = fab(a);
         assertNotNull("the floating chrome button is installed", f);
-        assertEquals(View.VISIBLE, f.getVisibility());
+        // v1.4.37-beta113 re-point (P1, dated): THE RESTORE-DOOR LAW — the
+        // button shows only when there IS hidden chrome to restore (the
+        // owner: "I don't want the fullscreen button due to split screen
+        // to remain after I exit split screen"). A fresh fully-restored
+        // normal-mode screen carries NO button; the tap-to-hide door that
+        // reveals it runs through the chrome-fab toggle below.
+        assertEquals("restored normal chrome: the door is GONE",
+                View.GONE, f.getVisibility());
         View tg = a.findViewById(R.id.top_group);
         View bb = a.findViewById(R.id.bottombar);
         assertEquals(View.VISIBLE, tg.getVisibility());
         assertEquals(View.VISIBLE, bb.getVisibility());
-        f.performClick();
+        a.toggleChromeByFab();
         assertTrue("tap hides chrome", a.chromeHidden);
         assertEquals("top chrome hidden", View.GONE, tg.getVisibility());
         assertEquals("bottom chrome hidden", View.GONE, bb.getVisibility());
-        f.performClick();
+        assertEquals("hidden chrome: the restore door SHOWS",
+                View.VISIBLE, f.getVisibility());
+        a.toggleChromeByFab();
         assertFalse("second tap brings chrome back", a.chromeHidden);
         assertEquals("top chrome back", View.VISIBLE, tg.getVisibility());
         assertEquals("bottom chrome back", View.VISIBLE, bb.getVisibility());
+        assertEquals("restored chrome hides the door again",
+                View.GONE, f.getVisibility());
     }
 
     @Test
