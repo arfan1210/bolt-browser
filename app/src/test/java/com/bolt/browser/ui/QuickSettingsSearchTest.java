@@ -153,9 +153,18 @@ public class QuickSettingsSearchTest {
         collect(d.getWindow().getDecorView(), "EditText", fields);
         EditText et = (EditText) fields.get(0);
         et.setText("mypasswordishunter2");
-        org.robolectric.shadows.ShadowLooper.idleMainLooper(400L, java.util.concurrent.TimeUnit.MILLISECONDS);
+        // v1.4.37-beta113 (zai-A hardening): the diag line rides a background
+        // writer — a single fixed-idle read lost the race under full-suite
+        // load (the run-1 false RED). Poll a bounded 2 s window instead; the
+        // two assertions themselves are unchanged (nothing weakened).
         String tail = "";
-        try { tail = com.bolt.browser.util.Diag.tail(a, 5000); } catch (Throwable ignored) {}
+        long deadline = System.currentTimeMillis() + 2000L;
+        while (System.currentTimeMillis() < deadline) {
+            org.robolectric.shadows.ShadowLooper.idleMainLooper(
+                    50L, java.util.concurrent.TimeUnit.MILLISECONDS);
+            try { tail = com.bolt.browser.util.Diag.tail(a, 5000); } catch (Throwable ignored) {}
+            if (tail.contains("quick search len=")) break;
+        }
         assertTrue("the diag names the search: len/results/shown",
                 tail.contains("quick search len="));
         assertTrue("the query TEXT never rides the DevLog (the DIAG SECRET LAW)",

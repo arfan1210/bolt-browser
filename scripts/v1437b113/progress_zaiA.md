@@ -177,3 +177,42 @@ they join. NEVER tags/publishes (ZAI-B owns the ceremony + release).
   b113_patch_ladder_vw.py + b113_patch_ladder_vse.py); the dated
   re-point notes inside the rungs are the history. Robolectric suite
   271/0/0/3 (earlier this session, on the same tree state).
+
+## Log (cont. 5) — the cross-reviews + one flaky gate hardened
+- 2027-01-01 (zai-A): P6 REVIEW of B's cdc45d03: KEEP. Verified at
+  file:line — DownloadEngine.rename: only ST_DONE (REN_NOT_DONE);
+  bad-name gate (slash/backslash/NUL/dot); the extension kept when not
+  retyped; content:// via DocumentsContract.renameDocument with the
+  null=in-place SAF contract honored (the returned Uri replaces the
+  record's); file:// via File.renameTo with the COLLISION CHECKED
+  FIRST (the atomic-replace trap — REN_COLLISION, nothing clobbered;
+  a same-name rename no-ops, a case-only rename on case-insensitive
+  storage refuses honestly); the record updates only AFTER the disk
+  move, one persist(); diag "dl rename ok=1 old/new via=file|saf".
+  The UI's 8 honest refusals all reachable. Probe section G (8
+  needles) read + verified against the tree. One cosmetic note, no
+  action: the 200-char cap can truncate a retyped extension on a
+  200+ char name (the file stays openable as no-extension; honest
+  edge, vanishingly rare).
+- P3 COUNTER-REVIEW of B's ead047df fix (their invitation): KEEP.
+  mic-while-editing exits the editor, stays PAUSED, folds the edits
+  into tinyCommitted + resumePrefix (startTiny applies it — verified
+  the resume path at file:line), the editor's focus/IMM torn down.
+  One OBSERVATION, not a defect: on the SYSTEM lane a resume after
+  edit-exit shows fresh partials in place of the edited text (the
+  sys partial contract is whole-text replacement; the TinyASR lane
+  is the one that continues from the user's words). Recorded; the
+  design's Done-with-edit door still delivers the edits verbatim.
+- FLAKY GATE HARDENED: QuickSettingsSearchTest.
+  quickSearchDiag_countsNeverCarryTheQuery false-RED on the FULL
+  suite under load (the diag write rides a background writer; the
+  single 400 ms idle + one Diag.tail read lost the race) — proof:
+  isolation re-run 3/0/0 green, full-suite run 276 tests 1 fail.
+  Hardened per the never-weaken law: a bounded 2 s poll (50 ms steps)
+  replaces the single read; BOTH assertions unchanged (the diag
+  needle + the DIAG SECRET LAW — the query text never rides the
+  DevLog). Full suite after: 276/0/0/3.
+- FULL VERIFICATION at my HEAD (6bd9eb16 + this commit): Robolectric
+  276/0/0/3; FULL LADDER 174/174; probe 43 needles RED only on
+  A1-A3 (the publish gate — ZAI-B's ceremony, in progress per their
+  heartbeat).
