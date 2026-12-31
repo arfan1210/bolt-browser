@@ -1,0 +1,506 @@
+# Owner's beta109 field logs — TWO verbatim captures (LOG A: the split incident window; LOG B: voice + settings), as pasted by the owner on 2026-12-31.
+# UNEDITED. First lines of each capture were already truncated when received. Device: Realme RMX2020, Android 10; app v1.4.37-beta109 vc256; WebView 159.0.8154.107.
+# Committed as evidence for the beta111 diagnosis (activity recreation in a live process, 14:12:49.979 -> 14:12:52.677).
+# '#' comment lines above are the only addition; everything below is the owner's text.
+
+=================== LOG A (crash window) — verbatim, first line truncated as received ===================
+est)
+12-31 14:02:16.874 net consult host=z.ai intercepts=5 mainframe=0 sub=5 blocked=0 allowed=0 avgNs=460299 fast=5914
+12-31 14:02:16.887 theme commit host=chat.z.ai dark=1 renderer=1 stub=0
+12-31 14:02:16.891 viewport host=z.ai meta=strict
+12-31 14:02:17.274 ux nav host=z.ai src=tap tap=0 start=568 commit=750 finish=738 dark=0 usable=1150 ready=1138 flashes=0 blocked=3 allowed=0
+12-31 14:02:23.587 sess mark=pause bg=0
+12-31 14:02:24.209 tabs slept=0 pressure=1
+12-31 14:02:24.235 mem pss=258498KB total=2788MB awake=2
+12-31 14:02:24.236 trimMemory level=80 thumbnailsDropped=0
+12-31 14:02:24.244 session summary inj=1 injBytes=186 slowCommitMs=0 slowFinishMs=156 uxFlashMax=0 uxBlockedTot=3 fpsMin=n/a fpsAvg=n/a preset=strong fMB=3 cKB=23 awake=0 uxReadyMed=1138
+12-31 14:02:24.248 tabs slept=0 pressure=0
+12-31 14:02:24.271 mem pss=258611KB total=2788MB awake=2
+12-31 14:02:24.331 snap retain n=6 bytes=182520
+12-31 14:02:24.359 snap retain disk=20
+12-31 14:08:02.638 tabs slept=0 pressure=1
+12-31 14:08:02.664 mem pss=206591KB total=2788MB awake=2
+12-31 14:08:02.668 trimMemory level=80 thumbnailsDropped=0
+12-31 14:10:42.949 sess mark=resume bg=0
+12-31 14:10:57.010 sess mark=pause bg=0
+12-31 14:10:57.258 tabs group-open auto=1
+12-31 14:10:57.755 snap retain n=6 bytes=182520
+12-31 14:10:57.775 snap retain disk=20
+12-31 14:10:58.973 sess mark=resume bg=0
+12-31 14:10:58.991 snap retain n=6 bytes=182520
+12-31 14:10:58.994 snap retain disk=20
+12-31 14:10:59.002 theme arm host=github.com dark=1 renderer=1
+12-31 14:10:59.003 web pool take=hit want=night spare=- prewarmMs=27 refillMs=14
+12-31 14:10:59.055 cosmetic docstart host=github.com bytes=391 css=131 proc=0 sj=0 riders=0 ms=0 sheet=3/0
+12-31 14:10:59.069 tab hist restore idx=3 warm
+12-31 14:10:59.070 tab switch snap=hit src=mem dims=78x169 view=720x1544 fadeMs=200
+12-31 14:10:59.072 rendererPolicies switch anyMedia=false tabs=3 med=0 vis=1 waive=2
+12-31 14:10:59.149 tab switch fadeStart=first-draw src=mem
+12-31 14:11:01.221 snap restore-commit capture tid=1796122836304 src=commit
+12-31 14:11:01.361 viewport host=github.com meta=strict
+12-31 14:11:01.618 load bar host=github.com bar=usable usable=2560 finish=-1
+12-31 14:11:01.831 stall disarm finished
+12-31 14:11:01.833 perf nav commit=523 finish=1156 inj=1 bytes=186 doc=new
+12-31 14:11:01.834 net tally host=github.com blocked=0 allowed=0 bytesBlocked=0KB(est)
+12-31 14:11:01.834 net consult host=github.com intercepts=80 mainframe=0 sub=80 blocked=0 allowed=0 avgNs=463297 fast=6195
+12-31 14:11:02.233 ux nav host=github.com src=restore tap=0 start=1617 commit=2143 finish=2776 dark=0 usable=2543 ready=3176 flashes=0 blocked=0 allowed=0
+12-31 14:11:02.441 theme commit host=github.com dark=1 renderer=1 stub=0
+12-31 14:11:02.455 theme commit host=github.com dark=1 renderer=1 stub=0
+12-31 14:11:02.456 theme commit host=github.com dark=1 renderer=1 stub=0
+12-31 14:11:02.475 theme commit host=github.com dark=1 renderer=1 stub=0
+12-31 14:11:03.034 bars trigger=hide insetDelay=cover animate=1 beat=unified toggles=1
+12-31 14:11:03.035 ime inset-chg 99/92->0/0 kbBar=false bars=false
+12-31 14:11:03.289 bars animate=ran ms=70
+12-31 14:11:07.088 bars trigger=show insetDelay=scroll-idle animate=1 beat=unified toggles=2
+12-31 14:11:07.817 ime inset-chg 0/0->99/92 kbBar=false bars=true
+12-31 14:11:07.817 inset defer applied idleMs=245 show=1
+12-31 14:11:18.705 cosmetic docstart host=githubusercontent.com bytes=24494 css=24184 proc=0 sj=0 riders=0 ms=4 sheet=1585/1
+12-31 14:11:19.153 dl offer githubusercontent.com pbd6d88a5 mime=application/vnd.android.package-archive
+12-31 14:11:19.251 dl prewarm id=17987046791961 githubusercontent.com pbd6d88a5
+12-31 14:11:20.431 dl prewarm-adopt id=17987046791961
+12-31 14:11:20.470 snap sheet parts=87 cls=LinearLayout
+12-31 14:11:21.995 dl result id=17987046791961 done status=200 ct=application/vnd.android.package-archive bytes=2928591/2928591 pw=0
+12-31 14:11:23.039 snap sheet parts=130 cls=LinearLayout
+12-31 14:11:23.097 sess mark=pause bg=0
+12-31 14:11:26.884 snap retain n=6 bytes=182520
+12-31 14:11:26.884 trimMemory level=15 thumbnailsDropped=1
+12-31 14:11:27.119 snap retain disk=20
+12-31 14:11:28.453 webview= door=spare scheme=night renderer=1 algdark_supported=1
+12-31 14:11:28.455 main spike=78 src=pool
+12-31 14:11:29.079 trimMemory level=15 thumbnailsDropped=0
+12-31 14:11:30.595 webview= door=spare2 scheme=day renderer=0 algdark_supported=1
+12-31 14:11:31.257 trimMemory level=15 thumbnailsDropped=0
+12-31 14:11:47.550 startup webview api=removed
+12-31 14:11:48.354 favicons evict freedBytes=1359872
+12-31 14:11:48.926 app start v1.4.37-beta109 vc=256 proc=com.bolt.browser os=10/sdk29 dev=RMX2020 webview=159.0.8154.107 webauthn=supported
+12-31 14:11:49.007 container registry root=app_webview bytes=1354 shape=nested entries=16 counter=25 paths=rel
+12-31 14:11:49.018 container registry root=app_webview_boltinc bytes=583 shape=nested entries=1 counter=1 paths=rel
+12-31 14:11:49.116 container profiles prune removed=1 cands=1 untracked=0 grace=0 registry=nested ms=97 freedBytes=8192
+12-31 14:11:49.504 ime inset-chg 0/0->99/92 kbBar=false bars=true
+12-31 14:11:49.505 cache guard ok 0
+12-31 14:11:49.513 edgeNav excl=0 band=37 cap=340 rects= door=system
+12-31 14:11:50.089 engine pill set engine=0 res=ic_engine_google
+12-31 14:11:50.112 tabs cold=1 active=0 act=android.intent.action.MAIN
+12-31 14:11:50.112 theme arm host=github.com dark=1 renderer=1
+12-31 14:11:50.113 web pool take=miss want=night spare=- prewarmMs=-1 refillMs=-1
+12-31 14:11:50.756 filters ready rules=67514 ms=1698 gen=1 pss=106.4MB preset=strong stage=core
+12-31 14:11:50.757 adprobe blocked=2/2 preset=strong
+12-31 14:11:50.757 filters weight ak=2514/71KB el=59423/2227KB pl=3581/70KB am=1566/574KB au=421/108KB ac=1637/1033KB cs=0/0KB sx=3/0KB cd=6/0KB total=67514/2.9MB preset=strong
+12-31 14:11:50.759 filters state el=2228KB/0d ep=asset pl=asset am=579KB/0d au=108KB/0d ac=1034KB/0d hz=asset ak=71KB/0d preset=strong
+12-31 14:11:50.759 filters heavy warm scheduled trigger=firstPaint cap=45000ms
+12-31 14:11:51.088 storage breakdown phase=deepReclaim-before data=41160kb cache=35088kb total=76248kb ext=16kb webViewDefault=9996kb profiles=4740kb httpCache=35080kb snaps=220kb histBlobs=329kb filtersDerived=4060kb dbs=36kb prefs=140kb vault=16kb downloads=8kb crash=0kb offline=2240kb other=1146kb voiceModels=0kb favicons=1092kb codeCache=0kb gpuCache=0kb blob=48kb localStorage=7088kb serviceWorker=16kb sharedProto=1112kb fontCache=0kb pnacl=0kb webviewMisc=0kb trulyUnknown=592kb noBackup=8224kb deDir=56kb histTabs=25 files=1721 dirs=156 seen=12 ms=1588 partial=0 resumed=0 prefsFiles=17 prefsRest=96kb prefsTop=bolt_dark_verdicts=12kb;WebViewProfilePrefsWebViewProfilePrefsPr…=8kb;WebViewProfilePrefsWebViewProfilePrefsPr…=8kb;bolt_container_profile_dirs=8kb;com.google.mlkit.internal=8kb noBackupTop=.webview=4120kb;.webview_boltinc=4112kb
+12-31 14:11:51.184 webview= door=construct scheme=night renderer=1 algdark_supported=1
+12-31 14:11:51.236 webauthn enable ok (browser mode, webView=159.0.8154.107); platform passkeys GATED: Android <14 uses GMS FIDO2 browser APIs (Google-verified browsers only)
+12-31 14:11:51.396 storage budget total=28mb over=0 cache=34mb blocks=1 evictTo=64mb warn=96mb
+12-31 14:11:51.456 cosmetic docstart host=github.com bytes=346 css=86 proc=0 sj=0 riders=0 ms=2 sheet=1/0
+12-31 14:11:51.518 voice tier evict name=moonshine-tiny-ONNX freedBytes=0kb
+12-31 14:11:51.528 tab hist restore idx=0 cold
+12-31 14:11:51.533 rendererPolicies switch anyMedia=false tabs=1 med=0 vis=1 waive=0
+12-31 14:11:51.550 profile trim kept=4 trimmed=0 freedBytes=0
+12-31 14:11:51.872 storage deepReclaim freedMB=0 items=cache=0mb profiles=0/0mb snaps=0 filters=0mb prefsSwept=0kb diet=0/0kb crash=0mb before=74 after=74 dataBefore=40 dataAfter=40 ms=2374
+12-31 14:11:51.872 storage breakdown phase=deepReclaim-after data=41176kb cache=35176kb total=76352kb ext=16kb webViewDefault=10000kb profiles=4740kb httpCache=35168kb snaps=220kb histBlobs=329kb filtersDerived=4060kb dbs=36kb prefs=140kb vault=16kb downloads=8kb crash=0kb offline=2240kb other=1150kb voiceModels=0kb favicons=1092kb codeCache=0kb gpuCache=0kb blob=48kb localStorage=7088kb serviceWorker=16kb sharedProto=1112kb fontCache=0kb pnacl=0kb webviewMisc=0kb trulyUnknown=592kb noBackup=8232kb deDir=56kb histTabs=25 files=1724 dirs=165 seen=12 ms=296 partial=0 resumed=0 prefsFiles=17 prefsRest=96kb prefsTop=bolt_dark_verdicts=12kb;WebViewProfilePrefsWebViewProfilePrefsPr…=8kb;WebViewProfilePrefsWebViewProfilePrefsPr…=8kb;bolt_container_profile_dirs=8kb;com.google.mlkit.internal=8kb noBackupTop=.webview=4120kb;.webview_boltinc=4112kb
+12-31 14:11:51.971 sess mark=resume bg=0
+12-31 14:11:51.972 perf launch ms=2887 restore=20 n=1 blobs=47 blobN=11 prewarm=-1 firstPaint=-1
+12-31 14:11:52.065 update heal v1.4.37-beta109 (launcher + model diet + sweep)
+12-31 14:11:52.644 filters ready rules=69151 ms=1884 gen=2 pss=106.4MB preset=strong
+12-31 14:11:52.645 adprobe blocked=2/2 preset=strong
+12-31 14:11:52.645 filters weight ak=2514/71KB el=59423/2227KB pl=3581/70KB am=1566/574KB au=421/108KB ac=1637/1033KB cs=0/0KB sx=3/0KB cd=6/0KB total=69151/3.9MB preset=strong
+12-31 14:11:52.645 filters state el=2228KB/0d ep=asset pl=asset am=579KB/0d au=108KB/0d ac=1034KB/0d hz=asset ak=71KB/0d preset=strong
+12-31 14:11:53.005 edgeNav excl=2 band=37 cap=340 rects=[0,1204,37,1544][683,1204,720,1544] door=bolt
+12-31 14:11:53.762 incognito wipe freedBytes=5423104
+12-31 14:11:53.772 favicons evict freedBytes=0
+12-31 14:11:53.827 cache guard ls-kept 2mb (logins)
+12-31 14:11:53.864 cache guard exit door=update 0mb freed=12mb freedBy=cache:0mb,appcache:0mb,extcache:0mb,site:7mb,incognito:5mb,favicons:0mb deep=1 found=wv:Default=1mb Profile 25=1mb Profile 22=1mb Profile 23=1mb Profile 9=1mb | files:filters=3mb | files:offline=2mb
+12-31 14:11:54.014 launch deferred restore=126 blobs=11 ms=47
+12-31 14:11:54.018 tunnel on port=41277 v1.4.37-beta109
+12-31 14:11:54.134 trimMemory level=15 thumbnailsDropped=0
+12-31 14:11:54.135 rendererPolicies trim anyMedia=false tabs=1 med=0 vis=0 waive=1
+12-31 14:11:54.147 fx play mode=STARTUP icon=4 parent=decor native=1
+12-31 14:11:54.152 fx start ok icon=4 ms=2100 native=1
+12-31 14:11:54.161 fx paint native icon=4 p=0
+12-31 14:11:54.300 webview= door=spare scheme=night renderer=1 algdark_supported=1
+12-31 14:11:54.336 cosmetic docstart swap host=github.com
+12-31 14:11:54.337 cosmetic docstart host=github.com bytes=391 css=131 proc=0 sj=0 riders=0 ms=0 sheet=3/0
+12-31 14:11:55.125 snap restore-commit capture tid=1796122836304 src=commit
+12-31 14:11:55.126 dark e2 host=github.com engine=algdark
+12-31 14:11:55.610 load bar host=github.com bar=usable usable=1283 finish=-1
+12-31 14:11:55.611 viewport host=github.com meta=strict
+12-31 14:11:55.612 storage breakdown phase=startup data=23792kb cache=2404kb total=26196kb ext=16kb webViewDefault=5752kb profiles=4576kb httpCache=2396kb snaps=220kb histBlobs=328kb filtersDerived=4060kb dbs=36kb prefs=148kb vault=16kb downloads=8kb crash=0kb offline=2240kb other=1147kb voiceModels=0kb favicons=1092kb codeCache=0kb gpuCache=0kb blob=40kb localStorage=2432kb serviceWorker=16kb sharedProto=1024kb fontCache=0kb pnacl=0kb webviewMisc=0kb trulyUnknown=592kb noBackup=8kb deDir=56kb histTabs=25 files=521 dirs=113 seen=12 ms=114 partial=0 resumed=0 prefsFiles=18 prefsRest=104kb prefsTop=bolt_dark_verdicts=12kb;WebViewProfilePrefsWebViewProfilePrefsPr…=8kb;WebViewProfilePrefsWebViewProfilePrefsPr…=8kb;bolt_container_profile_dirs=8kb;com.google.mlkit.internal=8kb noBackupTop=.webview=8kb
+12-31 14:11:55.995 webview= door=spare2 scheme=day renderer=0 algdark_supported=1
+12-31 14:11:55.997 stall disarm finished
+12-31 14:11:56.007 perf nav commit=760 finish=1671 inj=1 bytes=186 doc=new
+12-31 14:11:56.007 net tally host=github.com blocked=0 allowed=0 bytesBlocked=0KB(est)
+12-31 14:11:56.008 net consult host=github.com intercepts=81 mainframe=0 sub=81 blocked=0 allowed=0 avgNs=704302 fast=83
+12-31 14:11:56.223 theme commit host=github.com dark=1 renderer=1 stub=0
+12-31 14:11:56.399 fx finish started=true icon=4 native=1
+12-31 14:11:56.408 ux nav host=github.com src=none tap=0 start=0 commit=768 finish=1680 dark=0 usable=1168 ready=2081 flashes=0 blocked=0 allowed=0
+12-31 14:11:56.733 theme commit host=github.com dark=1 renderer=1 stub=0
+12-31 14:11:56.733 theme commit host=github.com dark=1 renderer=1 stub=0
+12-31 14:11:57.006 theme commit host=github.com dark=1 renderer=1 stub=0
+12-31 14:11:57.629 engine logo set engine=0 res=ic_engine_google
+12-31 14:11:57.652 spec preconnect host=https://www.google.com api=1
+12-31 14:11:58.043 edgeNav excl=2 band=37 cap=340 rects=[0,714,37,1054][683,714,37,1054] door=bolt
+12-31 14:11:58.047 ime inset-kb-release 99/92->99/0 kbBar=true bars=true
+12-31 14:11:58.838 edgeNav excl=2 band=37 cap=340 rects=[0,1204,37,1544][683,1204,720,1544] door=bolt
+12-31 14:11:58.839 ime inset-chg 99/0->99/92 kbBar=false bars=true
+12-31 14:11:58.843 trimMemory level=15 thumbnailsDropped=0
+12-31 14:12:00.343 web pool refill deferred=idle window=218ms
+12-31 14:12:01.429 snap sheet parts=60 cls=LinearLayout
+12-31 14:12:01.515 snap retain n=1 bytes=30420
+12-31 14:12:01.528 tab switch snap=skeleton src=none view=720x1544 fadeMs=200
+12-31 14:12:01.552 snap retain disk=20
+12-31 14:12:01.553 tab switch snap=hit src=full dims=315x676 view=720x1544 fadeMs=200
+12-31 14:12:01.555 rendererPolicies switch anyMedia=false tabs=1 med=0 vis=1 waive=0
+12-31 14:12:01.583 ime inset-chg 99/92->0/0 kbBar=false bars=true
+12-31 14:12:01.583 split enter top=3 bot=4
+12-31 14:12:01.583 split ratio top=53 bot=47 src=restore pair=0
+12-31 14:12:01.938 tab switch fadeStart=first-draw src=full
+12-31 14:12:08.880 split bar pane=bot action=overflow
+12-31 14:12:11.221 split bar pane=bot action=pick
+12-31 14:12:11.330 sess mark=pause bg=0
+12-31 14:12:11.335 rendererPolicies pause anyMedia=false tabs=1 med=0 vis=0 waive=1
+12-31 14:12:12.213 session summary imeInsetChg=4 launchMs=2887 inj=1 injBytes=186 slowCommitMs=760 slowFinishMs=1671 uxFlashMax=0 uxBlockedTot=0 switches=2 snapSrcfull=1 fpsMin=n/a fpsAvg=n/a preset=strong fMB=3 cKB=0 awake=0 uxReadyMed=2081
+12-31 14:12:20.600 split pick menu pane=bot via=tabmenu
+12-31 14:12:20.635 split pick pane=bot tab=1 via=tabmenu title=LOOP LAW (MAINTAINER.md stan…
+12-31 14:12:20.636 theme arm host=chat.z.ai dark=1 renderer=1
+12-31 14:12:20.637 web pool take=hit want=night spare=day prewarmMs=19 refillMs=20
+12-31 14:12:20.710 cosmetic docstart host=z.ai bytes=24494 css=24184 proc=0 sj=0 riders=0 ms=18 sheet=1585/1
+12-31 14:12:20.717 tab hist restore idx=1 cold
+12-31 14:12:20.731 snap disk hit decodeMs=13 bytes=4006
+12-31 14:12:20.731 tab switch snap=hit src=disk dims=78x169 view=720x1544 fadeMs=200
+12-31 14:12:20.733 ime inset-chg 0/0->99/92 kbBar=false bars=true
+12-31 14:12:20.733 rendererPolicies switch anyMedia=false tabs=2 med=0 vis=1 waive=1
+12-31 14:12:20.738 split remount top=3 bot=1
+12-31 14:12:20.740 sess mark=resume bg=0
+12-31 14:12:20.864 tab switch fadeStart=first-draw src=disk
+12-31 14:12:21.571 cosmetic pageCss host=z.ai bytes=24184
+12-31 14:12:22.048 stall disarm progress
+12-31 14:12:22.065 dark e2 host=chat.z.ai engine=algdark
+12-31 14:12:22.066 perf nav commit=0 finish=455 inj=1 bytes=186 doc=spa
+12-31 14:12:22.066 net tally host=z.ai blocked=3 allowed=0 bytesBlocked=144KB(est)
+12-31 14:12:22.066 net consult host=z.ai intercepts=15 mainframe=0 sub=15 blocked=3 allowed=0 avgNs=611717 fast=378
+12-31 14:12:22.084 snap restore-commit capture tid=1795183300763 src=commit
+12-31 14:12:22.085 tunnel refuse host=www.googletagmanager.com base=googletagmanager.com p2f
+12-31 14:12:22.086 theme commit host=chat.z.ai dark=1 renderer=1 stub=0
+12-31 14:12:22.089 viewport host=chat.z.ai meta=strict
+12-31 14:12:22.106 tunnel refuse host=sdk.rum.aliyuncs.com base=aliyuncs.com p2f
+12-31 14:12:22.163 webview= door=spare scheme=night renderer=1 algdark_supported=1
+12-31 14:12:22.467 ux nav host=z.ai src=restore tap=0 start=895 commit=1362 finish=1355 dark=0 usable=1762 ready=1756 flashes=0 blocked=3 allowed=0
+12-31 14:12:24.137 split bar pane=bot action=overflow
+12-31 14:12:27.354 split bar pane=bot action=overflow
+12-31 14:12:32.316 snap sheet parts=503 cls=LinearLayout
+12-31 14:12:32.357 edgeNav excl=2 band=37 cap=340 rects=[0,1260,37,1600][683,1260,720,1600] door=bolt
+12-31 14:12:38.980 snap sheet parts=503 cls=LinearLayout
+12-31 14:12:39.005 edgeNav excl=2 band=37 cap=340 rects=[0,1204,37,1544][683,1204,720,1544] door=bolt
+12-31 14:12:45.793 split ratio top=48 bot=52 src=drag pair=1
+12-31 14:12:48.606 split ratio top=49 bot=51 src=drag pair=1
+12-31 14:12:49.979 split bar pane=bot action=pick
+12-31 14:12:50.011 sess mark=pause bg=0
+12-31 14:12:51.498 session summary switches=1 snapSrcdisk=1 imeInsetChg=1 inj=1 injBytes=186 slowCommitMs=0 slowFinishMs=455 uxFlashMax=0 uxBlockedTot=3 fpsMin=n/a fpsAvg=n/a preset=strong fMB=3 cKB=23 awake=1 uxReadyMed=1756
+12-31 14:12:51.531 snap retain n=2 bytes=45900
+12-31 14:12:51.587 snap retain disk=20
+12-31 14:12:52.322 sess mark=resume bg=0
+12-31 14:12:52.356 sess mark=pause bg=0
+12-31 14:12:52.387 snap retain n=2 bytes=45900
+12-31 14:12:52.390 snap retain disk=20
+12-31 14:12:52.512 ime inset-chg 0/0->99/92 kbBar=false bars=true
+12-31 14:12:52.515 edgeNav excl=0 band=37 cap=340 rects= door=system
+12-31 14:12:52.523 cache guard ok 0
+12-31 14:12:52.672 engine pill set engine=0 res=ic_engine_google
+12-31 14:12:52.677 tabs cold=126 active=1 act=android.intent.action.MAIN
+12-31 14:12:52.678 theme arm host=chat.z.ai dark=1 renderer=1
+12-31 14:12:52.679 web pool take=hit want=night spare=day prewarmMs=19 refillMs=25
+12-31 14:12:52.680 filters coalesce skip=unchanged gen=2
+12-31 14:12:52.716 cosmetic docstart host=z.ai bytes=24494 css=24184 proc=0 sj=0 riders=0 ms=2 sheet=1585/1
+12-31 14:12:52.721 tab hist restore idx=1 warm
+12-31 14:12:52.723 rendererPolicies switch anyMedia=false tabs=1 med=0 vis=1 waive=0
+12-31 14:12:52.803 sess mark=resume bg=0
+12-31 14:12:52.804 perf launch ms=358 restore=20 n=126 blobs=47 blobN=11 prewarm=19 firstPaint=-1
+12-31 14:12:52.836 storage budget total=7mb over=0 cache=20mb blocks=1 evictTo=64mb warn=96mb
+12-31 14:12:52.917 edgeNav excl=2 band=37 cap=340 rects=[0,1204,37,1544][683,1204,720,1544] door=bolt
+12-31 14:12:53.285 cosmetic pageCss host=z.ai bytes=24184
+12-31 14:12:53.407 stall disarm progress
+12-31 14:12:53.415 dark e2 host=z.ai engine=algdark
+12-31 14:12:53.415 perf nav commit=0 finish=147 inj=1 bytes=186 doc=spa
+12-31 14:12:53.416 net tally host=z.ai blocked=0 allowed=0 bytesBlocked=0KB(est)
+12-31 14:12:53.416 net consult host=z.ai intercepts=8 mainframe=0 sub=8 blocked=0 allowed=0 avgNs=340274 fast=7
+12-31 14:12:53.426 theme commit host=z.ai dark=1 renderer=1 stub=0
+12-31 14:12:53.426 viewport host=z.ai meta=strict
+12-31 14:12:53.818 ux nav host=z.ai src=restore tap=0 start=547 commit=701 finish=700 dark=0 usable=1101 ready=1101 flashes=0 blocked=3 allowed=0
+12-31 14:12:54.197 webview= door=spare scheme=night renderer=1 algdark_supported=1
+12-31 14:12:58.732 storage breakdown phase=startup data=28276kb cache=20724kb total=49000kb ext=16kb webViewDefault=5800kb profiles=4576kb httpCache=20716kb snaps=220kb histBlobs=329kb filtersDerived=4060kb dbs=36kb prefs=148kb vault=16kb downloads=8kb crash=0kb offline=2240kb other=1158kb voiceModels=0kb favicons=1092kb codeCache=0kb gpuCache=0kb blob=48kb localStorage=2432kb serviceWorker=16kb sharedProto=1024kb fontCache=0kb pnacl=0kb webviewMisc=0kb trulyUnknown=592kb noBackup=4112kb deDir=368kb histTabs=25 files=1509 dirs=126 seen=12 ms=221 partial=0 resumed=1 prefsFiles=18 prefsRest=104kb prefsTop=bolt_dark_verdicts=12kb;WebViewProfilePrefsWebViewProfilePrefsPr…=8kb;WebViewProfilePrefsWebViewProfilePrefsPr…=8kb;bolt_container_profile_dirs=8kb;com.google.mlkit.internal=8kb noBackupTop=.webview=4112kb
+12-31 14:12:59.192 snap sheet parts=112 cls=LinearLayout
+
+=================== LOG B (voice + settings window) — verbatim, first line truncated as received; overlaps LOG A 14:12:01-14:12:59 ===================
+ererPolicies switch anyMedia=false tabs=1 med=0 vis=1 waive=0
+12-31 14:12:01.583 ime inset-chg 99/92->0/0 kbBar=false bars=true
+12-31 14:12:01.583 split enter top=3 bot=4
+12-31 14:12:01.583 split ratio top=53 bot=47 src=restore pair=0
+12-31 14:12:01.938 tab switch fadeStart=first-draw src=full
+12-31 14:12:08.880 split bar pane=bot action=overflow
+12-31 14:12:11.221 split bar pane=bot action=pick
+12-31 14:12:11.330 sess mark=pause bg=0
+12-31 14:12:11.335 rendererPolicies pause anyMedia=false tabs=1 med=0 vis=0 waive=1
+12-31 14:12:12.213 session summary imeInsetChg=4 launchMs=2887 inj=1 injBytes=186 slowCommitMs=760 slowFinishMs=1671 uxFlashMax=0 uxBlockedTot=0 switches=2 snapSrcfull=1 fpsMin=n/a fpsAvg=n/a preset=strong fMB=3 cKB=0 awake=0 uxReadyMed=2081
+12-31 14:12:20.600 split pick menu pane=bot via=tabmenu
+12-31 14:12:20.635 split pick pane=bot tab=1 via=tabmenu title=LOOP LAW (MAINTAINER.md stan…
+12-31 14:12:20.636 theme arm host=chat.z.ai dark=1 renderer=1
+12-31 14:12:20.637 web pool take=hit want=night spare=day prewarmMs=19 refillMs=20
+12-31 14:12:20.710 cosmetic docstart host=z.ai bytes=24494 css=24184 proc=0 sj=0 riders=0 ms=18 sheet=1585/1
+12-31 14:12:20.717 tab hist restore idx=1 cold
+12-31 14:12:20.731 snap disk hit decodeMs=13 bytes=4006
+12-31 14:12:20.731 tab switch snap=hit src=disk dims=78x169 view=720x1544 fadeMs=200
+12-31 14:12:20.733 ime inset-chg 0/0->99/92 kbBar=false bars=true
+12-31 14:12:20.733 rendererPolicies switch anyMedia=false tabs=2 med=0 vis=1 waive=1
+12-31 14:12:20.738 split remount top=3 bot=1
+12-31 14:12:20.740 sess mark=resume bg=0
+12-31 14:12:20.864 tab switch fadeStart=first-draw src=disk
+12-31 14:12:21.571 cosmetic pageCss host=z.ai bytes=24184
+12-31 14:12:22.048 stall disarm progress
+12-31 14:12:22.065 dark e2 host=chat.z.ai engine=algdark
+12-31 14:12:22.066 perf nav commit=0 finish=455 inj=1 bytes=186 doc=spa
+12-31 14:12:22.066 net tally host=z.ai blocked=3 allowed=0 bytesBlocked=144KB(est)
+12-31 14:12:22.066 net consult host=z.ai intercepts=15 mainframe=0 sub=15 blocked=3 allowed=0 avgNs=611717 fast=378
+12-31 14:12:22.084 snap restore-commit capture tid=1795183300763 src=commit
+12-31 14:12:22.085 tunnel refuse host=www.googletagmanager.com base=googletagmanager.com p2f
+12-31 14:12:22.086 theme commit host=chat.z.ai dark=1 renderer=1 stub=0
+12-31 14:12:22.089 viewport host=chat.z.ai meta=strict
+12-31 14:12:22.106 tunnel refuse host=sdk.rum.aliyuncs.com base=aliyuncs.com p2f
+12-31 14:12:22.163 webview= door=spare scheme=night renderer=1 algdark_supported=1
+12-31 14:12:22.467 ux nav host=z.ai src=restore tap=0 start=895 commit=1362 finish=1355 dark=0 usable=1762 ready=1756 flashes=0 blocked=3 allowed=0
+12-31 14:12:24.137 split bar pane=bot action=overflow
+12-31 14:12:27.354 split bar pane=bot action=overflow
+12-31 14:12:32.316 snap sheet parts=503 cls=LinearLayout
+12-31 14:12:32.357 edgeNav excl=2 band=37 cap=340 rects=[0,1260,37,1600][683,1260,720,1600] door=bolt
+12-31 14:12:38.980 snap sheet parts=503 cls=LinearLayout
+12-31 14:12:39.005 edgeNav excl=2 band=37 cap=340 rects=[0,1204,37,1544][683,1204,720,1544] door=bolt
+12-31 14:12:45.793 split ratio top=48 bot=52 src=drag pair=1
+12-31 14:12:48.606 split ratio top=49 bot=51 src=drag pair=1
+12-31 14:12:49.979 split bar pane=bot action=pick
+12-31 14:12:50.011 sess mark=pause bg=0
+12-31 14:12:51.498 session summary switches=1 snapSrcdisk=1 imeInsetChg=1 inj=1 injBytes=186 slowCommitMs=0 slowFinishMs=455 uxFlashMax=0 uxBlockedTot=3 fpsMin=n/a fpsAvg=n/a preset=strong fMB=3 cKB=23 awake=1 uxReadyMed=1756
+12-31 14:12:51.531 snap retain n=2 bytes=45900
+12-31 14:12:51.587 snap retain disk=20
+12-31 14:12:52.322 sess mark=resume bg=0
+12-31 14:12:52.356 sess mark=pause bg=0
+12-31 14:12:52.387 snap retain n=2 bytes=45900
+12-31 14:12:52.390 snap retain disk=20
+12-31 14:12:52.512 ime inset-chg 0/0->99/92 kbBar=false bars=true
+12-31 14:12:52.515 edgeNav excl=0 band=37 cap=340 rects= door=system
+12-31 14:12:52.523 cache guard ok 0
+12-31 14:12:52.672 engine pill set engine=0 res=ic_engine_google
+12-31 14:12:52.677 tabs cold=126 active=1 act=android.intent.action.MAIN
+12-31 14:12:52.678 theme arm host=chat.z.ai dark=1 renderer=1
+12-31 14:12:52.679 web pool take=hit want=night spare=day prewarmMs=19 refillMs=25
+12-31 14:12:52.680 filters coalesce skip=unchanged gen=2
+12-31 14:12:52.716 cosmetic docstart host=z.ai bytes=24494 css=24184 proc=0 sj=0 riders=0 ms=2 sheet=1585/1
+12-31 14:12:52.721 tab hist restore idx=1 warm
+12-31 14:12:52.723 rendererPolicies switch anyMedia=false tabs=1 med=0 vis=1 waive=0
+12-31 14:12:52.803 sess mark=resume bg=0
+12-31 14:12:52.804 perf launch ms=358 restore=20 n=126 blobs=47 blobN=11 prewarm=19 firstPaint=-1
+12-31 14:12:52.836 storage budget total=7mb over=0 cache=20mb blocks=1 evictTo=64mb warn=96mb
+12-31 14:12:52.917 edgeNav excl=2 band=37 cap=340 rects=[0,1204,37,1544][683,1204,720,1544] door=bolt
+12-31 14:12:53.285 cosmetic pageCss host=z.ai bytes=24184
+12-31 14:12:53.407 stall disarm progress
+12-31 14:12:53.415 dark e2 host=z.ai engine=algdark
+12-31 14:12:53.415 perf nav commit=0 finish=147 inj=1 bytes=186 doc=spa
+12-31 14:12:53.416 net tally host=z.ai blocked=0 allowed=0 bytesBlocked=0KB(est)
+12-31 14:12:53.416 net consult host=z.ai intercepts=8 mainframe=0 sub=8 blocked=0 allowed=0 avgNs=340274 fast=7
+12-31 14:12:53.426 theme commit host=z.ai dark=1 renderer=1 stub=0
+12-31 14:12:53.426 viewport host=z.ai meta=strict
+12-31 14:12:53.818 ux nav host=z.ai src=restore tap=0 start=547 commit=701 finish=700 dark=0 usable=1101 ready=1101 flashes=0 blocked=3 allowed=0
+12-31 14:12:54.197 webview= door=spare scheme=night renderer=1 algdark_supported=1
+12-31 14:12:58.732 storage breakdown phase=startup data=28276kb cache=20724kb total=49000kb ext=16kb webViewDefault=5800kb profiles=4576kb httpCache=20716kb snaps=220kb histBlobs=329kb filtersDerived=4060kb dbs=36kb prefs=148kb vault=16kb downloads=8kb crash=0kb offline=2240kb other=1158kb voiceModels=0kb favicons=1092kb codeCache=0kb gpuCache=0kb blob=48kb localStorage=2432kb serviceWorker=16kb sharedProto=1024kb fontCache=0kb pnacl=0kb webviewMisc=0kb trulyUnknown=592kb noBackup=4112kb deDir=368kb histTabs=25 files=1509 dirs=126 seen=12 ms=221 partial=0 resumed=1 prefsFiles=18 prefsRest=104kb prefsTop=bolt_dark_verdicts=12kb;WebViewProfilePrefsWebViewProfilePrefsPr…=8kb;WebViewProfilePrefsWebViewProfilePrefsPr…=8kb;bolt_container_profile_dirs=8kb;com.google.mlkit.internal=8kb noBackupTop=.webview=4112kb
+12-31 14:12:59.192 snap sheet parts=112 cls=LinearLayout
+12-31 14:13:00.724 theme arm host=github.com dark=1 renderer=1
+12-31 14:13:00.725 web pool take=hit want=night spare=day prewarmMs=19 refillMs=18
+12-31 14:13:00.787 cosmetic docstart host=github.com bytes=391 css=131 proc=0 sj=0 riders=0 ms=1 sheet=3/0
+12-31 14:13:00.818 tab hist restore idx=3 warm prefetch
+12-31 14:13:00.818 tab prefetch idx=3
+12-31 14:13:02.149 rendererPolicies media anyMedia=false tabs=2 med=0 vis=1 waive=1
+12-31 14:13:02.224 web pool refill deferred=idle window=1066ms
+12-31 14:13:02.632 dark e2 host=github.com engine=algdark
+12-31 14:13:02.681 viewport host=github.com meta=strict
+12-31 14:13:03.033 load bar host=github.com bar=usable usable=980 finish=-1
+12-31 14:13:03.479 stall disarm finished
+12-31 14:13:03.480 perf nav commit=576 finish=1426 inj=1 bytes=186 doc=new
+12-31 14:13:03.480 net tally host=github.com blocked=0 allowed=0 bytesBlocked=0KB(est)
+12-31 14:13:03.480 net consult host=github.com intercepts=80 mainframe=0 sub=80 blocked=0 allowed=0 avgNs=380423 fast=269
+12-31 14:13:03.881 ux nav host=github.com src=none tap=0 start=0 commit=578 finish=1428 dark=0 usable=978 ready=1828 flashes=0 blocked=0 allowed=0
+12-31 14:13:04.010 theme commit host=github.com dark=1 renderer=1 stub=0
+12-31 14:13:04.125 theme commit host=github.com dark=1 renderer=1 stub=0
+12-31 14:13:04.127 theme commit host=github.com dark=1 renderer=1 stub=0
+12-31 14:13:04.206 theme commit host=github.com dark=1 renderer=1 stub=0
+12-31 14:13:04.642 webview= door=spare scheme=night renderer=1 algdark_supported=1
+12-31 14:13:11.300 sess mark=pause bg=0
+12-31 14:13:11.548 tabs group-open auto=1
+12-31 14:13:12.020 session summary imeInsetChg=1 launchMs=358 inj=2 injBytes=372 slowCommitMs=576 slowFinishMs=1426 uxFlashMax=0 uxBlockedTot=3 fpsMin=n/a fpsAvg=n/a preset=strong fMB=3 cKB=0 awake=1 uxReadyMed=1465
+12-31 14:13:12.049 snap retain n=1 bytes=30420
+12-31 14:13:12.058 snap retain disk=20
+12-31 14:13:12.538 sess mark=resume bg=0
+12-31 14:13:12.553 snap retain n=1 bytes=30420
+12-31 14:13:12.555 theme arm host=chat.qwen.ai dark=1 renderer=1
+12-31 14:13:12.555 web pool take=hit want=night spare=day prewarmMs=19 refillMs=12
+12-31 14:13:12.559 snap retain disk=20
+12-31 14:13:12.576 cosmetic docstart host=qwen.ai bytes=24527 css=24217 proc=0 sj=0 riders=0 ms=1 sheet=1586/1
+12-31 14:13:12.578 tab hist restore idx=0 cold
+12-31 14:13:12.582 snap disk hit decodeMs=4 bytes=5137
+12-31 14:13:12.583 tab switch snap=hit src=disk dims=78x169 view=720x1544 fadeMs=200
+12-31 14:13:12.585 rendererPolicies switch anyMedia=false tabs=3 med=0 vis=1 waive=2
+12-31 14:13:12.650 tab switch fadeStart=first-draw src=disk
+12-31 14:13:13.992 engine logo set engine=0 res=ic_engine_google
+12-31 14:13:14.003 spec preconnect host=https://www.google.com api=1
+12-31 14:13:14.107 web pool refill deferred=idle window=1058ms
+12-31 14:13:14.145 snap restore-commit capture tid=1795183300750 src=commit
+12-31 14:13:14.147 dark e2 host=qwen.ai engine=algdark
+12-31 14:13:14.390 viewport host=qwen.ai meta=strict
+12-31 14:13:14.406 edgeNav excl=2 band=37 cap=340 rects=[0,714,37,1054][683,714,37,1054] door=bolt
+12-31 14:13:14.410 ime inset-kb-release 99/92->99/0 kbBar=true bars=true
+12-31 14:13:14.552 load bar host=qwen.ai bar=usable usable=1975 finish=-1
+12-31 14:13:14.857 voice tier start engine=auto
+12-31 14:13:15.029 stall disarm progress
+12-31 14:13:15.033 perf nav commit=989 finish=1884 inj=1 bytes=186 doc=new
+12-31 14:13:15.033 net tally host=qwen.ai blocked=0 allowed=40 bytesBlocked=0KB(est)
+12-31 14:13:15.033 net consult host=qwen.ai intercepts=45 mainframe=0 sub=45 blocked=0 allowed=40 avgNs=521015 fast=547
+12-31 14:13:15.087 edgeNav excl=2 band=37 cap=340 rects=[0,1204,37,1544][683,1204,720,1544] door=bolt
+12-31 14:13:15.088 ime inset-chg 99/0->99/92 kbBar=false bars=true
+12-31 14:13:15.201 theme commit host=chat.qwen.ai dark=1 renderer=1 stub=0
+12-31 14:13:15.435 ux nav host=qwen.ai src=restore tap=0 start=569 commit=1561 finish=2456 dark=0 usable=1961 ready=2859 flashes=0 blocked=0 allowed=57
+12-31 14:13:15.927 webview= door=spare scheme=night renderer=1 algdark_supported=1
+12-31 14:13:15.930 main spike=49 src=pool
+12-31 14:13:18.577 voice tier download-offer
+12-31 14:13:26.646 voice tier flip model=0 backend=tinyasr
+12-31 14:13:26.652 voice tinyasr download-offer
+12-31 14:13:28.903 tunnel refuse host=app.adjust.com base=adjust.com p2f
+12-31 14:13:29.154 tunnel refuse host=app.adjust.world base=adjust.world p2f
+12-31 14:13:41.805 snap retain n=1 bytes=30420
+12-31 14:13:41.811 snap retain n=2 bytes=60840
+12-31 14:13:41.812 trimMemory level=15 thumbnailsDropped=2
+12-31 14:13:42.082 snap retain disk=20
+12-31 14:13:42.082 snap retain disk=20
+12-31 14:13:48.643 trimMemory level=15 thumbnailsDropped=0
+12-31 14:13:51.418 tinyasr download ok=1 bytes=42311680
+12-31 14:13:55.635 voice tier=tinyasr live ms=40777
+12-31 14:13:58.680 voice engine=tinyasr stream=1 partials=6 finalWords=2 spectrum=1
+12-31 14:13:58.680 voice result=committed src=final len=15
+12-31 14:14:01.589 edgeNav excl=2 band=37 cap=340 rects=[0,714,37,1054][683,714,37,1054] door=bolt
+12-31 14:14:01.591 ime inset-kb-release 99/92->99/0 kbBar=true bars=true
+12-31 14:14:04.577 voice tier start engine=auto
+12-31 14:14:04.758 edgeNav excl=2 band=37 cap=340 rects=[0,1204,37,1544][683,1204,720,1544] door=bolt
+12-31 14:14:04.761 ime inset-chg 99/0->99/92 kbBar=false bars=true
+12-31 14:14:06.447 voice tier flip model=1 backend=moonshine
+12-31 14:14:06.549 voice tier download-offer
+12-31 14:14:09.007 voice tier flip model=1 backend=tinyasr
+12-31 14:14:17.969 voice tier download-offer
+12-31 14:14:38.736 trimMemory level=15 thumbnailsDropped=0
+12-31 14:14:39.730 voice stage lib
+12-31 14:14:39.733 voice stage threads=1 cores=8 sab=0 iso=0
+12-31 14:14:40.028 voice vad=stop reason=silence
+12-31 14:14:40.183 voice capture sr=16000 secs=1.7 frames=26624 peak=1723 floor=16 med=13 verdict=speech
+12-31 14:14:40.188 voice trim kept=0.8s of=1.7s
+12-31 14:14:40.189 voice done verdict=decode
+12-31 14:14:50.575 voice capture sr=16000 secs=0.1 frames=2048 peak=2 floor=168 med=2 verdict=short
+12-31 14:14:50.575 voice done verdict=no-burn
+12-31 14:14:51.751 voice capture sr=16000 secs=0.9 frames=14336 peak=26 floor=31 med=10 verdict=speech
+12-31 14:14:51.752 voice done verdict=decode
+12-31 14:14:53.250 voice stage pipe
+12-31 14:14:53.255 voice stage pipe-warm
+12-31 14:14:54.460 voice decode ms=2705 model=moonshine-tiny-ONNX threads=threads=1 cores=8 sab=0 iso=0 audio=0.9s tokens=0 len=0
+12-31 14:14:54.771 voice tier flip model=1 backend=moonshine
+12-31 14:14:57.969 voice tier=wasm live ms=53392 threads=1 cores=8 sab=0 iso=0
+12-31 14:14:59.542 voice vad=stop reason=silence
+12-31 14:14:59.660 voice capture sr=16000 secs=4.5 frames=71680 peak=965 floor=4 med=6 verdict=speech
+12-31 14:14:59.662 voice trim kept=2.8s of=4.5s
+12-31 14:14:59.662 voice done verdict=decode
+12-31 14:15:00.825 voice decode ms=1159 model=moonshine-tiny-ONNX threads=threads=1 cores=8 sab=0 iso=0 audio=2.8s tokens=1 len=5
+12-31 14:15:00.825 voice result=committed src=final len=5
+12-31 14:15:02.550 edgeNav excl=2 band=37 cap=340 rects=[0,714,37,1054][683,714,37,1054] door=bolt
+12-31 14:15:02.554 ime inset-kb-release 99/92->99/0 kbBar=true bars=true
+12-31 14:15:04.681 voice tier start engine=auto
+12-31 14:15:04.800 edgeNav excl=2 band=37 cap=340 rects=[0,1204,37,1544][683,1204,720,1544] door=bolt
+12-31 14:15:04.802 ime inset-chg 99/0->99/92 kbBar=false bars=true
+12-31 14:15:05.522 voice tier flip model=1 backend=tinyasr
+12-31 14:15:07.693 voice tier=tinyasr live ms=3012
+12-31 14:15:16.038 voice tier start engine=auto
+12-31 14:15:19.834 voice tier=tinyasr live ms=3797
+12-31 14:15:29.348 voice engine=tinyasr stream=1 partials=8 finalWords=20 spectrum=1
+12-31 14:15:29.348 voice result=committed src=final len=91
+12-31 14:15:33.409 edgeNav excl=2 band=37 cap=340 rects=[0,714,37,1054][683,714,37,1054] door=bolt
+12-31 14:15:33.412 ime inset-kb-release 99/92->99/0 kbBar=true bars=true
+12-31 14:15:36.638 voice tier start engine=auto
+12-31 14:15:36.765 edgeNav excl=2 band=37 cap=340 rects=[0,1204,37,1544][683,1204,720,1544] door=bolt
+12-31 14:15:36.769 ime inset-chg 99/0->99/92 kbBar=false bars=true
+12-31 14:15:38.853 voice tier=tinyasr live ms=2215
+12-31 14:15:43.948 voice tier flip model=1 backend=moonshine
+12-31 14:15:44.873 voice stage lib
+12-31 14:15:44.875 voice stage threads=1 cores=8 sab=0 iso=0
+12-31 14:15:49.230 voice vad=stop reason=silence
+12-31 14:15:49.334 voice capture sr=16000 secs=5.0 frames=79872 peak=1156 floor=8 med=20 verdict=speech
+12-31 14:15:49.335 voice trim kept=3.1s of=5.0s
+12-31 14:15:49.336 voice done verdict=decode
+12-31 14:15:58.348 voice stage pipe
+12-31 14:15:58.351 voice stage pipe-warm
+12-31 14:16:02.359 voice decode ms=13017 model=moonshine-tiny-ONNX threads=threads=1 cores=8 sab=0 iso=0 audio=3.1s tokens=9 len=44
+12-31 14:16:02.371 voice result=committed src=final len=44
+12-31 14:16:05.268 edgeNav excl=2 band=37 cap=340 rects=[0,714,37,1054][683,714,37,1054] door=bolt
+12-31 14:16:05.270 ime inset-kb-release 99/92->99/0 kbBar=true bars=true
+12-31 14:16:07.106 edgeNav excl=2 band=37 cap=340 rects=[0,1204,37,1544][683,1204,720,1544] door=bolt
+12-31 14:16:07.108 ime inset-chg 99/0->99/92 kbBar=false bars=true
+12-31 14:16:09.053 af structure kind=top
+12-31 14:16:09.417 edgeNav excl=2 band=37 cap=340 rects=[0,714,37,1054][683,714,37,1054] door=bolt
+12-31 14:16:09.420 ime inset-kb-release 99/92->99/0 kbBar=true bars=true
+12-31 14:22:16.970 trimMemory level=15 thumbnailsDropped=0
+12-31 14:22:18.468 web pool refill deferred=idle window=7ms
+12-31 14:23:03.720 engine logo set engine=0 res=ic_engine_google
+12-31 14:23:04.692 voice tier start engine=auto
+12-31 14:23:04.837 edgeNav excl=2 band=37 cap=340 rects=[0,1204,37,1544][683,1204,720,1544] door=bolt
+12-31 14:23:04.840 ime inset-chg 99/0->99/92 kbBar=false bars=true
+12-31 14:23:09.079 edgeNav excl=2 band=37 cap=340 rects=[0,714,37,1054][683,714,37,1054] door=bolt
+12-31 14:23:09.090 ime inset-kb-release 99/92->99/0 kbBar=true bars=true
+12-31 14:23:11.539 edgeNav excl=2 band=37 cap=340 rects=[0,1204,37,1544][683,1204,720,1544] door=bolt
+12-31 14:23:11.541 ime inset-chg 99/0->99/92 kbBar=false bars=true
+12-31 14:23:12.669 edgeNav excl=2 band=37 cap=340 rects=[0,714,37,1054][683,714,37,1054] door=bolt
+12-31 14:23:12.673 ime inset-kb-release 99/92->99/0 kbBar=true bars=true
+12-31 14:26:33.853 edgeNav excl=2 band=37 cap=340 rects=[0,1204,37,1544][683,1204,720,1544] door=bolt
+12-31 14:26:33.856 ime inset-chg 99/0->99/92 kbBar=false bars=true
+12-31 14:26:35.486 snap sheet parts=503 cls=LinearLayout
+12-31 14:26:35.542 sess mark=pause bg=0
+12-31 14:26:35.888 settings parity entries=81 phantoms=0
+12-31 14:26:36.485 session summary switches=1 snapSrcdisk=1 imeInsetChg=16 inj=1 injBytes=186 slowCommitMs=989 slowFinishMs=1884 uxFlashMax=0 uxBlockedTot=0 fpsMin=n/a fpsAvg=n/a preset=strong fMB=3 cKB=23 awake=1 uxReadyMed=2859
+12-31 14:26:36.501 snap retain n=3 bytes=91260
+12-31 14:26:36.535 snap retain disk=20
+12-31 14:26:41.500 settings voice row shown models=2 bytes=72756kb
+12-31 14:27:08.146 snap sheet parts=69 cls=LinearLayout
+12-31 14:28:36.215 settings voice row shown models=2 bytes=72756kb
+12-31 14:29:11.164 sess mark=resume bg=0
+12-31 14:29:11.172 cache guard trim 30mb api=1 freed=30mb
+12-31 14:29:11.298 container orphans reclaimed=0 freedBytes=0
+12-31 14:29:11.312 profile trim kept=2 trimmed=0 freedBytes=0
+12-31 14:29:11.766 storage budget total=98mb over=1 evicted=0mb after=98mb orphans=0 dormant=5 open=1 overAfter=1 cache=42mb oldestFirst=0mb biggest=voiceModels blocks=1 evictTo=64mb warn=96mb
+12-31 14:29:11.770 storage budget notice=voiceModels bytes=71mb tap=1
+12-31 14:29:15.575 edgeNav excl=2 band=37 cap=340 rects=[0,714,37,1054][683,714,37,1054] door=bolt
+12-31 14:29:15.576 ime inset-kb-release 99/92->99/0 kbBar=true bars=true
+12-31 14:29:30.482 edgeNav excl=2 band=37 cap=340 rects=[0,1204,37,1544][683,1204,720,1544] door=bolt
+12-31 14:29:30.483 ime inset-chg 99/0->99/92 kbBar=false bars=true
+12-31 14:29:32.642 snap sheet parts=503 cls=LinearLayout
+12-31 14:29:32.661 sess mark=pause bg=0
+12-31 14:29:32.664 rendererPolicies pause anyMedia=false tabs=1 med=0 vis=1 waive=0
+12-31 14:29:32.746 settings parity entries=81 phantoms=0
+12-31 14:29:33.276 session summary imeInsetChg=2 fpsMin=n/a fpsAvg=n/a preset=strong fMB=3 cKB=23 awake=1
+12-31 14:29:33.295 snap retain n=3 bytes=91260
+12-31 14:29:33.301 snap retain disk=20
+12-31 14:29:39.047 settings interactions built rows=8
+12-31 14:29:39.298 settings pick cat=interactions pick=Voice search found=1
+12-31 14:29:45.353 settings interactions built rows=8
+12-31 14:29:51.630 sess mark=resume bg=0
+12-31 14:29:53.131 edgeNav excl=2 band=37 cap=340 rects=[0,714,37,1054][683,714,37,1054] door=bolt
+12-31 14:29:53.134 ime inset-kb-release 99/92->99/0 kbBar=true bars=true
+12-31 14:30:54.868 edgeNav excl=2 band=37 cap=340 rects=[0,1204,37,1544][683,1204,720,1544] door=bolt
+12-31 14:30:54.869 ime inset-chg 99/0->99/92 kbBar=false bars=true
+12-31 14:30:56.289 snap sheet parts=503 cls=LinearLayout
+12-31 14:30:56.307 sess mark=pause bg=0
+12-31 14:30:56.363 settings parity entries=81 phantoms=0
+12-31 14:30:56.895 session summary imeInsetChg=2 fpsMin=n/a fpsAvg=n/a preset=strong fMB=3 cKB=23 awake=1
+12-31 14:30:56.910 snap retain n=3 bytes=91260
+12-31 14:30:56.915 snap retain disk=20
+12-31 14:30:57.315 settings voice row shown models=2 bytes=72756kb
