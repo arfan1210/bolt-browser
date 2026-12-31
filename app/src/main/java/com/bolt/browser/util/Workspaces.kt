@@ -249,7 +249,19 @@ object Workspaces {
             }
         }
         persist(c, spaces)
-        if (active(c) == old) Prefs.get(c).set(PREF_ACTIVE, new)
+        if (active(c) == old) {
+            // v1.4.37-beta111 (P2) — THE RENAME-MARKER FIX: the live marker
+            // follows a rename of the ACTIVE space, so reconcileLive sees
+            // live == active on the next cold start and leaves the live
+            // tabs alone (the first-cold-start swap is gone). An
+            // inactive-space rename never touches the marker. A marker
+            // that already names another space (a real mid-switch crash)
+            // stays untouched for reconcileLive's honest restore.
+            val p = Prefs.get(c)
+            val live = p.s(PREF_LIVE, "")
+            p.set(PREF_ACTIVE, new)
+            if (live.isEmpty() || live == old) p.set(PREF_LIVE, new)
+        }
         return true
     }
 

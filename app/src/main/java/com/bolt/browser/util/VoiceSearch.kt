@@ -500,6 +500,7 @@ object VoiceSearch {
                 com.bolt.browser.util.Diag.log(a, "voice tier start engine=" + eng)
             } catch (ignored: Throwable) {}
             sysRetries = 0
+            resetLiveMemory()
             if (TinyAsr.isActive(a)) { startTiny(); return }
             when (eng) {
                 "bolt" -> startWasm()
@@ -528,6 +529,7 @@ object VoiceSearch {
                 sysPartials = 0
                 sysRms = 0
                 sysRetries = 0
+                resetLiveMemory()
                 status.text = "Listening…"
                 sub.text = "System (online) — 0 MB, partials as you speak"
                 startSys(3)
@@ -544,6 +546,7 @@ object VoiceSearch {
             sysStopping = false
             lastSysText = null
             wantsWasm = false
+            resetLiveMemory()
             sub.text = when (kind) {
                 1 -> "Phone's built-in engine"
                 2 -> "Google voice engine"
@@ -665,6 +668,14 @@ object VoiceSearch {
          *  best-result commit's memory; retired at every deliver). */
         @Volatile private var bestLiveSaid: String? = null
 
+        /** v1.4.37-beta111 (P3) — THE STALE-CAPTION KILL: every session
+         *  (re)start clears the live-caption memory, so a retry or a
+         *  fallback inside the same overlay can never commit the previous
+         *  utterance's caption. deliver() still clears it as the belt. */
+        private fun resetLiveMemory() {
+            bestLiveSaid = null
+        }
+
         /** Tier A failed: Tier B silently when the model is already on
          *  disk (the user only ever sees one overlay), else the honest
          *  download state. */
@@ -770,6 +781,7 @@ object VoiceSearch {
         private fun startWasm() {
             if (!VoiceWasm.ready(a)) { showDownloadState(); return }
             wantsWasm = true
+            resetLiveMemory()
             // v1.4.37-beta110 (P4.2) — THE WASM VERDICT: WebView 159 never
             // arms crossOriginIsolated on intercepted main frames (the
             // beta109 log: threads=1 sab=0 iso=0), so this lane is a SLOW
@@ -985,6 +997,7 @@ object VoiceSearch {
         private fun startTiny() {
             if (!TinyAsr.ready(a)) { showTinyDownloadState(); return }
             tinyWants = true
+            resetLiveMemory()
             val gen = ++tinyGen
             sub.text = "On-device TinyASR engine (en · streaming)"
             status.text = "Listening…"
