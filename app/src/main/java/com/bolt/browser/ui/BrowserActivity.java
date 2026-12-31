@@ -10747,6 +10747,10 @@ public class BrowserActivity extends AppCompatActivity {
     protected android.view.View splitDividerView, splitGripView;
     protected static final int REQ_SPLIT_PICK_TOP = 1041;
     protected static final int REQ_SPLIT_PICK_BOT = 1042;
+    // v1.4.37-beta112 (P4) — THE ENTRY PICK: the split ENTER result (the
+    // grouped tabs menu answering "which tab is the second pane?" — a
+    // real tid, or the explicit "New blank tab" marker).
+    protected static final int REQ_SPLIT_ENTER = 1043;
     private static final String TAG_SPLIT_BAR = "split_bar";
 
     /** v1.4.37-beta109 (P2.1) — one compact 44 dp bar per pane:
@@ -11632,6 +11636,69 @@ public class BrowserActivity extends AppCompatActivity {
      *  is refused BEFORE the fresh tab is created (no leaked tab); any
      *  failure closes the fresh tab; focus rides SplitPane (no child
      *  OnTouchListener overwritten). */
+    /** v1.4.37-beta112 (P4) — THE ENTRY PICKER: entering split opens the
+     *  grouped tabs menu to CHOOSE the second pane's tab (the owner:
+     *  "Split view by default opens a new tab every time instead of
+     *  letting me choose the second tab — I want it to direct me to the
+     *  tabs menu to select the 2nd tab; I will open a new tab if I need a
+     *  blank one"). First pane = the current tab; the menu's dock keeps
+     *  an explicit "New blank tab" answer (the legacy fresh-tab enter).
+     *  Same guards as the legacy enter (already split / a home top page). */
+    protected void enterSplitViaPicker() {
+        try {
+            if (splitOn()) {
+                Fx.toast(this, "Already split — tap Exit split in the menu");
+                return;
+            }
+            Tab top = activeTab();
+            if (top == null) return;
+            if (top.isHome) {
+                Fx.toast(this, "Open a web page first — split shows two pages");
+                return;
+            }
+            Class<?> cls = incognito ? TabsIncognitoActivity.class : TabsActivity.class;
+            Intent i = new Intent(this, cls);
+            i.putExtra("pick_pane", "bot");
+            i.putExtra("pick_enter", true);
+            try {
+                com.bolt.browser.util.Diag.log(this, "split enter pick=menu open=1");
+            } catch (Throwable ignored) {}
+            startActivityForResult(i, REQ_SPLIT_ENTER);
+        } catch (Throwable ignored) {}
+    }
+
+    /** v1.4.37-beta112 (P4) — mount the pair with an EXISTING picked tab
+     *  below the current one (the entry picker's answer). The picked tab
+     *  predates the split: a failed mount must NOT close it (the legacy
+     *  enter's cleanup closes the tab it CREATED — this path only
+     *  restores the top tab). */
+    protected void enterSplitWithTab(Tab bot) {
+        try {
+            if (splitOn() || bot == null) return;
+            Tab top = activeTab();
+            if (top == null || top == bot) return;
+            int topIdx = splitIndexOf(top), botIdx = splitIndexOf(bot);
+            if (topIdx < 0 || botIdx < 0) return;
+            showTab(botIdx);
+            showTab(topIdx);
+            if (homeView == null) {
+                try { buildHomeView(); } catch (Throwable ignored) {}
+            }
+            Tab tTop = tm.tabs.get(topIdx), tBot = tm.tabs.get(botIdx);
+            View topView = splitViewOf(tTop), botView = splitViewOf(tBot);
+            if (topView == null || botView == null || topView == botView) {
+                Fx.toast(this, "Can't split this tab");
+                try { showTab(Math.max(0, Math.min(topIdx, tm.tabs.size() - 1))); }
+                catch (Throwable ignored) {}
+                return;
+            }
+            mountSplitPair(tTop, tBot, topIdx, botIdx, topView, botView, -1f, false, true);
+        } catch (Throwable t) {
+            try { unmountSplit(); } catch (Throwable ignored) {}
+            try { showTab(Math.max(0, tm.active)); } catch (Throwable ignored) {}
+        }
+    }
+
     protected void enterSplitView() {
         try {
             if (splitOn()) {
@@ -30843,11 +30910,12 @@ public class BrowserActivity extends AppCompatActivity {
                         : getString(R.string.split_view),
                 splitOn()
                         ? "Close the split — both tabs stay open; the top half retakes the full screen."
-                        : "Show two tabs on one screen — this tab on top, a fresh tab below. "
+                        : "Show two tabs on one screen — this tab on top, then pick the second "
+                        + "tab in the tabs menu (a New blank tab option rides the dock). "
                         + "Drag the divider to resize; tap a pane to make it the active one.",
                 v -> menuAction(() -> {
                     if (splitOn()) exitSplitView(true);
-                    else enterSplitView();
+                    else enterSplitViaPicker();
                 })));
         // v1.4.37-beta34 (P6) — THE CONTAINER TAB row (the field: "I
         // would like to be able to open different accounts in different
@@ -34772,6 +34840,54 @@ public class BrowserActivity extends AppCompatActivity {
     @Override
     protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
+        // v1.4.37-beta112 (P4) — THE SPLIT ENTRY PICK: the grouped tabs
+        // menu answers either a real tid (mount it below the current tab)
+        // or the explicit "New blank tab" marker (the legacy fresh-tab
+        // enter). A vanished tid is an honest no-op (never mount a stale
+        // index); picking the CURRENT tab is refused (it already IS the
+        // top pane — both panes can never be one tab).
+        if (requestCode == REQ_SPLIT_ENTER) {
+            if (resultCode == RESULT_OK && data != null) {
+                if (data.getBooleanExtra("new_blank", false)) {
+                    try {
+                        com.bolt.browser.util.Diag.log(this,
+                                "split enter pick=menu second=new");
+                    } catch (Throwable ignored) {}
+                    enterSplitView();
+                    return;
+                }
+                long tid = data.getLongExtra("tab_tid", Long.MIN_VALUE);
+                int idx = -1;
+                synchronized (tm.tabs) {
+                    for (int i = 0; i < tm.tabs.size(); i++) {
+                        Tab t = tm.tabs.get(i);
+                        if (t != null && t.tid == tid) { idx = i; break; }
+                    }
+                }
+                if (idx < 0) {
+                    try {
+                        com.bolt.browser.util.Diag.log(this,
+                                "split enter pick=menu second=stale=1");
+                    } catch (Throwable ignored) {}
+                    return;
+                }
+                Tab cur = activeTab();
+                if (cur != null && tm.tabs.get(idx) == cur) {
+                    Fx.toast(this, "That tab is already the top pane — pick another");
+                    try {
+                        com.bolt.browser.util.Diag.log(this,
+                                "split enter pick=menu second=top noop=1");
+                    } catch (Throwable ignored) {}
+                    return;
+                }
+                try {
+                    com.bolt.browser.util.Diag.log(this,
+                            "split enter pick=menu second=" + tid);
+                } catch (Throwable ignored) {}
+                enterSplitWithTab(tm.tabs.get(idx));
+            }
+            return;
+        }
         // v1.4.37-beta109 (P2.2) — the grouped tab menu's pick-for-pane result.
         if (requestCode == REQ_SPLIT_PICK_TOP || requestCode == REQ_SPLIT_PICK_BOT) {
             // v1.4.37-beta110 (P1.2) — the result resolves by tab IDENTITY

@@ -61,6 +61,9 @@ public class TabsActivity extends AppCompatActivity {
     // but a tap returns the tab id to the split pane instead of switching tabs.
     protected String pickPane;
     protected boolean pickMode;
+    // v1.4.37-beta112 (P4) — entry-pick mode (pick_pane + pick_enter): the
+    // switcher answers the split ENTER (second pane), not a pane re-pick.
+    protected boolean pickEnter;
     // v1.4.37-beta8 (P2) — THE MULTI-INSTANCE ARC-PULSE HALO SET: the halo
     // now rides EVERY active surface at once — the active LOOSE card, the
     // GROUP card holding the active tab (collapsed or not), and the active
@@ -237,6 +240,11 @@ public class TabsActivity extends AppCompatActivity {
         incognitoProcess = TabManager.INCOGNITO;
         pickPane = getIntent() == null ? null : getIntent().getStringExtra("pick_pane");
         pickMode = pickPane != null && !pickPane.isEmpty();
+        // v1.4.37-beta112 (P4) — THE SPLIT ENTRY PICK: this open answers
+        // the SECOND pane of a split that is not mounted yet; the dock's
+        // + New tab returns the explicit "New blank tab" marker instead
+        // of creating one (the owner picks a real tab or asks for blank).
+        pickEnter = getIntent() != null && getIntent().getBooleanExtra("pick_enter", false);
         // v1.4.0 — THE ORPHAN HEAL, once per switcher open: tabs whose group
         // was destroyed by the pre-v1.4.0 moveGroup corpse come BACK (the
         // "I don't see the folders, but the count did not go down" state).
@@ -427,6 +435,23 @@ public class TabsActivity extends AppCompatActivity {
         View btnNewTab = findViewById(R.id.btn_new_tab);
         btnNewTab.setOnClickListener(v -> {
             Ui.tap(v);
+            // v1.4.37-beta112 (P4) — in the SPLIT ENTRY PICK this dock
+            // button is the explicit "New blank tab" answer: it returns
+            // the marker to the browser (which runs the legacy fresh-tab
+            // enter) instead of creating the tab itself.
+            if (pickEnter) {
+                try {
+                    Intent out = new Intent();
+                    out.putExtra("new_blank", true);
+                    setResult(RESULT_OK, out);
+                    try {
+                        com.bolt.browser.util.Diag.log(this,
+                                "split enter menu pick=new_blank");
+                    } catch (Throwable ignored) {}
+                    finish();
+                    return;
+                } catch (Throwable ignored) { return; }
+            }
             tm.addTab(new Tab());
             // v1.4.37-beta15 (P7): the board's new-tab door fires the
             // browser's entrance bolt on the resume back (the pending
@@ -905,6 +930,14 @@ public class TabsActivity extends AppCompatActivity {
         // group rides the More sheet; the selected-count law stays on the
         // title + hint)
         if (title == null || hint == null) return;
+        // v1.4.37-beta112 (P4) — THE SPLIT ENTRY PICK: the title says what
+        // this open of the switcher is FOR (choosing the second split pane)
+        // and the drag hint teaches the dock's New blank tab answer.
+        if (pickEnter) {
+            title.setText("Pick the 2nd split tab");
+            hint.setText("Tap a tab for the lower pane · the dock's + New tab makes a blank one");
+            return;
+        }
         if (selMode) {
             title.setText(getString(R.string.selected_count, selected.size()));
             boolean all = !tm.tabs.isEmpty() && selected.size() == tm.tabs.size();
