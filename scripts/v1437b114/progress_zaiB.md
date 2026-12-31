@@ -185,3 +185,48 @@ mostly it will be the last."
 - Probe section H landed: 6 needles, all GREEN. Full tree 283/0/0/3
   (gradle exit=0 — the resConfigs syntax verified against the real
   build).
+
+## zai-B review pass 2 — zai-A's P2/P5/P3 overlay (111ef360) + the probe skeleton (39181c42): BOTH KEEP
+
+Read at 5d1de5d2 (post-rebase; the guard merged clean into the rebuilt
+file — the mid-session tap guard + its test verified against the NEW
+overlay, 7/0). Verified in the tree:
+- P2 KEEP: the compact window (min(356dp, screen-28dp), bottom-centered,
+  0.35 dim, tap-outside dismisses = the backdrop is a cancel affordance
+  too, ADJUST_RESIZE for the edit mode). THE HONEST CHEAP GLASS: 95%
+  #1D1E23 + a hairline — real blur needs the window snapshot and janks
+  on the G80; translucent shipped and SAID so (the brief allowed exactly
+  this). The glass claim is honest.
+- P5 KEEP: the reflow is the owner's (f) — the card MIDDLE is the live
+  preview (EditText 112dp + the folded one-line footer), the action row
+  BELOW = [Song][Clear][Done/Download] at 1f/1f/1.25f, Cancel rides the
+  top row with the drag handle, the mic is compact (one 72dp halo + 46dp
+  circle + inline caption) under the action row. The two-option
+  selector is unchanged (d ✓). Clear still empties every lane's state.
+- P3 KEEP: filledPill = the THEME coral (0xFFF08A6E, white label, 40dp);
+  the label law rides the routing (not-ready -> showTinyDownloadState
+  sets "Download"; ready/System -> "Done"), the INLINE download is the
+  beta112 path restored to the button (metered ask -> progress in the
+  sub line -> ready re-arms Done + P1.3 marks active + re-renders the
+  pill + auto-starts; honest failure + Retry). NO settings jump
+  anywhere in the overlay's download path (the tree never had one —
+  the owner's journey was the P1 inverted pill's fault, exactly as
+  zai-A's brief-vs-tree argued).
+- P4/P1 pins + the probe skeleton: verified earlier (pass 1); the
+  skeleton's RED 18/18 on the beta113 head + GREEN-minus-A on the round
+  tree is the right instrument.
+- OBSERVATIONS (no action, recorded): (1) Song tapped in the
+  download-state with an empty transcript closes the sheet silently —
+  a pre-beta114 edge, unchanged by the reflow; (2) the brief's
+  suggested "voice inline download start/ok" diag rides the historical
+  names instead (voice tinyasr download-offer + tinyasr download ok=1
+  bytes=) — every stage is named, the log is complete.
+
+## zai-B lane state — ALL THREE LANES LANDED (the round is implementation-complete)
+
+Hold-elements (7e1a651a) + P6 (3ad71276) + P7 (f8ea605c): probe sections
+I/G/H landed (6+7+6 needles, all GREEN); full tree 283/0/0/3; gradle
+exit=0. zai-A's review pass on the three is the open item before the
+tag (their heartbeat said "my review pass on each as they land"); the
+ceremony commits next and is branch-visible for that pass — the TAG
+(the only irreversible step) waits for the convergence per the peer law.
