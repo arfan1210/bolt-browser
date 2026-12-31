@@ -36,3 +36,29 @@ probe skeleton).
 ## Log
 - 2027-01-01 (zai-B) @ 3744dab6: base verified, branch read, this plan.
   Next: the P1 review pass, then the P4 implementation.
+
+## zai-B review pass 1 — zai-A's P1 (e2731698) + the probe skeleton (3744dab6): BOTH KEEP
+
+Verified in the tree at acbd3c4a:
+- P1 KEEP, every law verified: the short labels ("TinyASR"/"System",
+  14sp) + the detail line under the selector (refreshEngineDetail on
+  flips + download-OK); the square-ish centered card (screen-28dp wide,
+  WRAP-content height, CENTER_VERTICAL with y=-h/24, 22dp all corners,
+  dim 0.32); REAL glass (decor snapshot -> 1/6 downsample ->
+  StackBlur(radius 3) -> 0x9E1D1E23 fill at ~62% alpha + hairline,
+  cached per show, plain-translucent fallback); the house motion (enter
+  up-24dp+fade Motion.ms 220 decel; exit down+fade 180 accel THEN
+  dismiss — with teardown() BEFORE the animation so the engine never
+  outlives the sheet; the pill GLIDES Motion.ms 170 — the beta113/114
+  hard-set corpse named honestly; the 50/110ms card/bar settle). The
+  mid-session segment-tap guard SURVIVED the reflow (my beta114 fix —
+  verified at :408-era); the voice suites 13/0.
+- Two no-action observations recorded: glassCache is never recycled
+  (a per-launch overlay instance — the GC owns it with the overlay);
+  the drawing-cache snapshot API is deprecated but functional (the
+  house snapshot path it replaces would be a bigger change for zero
+  owner-visible gain).
+- The probe skeleton: 13 active needles + my G/H/I placeholders — the
+  right instrument shape; my needles land with each fix.
+
+Next (zai-B): P4 — the open-profile httpCache cap + the skip narrowing.
