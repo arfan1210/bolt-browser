@@ -1,0 +1,123 @@
+#!/usr/bin/env python3
+"""instant_load_probe_beta114.py — v1.4.37-beta114 (THE VOICE-OVERLAY
+FINISH + SIZE-DIET ROUND)'s RED->GREEN instrument.
+
+RED exit-1-BY-DESIGN on the published beta113 tree (06318462: the
+selector's coral pill sat on the SYSTEM half while TinyASR was the
+working engine — and one System tap stuck it there forever, the
+engine choice never persisted; the sys-fail fall showed a stale
+Download state over a ready model; the voice sheet was a near-full-
+screen slab with its controls in the wrong places; the Done button
+carried no Download lane of its own; the live-transcript binding had
+no pin) — GREEN on the fixed tree.
+
+Section A is the PUBLISH GATE: RED until zai-B's version ceremony (the
+versionCode/name bump + the CHANGELOG entry + the test_v1535 rung) —
+that is by design; every other section is GREEN on the round's tree.
+Sections G/H/I carry zai-B's lanes (P6 storage, P7 APK, the
+hold-elements toggle) — the needles land with each fix; the probe
+grows with the round, every law lands WITH its needles. An optional
+tree path argument runs it against another checkout (used for the
+RED proof on the beta113 head)."""
+import os
+import sys
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+TREE = sys.argv[1] if len(sys.argv) > 1 else ROOT
+FAILS = []
+
+
+def need(cond, what):
+    if not cond:
+        FAILS.append(what)
+        print("  FAIL: " + what)
+    else:
+        print("  ok:   " + what)
+
+
+def rd(p):
+    try:
+        with open(os.path.join(TREE, p), encoding="utf8", errors="replace") as fh:
+            return fh.read()
+    except OSError:
+        return ""
+
+
+GRADLE = rd("app/build.gradle")
+CHANGELOG = rd("CHANGELOG.md")
+VS = rd("app/src/main/java/com/bolt/browser/util/VoiceSearch.kt")
+VOST = rd("app/src/test/java/com/bolt/browser/util/VoiceOverlaySheetTest.java")
+BA = rd("app/src/main/java/com/bolt/browser/ui/BrowserActivity.java")
+RELEASE = rd("scripts/release.sh")
+
+print("A. THE PUBLISH GATE (zai-B's version ceremony — RED until then, by design)")
+need("versionCode 261" in GRADLE and 'versionName "1.4.37-beta114"' in GRADLE,
+     "A1 versionCode 261 / 1.4.37-beta114")
+need("## [1.4.37-beta114]" in CHANGELOG, "A2 the CHANGELOG carries the beta114 entry")
+need("test_v1535" in RELEASE and os.path.exists(os.path.join(
+        TREE, "scripts/test_v1535.py")),
+     "A3 the new rung test_v1535.py exists and is wired into release.sh")
+
+print("B. P1 THE SELECTOR SINGLE-ACTIVE (owner a)")
+need("positionCoralPill(TinyAsr.isActive(a))" in VS,
+     "B1 the pill follows the ACTUAL active engine (the inverted argument fixed)")
+need("voice selector active=" in VS,
+     "B2 the selector's own diag line (active=tinyasr|system)")
+need("if (TinyAsr.isActive(a)) TinyAsr.setActive(a, false)" in VS,
+     "B3 the System choice PERSISTS (the pill can never get stuck)")
+need("if (TinyAsr.ready(a)) startTiny() else showTinyDownloadState()" in VS,
+     "B4 the sys-fail fall honors the model (no stale Download over a ready engine)")
+need("selectorPill_singleActive_followsTheActualEngine" in VOST,
+     "B5 the single-active law is test-pinned")
+
+print("C. P2 THE COMPACT GLASS OVERLAY (owner c)")
+need("lp.width = Math.min(maxW, scrW)" in VS,
+     "C1 the window is content-sized (min(356dp, screen-28dp)) — not the full screen")
+need("setDimAmount(0.35f)" in VS,
+     "C2 the light dim — the page stays visible behind the sheet")
+need("setCanceledOnTouchOutside(true)" in VS,
+     "C3 the tap-outside dismissal (the backdrop is the cancel affordance)")
+need("0xF21D1E23" in VS,
+     "C4 the glass surface (the design fill at 95% alpha + hairline)")
+
+print("D. P3 THE THEME DONE/DOWNLOAD BUTTON (owner b,g)")
+need("private fun filledPill(" in VS and 'filledPill("Done")' in VS,
+     "D1 Done/Download is the theme-coloured filled pill")
+need('"Download " + TinyAsr.totalLabel()' in VS
+     and "TinyAsr.downloadBlocking(a)" in VS,
+     "D2 the download runs INLINE in the sheet (no settings jump, progress in-sheet)")
+
+print("E. P4 THE LIVE TRANSCRIPT (owner h)")
+need('"voice live update words="' in VS,
+     "E1 the live-line diag (counts only — the privacy law)")
+need("liveTranscript_rendersEveryStreamingEvent_asItArrives" in VOST,
+     "E2 the binding is a pinned law (partials render while speaking)")
+
+print("F. P5 THE REFLOW + THE SONG VERDICT (owner d,e,f)")
+need("bar.addView(song" in VS and "bar.addView(clear, clp)" in VS,
+     "F1 the action row [Song][Clear][Done/Download] rides BELOW the transcript")
+need('"voice song action=route"' in VS,
+     "F2 the Song verdict's diag (wired: the YT-Music leg, not a showpiece)")
+need("Transcribing speech in real-time · Tap text to edit" in VS,
+     "F3 the folded footer (the card's middle is the live preview)")
+need('"TinyASR (Offline, 37 MB)"' in VS and '"System Speech (Built-in)"' in VS,
+     "F4 exactly TWO selector options (no excess chips)")
+
+print("G. P6 THE STORAGE DIET (owner i, zai-B's lane — needles land with the fix)")
+print("     (the during-use <= 50 MB without-model target; the honest with-model"
+      " math; zai-B adds the needles here when it lands)")
+
+print("H. P7 THE APK SIZE DIET (owner j, zai-B's lane — needles land with the fix)")
+print("     (the retired-moonshine asset strip + shrinkResources; the"
+      " before/after bytes; zai-B adds the needles here when it lands)")
+
+print("I. THE HOLD-ELEMENTS TOGGLE (the owner's additional task, zai-B's lane —"
+      " needles land with the fix)")
+print("     (darkFixHold default OFF gating BOTH hold doors; the Appearance row;"
+      " zai-B adds the needles here when it lands)")
+
+print()
+if FAILS:
+    print("RED %d — the beta114 laws are absent (pristine beta113 tree)" % len(FAILS))
+    sys.exit(1)
+print("GREEN — the beta114 probe passes on this tree")

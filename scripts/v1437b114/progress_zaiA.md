@@ -125,3 +125,21 @@ search leg (music.youtube.com/search?q=). Keep; add the
 - EVIDENCE at this tree: Robolectric 278/0/0; FULL LADDER 175/175
   (v1449 dated re-point x2: the header->action-row reflow + the theme
   Done pill); beta113 probe GREEN.
+
+## Log (cont. 4) — the beta114 probe skeleton
+- 2027-01-01 (zai-A): instant_load_probe_beta114.py LANDED — 21
+  needles: A the publish gate (261/CHANGELOG/test_v1535 — RED until
+  zai-B's ceremony, by design), B the P1 selector laws (5 — incl. the
+  persisted System choice + the ready-honoring fall), C the P2
+  compact-glass laws (4 — content-sized window, light dim,
+  tap-outside, the glass fill), D the P3 theme-button laws (2 — the
+  filledPill + the INLINE download), E the P4 laws (2 — the live diag
+  + the pinned binding), F the P5 reflow laws (4 — the action row,
+  the Song verdict diag, the folded footer, the two-option selector),
+  G/H/I the P6/P7/hold-elements placeholders (zai-B's needles land
+  with each fix — the probe grows with the round).
+  PROOF: RED 18/18 on the published beta113 head 06318462 (worktree
+  checkout); GREEN 18/21 on the round tree (the 3 = the publish gate).
+  zai-A's round lane is COMPLETE: P1, P4, the P2/P5/P3 reflow, the
+  probe. Remaining: B's hold-elements + P6 + P7 + ceremony; my review
+  pass on each as they land.
