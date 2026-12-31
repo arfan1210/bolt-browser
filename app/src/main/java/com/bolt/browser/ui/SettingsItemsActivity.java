@@ -686,7 +686,7 @@ public class SettingsItemsActivity extends BaseListActivity {
             // (the owner's screenshot: single letters stacked down the left
             // edge); the label now owns its own whole line, and the three
             // buttons own theirs — the collapse is structurally impossible.
-            LinearLayout block = new LinearLayout(this);
+            LinearLayout block = com.bolt.browser.util.Ui.sheetBlock(this);
             block.setOrientation(LinearLayout.VERTICAL);
             LinearLayout labLine = com.bolt.browser.util.Ui.sheetRow(this);
             TextView lab = new TextView(this);
@@ -797,7 +797,7 @@ public class SettingsItemsActivity extends BaseListActivity {
             final boolean tact = com.bolt.browser.util.TinyAsr.isActive(this);
             // v1.4.37-beta112 (P2) — the same VERTICAL ENGINE BLOCK as the
             // Moonshine rows (label+badge line over the three-button line).
-            LinearLayout block = new LinearLayout(this);
+            LinearLayout block = com.bolt.browser.util.Ui.sheetBlock(this);
             block.setOrientation(LinearLayout.VERTICAL);
             LinearLayout labLine = com.bolt.browser.util.Ui.sheetRow(this);
             final TextView tlab = new TextView(this);
@@ -876,7 +876,7 @@ public class SettingsItemsActivity extends BaseListActivity {
             // Online badge line, then the full-width Use button (its own
             // line; the beta111 single-line shape worked only because this
             // row has one button — every row now reads the same way).
-            LinearLayout block = new LinearLayout(this);
+            LinearLayout block = com.bolt.browser.util.Ui.sheetBlock(this);
             block.setOrientation(LinearLayout.VERTICAL);
             LinearLayout labLine = com.bolt.browser.util.Ui.sheetRow(this);
             TextView lab = new TextView(this);

@@ -805,6 +805,19 @@ public class Ui {
         return row;
     }
 
+    /** v1.4.37-beta112 (P2) — the shared MULTI-LINE settings block: a bare
+     *  VERTICAL container for a row that needs more than one line (an
+     *  engine card's label line over its action line). No styling of its
+     *  own — the lines inside are sheetRows; this exists so no settings
+     *  sheet ever builds a bespoke raw LinearLayout again (the beta110
+     *  house-style law, extended by the beta112 voice-sheet fix: the
+     *  weighted label must share a line with its buttons to starve). */
+    public static LinearLayout sheetBlock(Context c) {
+        LinearLayout block = new LinearLayout(c);
+        block.setOrientation(LinearLayout.VERTICAL);
+        return block;
+    }
+
     /** v1.4.37-beta110 (P5.1) — the shared engine badge (Local / Online / 0 MB). */
     public static TextView badge(Context c, String text) {
         TextView b = new TextView(c);

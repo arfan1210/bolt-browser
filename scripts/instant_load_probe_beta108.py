@@ -72,8 +72,17 @@ _priv = _slice(SI, "private void buildPrivacy(List<Row> rows) {", "\n    private
 need(_needle in _adv, "B1 the Voice models row is BUILT in the Advanced list (the search entry's own category)")
 need(_needle2 in _adv, "B2 the Storage budget row is BUILT in the Advanced list too (the same phantom)")
 need(_needle not in _priv and _needle2 not in _priv, "B3 neither row stays behind in the Privacy list")
-need('putExtra(DeepSettingsActivity.CAT, "advanced")' in _slice(SH, '"Voice models", getString(R.string.cat_advanced)', "}))")
-     and 'putExtra("pick", "voice_models")' in SH,
+# v1.4.37-beta112 re-point (2026-12-31, zai P3): the Voice models search
+# entry moved into the SHARED settings index (SettingsHomeActivity
+# .buildIndexFor + the Sink interface — one index, the settings home and
+# the quick settings sheet both read it). The deep-link intent is
+# IDENTICAL: the entry routes through sink.deep("advanced", "voice_models")
+# which builds exactly the CAT=advanced + pick=voice_models intent the
+# inline lambda used to build. The pre-beta112 inline form stays accepted.
+need(('putExtra(DeepSettingsActivity.CAT, "advanced")' in _slice(SH, '"Voice models", getString(R.string.cat_advanced)', "}))")
+     and 'putExtra("pick", "voice_models")' in SH)
+     or ('sink.deep("advanced", "voice_models")' in SH
+         and 'public interface Sink' in SH),
      "B4 the search entry deep-links CAT=advanced + pick=voice_models (the list that now holds the row)")
 need('"settings voice row shown models="' in SI, "B5 the diag: settings voice row shown models=<n> bytes=<kb>")
 
