@@ -1,0 +1,85 @@
+A. the version
+  ok:   A1 versionCode 257 / 1.4.37-beta110
+  ok:   A2 the CHANGELOG carries the beta110 entry
+B. P1 — SPLIT CRASH + CRASH VISIBILITY + WORKSPACE RESTORE
+  ok:   B1 CrashLog writes files/crash/last.txt
+  ok:   B2 crash capture diag + next-launch read/clear
+  ok:   B3 the record is privacy-safe (signature + class/method/line frames only, no message)
+  ok:   B4 BoltApp captures the crash + the next launch logs crash last= sig top= and clears it
+  ok:   B5 BrowserActivity logs the crash restore with the workspace name + tab count
+  ok:   B6 the last-active workspace is persisted on switch + reconciled at cold start
+  ok:   B7 the picker returns the tab id (never a list index)
+  ok:   B8 the pick result resolves by identity against the live list; stale id = no-op
+  ok:   B9 onActivityResult routes the pick through the identity door
+  ok:   B10 CrashReproTest: r1_pickResult_appliesByTid
+  ok:   B10 CrashReproTest: r2_pickAfterBackgroundResume_applies_andNoGhost
+  ok:   B10 CrashReproTest: r3_pickAfterRatioDrags_applies
+  ok:   B10 CrashReproTest: r4_pickSameTab_isNoop
+  ok:   B10 CrashReproTest: r5_pickOtherPaneTab_autoSwaps
+  ok:   B10 CrashReproTest: r6_pickAfterOverflowFullscreen_applies
+  ok:   B10 CrashReproTest: staleTid_isAnHonestNoop
+  ok:   B10 CrashReproTest: crashRecord_isWrittenAndPrivacySafe
+C. P2 — ONE CHROME OWNER + PANE FULLSCREEN + THE FLOATING CHROME BUTTON
+  ok:   C1 chromeHidden + splitFullscreen state exist
+  ok:   C2 pane bars + divider grip follow ONE visibility truth
+  ok:   C3 split fullscreen diag on=1|0 src=pane|global|page
+  ok:   C4 every pane overflow owns a Fullscreen entry
+  ok:   C5 page video fullscreen rides the split fullscreen owner in/out
+  ok:   C6 the FAB toggle + diag chrome fab toggle hidden=1|0 mode=normal|split
+  ok:   C7 the existing draggable HoverButton is the FAB, default ON via pref chromeFab
+  ok:   C8 FAB accessibility label
+  ok:   C9 showBarsNow early-returns in split (single owner)
+  ok:   C10 hideBarsNow early-returns in split
+  ok:   C11 ensureBarsShown early-returns in split
+  ok:   C12 reassertKbBarState never resurrects the global bar in split
+  ok:   C13 the IME transition law is split-guarded
+  ok:   C14 onResume keeps the global bars GONE in split (resume ghost killed)
+  ok:   C15 hideCustomViewInternal restores PANE chrome, never the global bars
+  ok:   C16 Settings > Interactions row Floating chrome button (pref chromeFab)
+  ok:   C17 ChromeFabTest: fabExists_togglesNormalChrome
+  ok:   C17 ChromeFabTest: fabTogglesSplitPaneBarsOnly
+  ok:   C17 ChromeFabTest: splitFullscreen_hidesAndRestoresAllChrome
+  ok:   C17 ChromeFabTest: splitSurvivesResume_withoutGhostGlobalBar
+  ok:   C17 ChromeFabTest: imeReassert_doesNotResurrectGlobalBarInSplit
+D. P3 — TINYASR FINISH CONTRACT + DEDUPE BELT + WAV PROBE
+  ok:   D1 stopAndDecodeTiny resets the streaming preview BEFORE applying the finish events
+  ok:   D2 diag voice tinyasr finish mode=replace|reset commits=<n> words=<n>
+  ok:   D3 the dedupe belt runs on the final text with its diag
+  ok:   D4 TinyAsr.dedupeHalves (<=30% token-ED) + wordCount exist
+  ok:   D5 TinyAsrFinishTest: dedupeCollapsesDuplicateHalves
+  ok:   D5 TinyAsrFinishTest: dedupeLeavesDistinctSentencesAlone
+  ok:   D5 TinyAsrFinishTest: finishReplaceResetsStreamingCommits
+  ok:   D5 TinyAsrFinishTest: twoSentenceFinishKeepsBothOnce
+  ok:   D6 tinyasr_finish_probe_beta110.py GREEN (WAV fixtures + 10/9 word finals)
+E. P4 — SYSTEM (ONLINE) TIER + CONSENT + WASM VERDICT
+  ok:   E1 honest first-use consent sheet (pref voiceSysConsent, never default)
+  ok:   E2 the System (online) lane exists (kind 3, 0 MB, streaming partials)
+  ok:   E3 plain SpeechRecognizer, en-US default, partials + rms counters
+  ok:   E4 diag voice engine=system stream=1 partials=<n> rms=<n>
+  ok:   E5 online is opt-in (consent-gated) and the default lane is unchanged (never online by default)
+  ok:   E6 recognizer unavailable -> honest toast + diag + local fallback
+  ok:   E7 wasm lane relabeled honestly + the engine list carries System (online) — 0 MB
+  ok:   E8 engine row carries the Online badge + Use asks consent
+  ok:   E9 the wasm verdict is recorded with the device evidence
+F. P5 — SETTINGS HOUSE STYLE (SHARED BUILDERS)
+  ok:   F1 Ui carries the shared sheetHeading / sheetNote / sheetRow (48 dp) / badge
+  ok:   F2 showVoiceModels slice found
+  ok:   F3 voice-models sheet uses the shared heading + note
+  ok:   F4 every engine row is built with the shared row + Local/Online badge
+  ok:   F5 no bespoke raw LinearLayout rows remain in showVoiceModels
+  ok:   F6 the voice-engine sheet uses the shared heading
+  ok:   F7 the parity + interactions rows diags are preserved
+G. P6 — LAUNCH DEFERRAL + DIET GUARDS
+  ok:   G1 deepReclaim is deferred 1500 ms off the critical path (single call site)
+  ok:   G2 onCreate never runs DeepReclaim inline
+  ok:   G3 the three breakdown passes are bounded to 300 ms (resumable)
+  ok:   G4 profile trim also clears the REAL cache dir (cacheDir/Profile N)
+  ok:   G5 favicon sweep aims 64 KB under the cap + trims .miss + logs the resulting class size
+  ok:   G6 StorageTruth counts crash in its own class
+H. THE FENCES
+  ok:   H1 release.sh wires test_v1531 after test_v1530
+  ok:   H2 the beta110 rung exists
+  ok:   H3 the beta110 repin sweep exists
+  ok:   H4 evidence dir scripts/v1437b110 carries the verdict
+
+ALL GREEN — the v1.4.37-beta110 probe passes

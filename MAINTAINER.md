@@ -576,47 +576,7 @@ copies); HANDBACK.md rebuilt (anchor-sliced); the beta99 record archived.
 
 **PUBLISHED**: SOURCE 502883107 (https://github.com/arfan1210/bolt-browser/releases/tag/v1.4.37-beta102) + RELEASES 502883203 (https://github.com/arfan1210/bolt-browser-releases/releases/tag/v1.4.37-beta102) (prerelease=true BOTH, the order held), APK 2,876,127 B under the 3,000,000 B law (HEADROOM 123,873 B), the asset Bolt-v1.4.37-beta102.apk sha256 e9c423185e2fab961651c34c4700c772ca406265833d937583c5400a7983a841 (md5 385fd60504dddd15569675f1c15c986a; the anonymous download-back byte-verified on BOTH repos), aapt2 badging versionCode 249 / versionName 1.4.37-beta102; the signer cert PINNED on the staged APK: bcd57eb42ca770a340f78ad64b56999d6238f88ab194cc8c787ee46082938ae4 EXACT (apksigner, verified after); /latest keeps v1.4.36 (vc150) on BOTH; main UNMOVED (bolt-browser 3db44398). THE CI RUN 52590867456 at the tag = the head d252b23b, completed SUCCESS (started 2026-12-29T18:56:05Z, finished 19:05:58Z; the full gate ladder + Robolectric steps passed on the runner). LOCAL LADDER 190/201 pass, the 11 diffs env-only; Robolectric 143/0/0/3 over 28 classes; SECRET GATE CLEAN. THE TAG rides at d252b23b; this records commit follows it (the standing convention — the wip push carries both). EVIDENCE: scripts/v1437b102/ (red_probe_beta102_pristine_5ec553ef.txt [RED 9], ladder_pretag.txt, robo_tally.txt, apk_local.txt, probe_green_worktree.txt, secret_scan.txt, release_run.txt, trail_extract.txt, apk_sha256.txt, apk_md5.txt, cert_pin.txt, publish_meta.json).
 
-## THE BETA103 ROUND RECORD (2026-12-30, freebuff — Round 4 HOTFIX 12: THE API-24 SAFE ROUND + THE IMPORT KEEP; v1.4.37-beta103 vc250, the TWENTY-THIRD GitHub-built beta)
-
-**THE ROUND** (base beta102 vc249 = the head d252b23b; an audit of the whole
-tree for daily-use, performance and compatibility bugs before the stable).
-THE FINDING (minSdk 24 — Android 7.0/7.1 — and NO core library desugaring):
-the live source still called library APIs that only exist from API 26+, so
-on Android 7.x they throw at runtime — java.nio.file.Files.readAllBytes
-(Diag tail + lastSessionSummary → copied log empty), java.nio.file.Files.move
-(BoltApp backup-import apply; PasswordVault save → every password save
-failed), java.nio.file.Files.copy (CookieDb jar copy), String.join
-(FilterEngine $badfilter canon; BrowserActivity spec preconnect diag),
-java.time.LocalTime (NightScreen.scheduled → night schedule threw),
-ThreadLocal.withInitial (containerCopyAttrs), ConcurrentHashMap.newKeySet
-(ShieldCompat CAPTCHA_PAGES), bare startForegroundService (MediaWatchdog +
-MediaControlService). AND a daily-use data-loss bug: BoltApp.applyStagedImport
-always deleted the staging tree after the moves, so any file skipped/refused
-in a backup import was silently dropped.
-
-**THE FIX** —
-(P1) THE API-24 SAFE FORMS: Diag.readFileBytes (classic streams) + rotate
-marker respects a refused rename + APPCTX null-safe; BoltApp.moveFileReplace
-(renameTo first, stream copy fallback); CookieDb.copyBytes; PasswordVault
-tmp.renameTo(target) + stream fallback; FilterEngine join loop;
-BrowserActivity TextUtils.join + anonymous ThreadLocal initialValue;
-NightScreen Calendar clock; ShieldCompat Collections.newSetFromMap;
-ContextCompat.startForegroundService in both media callers.
-(P2) THE IMPORT KEEP: moveTree tracks a failed flag; staging is deleted ONLY
-when every file moved; a refused file stays staged for the next start; diag
-"(some stayed staged)".
-
-**PROBES/GATES**: CompatSafeTest +3 (Robolectric 146/0/0/3, 29 classes):
-diagTail_returnsWrittenLine, nightScreenScheduled_resolvesWithoutThrowing,
-shieldCaptcha_notesFirstSeenOnly; rung #196 test_v1524 (A-F) with a
-repo-wide sweep for API-26+ calls in non-comment code; instant_load_probe_beta103
-(RED 14 on pristine beta102 d252b23b, GREEN here); repin_gates_1524
-(idempotent; 249/beta102 → 250/beta103; probe re-points; the Files.move /
-String.join gate pins dated-re-pointed; CI Robolectric label 146/0/0/3 on
-both byte-identical workflow copies); HANDBACK.md rebuilt (anchor-sliced);
-the beta100 record archived.
-
-**PUBLISHED**: SOURCE 503321677 (https://github.com/arfan1210/bolt-browser/releases/tag/v1.4.37-beta103) + RELEASES 503321703 (https://github.com/arfan1210/bolt-browser-releases/releases/tag/v1.4.37-beta103) (prerelease=true BOTH, the order held), APK 2,876,127 B under the 3,000,000 B law (HEADROOM 123,873 B), the asset Bolt-v1.4.37-beta103.apk sha256 d38b083d49ff0b24e2902f0810b0817b6b3c66fd922ba0f8cca826ce8cd66e28 (md5 9bcd1ae073c3266a5b034ff77d66021e; the anonymous download-back byte-verified, sha256 + md5 + size), aapt2 badging versionCode 250 / versionName 1.4.37-beta103; the signer cert PINNED on the downloaded APK: bcd57eb42ca770a340f78ad64b56999d6238f88ab194cc8c787ee46082938ae4 EXACT (apksigner, verified on the download-back); /latest keeps v1.4.36 (vc150) on BOTH; main UNMOVED (bolt-browser 3db44398). THE CI RUN 52661629344 at the tag = the head 990d2059, completed SUCCESS (run #37; the full gate ladder 202 commands + Robolectric 146/0/0/3 + launch smoke + size/cert/notes + publish steps all passed on the runner). LOCAL LADDER 191/202 pass, the 11 diffs env-only (sitewipe, reloadgate, fs, notifsync, test_v1435, v1437, v1437d, v1437e, v1475, v1481, v1482); Robolectric 146/0/0/3 over 29 classes; SECRET GATE CLEAN. THE TAG rides at 990d2059; this records commit follows it (the standing convention — the wip push carries both). EVIDENCE: scripts/v1437b103/ (probe_beta103_RED_beta102.txt [RED 14], probe_beta103_green.txt, ladder_pretag.txt, robo_tally.txt, apk_meta.txt, secret_scan.txt, release_run.txt, publish_meta.json, apk_sha256.txt, apk_md5.txt, cert_pin.txt). TAG TRAIL: the tag was created at 990d2059 by the one-off tag-bootstrap workflow on the temporary branch ci/mktag-b103 (GITHUB_TOKEN tag push + workflow_dispatch with input tag=v1.4.37-beta103); the wip tree and the tag tree carry no trace of it.
+## THE BETA103 ROUND RECORD — Round 4 HOTFIX 12: THE API-24 SAFE ROUND — MOVED to MAINTAINER-ARCHIVE.md verbatim per the size policy (the beta110 round's own application; the full body rides the archive); its laws ride THE PRESERVATION LIST.
 
 ## THE BETA104 ROUND RECORD (2026-12-30, freebuff — Round 4 HOTFIX 13: PERSISTENT CONTAINER IDENTITY + LEGACY RECLAIM + WORKSPACE HISTORY + ANDROID 12–14 COMPAT; v1.4.37-beta104 vc251, the TWENTY-FOURTH GitHub-built beta) — the record MOVED to MAINTAINER-ARCHIVE.md per the size policy (the beta105 integration round's own application: the live file stood at 57,988 B with the beta105 record on it); its laws ride THE PRESERVATION LIST and the era rungs
 
@@ -784,3 +744,49 @@ probes carried GREEN); CI label 211/0/0/3 beta108. Evidence under
 scripts/v1437b108/.
 
 **PUBLISHED**: Actions run 52901375981 (L1: the tag push auto-ran release.yml); cert pinned three times; APK 2,909,239 B (sha256 1650675a…071, md5 cfbde9c1…79ef); aapt2 vc255/1.4.37-beta108; SOURCE then RELEASES, both prerelease; /latest stays v1.4.36 on both; download-back byte-identical; main unmoved. The records commit follows the tag.
+
+## THE BETA110 ROUND RECORD (v1.4.37-beta110, versionCode 257)
+
+Branch `freebuff/b110` from wip/v1437 head b038e1ca (beta109 vc256 published).
+- P1 split crash + visibility: new `CrashLog` writes privacy-safe
+  `files/crash/last.txt` (sig/top/thread/top 12 frames, never the message);
+  BoltApp logs `crash caught sig=... top=...` then next launch `crash last=`
+  and clears it; BrowserActivity logs `crash restore workspace=<name>
+  tabs=<n>`. The split-pick result returns `tab_tid` and resolves by
+  identity (`pickTabForPaneByTid`, stale id = `stale=1` no-op).
+  Workspaces.markLive on switch + reconcileLive at cold start. New
+  Robolectric CrashReproTest (r1-r6 + stale + crash record). Reality notes:
+  `rendererPolicies ... tabs=` counts tabs with a WebView (diagCounts), not
+  total tabs; BoltApp already had an uncaught handler since v1.3.20.
+- P2 chrome single owner + FAB: `applySplitChrome` sole owner of global bars
+  in split; guards in showBarsNow/hideBarsNow/ensureBarsShown/
+  reassertKbBarState/IME transition/onResume/hideCustomViewInternal; pane
+  overflow gains Fullscreen (`split fullscreen on=1|0 src=pane|global|page`);
+  the draggable HoverButton is the floating chrome button (pref `chromeFab`
+  default on, Interactions row "Floating chrome button", diag `chrome fab
+  toggle hidden=1|0 mode=normal|split`). New ChromeFabTest.
+- P3 TinyASR finish contract: stopAndDecodeTiny resets tinyCommitted BEFORE
+  applying the finish events (replace wins), diag `voice tinyasr finish
+  mode=replace|reset commits=<n> words=<n>`; belt `TinyAsr.dedupeHalves`
+  (<=30% token-ED, `voice dedupe fired=1`). Fixed-WAV probe
+  scripts/tinyasr_finish_probe_beta110.py (rubik's -> 10 words once, two
+  sentences -> 8 words once each) + TinyAsrFinishTest.
+- P4 System (online) tier: kind 3 SpeechRecognizer, 0 MB, partials + rms
+  spectrum, en-US, explicit consent sheet (pref voiceSysConsent, never
+  default), Online badge in the engine list, diag `voice engine=system
+  stream=1 partials=<n> rms=<n>`. WASM lane verdict (log: threads=1 sab=0
+  iso=0) -> relabeled "slow offline fallback" (scripts/v1437b110/
+  WASM_VERDICT.md).
+- P5 settings house style: Ui.sheetHeading / sheetNote / sheetRow (48 dp) /
+  badge; showVoiceModels + voiceModelSheet rebuilt on them; Local/Online
+  badges; no raw LinearLayout rows in showVoiceModels.
+- P6 launch + diet guards: deepReclaim deferred 1500 ms after first paint
+  (`armDeepReclaimDeferred`, startblock stays bounded); DeepReclaim breakdown
+  passes 1500 -> 300 ms resumable; Tab.trimProfileCacheDir clears
+  cacheDir/Profile N; favicon sweep aims 64 KB under 1 MB + trims .miss +
+  logs `total=<n>kb`; StorageTruth classifies `crash`.
+- Gates: scripts/instant_load_probe_beta110.py, scripts/test_v1531.py,
+  scripts/repin_gates_1531.py, release.sh rung, CI label 233/0/0/3 beta110
+  (216 + 17 = CrashReproTest 8 + ChromeFabTest 5 + TinyAsrFinishTest 4).
+  Honest limit: no JDK/Gradle/Android SDK in the Freebuff workspace -> CI is
+  the first compile; device checklist in HANDBACK.

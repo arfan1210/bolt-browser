@@ -1,0 +1,22 @@
+A. FIXED 16 kHz WAV FIXTURES
+  ok:   A1 rubiks.wav is 16 kHz mono PCM16, 3.0 s (got (1, 2, 16000, 48000, 3.0))
+  ok:   A2 two_sentence.wav is 16 kHz mono PCM16, 5.0 s (got (1, 2, 16000, 80000, 5.0))
+B. THE RUBIK'S SENTENCE — ONCE, ~10 WORDS
+      previewWords=7 mode=replace finalWords=10 final="What is the fastest way to solve a Rubik's cube"
+  ok:   B1 live preview streams the words as they are spoken (>=6, got 7)
+  ok:   B2 finish uses the replace contract
+  ok:   B3 the final transcript is the sentence ONCE (10 words, got 10)
+  ok:   B4 a clean finish does not trip the dedupe belt
+  ok:   B5 the old append shape (20 words) IS a duplicate and the dedupe belt would collapse it
+  ok:   B6 the dedupe belt keeps exactly one half (10 words)
+C. TWO SENTENCES — EACH ONCE
+      previewWords=3 mode=reset finalWords=8 final='Open the settings app clear the browser cache'
+  ok:   C1 finish without a replace resets + applies commits
+  ok:   C2 both sentences appear once each (8 words, got 8)
+  ok:   C3 neither sentence is repeated
+  ok:   C4 distinct sentences never trip the dedupe belt
+D. THE BELT — NEAR-DUPLICATE HALVES
+  ok:   D1 near-identical halves collapse to one
+  ok:   D2 distinct halves are never collapsed
+
+ALL GREEN — the TinyASR finish contract + dedupe belt hold

@@ -1,4 +1,208 @@
-# HANDBACK — v1.4.37-beta109 (SETTINGS PARITY + SPLIT PER-PANE BARS + TINYASR THIRD ENGINE + LAST-BLOAT DIET)
+# HANDBACK — v1.4.37-beta110 (SPLIT TRUTH + CHROME FAB + TINYASR FINISH + SYSTEM ONLINE VOICE + HOUSE STYLE + LAUNCH GUARDS)
+
+versionCode 257 / 1.4.37-beta110 on branch `freebuff/b110` from wip/v1437 head
+b038e1ca (beta109 vc256 published). main UNMOVED. Freebuff = thinker + coder;
+zai = reviewer/fixer/ONLY publisher. This is the ONE beta110 edition; the
+beta109 and older editions follow below as history.
+
+## (0) THE BETA110 ROUND
+
+### 0.1 P1 — SPLIT CRASH + CRASH VISIBILITY + WORKSPACE RESTORE (owner a)
+- REALITY NOTES vs the brief: (1) `rendererPolicies ... tabs=N` in the logs
+  counts tabs that have a WebView (`diagCounts`), NOT total tabs — so the
+  crash window's `tabs cold=126 active=1` is the RESTORED TAB COUNT, not
+  proof of a wrong workspace; the pre-crash session had 126 restored tabs
+  (`launch deferred restore=126`) with only 1-3 webviews alive. (2) BoltApp
+  ALREADY had a `Thread.setDefaultUncaughtExceptionHandler` since v1.3.20;
+  what was missing was a durable, privacy-safe record + next-launch surfacing
+  (the old handler only wrote the stack into the diag ring).
+- NEW `CrashLog.java`: writes `files/crash/last.txt` (sig, top frame, thread,
+  top 12 class.method:line frames — NEVER the message, never URLs/cookies/
+  tokens) atomically (tmp + rename), diag `crash caught sig=... top=...`.
+- BoltApp: handler calls `CrashLog.write(this, t, e)`; next launch logs
+  `crash last=<sig> top=<frame>`, sets pending, clears the file;
+  BrowserActivity logs `crash restore workspace=<name> tabs=<n>` when pending.
+- PICK IDENTITY: `TabsActivity.pickTabResult` returns `tab_tid`; the result is
+  resolved by identity against the CURRENT live list (`pickTabForPaneByTid`,
+  `t.tid == tid`); a vanished id logs `split pick pane=bot via=tabmenu stale=1`
+  and is an honest no-op; the pick is also wrapped under the split wrapper.
+- WORKSPACE: `Workspaces.markLive(this, name)` on every switch (WorkspacesActivity
+  after tm.save) + `reconcileLive(this)` at cold start re-applies the active
+  workspace when the saved `liveWorkspace` pref mismatches; logs the restore.
+- NEW Robolectric `CrashReproTest` (8): r1 pick applies by tid; r2 pick after
+  pause/resume (+ no global bar ghost); r3 pick after swap + ratio change;
+  r4 same-tab no-op; r5 other-pane auto-swap; r6 pick after overflow
+  fullscreen; stale tid no-op; crash record privacy-safe.
+- The exact crash stack is owner-device-only (the previous beta wrote no
+  durable stack): beta110's record will name the sig/top frame on the next
+  device crash and the record is counted in Storage's crash class.
+
+### 0.2 P2 — SPLIT CHROME TRUTH + THE FLOATING CHROME BUTTON (owner b)
+- GHOST ROOT CAUSE: `applySplitChrome` GONEd `top_group`/`bottombar` once, but
+  the bars show/hide, IME, inset and resume paths never checked `splitOn()` —
+  the log's `ime inset-chg` / `edgeNav` rect shifts during split re-showed the
+  GLOBAL bottom bar over a pane.
+- FIX (single owner): `applySplitChrome` is the only owner of
+  `top_group`/`bottombar` visibility in split; `showBarsNow`, `hideBarsNow`,
+  `ensureBarsShown`, `reassertKbBarState`, the IME transition law, onResume
+  and `hideCustomViewInternal` all early-return / defer when `splitOn()`.
+  `refreshSplitPaneBarVisibility` owns both pane bars + divider grip alpha.
+- FULLSCREEN: every pane overflow now has a `Fullscreen` item;
+  `setSplitFullscreen(on, src)` hides both pane bars + the divider grip and
+  restores consistently; page video fullscreen and the global toggle ride
+  the same owner. Diag `split fullscreen on=1|0 src=pane|global|page`.
+- THE OWNER'S FLOATING BUTTON: the existing draggable/snap/persisted
+  `HoverButton` (36 dp pill, ic_bars, prefers hoverX/hoverY) is now the
+  floating chrome button — default ON (`chromeFab`), Interactions row
+  "Floating chrome button". ONE TAP toggles ALL chrome at will: normal mode
+  = global top + bottom bars; split mode = BOTH pane bars (+ divider grip
+  visual; the drag band stays functional). Diag `chrome fab toggle
+  hidden=1|0 mode=normal|split`. It is the single source of truth, so the
+  scroll/IME animators never fight it.
+- NEW Robolectric `ChromeFabTest` (5): FAB exists + toggles normal chrome;
+  FAB toggles split pane bars only (global stays gone); split fullscreen
+  hides/restores all pane chrome + grip; pause/resume never resurrects the
+  global bar; IME reassert never resurrects it either.
+
+### 0.3 P3 — TINYASR FINISH CONTRACT + DEDUPE BELT (owner c)
+- ROOT CAUSE: `stopAndDecodeTiny` called `Engine.finish` and applied its
+  events on top of `tinyCommitted`, which already held the streaming
+  preview's commits; finish re-decodes the WHOLE utterance -> the sentence
+  appeared twice (`finalWords=20` for the 10-word rubik's sentence).
+- FIX: reset `tinyCommitted` (+ `tinyPartial`) BEFORE applying the finish
+  events (replace wins). Diag `voice tinyasr finish mode=replace|reset
+  commits=<n> words=<n>`. The streaming commits stay for the live preview.
+- BELT: `TinyAsr.dedupeHalves` (token-ED <= 30% over halves, keep the longer
+  characters) + `voice dedupe fired=1` — the root fix is the reset.
+- NEW `scripts/tinyasr_finish_probe_beta110.py`: fixed 16 kHz mono PCM16 WAV
+  fixtures (`scripts/v1437b110/fixtures/rubiks.wav` 3.0 s,
+  `two_sentence.wav` 5.0 s) + v10 event streams through the parse+compose
+  mirror: rubik's sentence -> preview words streamed, finish mode=replace,
+  final = 10 words ONCE; two sentences -> 8 words, each once; dedupe leaves
+  distinct text alone. The old append shape (20 words) IS caught by the belt.
+- NEW Robolectric `TinyAsrFinishTest` (4).
+- Truncation note: first utterance `finalWords=2 len=15` in the beta109 log
+  was on the streaming lane; the finish reset + the full-transcript replace
+  keeps the whole final utterance. The device checklist re-checks it.
+
+### 0.4 P4 — SYSTEM (ONLINE) VOICE + WASM VERDICT (owner d)
+- NEW tier kind 3 "System (online) — 0 MB": plain Android SpeechRecognizer,
+  streaming partials into the live text, onRmsChanged drives the SAME
+  spectrum animation, en-US default, no offline preference, zero model
+  storage. Diag `voice engine=system stream=1 partials=<n> rms=<n>`;
+  unavailable -> honest toast "System speech service unavailable — use a
+  local engine" + diag + local fallback.
+- PRIVACY LAW: never default. First use (or Use in the engine sheet) opens
+  `Ui.noticeSheet("Use online voice?")` — "uses your device's speech service.
+  Audio may leave the device. It stores no model (0 MB)." Accept writes
+  `voiceSysConsent`; decline keeps the local engines. The engine list row
+  carries an "Online" badge; local engines are still listed with "Local".
+- WASM VERDICT (recorded in scripts/v1437b110/WASM_VERDICT.md): the beta109
+  log shows `voice tier=wasm live ms=53392 threads=1 cores=8 sab=0 iso=0`
+  and `voice decode ms=13017 ... tokens=0` — WebView 159 never arms
+  `crossOriginIsolated` for intercepted main frames, so the lane is
+  single-threaded and slow. It is RELABELED honestly ("slow offline
+  fallback") and kept as a fallback; swapping to TinyASR WASM is a
+  next-round candidate. moonshine-base unchanged; Blood stays a roadmap note.
+
+### 0.5 P5 — SETTINGS HOUSE STYLE (owner e)
+- Shared builders in `Ui`: `sheetHeading`, `sheetNote`, `sheetRow` (48 dp,
+  16 dp gutter rhythm), `badge` (pill, accent-soft). `showVoiceModels` +
+  `voiceModelSheet` rebuilt on them (heading / note / rows / Local+Online
+  badges; no raw bespoke LinearLayout rows in the voice-model sheet).
+- AUDIT TABLE (screen -> before -> after):
+  - Voice models sheet: bespoke 18sp title + 13sp note + raw H rows -> shared
+    sheetHeading / sheetNote / 48 dp sheetRow + Local/Online badges.
+  - Voice input (engine) sheet: raw title -> shared sheetHeading; engine
+    list adds "Bolt's on-device engine — slow offline fallback" and
+    "System (online) — 0 MB" with consent gate.
+  - Interactions (8 rows + new Floating chrome button row 9): unchanged
+    house components, new row uses the same toggle builder.
+  - Settings home / Deep settings index / Storage detail: already on the
+    shared Fx/Ui components (no raw ad-hoc lists); parity entries=81
+    phantoms=0 preserved.
+  - SettingsItemsActivity other sections / AppearanceActivity /
+    QuickActionsActivity: already shared builders (audited, no raw list
+    construction found in the settings row builders).
+- Owner visual pass list (10 screens): Voice input sheet, Voice models
+  sheet, Interactions, Settings home, Deep settings, Storage detail,
+  Appearance, Quick actions, Search results, Downloads.
+
+### 0.6 P6 — LAUNCH + DIET GUARDS
+- LAUNCH: deepReclaim moved off onCreate -> `armDeepReclaimDeferred()`
+  (Handler postDelayed 1500 ms, runs after first paint). The update-launch
+  breakdown passes are bounded 1500 -> 300 ms each and RESUMABLE (the
+  beta109 log: perf launch ms=2887, deepReclaim ms=2374, breakdown ms=1588).
+  Expected: no deepReclaim/breakdown line inside the launch window.
+- PROFILE TRIM (real cache dirs): `Tab.trimSavedContainerCaches` now also
+  calls `trimProfileCacheDir` -> `containerProfileCacheDir(c, profileDir)`
+  (cacheDir/Profile N) and deletes the whole cache tree (freedBytes counted
+  by `treeBytes`), so trimmed fires when caches exist.
+- FAVICONS exact cap: sweep aims 64 KB under MAX_BYTES then trims dated
+  `.miss` flags while the class total > MAX_BYTES and logs
+  `favicons evict freedBytes=<n> total=<n>kb` (beta109 observed 1092kb
+  under a 1024 KB cap).
+- StorageTruth: files child `crash` -> crash class.
+- PRESERVED: parity 81/0, interactions rows=8 (+1 new), prefs<=148kb, idle
+  Data <=50MB, voiceModels diag + budget notice tap=1, cache-guard honest
+  freedBy line, incognito wipe, TinyASR speed + partials + spectrum.
+
+### 0.7 GATES + PROBES (local, static)
+- `scripts/instant_load_probe_beta110.py`: RED on pristine beta109 head
+  b038e1ca, GREEN on this tree (evidence under scripts/v1437b110/).
+- `scripts/tinyasr_finish_probe_beta110.py`: GREEN (rubik's 10 words once;
+  two sentences 8 words once each).
+- `scripts/test_v1531.py` + `scripts/repin_gates_1531.py` (idempotent 0;
+  re-points version pins 256/beta109 -> 257/beta110 and the CI label
+  216/0/0/3 -> 233/0/0/3); rung wired in scripts/release.sh after
+  test_v1530; both CI copies byte-identical.
+- Robolectric: +17 tests (CrashReproTest 8, ChromeFabTest 5,
+  TinyAsrFinishTest 4) -> expected CI tally 233/0/0/3; CI is the FIRST
+  compile (no JDK/Gradle/Android SDK in the Freebuff workspace).
+- SECRET GATE: clean on the new files.
+
+### 0.8 THE REVIEW TRAIL (Freebuff <-> zai, lives on the branch)
+- Freebuff push 1..N on `freebuff/b110` carry the code, gates, docs and
+  evidence; zai reviews each push on the branch and commits review notes +
+  fixes; Freebuff answers in-branch; the trail rides
+  `scripts/v1437b110/review_trail.md`. (Previous round's trail:
+  scripts/v1437b109/review_trail.md — the beta109 first real compile was a
+  "DOES NOT COMPILE" catch fixed on-branch.)
+
+### 0.9 OWNER DEVICE CHECKLIST (RMX2020 Android 10, blind run)
+1. SPLIT: enter split, pick from the grouped menu repeatedly (incl. after
+   divider drags and after backgrounding/resuming) - NO crash. If any crash
+   happens, the next launch shows `crash last=<sig> top=<frame>` in the log
+   and restores the SAME workspace (`crash restore workspace=<name>`).
+2. SPLIT CHROME: exactly one bar per pane, NO ghost bottom bar at any time
+   (incl. keyboard open/close, resume, page fullscreen). Fullscreen from a
+   pane's overflow hides both pane bars + divider grip; tap again restores.
+3. FAB: the small floating pill (ic_bars) — drag it (snaps to edge, position
+   persists); TAP hides ALL chrome (normal: top+bottom; split: both pane
+   bars), TAP again brings them back. Settings > Interactions > "Floating
+   chrome button" hides/shows the pill.
+4. TINYASR: say "What is the fastest way to solve a rubik's cube" — the
+   final text appears ONCE, ~10 words (`voice tinyasr finish mode=replace
+   commits=<n> words=10`); live partials + spectrum still smooth; say two
+   sentences — each once.
+5. SYSTEM (ONLINE): Voice input > "System (online) · 0 MB" (or engine list
+   "System (online) — 0 MB" > Use) -> consent sheet first; accept -> live
+   text + spectrum with ZERO downloads (`voice engine=system stream=1
+   partials=<n> rms=<n>`). Decline leaves local engines active.
+6. SETTINGS: 10-screen visual pass (0.5) — every sheet matches the house
+   style; search zero phantoms (`settings parity entries=81 phantoms=0`).
+7. LAUNCH: update launch <= ~1.2 s, normal <= ~950 ms; no `deepReclaim`
+   inside the launch window.
+8. STORAGE: idle Data <= 50 MB with models deleted; favicons <= 1024 KB
+   (`favicons evict ... total=<n>kb`); `profile trim ... freedBytes>0` when
+   container caches exist.
+9. REGRESSIONS: container close delete=1, workspace switch keeps containers
+   + groups, shutdown cache clear, animations smooth, TinyASR download
+   sha256 ok.
+
+### (history) the beta109 edition follows
+
+## v1.4.37-beta109 edition (archived below as history) (SETTINGS PARITY + SPLIT PER-PANE BARS + TINYASR THIRD ENGINE + LAST-BLOAT DIET)
 
 versionCode 256 / 1.4.37-beta109 on branch freebuff/b109 from wip/v1437 head
 963a03ba (beta108 vc255 verified). main UNMOVED. Freebuff = thinker + coder;
