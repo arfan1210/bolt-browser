@@ -258,7 +258,13 @@ public class CacheBudgetTest {
      *  MB), the user's IndexedDB untouched. */
     @Test
     public void overBudget_cachesAreTrimmed_siteDataIsNeverTouched() throws Exception {
-        String[] names = makeProfiles(10, 25, 5);
+        // v1.4.37-beta114 re-point (zai-B P6): the idb fixture 5 -> 2 MB per
+        // profile — the budget target moved 64 -> 42 MB (the owner's
+        // during-use <= 50 TOTAL law) and 50 MB of site data alone is
+        // HONESTLY over it now (that shape keeps its own test below); the
+        // LAW here is unchanged: caches trimmed, the user's stores survive,
+        // under budget after.
+        String[] names = makeProfiles(10, 25, 2);
         liveTabs(names);
         assertTrue(du(dataRoot) > 250L * MB);
 
@@ -268,7 +274,7 @@ public class CacheBudgetTest {
         assertEquals("caches gone", 0L, cacheBytesIn(webviewRoot));
         assertEquals("every IndexedDB store survives", 10, idbFilesIn(webviewRoot));
         long after = du(dataRoot);
-        assertTrue("under budget: " + after, after < 200L * MB);
+        assertTrue("under the beta114 budget (42 MB): " + after, after < 42L * MB);
         String t = tail();
         assertTrue(t, t.contains("storage budget total=") && t.contains("over=0"));
     }
@@ -345,25 +351,99 @@ public class CacheBudgetTest {
     }
 
     /** MID-SESSION over budget with REFERENCED but not-open container
-     *  profiles (saved-space tabs: no renderer): the budget pass empties
-     *  their FULL cache set. The first draft's "dormant" filter excluded
-     *  exactly these (its key was non-null) — caught in review, pinned here. */
+     *  profiles (saved-space tabs: no renderer): the beta106 law — the
+     *  budget pass takes their caches. The first draft's "dormant" filter
+     *  excluded exactly these (its key was non-null) — caught in review,
+     *  pinned here.
+     *  v1.4.37-beta114 re-point (zai-B P6): the ROLLING law — with the
+     *  42 MB target + the 4 MB per-profile keep, ten dormant profiles trim
+     *  oldest-first to their newest 4 MB each (the whole-dir empty now
+     *  fires only when even the rolling keep cannot reach the target —
+     *  the model+overgrowth test below pins that escalation). */
     @Test
-    public void midSession_overBudget_dormantProfilesLoseTheirFullCache() throws Exception {
-        String[] names = makeProfiles(10, 25, 0);
+    public void midSession_overBudget_dormantCachesTrimToTheRollingKeep() throws Exception {
+        // v1.4.37-beta114: the trim's granularity is the ENTRY group — a
+        // one-big-file cache loses its whole entry (all-or-nothing), so the
+        // rolling-keep fixture writes five 1 MB entries per profile with
+        // staggered mtimes: the oldest goes, the newest 4 MB stay.
+        String[] names = makeProfiles(10, 0, 0);
+        for (int i = 0; i < names.length; i++) {
+            File cache = new File(webviewRoot, "Profile " + (30 + i) + "/Cache");
+            for (int e = 0; e < 5; e++) {
+                // Simple-Cache entry-group shape: the trim groups by the
+                // prefix before the LAST '_' and skips names whose '_'
+                // sits under index 8 (the index + strays) — so the fixture
+                // names carry a 16-hex-char "hash"
+                File f = new File(cache, String.format("%016x", e) + "_0");
+                writeSparse(f, 1L * MB);
+                f.setLastModified(1_700_000_000_000L + e * 60_000L + i);
+            }
+        }
         liveTabs(names);                 // referenced (the sweep keeps them), no WebView built
         resetLastAudit();
 
         CacheGuard.check(ctx, false);
         joinThread("bolt-cache-guard");
 
-        assertEquals("the HTTP caches of not-open profiles are gone", 0L, cacheBytesIn(webviewRoot));
+        long caches = cacheBytesIn(webviewRoot);
+        assertTrue("the rolling keep survives (the newest 4 MB per dormant profile): " + caches,
+                caches > 0L && caches <= 10 * 4L * MB + 2L * MB);
         assertEquals("every profile dir survives (referenced — never deleted)", 10,
                 cookieJarsIn(webviewRoot));
-        assertTrue("under budget: " + du(dataRoot), du(dataRoot) < 200L * MB);
+        assertTrue("under the beta114 budget (42 MB): " + du(dataRoot), du(dataRoot) < 42L * MB);
         String t = tail();
-        assertTrue(t, t.contains("storage budget total=250mb over=1") && t.contains("overAfter=0")
+        assertTrue(t, t.contains("storage budget total=") && t.contains("over=1")
+                && t.contains("overAfter=0")
                 && t.contains("dormant=10") && t.contains("orphans=0"));
+    }
+
+    /** v1.4.37-beta114 (P6, zai-B) — THE MODEL-AWARE ESCALATION SKIP: with
+     *  the ~40 MB TinyASR model present the 42 MB budget can never be met
+     *  (the model is a deliberate keep). When the NON-model data is already
+     *  under the target the second round — emptying dormant caches whole +
+     *  clearing the OPEN renderers' caches — would thrash the with-model
+     *  session every pass for nothing: it skips, the first round's rolling
+     *  pressure still ran, and the honest diag says keep=voiceModels
+     *  skip=1. */
+    @Test
+    public void modelHoldsTheTotalOver_theEscalationSkips() throws Exception {
+        writeSparse(new File(ctx.getFilesDir(), "voice/tinyasr/model.bin"), 40L * MB);
+        liveTabs(makeProfiles(4, 2, 1)); // referenced (never orphan-reclaimed), no renderer -> dormant
+
+        CacheGuard.check(ctx, true);
+        joinThread("bolt-cache-guard");
+
+        long caches = cacheBytesIn(webviewRoot);
+        assertTrue("the skip: the dormant caches survive whole (only the first round ran): "
+                + caches + " TAIL=" + tail(),
+                caches >= 4 * 2L * MB);
+        assertEquals("every IndexedDB store survives", 4, idbFilesIn(webviewRoot));
+        String t = tail();
+        assertTrue(t, t.contains("storage budget total=") && t.contains(" over=1 ")
+                && t.contains(" keep=voiceModels") && t.contains(" skip=1"));
+    }
+
+    /** v1.4.37-beta114 (P6, zai-B) — the model does NOT disarm the guard:
+     *  when the non-model data genuinely balloons past the target the
+     *  escalation still fires (the rolling keep cannot reach 42 MB), the
+     *  caches go whole, the site data never touches. */
+    @Test
+    public void modelPlusGenuineOvergrowth_theEscalationStillFires() throws Exception {
+        // MID-SESSION: the startup sweep would empty the caches on its own
+        // (no renderer is alive at cold start); the budget pass's own
+        // escalation is the actor here
+        writeSparse(new File(ctx.getFilesDir(), "voice/tinyasr/model.bin"), 40L * MB);
+        liveTabs(makeProfiles(10, 25, 1));   // 250 MB of referenced-but-not-open cache
+        resetLastAudit();
+
+        CacheGuard.check(ctx, false);
+        joinThread("bolt-cache-guard");
+
+        assertEquals("the escalation emptied the dormant caches whole", 0L, cacheBytesIn(webviewRoot));
+        assertEquals("every IndexedDB store survives", 10, idbFilesIn(webviewRoot));
+        String t = tail();
+        assertTrue(t, t.contains("storage budget total=") && t.contains(" over=1 ")
+                && !t.contains(" skip=1"));
     }
 
     /** the EXIT sweep (the true-close door) empties container caches and

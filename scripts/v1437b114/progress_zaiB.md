@@ -104,3 +104,51 @@ half listeners (VoiceSearch.kt :347-373) + the new test method.
   SettingsSearchPool 9/0; the app compiles (gradle exit=0).
 
 Next (zai-B): P6 storage diet, then P7 APK diet.
+
+## zai-B lane — P6 THE STORAGE DIET landed
+
+The owner (i): "it is still not under 50 MB under using conditions even
+without the model installed; I kinda wanted it under 50 MB even with
+TinyASR downloaded." The levers, all dated:
+- THE OWNER'S TOTAL LAW: the app-data budget EVICT_TO 64 -> 42 MB (+
+  the Prefs default): Android TOTAL = App ~6.5 + Data <= 42 + top-level
+  cache ~0.5 => during-use TOTAL < 50 WITHOUT the model — the v1.3.77
+  comment's promise ("under 50 MB total") finally holds on the budget
+  axis.
+- The renderer-cache diet: SOFT 24 -> 12 MB (the httpCache rolling cap —
+  the biggest during-use variable), HARD 32 -> 20 MB (the Code Cache
+  sweep tier), TRIM_KEEP 8 -> 4 MB per dormant profile (the rolling
+  keep).
+- THE MODEL-AWARE ESCALATION SKIP: with the ~40 MB model present the 42
+  target can never be met (the model is a deliberate keep); when the
+  NON-model data is already under the target the second round (emptying
+  dormant caches + clearing the OPEN renderers' caches) would thrash the
+  with-model session every pass for nothing — it skips now, the first
+  round's rolling pressure still runs, and the honest diag says
+  keep=voiceModels skip=1. Genuine overgrowth still escalates.
+- THE HONEST WITH-MODEL MATH (for the HANDBACK): model ~40 + App ~6.5 +
+  a minimized ~4-14 of live data/cache => ~52-60 during use with the
+  model — under 50 WITH the model is not physically reachable while the
+  37 MB model stays; the keep-toggle (default OFF) evicts at close-Bolt
+  so idle stays small. Not faked; said plainly.
+- Preserves: idle Data <=50 models-deleted, prefs<=1MB, favicons 1MB cap,
+  incognito wipe, container close delete=1, shutdown cache clear, the
+  budget notice + its one-tap models door, the close-Bolt evict
+  keep-toggle (default OFF).
+- Gate re-points (dated, none weakened): test_cacheguard (SOFT/HARD),
+  beta106 probe (D1/D2/D4), beta107 probe (I4), the QS test comment +
+  the beta112 probe P3.3 description (81 -> 82 index).
+- CacheBudgetTest: 2 re-points (the 42-target arithmetic; the ROLLING law
+  — the mid-session pass trims dormant caches to the 4 MB keep, whole
+  empties only when even that cannot reach 42) + 2 NEW laws
+  (modelHoldsTheTotalOver_theEscalationSkips — keep=voiceModels skip=1,
+  caches survive; modelPlusGenuineOvergrowth — the escalation still
+  fires, site data never touched).
+- THE DEBUG CORPSES (recorded for the record): the trim's group law
+  skips names whose '_' sits under index 8 (synthetic fixtures need
+  real Simple-Cache-shaped hashes); StorageTruth's cat keys are the
+  EXPANDED names ("voiceModels", never "@voiceModels") — biggest()
+  answers the same key; the startup sweep owns caches over SOFT at cold
+  start (the budget's escalation is a mid-session actor).
+- Suites: CacheBudgetTest 8/0; full tree 283/0/0/3 (gradle exit=0);
+  probe G section 7 needles GREEN; RED only on A1-A3 (the ceremony).

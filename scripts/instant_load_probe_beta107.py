@@ -186,7 +186,8 @@ need("public static org.json.JSONArray readProfileList(org.json.JSONObject o)" i
      "I1 the Chromium-true nested registry reader")
 need('"container registry root="' in TAB and '" shape="' in TAB, "I2 the registry shape proof line")
 need('"Storage budget"' in SI and '"Storage budget"' in SH, "I3 the Storage budget row + search entry")
-need("Evict to under 64 MB" in CG or "EVICT_TO_DEFAULT_MB = 64L" in CG, "I4 the true budget law")
+# v1.4.37-beta114 re-point (zai-B P6): the budget law target 64 -> 42
+need("Evict to under 64 MB" in CG or "EVICT_TO_DEFAULT_MB = 42L" in CG, "I4 the true budget law (42 MB since beta114)")
 need("MAX_FILES = 20" in rd_opt("app/src/main/java/com/bolt/browser/util/SwitchSnapDisk.java"),
      "I5 the snapshot caps")
 need("HIST_TOTAL_CAP = 4L * 1024 * 1024" in rd_opt("app/src/main/java/com/bolt/browser/core/TabManager.java"),

@@ -611,8 +611,13 @@ public class Prefs {
 
     /** v1.4.37-beta106 (P1.2) — THE STORAGE BUDGET: Android's "Data" figure
      *  is evicted-to this many MB of cache-class (default 64; the hard
-     *  warning rides 32 MB above it). Set by the "Storage budget" row. */
-    public long storageEvictMb() { return l("storageEvictMb", 64L); }
+     *  warning rides 32 MB above it). Set by the "Storage budget" row.
+     *  v1.4.37-beta114 (P6, zai-B): the default 64 -> 42 — the owner's
+     *  beta114 law ("under 50 MB under using conditions even without the
+     *  model"): App ~6.5 + Data <= 42 + top-level cache ~0.5 keeps the
+     *  Android TOTAL under ~49 during use. A user-set value (the Storage
+     *  budget row) always wins. */
+    public long storageEvictMb() { return l("storageEvictMb", 42L); }
     public void setStorageEvictMb(long v) { set("storageEvictMb", v); }
 
     /** v1.4.37-beta106 (P2) — THE SPLIT RATIO: the global default top share

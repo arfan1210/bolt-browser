@@ -122,13 +122,17 @@ need('"bolt-storage-truth"' in ST and "budgetMs: Long = 300L" in ST,
      "C5 off the UI thread, bounded (300 ms)")
 
 print("D. THE BUDGET (P1.2 — the true figure, 64 / 96, one row)")
-need("StorageTruth.measure(ctx, 300L)" in CG and "EVICT_TO_DEFAULT_MB = 64L" in CG
+# v1.4.37-beta114 re-point (zai-B P6): the owner's during-use <= 50 MB
+# TOTAL law — evict-to 64 -> 42 (App ~6.5 + Data <= 42 + cache ~0.5 < 49);
+# the hard warning still rides 32 above it (74 MB)
+need("StorageTruth.measure(ctx, 300L)" in CG and "EVICT_TO_DEFAULT_MB = 42L" in CG
      and "WARN_ABOVE_MB = 32L" in CG and "storageEvictMb()" in CG,
-     "D1 the budget pass judges Android's Data: evict-to <=64 MB, hard warning >=96 MB")
-need("HARD = 32L * 1024 * 1024" in CG, "D2 the http cache hard cap is 32 MB")
+     "D1 the budget pass judges Android's Data: evict-to <=42 MB since beta114, hard warning 32 above")
+# v1.4.37-beta114 re-point (zai-B P6): 32 -> 20 MB (the beta114 diet)
+need("HARD = 20L * 1024 * 1024" in CG, "D2 the http cache hard cap is 20 MB since beta114")
 need("fun trimHttpCacheOldestFirst(" in CG and "sortedBy { it.at }" in CG and '" biggest="' in CG,
      "D3 oldest-first eviction before whole empties; the line names the biggest class")
-need("public long storageEvictMb()" in PF, "D4 the budget is a preference (default 64)")
+need("public long storageEvictMb()" in PF, "D4 the budget is a preference (default 42 since beta114)")
 # v1.4.37-beta112 re-point (2026-12-31, zai P3): the entry routes through
 # the shared settings index sink; the inline form stays accepted.
 need('"Storage budget", null, this::showStorageBudget' in SI

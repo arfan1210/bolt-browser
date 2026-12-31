@@ -51,6 +51,9 @@ BA = rd("app/src/main/java/com/bolt/browser/ui/BrowserActivity.java")
 AA = rd("app/src/main/java/com/bolt/browser/ui/AppearanceActivity.java")
 SHA = rd("app/src/main/java/com/bolt/browser/ui/SettingsHomeActivity.java")
 HDT = rd("app/src/test/java/com/bolt/browser/ui/HoldDarkFixTest.java")
+CG = rd("app/src/main/java/com/bolt/browser/util/CacheGuard.kt")
+PF = rd("app/src/main/java/com/bolt/browser/util/Prefs.java")
+TA = rd("app/src/main/java/com/bolt/browser/util/TinyAsr.kt")
 RELEASE = rd("scripts/release.sh")
 
 print("A. THE PUBLISH GATE (zai-B's version ceremony — RED until then, by design)")
@@ -106,9 +109,22 @@ need("Transcribing speech in real-time · Tap text to edit" in VS,
 need('"TinyASR (Offline, 37 MB)"' in VS and '"System Speech (Built-in)"' in VS,
      "F4 exactly TWO selector options (no excess chips)")
 
-print("G. P6 THE STORAGE DIET (owner i, zai-B's lane — needles land with the fix)")
-print("     (the during-use <= 50 MB without-model target; the honest with-model"
-      " math; zai-B adds the needles here when it lands)")
+print("G. P6 THE STORAGE DIET (owner i, zai-B)")
+need("SOFT = 12L * 1024 * 1024" in CG and "HARD = 20L * 1024 * 1024" in CG,
+     "G1 the renderer-cache diet: SOFT 24->12, HARD 32->20 (dated)")
+need("EVICT_TO_DEFAULT_MB = 42L" in CG and 'l("storageEvictMb", 42L)' in PF,
+     "G2 THE OWNER'S TOTAL LAW: the budget 64->42 (App ~6.5 + Data <=42 + cache ~0.5 < 50)")
+need("TRIM_KEEP = 4L * 1024 * 1024" in CG,
+     "G3 dormant profiles keep their newest 4 MB each (8 -> 4)")
+need('afterSnap.data - keptFloor > evictTo' in CG
+     and 'afterSnap.cat["voiceModels"] ?: 0L' in CG,
+     "G4 THE MODEL-AWARE ESCALATION SKIP: the deliberate voiceModels keep never thrashes the session")
+need('" keep=voiceModels"' in CG and '" skip=1"' in CG,
+     "G5 the honest diag names the keep + the unambiguous skip marker")
+need("WARN_ABOVE_MB = 32L" in CG and "biggest(afterSnap)" in CG,
+     "G6 the preserves: the warning still rides 32 above; the toast door names the biggest class")
+need("keepModels" in TA,
+     "G7 the close-Bolt evict keep-toggle survives (default OFF)")
 
 print("H. P7 THE APK SIZE DIET (owner j, zai-B's lane — needles land with the fix)")
 print("     (the retired-moonshine asset strip + shrinkResources; the"

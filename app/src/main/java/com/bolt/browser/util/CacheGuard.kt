@@ -79,15 +79,23 @@ object CacheGuard {
      *  user's law is "under 50 MB total, ideally under 40 while using"
      *  and app code + site stores + OCR models already cost 15–35 MB of
      *  that; a budget that never fires (60 MB total vs a 150 MB budget)
-     *  is a decoration, not a guard. */
-    private const val SOFT = 24L * 1024 * 1024
+     *  is a decoration, not a guard.
+     *  v1.4.37-beta114 (P6): 24 -> 12 MB — the owner's beta114 ask ("it is
+     *  still not under 50 MB under using conditions"): the renderer cache
+     *  is the biggest during-use variable in Android's Data figure, and a
+     *  12 MB rolling cap (with the 42 MB total budget below) holds the
+     *  during-use TOTAL under 50 with headroom; pages keep a working
+     *  newest-12 MB of HTTP cache. */
+    private const val SOFT = 12L * 1024 * 1024
 
     /** over HARD a mid-session check also sweeps the Code Cache (the
      *  JS-compile grower — only a heavy session crosses 40 MB of cache
      *  subtrees, and recompiling on the next load is the honest price) */
     // v1.4.37-beta106 (P1.5): the owner's cap — WebView http cache <=32 MB
     // rolling (40 -> 32)
-    private const val HARD = 32L * 1024 * 1024
+    // v1.4.37-beta114 (P6): 32 -> 20 MB — the same diet (the Code Cache
+    // sweep tier rides 8 MB above the 12 MB SOFT cap)
+    private const val HARD = 20L * 1024 * 1024
 
     /** mid-session audits are rate-limited (v1.3.77: one per 2 minutes —
      *  the foreground loop asks every 3, so a just-fired trim is not
@@ -111,12 +119,23 @@ object CacheGuard {
      *  (StorageTruth: block-accurate, cache/ and code_cache/ excluded,
      *  external files included) evicted-to <= 64 MB of cache-class, a hard
      *  warning at >= 96 MB (the "Storage budget" row sets the first; the
-     *  warning rides 32 MB above it). */
-    const val EVICT_TO_DEFAULT_MB = 64L
+     *  warning rides 32 MB above it).
+     *  v1.4.37-beta114 (P6) — THE OWNER'S TOTAL LAW FINALLY HOLDS: 64 -> 42.
+     *  Android's TOTAL = App (~6.5 MB) + Data (<= 42) + top-level Cache
+     *  (~0.5) => the during-use TOTAL stays under ~49 MB without the model
+     *  — the owner's "under 50 MB under using conditions even without the
+     *  model installed". With the ~40 MB TinyASR model the total can never
+     *  reach 42 (the model is a deliberate keep) — the model-aware
+     *  escalation skip below keeps the with-model session from thrashing;
+     *  the honest with-model math rides the HANDBACK. */
+    const val EVICT_TO_DEFAULT_MB = 42L
     const val WARN_ABOVE_MB = 32L
     /** per not-open profile HTTP cache: oldest entries go until this much
-     *  remains (whole-dir empties only if the budget still is not met) */
-    private val TRIM_KEEP = 8L * 1024 * 1024
+     *  remains (whole-dir empties only if the budget still is not met).
+     *  v1.4.37-beta114 (P6): 8 -> 4 MB — dormant profiles keep their newest
+     *  4 MB each (the beta114 diet; a closed container re-opens warm on its
+     *  newest pages, the rest re-fetches). */
+    private val TRIM_KEEP = 4L * 1024 * 1024
 
     /** Chromium's named-profile directories ("Profile <n>"): one per
      *  container since beta34. */
@@ -775,11 +794,29 @@ object CacheGuard {
             }
             evicted += oldestFirst
             var afterSnap = StorageTruth.measure(ctx, 300L)
+            // v1.4.37-beta114 (P6) — THE MODEL-AWARE ESCALATION SKIP: when
+            // the deliberate voiceModels keep alone holds the total over the
+            // target (the non-model data is already under evictTo), the
+            // second round — emptying the dormant caches whole + clearing
+            // the OPEN renderers' HTTP caches — can never reach the target
+            // without evicting the keep: it would thrash the with-model
+            // browsing session every pass for nothing. The first round's
+            // rolling pressure (dormant oldest-first, orphans, the filters
+            // cap) still runs, and the toast door names the model with its
+            // one-tap evict. The honest diag says keep=voiceModels.
+            var keptFloor = 0L
+            var escalationSkipped = false
             if (afterSnap.data > evictTo) {
-                evicted += emptyAll(dormant)
-                clearOpenContainerCaches(openProfiles(ctx, live = true))
-                if (web != null) main.post { try { web.clearCache(true) } catch (_: Throwable) {} }
-                afterSnap = StorageTruth.measure(ctx, 300L)
+                // the Snap's categories are the EXPANDED names (the @
+                // markers expand in StorageTruth — CATEGORIES carries
+                // "voiceModels", and biggest() answers the same key)
+                keptFloor = try { afterSnap.cat["voiceModels"] ?: 0L } catch (_: Throwable) { 0L }
+                if (afterSnap.data - keptFloor > evictTo) {
+                    evicted += emptyAll(dormant)
+                    clearOpenContainerCaches(openProfiles(ctx, live = true))
+                    if (web != null) main.post { try { web.clearCache(true) } catch (_: Throwable) {} }
+                    afterSnap = StorageTruth.measure(ctx, 300L)
+                } else escalationSkipped = true
             }
             val after = afterSnap.data
             Diag.log(ctx, "storage budget total=" + mb(total) + "mb over=1 evicted=" +
@@ -787,7 +824,9 @@ object CacheGuard {
                     " dormant=" + dormant.size + " open=" + open.size +
                     " overAfter=" + (if (after > evictTo) 1 else 0) +
                     " cache=" + mb(before.cache) + "mb oldestFirst=" + mb(oldestFirst) + "mb" +
-                    " biggest=" + biggest(afterSnap) + unit +
+                    " biggest=" + biggest(afterSnap) +
+                    (if (keptFloor > 0 && after > evictTo) " keep=voiceModels" else "") +
+                    (if (escalationSkipped) " skip=1" else "") + unit +
                     (if (startup) " startup=1" else ""))
             if (after > evictTo && !budgetToasted) {
                 budgetToasted = true
