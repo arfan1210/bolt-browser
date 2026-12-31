@@ -10935,6 +10935,17 @@ public class BrowserActivity extends AppCompatActivity {
                 barsShown = false; barsAutoHidden = false;
                 applyContentInsets(true);
             } else {
+                // v1.4.37-beta110 (zai review fix): the FAB's hide branch set
+                // the bars GONE; showBarsNow only animates TRANSLATION and
+                // never restores visibility — the show tap had to re-assert
+                // VISIBLE explicitly or the bars stayed gone on device
+                // (ChromeFabTest.fabExists_togglesNormalChrome caught it).
+                View tg = findViewById(R.id.top_group);
+                View tb = findViewById(R.id.topbar);
+                View bb = findViewById(R.id.bottombar);
+                if (tg != null && tg.getVisibility() != View.VISIBLE) tg.setVisibility(View.VISIBLE);
+                if (tb != null && tb.getVisibility() != View.VISIBLE) tb.setVisibility(View.VISIBLE);
+                if (bb != null && bb.getVisibility() != View.VISIBLE) bb.setVisibility(View.VISIBLE);
                 barsShown = true; barsAutoHidden = false;
                 showBarsNow(false);
             }

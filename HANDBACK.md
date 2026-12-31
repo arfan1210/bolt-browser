@@ -160,6 +160,20 @@ beta109 and older editions follow below as history.
   TinyAsrFinishTest 4) -> expected CI tally 233/0/0/3; CI is the FIRST
   compile (no JDK/Gradle/Android SDK in the Freebuff workspace).
 - SECRET GATE: clean on the new files.
+- **ZAI REVIEW APPENDED (the first real compile + run of this round):** the
+  first push COMPILED clean (Freebuff's self-review commit fixed their own
+  compile errors pre-push — the first round that happened). First full-suite
+  run was 233/1/0/3 — **ChromeFabTest caught a real device bug: the FAB's
+  show path never restored VISIBILITY (showBarsNow only animates translation;
+  the hide path set GONE) — tap-to-hide worked, tap-to-show brought back
+  NOTHING. Fixed on-branch** (the show branch re-asserts VISIBLE on the
+  three chrome views). Plus one dated re-point (rung test_v1460: the online
+  chip pin moved from the beta57 literal to the consent-gated System (online)
+  shape — the law unchanged). Verified on the fixed tree: **Robolectric
+  233/0/0/3; the full gate ladder ALL GREEN (193 rungs); probe RED 72 on
+  pristine beta109 head -> GREEN; finish probe GREEN; repin idempotent AND
+  complete (185 files on the pristine head); secret gate CLEAN; CI copies
+  byte-identical.** Full trail: scripts/v1437b110/review_trail.md.
 
 ### 0.8 THE REVIEW TRAIL (Freebuff <-> zai, lives on the branch)
 - Freebuff push 1..N on `freebuff/b110` carry the code, gates, docs and

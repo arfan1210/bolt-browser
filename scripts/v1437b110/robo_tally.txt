@@ -1,6 +1,16 @@
-beta110 Robolectric expectation (no JDK/Gradle in the Freebuff workspace -> CI is the first compile):
-  baseline beta109 (CI verified): 216/0/0/3
-  added CrashReproTest      +8 (r1..r6, staleTid, crashRecord)
-  added ChromeFabTest       +5 (normal toggle, split toggle, fullscreen, resume ghost, IME reassert)
-  added TinyAsrFinishTest   +4 (dedupe pair, distinct untouched, finish replace reset, two-sentence)
-  expected: 233/0/0/3; beta110  (CI label on both byte-identical workflow copies)
+beta110 Robolectric tally — VERIFIED LOCALLY BY ZAI (2026-12-31)
+
+233 tests / 0 failures / 0 errors / 3 skipped — on the zai review tree
+(the first real compile + run of the round; Freebuff's first push compiled
+clean this round — their self-review commit fixed the compile errors
+pre-push).
+
+Breakdown: beta109's 216 + CrashReproTest 8 (r1-r6 + staleTid + crash
+record privacy) + ChromeFabTest 5 + TinyAsrFinishTest 4 = 233, the +17
+exactly as Freebuff predicted.
+
+The round's catch: the FIRST run was 233/1/0/3 — ChromeFabTest
+.fabExists_togglesNormalChrome caught a REAL device bug (the FAB show path
+never restored VISIBILITY after the hide path set GONE; showBarsNow only
+animates translation) — fixed on-branch by zai; re-run 233/0/0/3.
+CI must land the same 233/0/0/3 (the workflow's tally line prints it).

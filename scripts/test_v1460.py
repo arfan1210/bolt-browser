@@ -536,9 +536,15 @@ need("env.backends.onnx.wasm.numThreads = (__iso && __sab)" in VH
      "(the multi-thread ORT lane)")
 need("' sab=' + __sab + ' iso=' + (__iso ? 1 : 0)" in VH,
      "the threads stage line reports sab= AND iso= (the arm's own truth)")
-need('"Fast live · online"' in VS and "startSys(2)" in VS,
-     "the card's opt-in Fast live (online) chip routes the session to the "
-     "online system recognizer")
+# v1.4.37-beta110 DATED RE-POINT (2026-12-31, zai review): the card's opt-in
+# online chip became the System (online) tier (P4.1) — "System (online) · 0 MB",
+# explicit first-use consent (askOnlineConsent, never default) then the
+# online lane startSys(3). The LAW is unchanged: an opt-in online chip routes
+# the session to the ONLINE system recognizer.
+need('"System (online) · 0 MB"' in VS and "askOnlineConsent" in VS
+     and "startSys(3)" in VS and "voiceSysConsent" in VS,
+     "the card's opt-in online chip routes the session to the "
+     "online system recognizer (consent-gated, 0 MB)")
 need("stampLive(\"sys\")" in VS and "stampLive(\"wasm\")" in VS
      and "voice tier=$lane live ms=$ms" in VS,
      "the live-lane stamp: voice tier=sys|wasm live ms= (the wasm half "
