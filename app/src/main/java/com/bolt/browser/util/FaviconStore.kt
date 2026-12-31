@@ -392,6 +392,9 @@ object FaviconStore {
                         try { mem.remove(host) } catch (ignored: Throwable) {}
                     }
                 }
+                // v1.4.37-beta109 (P4.1) — the 1 MB LRU cap now names what it
+                // reclaimed, and it runs at startup + exit (CacheGuard).
+                try { Diag.log(c, "favicons evict freedBytes=$freed") } catch (_: Throwable) {}
                 return freed
             }
         } catch (t: Throwable) { return 0L }

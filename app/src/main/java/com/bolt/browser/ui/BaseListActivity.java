@@ -561,6 +561,50 @@ public abstract class BaseListActivity extends AppCompatActivity {
         applySearch();
     }
 
+    /** v1.4.37-beta109 (P1.2) — parity/readback hook: the rows this screen built. */
+    protected List<Row> rowsSnapshot() {
+        return new ArrayList<>(fullRows);
+    }
+
+    /** v1.4.37-beta109 (P1.2) — a search result deep-link lands on its real row:
+     *  scroll the built list to the row whose title matches [title]. Returns
+     *  true when the row exists (a false means the caller was a phantom and
+     *  the test/probe must see it). */
+    protected boolean scrollToRowTitle(String title) {
+        try {
+            if (title == null || fullRows == null) return false;
+            String want = title.trim();
+            List<Object> render = new ArrayList<>();
+            String lastSection = null;
+            int pos = -1;
+            for (Row r : fullRows) {
+                if (r.section != null && !r.section.equals(lastSection)) {
+                    render.add(r.section);
+                    lastSection = r.section;
+                }
+                if (r.title != null && r.title.equalsIgnoreCase(want)) pos = render.size();
+                render.add(r);
+            }
+            if (pos < 0) return false;
+            if (rv != null) {
+                final int p = pos;
+                rv.scrollToPosition(p);
+                rv.post(() -> {
+                    try {
+                        RecyclerView.ViewHolder vh = rv.findViewHolderForAdapterPosition(p);
+                        if (vh != null) {
+                            vh.itemView.setAlpha(0.55f);
+                            vh.itemView.animate().alpha(1f).setDuration(360L).start();
+                        }
+                    } catch (Throwable ignored) {}
+                });
+            }
+            return true;
+        } catch (Throwable t) {
+            return false;
+        }
+    }
+
     /** v1.4.14 — the RENDER half of setRows (items fill + notify + empty
      *  state), split out so the search pass can re-render without
      * re-capturing the unfiltered model. [liveQuery] is the query that

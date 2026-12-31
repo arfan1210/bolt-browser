@@ -290,21 +290,30 @@ object CacheGuard {
                 markExit(ctx, started = true)
                 val dirs = cacheDirs(ctx)
                 val before = sizeOf(dirs)
-                var freed = emptyAll(dirs)
+                var freedCache = emptyAll(dirs)
+                var freedExt = 0L
+                var freedSite = 0L
+                var freedInc = 0L
+                var freedFav = 0L
                 // the app's own cacheDir is cache by definition (temp
                 // captures, scratch files, AND v1.3.79: the on-demand OCR
                 // models moved here from filesDir — re-downloadable by
                 // construction, which is what "cache" means in the
                 // storage law's arithmetic) — its CONTENTS go too, and so
                 // does the app-specific EXTERNAL cache dir
+                var freedAppCache = 0L
                 try {
                     val cd = ctx.cacheDir
-                    if (cd.isDirectory) freed += emptyAll(listOf(cd))
+                    if (cd.isDirectory) freedAppCache += emptyAll(listOf(cd))
                 } catch (_: Throwable) {}
                 try {
                     val ed = ctx.externalCacheDir
-                    if (ed != null && ed.isDirectory) freed += emptyAll(listOf(ed))
+                    if (ed != null && ed.isDirectory) freedExt += emptyAll(listOf(ed))
                 } catch (_: Throwable) {}
+                // v1.4.37-beta109 (P4.3/P4.1) — incognito dirs and the favicon
+                // budget are part of every exit sweep; both name their freed bytes.
+                try { freedInc = IncognitoWipe.wipe(ctx) } catch (_: Throwable) {}
+                try { freedFav = FaviconStore.sweepOverBudget(ctx) } catch (_: Throwable) {}
                 // v1.3.79 — THE SITE-DATA DIET (toggle-gated, default ON);
                 // v1.3.86 — LOGIN PRESERVATION: Local Storage survives
                 // unless it is the grower (see LOCAL_STORAGE_KEEP_BYTES);
@@ -334,7 +343,7 @@ object CacheGuard {
                                 Thread.currentThread().interrupt()
                             }
                         }
-                        freed += emptyAll(siteDataDirs(ctx, keepLs))
+                        freedSite += emptyAll(siteDataDirs(ctx, keepLs))
                         if (keepLs) {
                             try {
                                 Diag.log(ctx, "cache guard ls-kept " + mb(lsSize)
@@ -349,15 +358,18 @@ object CacheGuard {
                 // (anything the allowlist may never touch deliberately)
                 // + the app's own filesDir top items.
                 try {
+                    val freed = freedCache + freedAppCache + freedExt + freedSite + freedInc + freedFav
+                    // v1.4.37-beta109 (P4.4) — HONEST LABELS: freedBy= sums to
+                    // freed= exactly; the per-class list is explicitly FOUND
+                    // (what remains after the sweep), never a fake freed list.
                     Diag.log(ctx, "cache guard exit door=" + door + " " +
                             mb(before) + "mb freed=" + mb(freed) + "mb" +
-                            // v1.4.33 — the door/deep matrix rides the line:
-                            // deep=1 on a diet door, an explicit deep=0 on
-                            // the delayed door (the sweep ran, the diet did
-                            // not), nothing on the no-pref doors
+                            " freedBy=cache:" + mb(freedCache) + "mb,appcache:" + mb(freedAppCache)
+                            + "mb,extcache:" + mb(freedExt) + "mb,site:" + mb(freedSite)
+                            + "mb,incognito:" + mb(freedInc) + "mb,favicons:" + mb(freedFav) + "mb" +
                             (if (deep) " deep=1"
-                             else if (door == "delayed") " deep=0" else "")
-                            + breakdown(ctx))
+                             else if (door == "delayed") " deep=0" else "") +
+                            " found=" + breakdown(ctx).removePrefix(" | "))
                 } catch (_: Throwable) {}
                 markExit(ctx, started = false)
             } catch (_: Throwable) {

@@ -249,6 +249,9 @@ public class SettingsHomeActivity extends AppCompatActivity {
                 (prefs.adblockEnabled() ? "Shield on" : "Shield off"), "privacy");
         addSettingsCategory(host, R.drawable.ic_volume, getString(R.string.cat_media),
                 "Vol " + prefs.i("maxVolume", 400) + "% · background audio", "media");
+        addSettingsCategory(host, R.drawable.ic_back, "Interactions",
+                (prefs.b("voiceSearch", true) ? "Voice search on" : "Voice search off")
+                        + " · gestures, bars & haptics", "interactions");
         addSettingsCategory(host, R.drawable.ic_lock, "Passwords, profiles & passkeys",
                 com.bolt.browser.util.PasswordVault.count(this) + " saved logins · profiles & passkeys", "passwords");
         String[] uas = getResources().getStringArray(R.array.ua_names);
@@ -411,20 +414,20 @@ public class SettingsHomeActivity extends AppCompatActivity {
 
             final String[] keys = {
                     "appearance", "workspaces", "backup", "passwords", "filter_lists",
-                    "general", "tabs", "privacy", "media", "advanced", "about"
+                    "general", "tabs", "privacy", "media", "interactions", "advanced", "about"
             };
             final int[] icons = {
                     R.drawable.ic_droplet, R.drawable.ic_person, R.drawable.ic_backup,
                     R.drawable.ic_lock, R.drawable.ic_script,
                     R.drawable.ic_gear, R.drawable.ic_tabcount, R.drawable.ic_lock,
-                    R.drawable.ic_volume, R.drawable.ic_code, R.drawable.ic_info
+                    R.drawable.ic_volume, R.drawable.ic_back, R.drawable.ic_code, R.drawable.ic_info
             };
             final String[] labels = {
                     getString(R.string.appearance), getString(R.string.workspaces),
                     getString(R.string.backup_export), "Passwords", getString(R.string.filter_lists),
                     getString(R.string.cat_general), getString(R.string.cat_tabs),
                     getString(R.string.cat_privacy), getString(R.string.cat_media),
-                    getString(R.string.cat_advanced), getString(R.string.about_bolt)
+                    "Interactions", getString(R.string.cat_advanced), getString(R.string.about_bolt)
             };
             final String[] hints = {
                     "Theme, accent, dark mode, fonts and interaction.",
@@ -436,6 +439,7 @@ public class SettingsHomeActivity extends AppCompatActivity {
                     "Groups, card/list layout, tab behaviour.",
                     "Shield, trackers, cookies, clear data, app lock.",
                     "Volume, background audio, picture-in-picture.",
+                    "Voice search, gestures, bars, haptics and toolbar holds.",
                     "User agent, keep-screen-on, repair tools.",
                     "Version, licenses, update checker."
             };
@@ -497,10 +501,31 @@ public class SettingsHomeActivity extends AppCompatActivity {
         final String cat;
         final Runnable open;
         final String key;
+        String destCat, destPick;
         Entry(int icon, String title, String cat, Runnable open) {
             this.icon = icon; this.title = title; this.cat = cat; this.open = open;
             this.key = (title + " " + cat).toLowerCase();
         }
+    }
+
+    /** v1.4.37-beta109 (P1.2) — a category deep-link that also lands on a real row. */
+    private Entry deepPickEntry(int icon, String title, String cat, final String catKey,
+                                final String pick) {
+        Entry e = new Entry(icon, title, cat, () -> deepPick(catKey, pick));
+        e.destCat = catKey; e.destPick = pick;
+        return e;
+    }
+
+    /** one search entry whose real destination is the Interactions section. */
+    private Entry interactionEntry(int icon, String title) {
+        return deepPickEntry(icon, title, getString(R.string.interaction), "interactions", title);
+    }
+
+    private void deepPick(String cat, String pick) {
+        Intent i = new Intent(this, SettingsItemsActivity.class);
+        i.putExtra(DeepSettingsActivity.CAT, cat);
+        if (pick != null && !pick.isEmpty()) i.putExtra("pick", pick);
+        startActivity(i);
     }
 
     private List<Entry> index;
@@ -546,9 +571,7 @@ public class SettingsHomeActivity extends AppCompatActivity {
         out.add(new Entry(R.drawable.ic_lock, "Saved passwords",
                 getString(R.string.settings), () -> startActivity(new Intent(this,
                         com.bolt.browser.ui.PasswordVaultActivity.class))));
-        out.add(new Entry(R.drawable.ic_edit, getString(R.string.long_press_actions),
-                getString(R.string.interaction), () -> startActivity(new Intent(this,
-                        com.bolt.browser.ui.QuickActionsActivity.class))));
+        out.add(interactionEntry(R.drawable.ic_edit, getString(R.string.long_press_actions)));
         out.add(new Entry(R.drawable.ic_droplet, "Adjust wallpaper",
                 getString(R.string.cat_appearance), () -> startActivity(new Intent(this,
                         com.bolt.browser.ui.WallpaperAdjustActivity.class))));
@@ -571,22 +594,19 @@ public class SettingsHomeActivity extends AppCompatActivity {
         out.add(new Entry(R.drawable.ic_search, "Custom search engines",
                 getString(R.string.cat_general), () -> startActivity(new Intent(this,
                         com.bolt.browser.ui.EnginesActivity.class))));
-        out.add(new Entry(R.drawable.ic_moon, "Night screen",
-                getString(R.string.cat_advanced), () -> deepLink("advanced")));
-        out.add(new Entry(R.drawable.ic_sun, "Brightness",
-                getString(R.string.cat_advanced), () -> deepLink("advanced")));
-        out.add(new Entry(R.drawable.ic_download, "Data saver",
-                getString(R.string.cat_advanced), () -> deepLink("advanced")));
+        out.add(deepPickEntry(R.drawable.ic_moon, "Night screen", getString(R.string.cat_advanced), "advanced", "Night screen"));
+        out.add(deepPickEntry(R.drawable.ic_sun, "Brightness", getString(R.string.cat_advanced), "advanced", "Brightness"));
+        out.add(deepPickEntry(R.drawable.ic_download, "Data saver", getString(R.string.cat_advanced), "advanced", "Data saver"));
         // v1.3.40 — tracker cleaner + per-site zoom (round-4 #4/#5) indexed
-        out.add(new Entry(R.drawable.ic_filter, "Clean tracking parameters",
-                getString(R.string.cat_privacy), () -> deepLink("privacy")));
+        out.add(deepPickEntry(R.drawable.ic_filter, "Clean tracking parameters", getString(R.string.cat_privacy), "privacy", "Clean tracking parameters"));
         out.add(new Entry(R.drawable.ic_tune, "Site zoom",
                 "Page menu", () -> Fx.toast(this, "Open a site → ⋮ → Site zoom")));
         out.add(new Entry(R.drawable.ic_person, "Address & card profiles",
                 getString(R.string.cat_privacy), () -> startActivity(new Intent(this,
                         com.bolt.browser.ui.ProfilesActivity.class))));
         out.add(new Entry(R.drawable.ic_history, "Sessions",
-                getString(R.string.cat_general), () -> deepLink("general")));
+                getString(R.string.cat_general), () -> startActivity(new Intent(this,
+                        com.bolt.browser.ui.WorkspacesActivity.class))));
         // v1.3.40 — Workspaces (Profiles+Sessions merged) indexed here too
         out.add(new Entry(R.drawable.ic_person, "Workspaces",
                 getString(R.string.cat_general), () -> startActivity(new Intent(this,
@@ -597,12 +617,14 @@ public class SettingsHomeActivity extends AppCompatActivity {
                 getString(R.string.cat_general), () -> startActivity(new Intent(this,
                         com.bolt.browser.ui.BackupActivity.class))));
 
+        // v1.4.37-beta109 (P1.1) — the Interactions section is real now.
+        out.add(deepPickEntry(R.drawable.ic_back, "Interactions", getString(R.string.settings),
+                "interactions", null));
         // appearance rows (the dedicated screen owns them)
         Runnable appearance = () -> startActivity(new Intent(this, AppearanceActivity.class));
         out.add(new Entry(R.drawable.ic_globe, "Suggested sites",
                 getString(R.string.cat_appearance), appearance));
-        out.add(new Entry(R.drawable.ic_mic, "Voice search",
-                getString(R.string.interaction), appearance));
+        out.add(interactionEntry(R.drawable.ic_mic, "Voice search"));
         for (String skin : new String[]{"Classic", "Aura", "Mono", "Origins", "Pulse"}) {
             out.add(new Entry(R.drawable.ic_droplet, skin + " theme", getString(R.string.cat_appearance), appearance));
         }
@@ -618,57 +640,50 @@ public class SettingsHomeActivity extends AppCompatActivity {
         out.add(new Entry(R.drawable.ic_droplet, getString(R.string.accent_color), getString(R.string.cat_appearance), appearance));
         out.add(new Entry(R.drawable.ic_moon, getString(R.string.dark_web_pages), getString(R.string.cat_appearance), appearance));
         out.add(new Entry(R.drawable.ic_edit, getString(R.string.font_size), getString(R.string.cat_appearance), appearance));
-        out.add(new Entry(R.drawable.ic_reload, getString(R.string.pull_to_refresh), getString(R.string.interaction), appearance));
-        out.add(new Entry(R.drawable.ic_arrow_down, getString(R.string.url_bar_bottom), getString(R.string.interaction), appearance));
-        out.add(new Entry(R.drawable.ic_back, getString(R.string.edge_swipe), getString(R.string.interaction), appearance));
-        out.add(new Entry(R.drawable.ic_arrow_down, getString(R.string.hide_bars_scroll),
-                getString(R.string.interaction), appearance));
-        out.add(new Entry(R.drawable.ic_check, getString(R.string.haptics), getString(R.string.interaction), appearance));
+        out.add(interactionEntry(R.drawable.ic_reload, getString(R.string.pull_to_refresh)));
+        out.add(interactionEntry(R.drawable.ic_arrow_down, getString(R.string.url_bar_bottom)));
+        out.add(interactionEntry(R.drawable.ic_back, getString(R.string.edge_swipe)));
+        out.add(interactionEntry(R.drawable.ic_arrow_down, getString(R.string.hide_bars_scroll)));
+        out.add(interactionEntry(R.drawable.ic_check, getString(R.string.haptics)));
 
         // deep categories
-        Runnable g = () -> deepLink("general");
-        out.add(new Entry(R.drawable.ic_search, getString(R.string.search_engine), getString(R.string.cat_general), g));
-        out.add(new Entry(R.drawable.ic_home, getString(R.string.homepage), getString(R.string.cat_general), g));
-        out.add(new Entry(R.drawable.ic_tabcount, getString(R.string.restore_tabs), getString(R.string.cat_general), g));
-        out.add(new Entry(R.drawable.ic_close, getString(R.string.confirm_tab_close), getString(R.string.cat_general), g));
-        out.add(new Entry(R.drawable.ic_plus, getString(R.string.new_tab_background), getString(R.string.cat_general), g));
+        out.add(deepPickEntry(R.drawable.ic_search, getString(R.string.search_engine), getString(R.string.cat_general), "general", getString(R.string.search_engine)));
+        out.add(deepPickEntry(R.drawable.ic_home, getString(R.string.homepage), getString(R.string.cat_general), "general", getString(R.string.homepage)));
+        out.add(deepPickEntry(R.drawable.ic_tabcount, getString(R.string.restore_tabs), getString(R.string.cat_general), "general", getString(R.string.restore_tabs)));
+        out.add(deepPickEntry(R.drawable.ic_close, getString(R.string.confirm_tab_close), getString(R.string.cat_general), "general", getString(R.string.confirm_tab_close)));
+        out.add(deepPickEntry(R.drawable.ic_plus, getString(R.string.new_tab_background), getString(R.string.cat_general), "general", getString(R.string.new_tab_background)));
 
-        Runnable t = () -> deepLink("tabs");
-        out.add(new Entry(R.drawable.ic_folder, getString(R.string.groups_position), getString(R.string.cat_tabs), t));
-        out.add(new Entry(R.drawable.ic_tabcount, getString(R.string.tab_view), getString(R.string.cat_tabs), t));
-        out.add(new Entry(R.drawable.ic_moon, "Sleep background tabs", getString(R.string.cat_tabs), t));
+        out.add(deepPickEntry(R.drawable.ic_folder, getString(R.string.groups_position), getString(R.string.cat_tabs), "tabs", getString(R.string.groups_position)));
+        out.add(deepPickEntry(R.drawable.ic_tabcount, getString(R.string.tab_view), getString(R.string.cat_tabs), "tabs", getString(R.string.tab_view)));
+        out.add(deepPickEntry(R.drawable.ic_moon, "Sleep background tabs", getString(R.string.cat_tabs), "tabs", "Sleep background tabs"));
 
-        Runnable p = () -> deepLink("privacy");
-        out.add(new Entry(R.drawable.ic_filter, getString(R.string.adblock_master), getString(R.string.cat_privacy), p));
+        out.add(deepPickEntry(R.drawable.ic_filter, getString(R.string.adblock_master), getString(R.string.cat_privacy), "privacy", getString(R.string.adblock_master)));
         out.add(new Entry(R.drawable.ic_script, getString(R.string.filter_lists), getString(R.string.cat_privacy),
                 () -> startActivity(new Intent(this, FilterListsActivity.class))));
-        out.add(new Entry(R.drawable.ic_close, getString(R.string.popup_blocker), getString(R.string.cat_privacy), p));
-        out.add(new Entry(R.drawable.ic_shieldoff, getString(R.string.block_adult), getString(R.string.cat_privacy), p));
-        out.add(new Entry(R.drawable.ic_info, getString(R.string.do_not_track), getString(R.string.cat_privacy), p));
-        out.add(new Entry(R.drawable.ic_delete, getString(R.string.clear_browsing_data), getString(R.string.cat_privacy), p));
-        out.add(new Entry(R.drawable.ic_power, getString(R.string.clear_on_exit), getString(R.string.cat_privacy), p));
-        out.add(new Entry(R.drawable.ic_lock, "App lock", getString(R.string.cat_privacy), p));
+        out.add(deepPickEntry(R.drawable.ic_close, getString(R.string.popup_blocker), getString(R.string.cat_privacy), "privacy", getString(R.string.popup_blocker)));
+        out.add(deepPickEntry(R.drawable.ic_shieldoff, getString(R.string.block_adult), getString(R.string.cat_privacy), "privacy", getString(R.string.block_adult)));
+        out.add(deepPickEntry(R.drawable.ic_info, getString(R.string.do_not_track), getString(R.string.cat_privacy), "privacy", getString(R.string.do_not_track)));
+        out.add(deepPickEntry(R.drawable.ic_delete, getString(R.string.clear_browsing_data), getString(R.string.cat_privacy), "privacy", getString(R.string.clear_browsing_data)));
+        out.add(deepPickEntry(R.drawable.ic_power, getString(R.string.clear_on_exit), getString(R.string.cat_privacy), "privacy", getString(R.string.clear_on_exit)));
+        out.add(deepPickEntry(R.drawable.ic_lock, "App lock", getString(R.string.cat_privacy), "privacy", "App lock"));
 
-        Runnable m = () -> deepLink("media");
-        out.add(new Entry(R.drawable.ic_volume, getString(R.string.background_play), getString(R.string.cat_media), m));
-        out.add(new Entry(R.drawable.ic_volume, getString(R.string.media_booster), getString(R.string.cat_media), m));
-        out.add(new Entry(R.drawable.ic_speak, getString(R.string.vocal_boost), getString(R.string.cat_media), m));
-        out.add(new Entry(R.drawable.ic_power, getString(R.string.background_survival), getString(R.string.cat_media), m));
-        out.add(new Entry(R.drawable.ic_volume, getString(R.string.max_volume), getString(R.string.cat_media), m));
-        out.add(new Entry(R.drawable.ic_arrow_up, "Auto picture-in-picture", getString(R.string.cat_media), m));
+        out.add(deepPickEntry(R.drawable.ic_volume, getString(R.string.background_play), getString(R.string.cat_media), "media", getString(R.string.background_play)));
+        out.add(deepPickEntry(R.drawable.ic_volume, getString(R.string.media_booster), getString(R.string.cat_media), "media", getString(R.string.media_booster)));
+        out.add(deepPickEntry(R.drawable.ic_speak, getString(R.string.vocal_boost), getString(R.string.cat_media), "media", getString(R.string.vocal_boost)));
+        out.add(deepPickEntry(R.drawable.ic_power, getString(R.string.background_survival), getString(R.string.cat_media), "media", getString(R.string.background_survival)));
+        out.add(deepPickEntry(R.drawable.ic_volume, getString(R.string.max_volume), getString(R.string.cat_media), "media", getString(R.string.max_volume)));
+        out.add(deepPickEntry(R.drawable.ic_arrow_up, "Auto picture-in-picture", getString(R.string.cat_media), "media", "Auto picture-in-picture"));
 
-        Runnable s = () -> deepLink("scripts");
-        out.add(new Entry(R.drawable.ic_script, getString(R.string.scripts_enabled), getString(R.string.cat_scripts), s));
+        out.add(deepPickEntry(R.drawable.ic_script, getString(R.string.scripts_enabled), getString(R.string.cat_scripts), "scripts", getString(R.string.scripts_enabled)));
         out.add(new Entry(R.drawable.ic_code, getString(R.string.userscripts), getString(R.string.cat_scripts),
                 () -> startActivity(new Intent(this, com.bolt.browser.scripts.UserscriptsActivity.class))));
 
-        Runnable a = () -> deepLink("advanced");
-        out.add(new Entry(R.drawable.ic_mobile, getString(R.string.global_ua), getString(R.string.cat_advanced), a));
-        out.add(new Entry(R.drawable.ic_sun, getString(R.string.keep_screen_on), getString(R.string.cat_advanced), a));
-        out.add(new Entry(R.drawable.ic_lock, "Passkey status", getString(R.string.cat_advanced), a));
-        out.add(new Entry(R.drawable.ic_lock, "Stored passkeys", getString(R.string.cat_advanced), a));
-        out.add(new Entry(R.drawable.ic_info, "Copy diagnostics", getString(R.string.cat_advanced), a));
-        out.add(new Entry(R.drawable.ic_fire, "Repair web engine", getString(R.string.cat_advanced), a));
+        out.add(deepPickEntry(R.drawable.ic_mobile, getString(R.string.global_ua), getString(R.string.cat_advanced), "advanced", getString(R.string.global_ua)));
+        out.add(deepPickEntry(R.drawable.ic_sun, getString(R.string.keep_screen_on), getString(R.string.cat_advanced), "advanced", getString(R.string.keep_screen_on)));
+        out.add(deepPickEntry(R.drawable.ic_lock, "Passkey status", getString(R.string.cat_advanced), "advanced", "Passkey status"));
+        out.add(deepPickEntry(R.drawable.ic_lock, "Stored passkeys", getString(R.string.cat_advanced), "advanced", "Stored passkeys"));
+        out.add(deepPickEntry(R.drawable.ic_info, "Copy diagnostics", getString(R.string.cat_advanced), "advanced", "Copy diagnostics"));
+        out.add(deepPickEntry(R.drawable.ic_fire, "Repair web engine", getString(R.string.cat_advanced), "advanced", "Repair web engine"));
         // v1.4.37-beta107 (P1.2) — THE VOICE MODELS: findable by "voice"
         out.add(new Entry(R.drawable.ic_mic, "Voice models", getString(R.string.cat_advanced), () -> {
             Intent i = new Intent(this, SettingsItemsActivity.class);
@@ -709,6 +724,16 @@ public class SettingsHomeActivity extends AppCompatActivity {
         results = findViewById(R.id.ll_sh_results);
         contentCards = findViewById(R.id.ll_sh_main);
         index = buildIndex();
+        try {
+            int phantoms = 0;
+            for (Entry e : index) {
+                if (e.cat != null && e.cat.equalsIgnoreCase("Interaction")
+                        && !"interactions".equals(e.destCat)) phantoms++;
+                if (e.destCat != null && e.destPick != null && e.destPick.isEmpty()) phantoms++;
+            }
+            com.bolt.browser.util.Diag.log(this,
+                    "settings parity entries=" + index.size() + " phantoms=" + phantoms);
+        } catch (Throwable ignored) {}
         final EditText et = findViewById(R.id.et_sh_search);
         searchClear = findViewById(R.id.btn_sh_search_clear);
         ImageView si = findViewById(R.id.iv_sh_search);

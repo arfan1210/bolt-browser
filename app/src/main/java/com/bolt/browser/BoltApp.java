@@ -162,6 +162,17 @@ public class BoltApp extends Application {
         super.onCreate();
         com.bolt.browser.util.Ui.init(this);
         String pn = processName();
+        // v1.4.37-beta109 (P4.1) — enforce the 1 MB favicon cap on EVERY
+        // launch (it used to fire only on the close-Bolt path, which is why
+        // the owner's log still read favicons=2416kb).
+        if (!pn.endsWith(":incognito")) {
+            try {
+                new Thread(() -> {
+                    try { com.bolt.browser.util.FaviconStore.sweepOverBudget(getApplicationContext()); }
+                    catch (Throwable ignored) {}
+                }, "favicon-sweep").start();
+            } catch (Throwable ignored) {}
+        }
         // v1.4.19 — THE SUFFIX-FIRST LAW (the incognito crash-loop corpse,
         // root-caused from the user's diag.log: "Using WebView from more
         // than one process at once with the same data directory" on a

@@ -2130,6 +2130,12 @@ public class BrowserActivity extends AppCompatActivity {
 
     @Override
     protected void onDestroy() {
+        // v1.4.37-beta109 (P4.3) — the private process's last door: wipe the
+        // suffixed WebView dirs when the incognito browser itself closes.
+        if (incognito) {
+            try { com.bolt.browser.util.IncognitoWipe.wipe(getApplicationContext()); }
+            catch (Throwable ignored) {}
+        }
         // v1.4.37-beta4 (P3) — the live-apply watcher dies with its owner
         try { prefs.removeListener(gesturePrefWatcher); } catch (Throwable ignored) {}
         // v1.4.37-beta3 (P10) — the second door dies with its owner (a
@@ -8752,6 +8758,12 @@ public class BrowserActivity extends AppCompatActivity {
      *  (1010) the transcript fills the field; from the home pill (1011)
      *  it searches straight away. */
     protected void startVoiceSearch(int req) {
+        // v1.4.37-beta109 (P1.1) — the Interactions row is the real switch.
+        if (prefs != null && !prefs.b("voiceSearch", true)) {
+            try { Fx.toast(this, "Voice search is off — turn it on in Settings → Interactions"); }
+            catch (Throwable ignored) {}
+            return;
+        }
         final boolean fillField = (req == 1010);
         // v1.4.37-beta28 (P2) — THE SONG LEG (the field ask: "add the
         // ability to search for songs using the voice"): the overlay's
@@ -10632,6 +10644,176 @@ public class BrowserActivity extends AppCompatActivity {
     protected FrameLayout splitTopPane, splitBotPane;
     protected int splitTopIdx = -1, splitBotIdx = -1;
     protected float splitWeight = 0.5f;
+    // v1.4.37-beta109 (P2) — per-pane compact bars + grouped tab-menu pick
+    protected LinearLayout splitTopBar, splitBotBar;
+    protected TextView splitTopTitle, splitBotTitle;
+    protected EditText splitTopField, splitBotField;
+    private static final int REQ_SPLIT_PICK_TOP = 1041;
+    private static final int REQ_SPLIT_PICK_BOT = 1042;
+    private static final String TAG_SPLIT_BAR = "split_bar";
+
+    /** v1.4.37-beta109 (P2.1) — one compact 44 dp bar per pane:
+     *  [tab title *][search/URL field][overflow]. The field navigates ONLY this
+     *  pane's tab; the title button opens the ordinary GROUPED tabs menu in
+     *  pick-for-pane mode; the overflow carries swap/pick/exit. */
+    private LinearLayout buildSplitPaneBar(final boolean bot) {
+        LinearLayout bar = new LinearLayout(this);
+        bar.setOrientation(LinearLayout.HORIZONTAL);
+        bar.setGravity(android.view.Gravity.CENTER_VERTICAL);
+        bar.setTag(TAG_SPLIT_BAR);
+        bar.setBackgroundColor(Fx.surface2(this));
+        bar.setPadding(Fx.dp(this, 4), Fx.dp(this, 2), Fx.dp(this, 4), Fx.dp(this, 2));
+        bar.setClickable(true);
+
+        TextView title = new TextView(this);
+        title.setText("Tab");
+        title.setTextSize(12f);
+        title.setTypeface(com.bolt.browser.util.Ui.medium());
+        title.setTextColor(Fx.txt(this));
+        title.setSingleLine(true);
+        title.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        title.setGravity(android.view.Gravity.CENTER_VERTICAL);
+        title.setPadding(Fx.dp(this, 8), 0, Fx.dp(this, 8), 0);
+        title.setBackgroundResource(R.drawable.bg_item);
+        title.setContentDescription("Choose a tab for this pane");
+        title.setMaxWidth(Fx.dp(this, 112));
+        title.setOnClickListener(v -> openSplitTabMenu(bot));
+        bar.addView(title, new LinearLayout.LayoutParams(-2, Fx.dp(this, 40)));
+
+        EditText field = new EditText(this);
+        field.setTextSize(13f);
+        field.setSingleLine(true);
+        field.setHint("Search or type URL");
+        field.setHintTextColor(Fx.dim(this));
+        field.setTextColor(Fx.txt(this));
+        field.setBackgroundResource(R.drawable.bg_urlbar);
+        field.setPadding(Fx.dp(this, 10), 0, Fx.dp(this, 10), 0);
+        field.setImeOptions(android.view.inputmethod.EditorInfo.IME_ACTION_GO);
+        field.setInputType(android.text.InputType.TYPE_CLASS_TEXT
+                | android.text.InputType.TYPE_TEXT_VARIATION_URI);
+        field.setOnFocusChangeListener((v, has) -> { if (has) setSplitFocus(bot); });
+        field.setOnEditorActionListener((v, actionId, ev) -> {
+            submitSplitPaneInput(bot);
+            return true;
+        });
+        LinearLayout.LayoutParams flp = new LinearLayout.LayoutParams(0, Fx.dp(this, 40), 1f);
+        flp.leftMargin = Fx.dp(this, 4); flp.rightMargin = Fx.dp(this, 4);
+        bar.addView(field, flp);
+
+        ImageButton more = new ImageButton(this);
+        more.setImageResource(R.drawable.ic_more);
+        more.setBackgroundResource(R.drawable.bg_item);
+        more.setColorFilter(Fx.dim(this));
+        more.setPadding(Fx.dp(this, 8), Fx.dp(this, 8), Fx.dp(this, 8), Fx.dp(this, 8));
+        more.setContentDescription("Pane actions");
+        more.setOnClickListener(v -> showSplitPaneOverflow(bot, more));
+        bar.addView(more, new LinearLayout.LayoutParams(Fx.dp(this, 40), Fx.dp(this, 40)));
+
+        if (bot) { splitBotTitle = title; splitBotField = field; splitBotBar = bar; }
+        else { splitTopTitle = title; splitTopField = field; splitTopBar = bar; }
+        return bar;
+    }
+
+    /** refresh both bars from their panes' own tabs (never disturbs typing). */
+    protected void refreshSplitPaneBars() {
+        try {
+            if (splitTopTitle != null) {
+                Tab t = splitTopTab;
+                String s = t == null ? "Tab" : (t.isHome ? "Start page"
+                        : (t.title != null && !t.title.isEmpty() ? t.title
+                        : (t.url == null ? "Tab" : Fx.hostOf(t.url))));
+                if (s.length() > 22) s = s.substring(0, 22) + "…";
+                splitTopTitle.setText("\u25be " + s);
+                if (splitTopField != null && !splitTopField.hasFocus())
+                    splitTopField.setText(t == null || t.isHome ? "" : (t.url == null ? "" : t.url));
+            }
+            if (splitBotTitle != null) {
+                Tab t = splitBotTab;
+                String s = t == null ? "Tab" : (t.isHome ? "Start page"
+                        : (t.title != null && !t.title.isEmpty() ? t.title
+                        : (t.url == null ? "Tab" : Fx.hostOf(t.url))));
+                if (s.length() > 22) s = s.substring(0, 22) + "…";
+                splitBotTitle.setText("\u25be " + s);
+                if (splitBotField != null && !splitBotField.hasFocus())
+                    splitBotField.setText(t == null || t.isHome ? "" : (t.url == null ? "" : t.url));
+            }
+        } catch (Throwable ignored) {}
+    }
+
+    /** navigate ONLY the given pane's active tab through the normal resolver. */
+    protected void submitSplitPaneInput(boolean botPane) {
+        try {
+            if (!splitOn()) return;
+            EditText f = botPane ? splitBotField : splitTopField;
+            if (f == null) return;
+            String q = f.getText() == null ? "" : f.getText().toString().trim();
+            if (q.isEmpty()) return;
+            setSplitFocus(botPane);
+            try {
+                com.bolt.browser.util.Diag.log(this, "split bar pane="
+                        + (botPane ? "bot" : "top") + " action=search");
+            } catch (Throwable ignored) {}
+            loadInTab(q);
+            try {
+                android.view.inputmethod.InputMethodManager imm =
+                        (android.view.inputmethod.InputMethodManager) getSystemService(INPUT_METHOD_SERVICE);
+                if (imm != null) imm.hideSoftInputFromWindow(f.getWindowToken(), 0);
+                f.clearFocus();
+            } catch (Throwable ignored) {}
+        } catch (Throwable ignored) {}
+    }
+
+    /** open the EXISTING grouped tab switcher in pick-for-pane mode. */
+    protected void openSplitTabMenu(boolean botPane) {
+        try {
+            if (!splitOn()) return;
+            try {
+                com.bolt.browser.util.Diag.log(this, "split bar pane="
+                        + (botPane ? "bot" : "top") + " action=pick");
+            } catch (Throwable ignored) {}
+            Class<?> cls = incognito ? TabsIncognitoActivity.class : TabsActivity.class;
+            Intent i = new Intent(this, cls);
+            i.putExtra("pick_pane", botPane ? "bot" : "top");
+            startActivityForResult(i, botPane ? REQ_SPLIT_PICK_BOT : REQ_SPLIT_PICK_TOP);
+        } catch (Throwable ignored) {}
+    }
+
+    /** per-pane overflow: swap, choose tab, exit split. */
+    protected void showSplitPaneOverflow(final boolean botPane, View anchor) {
+        try {
+            try {
+                com.bolt.browser.util.Diag.log(this, "split bar pane="
+                        + (botPane ? "bot" : "top") + " action=overflow");
+            } catch (Throwable ignored) {}
+            android.widget.PopupMenu pm = new android.widget.PopupMenu(this, anchor);
+            android.view.Menu m = pm.getMenu();
+            m.add(0, 1, 0, "Choose tab\u2026");
+            m.add(0, 2, 1, "Swap top \u2194 bottom");
+            m.add(0, 3, 2, "Exit split");
+            pm.setOnMenuItemClickListener(item -> {
+                if (item.getItemId() == 1) { openSplitTabMenu(botPane); return true; }
+                if (item.getItemId() == 2) { swapSplitPanes(); return true; }
+                if (item.getItemId() == 3) { exitSplitView(true); return true; }
+                return false;
+            });
+            pm.show();
+        } catch (Throwable ignored) {}
+    }
+
+    /** in split mode the global chrome yields to the two per-pane bars. */
+    protected void applySplitChrome(boolean on) {
+        try {
+            View tg = findViewById(R.id.top_group);
+            View bb = findViewById(R.id.bottombar);
+            if (tg != null) tg.setVisibility(on ? View.GONE : View.VISIBLE);
+            if (bb != null) bb.setVisibility(on ? View.GONE : View.VISIBLE);
+            if (!on) {
+                barsShown = true; barsAutoHidden = false;
+                if (tg != null) tg.setTranslationY(0f);
+                if (bb != null) bb.setTranslationY(0f);
+            }
+        } catch (Throwable ignored) {}
+    }
 
     /** true when the split pair is mounted (guards the sweep + showTab). */
     protected boolean splitOn() { return splitLL != null; }
@@ -10669,8 +10851,10 @@ public class BrowserActivity extends AppCompatActivity {
         FrameLayout pane = bot ? splitBotPane : splitTopPane;
         if (t == null || pane == null) return false;
         View want = splitViewOf(t);
-        return want != null && pane.getChildCount() == 1
-                && pane.getChildAt(0) == want;
+        if (want == null) return false;
+        for (int i = 0; i < pane.getChildCount(); i++)
+            if (pane.getChildAt(i) == want) return true;
+        return false;
     }
 
     /** v1.4.37-beta105 (P1) — THE SPLIT PANE: a container that focuses its
@@ -10708,6 +10892,9 @@ public class BrowserActivity extends AppCompatActivity {
             splitBotIdx = -1;
             splitTopTab = null;
             splitBotTab = null;
+            splitTopBar = null; splitBotBar = null;
+            splitTopTitle = null; splitBotTitle = null;
+            splitTopField = null; splitBotField = null;
             try { if (top != null) top.removeAllViews(); } catch (Throwable ignored) {}
             try { if (bot != null) bot.removeAllViews(); } catch (Throwable ignored) {}
             try {
@@ -10720,25 +10907,30 @@ public class BrowserActivity extends AppCompatActivity {
         } catch (Throwable ignored) {}
     }
 
-    /** put one member's own view into its pane (detaching, never destroying). */
+    /** put one member's own view into its pane (detaching, never destroying);
+     *  v1.4.37-beta109 (P2.1): the pane's compact bar is preserved as an
+     *  overlay and the web stays child 0 (the beta105 probe's contract). */
     private void mountPane(FrameLayout pane, Tab t) {
         if (pane == null || t == null) return;
         View want = splitViewOf(t);
         if (want == null) return;
-        if (want.getParent() == pane && pane.getChildCount() == 1) return;
         try {
             for (int i = pane.getChildCount() - 1; i >= 0; i--) {
                 View c = pane.getChildAt(i);
-                if (c != want) pane.removeViewAt(i);
+                if (c != want && !TAG_SPLIT_BAR.equals(c.getTag())) pane.removeViewAt(i);
             }
         } catch (Throwable ignored) {}
         try {
-            if (want.getParent() instanceof ViewGroup)
+            if (want.getParent() instanceof ViewGroup && want.getParent() != pane)
                 ((ViewGroup) want.getParent()).removeView(want);
+            if (want.getParent() != pane)
+                pane.addView(want, 0, new FrameLayout.LayoutParams(-1, -1));
+            else pane.bringChildToFront(want);
         } catch (Throwable ignored) {}
         try {
-            if (want.getParent() != pane)
-                pane.addView(want, new FrameLayout.LayoutParams(-1, -1));
+            for (int i = 0; i < pane.getChildCount(); i++)
+                if (TAG_SPLIT_BAR.equals(pane.getChildAt(i).getTag()))
+                    pane.bringChildToFront(pane.getChildAt(i));
         } catch (Throwable ignored) {}
     }
 
@@ -10754,8 +10946,24 @@ public class BrowserActivity extends AppCompatActivity {
             if (splitLL.getParent() instanceof ViewGroup)
                 ((ViewGroup) splitLL.getParent()).removeView(splitLL);
             flContent.addView(splitLL, new FrameLayout.LayoutParams(-1, -1));
+            // keep the bars on top of their panes after every remount
+            try {
+                if (splitTopBar != null) {
+                    if (splitTopBar.getParent() instanceof ViewGroup)
+                        ((ViewGroup) splitTopBar.getParent()).removeView(splitTopBar);
+                    splitTopPane.addView(splitTopBar, new FrameLayout.LayoutParams(-1, Fx.dp(this, 44),
+                            android.view.Gravity.TOP));
+                }
+                if (splitBotBar != null) {
+                    if (splitBotBar.getParent() instanceof ViewGroup)
+                        ((ViewGroup) splitBotBar.getParent()).removeView(splitBotBar);
+                    splitBotPane.addView(splitBotBar, new FrameLayout.LayoutParams(-1, Fx.dp(this, 44),
+                            android.view.Gravity.TOP));
+                }
+            } catch (Throwable ignored) {}
             mountPane(splitTopPane, splitTopTab);
             mountPane(splitBotPane, splitBotTab);
+            refreshSplitPaneBars();
         } catch (Throwable ignored) {}
     }
 
@@ -10906,22 +11114,41 @@ public class BrowserActivity extends AppCompatActivity {
     }
 
     /** mount [idx] into [botPane]'s slot (the other pane untouched); the
-     *  ordinary showTab pass builds/wires the view, remountSplitFor re-pairs
-     *  (both panes keep tabs, containers and back-history — the law). */
-    private void pickTabForPane(boolean botPane, int idx) {
+     *  ordinary showTab pass builds/wires the view, remountSplitFor re-pairs.
+     *  v1.4.37-beta109 (P2.2): the normal grouped tab menu is the only door;
+     *  re-picking the pane's own tab is a NO-OP (no remount/reload); picking
+     *  the other pane's tab auto-swaps with an honest toast. */
+    protected void pickTabForPane(boolean botPane, int idx) {
+        pickTabForPane(botPane, idx, "tabmenu");
+    }
+
+    protected void pickTabForPane(boolean botPane, int idx, String via) {
         try {
             if (!splitOn()) return;
             synchronized (tm.tabs) {
                 if (idx < 0 || idx >= tm.tabs.size()) return;
             }
             Tab chosen = tm.tabs.get(idx);
+            Tab cur = botPane ? splitBotTab : splitTopTab;
+            String pane = botPane ? "bot" : "top";
+            if (chosen == cur) {
+                com.bolt.browser.util.Diag.log(this, "split pick pane=" + pane
+                        + " tab=" + idx + " via=" + via + " noop=1");
+                return;
+            }
             Tab other = botPane ? splitTopTab : splitBotTab;
-            if (chosen == other) { swapSplitPanes(); return; }   // picking the other pane's tab = the swap
+            if (chosen == other) {
+                com.bolt.browser.util.Diag.log(this, "split pick pane=" + pane
+                        + " tab=" + idx + " via=" + via + " auto=swap");
+                swapSplitPanes();
+                Fx.toast(this, "That tab is in the other pane — swapped");
+                return;
+            }
             if (botPane) splitBotTab = chosen; else splitTopTab = chosen;
             String title = chosen.title == null ? "" : chosen.title;
             if (title.length() > 28) title = title.substring(0, 28) + "…";
-            com.bolt.browser.util.Diag.log(this, "split pick pane=" + (botPane ? "bot" : "top")
-                    + " tab=" + idx + " title=" + title);
+            com.bolt.browser.util.Diag.log(this, "split pick pane=" + pane
+                    + " tab=" + idx + " via=" + via + " title=" + title);
             remountSplitFor(idx);
         } catch (Throwable ignored) {}
     }
@@ -10961,8 +11188,9 @@ public class BrowserActivity extends AppCompatActivity {
                 prefs.setSplitPairs(com.bolt.browser.util.SplitRatio.toJson());
             } catch (Throwable ignored) {}
             int top = com.bolt.browser.util.SplitRatio.pct(splitWeight);
-            com.bolt.browser.util.Diag.log(this, "split swap ratio=top=" + top
-                    + " bot=" + (100 - top));
+            com.bolt.browser.util.Diag.log(this, "split swap top=" + splitTopIdx
+                    + " bot=" + splitBotIdx + " ratio=" + top + "/" + (100 - top));
+            refreshSplitPaneBars();
         } catch (Throwable t) {
             try { com.bolt.browser.util.Diag.log(this, "split swap failed cls="
                     + t.getClass().getSimpleName()); } catch (Throwable ignored) {}
@@ -11077,33 +11305,42 @@ public class BrowserActivity extends AppCompatActivity {
                 glp.gravity = android.view.Gravity.CENTER;
                 divider.addView(grip, glp);
                 divider.setContentDescription(
-                        "Split divider — drag to resize, long-press for 30/50/70, "
-                        + "double-tap to swap the panes");
-                // v1.4.37-beta107 (P2) — THE PER-PANE PICK CHIPS: pick any tab
-                // into either pane (tap the chip, choose the tab — the other
-                // pane is untouched). They live INSIDE the handle band: no
-                // page-content overlap, nothing for mountPane to evict.
-                android.widget.TextView topChip = new android.widget.TextView(this);
-                topChip.setText("▲ pick tab");
-                topChip.setTextSize(11);
-                topChip.setTextColor(Fx.txt(this));
-                topChip.setPadding(Fx.dp(this, 10), 0, Fx.dp(this, 10), 0);
-                topChip.setContentDescription("Choose the tab for the top pane");
-                FrameLayout.LayoutParams tclp = new FrameLayout.LayoutParams(-2, -1);
-                tclp.gravity = android.view.Gravity.START | android.view.Gravity.CENTER_VERTICAL;
-                divider.addView(topChip, tclp);
-                topChip.setOnClickListener(v -> showSplitPanePicker(false));
-                android.widget.TextView botChip = new android.widget.TextView(this);
-                botChip.setText("▼ pick tab");
-                botChip.setTextSize(11);
-                botChip.setTextColor(Fx.txt(this));
-                botChip.setPadding(Fx.dp(this, 10), 0, Fx.dp(this, 10), 0);
-                botChip.setContentDescription("Choose the tab for the bottom pane");
-                FrameLayout.LayoutParams bclp = new FrameLayout.LayoutParams(-2, -1);
-                bclp.gravity = android.view.Gravity.END | android.view.Gravity.CENTER_VERTICAL;
-                divider.addView(botChip, bclp);
-                botChip.setOnClickListener(v -> showSplitPanePicker(true));
+                        "Split divider — drag to resize, long-press for 30/50/70");
+                // v1.4.37-beta109 (P2.3/P2.4) — the thick pick chips are
+                // RETIRED. The slim divider carries ONE visible swap button
+                // at its offset end (drag != tap: the button owns its 36dp
+                // slot, the rest of the 28dp band is the resize feed).
+                android.widget.TextView swapBtn = new android.widget.TextView(this);
+                swapBtn.setText("\u21c5");
+                swapBtn.setTextSize(16);
+                swapBtn.setGravity(android.view.Gravity.CENTER);
+                swapBtn.setTextColor(Fx.txt(this));
+                swapBtn.setBackgroundResource(R.drawable.bg_item);
+                swapBtn.setContentDescription("Swap top and bottom panes");
+                FrameLayout.LayoutParams sblp = new FrameLayout.LayoutParams(
+                        Fx.dp(this, 36), Fx.dp(this, 28));
+                sblp.gravity = android.view.Gravity.END | android.view.Gravity.CENTER_VERTICAL;
+                divider.addView(swapBtn, sblp);
+                swapBtn.setOnClickListener(v -> {
+                    Ui.tap(v);
+                    swapSplitPanes();
+                });
             } catch (Throwable ignored) {}
+            // v1.4.37-beta109 (P2.1) — each pane owns its compact bar
+            splitTopBar = null; splitBotBar = null;
+            splitTopTitle = null; splitBotTitle = null;
+            splitTopField = null; splitBotField = null;
+            try {
+                splitTopPane.addView(buildSplitPaneBar(false),
+                        new FrameLayout.LayoutParams(-1, Fx.dp(this, 44),
+                                android.view.Gravity.TOP));
+                splitBotPane.addView(buildSplitPaneBar(true),
+                        new FrameLayout.LayoutParams(-1, Fx.dp(this, 44),
+                                android.view.Gravity.TOP));
+            } catch (Throwable ignored) {}
+            // reserve the pane bar's touch feed so PressFx never replaces it
+            try { if (splitTopBar != null) com.bolt.browser.util.PressFx.reserve(splitTopBar); } catch (Throwable ignored) {}
+            try { if (splitBotBar != null) com.bolt.browser.util.PressFx.reserve(splitBotBar); } catch (Throwable ignored) {}
             LinearLayout.LayoutParams topLp = new LinearLayout.LayoutParams(-1, 0, 0.5f);
             LinearLayout.LayoutParams divLp = new LinearLayout.LayoutParams(-1, Fx.dp(this, 28));
             LinearLayout.LayoutParams botLp = new LinearLayout.LayoutParams(-1, 0, 0.5f);
@@ -11183,8 +11420,8 @@ public class BrowserActivity extends AppCompatActivity {
                         ((ViewGroup) v.getParent()).removeView(v);
                 } catch (Throwable ignored) {}
             }
-            splitTopPane.addView(topView, new FrameLayout.LayoutParams(-1, -1));
-            splitBotPane.addView(botView, new FrameLayout.LayoutParams(-1, -1));
+            splitTopPane.addView(topView, 0, new FrameLayout.LayoutParams(-1, -1));
+            splitBotPane.addView(botView, 0, new FrameLayout.LayoutParams(-1, -1));
             splitLL = ll;
             splitTopIdx = topIdx;
             splitBotIdx = botIdx;
@@ -11204,17 +11441,20 @@ public class BrowserActivity extends AppCompatActivity {
             topLp.weight = splitWeight;
             botLp.weight = 1f - splitWeight;
             mountSplitPanes();
+            refreshSplitPaneBars();
+            applySplitChrome(true);
             setSplitFocus(false);
             shownTabRef = tTop;
             shownTabIndex = topIdx;
             updateBars();
+            refreshSplitPaneBars();
             try { applyContentInsets(); } catch (Throwable ignored) {}
             try {
                 com.bolt.browser.util.Diag.log(this, "split enter top=" + topIdx
                         + " bot=" + botIdx);
             } catch (Throwable ignored) {}
             splitRatioLine("restore", pairKey);
-            Fx.toast(this, "Split view — drag to resize · long-press: 30/50/70 + Swap · ▲/▼ picks a tab for a pane · tap a pane to focus it");
+            Fx.toast(this, "Split view — each pane has its own bar · drag the divider to resize · ⇅ swaps · long-press: 30/50/70");
         } catch (Throwable t) {
             try { unmountSplit(); } catch (Throwable ignored) {}
             try { showTab(Math.max(0, tm.active)); } catch (Throwable ignored) {}
@@ -12511,6 +12751,7 @@ public class BrowserActivity extends AppCompatActivity {
             Tab keep = splitTopTab != null ? splitTopTab : activeTab();
             int keepIdx = splitIndexOf(keep);
             unmountSplit();
+            applySplitChrome(false);
             if (keepIdx < 0 || keepIdx >= tm.tabs.size())
                 keepIdx = splitIndexOf(activeTab());
             if (keepIdx < 0 || keepIdx >= tm.tabs.size())
@@ -13684,6 +13925,7 @@ public class BrowserActivity extends AppCompatActivity {
 
     protected void updateBars() {
         Tab t = activeTab();
+        if (splitOn()) refreshSplitPaneBars();
         String u = t.isHome ? "" : t.url;
         // v1.4.37-beta6 (WIP 6 P2) — THE CAPSULE DOMAIN: the Volt skin's
         // pill shows the clean DOMAIN with the "Search or enter URL"
@@ -14264,7 +14506,11 @@ public class BrowserActivity extends AppCompatActivity {
         try {
             if (flContent == null) return;
             int tp, bp;
-            if (com.bolt.browser.util.Fullscreen.on(this)) {
+            if (splitOn()) {
+                // v1.4.37-beta109 (P2.1) — split mode: global chrome yields,
+                // each pane's own bar sits inside its pane (no double bars).
+                tp = 0; bp = 0;
+            } else if (com.bolt.browser.util.Fullscreen.on(this)) {
                 tp = 0; bp = 0;
             } else if (urlBarAtBottom()) {
                 tp = Fx.dp(this, 54);    // bottombar docks the top edge when flipped
@@ -33848,6 +34094,23 @@ public class BrowserActivity extends AppCompatActivity {
     @Override
     protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
+        // v1.4.37-beta109 (P2.2) — the grouped tab menu's pick-for-pane result.
+        if (requestCode == REQ_SPLIT_PICK_TOP || requestCode == REQ_SPLIT_PICK_BOT) {
+            if (resultCode == RESULT_OK && data != null && splitOn()) {
+                long tid = data.getLongExtra("tab_tid", Long.MIN_VALUE);
+                if (tid != Long.MIN_VALUE) {
+                    int idx = -1;
+                    synchronized (tm.tabs) {
+                        for (int i = 0; i < tm.tabs.size(); i++) {
+                            Tab t = tm.tabs.get(i);
+                            if (t != null && t.tid == tid) { idx = i; break; }
+                        }
+                    }
+                    if (idx >= 0) pickTabForPane(requestCode == REQ_SPLIT_PICK_BOT, idx, "tabmenu");
+                }
+            }
+            return;
+        }
         // v1.3.31 — WebView file upload (see onShowFileChooser). FIRST in the
         // chain and ALWAYS answers the callback exactly once, null on cancel:
         // Chromium's duplicate-result guard would otherwise kill every later

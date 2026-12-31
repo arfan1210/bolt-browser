@@ -42,6 +42,7 @@ public class SettingsItemsActivity extends BaseListActivity {
             case "privacy": return getString(R.string.cat_privacy);
             case "media": return getString(R.string.cat_media);
             case "scripts": return getString(R.string.cat_scripts);
+            case "interactions": return "Interactions";
             default: return getString(R.string.cat_advanced);
         }
     }
@@ -62,15 +63,72 @@ public class SettingsItemsActivity extends BaseListActivity {
             case "privacy": buildPrivacy(rows); break;
             case "media": buildMedia(rows); break;
             case "scripts": buildScripts(rows); break;
+            case "interactions": buildInteractions(rows); break;
             default: buildAdvanced(rows); break;
         }
         setRows(rows);
-        // v1.4.37-beta106 (P1.2) — the search index deep-links the budget sheet
-        if ("voice_models".equals(getIntent().getStringExtra("pick"))) {
+        // v1.4.37-beta109 (P1.2) — every search result deep-links its REAL row:
+        // the special sheets still open directly; every other row scrolls to
+        // the built row (a missing row is a phantom the parity test catches).
+        final String pick = getIntent().getStringExtra("pick");
+        if ("voice_models".equals(pick)) {
             new android.os.Handler(getMainLooper()).postDelayed(this::showVoiceModels, 250L);
-        } else if ("storage_budget".equals(getIntent().getStringExtra("pick"))) {
+        } else if ("storage_budget".equals(pick)) {
             new android.os.Handler(getMainLooper()).postDelayed(this::showStorageBudget, 250L);
+        } else if (pick != null && !pick.isEmpty()) {
+            new android.os.Handler(getMainLooper()).postDelayed(() -> {
+                boolean ok = scrollToRowTitle(pick);
+                try {
+                    com.bolt.browser.util.Diag.log(this, "settings pick cat=" + cat
+                            + " pick=" + pick + " found=" + (ok ? 1 : 0));
+                } catch (Throwable ignored) {}
+            }, 250L);
         }
+    }
+
+    /** v1.4.37-beta109 (P1.1) — THE INTERACTIONS SECTION. The search index
+     *  promised these rows under "Interaction" while the old entries opened
+     *  Appearance's top page; now the section exists, every row is wired to
+     *  its real pref/behavior, and the search entries land here. */
+    private void buildInteractions(List<Row> rows) {
+        rows.add(toggle(R.drawable.ic_mic, "Voice search",
+                prefs.b("voiceSearch", true), (b, on) -> prefs.set("voiceSearch", on)));
+        rows.add(toggle(R.drawable.ic_reload, getString(R.string.pull_to_refresh),
+                prefs.pullToRefresh(), (b, on) -> prefs.set("pullToRefresh", on)));
+        rows.add(toggle(R.drawable.ic_arrow_down, getString(R.string.url_bar_bottom),
+                prefs.urlBarBottom(), (b, on) -> {
+                    prefs.set("urlBarBottom", on);
+                    com.bolt.browser.util.Fx.skinGen++;
+                }));
+        rows.add(toggle(R.drawable.ic_back, getString(R.string.edge_swipe),
+                prefs.edgeNav(), (b, on) -> prefs.set("edgeNav", on)));
+        rows.add(toggle(R.drawable.ic_arrow_down, getString(R.string.hide_bars_scroll),
+                prefs.b("hideBarsScroll", true), (b, on) -> prefs.set("hideBarsScroll", on)));
+        rows.add(toggle(R.drawable.ic_check, getString(R.string.haptics),
+                prefs.haptics(), (b, on) -> prefs.set("haptics", on)));
+        Row lp = choice(R.drawable.ic_edit, getString(R.string.long_press_actions),
+                com.bolt.browser.util.QuickActions.label(this, prefs.lpAction("back",
+                        com.bolt.browser.util.QuickActions.defaultFor("back"))) + "…",
+                () -> startActivity(new Intent(this,
+                        com.bolt.browser.ui.QuickActionsActivity.class)));
+        lp.sub = getString(R.string.long_press_actions_desc);
+        rows.add(lp);
+        final Row[] animRef = new Row[1];
+        Row anim = choice(R.drawable.ic_motion, "Animation speed",
+                com.bolt.browser.util.Motion.label(this), () -> {
+                    final String[] tiers = com.bolt.browser.util.Motion.labels();
+                    int cur = com.bolt.browser.util.Motion.speed(this);
+                    Ui.choiceSheet(this, "Animation speed", tiers, cur, w -> {
+                        prefs.setAnimSpeed(w);
+                        refresh();
+                    });
+                });
+        anim.sub = "Off, Fast, Normal or Slow — every transition and animation in the app scales with this";
+        rows.add(anim);
+        try {
+            com.bolt.browser.util.Diag.log(this,
+                    "settings interactions built rows=" + rows.size());
+        } catch (Throwable ignored) {}
     }
 
     /** v1.3.31 — tabs switcher management (Settings > Tabs): the same
@@ -321,6 +379,7 @@ public class SettingsItemsActivity extends BaseListActivity {
         // cache portion, APK, and the biggest WebView/filesDir growers —
         // and "Clean now" runs the same close-out sweep an app close runs.
         Row st = action(R.drawable.ic_dl_arch, "Storage", null, this::showStorageReport);
+        st.sub = "cache-class vs user-data · offline pages kept";
         st.sub = "See what uses space · clean temporary data now";
         rows.add(st);
         // v1.4.37-beta108 (P1.1) — moved to Advanced so browsing shows the rows
@@ -917,6 +976,7 @@ public class SettingsItemsActivity extends BaseListActivity {
     }
 
     private void buildAdvanced(List<Row> rows) {
+        // (Interactions is its own builder since v1.4.37-beta109 P1.1.)
         // v1.4.37-beta9 (T7) — THE SCRIPTS FOLD: the standalone Userscripts
         // category retired; its two rows (the master switch + the manager
         // door) ride the top of "Backup & advanced" so every deep link and

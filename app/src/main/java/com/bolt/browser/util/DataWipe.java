@@ -224,6 +224,9 @@ public final class DataWipe {
                     + " cache=" + (wCache ? 1 : 0));
         } catch (Throwable ignored) {}
 
+        // v1.4.37-beta109 (P4.3) — incognito profile dirs are privacy + storage
+        // leakage; wipe them on every exit (idempotent, main profile untouched).
+        try { com.bolt.browser.util.IncognitoWipe.wipe(app); } catch (Throwable ignored) {}
         // v1.4.37-beta107 (P1.3/P3) — cache-class leaves with the app: the
         // re-derivable filter lists (the engine falls back to the bundled
         // assets and the update job re-downloads) and the caches INSIDE

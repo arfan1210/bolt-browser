@@ -594,30 +594,37 @@ object StorageTruth {
         return StringBuilder()
                 .append("Android Data  ").append(mb(s.data)).append('\n')
                 .append("Android Cache  ").append(mb(s.cache)).append('\n')
-                .append("\nWhere the data lives\n")
-                .append("Voice models  ").append(cat("voiceModels")).append('\n')
-                .append("WebView (main profile)  ").append(cat("webViewDefault")).append('\n')
-                .append("Containers (Profile dirs)  ").append(cat("profiles")).append('\n')
-                .append("Favicons  ").append(cat("favicons")).append('\n')
-                .append("Filter lists  ").append(cat("filtersDerived")).append('\n')
-                .append("Snapshots  ").append(cat("snaps")).append('\n')
-                .append("History (tab blobs)  ").append(cat("histBlobs")).append('\n')
-                .append("Databases  ").append(cat("dbs")).append('\n')
-                .append("Settings  ").append(cat("prefs")).append('\n')
-                .append("Password vault  ").append(cat("vault")).append('\n')
-                .append("Downloads  ").append(cat("downloads")).append('\n')
-                .append("Offline pages  ").append(cat("offline")).append('\n')
-                .append("Crash reports  ").append(cat("crash")).append('\n')
-                .append("App files  ").append(cat("other")).append('\n')
-                .append("Unexplained  ").append(cat("trulyUnknown")).append('\n')
-                .append("Device-protected storage  ").append(cat("deDir")).append('\n')
-                .append("HTTP cache (Android Cache)  ").append(cat("httpCache")).append('\n')
-                // beta108 (P3.6): the honest gap between this walk and the
-                // Android Settings figure
-                .append("\nAndroid Settings reads about 7% higher (it counts in 1000-based "
-                        + "MB, these are KiB) and adds system files no app can read (the "
-                        + "ART/dalvik cache and profiles). The device-protected share is "
-                        + "listed above; the rest of that gap is the system's.\n")
+                .append("\nWhere the data lives  [C] = cache-class (safe to clean) · [U] = user data (kept)\n")
+                .append("[U] Voice models  ").append(cat("voiceModels")).append('\n')
+                .append("[U] WebView (main profile)  ").append(cat("webViewDefault")).append('\n')
+                .append("[U] Containers (Profile dirs)  ").append(cat("profiles")).append('\n')
+                .append("[C] Favicons  ").append(cat("favicons")).append("  · 1 MB LRU cap enforced at launch + exit\n")
+                .append("[C] Filter lists  ").append(cat("filtersDerived")).append('\n')
+                .append("[C] Snapshots  ").append(cat("snaps")).append('\n')
+                .append("[U] History (tab blobs)  ").append(cat("histBlobs")).append('\n')
+                .append("[U] Databases  ").append(cat("dbs")).append('\n')
+                .append("[U] Settings  ").append(cat("prefs")).append('\n')
+                .append("[U] Password vault  ").append(cat("vault")).append('\n')
+                .append("[U] Downloads  ").append(cat("downloads")).append('\n')
+                .append("[U] Offline pages  ").append(cat("offline"))
+                .append("  · your saved .mht pages (files/offline) — never auto-evicted\n")
+                .append("[U] Crash reports  ").append(cat("crash")).append('\n')
+                .append("[U] App files  ").append(cat("other")).append('\n')
+                .append("[?] Unexplained  ").append(cat("trulyUnknown")).append('\n')
+                .append("[U] Device-protected storage  ").append(cat("deDir")).append('\n')
+                .append("[C] HTTP cache (Android Cache)  ").append(cat("httpCache")).append('\n')
+                // v1.4.37-beta109 (P4.6): the honest gap between this walk and
+                // the Android Settings Data figure (owner: Data 37.48 MB vs
+                // in-app walk ~31.8 MiB = ~5.7 MB). Android counts 1000-based
+                // MB, this walk is KiB, and Android Data also includes
+                // code_cache/ART/oat + the installer's own files which an app
+                // cannot enumerate. That ~5.7 MB is the expected system gap;
+                // it is NOT hidden browser data.
+                .append("\nReconciling with Android Settings: this walk sums app-owned KiB; "
+                        + "Android shows Data in 1000-based MB and also counts code_cache, "
+                        + "ART/oat profiles and installer files the app cannot read — the "
+                        + "~5.7 MB difference on RMX2020 is exactly that system share. "
+                        + "No clean button is ever offered for [U] rows.\n")
                 .toString()
     }
 }

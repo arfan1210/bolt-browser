@@ -57,6 +57,10 @@ public class TabsActivity extends AppCompatActivity {
     protected TabsAdapter adapter;
     protected GridLayoutManager glm;
     protected boolean incognitoProcess;
+    // v1.4.37-beta109 (P2.2) — pick-for-pane mode: the SAME grouped switcher,
+    // but a tap returns the tab id to the split pane instead of switching tabs.
+    protected String pickPane;
+    protected boolean pickMode;
     // v1.4.37-beta8 (P2) — THE MULTI-INSTANCE ARC-PULSE HALO SET: the halo
     // now rides EVERY active surface at once — the active LOOSE card, the
     // GROUP card holding the active tab (collapsed or not), and the active
@@ -231,6 +235,8 @@ public class TabsActivity extends AppCompatActivity {
         prefs = Prefs.get(this);
         tm = TabManager.get(this);
         incognitoProcess = TabManager.INCOGNITO;
+        pickPane = getIntent() == null ? null : getIntent().getStringExtra("pick_pane");
+        pickMode = pickPane != null && !pickPane.isEmpty();
         // v1.4.0 — THE ORPHAN HEAL, once per switcher open: tabs whose group
         // was destroyed by the pre-v1.4.0 moveGroup corpse come BACK (the
         // "I don't see the folders, but the count did not go down" state).
@@ -505,6 +511,7 @@ public class TabsActivity extends AppCompatActivity {
      *  (a stale id, mid-teardown) degrades to the normal grid silently. */
     protected void openActiveGroupFirstIfOn() {
         try {
+            if (pickMode) return;                      // pick-for-pane shows the normal grouped grid
             if (incognitoProcess) return;              // the private face keeps its own list law
             if (!prefs.openGroupFirst()) return;
             Tab at = (tm.active >= 0 && tm.active < tm.tabs.size())
@@ -3929,6 +3936,7 @@ public class TabsActivity extends AppCompatActivity {
                 ch.close.setOnClickListener(v -> closeCardAnimated(t, ch.itemView));
                 ch.itemView.setOnClickListener(v -> {
                     if (selMode) { toggleSel(t); return; }
+                    if (pickTabResult(t)) return;
                     int idx = tm.tabs.indexOf(t);
                     if (idx >= 0) {
                         tm.active = idx;
@@ -4800,6 +4808,7 @@ public class TabsActivity extends AppCompatActivity {
             h.itemView.setOnClickListener(v -> {
                 Ui.tap(v);
                 if (selMode) { toggleSel(tab); return; }
+                if (pickTabResult(tab)) return;
                 int idx = tm.tabs.indexOf(tab);
                 if (idx >= 0) {
                     tm.active = idx;
@@ -4825,6 +4834,24 @@ public class TabsActivity extends AppCompatActivity {
                 this.containerDot = containerDot;
             }
         }
+    }
+
+    /** v1.4.37-beta109 (P2.2) — pick-for-pane: return the tapped tab's id to
+     *  the split pane; never switch the active tab here. */
+    protected boolean pickTabResult(Tab t) {
+        if (!pickMode || t == null) return false;
+        try {
+            Intent out = new Intent();
+            out.putExtra("tab_tid", t.tid);
+            setResult(RESULT_OK, out);
+            try { if (groupSheet != null) groupSheet.dismiss(); } catch (Throwable ignored) {}
+            try {
+                com.bolt.browser.util.Diag.log(this, "split pick menu pane=" + pickPane
+                        + " via=tabmenu");
+            } catch (Throwable ignored) {}
+            finish();
+            return true;
+        } catch (Throwable ignored) { return false; }
     }
 
     protected void openGroupSheet(final JSONObject g) {
