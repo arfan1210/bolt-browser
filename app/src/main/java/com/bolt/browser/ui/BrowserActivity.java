@@ -10879,6 +10879,28 @@ public class BrowserActivity extends AppCompatActivity {
         } catch (Throwable ignored) {}
     }
 
+    /** v1.4.37-beta112 (P5.4) — the split view's Dark/Light door: flips the
+     *  GLOBAL mode (the same pref the QS theme tile rides) and recreates
+     *  IMMEDIATELY so the flip is visible in the split view itself (the
+     *  themeHash recreate channel's own door — a REAL theme change, unlike
+     *  the no-change corpses P6 kills). SplitState carries the pair + the
+     *  hidden-chrome state across the recreate (the beta111 survival law),
+     *  so the split session continues where it was. */
+    protected void splitFlipTheme() {
+        try {
+            boolean dark = prefs.isDark();
+            prefs.set("theme", dark ? 0 : 1);
+            prefs.resetWebDarkOverride();
+            Fx.skinGen++;
+            Fx.toast(this, dark ? "Light mode" : "Dark mode");
+            try {
+                com.bolt.browser.util.Diag.log(this, "split theme flip dark="
+                        + (dark ? 0 : 1) + " recreate=1");
+            } catch (Throwable ignored) {}
+            recreate();
+        } catch (Throwable ignored) {}
+    }
+
     /** per-pane overflow: swap, choose tab, exit split. */
     protected void showSplitPaneOverflow(final boolean botPane, View anchor) {
         try {
@@ -10894,6 +10916,15 @@ public class BrowserActivity extends AppCompatActivity {
             // hides both pane bars + the divider grip, restores on tap again.
             m.add(0, 3, 2, "Fullscreen");
             m.add(0, 4, 3, "Exit split");
+            // v1.4.37-beta112 (P5.4) — THE REACHABLE SETTINGS DOOR (owner g:
+            // "I don't have a bottom bar to go to settings and switch
+            // dark-light modes"): the BOTTOM pane's overflow carries
+            // Settings + the Dark/Light flip — <=2 taps from the split view,
+            // on the bar the owner actually sees at the screen bottom.
+            if (botPane) {
+                m.add(0, 5, 4, "Settings");
+                m.add(0, 6, 5, "Dark / light toggle");
+            }
             pm.setOnMenuItemClickListener(item -> {
                 if (item.getItemId() == 1) { openSplitTabMenu(botPane); return true; }
                 if (item.getItemId() == 2) { swapSplitPanes(); return true; }
@@ -10902,6 +10933,11 @@ public class BrowserActivity extends AppCompatActivity {
                     return true;
                 }
                 if (item.getItemId() == 4) { exitSplitView(true); return true; }
+                if (item.getItemId() == 5) {
+                    Ui.launchSatellite(BrowserActivity.this, SettingsHomeActivity.class);
+                    return true;
+                }
+                if (item.getItemId() == 6) { splitFlipTheme(); return true; }
                 return false;
             });
             pm.show();
@@ -10936,7 +10972,11 @@ public class BrowserActivity extends AppCompatActivity {
     }
 
     /** v1.4.37-beta110 (P2.3) — THE SINGLE CHROME OWNER (split): both pane
-     *  bars + the divider grip follow the FAB state / split fullscreen. */
+     *  bars + the divider grip follow the FAB state / split fullscreen.
+     *  v1.4.37-beta112 (P5.1) — THE BAR-INSET SYNC rides here: hiding the
+     *  bars collapses the web insets to 0 (the page FILLS the pane — the
+     *  beta111 corpse was the unpainted 44dp strip behind a gone bar, the
+     *  owner's black bar); showing restores them. */
     protected void refreshSplitPaneBarVisibility() {
         try {
             boolean showPane = !chromeHidden && !splitFullscreen;
@@ -10949,6 +10989,7 @@ public class BrowserActivity extends AppCompatActivity {
                 if (showPane) splitBotBar.setTranslationY(0f);
             }
             if (splitGripView != null) splitGripView.setAlpha(showPane ? 1f : 0f);
+            syncPaneBarInsets();
         } catch (Throwable ignored) {}
     }
 
@@ -11279,6 +11320,19 @@ public class BrowserActivity extends AppCompatActivity {
             // v1.4.37-beta111 (P1.2) — a real unmount clears the survival
             // record (remountSplitFor bypasses this on purpose).
             try { com.bolt.browser.util.SplitState.clear(this); } catch (Throwable ignored) {}
+            // v1.4.37-beta112 (P5.3) — EXIT CLEANUP: both panes' views lose
+            // their bar insets BEFORE the detach — the single-pane path
+            // re-attaches a view with its OWN params kept (showTab's
+            // flContent.addView(w)), so a surviving 44dp inset read as a
+            // BLACK TOP BAR over the page after exiting split (owner c:
+            // "the black top bar survives even after exiting split view").
+            // The counted diag rides every exit: split exit cleanup views=<n>.
+            int cleaned = 0;
+            try { cleaned += resetPaneMargins(top); } catch (Throwable ignored) {}
+            try { cleaned += resetPaneMargins(bot); } catch (Throwable ignored) {}
+            try {
+                com.bolt.browser.util.Diag.log(this, "split exit cleanup views=" + cleaned);
+            } catch (Throwable ignored) {}
             try { if (top != null) top.removeAllViews(); } catch (Throwable ignored) {}
             try { if (bot != null) bot.removeAllViews(); } catch (Throwable ignored) {}
             try {
@@ -11311,18 +11365,19 @@ public class BrowserActivity extends AppCompatActivity {
                 pane.addView(want, 0, new FrameLayout.LayoutParams(-1, -1));
             else pane.bringChildToFront(want);
             // v1.4.37-beta109 (zai review fix, P2.1): the pane bar is a
-            // TOOLBAR, not an overlay covering the page — the web sits BELOW
-            // the 44 dp bar (top margin), so the top strip of every page
-            // stays visible and clickable. Idempotent: applied on every
-            // mount, whichever path added the view first.
+            // TOOLBAR, not an overlay covering the page — the web sits
+            // BESIDE the bar (the top pane: below its bar; the bottom pane:
+            // above its BOTTOM-anchored bar), so every page's own edges stay
+            // visible and clickable. Idempotent: applied on every mount,
+            // whichever path added the view first.
+            // v1.4.37-beta112 (P5.1) — THE BAR-INSET LAW: the inset COLLAPSES
+            // TO 0 whenever the pane bars are hidden (the FAB / split
+            // fullscreen) so the page FILLS the pane — the beta111 fixed
+            // 44dp strip stayed UNPAINTED behind the gone bar and read as a
+            // BLACK BAR (owner a: "elements disappear but a black bar
+            // remains"). applyPaneBarInset is the single owner of the law.
             try {
-                if (want.getLayoutParams() instanceof FrameLayout.LayoutParams) {
-                    FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) want.getLayoutParams();
-                    lp.width = -1;
-                    lp.height = -1;
-                    lp.topMargin = Fx.dp(this, 44);
-                    want.setLayoutParams(lp);
-                }
+                applyPaneBarInset(want, pane == splitTopPane);
             } catch (Throwable ignored) {}
         } catch (Throwable ignored) {}
         try {
@@ -11330,6 +11385,66 @@ public class BrowserActivity extends AppCompatActivity {
                 if (TAG_SPLIT_BAR.equals(pane.getChildAt(i).getTag()))
                     pane.bringChildToFront(pane.getChildAt(i));
         } catch (Throwable ignored) {}
+    }
+
+    /** v1.4.37-beta112 (P5.1) — THE BAR-INSET LAW, single owner: [topPane]
+     *  bars sit at the pane's TOP (web inset on the top edge); the bottom
+     *  pane's bar sits at its BOTTOM (web inset on the bottom edge — P5.2).
+     *  The inset is 44dp while the bars are shown and COLLAPSES TO 0 while
+     *  they are hidden (FAB / split fullscreen) — the page then fills the
+     *  whole pane; the beta111 corpse was the fixed inset left unpainted
+     *  behind a gone bar (the black bar). */
+    private void applyPaneBarInset(View v, boolean topPane) {
+        if (v == null || !(v.getLayoutParams() instanceof FrameLayout.LayoutParams)) return;
+        try {
+            FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) v.getLayoutParams();
+            int m = paneBarShown() ? Fx.dp(this, 44) : 0;
+            lp.width = -1;
+            lp.height = -1;
+            if (topPane) { lp.topMargin = m; lp.bottomMargin = 0; }
+            else { lp.bottomMargin = m; lp.topMargin = 0; }
+            v.setLayoutParams(lp);
+        } catch (Throwable ignored) {}
+    }
+
+    private boolean paneBarShown() { return !chromeHidden && !splitFullscreen; }
+
+    /** sync BOTH panes' web insets to the current bar state (hide -> fill). */
+    private void syncPaneBarInsets() {
+        applyPaneBarInsets(splitTopPane, true);
+        applyPaneBarInsets(splitBotPane, false);
+    }
+
+    private void applyPaneBarInsets(FrameLayout pane, boolean topPane) {
+        if (pane == null) return;
+        for (int i = 0; i < pane.getChildCount(); i++) {
+            View c = pane.getChildAt(i);
+            if (c == null || TAG_SPLIT_BAR.equals(c.getTag())) continue;
+            applyPaneBarInset(c, topPane);
+        }
+    }
+
+    /** v1.4.37-beta112 (P5.3) — EXIT CLEANUP: reset one pane's view margins
+     *  (the single-pane path re-attaches with the view's OWN params kept, so
+     *  a surviving 44dp bar inset read as a BLACK TOP BAR over the page
+     *  after exiting split — owner c). Returns the views cleaned. */
+    private int resetPaneMargins(FrameLayout pane) {
+        int n = 0;
+        if (pane == null) return 0;
+        for (int i = 0; i < pane.getChildCount(); i++) {
+            View c = pane.getChildAt(i);
+            if (c == null || TAG_SPLIT_BAR.equals(c.getTag())) continue;
+            try {
+                if (c.getLayoutParams() instanceof FrameLayout.LayoutParams) {
+                    FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) c.getLayoutParams();
+                    lp.topMargin = 0;
+                    lp.bottomMargin = 0;
+                    c.setLayoutParams(lp);
+                    n++;
+                }
+            } catch (Throwable ignored) {}
+        }
+        return n;
     }
 
     /** attach the pair container as flContent's only child and refresh both
@@ -11355,8 +11470,10 @@ public class BrowserActivity extends AppCompatActivity {
                 if (splitBotBar != null) {
                     if (splitBotBar.getParent() instanceof ViewGroup)
                         ((ViewGroup) splitBotBar.getParent()).removeView(splitBotBar);
+                    // P5.2: the bottom pane's bar re-attaches at the BOTTOM
+                    // edge (the initial mount's own law).
                     splitBotPane.addView(splitBotBar, new FrameLayout.LayoutParams(-1, Fx.dp(this, 44),
-                            android.view.Gravity.TOP));
+                            android.view.Gravity.BOTTOM));
                 }
             } catch (Throwable ignored) {}
             mountPane(splitTopPane, splitTopTab);
@@ -11392,6 +11509,13 @@ public class BrowserActivity extends AppCompatActivity {
             if (homeView != null && homeView.getParent() instanceof ViewGroup)
                 ((ViewGroup) homeView.getParent()).removeView(homeView);
         } catch (Throwable ignored) {}
+        // v1.4.37-beta112 (P5.3) — the ordinary pass re-attaches a member's
+        // view to flContent with its OWN params kept (showTab's addView):
+        // reset the bar insets FIRST or the single-pane view carries the
+        // 44dp pane inset as a black strip (the exit-cleanup law's own
+        // remount arm — the collapse-to-focused path lands here too).
+        try { resetPaneMargins(top); } catch (Throwable ignored) {}
+        try { resetPaneMargins(bot); } catch (Throwable ignored) {}
         showTab(idx, false);   // ordinary pass: builds/attaches the new view
         if (tTop == null || tBot == null || splitIndexOf(tTop) < 0
                 || splitIndexOf(tBot) < 0) {
@@ -11820,9 +11944,17 @@ public class BrowserActivity extends AppCompatActivity {
                 splitTopPane.addView(buildSplitPaneBar(false),
                         new FrameLayout.LayoutParams(-1, Fx.dp(this, 44),
                                 android.view.Gravity.TOP));
+                // v1.4.37-beta112 (P5.2) — THE BOTTOM PANE'S BAR ANCHORS AT
+                // THE SCREEN BOTTOM (owner b/g: "There is still no bottom bar
+                // to select the tabs" + "I don't have a bottom bar to go to
+                // settings and switch dark-light modes"): the bottom pane
+                // reads [divider / page / bar at the bottom edge] — the
+                // title button picks the pane's tab, the overflow carries
+                // Settings + the Dark/Light flip. The top pane keeps its
+                // top bar.
                 splitBotPane.addView(buildSplitPaneBar(true),
                         new FrameLayout.LayoutParams(-1, Fx.dp(this, 44),
-                                android.view.Gravity.TOP));
+                                android.view.Gravity.BOTTOM));
             } catch (Throwable ignored) {}
             // reserve the pane bar's touch feed so PressFx never replaces it
             try { if (splitTopBar != null) com.bolt.browser.util.PressFx.reserve(splitTopBar); } catch (Throwable ignored) {}
@@ -29021,11 +29153,19 @@ public class BrowserActivity extends AppCompatActivity {
         } catch (Throwable ignored) {}
     }
 
-    /** toggle fullscreen browsing from the menu / quick action. */
+    /** toggle fullscreen browsing from the menu / quick action.
+     *  v1.4.37-beta112 (P6) — THE DEAD BUMP REMOVED: this used to bump
+     *  Fx.skinGen unconditionally, but Fullscreen.apply + the chrome
+     *  passes below apply the window LIVE in the SAME call (the P6d
+     *  in-window door, beta27) — the bump only queued a FULL recreate at
+     *  the next resume, destroying every tab's WebView for a change that
+     *  was already on screen (the owner's log: hash=48561035->48561035
+     *  gen=0->2). No gate pins the bump; other screens never consumed it
+     *  (fullscreen is a per-window flag; the themeStamp channel ignores
+     *  it — non-browser screens keep their own windows either way). */
     protected void toggleFullscreenMode() {
         boolean now = !fullscreenOn();
         prefs.set(com.bolt.browser.util.Fullscreen.PREF, now);
-        Fx.skinGen++;              // long-lived screens + the browser recreate
         Fx.toast(this, now ? getString(R.string.fullscreen_mode) + " ON"
                 : getString(R.string.fullscreen_mode) + " OFF");
         // apply immediately here too (no restart needed in THIS window)
@@ -29497,6 +29637,16 @@ public class BrowserActivity extends AppCompatActivity {
                 String[] names = getResources().getStringArray(R.array.theme_names);
                 Ui.choiceSheet(this, getString(R.string.mode), names,
                         prefs.i("theme", 1), w -> {
+                            int prev = prefs.i("theme", 1);
+                            // v1.4.37-beta112 (P6) — A VALUE-EQUAL RE-PICK NEVER
+                            // BUMPS: re-picking the mode the phone already has
+                            // changed NOTHING, but the bump left a recreate
+                            // queued with an UNCHANGED theme hash — the
+                            // owner's log: theme recreate door=resume
+                            // hash=48561035->48561035 gen=0->2 (a full
+                            // WebView-destroying reload for zero visible
+                            // delta, the split/fullscreen churn door).
+                            if (w == prev) { showQuickSettings(); return; }
                             prefs.set("theme", w);
                             // v1.4.37-beta27 (P2) — the master-switch law
                             // + the live sweep (webDark re-aligns)
