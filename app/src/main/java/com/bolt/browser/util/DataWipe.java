@@ -246,29 +246,12 @@ public final class DataWipe {
                 com.bolt.browser.util.Diag.log(app, "voice evict shutdown freedBytes=" + (f / 1024) + "kb");
             }
         } catch (Throwable ignored) {}
-        // v1.4.37-beta108 (P3.2) — favicons cap 1 MB LRU (re-downloadable)
+        // v1.4.37-beta108 (P3.2) — the favicon budget (1 MB) applied by the
+        // store's own LRU sweep (the memory cache stays coherent with disk)
         try {
-            java.io.File fav = new java.io.File(app.getFilesDir(), "favicons");
-            if (fav.isDirectory()) {
-                java.util.List<java.io.File> fs = new java.util.ArrayList<>();
-                collectFiles(fav, fs);
-                long total = 0L;
-                for (java.io.File f : fs) total += f.length();
-                long freed = 0L;
-                if (total > 1024L * 1024L) {
-                    fs.sort(new java.util.Comparator<java.io.File>() {
-                        public int compare(java.io.File a, java.io.File b) {
-                            return Long.compare(a.lastModified(), b.lastModified());
-                        }
-                    });
-                    for (java.io.File f : fs) {
-                        if (total <= 1024L * 1024L) break;
-                        long sz = f.length();
-                        if (f.delete()) { total -= sz; freed += sz; }
-                    }
-                }
-                com.bolt.browser.util.Diag.log(app, "favicons evict freedBytes=" + (freed / 1024) + "kb");
-            }
+            long fav = com.bolt.browser.util.FaviconStore.sweepOverBudget(app);
+            if (fav > 0L)
+                com.bolt.browser.util.Diag.log(app, "favicons evict freedBytes=" + (fav / 1024) + "kb");
         } catch (Throwable ignored) {}
         if (wCache) {
             // 4. flush Chromium's HTTP-cache bookkeeping with a throwaway WebView

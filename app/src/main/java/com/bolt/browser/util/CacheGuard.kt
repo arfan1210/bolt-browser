@@ -783,14 +783,36 @@ object CacheGuard {
                 val hard = after >= warnAt
                 main.post {
                     try {
-                        val msg = if (big == "voiceModels")
-                            "Voice models use " + mb(afterSnap.cat.getOrElse("voiceModels") { 0L }) +
-                                    " MB — Settings > Voice models to free it"
-                        else
-                            "Storage is " + mb(after) + " MB — over the " +
+                        if (big == "voiceModels") {
+                            // v1.4.37-beta108 (P1.5) — NO DEAD-END: the budget
+                            // names the hoard AND opens the one row that frees
+                            // it (a Toast cannot be tapped; the snackbar can).
+                            // The ACTIVE model is never auto-deleted here.
+                            val a = com.bolt.browser.BoltApp.currentActivity()
+                            val msg = "Voice models use " + mb(afterSnap.cat.getOrElse("voiceModels") { 0L }) + " MB"
+                            val open = Runnable {
+                                try {
+                                    val i = android.content.Intent(ctx, com.bolt.browser.ui.SettingsItemsActivity::class.java)
+                                    i.putExtra(com.bolt.browser.ui.DeepSettingsActivity.CAT, "advanced")
+                                    i.putExtra("pick", "voice_models")
+                                    ctx.startActivity(i)
+                                } catch (_: Throwable) {}
+                            }
+                            var shown = false
+                            if (a != null && !a.isFinishing) {
+                                try {
+                                    Ui.snackbar(a, msg, "Review", open)
+                                    shown = true
+                                } catch (_: Throwable) {}
+                            }
+                            if (!shown) Fx.toast(ctx, msg + " — Settings > Voice models to free it")
+                            Diag.log(ctx, "storage budget notice=voiceModels bytes=" +
+                                    mb(afterSnap.cat.getOrElse("voiceModels") { 0L }) + "mb tap=1")
+                        } else {
+                            Fx.toast(ctx, "Storage is " + mb(after) + " MB — over the " +
                                     evictToMb + " MB budget" + (if (hard) " (hard warning)" else "") +
-                                    ", mostly " + big + ". Close unused container tabs"
-                        Fx.toast(ctx, msg)
+                                    ", mostly " + big + ". Close unused container tabs")
+                        }
                     } catch (_: Throwable) {}
                 }
             }

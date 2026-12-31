@@ -841,7 +841,10 @@ object VoiceSearch {
             // shape, no pill ever spills.
             try { song.visibility = android.view.View.GONE } catch (ignored: Throwable) {}
             status.text = "The on-device voice model"
-            sub.text = "Downloads once — " + VoiceWasm.tierLabel(a)
+            // beta108: the size is honest and "once" no longer is — the
+            // models evict at close unless "Keep voice models" is on
+            sub.text = "Download " + VoiceWasm.tierLabel(a) +
+                    (if (VoiceWasm.keepModels(a)) "" else " · kept until you close Bolt (Settings > Voice models to keep)")
             done.text = "Download"
             done.isEnabled = true
             builtIn.visibility = android.view.View.VISIBLE

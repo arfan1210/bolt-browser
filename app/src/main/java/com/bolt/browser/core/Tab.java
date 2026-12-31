@@ -2150,11 +2150,20 @@ public class Tab {
                     freed += f;
                     try {
                         com.bolt.browser.util.Diag.log(c, "profile trim n=-1 kept=1 freedBytes=" + f);
-                    } catch (Throwable ignored) {}
-                }
+                } catch (Throwable ignored) {}
             }
-        } catch (Throwable ignored) {}
-        return new long[]{trimmed, freed};
+        }
+            // beta108: the summary line ALWAYS — kept= names how many saved
+            // containers the diet considered, trimmed= how many had caches
+            // (0 is the honest answer when their dirs carry no cache-class)
+            int keptN = 0;
+            for (String nm : refs) if (!live.contains(nm) && nm != null) keptN++;
+            try {
+                com.bolt.browser.util.Diag.log(c, "profile trim kept=" + keptN
+                        + " trimmed=" + trimmed + " freedBytes=" + freed);
+            } catch (Throwable ignored) {}
+    } catch (Throwable ignored) {}
+    return new long[]{trimmed, freed};
     }
 
     /** the cache-class subtrees INSIDE one profile dir (the login state

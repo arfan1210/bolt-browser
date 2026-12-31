@@ -67,7 +67,10 @@ object FaviconStore {
     // takes over), a fresh store() write stamps the just-saved file, so
     // "oldest" genuinely means "least recently used", surviving restarts.
     const val MAX_ICONS = 1000
-    const val MAX_BYTES = 50L * 1024 * 1024
+    // v1.4.37-beta108 (P3.2): 50 MB -> 1 MB. Icons are re-downloadable
+    // cache-class; the owner's beta107 log carried favicons=2416kb under a
+    // budget that could never trigger. The same LRU sweep enforces it.
+    const val MAX_BYTES = 1024L * 1024L
 
     // v1.3.79 — THE MEMORY LAYER. store() now rides the background executor
     // (the v1.3.79 perf pass: onReceivedIcon used to PNG-encode + write on
@@ -360,6 +363,36 @@ object FaviconStore {
                 } catch (ignored: Throwable) {}
             }
         }
+    }
+
+    /** v1.4.37-beta108 (P3.2) — apply the disk budget to an EXISTING dir
+     *  (a cap that was lowered, or a sweep the stores never reached): the
+     *  same LRU selection, no protected file, the memory entries of every
+     *  victim dropped. Returns the bytes freed. */
+    @JvmStatic
+    fun sweepOverBudget(c: Context): Long {
+        try {
+            val dir = dir(c)
+            if (!dir.isDirectory) return 0L
+            synchronized(mem) {
+                val fs = dir.listFiles() ?: return 0L
+                val icons = fs.filter { it.isFile && it.name.endsWith(".png") && !it.name.endsWith(".miss") }
+                if (icons.isEmpty()) return 0L
+                val stamps = icons.map { Pair(try { it.lastModified() } catch (t: Throwable) { 0L },
+                        try { it.length() } catch (t: Throwable) { 0L }) }
+                var freed = 0L
+                for (idx in selectEvictions(stamps, -1, MAX_ICONS, MAX_BYTES)) {
+                    val victim = icons[idx]
+                    val b = StorageTruth.nodeBytes(victim)
+                    if (victim.delete()) freed += b
+                    val host = hostOf(victim)
+                    if (host != null) {
+                        try { mem.remove(host) } catch (ignored: Throwable) {}
+                    }
+                }
+                return freed
+            }
+        } catch (t: Throwable) { return 0L }
     }
 
     /** decode an icon file's name back to its host key (base64url, no

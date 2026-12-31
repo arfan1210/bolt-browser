@@ -1403,7 +1403,8 @@ public class SettingsItemsActivity extends BaseListActivity {
         } else {
             act[0] = com.bolt.browser.util.Ui.filled(this,
                     com.bolt.browser.util.VoiceWasm.downloadedBytes(this) > 0
-                            ? "Continue download (~32 MB)" : "Download (~32 MB)");
+                            ? "Continue download (~" + (com.bolt.browser.util.VoiceWasm.approxBytes(this) / (1024 * 1024)) + " MB)"
+                            : "Download (~" + (com.bolt.browser.util.VoiceWasm.approxBytes(this) / (1024 * 1024)) + " MB)");
             act[0].setOnClickListener(vv -> {
                 act[0].setEnabled(false);
                 st.setText("Downloading… 0 %");
