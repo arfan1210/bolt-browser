@@ -125,3 +125,17 @@ they join. NEVER tags/publishes (ZAI-B owns the ceremony + release).
   path; the omnibox "Search with <engine>" row keeps the chevron (its
   fill would be a no-op) — correct. One note: the commit message says
   diag "omnibox fill src=net|local" — fine.
+
+## Log (cont. 3)
+- 2027-01-01 (zai-A): the beta113 PROBE SKELETON landed —
+  scripts/instant_load_probe_beta113.py, 35 needles: A the publish gate
+  (versionCode 260 + CHANGELOG + rung test_v1534 in release.sh — RED
+  until ZAI-B's ceremony, BY DESIGN), B the P1 split-exit laws (8),
+  C the P2 moonshine-retirement laws (9 — includes B's
+  no-moonshine-reachable flag answered as C7), D the P3 Gemini-sheet
+  laws (7), E the P7 3-dot laws (4), F the P5 webq-fill laws (4),
+  G the P6 placeholder (B adds needles when P6 lands).
+  Proof: RED 35/35 on the published beta112 tag (1394fd6b, worktree
+  checkout); GREEN 32/35 on the round tree (the 3 = the publish gate).
+  zai-B note: the probe grows with the round — add the P6 needles in
+  section G and close A with the version ceremony.
