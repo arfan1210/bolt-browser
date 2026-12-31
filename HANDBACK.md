@@ -1,9 +1,120 @@
-# HANDBACK — v1.4.37-beta111 (RECREATION TRUTH + RENAME-REGRESSION HOTFIX)
+# HANDBACK — v1.4.37-beta112 (SPLIT-CHROME + VOICE-TRUTH)
 
-versionCode 258 / 1.4.37-beta111 on branch `freebuff/b111` from wip/v1437 head
-03b04860 (beta110 vc257 published). main UNMOVED. Freebuff = thinker + coder;
-zai = reviewer/fixer/ONLY publisher. This is the ONE beta111 edition; the
-beta110 and older editions follow below as history.
+versionCode 259 / 1.4.37-beta112 on branch `freebuff/b112` from wip/v1437 head
+ebd35b23 (beta111 vc258 published, tag v1.4.37-beta111 -> 83eee0d6, APK
+2,928,643 B — verified on the releases repo before the round began). main
+UNMOVED. The owner's round order: zai FIRST (the tractable items), qwen
+~10 minutes later (the hard core). This is the ONE beta112 edition; the
+beta111 and older editions follow below as history.
+
+## (0) THE BETA112 ROUND
+
+### 0.1 WHO DID WHAT (the cross-review trail)
+- **zai** (first): P2 voice-sheet rows, P3 the real quick-settings search,
+  P4 the split entry picker, P5 the split chrome (bar-inset law, the
+  bottom tab bar + the settings door, exit cleanup), P6 the recreation
+  trigger's no-change bumps, P7 (TAKEN OVER from qwen — see 0.5). Every
+  item landed as its own pushed commit (L2); compile + the affected
+  Robolectric suites green each time.
+- **qwen**: P1 TinyASR single-utterance (commits 9c0ce920 + 8f552ac4) —
+  the additive v10 finish, the stale-partial kill, the dedupe belt on
+  every deliver door, +6 TinyAsrFinishTest (9 total in the class), the
+  beta112 probe's P1 mirror (RED 5 on the beta111 tag, verified by zai in
+  a detached worktree), the beta110-probe D1 repin to the additive
+  contract. P7: the plan (qwen_plan_p7.md) — the research itself never
+  landed (quota silence, see 0.5).
+- **zai reviewed qwen's P1 with evidence** (the standing law, no blind
+  follow): the pinned upstream SHA c2e03f26 verified at
+  scripts/build_tinyasr_engine.sh:16; the v10 contract (commit=appended,
+  replace=tinypar-only-and-never-loaded, session.rs finish_here gated on
+  m.para) is consistent with the owner's exact log line
+  (`mode=reset commits=43 words=0` — the beta110 reset WAS the bug);
+  qwen's beta110-probe D1 repin is a legitimate dated re-point of a
+  contract that was wrong. NO disagreement with qwen's P1.
+- **The zai self-catches** (the loop law's paper trail): the beta110
+  house-style gate caught zai's first P2 draft using raw LinearLayout
+  blocks (fixed: Ui.sheetBlock, the shared multi-line container); zai's
+  first probe needle set had two shape mismatches (fixed before push);
+  the first SplitPaneBarsTest gravity assertion used a wrong bitmask
+  (Gravity.TOP & Gravity.BOTTOM != 0 — fixed to exact equality).
+
+### 0.2 THE FIELD RECONCILIATION (each owner item -> verdict + evidence)
+| Item | Verdict | The deciding evidence |
+| --- | --- | --- |
+| (a) split fullscreen black bar | PROVEN FIXED | mountPane pinned the web 44dp below its bar; the hide left the strip unpainted. The bar-inset law collapses it to 0 (SplitPaneBarsTest.splitFullscreen_collapsesBarInsets_thePageFillsThePane). |
+| (b) no bottom tab bar in split | PROVEN FIXED | the bottom pane's bar now anchors at the pane's BOTTOM (screen bottom); the title button picks its tab (SplitPaneBarsTest gravity pin). |
+| (c) leftovers after exiting split | PROVEN FIXED | showTab re-attaches the view with its OWN params kept — the 44dp inset survived the exit. unmountSplit + remountSplitFor reset both panes' insets (SplitPaneBarsTest.exitSplit_resetsPaneInsets + diag split exit cleanup views=<n>). |
+| (d) split entry auto-new-tab | PROVEN FIXED | the menu door opens the grouped tabs menu in ENTRY pick mode; the dock's + New tab answers New blank tab; a picked tab mounts and is never closed (SplitEntryPickTest ×4). |
+| (e) voice models sheet a mess | PROVEN FIXED | the one-line row starved the weighted label to ~1ch (vertical wrap). Every engine row is a two-line card (VoiceSheetRowsTest); the audit found no other starved row. |
+| (f) quick-settings search broken | PROVEN FIXED | the field was a fake tap-through. A real EditText + the SHARED 81-entry index render results inside the sheet (QuickSettingsSearchTest ×3); diag quick search len=<n> results=<m> shown=<s>. |
+| (g) no bottom bar for settings/dark-light | PROVEN FIXED | the bottom bar's overflow carries Settings + a Dark/Light toggle (the real theme-recreate channel; SplitState carries the pair). |
+| (h) online voice | VERDICT SHIPPED (honest-fail) | no honest keyless free cloud STT exists (dossier scripts/v1437b112/online_voice_verdict.md); the tier relabeled what it IS (the phone's own service) + the actionable failure sheet. NOT a fake online lane. |
+| (i) TinyASR doubling | PROVEN FIXED (qwen) | the additive v10 finish + the stale-partial kill + the belt on every door (probe P1 mirror: the owner's exact event sequence -> ONE sentence; TinyAsrFinishTest 9/9). The ASR mis-hears themselves ("fastestry", "a rubbery ski") are ACCURACY, not duplication — accuracy was NOT claimed fixed (the near-dup rule only collapses the duplicated pair). |
+| (j) wins to preserve | PRESERVED | rename fix, storage wins, settings parity 81/0, launch ~950ms — all re-verified green on the final tree (ladder 174 rungs + suite 259/0/0/3). |
+| the recreation churn (from the log) | PROVEN FIXED | the value-equal theme re-pick + the fullscreen dead bump no longer queue a no-change recreate (probe P6.1/P6.2; the owner's exact corpse line hash=48561035->48561035 gen=0->2 drove the diagnosis). |
+
+### 0.3 THE OWNER DEVICE CHECKLIST (RMX2020, Android 10)
+1. TinyASR: say the rubik's-cube sentence -> the final text ONCE (~10
+   words, no doubled sentence; the live partials + spectrum stay); retry
+   shows no stale caption; the diag line reads `voice tinyasr finish
+   mode=append commits=<n> words=<n> raw=[…]` (shapes only).
+2. Voice models sheet: every engine's name+size readable HORIZONTALLY,
+   its Download/Use/Delete on their own line, no vertical text; the other
+   settings sheets visually clean.
+3. Quick-settings search: type "gesture" / "voice" -> results from ALL
+   settings render INSIDE the sheet; tapping a result lands on the real
+   row.
+4. Split entry: the menu opens the tabs picker ("Pick the 2nd split
+   tab"); picking a tab puts it in the lower pane; the dock's + New tab
+   makes a blank one when wanted.
+5. Split fullscreen/hide: NO black bar; the page fills the pane; after
+   exiting split NO black top bar survives (the log names
+   `split exit cleanup views=2`).
+6. The bottom pane's bar sits at the screen bottom; its overflow carries
+   Settings + Dark / light toggle (<=2 taps).
+7. Voice with the System tier: either it works (a device with a speech
+   service) or it fails HONESTLY — the notice sheet names the missing
+   service + offers the local engines one tap away.
+8. Regressions: new tabs survive force-stop; storage stays healthy
+   (idle Data <=50MB with models off); launch ~950ms.
+
+### 0.4 THE GATES (the machine truth)
+- instant_load_probe_beta112.py: **RED 36 on the published beta111 tag
+  (83eee0d6, verified in a detached worktree) -> ALL GREEN on this tree**
+  (P1 ×11 + P2-P6 ×25 + P7 ×6).
+- The full ladder: 174 rungs ALL GREEN (with the grafted JDK on PATH —
+  the sandbox recycle ate ~/jdk21; re-grafted per setup_toolchain.sh).
+- Robolectric: **259 tests / 0 failures / 0 errors / 3 skipped**
+  (beta111: 244 + 15: SplitPaneBars +2, VoiceSheetRows +1,
+  QuickSettingsSearch +3, SplitEntryPick +4, TinyAsrFinish +5 (qwen)).
+- Dated re-points this round (the convention, each with its note):
+  beta108 B4; beta106 D5; beta107 D2; beta110 D1 (qwen) + E1/E2/E6/E7/E8;
+  test_v1448 (song route), v1460 (chip), v1512 B1, v1526 B6, v1527 C5,
+  v1528 C2, v1529 A2/B3, v1531 A7/A8; the qsTap windows in v1437l/m.
+- The beta112 rung: scripts/test_v1533.py + repin_gates_1533.py
+  (idempotent, 0 on the second run).
+
+### 0.5 THE QWEN QUOTA HANDOFF (the honest note)
+qwen's P1 landed COMPLETE (code + tests + probe + the D1 repin; the
+compile/test leg was left to zai per their handoff note — "no JDK here").
+qwen's P7 stopped after the plan (qwen_plan_p7.md): no commits for ~35
+minutes after the plan push while the branch waited. zai took P7 over
+per the handoff law (the plan is the dossier) and zai's own independent
+web research AGREED with the plan's honest-fail verdict. The takeover is
+recorded in scripts/v1437b112/progress_zai.md. If qwen returns, their
+counter-review of the P7 implementation is welcome on the branch — the
+beta112 publication did not wait on it (the round's one-beta law; P7's
+verdict is evidence-based either way).
+
+### 0.6 NEXT-ROUND CANDIDATES
+- The recreation TRUTH net stays: beta112 kills the two KNOWN no-change
+  doors; if a `theme recreate door=resume` line still appears with an
+  unchanged hash, the new logging names the live skinGen path.
+- TinyASR accuracy (the mis-hears) is the separate axis: beam/second-pass
+  tuning in startSession — needs a device A/B.
+- The bottom bar's overflow could gain the tab-count pill later.
+- The online lane returns only if an honest keyless service appears
+  (the dossier's watch-list).
 
 ## (0) THE BETA111 ROUND
 

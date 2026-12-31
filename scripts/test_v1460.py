@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """test_v1460.py — the v1.4.37-beta40 gate (THE SECRET-GATE + MEMORY-KILL
-+ RENDERER-SCHEME ROUND; versionCode 258 / versionName "1.4.37-beta111").
++ RENDERER-SCHEME ROUND; versionCode 259 / versionName "1.4.37-beta112").
 The brain's beta40 brief was verified against the LIVE code + a real
 compile before coding (the standing review law); the disagreements are
 named with their evidence and ride the handback:
@@ -541,7 +541,10 @@ need("' sab=' + __sab + ' iso=' + (__iso ? 1 : 0)" in VH,
 # explicit first-use consent (askOnlineConsent, never default) then the
 # online lane startSys(3). The LAW is unchanged: an opt-in online chip routes
 # the session to the ONLINE system recognizer.
-need('"System (online) · 0 MB"' in VS and "askOnlineConsent" in VS
+# v1.4.37-beta112 dated re-point (2026-12-31, zai P7): the chip says what the
+# tier IS (the phone's speech service); the consent gate + kind-3 lane unchanged.
+need(('"System (online) · 0 MB"' in VS or '"System speech · 0 MB"' in VS)
+     and "askOnlineConsent" in VS
      and "startSys(3)" in VS and "voiceSysConsent" in VS,
      "the card's opt-in online chip routes the session to the "
      "online system recognizer (consent-gated, 0 MB)")
@@ -574,8 +577,8 @@ need('"theme arm host="' in TJ,
      "the arm record keeps the name, the real read owns theme commit)")
 
 print("K. THE VERSION PINS")
-need("versionCode 258" in GRADLE, "versionCode 258")
-need('versionName "1.4.37-beta111"' in GRADLE, 'versionName "1.4.37-beta111"')
+need("versionCode 259" in GRADLE, "versionCode 259")
+need('versionName "1.4.37-beta112"' in GRADLE, 'versionName "1.4.37-beta112"')
 need("THE SECRET-GATE + MEMORY-KILL + RENDERER-" in GRADLE,
      "the round's narrative rides the version block")
 

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """test_v1448.py — the v1.4.37-beta28 gate (THE WARM-LAW ROUND;
-versionCode 258 / versionName "1.4.37-beta111"). The field's round asks:
+versionCode 259 / versionName "1.4.37-beta112"). The field's round asks:
 
   A  P1 — THE WARM LAW (the field: "the adblocks take a while to load,
      when I started the test first time… the score was below 10%
@@ -130,7 +130,10 @@ need("builtIn.setOnClickListener" in VS and "startSys(0)" in VS,
      "the built-in pill re-arms the system tier directly")
 need("asSong" in VS and '"\\u266A Song"' in VS,
      "the Song button exists and flags the decode")
-need("onSong.accept(said)" in VS, "the song route delivers to its consumer")
+# v1.4.37-beta112 dated re-point (2026-12-31): the deliver() door routes the
+# DEDUPED text (qwen P1 — the belt runs on every lane), so the song consumer
+# receives `out`, not the raw `said`.
+need("onSong.accept(out)" in VS, "the song route delivers to its consumer")
 need("music.youtube.com/search?q=" in BA,
      "the song leg searches YouTube Music from the mic sheet")
 need('"voice tier start engine="' in VS and '"voice tier download-offer"' in VS,
@@ -192,8 +195,8 @@ need('"snap skip reason=empty' in TX and '"snap sheet parts="' in TX,
      "the snap family writes its evidence + skip lines")
 need('"snap bars skip reason=cooldown"' in TX and '"snap bars armed"' in TX,
      "the bars arm + cooldown carry their lines")
-need("versionCode 258" in GRADLE, "versionCode 258 pinned")
-need('versionName "1.4.37-beta111"' in GRADLE, "versionName beta28 pinned")
+need("versionCode 259" in GRADLE, "versionCode 259 pinned")
+need('versionName "1.4.37-beta112"' in GRADLE, "versionName beta28 pinned")
 need("## [1.4.37-beta28]" in chg85 and "## [1.4.37-beta28]" in chg85,  # v1.4.37-beta85 re-point (2026-12-27, the merge + the STABLE-ONLY array retirement)
      "the About changelog carries the beta28 entry at [0]")
 need("## [1.4.37-beta28]" in CHG, "the CHANGELOG section exists")

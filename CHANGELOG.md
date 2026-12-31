@@ -1,5 +1,95 @@
 # Changelog
 
+## [1.4.37-beta112] — 2026-12-31 (Round 7: THE SPLIT-CHROME + VOICE-TRUTH ROUND — Round 6 + Round 4 wins preserved)
+
+versionCode 259 / "1.4.37-beta112". Base: published beta111 vc258.
+
+**(a) SPLIT FULLSCREEN BLACK BAR.** Hiding the pane bars used to leave the
+44 dp strip the web was inset by — unpainted, reading as a black bar. The
+bar-inset law: while the bars are shown the web sits beside its bar (the
+top pane below its bar, the bottom pane above its bottom-anchored bar);
+hiding them (split fullscreen / the floating button) collapses the inset
+to 0 so the page fills the whole pane (`split fullscreen on=… src=…`).
+**(c) EXIT LEFTOVERS.** After exiting split, the tab view carried its old
+44 dp pane inset into the single-pane screen (showTab re-attaches a view
+with its own params kept) — the black top bar over the page. The exit now
+resets both panes' insets before the detach, every exit and remount
+(`split exit cleanup views=<n>`).
+
+**(b,g) THE BOTTOM TAB BAR + THE SETTINGS DOOR.** The bottom pane's bar now
+anchors at the screen bottom (was: at the pane's top, mid-screen): its
+title button picks the pane's tab, its field navigates that pane, and its
+overflow carries Swap / Choose tab / Fullscreen / Exit split — plus
+Settings and a Dark/Light toggle, so settings and the mode are <=2 taps
+from the split view. The flip rides the real theme-recreate channel;
+SplitState carries the pair across it.
+
+**(d) SPLIT ENTRY PICKS.** Entering split opens the grouped tabs menu to
+choose the second pane's tab (a New blank tab option rides the dock) —
+the current tab stays the top pane and no tab is auto-created
+(`split enter pick=menu second=<tid|new>`).
+
+**(e) THE VOICE-MODELS SHEET.** Every engine row is a two-line card —
+[name+size+active | Local/Online badge] over [Download | Use | Delete] at
+equal thirds. The old one-line row starved the weighted label to ~1
+character and the text wrapped vertically (the owner's screenshot). The
+shared builders own the multi-line shape (`Ui.sheetBlock`), and the
+settings-row audit found no other starved row.
+
+**(f) QUICK-SETTINGS SEARCH.** The quick-settings search field was a fake —
+tapping it closed the sheet and opened the settings home. It is a real
+field now, wired to the SAME settings index the settings home searches
+(one index, two consumers: `SettingsHomeActivity.buildIndexFor` + a tiny
+Sink); results render inside the sheet and a tap deep-links the real row
+(`quick search len=<n> results=<m> shown=<s>` — the query text never rides
+the DevLog).
+
+**(i) TINYASR SINGLE UTTERANCE.** The owner's doubled sentence
+("What is the fastestry to solve Ruby's cube? What is the fastestry to
+solve a rubbery ski?") had two independent roots, both verified against the
+pinned upstream (c2e03f26): the beta110 finish "reset" DISCARDED the
+streamed commits (the v10 finish only commits the still-open trailing
+words — `replace` needs tinypar, which Bolt never loads: `words=0`), and a
+stale full-sentence partial survived an empty-partial event, doubling the
+live text. Finish is additive now, the stale partial dies, and the dedupe
+belt runs on EVERY deliver door including the live fallback — with a
+prefix-anchored mis-hear rule that collapses the owner's near-duplicate
+pair (`voice tinyasr finish mode=append commits=<n> words=<n> raw=[…]`,
+shapes only, never transcript text). The finish-event shape rides the diag
+so the next corpse is named from the log alone.
+
+**(P6) NO-CHANGE RECREATIONS.** The owner's log showed a full
+WebView-destroying re-create with an UNCHANGED theme hash (`gen=0->2`):
+the quick-settings theme tile bumped skinGen even on a value-equal re-pick,
+and the fullscreen toggle bumped it while the live apply already owned the
+window. Both dead bumps are gone; genuine layout channels keep theirs.
+
+**(h) ONLINE VOICE — THE HONEST VERDICT.** No honest keyless free cloud
+speech-to-text exists today: every candidate needs an app key or a user
+account (Google/Microsoft/Azure/Groq/Deepgram/AssemblyAI/HF; Puter.js is
+a user-pays account model), and the Web Speech API does not exist in
+WebView. Bolt does not ship a fake online lane. The "System (online)" tier
+is relabeled what it IS — the phone's own speech service (the owner's
+question "what difference is it from the built-in one" answered: none,
+and the row says so); the sheet carries the verdict note; and a dead
+system service now fails ACTIONABLY — a notice sheet names the missing
+service and offers the local engines one tap away
+(`voice sys fail sheet=1 reason=sys-<n>`). The consent gate stays
+opt-in. The research dossier rides the repo
+(`scripts/v1437b112/online_voice_verdict.md`).
+
+**Kept from earlier builds:** the beta111 split survival + recreation
+truth, the rename fix, the floating chrome button (normal + split), the
+beta107 split controls, the settings parity (81 entries, 0 phantoms), the
+storage diet and the TinyASR engine.
+
+**Verification.** Robolectric 259 tests, 0 failures (beta111: 244; +15:
+the voice-sheet rows, the quick-settings search, the split entry picker,
+the fullscreen inset collapse + exit inset reset, and the TinyASR
+finish-contract suites). The full gate ladder 173 rungs ALL GREEN with the
+beta112 probe RED 30 on the published beta111 tag -> GREEN here. Device
+confirmation is the owner's checklist in HANDBACK.
+
 ## [1.4.37-beta111] — 2026-12-31 (Round 6: RECREATION TRUTH + RENAME-REGRESSION HOTFIX — Round 4 wins preserved)
 
 versionCode 258 / "1.4.37-beta111". Base: published beta110 vc257.

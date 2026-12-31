@@ -25,7 +25,7 @@ FROZEN = ["scripts/repin_gates_%s.py" % n for n in (
     "1508", "1509", "1510", "1511", "1512", "1513", "1514", "1515",
     "1516", "1517", "1518", "1519", "1520", "1521", "1522", "1523",
     "1524", "1525", "1526", "1527", "1528")]
-OWN = ["scripts/test_v1529.py", "scripts/instant_load_probe_beta111.py",
+OWN = ["scripts/test_v1529.py", "scripts/instant_load_probe_beta112.py",
        "scripts/repin_gates_1529.py"]
 
 SUFFIXES = ["-beta%d" % n for n in range(107, -1, -1)]
@@ -56,14 +56,14 @@ LAB_PREFIX_NEW = ("211/0/0/3; beta108: the voice-model settings truth + storage 
 
 def dated_repoints(s):
     for old, new in (
-        ('instant_load_probe_beta107.py', 'instant_load_probe_beta111.py'),
-        ('instant_load_probe_beta107', 'instant_load_probe_beta111'),
+        ('instant_load_probe_beta107.py', 'instant_load_probe_beta112.py'),
+        ('instant_load_probe_beta107', 'instant_load_probe_beta112'),
         (LAB_PREFIX_OLD, LAB_PREFIX_NEW),
         ('byte-identical with the 205/0/0/3 label',
-         'byte-identical with the 244/0/0/3 label'),
-        ('RED-on-pristine-beta106 instrument', 'RED-on-pristine-beta110 instrument'),
-        ('the beta107 probe RETIRES', 'the beta111 probe RETIRES'),
-        ('m2.group(1) == "1.4.37-beta107"', 'm2.group(1) == "1.4.37-beta111"'),
+         'byte-identical with the 259/0/0/3 label'),
+        ('RED-on-pristine-beta106 instrument', 'RED-on-pristine-beta111 instrument'),
+        ('the beta107 probe RETIRES', 'the beta112 probe RETIRES'),
+        ('m2.group(1) == "1.4.37-beta107"', 'm2.group(1) == "1.4.37-beta112"'),
         ('r"(\\d+)/0/0/3; beta107", CI1', 'r"(\\d+)/0/0/3; beta108", CI1'),
         # beta108's own law changes, dated:
         # (1) the favicon budget 50 MB -> 1 MB (P3.2) — the beta66-era gate
@@ -76,8 +76,8 @@ def dated_repoints(s):
         ('"voice models delete freedBytes=" in SI', '"voice models delete name=" in SI'),
         ('"voice models delete freedBytes=" in SI and', '"voice models delete name=" in SI and'),
         # (3) the beta107 gate's tally pin rides the CURRENT label
-        ('and _m.group(1) == "205",', 'and _m.group(1) == "244",'),
-        ('"G6 both CI copies carry the same tally 205/0/0/3"', '"G6 both CI copies carry the same tally 244/0/0/3"'),
+        ('and _m.group(1) == "205",', 'and _m.group(1) == "259",'),
+        ('"G6 both CI copies carry the same tally 205/0/0/3"', '"G6 both CI copies carry the same tally 259/0/0/3"'),
         (LAB_OLD, LAB_NEW),
     ):
         s = s.replace(old, new)

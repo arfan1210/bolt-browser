@@ -65,12 +65,12 @@ WF = rd_opt(".github/workflows/release.yml")
 WF2 = rd_opt("scripts/ci/release.yml")
 
 print("A. THE VERSION STAMP + THE ROUND'S IDENTITY")
-need("versionCode 258" in GRADLE, "A1 versionCode 258")
-need('versionName "1.4.37-beta111"' in GRADLE, "A2 versionName 1.4.37-beta111")
-need("## [1.4.37-beta111]" in CHANGELOG
-     and CHANGELOG.index("## [1.4.37-beta111]") < CHANGELOG.index("## [1.4.37-beta103]"),
+need("versionCode 259" in GRADLE, "A1 versionCode 259")
+need('versionName "1.4.37-beta112"' in GRADLE, "A2 versionName 1.4.37-beta112")
+need("## [1.4.37-beta112]" in CHANGELOG
+     and CHANGELOG.index("## [1.4.37-beta112]") < CHANGELOG.index("## [1.4.37-beta103]"),
      "A3 the CHANGELOG carries the beta104 entry at the top")
-need("Round 4" in CHANGELOG.split("## [1.4.37-beta111]")[1][:400],
+need("Round 4" in CHANGELOG.split("## [1.4.37-beta112]")[1][:400],
      "A4 the entry names Round 4")
 
 print("B. A1/A2 — PERSISTENT CONTAINER IDENTITY")
@@ -278,10 +278,10 @@ need("joinProfileSweep();" in TF
 need("restoreTabIdentity_restoresHistAndContainerProfile" in WT,
      "F1b WorkspacesTabTest probe rides the tree")
 r = subprocess.run([sys.executable,
-                    os.path.join(ROOT, "scripts/instant_load_probe_beta111.py")],
+                    os.path.join(ROOT, "scripts/instant_load_probe_beta112.py")],
                    capture_output=True, text=True)
 need(r.returncode == 0,
-     "F2 the probe is GREEN on this tree (instant_load_probe_beta111)")
+     "F2 the probe is GREEN on this tree (instant_load_probe_beta112)")
 need("public static int pruneContainerProfiles(Context c)" in TAB
      and "public static boolean seedCopyArmed(int n)" in TAB
      and "public static String allocContainerProfileName(Context c, int n)" in TAB
@@ -304,7 +304,7 @@ need("containerProfile" in HAND and "LEGACY_CONTAINER_PROFILE_PREFIX" in HAND
      and "container fresh reroute n=" in HAND and "setAndAllowWhileIdle" in HAND,
      "F6b the HANDBACK carries the beta104 slices + standing code")
 need(HAND.count("# HANDBACK —") == 1
-     and HAND.startswith("# HANDBACK — v1.4.37-beta111")
+     and HAND.startswith("# HANDBACK — v1.4.37-beta112")
      and "# HANDBACK — v1.4.37-beta103" not in HAND,
      "F6c HANDBACK is ONE rebuilt beta104 edition (not appended to beta103)")
 need("1.4.37-beta104" not in ABOUT and "1.4.37-beta103" not in ABOUT,
@@ -320,9 +320,9 @@ need("THE BETA104 ROUND RECORD" in MAINT
 # the label's new head is "216/0/0/3; beta109: the settings-parity + split-pane-bars
 # probes (SettingsParityTest + SplitPaneBarsTest) + " ahead of the same history.
 need(WF == WF2 and WF != ""
-     and "244/0/0/3; beta111: the split-restore + rename-regression probes (SplitRestoreTest + WorkspacesRenameTest) + beta110: the split crash-repro + chrome FAB + TinyASR finish probes (CrashReproTest + ChromeFabTest + TinyAsrFinishTest) + beta109: the settings-parity + split-pane-bars probes (SettingsParityTest + SplitPaneBarsTest) + beta108: the voice-model settings truth + storage diet probes (VoiceModelsTest) + beta107: the default-size truth + split-control probes (StorageTruthTest v2 + ReclaimV2Test + SplitRatioTest swap) + beta106: the storage-truth + adjustable-split probes (ContainerRegistryTest + StorageTruthTest + SplitRatioTest + DeepReclaimTest) + beta105: the split-view repair + voice Tier-A commit + pipe-rebuild + "
+     and "259/0/0/3; beta112: the split-chrome + voice-truth probes (SplitPaneBarsTest v2 + VoiceSheetRowsTest + QuickSettingsSearchTest + SplitEntryPickTest + TinyAsrFinishTest v2 (qwen P1)) + beta111: the split-restore + rename-regression probes (SplitRestoreTest + WorkspacesRenameTest) + beta110: the split crash-repro + chrome FAB + TinyASR finish probes (CrashReproTest + ChromeFabTest + TinyAsrFinishTest) + beta109: the settings-parity + split-pane-bars probes (SettingsParityTest + SplitPaneBarsTest) + beta108: the voice-model settings truth + storage diet probes (VoiceModelsTest) + beta107: the default-size truth + split-control probes (StorageTruthTest v2 + ReclaimV2Test + SplitRatioTest swap) + beta106: the storage-truth + adjustable-split probes (ContainerRegistryTest + StorageTruthTest + SplitRatioTest + DeepReclaimTest) + beta105: the split-view repair + voice Tier-A commit + pipe-rebuild + "
          "the close-law / reference-sweep / cache-budget probes" in WF,
-     "F9 both CI workflow copies are byte-identical with the 244/0/0/3 label")
+     "F9 both CI workflow copies are byte-identical with the 259/0/0/3 label")
 need("python3 scripts/test_v1525.py" in RELSH,
      "F10 the ladder wires test_v1525 (scripts/release.sh)")
 

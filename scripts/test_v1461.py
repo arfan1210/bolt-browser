@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """test_v1461.py — the v1.4.37-beta41 gate (THE RENDERER-SCHEME LEAK'S
-COMPLETION ROUND; versionCode 258 / versionName "1.4.37-beta111").
+COMPLETION ROUND; versionCode 259 / versionName "1.4.37-beta112").
 ONE BUG ONLY (the brain's brief): the TDS dark-on-dark renderer-scheme
 leak. The brief's two headline changes were VERIFIED against the live
 tree FIRST (the standing review law) and were already landed by the
@@ -157,8 +157,8 @@ need("nightCfgContext(" in WP.split("public static synchronized WebView take")[1
      "WebPool.take keeps the nightCfgContext(real, wantNight) swap")
 
 print("G. THE VERSION PINS")
-need("versionCode 258" in GRADLE, "versionCode 258")
-need('versionName "1.4.37-beta111"' in GRADLE, 'versionName "1.4.37-beta111"')
+need("versionCode 259" in GRADLE, "versionCode 259")
+need('versionName "1.4.37-beta112"' in GRADLE, 'versionName "1.4.37-beta112"')
 
 print()
 if FAILS:

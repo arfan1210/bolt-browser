@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""instant_load_probe_beta111.py — v1.4.37-beta105 (Round 4 HOTFIX 14:
+"""instant_load_probe_beta112.py — v1.4.37-beta105 (Round 4 HOTFIX 14:
 THE SPLIT-VIEW REPAIR + THE VOICE SEARCH COMMIT + THE STORAGE RECLAMATION +
 CLEANUP ROUND)'s RED->GREEN instrument.
 
@@ -76,10 +76,10 @@ def _slice(text, a, b, n=6000):
     return t[:n]
 
 print("A. the version")
-need("versionCode 258" in GRADLE
-     and 'versionName "1.4.37-beta111"' in GRADLE,
-     "A1 build.gradle 252 / 1.4.37-beta111")
-need("## [1.4.37-beta111]" in CHANGELOG,
+need("versionCode 259" in GRADLE
+     and 'versionName "1.4.37-beta112"' in GRADLE,
+     "A1 build.gradle 252 / 1.4.37-beta112")
+need("## [1.4.37-beta112]" in CHANGELOG,
      "A2 the CHANGELOG carries the beta105 entry")
 
 print("B. SPLIT VIEW REPAIR (P1)")

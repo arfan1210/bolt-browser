@@ -139,10 +139,10 @@ need("setShowActionsInCompactView(0, 1, 2)" in MCS,
      "A10 the MediaStyle compact indices stay mapped to prev/toggle/next")
 
 print("B. THE VERSION-STAMP AGREEMENT (one source of truth, no drift)")
-need("versionCode 258" in GRADLE
-     and 'versionName "1.4.37-beta111"' in GRADLE,
-     "B1 the source of truth: build.gradle 232 / 1.4.37-beta111")
-need(CHG.startswith("# Changelog\n\n## [1.4.37-beta111]"),
+need("versionCode 259" in GRADLE
+     and 'versionName "1.4.37-beta112"' in GRADLE,
+     "B1 the source of truth: build.gradle 232 / 1.4.37-beta112")
+need(CHG.startswith("# Changelog\n\n## [1.4.37-beta112]"),
      "B2 CHANGELOG's top entry is the beta84 section (mirrors build.gradle)")
 m = re.search(r'<string-array name="about_changelog">(.*?)</string-array>',
               STRS, re.S)
@@ -342,11 +342,11 @@ need(REDTXT != "" and "  FAIL" in REDTXT,
      "scripts/v1437b84/red_notif_hygiene_probe.txt (the count from the "
      "transcript, never prose)")
 r = subprocess.run([sys.executable,
-                    os.path.join(ROOT, "scripts/instant_load_probe_beta111.py")],
+                    os.path.join(ROOT, "scripts/instant_load_probe_beta112.py")],
                    capture_output=True, text=True)
 need(r.returncode == 0,
-     "H5 the probe is GREEN on this tree (instant_load_probe_beta111 — the "
-     "RED-on-pristine-beta110 instrument)")
+     "H5 the probe is GREEN on this tree (instant_load_probe_beta112 — the "
+     "RED-on-pristine-beta111 instrument)")
 
 print()
 if FAILS:

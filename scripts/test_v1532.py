@@ -32,15 +32,15 @@ def rd(p):
 
 
 def main():
-    q = subprocess.run([sys.executable, os.path.join(ROOT, "scripts", "instant_load_probe_beta111.py")],
+    q = subprocess.run([sys.executable, os.path.join(ROOT, "scripts", "instant_load_probe_beta112.py")],
                        capture_output=True, text=True)
-    need(q.returncode == 0, "A1 instant_load_probe_beta111.py GREEN on this tree")
+    need(q.returncode == 0, "A1 instant_load_probe_beta112.py GREEN on this tree")
     if q.returncode != 0:
         print("      " + "\n      ".join((q.stdout + q.stderr).strip().split("\n")[-14:]))
     ci1 = rd(".github/workflows/release.yml")
     ci2 = rd("scripts/ci/release.yml")
     need(ci1 == ci2 and bool(ci1), "A2 both CI copies are byte-identical")
-    need("244/0/0/3; beta111" in ci1 and "244/0/0/3; beta111" in ci2,
+    need("259/0/0/3; beta112" in ci1 and "259/0/0/3; beta112" in ci2,
          "A3 both CI copies carry the 244/0/0/3 beta111 label")
     rel = rd("scripts/release.sh")
     need("python3 scripts/test_v1532.py" in rel
@@ -57,13 +57,13 @@ def main():
     need(n_new == 11, "A7 the new suites add 11 @Test methods (got %d)" % n_new)
     need(233 + n_new == 244, "A8 the CI label arithmetic holds: 233 + 11 = 244")
     gradle = rd("app/build.gradle")
-    need("versionCode 258" in gradle and 'versionName "1.4.37-beta111"' in gradle,
-         "A9 versionCode 258 / 1.4.37-beta111")
-    need("## [1.4.37-beta111]" in rd("CHANGELOG.md"), "A10 CHANGELOG carries the beta111 entry")
+    need("versionCode 259" in gradle and 'versionName "1.4.37-beta112"' in gradle,
+         "A9 versionCode 259 / 1.4.37-beta112")
+    need("## [1.4.37-beta112]" in rd("CHANGELOG.md"), "A10 CHANGELOG carries the beta111 entry")
     log = rd("scripts/v1437b111/owner_log_beta109.txt")
     need("14:12:52.680 filters coalesce skip=unchanged gen=2" in log and "UNCAUGHT" not in log,
          "A11 the owner's field log is committed and carries no UNCAUGHT line")
-    new_files = ["scripts/instant_load_probe_beta111.py", "scripts/test_v1532.py",
+    new_files = ["scripts/instant_load_probe_beta112.py", "scripts/test_v1532.py",
                  "scripts/repin_gates_1532.py", "scripts/v1437b111/review_trail.md",
                  "scripts/v1437b111/freebuff_review.md", "scripts/v1437b111/zai_review_round0.md",
                  "app/src/main/java/com/bolt/browser/util/SplitState.java",

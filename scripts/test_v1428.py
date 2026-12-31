@@ -640,8 +640,8 @@ need(sweep == 0, "the standing sweep repinned every gate to 142/1.4.28 "
      f"({sweep} stragglers)")
 need(os.path.isfile(os.path.join(ROOT, "scripts/repin_gates_1428.py")),
      "the v1.4.28 sweep script is checked in (provenance)")
-need('versionName "1.4.37-beta111"' in open(BG, encoding="utf8").read()
-     and "versionCode 258" in open(BG, encoding="utf8").read(),
+need('versionName "1.4.37-beta112"' in open(BG, encoding="utf8").read()
+     and "versionCode 259" in open(BG, encoding="utf8").read(),
      "the build carries versionName 1.4.28 / versionCode 142")
 
 print()

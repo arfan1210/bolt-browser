@@ -711,3 +711,78 @@ cross-checked; see `scripts/v1437b111/review_trail.md`.
   beta110 release notes on both repositories carry the superseded-by warning
   (notes only). Trail: `scripts/v1437b111/publish_meta.json`.
 
+
+## THE BETA112 ROUND RECORD (2026-12-31, zai + qwen — THE SPLIT-CHROME + VOICE-TRUTH ROUND; v1.4.37-beta112 vc259, the THIRTY-SECOND GitHub-built beta)
+
+Branch `freebuff/b112` from wip/v1437 head ebd35b23 (beta111 vc258). The
+owner's round order: zai FIRST (tractable), qwen later (hard core).
+- P2 (zai): the voice-models sheet's one-line engine rows starved the
+  weighted label to ~1ch (the owner's vertical-text screenshot). Every
+  engine row is a TWO-LINE CARD (label+badge line over the equal-thirds
+  action line) via the new shared Ui.sheetBlock (the house-style gate
+  caught zai's first draft using raw LinearLayouts — the shared
+  builders own multi-line rows now). Audit: no other starved row.
+- P3 (zai): the quick-settings search was a FAKE tap-through to the
+  settings home. Real EditText + THE SHARED INDEX
+  (SettingsHomeActivity.buildIndexFor + a Sink interface — ONE index,
+  TWO consumers, ONE parity count 81/0); results render INSIDE the QS
+  sheet; a tap deep-links the real row. Privacy: the diag counts
+  len/results, the query text NEVER rides the DevLog (the DIAG SECRET
+  LAW wins over the brief's query=<q> shape — a deliberate, recorded
+  deviation).
+- P4 (zai): split entry opens the grouped tabs menu in ENTRY pick mode
+  (REQ_SPLIT_ENTER=1043, pick_enter extra; the dock's + New tab answers
+  new_blank). A picked EXISTING tab mounts below the current one and is
+  never closed by a failed mount.
+- P5 (zai): THE BAR-INSET LAW — the pane bars are toolbars (the web
+  sits beside its bar; the BOTTOM pane's bar anchors at the screen
+  bottom, its web above it); hiding the bars COLLAPSES the insets to 0
+  (the black-bar corpse was the fixed unpainted 44dp strip). EXIT
+  CLEANUP: unmountSplit + remountSplitFor reset the pane insets BEFORE
+  the detach (showTab's addView keeps the view's own params — the
+  leftover black top bar after exit). The bottom bar's overflow carries
+  Settings + Dark/Light (the themeHash recreate channel; SplitState
+  carries the pair). The FAB stays GLOBAL (normal-mode hide/show is an
+  owner-confirmed win; the Interactions row turns it off) — the
+  decision is recorded in the handback.
+- P6 (zai): the owner's `theme recreate door=resume
+  hash=48561035->48561035 gen=0->2` — TWO no-change skinGen doors
+  killed: the QS theme tile's value-equal re-pick guard + the fullscreen
+  toggle's DEAD bump (Fullscreen.apply owns the window live; no gate
+  pinned the bump — verified by grep; the P6d in-window door was always
+  the real apply path). Genuine layout channels keep their bumps.
+- P1 (qwen): TinyASR single utterance — the v10 finish is ADDITIVE (the
+  beta110 "reset" was the bug: pinned upstream c2e03f26 tinyasr.h —
+  commit appends, replace fires ONLY with tinypar which Bolt never
+  loads; the owner's mode=reset commits=43 words=0), the stale partial
+  dies on the empty-partial event, the dedupe belt runs in deliver() on
+  EVERY lane + a prefix-anchored mis-hear rule (≤40% ED when the halves
+  share their first 4 tokens). zai verified the upstream pin + the
+  evidence chain; NO disagreement. The ASR mis-hears are accuracy, not
+  duplication — accuracy NOT claimed fixed.
+- P7 (zai, TAKEN OVER from qwen after a ~35-minute quota silence — the
+  plan is the dossier): the online-voice VERDICT is honest-fail — no
+  honest keyless free cloud STT exists (all candidates keyed or
+  account-metered; Web Speech API absent from WebView; Puter.js is a
+  user-pays account). The tier relabeled "System speech (the phone's
+  own service)" + System badge (the dead Online badge retired); the
+  sheet carries the verdict note; a dead lane fails ACTIONABLY (notice
+  sheet + one-tap Open local engines). Dossier:
+  scripts/v1437b112/online_voice_verdict.md.
+- THE ENV CORPSE (recorded for the next sandbox): the recycle ate the
+  grafted ~/jdk21 — the system ships only openjdk-21-jre-headless (the
+  JRE carries the jdk.compiler module, so gradle still compiled, but the
+  GATES run a literal `javac` binary). Re-grafted from the deb per
+  setup_toolchain.sh's recipe; lead PATH with the grafted bin (the
+  standing memory law).
+- PROBES/GATES: instant_load_probe_beta112.py (RED 36 on the beta111 tag
+  83eee0d6 — verified in a detached worktree — -> ALL GREEN here); rung
+  #206 test_v1533; repin_gates_1533 (idempotent); Robolectric 259/0/0/3
+  (244 + 15); the full ladder 174 rungs ALL GREEN; the dated re-points
+  ride the round commits (beta106 D5, beta107 D2, beta108 B4, beta110
+  D1(qwen)+E1/E2/E6/E7/E8, v1448, v1460, v1512, v1526, v1527, v1528,
+  v1529, v1531 + the qsTap windows in v1437l/m). MAINTAINER stood at
+  53,319 B before this record (the size policy held without an archive
+  move this round).
+- PUBLISHED: see the tag trail in CHANGELOG + the publish evidence under
+  scripts/v1437b112/ (publish_meta.json, apk_sha256/md5, cert_pin).

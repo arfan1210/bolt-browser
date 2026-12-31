@@ -2535,6 +2535,8 @@ python3 scripts/test_v1529.py || { echo "ERROR: beta108 gate failed"; exit 1; }
 python3 scripts/test_v1530.py || { echo "ERROR: beta109 gate failed"; exit 1; }
 python3 scripts/test_v1531.py || { echo "ERROR: beta110 gate failed"; exit 1; }
 python3 scripts/test_v1532.py || { echo "ERROR: beta111 gate failed"; exit 1; }
+# v1.4.37-beta112 (the split-chrome + voice-truth round, 2026-12-31)
+python3 scripts/test_v1533.py || { echo "ERROR: beta112 gate failed"; exit 1; }
 
 # v1.4.37-beta85 (the feat/features-fixes -> wip/v1437 merge, 2026-12-27)
 # — THE FEAT GATE FAMILY WIRES THE MERGED TREE: the beta97/98/99 round
