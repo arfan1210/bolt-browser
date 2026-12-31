@@ -103,6 +103,54 @@ public class VoiceOverlaySheetTest {
     }
 
     @Test
+    public void selectorPill_singleActive_followsTheActualEngine() {
+        Dialog d = sheet();
+        View decor = d.getWindow().getDecorView();
+        View pill = byDesc(decor, "Active engine segment");
+        assertNotNull("the coral pill carries its description", pill);
+        // flush the selRoot.post sizing + positioning pass
+        org.robolectric.shadows.ShadowLooper.idleMainLooper();
+        // fresh prefs -> TinyASR is the ACTIVE engine (the default) -> the
+        // pill must sit on the LEFT (TinyASR) half. v1.4.37-beta114 (P1):
+        // beta113's inverted argument put it on the SYSTEM half exactly
+        // when TinyASR was active — the owner's Image B.
+        int w = pill.getParent() instanceof View ? ((View) pill.getParent()).getWidth() : 0;
+        assertTrue("parent laid out", w > 0);
+        assertTrue("TinyASR active -> the pill sits on the TinyASR (left) half",
+                pill.getTranslationX() < w / 2f);
+        // flipping to System moves the pill to the right half — exactly one
+        // active side at a time, never both.
+        View sysLabel = findTextView(decor, "System Speech (Built-in)");
+        assertNotNull("the System half is tappable", sysLabel);
+        sysLabel.performClick();
+        org.robolectric.shadows.ShadowLooper.idleMainLooper();
+        assertTrue("System selected -> the pill sits on the System (right) half",
+                pill.getTranslationX() >= w / 2f);
+        // and back to TinyASR (the listener rides the tinyHalf LinearLayout,
+        // the label's clickable parent)
+        View tinyLabel = findTextView(decor, "TinyASR (Offline, 37 MB)");
+        assertNotNull(tinyLabel);
+        View tinyHalf = (View) tinyLabel.getParent();
+        tinyHalf.performClick();
+        org.robolectric.shadows.ShadowLooper.idleMainLooper();
+        assertTrue("TinyASR re-selected -> the pill returns to the left half",
+                pill.getTranslationX() < w / 2f);
+    }
+
+    private static View findTextView(View root, String want) {
+        if (root instanceof TextView
+                && want.contentEquals(((TextView) root).getText())) return root;
+        if (root instanceof ViewGroup) {
+            ViewGroup g = (ViewGroup) root;
+            for (int i = 0; i < g.getChildCount(); i++) {
+                View r = findTextView(g.getChildAt(i), want);
+                if (r != null) return r;
+            }
+        }
+        return null;
+    }
+
+    @Test
     public void theSheetCarriesTheGeminiAnatomy() {
         Dialog d = sheet();
         View decor = d.getWindow().getDecorView();

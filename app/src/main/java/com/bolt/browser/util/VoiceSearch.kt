@@ -304,6 +304,7 @@ object VoiceSearch {
             coral.cornerRadius = Fx.dp(a, 999).toFloat()
             coral.setStroke(Math.max(1, Fx.dp(a, 2)), 0xFFF08A6E.toInt())
             val pill = android.view.View(a)
+            pill.contentDescription = "Active engine segment"
             pill.background = coral
             selRoot.addView(pill, android.widget.FrameLayout.LayoutParams(
                     0, Fx.dp(a, 40), Gravity.START or Gravity.CENTER_VERTICAL))
@@ -346,8 +347,12 @@ object VoiceSearch {
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
             tinyHalf.setOnClickListener {
                 Ui.tap(it)
-                if (!TinyAsr.isActive(a) || paused) selectEngine(true)
-                else setPill("listening")
+                // v1.4.37-beta114 (P1): ALWAYS route the tap through the
+                // selector — beta113 no-oped when isActive was already true,
+                // so after a System tap the pill NEVER returned to the
+                // TinyASR half (the other half of the owner's Image B).
+                // Tapping a half means "make this the active engine".
+                selectEngine(true)
             }
             sysLabel.setOnClickListener {
                 Ui.tap(it)
@@ -362,17 +367,33 @@ object VoiceSearch {
                         val lp = pill.layoutParams as android.widget.FrameLayout.LayoutParams
                         lp.width = halfW - Fx.dp(a, 3) * 2
                         pill.layoutParams = lp
-                        positionCoralPill(!TinyAsr.isActive(a) && try {
-                            Prefs.get(a).s("voiceEngine", "auto") == "online"
-                        } catch (t: Throwable) { false })
+                        // v1.4.37-beta114 (P1) — THE INVERTED-PILL CORPSE: the
+                        // beta113 argument was !isActive && engine=="online" —
+                        // with TinyASR ACTIVE (the default) that is FALSE, so the
+                        // coral pill sat on the SYSTEM half while TinyASR was the
+                        // working engine (the owner's Image B: "TinyASR is
+                        // selected and working but the System is still
+                        // selected"). The pill follows the ACTUAL active engine
+                        // (the voiceBackend state) — exactly ONE active segment.
+                        positionCoralPill(TinyAsr.isActive(a))
                     } catch (ignored: Throwable) {}
                 }
             } catch (ignored: Throwable) {}
+            try {
+                com.bolt.browser.util.Diag.log(a, "voice selector active="
+                        + (if (TinyAsr.isActive(a)) "tinyasr" else "system"))
+            } catch (ignored: Throwable) {}
 
-            // (B + the state line) THE LIVE STATUS PILL + the engine line
+            // (B + the state line) THE LIVE STATUS PILL — alone, centered.
+            // v1.4.37-beta114 (P1.1): the truncated engine subtitle
+            // ("On-device TinyASR engine (en · stream…") no longer sits beside
+            // the pill (the owner's Image B); the engine's identity rides the
+            // selector capsule itself, the pill carries the session state,
+            // and the sub line lives BELOW the spectrum where the download
+            // states need a full-width line of their own.
             val stateRow = LinearLayout(a)
             stateRow.orientation = LinearLayout.HORIZONTAL
-            stateRow.gravity = Gravity.CENTER_VERTICAL
+            stateRow.gravity = Gravity.CENTER
             val srlp = LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
             srlp.topMargin = Fx.dp(a, 10)
@@ -382,8 +403,6 @@ object VoiceSearch {
             sub.setTextColor(0xFF9FA3B0.toInt())
             sub.setSingleLine(true)
             sub.ellipsize = android.text.TextUtils.TruncateAt.END
-            stateRow.addView(sub, LinearLayout.LayoutParams(0,
-                    ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
             // the pill capsule (the pulsing dot + the label)
             val pillBox = LinearLayout(a)
             pillBox.orientation = LinearLayout.HORIZONTAL
@@ -429,6 +448,15 @@ object VoiceSearch {
                     ViewGroup.LayoutParams.MATCH_PARENT, Fx.dp(a, 100))
             wvlp.topMargin = Fx.dp(a, 14)
             body.addView(wave, wvlp)
+            // v1.4.37-beta114 (P1.1): the engine/status line — BELOW the
+            // spectrum now, centered, carrying the download states' own
+            // full-width line ("42 %", "Mobile data is on — …") and the
+            // engine line while listening.
+            val sublp = LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
+            sublp.topMargin = Fx.dp(a, 6)
+            sub.gravity = Gravity.CENTER
+            body.addView(sub, sublp)
 
             // (D) THE LIVE TRANSCRIPT CARD
             val card = LinearLayout(a)
@@ -732,11 +760,22 @@ object VoiceSearch {
                 stopSys()
                 positionCoralPill(true)
                 editing = false; paused = false
+                try {
+                    com.bolt.browser.util.Diag.log(a, "voice selector active=tinyasr")
+                } catch (ignored: Throwable) {}
                 startTiny()
             } else {
+                // v1.4.37-beta114 (P1): persist the System choice symmetrically
+                // — beta113 moved the pill without writing voiceBackend, so the
+                // pill and the engine state DIVERGED (the pill said System,
+                // start() ran TinyASR, and the pill could never come back).
+                if (TinyAsr.isActive(a)) TinyAsr.setActive(a, false)
                 stopTinyLane()
                 positionCoralPill(false)
                 editing = false; paused = false
+                try {
+                    com.bolt.browser.util.Diag.log(a, "voice selector active=system")
+                } catch (ignored: Throwable) {}
                 if (!Prefs.get(a).b("voiceSysConsent", false)) {
                     VoiceSearch.askOnlineConsent(a, Runnable { runOnlineLane() })
                 } else runOnlineLane()
@@ -1114,7 +1153,11 @@ object VoiceSearch {
             // v1.4.37-beta113 (P2): the moonshine lane is retired — the
             // dead system lane falls to the TinyASR offer (beta112's
             // actionable sheet already names it for the sys-3/sys-13 case).
-            showTinyDownloadState()
+            // v1.4.37-beta114 (P1): the fall HONORS the model now — when
+            // TinyASR is already on disk the stale download offer was the
+            // owner's continuity break (a "Download" state over a ready
+            // engine); it starts instead.
+            if (TinyAsr.ready(a)) startTiny() else showTinyDownloadState()
         }
 
         /** v1.4.37-beta105 (P1) — cancel the post-Done result timer. */
@@ -1462,6 +1505,16 @@ object VoiceSearch {
                             sub.text = "On-device TinyASR engine (en · streaming)"
                             done.text = "Done"
                             done.setOnClickListener { commitNow() }
+                            // v1.4.37-beta114 (P1.3): the download's finish
+                            // marks TinyASR ACTIVE + re-renders the selector so
+                            // the coral pill sits on the TinyASR half over the
+                            // freshly-installed engine.
+                            try {
+                                if (!TinyAsr.isActive(a)) TinyAsr.setActive(a, true)
+                                positionCoralPill(true)
+                                com.bolt.browser.util.Diag.log(a,
+                                        "voice selector active=tinyasr")
+                            } catch (ignored: Throwable) {}
                             startTiny()
                         } else {
                             status.text = "Download failed"

@@ -57,3 +57,22 @@ search leg (music.youtube.com/search?q=). Keep; add the
 ## Log
 - 2027-01-01 (zai-A) @ 06318462: base verified, branch created, this
   plan + the brief reconciliation above. Next: P1 implementation.
+
+## Log (cont. 1)
+- 2027-01-01 (zai-A): P1 LANDED — four fixes, all root-caused:
+  (1) VoiceSearch.kt:365 the INVERTED PILL argument -> positionCoralPill(
+  TinyAsr.isActive(a)) (the pill follows voiceBackend, never the legacy
+  voiceEngine pref); (2) the pill stuck on System after a System tap —
+  selectEngine(false) never wrote voiceBackend AND the tinyHalf tap
+  no-oped while isActive (setActive(false) added symmetrically +
+  tinyHalf ALWAYS routes selectEngine(true)); (3) the sys-fail fall at
+  :1117 honored: ready -> startTiny() (no stale Download state over a
+  ready engine); (4) the truncated subtitle left the pill's side — the
+  state row is the pill alone (centered), sub rides below the spectrum.
+  P1.3: the download-OK branch marks active + re-renders the pill.
+  Diag "voice selector active=tinyasr|system" at show() + both flips.
+  NEW TEST selectorPill_singleActive_followsTheActualEngine (drove the
+  build: it caught bug (2) — the pill never returned). Voice suites
+  5/9/6/1 green; beta113 probe GREEN; test_v1534 dated re-point
+  (17->18, 276->277 while the round is open; B's ceremony re-pins the
+  final tally in test_v1535). Next: P4 pin (live-text test + diag).
