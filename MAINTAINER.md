@@ -705,4 +705,4 @@ test_v1529; repin_gates_1529 (179 files, idempotent 0; the beta105/106/107
 probes carried GREEN); CI label 211/0/0/3 beta108. Evidence under
 scripts/v1437b108/.
 
-**PUBLISH**: PENDING — the tag follows the records; the records commit follows the tag.
+**PUBLISHED**: Actions run 52901375981 (L1: the tag push auto-ran release.yml); cert pinned three times; APK 2,909,239 B (sha256 1650675a…071, md5 cfbde9c1…79ef); aapt2 vc255/1.4.37-beta108; SOURCE then RELEASES, both prerelease; /latest stays v1.4.36 on both; download-back byte-identical; main unmoved. The records commit follows the tag.

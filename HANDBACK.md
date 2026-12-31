@@ -524,12 +524,12 @@ the probes:
 - breakdown_samples.txt — the new fields, read
 - ladder.txt, publish_meta.json, apk_sha256.txt, apk_md5.txt, cert_pin.txt
 
-PUBLISH TRAIL (L1 — Actions-only): PENDING — not tagged, not published (the records commit follows the tag)
-- Robolectric: 211/0/0/3 · gate slice: PENDING-TAG
-- CI run: PENDING-TAG
-- SOURCE: PENDING-TAG
-- RELEASES: PENDING-TAG
-- wip head at the tag: PENDING-TAG · APK: PENDING-TAG
+PUBLISH TRAIL (L1 — Actions-only): PUBLISHED — v1.4.37-beta108 vc255, GitHub Actions run 52901375981 (L1: the tag push auto-ran release.yml; no dispatch, no local build). SOURCE first then RELEASES, both prerelease=true, /latest stays v1.4.36 on both (verified authenticated), anonymous download-back byte-identical on both
+- Robolectric: 211/0/0/3 · gate slice: GATE SLICE [1..207] ALL GREEN (local + in the CI run)
+- CI run: https://github.com/arfan1210/bolt-browser/actions/runs/52901375981 (run id 52901375981)
+- SOURCE: https://github.com/arfan1210/bolt-browser/releases/tag/v1.4.37-beta108 (isPrerelease=true)
+- RELEASES: https://github.com/arfan1210/bolt-browser-releases/releases/tag/v1.4.37-beta108 (isPrerelease=true)
+- wip head at the tag: 63b07324 · APK: 2909239 B (sha256 1650675a704581e36f7004512c5edd5b428050823d3b16a1d9bdda58d30c5071, md5 cfbde9c11e997ea837bb8c5d373797ef)
 - /latest stays v1.4.36 on both repos · cert pin
   bcd57eb42ca770a340f78ad64b56999d6238f88ab194cc8c787ee46082938ae4
 
@@ -546,7 +546,6 @@ upstream. (4) The budget could evict an UNUSED voice tier itself (today:
 the upgrade pass only). (5) Split swap needs its first device proof.
 
 ### (history) the beta107 edition follows
-
 
 versionCode 254 / "1.4.37-beta107" on wip/v1437 (main UNMOVED). Base = the
 wip/v1437 head (8d5f6ff2; beta106 was never published — it ended HELD per
