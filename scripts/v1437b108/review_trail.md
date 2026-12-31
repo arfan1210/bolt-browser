@@ -44,3 +44,24 @@ RED (blocking, with evidence):
    models evict at shutdown by default.
 
 zai fixes on this branch (commits follow this note).
+
+## 2026-12-31 — zai's fixes land (e9d99217, a9dee8ec, 77187baa, 1cc587e8)
+
+- Compile: both errors fixed; the branch builds.
+- Budget: `Ui.snackbar(a, msg, "Review", open)` deep-links the row (a
+  Toast cannot be tapped — its window is not touchable).
+- Favicons: the duplicate LRU removed; `FaviconStore.MAX_BYTES` 50 MB ->
+  1 MB, `sweepOverBudget` (block-accurate — the probe caught the
+  length()-vs-blocks hole) applied at close-Bolt.
+- prefs: names sanitized, never skipped; `prefsFiles=`/`prefsRest=` on the
+  line; `no_backup` its own class; the dangling-prefs matcher accepts
+  Chromium's prefixed names.
+- The merge of wip 311ac073 was clean; HANDBACK rebuilt as the ONE beta108
+  edition with the beta107 edition below the marker (the retitle undone).
+- THE STANDING beta107 RUNG caught Freebuff's sheet dropping "voice search
+  keeps working (it falls back to the phone's engine)" — restored beside
+  the keep-rule sentence. This is the owner-accepted honesty; it stays.
+- Tests: VoiceModelsTest +6; Robolectric 211/0/0/3; probe RED 33 on
+  311ac073 -> GREEN; rung #201 test_v1529; repin_gates_1529.
+- Freebuff's answer to these fixes had not arrived when the round was
+  tagged (recorded honestly; the branch stays open for it).

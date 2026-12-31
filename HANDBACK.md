@@ -1,5 +1,553 @@
 # HANDBACK — v1.4.37-beta108 (THE VOICE-MODEL SETTINGS TRUTH + STORAGE DIET ROUND)
 
+versionCode 255 / "1.4.37-beta108" on wip/v1437 (main UNMOVED). Base = the
+PUBLISHED beta107 vc254 (wip head 311ac073; Actions run 52796459192; APK
+2,909,239 B sha256 23692959…597f — verified as the base sanity). The
+first round under the LIVE-PUSH law with BOTH agents on the branch
+(§0.4). §0 is this round; the beta107 edition follows as history.
+
+## (0) THE BETA108 ROUND
+
+### 0.1 WHAT THE ROUND DID
+
+| Law | Status | Proof |
+|---|---|---|
+| **P1.1 THE PHANTOM SEARCH, FIXED BY BUILDING**: the "Voice models" and "Storage budget" rows are BUILT in the Advanced list (the category their search entries declare and deep-link); browsing shows them in 2 taps; the search tap lands on the real row | DONE | `settings voice row shown models=<n> bytes=<kb>`; probe B; the `rows` slice |
+| **P1.2 THE ROW**: per model — name, size, active/unused, Delete; plus "Delete all models"; `voice models delete name=<model> freedBytes=<kb>` + a fresh `phase=afterVoiceDelete` breakdown | DONE | VoiceModelsTest (per-model delete frees that tier only; delete-all frees both) |
+| **P1.3 THE ONE-ACTIVE-TIER LAW**: the non-active tier is re-downloadable cache-class and evicts in the upgrade deep-reclaim pass (`voice tier evict name=<unused> freedBytes=<kb>`); the ACTIVE model is never deleted automatically | DONE (default tier = BASE, see §0.3) | oneActiveTier_defaultIsBase_theOtherEvictsWhole |
+| **P1.4 THE NET-LOADABLE DEFAULT**: "Keep voice models between sessions" defaults OFF — closing Bolt evicts the model files (`voice evict shutdown freedBytes=<kb>`); the next voice use shows the tier's size and the keep rule | DONE | keepToggle_defaultsOff_andPersists; the `exit` slice |
+| **P1.5 THE BUDGET HAS NO DEAD-END**: `biggest=voiceModels` over budget raises a TAP-ABLE bar ("Voice models use N MB" · Review) that opens the row; the budget path never deletes a model | DONE | the `notice` slice; gate D2 |
+| **P3.1 prefs honesty**: prefsTop = top-5 with names SANITIZED (never skipped for their shape) + `prefsFiles=` + `prefsRest=` (the share the list cannot explain); `no_backup` its own class (`noBackup`, `noBackupTop=`); the dangling-prefs sweep understands Chromium's prefixed per-profile names | DONE (the diet to <=1 MB: NOT shipped — §0.3) | prefsTop_namesLongAndOddNames…; danglingPrefsSweep_understandsPrefixedProfileNames |
+| **P3.2 favicons <=1 MB**: the store's own LRU, 50 MB -> 1 MB, block-accurate, applied to an existing dir at shutdown | DONE | faviconBudget_isOneMegabyte… |
+| **P3.3 offline=2240kb** | NAMED, KEPT: `files/offline` is the pages the USER saved for offline reading (OfflinePagesActivity) — user data, never evicted | OfflinePagesActivity.java:63 |
+| **P3.4 dormant profile trim** | VERIFIED + HONEST: the diet runs at close-Bolt and on budget-over; on the owner's device `webviewMisc=0kb` means the saved containers' dirs carry NO cache-class to trim (Chromium keeps a named profile's HTTP cache under Android's Cache dir) — the summary line now says so even at zero: `profile trim kept=<n> trimmed=<n> freedBytes=` | the `diet` slice |
+| **P3.5 split swap** | CODE VERIFIED, DEVICE-UNTESTED: the owner's log carries no `split swap` line (the gesture was not used); the beta107 swap-complement law test stays green — a device-check item | SplitRatioTest |
+| **P3.6 the Android-vs-walk gap** | EXPLAINED + PARTLY MEASURED: the walk prints KiB, Android prints 1000-based MB (120,928 KiB = 123.8 MB); the rest is the ART/dalvik cache + profiles (unreadable by any app) and the device-protected data dir, now measured (`deDir`); the Storage sheet states it | the `dedir` slice |
+| **P2 engine tracks** | VERDICTS, NO SWAP (Moonshine stays active) | §0.5 |
+
+### 0.2 THE FIELD RECONCILIATION (the owner's beta107 log, line by line)
+
+| the reported line | verdict | the evidence that decides it |
+|---|---|---|
+| "voice options show in search but do not exist in settings; no delete option exists" | **PROVEN FIXED (root cause file:line)**: the rows were built in `buildPrivacy` (SettingsItemsActivity ~L330, beta107) while `SettingsHomeActivity` indexes them under `cat_advanced` and deep-links `CAT=advanced` + `pick=…` — the pick searched a list that never had the row. Now built in `buildAdvanced`. | probe B1-B4; the `rows` slice |
+| `voiceModels=96844kb` + `voiceTop=moonshine-base-ONNX=65432kb;moonshine-tiny-ONNX=31412kb` | **PROVEN FIXED (mechanisms)**: per-model Delete, Delete all, the unused-tier evict in the upgrade pass, the keep-OFF shutdown evict | VoiceModelsTest; the checklist steps 3-5 |
+| `storage budget … over=1 evicted=0mb … biggest=voiceModels blocks=1` x2 (a dead-end) | **PROVEN FIXED**: the tap-able bar opens the row; `storage budget notice=voiceModels bytes= tap=1` | the `notice` slice |
+| `prefs=4260kb` while prefsTop lists ~36kb | **PARTLY FIXED, DEVICE-PENDING**: beta107 SKIPPED any pref file whose name failed a 48-char window and folded `no_backup` into prefs — both holes closed; the line now carries the unexplained share (`prefsRest=`) and names the files. The bulk is NOT nameable from code: Bolt's own settings are JSON files (`Prefs.java` L40-56), so `shared_prefs/` belongs to Chromium and libraries. | prefsTop_namesLongAndOddNames… |
+| `favicons=2416kb` | **PROVEN FIXED**: 1 MB budget | faviconBudget… |
+| NO `profile trim` line with `dormant=7` | **EXPLAINED + HONEST**: nothing to trim (`webviewMisc=0kb`); the summary line now always prints | the `diet` slice |
+| NO `split swap` line | **UNTESTED ON DEVICE** (the gesture was not used) | the checklist step 8 |
+| `partial=0`, `split pick pane=bot tab=5`, `registry=nested`, launch `ms=958` | **PRESERVED** | the beta105/106/107 probes GREEN here |
+
+### 0.3 THE IDLE-DATA MATH (the owner's install; walk figures in KiB, Android in MB)
+
+| state | walk data | Android "Data" (approx.) | <=50 MB? |
+|---|---|---|---|
+| as logged (both tiers) | 120,928 KiB = 123.8 MB | 132 MB (the gap = ART/dalvik cache + profiles + the device-protected dir) | no |
+| unused tier evicted (base kept — the DEFAULT active tier) | 89,516 KiB = 91.7 MB | ~99 MB | **no** |
+| unused tier evicted (tiny active, if the owner chose Fast) | 57,096 KiB = 58.5 MB | ~66 MB | no |
+| Delete all / keep-OFF close-Bolt | 24,084 KiB = 24.7 MB | ~32-37 MB | **YES** |
+
+REALITY VS THE BRIEF: the brief assumed the active tier is moonshine-tiny
+("~31 MB kept -> ~68 MB"). The code says the default is moonshine-BASE
+(`VoiceWasm.setFor`: pref `voiceModel == 1` -> tiny, else base), so a
+default install keeps 65 MB. The <=50 MB target is therefore met by
+Delete-all and by the net-loadable default (keep OFF); the row shows the
+truth either way. prefs compaction (the brief's ">4 KB values to files")
+is not shipped: there is nothing to migrate — Bolt's prefs are already
+files. `offline` is user data. The brief's "release via
+workflow_dispatch": release.yml auto-runs on a pushed v* tag and its
+concurrency group would queue a dispatch as a second run — the tag push
+alone is the Actions-only publish.
+
+### 0.4 THE REVIEW TRAIL (Freebuff <-> zai, on freebuff/b108)
+
+Freebuff pushed FIRST (419a1ccf + 8a70889f). zai's review: the root-cause
+move and the per-model sheet were RIGHT and are kept; the push did not
+compile (2 errors), HANDBACK was retitled instead of rebuilt, the budget
+toast had no tap, prefsTop still skipped long names, a second favicon LRU
+duplicated the store's own, no tests/gate/repin, and the sheet lost the
+beta107 honesty sentence. All fixed in-branch; the standing beta107 rung
+caught the wording regression; the full text is
+scripts/v1437b108/review_trail.md. Freebuff's answer to zai's fixes had
+not arrived at publish time (recorded honestly).
+
+### 0.5 THE P2 VERDICTS (which engine ships ACTIVE: Moonshine — unchanged)
+
+| track | gates | verdict |
+|---|---|---|
+| P2-B the Blood port (mahimairaja/tinyasr.blood) | g1 FAIL (no Android toolchain path: Blood 0.0.26 + Xcode, Metal kernels), g2 FAIL (its README: "Intel Macs, Linux and Windows are not supported"; macOS 15+/Apple Silicon only), g3-g8 NOT REACHED; its README also: "For clips of a few seconds, TinyASR itself is faster" | DOSSIER ONLY — the attempt stops before any port (the hard rule) |
+| P2-A official Rust TinyASR (dkaraush/tinyasr) | Apache-2.0 incl. models; English 31.9 MiB; FLEURS EN WER 7.8 / CER 3.4, Common Voice 17 WER 13.5; ~120 MiB RAM; ARM SIMD (i8mm/dotprod/NEON); C API + WASM; NO Android build documented | NO SWAP: no on-device English benchmark vs Moonshine was obtainable this round and the on-disk size equals moonshine-tiny's (31.4 MB) — no measured win |
+| blood-stt | GPL-3.0, desktop CLI | REJECTED |
+
+Both moonshine tiers are English-only models: no other language pack is
+downloaded or stored. The owner's language rule holds by construction.
+
+### 0.6 THE OWNER'S DEVICE CHECKLIST (run blind; Realme RMX2020, Android 10)
+
+1. Settings, browsing WITHOUT search: "Voice models" and "Storage budget"
+   rows are visible under Advanced within 2 taps, with real sizes.
+2. Search "voice" -> tap "Voice models": it lands on the real row (log:
+   `settings voice row shown models=<n> bytes=<kb>`).
+3. Voice models -> "Delete all models": log `voice models delete name=all
+   freedBytes=~96844kb`, then `storage breakdown phase=afterVoiceDelete …
+   voiceModels=0kb`; Android Data ~37 MB (<=50 PASS).
+4. Keep toggle OFF (the default): close Bolt -> log `voice evict shutdown
+   freedBytes=`; relaunch -> `voiceModels=0kb`; use voice -> the prompt
+   shows the tier's size -> download -> English dictation works.
+5. Upgrade pass: `voice tier evict name=<unused> freedBytes=` — the
+   ACTIVE tier stays (on a default install that is moonshine-base).
+6. Budget: after a delete the log reads `over=0`; with models kept and the
+   install over budget, a bar "Voice models use N MB · Review" appears and
+   Review opens the row.
+7. The breakdown line carries `prefsFiles=` `prefsRest=` and a `prefsTop=`
+   that names the biggest files (send the line back — it decides the
+   prefs question); `favicons=` <=1024kb after one close-Bolt.
+8. Regressions: split pick / drag / swap (long-press menu "Swap top <->
+   bottom" and double-tap the handle -> log `split swap ratio=`) /
+   restore; container close `delete=1`; workspace switch keeps containers
+   + groups; shutdown cache clear; launch ms ~950.
+9. No P2 engine shipped: nothing to A/B; the voice engine is still
+   Moonshine, English only, one or zero model dirs on disk.
+
+### 0.7 THE CODE (anchor-sliced from the live files)
+
+the rows, built where the search looks:
+
+            // v1.4.37-beta108 (P1.1/P1.2) — THE REAL ROWS (not phantom search):
+        // Storage budget + Voice models live here so browsing Settings shows them.
+        Row budgetRow = action(R.drawable.ic_dl_arch, "Storage budget", null, this::showStorageBudget);
+        budgetRow.sub = "Keep data under " + prefs.storageEvictMb() + " MB · see where it lives";
+        rows.add(budgetRow);
+        final Row[] vmRef = new Row[1];
+        Row vm2 = action(R.drawable.ic_mic, "Voice models", null, this::showVoiceModels);
+        vmRef[0] = vm2;
+        rows.add(vm2);
+        new Thread(() -> {
+            final long b;
+            try { b = com.bolt.browser.util.VoiceWasm.diskBytes(this); }
+            catch (Throwable t) { return; }
+            final int models = com.bolt.browser.util.VoiceWasm.modelCount(this);
+            final String sub = b > 0
+                    ? (b / (1024 * 1024)) + " MB on disk · tap to review or delete"
+                    : "None on disk · downloaded only when you use voice";
+            try { com.bolt.browser.util.Diag.log(this,
+                    "settings voice row shown models=" + models + " bytes=" + (b / 1024) + "kb"); }
+            catch (Throwable ignored) {}
+            runOnUiThread(() -> { try { vmRef[0].sub = sub; adapter.notifyDataSetChanged(); } catch (Throwable ignored) {} });
+        }, "bolt-voice-size").start();
+
+the sheet (per-model truth, Delete each, Delete all, the keep toggle):
+
+        void showVoiceModels() {
+        final android.app.Dialog[] dRef = new android.app.Dialog[1];
+        LinearLayout body = com.bolt.browser.util.Ui.sheetBody(this);
+        TextView ttl = new TextView(this);
+        ttl.setText("Voice models");
+        ttl.setTextSize(18);
+        ttl.setTypeface(com.bolt.browser.util.Ui.medium());
+        ttl.setTextColor(Fx.txt(this));
+        ttl.setPadding(Fx.dp(this, 4), Fx.dp(this, 12), Fx.dp(this, 4), Fx.dp(this, 8));
+        body.addView(ttl, new LinearLayout.LayoutParams(-1, -2));
+        TextView note = new TextView(this);
+        note.setTextSize(13);
+        note.setTextColor(Fx.dim(this));
+        // beta108: Freebuff's rewrite dropped the beta107 honesty ("voice
+        // search keeps working"); both truths ride the note
+        note.setText("Per model: size, active/unused. Deleting removes the model files "
+                + "only — voice search keeps working (it falls back to the phone's "
+                + "engine) and Bolt's model downloads again the next time you use it. "
+                + "With \"Keep voice models\" off (the default) the models also leave "
+                + "when you close Bolt.");
+        note.setPadding(Fx.dp(this, 4), Fx.dp(this, 4), Fx.dp(this, 4), Fx.dp(this, 8));
+        body.addView(note, new LinearLayout.LayoutParams(-1, -2));
+
+        String[] names = com.bolt.browser.util.VoiceWasm.modelNames();
+        for (final String name : names) {
+            long sz = com.bolt.browser.util.VoiceWasm.modelSize(this, name);
+            boolean active = com.bolt.browser.util.VoiceWasm.isActive(this, name);
+            LinearLayout row = new LinearLayout(this);
+            row.setOrientation(LinearLayout.HORIZONTAL);
+            row.setGravity(Gravity.CENTER_VERTICAL);
+            TextView lab = new TextView(this);
+            lab.setText(name + "  " + (sz / (1024 * 1024)) + " MB  "
+                    + (active ? "(active)" : "(unused)"));
+            lab.setTextSize(14);
+            lab.setTextColor(Fx.txt(this));
+            row.addView(lab, new LinearLayout.LayoutParams(0, -2, 1f));
+            android.widget.Button del = com.bolt.browser.util.Ui.quiet(this, "Delete");
+            final String dn = name;
+            del.setOnClickListener(v -> {
+                com.bolt.browser.util.Ui.tap(v);
+                new Thread(() -> {
+                    long freed = com.bolt.browser.util.VoiceWasm.deleteModel(this, dn);
+                    try {
+                        com.bolt.browser.util.Diag.log(this, "voice models delete name=" + dn
+                                + " freedBytes=" + (freed / 1024) + "kb");
+                        com.bolt.browser.util.StorageTruth.breakdown(this, "afterVoiceDelete", 0L);
+                    } catch (Throwable ignored) {}
+                    runOnUiThread(() -> {
+                        try { if (dRef[0] != null) dRef[0].dismiss(); } catch (Throwable ignored) {}
+                        Fx.toast(this, freed > 0
+                                ? "Deleted " + (freed / (1024 * 1024)) + " MB — downloads again on next use"
+                                : "No model on disk");
+                    });
+                }, "bolt-voice-delete").start();
+            });
+            row.addView(del, new LinearLayout.LayoutParams(-2, -2));
+            body.addView(row, new LinearLayout.LayoutParams(-1, -2));
+        }
+
+        // Keep toggle
+        android.widget.CheckBox keep = new android.widget.CheckBox(this);
+        keep.setText("Keep voice models between sessions");
+        keep.setChecked(com.bolt.browser.util.VoiceWasm.keepModels(this));
+        keep.setOnCheckedChangeListener((bv, on) ->
+                com.bolt.browser.util.VoiceWasm.setKeepModels(this, on));
+        body.addView(keep, new LinearLayout.LayoutParams(-1, -2));
+
+        // Delete all
+        android.widget.Button delAll = com.bolt.browser.util.Ui.filled(this, "Delete all models");
+        delAll.setOnClickListener(v -> {
+            com.bolt.browser.util.Ui.tap(v);
+            new Thread(() -> {
+                long freed = com.bolt.browser.util.VoiceWasm.deleteModels(this);
+                try {
+                    com.bolt.browser.util.Diag.log(this, "voice models delete name=all freedBytes=" + (freed / 1024) + "kb");
+                    com.bolt.browser.util.StorageTruth.breakdown(this, "afterVoiceDelete", 0L);
+                } catch (Throwable ignored) {}
+                runOnUiThread(() -> {
+                    try { if (dRef[0] != null) dRef[0].dismiss(); } catch (Throwable ignored) {}
+                    Fx.toast(this, freed > 0
+                            ? "Deleted " + (freed / (1024 * 1024)) + " MB — downloads again on next use"
+                            : "No voice models were on disk");
+                });
+            }, "bolt-voice-delete").start();
+        });
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, Fx.dp(this, 48));
+        lp.topMargin = Fx.dp(this, 12);
+        body.addView(delAll, lp);
+
+        dRef[0] = com.bolt.browser.util.Ui.showSheet(this, body);
+    }
+
+VoiceWasm — the model API:
+
+        @JvmStatic
+    fun modelNames(): Array<String> = arrayOf(BASE.name, TINY.name)
+
+    @JvmStatic
+    fun modelSize(c: Context, name: String): Long {
+        try {
+            val d = File(voiceRoot(c), name)
+            if (!d.isDirectory) return 0L
+            var n = 0L
+            val stack = ArrayDeque<File>()
+            stack.addLast(d)
+            while (stack.isNotEmpty()) {
+                val f = stack.removeLast()
+                n += StorageTruth.nodeBytes(f)
+                if (f.isDirectory) f.listFiles()?.forEach { stack.addLast(it) }
+            }
+            return n
+        } catch (_: Throwable) { return 0L }
+    }
+
+    @JvmStatic
+    fun isActive(c: Context, name: String): Boolean =
+        name == setFor(c).name
+
+    @JvmStatic
+    fun modelCount(c: Context): Int {
+        var n = 0
+        for (name in modelNames()) if (modelSize(c, name) > 0) n++
+        return n
+    }
+
+    @JvmStatic
+    fun deleteModel(c: Context, name: String): Long {
+        try {
+            val d = File(voiceRoot(c), name)
+            if (!d.isDirectory) return 0L
+            val before = modelSize(c, name)
+            d.deleteRecursively()
+            val after = modelSize(c, name)
+            return maxOf(0L, before - after)
+        } catch (_: Throwable) { return 0L }
+    }
+
+    @JvmStatic
+    fun evictUnusedTiers(c: Context): Long {
+        var freed = 0L
+        val active = setFor(c).name
+        for (name in modelNames()) {
+            if (name == active) continue
+            freed += deleteModel(c, name)
+        }
+        return freed
+    }
+
+    @JvmStatic
+    fun keepModels(c: Context): Boolean =
+        try { Prefs.get(c).b("keepVoiceModels", false) } catch (_: Throwable) { false }
+
+    @JvmStatic
+    fun setKeepModels(c: Context, on: Boolean) {
+        try { Prefs.get(c).set("keepVoiceModels", on) } catch (_: Throwable) {}
+    }
+
+    @JvmStatic
+
+the upgrade pass (the unused tier):
+
+                // v1.4.37-beta108 (P1.3) — the NON-ACTIVE voice tier is re-downloadable
+            // cache-class: evict it in the upgrade pass (the active tier stays)
+            long voiceTier = 0L;
+            String unusedTier = "";
+            try {
+                int active = com.bolt.browser.util.VoiceWasm.tier(app);
+                unusedTier = (active == 0) ? com.bolt.browser.util.VoiceWasm.modelNames()[1]
+                        : com.bolt.browser.util.VoiceWasm.modelNames()[0];
+                if (com.bolt.browser.util.VoiceWasm.modelSize(app, unusedTier) > 0L)
+                    voiceTier = com.bolt.browser.util.VoiceWasm.evictUnusedTiers(app);
+            } catch (Throwable ignored) {}
+            freed += voiceTier;
+            try {
+                com.bolt.browser.util.Diag.log(app, "voice tier evict name=" + unusedTier
+                        + " freedBytes=" + (voiceTier / 1024) + "kb");
+            } catch (Throwable ignored) {}
+
+close-Bolt (the net-loadable default):
+
+            // v1.4.37-beta108 (P1.4) — voice models are cache-class: evict at close
+        // unless the user opted to keep them (default OFF)
+        try {
+            if (!com.bolt.browser.util.VoiceWasm.keepModels(app)) {
+                long f = com.bolt.browser.util.VoiceWasm.deleteModels(app);
+                com.bolt.browser.util.Diag.log(app, "voice evict shutdown freedBytes=" + (f / 1024) + "kb");
+            }
+        } catch (Throwable ignored) {}
+        // v1.4.37-beta108 (P3.2) — the favicon budget (1 MB) applied by the
+        // store's own LRU sweep (the memory cache stays coherent with disk)
+        try {
+            long fav = com.bolt.browser.util.FaviconStore.sweepOverBudget(app);
+            if (fav > 0L)
+                com.bolt.browser.util.Diag.log(app, "favicons evict freedBytes=" + (fav / 1024) + "kb");
+        } catch (Throwable ignored) {}
+
+the budget's tap-able bar:
+
+                            if (big == "voiceModels") {
+                            // v1.4.37-beta108 (P1.5) — NO DEAD-END: the budget
+                            // names the hoard AND opens the one row that frees
+                            // it (a Toast cannot be tapped; the snackbar can).
+                            // The ACTIVE model is never auto-deleted here.
+                            val a = com.bolt.browser.BoltApp.currentActivity()
+                            val msg = "Voice models use " + mb(afterSnap.cat.getOrElse("voiceModels") { 0L }) + " MB"
+                            val open = Runnable {
+                                try {
+                                    val i = android.content.Intent(ctx, com.bolt.browser.ui.SettingsItemsActivity::class.java)
+                                    i.putExtra(com.bolt.browser.ui.DeepSettingsActivity.CAT, "advanced")
+                                    i.putExtra("pick", "voice_models")
+                                    ctx.startActivity(i)
+                                } catch (_: Throwable) {}
+                            }
+                            var shown = false
+                            if (a != null && !a.isFinishing) {
+                                try {
+                                    Ui.snackbar(a, msg, "Review", open)
+                                    shown = true
+                                } catch (_: Throwable) {}
+                            }
+                            if (!shown) Fx.toast(ctx, msg + " — Settings > Voice models to free it")
+                            Diag.log(ctx, "storage budget notice=voiceModels bytes=" +
+                                    mb(afterSnap.cat.getOrElse("voiceModels") { 0L }) + "mb tap=1")
+                        } else {
+
+prefs honesty:
+
+        /** a name safe to print: app/platform identifiers only — every char
+     *  outside [A-Za-z0-9_. -] becomes "_", long names are cut to 40. A
+     *  pref file NAME is never user data, but it is also never trusted. */
+    private fun safePrint(n: String): String {
+        val sb = StringBuilder()
+        for (ch in n) sb.append(if (ch in SAFE_CHARS) ch else '_')
+        return if (sb.length > 40) sb.substring(0, 40) + "…" else sb.toString()
+    }
+    private const val SAFE_CHARS = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_. -"
+
+    /** the biggest children of the given dirs as "name=kb" (top 5).
+     *  Names are sanitized, never skipped: beta107's list showed 36kb of a
+     *  4260kb class because a name that failed the pattern was dropped
+     *  whole. With [tally] the Snap carries the file count and the share
+     *  the list does not explain (prefsFiles= / prefsRest=). */
+    private fun topNames(dirs: List<File>, s: Snap, tally: Boolean = false): String {
+        try {
+            val sizes = ArrayList<Pair<String, Long>>()
+            var files = 0
+            var total = 0L
+            for (dir in dirs) {
+                val kids = dir.listFiles() ?: continue
+                for (k in kids) {
+                    if (!k.isDirectory && !k.isFile) continue
+                    // the prefs' ".xml" suffix is Chromium's, not the reader's —
+                    // the owner reads "bolt_dark_verdicts", not "…verdicts.xml"
+                    val nm = if (k.name.endsWith(".xml")) k.name.dropLast(4) else k.name
+                    val b = Walker(Long.MAX_VALUE).du(k)
+                    sizes.add(Pair(safePrint(nm), b))
+                    files++
+                    total += b
+                }
+            }
+            sizes.sortByDescending { it.second }
+            val sb = StringBuilder()
+            var listed = 0L
+            for ((idx, e) in sizes.take(5).withIndex()) {
+                if (idx > 0) sb.append(';')
+                sb.append(e.first).append('=').append(kb(e.second)).append("kb")
+                listed += e.second
+            }
+            if (tally) { s.prefsFiles = files; s.prefsRest = maxOf(0L, total - listed) }
+            return sb.toString()
+        } catch (t: Throwable) { return "" }
+    }
+
+the device-protected dir (the gap):
+
+                        // v1.4.37-beta108 (P3.6) — the DEVICE-PROTECTED data dir
+                    // (/data/user_de/0/<pkg>) is the app's own storage that
+                    // installd counts in "Data" and a walk rooted at the
+                    // credential-encrypted dir never sees
+                    try {
+                        val de = ctx.createDeviceProtectedStorageContext().dataDir
+                        if (de != null && de.isDirectory && de.absolutePath != root?.absolutePath) {
+                            val b = w.du(de)
+                            if (!w.partial) { s.add("deDir", b); s.deDirBytes = b }
+                        }
+                    } catch (t: Throwable) {}
+
+the favicon sweep:
+
+        @JvmStatic
+    fun sweepOverBudget(c: Context): Long {
+        try {
+            val dir = dir(c)
+            if (!dir.isDirectory) return 0L
+            synchronized(mem) {
+                val fs = dir.listFiles() ?: return 0L
+                val icons = fs.filter { it.isFile && it.name.endsWith(".png") && !it.name.endsWith(".miss") }
+                if (icons.isEmpty()) return 0L
+                // block-accurate: the budget and Android count 4 KB units,
+                // not logical lengths (a 50,000-byte icon costs 51,200)
+                val stamps = icons.map { Pair(try { it.lastModified() } catch (t: Throwable) { 0L },
+                        try { StorageTruth.nodeBytes(it) } catch (t: Throwable) { 0L }) }
+                var freed = 0L
+                for (idx in selectEvictions(stamps, -1, MAX_ICONS, MAX_BYTES)) {
+                    val victim = icons[idx]
+                    val b = StorageTruth.nodeBytes(victim)
+                    if (victim.delete()) freed += b
+                    val host = hostOf(victim)
+                    if (host != null) {
+                        try { mem.remove(host) } catch (ignored: Throwable) {}
+                    }
+                }
+                return freed
+            }
+        } catch (t: Throwable) { return 0L }
+    }
+
+the diet's summary line + the prefs matcher:
+
+                // beta108: the summary line ALWAYS — kept= names how many saved
+            // containers the diet considered, trimmed= how many had caches
+            // (0 is the honest answer when their dirs carry no cache-class)
+            int keptN = 0;
+            for (String nm : refs) if (!live.contains(nm) && nm != null) keptN++;
+            try {
+                com.bolt.browser.util.Diag.log(c, "profile trim kept=" + keptN
+                        + " trimmed=" + trimmed + " freedBytes=" + freed);
+            } catch (Throwable ignored) {}
+    } catch (Throwable ignored) {}
+
+        private static final java.util.regex.Pattern PROFILE_PREF_NAME =
+            java.util.regex.Pattern.compile("([A-Za-z0-9_.]+_)?(Profile [0-9]{1,9})");
+
+the probes:
+
+        public void oneActiveTier_defaultIsBase_theOtherEvictsWhole() throws Exception {
+        seedTiers();
+        assertEquals("the default tier is base (the brief guessed tiny)", 0, VoiceWasm.tier(ctx));
+        assertTrue(VoiceWasm.isActive(ctx, "moonshine-base-ONNX"));
+        assertFalse(VoiceWasm.isActive(ctx, "moonshine-tiny-ONNX"));
+        assertEquals(2, VoiceWasm.modelCount(ctx));
+
+        long freed = VoiceWasm.evictUnusedTiers(ctx);
+
+        assertTrue("the unused tier's bytes", freed >= 120_000L);
+        assertFalse("the unused tier is gone",
+                new File(ctx.getFilesDir(), "voicemodels/moonshine-tiny-ONNX").exists());
+        assertTrue("the ACTIVE tier is never touched by the evict",
+                new File(ctx.getFilesDir(), "voicemodels/moonshine-base-ONNX/onnx/enc.onnx").isFile());
+        assertEquals(1, VoiceWasm.modelCount(ctx));
+    }
+
+        public void faviconBudget_isOneMegabyte_theStoresOwnLruAppliesIt() throws Exception {
+        assertEquals(1024L * 1024L, FaviconStore.MAX_BYTES);
+        File dir = new File(ctx.getFilesDir(), "favicons");
+        long now = System.currentTimeMillis();
+        for (int i = 0; i < 30; i++) {
+            File f = new File(dir, "host" + i + ".png");
+            writeBytes(f, 50_000);
+            assertTrue(f.setLastModified(now - (30 - i) * 60_000L));   // host0 = oldest
+        }
+        long before = 0L;
+        for (File f : dir.listFiles()) before += StorageTruth.nodeBytes(f);
+
+        long freed = FaviconStore.sweepOverBudget(ctx);
+
+        assertTrue("over the cap: something left (" + freed + ")", freed > 0L);
+        long after = 0L;
+        for (File f : dir.listFiles()) after += StorageTruth.nodeBytes(f);
+        assertTrue("under 1 MB after the sweep: " + after, after <= 1024L * 1024L);
+        assertEquals(before - after, freed);
+        assertFalse("the OLDEST icon goes first", new File(dir, "host0.png").exists());
+        assertTrue("the NEWEST icon stays", new File(dir, "host29.png").exists());
+        assertEquals("idempotent: a second sweep frees nothing", 0L, FaviconStore.sweepOverBudget(ctx));
+    }
+
+### 0.8 THE EVIDENCE (scripts/v1437b108/) + the publish trail
+
+- review_trail.md — the on-branch consultation record
+- probe_red_beta107head.txt / probe_green_beta108branch.txt — RED 33 on
+  311ac073 -> GREEN
+- robo_tally.txt — 211/0/0/3
+- engine_dossiers.md — the P2 verdicts with the live-verified facts
+- breakdown_samples.txt — the new fields, read
+- ladder.txt, publish_meta.json, apk_sha256.txt, apk_md5.txt, cert_pin.txt
+
+PUBLISH TRAIL (L1 — Actions-only): PENDING — not tagged, not published (the records commit follows the tag)
+- Robolectric: 211/0/0/3 · gate slice: PENDING-TAG
+- CI run: PENDING-TAG
+- SOURCE: PENDING-TAG
+- RELEASES: PENDING-TAG
+- wip head at the tag: PENDING-TAG · APK: PENDING-TAG
+- /latest stays v1.4.36 on both repos · cert pin
+  bcd57eb42ca770a340f78ad64b56999d6238f88ab194cc8c787ee46082938ae4
+
+### 0.9 NEXT-ROUND CANDIDATES
+
+(1) The owner's `prefsTop=`/`prefsRest=` line decides the prefs diet (if
+the bulk is Chromium's per-profile prefs, the dangling sweep + the diet
+extend to it; if a library's, it is named and capped). (2) A real P2-A
+trial needs an Android build of Rust TinyASR (cross-compiled .so + JNI)
+and a fixed English clip set run on the RMX2020 against Moonshine-tiny —
+a round of its own, only if the owner wants the engine question opened.
+(3) The Blood port re-opens only if an Android compute path appears
+upstream. (4) The budget could evict an UNUSED voice tier itself (today:
+the upgrade pass only). (5) Split swap needs its first device proof.
+
+### (history) the beta107 edition follows
+
+
 versionCode 254 / "1.4.37-beta107" on wip/v1437 (main UNMOVED). Base = the
 wip/v1437 head (8d5f6ff2; beta106 was never published — it ended HELD per
 the handoff law, and the L1 violation case is recorded in MAINTAINER's

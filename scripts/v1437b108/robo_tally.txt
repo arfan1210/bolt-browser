@@ -1,0 +1,8 @@
+Robolectric tally — v1.4.37-beta108 (vc255), 2026-12-31
+tests=211 failures=0 skipped=3
+beta107: 205/0/0/3 — beta108: +6 (VoiceModelsTest: the one-active-tier law,
+per-model delete + delete-all, the keep toggle default, the 1 MB favicon
+budget, prefsTop honesty + noBackup class, the prefixed prefs sweep).
+WHAT THE PROBES CAUGHT THIS ROUND: the favicon sweep measured length()
+while the budget and Android count blocks (a 1.5 MB dir stayed 1,064,960 B
+"under" a 1,048,576 B cap) — the sweep now counts blocks.

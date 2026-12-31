@@ -1,0 +1,26 @@
+THE BREAKDOWN LINE — the beta108 fields (v1.4.37-beta108)
+=========================================================
+New on `storage breakdown`:
+  prefsFiles=<n>        how many files live in shared_prefs/
+  prefsRest=<kb>        the kb the prefsTop= list does NOT explain
+  prefsTop=<name>=<kb>;…  the top 5 by size, names SANITIZED (odd chars
+                        -> "_", cut at 40 + "…") — never skipped
+  noBackup=<kb>         files/no_backup — its own class since beta108
+  noBackupTop=…         its biggest children
+  deDir=<kb>            the device-protected data dir (the app's own,
+                        counted by Android, outside the old walk)
+Reading the owner's beta107 line with beta108 eyes:
+  prefs=4260kb, prefsTop explained 36kb -> with beta108 the top-5 list
+  names whatever holds the rest (a name over 48 chars was skipped whole in
+  beta107; no_backup was folded in). Send the line back.
+The Android gap: the walk prints KiB; Android Settings prints 1000-based
+MB. 120,928 KiB = 123.8 MB. The remainder of the 132 MB is the ART/dalvik
+cache + profiles (unreadable by any app) and the device-protected dir.
+New lines elsewhere:
+  settings voice row shown models=<n> bytes=<kb>
+  voice models delete name=<model>|all freedBytes=<kb>
+  voice tier evict name=<unused> freedBytes=<kb>
+  voice evict shutdown freedBytes=<kb>
+  storage budget notice=voiceModels bytes=<mb>mb tap=1
+  favicons evict freedBytes=<kb>            (only when something left)
+  profile trim kept=<n> trimmed=<n> freedBytes=<n>   (always)

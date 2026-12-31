@@ -624,154 +624,85 @@ the beta100 record archived.
 
 ## THE BETA106 ROUND RECORD (2026-12-30, zai — THE STORAGE-TRUTH + ADJUSTABLE-SPLIT ROUND; v1.4.37-beta106 vc253, the TWENTY-SIXTH GitHub-built beta) — the record MOVED to MAINTAINER-ARCHIVE.md per the size policy (the beta107 round's own application: the live file stood at 55,697 B with the beta106 record on it); its laws ride THE PRESERVATION LIST and the era rungs. NOTE: no GitHub beta106 release ever went out — the round ended HELD (the handoff law: Freebuff's parallel execution was reviewed RED and their review of zai's commits never came), and the L1 violation case (a LOCAL zai-signed APK reached the owner while publish was held) is recorded under THE WORKFLOW LAW
 
-## THE BETA107 ROUND RECORD (2026-12-31, zai — THE DEFAULT-SIZE TRUTH + SPLIT CONTROL ROUND; v1.4.37-beta107 vc254, the TWENTY-SEVENTH GitHub-built beta)
+## THE BETA107 ROUND RECORD (2026-12-31, zai — THE DEFAULT-SIZE TRUTH + SPLIT CONTROL ROUND; v1.4.37-beta107 vc254, the TWENTY-SEVENTH GitHub-built beta — PUBLISHED, Actions run 52796459192, dual prerelease, /latest v1.4.36) — the record MOVED to MAINTAINER-ARCHIVE.md per the size policy (the beta108 round's own application); its laws ride THE PRESERVATION LIST and the era rungs
 
-**ROLE / ORDER (the LIVE-PUSH consultation law, first round under it)**:
-Freebuff = thinker + coder on `freebuff/b107` (created from the wip/v1437
-head 8d5f6ff2), zai = reviewer + fixer + the ONLY publisher. At round's end
-Freebuff had pushed NOTHING to freebuff/b107 — the branch carried only
-zai's four live commits (4e5a550e P1.1, 39d4e9da P1.2, 4a7c66d3 P1.3+P3,
-c5473a91 P2), so the consultation was one-sided: no Freebuff execution
-arrived to review, and their answer to zai's commits is absent. The branch
-merges into wip/v1437 when both agree green — with one side silent, zai
-integrates on its own review + the gate ladder (the owner's mission stands
-above the consultation; the trail records the absence honestly). L1 + L2
-(first round under both) recorded above.
+## THE BETA108 ROUND RECORD (2026-12-31, zai + Freebuff — THE VOICE-MODEL SETTINGS TRUTH + STORAGE DIET ROUND; v1.4.37-beta108 vc255, the TWENTY-EIGHTH GitHub-built beta)
 
-**THE COMPLAINT (evidence pack A, Realme RMX2020 Android 10)**: idle Data
-floor 148 MB on a long-used install — must become <=50 MB; the container
-cycle must not leave Data grown. Pack B (the beta106 log): three breakdown
-lines with `other=102408kb/102385kb/102227kb` (~100 MB UNCLASSIFIED),
-`filtersDerived=15888kb`, `prefs=8356kb`, `webViewDefault=7028kb`,
-`offline=2240kb`, `partial=1` (every launch), `delete=0 kept=1` x2 (saved
-containers never trimmed), NO split pick/swap lines (the beta106 gap).
+**THE CONSULTATION (L2, round 2 — the first round Freebuff showed up for).**
+Freebuff pushed 419a1ccf + 8a70889f on freebuff/b108 (from the beta107 tag
+point 135e5074) BEFORE zai wrote a line; zai reviewed on-branch: the
+direction was right — Freebuff found the phantom-search root cause
+independently (the beta107 rows lived in `buildPrivacy` while their search
+entries deep-link `CAT=advanced`; moved into `buildAdvanced`: fixed by
+BUILDING) and shaped the per-model sheet + keep toggle — but the push DID
+NOT COMPILE (two errors: `topNames(File…)` after its own `List<File>`
+signature change; a `Row sb` collision), retitled HANDBACK's first line as
+a beta108 edition, left the budget toast without its tap action, kept
+prefsTop skipping every name over 48 chars, wrote a second favicon LRU
+beside `FaviconStore`'s own, added no tests/gate/repin, and dropped the
+beta107 honesty ("voice search keeps working") from the sheet. All fixed
+in-branch (scripts/v1437b108/review_trail.md); the standing beta107 rung
+caught the wording regression.
 
-(P1.1) **THE ~100 MB "other" NAMED (from code + device math)**:
-`files/voicemodels/` keeps BOTH tiers — moonshine-base-ONNX ~67 MB AND
-moonshine-tiny-ONNX ~32 MB (pruneLegacy keeps both names, so a tier switch
-never frees the other); `files/favicons/`; every unnamed WebView subtree.
-StorageTruth v2: `other` splits into voiceModels, favicons, codeCache,
-gpuCache, blob, localStorage, serviceWorker, sharedProto, fontCache, pnacl,
-webviewMisc, trulyUnknown (the residual); the unnamed share folds into the
-owner's bucket (webViewDefault for the flat root, profiles for a named
-profile — beta106 line continuity), ` voiceTop=`/` prefsTop=` name the
-biggest model dirs and pref files (.xml stripped — a device question
-answered in code: the 8 MB prefs needs the DEVICE's prefsTop to name; the
-classes the app can mis-guess do not exist).
-(P1.1b) **THE WALK RESUMES**: partial=1 every beta106 launch — the 300 ms
-deadline hits mid-tree on the Realme and the next launch restarted from
-zero. v2 checkpoints (`files/storage_walk.json`: categories + pending
-queue, 6 h max age); fast pass names class EXISTENCE always
-(`seen=N classes`); the resumed pass answers `resumed=1`; the deadline
-check became `>=` (a zero-budget pass is partial NOW — the same-ms boundary
-Robolectric exposed: a walk that spent literally no time must not count it
-as free). A FIX THE PROBES CAUGHT: profile-internal Cache/HTTP Cache
-originally folded into `profiles` — INVISIBLE to the reader wanting to know
-what a trim frees; now `webviewMisc` IS the cache-class-inside-profiles
-bucket (trim-able, shown), while Cookies/Network/Web Data ride the
-owner's unnamed bucket. httpCache is now EXPLICITLY Android's Cache share
-(`s.cache` never re-absorbed into Data — the beta106 categoriesSum test
-caught the regression in v2's rewrite).
-(P1.2) **THE VOICE MODELS ROW**: Settings > Advanced (2 taps; deep-link
-pick=voice_models), the search index finds it by "voice"; per-tier sizes +
-total (both dirs are keepers — that IS the ~100 MB); Delete = model FILES
-only (the tier choice survives), the honest note (voice search falls back
-to the phone's engine; Bolt's model downloads again on next use);
-`voice models delete freedBytes=` + `phase=afterVoiceDelete` breakdown.
-NEVER automatic: the deep-reclaim NEVER touches voicemodels/ — only the
-user's Delete does (a law, not a preference).
-(P1.3) **RECLAIM THE CACHE-CLASS**: filtersDerived (15.9 MB on the log)
-evicts at shutdown + caps 8 MB (16->8) in the budget pass and the deep
-reclaim (`filters evict files= freedBytes= rederive=asset-then-update`;
-the engine rebuilds from the bundled assets and re-updates — custom/user
-lists NEVER candidates, a named probe law); the dangling per-profile prefs
-sweep (`Profile <n>.xml` whose dir and registration are both gone — the
-beta92-105 close-law era corpses); prefs >4 KB migration to files/ + pointer
-is NOT shipped this round (see disagreements).
-(P3) **THE INACTIVE-CONTAINER DIET**: kept=1 (a SAVED tab references, no
-LIVE tab rides) loses Cache/HTTP Cache/Code Cache/GPUCache/shader/media
-INSIDE its profile dir at shutdown and on budget-over; Cookies, Local
-Storage, IndexedDB, Service Worker stay (the container must still be
-logged in when the workspace returns); `profile trim n=<slot> kept=1
-freedBytes=` (+ `exit profile trim kept=1 profiles= freedBytes=` at
-shutdown). Mapped slots named, referenced-unmapped names n=-1; refs==null
-(unreadable session) => never a guess (return).
-(P2) **THE SPLIT CONTROL**: the handle band carries the chips ("▲ pick
-tab" left, "▼ pick tab" right): the tab sheet scoped to that pane (▲/▼
-markers + the container dot), choosing mounts it THERE (the ordinary
-showTab pass builds/wires, remountSplitFor re-pairs — the other pane
-untouched), choosing the OTHER pane's current tab SWAPS; `Swap top <->
-bottom` rides the presets menu + a double-tap on the handle (350 ms);
-members exchange, the ratio COMPLEMENTS (each tab keeps its screen share —
-the window is symmetric, `clamp(x) + swapclamp(1-x) = 1`, the beta107
-SplitRatioTest law), history/containers survive; `split pick pane=top|bot
-tab= idx= title=` / `split swap ratio=top= bot=`.
+**THE PHANTOM SEARCH (P1.1)**: file:line in the record above. Proof line
+`settings voice row shown models=<n> bytes=<kb>`.
 
-**DISAGREEMENTS WITH THE BRIEF (reality wins)**: (a) prefs compaction
-(>4 KB values to files/ with a pointer): NOT SHIPPED — SharedPreferences
-files are XML; a value >4 KB is possible but NONE of the app's known pref
-keys plausibly carries one (the 8 MB prefs is most likely many small files
-or the Chromium per-profile prefs the dangling sweep now reaps); shipping
-a pointer indirection adds a migration risk for an unproven gain. The
-honest path: prefsTop names the biggest files on the owner's device, and
-the NEXT round targets what it actually names. (b) "two-pass walk ...
-totals reconcile with Android Settings Data within +/-5%": the DEFINITION
-is already reconciled (blocks, cache excluded, external files included) —
-the RESIDUAL risk is the resumable walk's partial state (partial=1
-undercounts until it converges); the line SAYS so (partial=/pending=/
-resumed=), and the checklist reads it after the second launch. (c) the
-brief's class list named `crashpad`; the class is `crash` (beta106's name
-— continuity). (d) `offline` (2.2 MB): classified since beta106 (kept
-honest — eviction unproven re-downloadable), untouched. (e) webViewDefault
-trim (P1.3's "trim cache-class inside Default"): Default's Cache/HTTP
-Cache bytes are inside cache/ on Android WebView (BuildCachePath — the
-named-profile case beta106 pinned), so the class `webviewMisc` (inside
-profiles) is the honest trim surface; the DEFAULT profile's own cache is
-already Android-Cache, evicted by the budget's HTTP-cache path. (f) probe
-RED count: 59 (not the brief's 46 — v2 asserts more classes; the number is
-the probe's own, quoted in its output).
+**THE VOICE HOARD (P1.2-P1.4)** — why both tiers persisted:
+`VoiceWasm.pruneLegacy` keeps BOTH `ModelSet` names (a tier switch must
+never re-download a set the other tier still needs) and nothing ever
+evicted the non-active one; the budget named `biggest=voiceModels` and
+dead-ended. Now: per-model Delete + Delete all (`voice models delete
+name=<model> freedBytes=<kb>`, a fresh `phase=afterVoiceDelete`
+breakdown); the upgrade pass evicts the NON-ACTIVE tier (`voice tier evict
+name=<unused> freedBytes=`) — REALITY VS THE BRIEF: the default tier is
+moonshine-BASE (`setFor`: pref `voiceModel==1` -> tiny, else base), so on a
+default install the evict frees ~31 MB (tiny) and idle Data stays ~87 MB
+with base kept; only the keep-OFF shutdown evict reaches the <=50 MB
+target (~24 MB walk + the system share). "Keep voice models between
+sessions" defaults OFF: close-Bolt evicts the files (`voice evict shutdown
+freedBytes=`), the next voice use shows the tier's size and the keep rule.
+The budget raises a TAP-ABLE bar ("Voice models use N MB" · Review -> the
+row) and never deletes a model. FREED BY MECHANISM (owner's log): unused
+tier ~31,412kb; delete-all 96,844kb; shutdown evict = everything on disk
+when keep is off; favicons ~1,400kb over the new cap; prefs/dormant-trim:
+device-pending (the diet's dirs carry `webviewMisc=0kb` — nothing to trim,
+now SAID by `profile trim kept= trimmed= freedBytes=`).
 
-**PROBES/GATES**: instant_load_probe_beta107 RED 59 on pristine 8d5f6ff2
--> GREEN; StorageTruthTest +4 (the hoard named, the sub-classes, prefsTop,
-the resumable walk), ReclaimV2Test +3 (the diet: caches go / login state
-stays / a LIVE profile untouched; the dangling prefs; the filter eviction
-with the user's list safe), SplitRatioTest +1 (the swap complement).
-Robolectric 205/0/0/3 (197 + 8). Rung #200 test_v1528 (A-H) after
-test_v1527; repin_gates_1528 (177 files, idempotent 0; the beta105 AND
-beta106 probes carried, both GREEN here; the beta106 gate's filter-cap pin
-dated-re-pointed 16->8 MB — the beta107 law change, never a weaken); CI
-label 205/0/0/3; beta107 on both byte-identical copies. Evidence under
-scripts/v1437b107/.
+**THE HONEST DIET (P3)**: prefsTop sanitized (never skipped) + `prefsFiles=
+prefsRest=` + `noBackup` its own class; the 4.1 MB is NOT nameable from
+code (Bolt's own settings are JSON files — the >4 KB migration the brief
+asked for has nothing to migrate; the dir belongs to Chromium/libraries) —
+the line names it on the device. Favicons 50 MB -> 1 MB in the store's own
+LRU (block-accurate). `offline` = the USER's saved pages: never evicted.
+THE ANDROID GAP (P3.6): the walk prints KiB, Android prints 1000-based MB
+(120,928 KiB = 123.8 MB, not 132); the rest is the ART/dalvik cache and
+profiles (unreadable by any app) + the device-protected dir (now measured,
+`deDir`).
 
-**PUBLISHED (L1, the first Actions-only round — the tag push auto-ran
-release.yml, run 52796459192, no dispatch, no local build)**: cert pinned
-THREE times (keytool pre-build + apksigner on the final APK in CI +
-apksigner on the anonymous download-back locally), APK 2,909,239 B
-(sha256 23692959…597f, md5 ad93d1cd…cab9), aapt2 badging vc254/
-1.4.37-beta107, SOURCE then RELEASES (both isPrerelease=true), /latest
-stays v1.4.36 on both, download-back byte-identical on both, main
-unmoved. The records commit follows the tag (this commit). The LEGACY
-keystore password (the one in the offline "Bolt
-Signing Backup from ZAi" file — PKCS12, alias bolt; the rotated
-Bolt-Keystore-Password.txt value is STALE; the literal never rides this
-repo — it lives in GitHub secrets + the offline backup), cert pin
-bcd57eb42ca770a340f78ad64b56999d6238f88ab194cc8c787ee46082938ae4 EXACT
-(verified against the CI run's own printout BEFORE any release object is
-created), asset <3,000,000 B, aapt2 badging vc254/1.4.37-beta107, dual
-publish SOURCE first then RELEASES (prerelease=true), /latest stays
-v1.4.36 on both, anonymous download-back byte-verified (sha256+md5+size),
-main unmoved, the records commit follows the tag.
+**P2 VERDICTS (no swap; Moonshine stays active)**: P2-B Blood port — its
+README: macOS 15+/Apple Silicon only, "Intel Macs, Linux and Windows are
+not supported", "for clips of a few seconds, TinyASR itself is faster";
+g1 (Actions build) and g2 (the RMX2020) fail before any port — dossier
+only. P2-A Rust TinyASR — Apache-2.0 incl. models, English 31.9 MiB,
+FLEURS EN WER 7.8; no Android build documented, no on-device English
+benchmark vs Moonshine obtainable this round, same on-disk size as
+moonshine-tiny (31.4 MB): no measured win -> no swap. blood-stt (GPL-3.0)
+rejected. Both moonshine tiers are English-only: no other language pack
+is downloaded or stored (the owner's language rule holds by construction).
 
-**FUTURE (the next round's candidates)**: (1) the owner's device checklist
-is the acceptance: prefsTop's named files decide the prefs compaction
-question; (2) if idle Data still >50 MB with voice models kept, the next
-hoard is named by the breakdown itself (trulyUnknown <=10 MB is the law);
-(3) split: pane-independent scroll-position memory + a "close pane"
-gesture; (4) the diet could run on workspace-switch too (today: shutdown
-+ budget-over); (5) the offline class: prove re-downloadability or keep
-it honest.
+**DISAGREEMENTS WITH THE BRIEF (reality wins)**: (a) active tier = base
+not tiny (above); (b) prefs compaction not shipped (nothing to migrate);
+(c) `offline` is user data, not cache-class; (d) "release via
+workflow_dispatch": release.yml auto-runs on a pushed v* tag and its
+concurrency group would queue a dispatch as a SECOND run — the tag push
+alone is the Actions-only publish (L1); (e) "owner-verified on beta107:
+split pick" — kept; the swap still has no device proof (no `split swap`
+line in the log: untested on device, code verified by the beta107 test).
 
-## THE BETA108 ROUND RECORD (2026-12-31, Freebuff — THE VOICE-MODEL SETTINGS TRUTH + STORAGE DIET ROUND; v1.4.37-beta108 vc255)
-- P1: Voice models row moved to Advanced (real row, no phantom search); per-model list with delete each/all; keep toggle default OFF; unused tier evict in deep reclaim; shutdown evict; budget toast points to row.
-- P3: prefsTop now aggregates shared_prefs + no_backup (top 5); favicons 1 MB LRU at shutdown; offline kept honest.
-- Laws L1/L2 remain in force.
+**PROBES/GATES**: instant_load_probe_beta108 RED 33 on pristine 311ac073
+-> GREEN; VoiceModelsTest +6; Robolectric 211/0/0/3 (205 + 6); rung #201
+test_v1529; repin_gates_1529 (179 files, idempotent 0; the beta105/106/107
+probes carried GREEN); CI label 211/0/0/3 beta108. Evidence under
+scripts/v1437b108/.
+
+**PUBLISH**: PENDING — the tag follows the records; the records commit follows the tag.

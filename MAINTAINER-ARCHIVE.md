@@ -10183,3 +10183,151 @@ idempotent 0; the beta105 probe carried and GREEN here); CI label
 scripts/v1437b106/.
 
 **PUBLISHED**: PENDING — not built/published yet (no beta106 tag/run).
+
+
+## THE BETA107 ROUND RECORD (2026-12-31, zai — THE DEFAULT-SIZE TRUTH + SPLIT CONTROL ROUND; v1.4.37-beta107 vc254, the TWENTY-SEVENTH GitHub-built beta)
+
+**ROLE / ORDER (the LIVE-PUSH consultation law, first round under it)**:
+Freebuff = thinker + coder on `freebuff/b107` (created from the wip/v1437
+head 8d5f6ff2), zai = reviewer + fixer + the ONLY publisher. At round's end
+Freebuff had pushed NOTHING to freebuff/b107 — the branch carried only
+zai's four live commits (4e5a550e P1.1, 39d4e9da P1.2, 4a7c66d3 P1.3+P3,
+c5473a91 P2), so the consultation was one-sided: no Freebuff execution
+arrived to review, and their answer to zai's commits is absent. The branch
+merges into wip/v1437 when both agree green — with one side silent, zai
+integrates on its own review + the gate ladder (the owner's mission stands
+above the consultation; the trail records the absence honestly). L1 + L2
+(first round under both) recorded above.
+
+**THE COMPLAINT (evidence pack A, Realme RMX2020 Android 10)**: idle Data
+floor 148 MB on a long-used install — must become <=50 MB; the container
+cycle must not leave Data grown. Pack B (the beta106 log): three breakdown
+lines with `other=102408kb/102385kb/102227kb` (~100 MB UNCLASSIFIED),
+`filtersDerived=15888kb`, `prefs=8356kb`, `webViewDefault=7028kb`,
+`offline=2240kb`, `partial=1` (every launch), `delete=0 kept=1` x2 (saved
+containers never trimmed), NO split pick/swap lines (the beta106 gap).
+
+(P1.1) **THE ~100 MB "other" NAMED (from code + device math)**:
+`files/voicemodels/` keeps BOTH tiers — moonshine-base-ONNX ~67 MB AND
+moonshine-tiny-ONNX ~32 MB (pruneLegacy keeps both names, so a tier switch
+never frees the other); `files/favicons/`; every unnamed WebView subtree.
+StorageTruth v2: `other` splits into voiceModels, favicons, codeCache,
+gpuCache, blob, localStorage, serviceWorker, sharedProto, fontCache, pnacl,
+webviewMisc, trulyUnknown (the residual); the unnamed share folds into the
+owner's bucket (webViewDefault for the flat root, profiles for a named
+profile — beta106 line continuity), ` voiceTop=`/` prefsTop=` name the
+biggest model dirs and pref files (.xml stripped — a device question
+answered in code: the 8 MB prefs needs the DEVICE's prefsTop to name; the
+classes the app can mis-guess do not exist).
+(P1.1b) **THE WALK RESUMES**: partial=1 every beta106 launch — the 300 ms
+deadline hits mid-tree on the Realme and the next launch restarted from
+zero. v2 checkpoints (`files/storage_walk.json`: categories + pending
+queue, 6 h max age); fast pass names class EXISTENCE always
+(`seen=N classes`); the resumed pass answers `resumed=1`; the deadline
+check became `>=` (a zero-budget pass is partial NOW — the same-ms boundary
+Robolectric exposed: a walk that spent literally no time must not count it
+as free). A FIX THE PROBES CAUGHT: profile-internal Cache/HTTP Cache
+originally folded into `profiles` — INVISIBLE to the reader wanting to know
+what a trim frees; now `webviewMisc` IS the cache-class-inside-profiles
+bucket (trim-able, shown), while Cookies/Network/Web Data ride the
+owner's unnamed bucket. httpCache is now EXPLICITLY Android's Cache share
+(`s.cache` never re-absorbed into Data — the beta106 categoriesSum test
+caught the regression in v2's rewrite).
+(P1.2) **THE VOICE MODELS ROW**: Settings > Advanced (2 taps; deep-link
+pick=voice_models), the search index finds it by "voice"; per-tier sizes +
+total (both dirs are keepers — that IS the ~100 MB); Delete = model FILES
+only (the tier choice survives), the honest note (voice search falls back
+to the phone's engine; Bolt's model downloads again on next use);
+`voice models delete freedBytes=` + `phase=afterVoiceDelete` breakdown.
+NEVER automatic: the deep-reclaim NEVER touches voicemodels/ — only the
+user's Delete does (a law, not a preference).
+(P1.3) **RECLAIM THE CACHE-CLASS**: filtersDerived (15.9 MB on the log)
+evicts at shutdown + caps 8 MB (16->8) in the budget pass and the deep
+reclaim (`filters evict files= freedBytes= rederive=asset-then-update`;
+the engine rebuilds from the bundled assets and re-updates — custom/user
+lists NEVER candidates, a named probe law); the dangling per-profile prefs
+sweep (`Profile <n>.xml` whose dir and registration are both gone — the
+beta92-105 close-law era corpses); prefs >4 KB migration to files/ + pointer
+is NOT shipped this round (see disagreements).
+(P3) **THE INACTIVE-CONTAINER DIET**: kept=1 (a SAVED tab references, no
+LIVE tab rides) loses Cache/HTTP Cache/Code Cache/GPUCache/shader/media
+INSIDE its profile dir at shutdown and on budget-over; Cookies, Local
+Storage, IndexedDB, Service Worker stay (the container must still be
+logged in when the workspace returns); `profile trim n=<slot> kept=1
+freedBytes=` (+ `exit profile trim kept=1 profiles= freedBytes=` at
+shutdown). Mapped slots named, referenced-unmapped names n=-1; refs==null
+(unreadable session) => never a guess (return).
+(P2) **THE SPLIT CONTROL**: the handle band carries the chips ("▲ pick
+tab" left, "▼ pick tab" right): the tab sheet scoped to that pane (▲/▼
+markers + the container dot), choosing mounts it THERE (the ordinary
+showTab pass builds/wires, remountSplitFor re-pairs — the other pane
+untouched), choosing the OTHER pane's current tab SWAPS; `Swap top <->
+bottom` rides the presets menu + a double-tap on the handle (350 ms);
+members exchange, the ratio COMPLEMENTS (each tab keeps its screen share —
+the window is symmetric, `clamp(x) + swapclamp(1-x) = 1`, the beta107
+SplitRatioTest law), history/containers survive; `split pick pane=top|bot
+tab= idx= title=` / `split swap ratio=top= bot=`.
+
+**DISAGREEMENTS WITH THE BRIEF (reality wins)**: (a) prefs compaction
+(>4 KB values to files/ with a pointer): NOT SHIPPED — SharedPreferences
+files are XML; a value >4 KB is possible but NONE of the app's known pref
+keys plausibly carries one (the 8 MB prefs is most likely many small files
+or the Chromium per-profile prefs the dangling sweep now reaps); shipping
+a pointer indirection adds a migration risk for an unproven gain. The
+honest path: prefsTop names the biggest files on the owner's device, and
+the NEXT round targets what it actually names. (b) "two-pass walk ...
+totals reconcile with Android Settings Data within +/-5%": the DEFINITION
+is already reconciled (blocks, cache excluded, external files included) —
+the RESIDUAL risk is the resumable walk's partial state (partial=1
+undercounts until it converges); the line SAYS so (partial=/pending=/
+resumed=), and the checklist reads it after the second launch. (c) the
+brief's class list named `crashpad`; the class is `crash` (beta106's name
+— continuity). (d) `offline` (2.2 MB): classified since beta106 (kept
+honest — eviction unproven re-downloadable), untouched. (e) webViewDefault
+trim (P1.3's "trim cache-class inside Default"): Default's Cache/HTTP
+Cache bytes are inside cache/ on Android WebView (BuildCachePath — the
+named-profile case beta106 pinned), so the class `webviewMisc` (inside
+profiles) is the honest trim surface; the DEFAULT profile's own cache is
+already Android-Cache, evicted by the budget's HTTP-cache path. (f) probe
+RED count: 59 (not the brief's 46 — v2 asserts more classes; the number is
+the probe's own, quoted in its output).
+
+**PROBES/GATES**: instant_load_probe_beta107 RED 59 on pristine 8d5f6ff2
+-> GREEN; StorageTruthTest +4 (the hoard named, the sub-classes, prefsTop,
+the resumable walk), ReclaimV2Test +3 (the diet: caches go / login state
+stays / a LIVE profile untouched; the dangling prefs; the filter eviction
+with the user's list safe), SplitRatioTest +1 (the swap complement).
+Robolectric 205/0/0/3 (197 + 8). Rung #200 test_v1528 (A-H) after
+test_v1527; repin_gates_1528 (177 files, idempotent 0; the beta105 AND
+beta106 probes carried, both GREEN here; the beta106 gate's filter-cap pin
+dated-re-pointed 16->8 MB — the beta107 law change, never a weaken); CI
+label 205/0/0/3; beta107 on both byte-identical copies. Evidence under
+scripts/v1437b107/.
+
+**PUBLISHED (L1, the first Actions-only round — the tag push auto-ran
+release.yml, run 52796459192, no dispatch, no local build)**: cert pinned
+THREE times (keytool pre-build + apksigner on the final APK in CI +
+apksigner on the anonymous download-back locally), APK 2,909,239 B
+(sha256 23692959…597f, md5 ad93d1cd…cab9), aapt2 badging vc254/
+1.4.37-beta107, SOURCE then RELEASES (both isPrerelease=true), /latest
+stays v1.4.36 on both, download-back byte-identical on both, main
+unmoved. The records commit follows the tag (this commit). The LEGACY
+keystore password (the one in the offline "Bolt
+Signing Backup from ZAi" file — PKCS12, alias bolt; the rotated
+Bolt-Keystore-Password.txt value is STALE; the literal never rides this
+repo — it lives in GitHub secrets + the offline backup), cert pin
+bcd57eb42ca770a340f78ad64b56999d6238f88ab194cc8c787ee46082938ae4 EXACT
+(verified against the CI run's own printout BEFORE any release object is
+created), asset <3,000,000 B, aapt2 badging vc254/1.4.37-beta107, dual
+publish SOURCE first then RELEASES (prerelease=true), /latest stays
+v1.4.36 on both, anonymous download-back byte-verified (sha256+md5+size),
+main unmoved, the records commit follows the tag.
+
+**FUTURE (the next round's candidates)**: (1) the owner's device checklist
+is the acceptance: prefsTop's named files decide the prefs compaction
+question; (2) if idle Data still >50 MB with voice models kept, the next
+hoard is named by the breakdown itself (trulyUnknown <=10 MB is the law);
+(3) split: pane-independent scroll-position memory + a "close pane"
+gesture; (4) the diet could run on workspace-switch too (today: shutdown
++ budget-over); (5) the offline class: prove re-downloadability or keep
+it honest.
