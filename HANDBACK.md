@@ -1,4 +1,94 @@
-# HANDBACK — v1.4.37-beta108 (THE VOICE-MODEL SETTINGS TRUTH + STORAGE DIET ROUND)
+# HANDBACK — v1.4.37-beta109 (SETTINGS PARITY + SPLIT PER-PANE BARS + LAST-BLOAT DIET; TinyASR staged)
+
+versionCode 256 / 1.4.37-beta109 on branch freebuff/b109 from wip/v1437 head
+963a03ba (beta108 vc255 verified). main UNMOVED. Freebuff = thinker + coder;
+zai = reviewer/fixer/ONLY publisher. This is the ONE beta109 edition; the
+beta108 and older editions follow below as history.
+
+## (0) THE BETA109 ROUND
+
+### 0.1 P1 — SETTINGS SEARCH PARITY
+- ROOT CAUSE (beta108): the Interaction search entries deep-linked to
+  AppearanceActivity / QuickActionsActivity / the settings top page;
+  SettingsItemsActivity had no buildInteractions() and no interactions
+  category, so the ENTIRE Interactions section existed only in search.
+- FIX: real buildInteractions() with 8 rows (Voice search bound to new pref
+  voiceSearch default true and honoured by BrowserActivity.startVoiceSearch;
+  Pull to refresh; Address bar at bottom; Edge swipe; Hide bars when
+  scrolling; Haptic feedback; Long-press toolbar buttons; Animation speed).
+  BaseListActivity.rowsSnapshot() + scrollToRowTitle() + flash; SettingsItems
+  reads pick=<title> and logs settings pick cat=<cat> pick=<title> found=1.
+  Both indexes carry destCat/destPick and log settings parity entries=<n>
+  phantoms=0; interactions logs settings interactions built rows=8.
+- PERMANENT GATE: SettingsParityTest enumerates buildIndex() and fails on any
+  phantom; probe beta109 checks B1-B14.
+- 10 TERMS TO TAP: voice, voice search, interaction, gesture, desktop,
+  userscript, haptics, pull to refresh, address bar bottom, animation speed.
+
+### 0.2 P2 — SPLIT PER-PANE BARS + GROUPED PICK + SWAP
+- Each pane has its own 44 dp bar [tab title][search/URL field][overflow].
+  Field calls loadInTab in THAT pane only; global chrome yields (top_group and
+  bottombar GONE, content insets 0). Diag split bar pane=top|bot action=search.
+- Title button / overflow Choose tab opens the EXISTING grouped TabsActivity in
+  pick_pane mode; returns tab_tid via onActivityResult. Re-pick same tab is a
+  NO-OP (split pick pane=... tab=... via=tabmenu noop=1); other pane's tab
+  auto-swaps with toast; normal pick logs via=tabmenu.
+- One visible swap button on the slim hairline divider (28 dp band, drag != tap;
+  long-press presets 30/50/70). Old thick pick chips RETIRED.
+  Diag split swap top=<idx> bot=<idx> ratio=<a>/<b>.
+- Web stays child 0 so the beta105 SplitViewTest contract holds.
+
+### 0.3 P3 — TINYASR STAGED, BLOOD DEFERRED
+- TinyASR is NOT shipped this round: no Rust/NDK cargo-ndk, no Android SDK and
+  no ARM device in the Freebuff workspace to prove load + streaming partials +
+  spectrum. Dossier scripts/v1437b109/TINYASR_DOSSIER.md and exact blocking
+  gate scripts/v1437b109/BLOCKING_GATE.md for beta110. Nothing half-wired.
+- Blood port DEFERRED roadmap note added to MAINTAINER.md (macOS/Metal only).
+
+### 0.4 P4 — LAST-BLOAT DIET + HONEST DIAGS
+- Favicon 1 MB LRU cap now runs at startup (BoltApp) and exit (CacheGuard),
+  diag favicons evict freedBytes=. IncognitoWipe physically deletes
+  app_webview_boltinc + no_backup/.webview_boltinc* on incognito close, app
+  exit and cache-guard, diag incognito wipe freedBytes=. Cache-guard exit line
+  now carries freedBy=... summing exactly to freed= plus found= post-sweep
+  classes; ls-kept 1mb (logins) preserved.
+- Offline pages (files/offline, saved .mht) are USER DATA: kept, never
+  auto-evicted. Note difference: brief says offline was freed at 10:54, but
+  the 11:16 log lists files:offline=2mb present; the code treats it as user
+  data and the Storage report says so ([U]).
+- StorageTruth report adds [C]/[U] badges and the ~5.7 MB code_cache/ART/
+  installer gap explanation.
+- One-active-tier verify: beta108 default active tier is moonshine-base
+  (voiceModel=0 -> base); the owner's surviving voiceTop=moonshine-base-ONNX
+  WAS the active tier, so no wrong-tier bug; preserved.
+
+### 0.5 HONEST VERIFICATION STATUS
+- Static: probe beta109 RED 55 on pristine beta108 HEAD, GREEN on this tree;
+  test_v1530 GREEN; repin_gates_1530 idempotent (0 on rerun); beta108/beta107/
+  beta106 probes GREEN. No compile/Robolectric/device run possible here (no
+  JDK/Gradle/Android SDK). Expected Robolectric tally 216/0/0/3 (+5 tests).
+  CI is the first compile; zai reviews/fixes on branch.
+- Storage before/after table, incognito proof, parity enumeration and review
+  trail live in scripts/v1437b109/.
+
+### 0.6 OWNER DEVICE CHECKLIST (RMX2020 Android 10)
+1. Settings search: tap all 10 terms above — every result lands on a real row;
+   browse Interactions and toggle Voice search, gestures, haptics.
+2. Split: each pane has its own bar; search top navigates ONLY top; title
+   button opens normal grouped tab menu; pick into pane; pick other pane tab
+   auto-swaps; re-pick same tab does NOT reload; swap button swaps with ratio
+   complement; slim divider drag + long-press presets; exit/re-enter restores.
+3. Storage: idle Data stays <=50 MB with models deleted (37.48 MB win kept);
+   favicons <=1 MB; incognito dir gone after private session exit; cache-guard
+   line freedBy sums honestly; offline pages still listed as user data.
+4. Voice: beta108 wins preserved (models row, per-model delete, delete all,
+   keep-OFF shutdown evict); TinyASR not present until beta110 gate clears.
+5. Regressions: container close delete=1, workspace switch, shutdown cache
+   clear, launch ~950ms, animations smooth.
+
+### (history) the beta108 edition follows
+
+## v1.4.37-beta108 edition (archived below as history)
 
 versionCode 255 / "1.4.37-beta108" on wip/v1437 (main UNMOVED). Base = the
 PUBLISHED beta107 vc254 (wip head 311ac073; Actions run 52796459192; APK

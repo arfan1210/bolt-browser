@@ -26,7 +26,7 @@ B. THE LIVE APPLY — Off = the master off + the tunnel clear (the beta24
 C. THE THIS-SITE RETIREMENT — gone from the shield sheet; showSiteSettings
    intact (every per-site escape preserved).
 D. THE PRESERVATION LIST — the ten beta69-80 laws, none reverted.
-E. THE VERSION PINS + THE WIRING — 228 / 1.4.37-beta108, the About slide,
+E. THE VERSION PINS + THE WIRING — 228 / 1.4.37-beta109, the About slide,
    the rung wiring, the sweep, the RED transcript + the probe GREEN.
 F. THE CI CUTOVER — the workflow file + its byte-identity + the two
    runner-path corpse fixes (no setup-android; the resolved sdkmanager).
@@ -178,8 +178,8 @@ need(BA.count("loadslow") + BA.count("loadSlow") >= 1,
      "10. the diet-gated loadslow diagnostics")
 
 print("E. THE VERSION PINS + THE WIRING")
-need("versionCode 255" in GRADLE and 'versionName "1.4.37-beta108"' in GRADLE,
-     "versionCode 255 / versionName 1.4.37-beta108")
+need("versionCode 256" in GRADLE and 'versionName "1.4.37-beta109"' in GRADLE,
+     "versionCode 256 / versionName 1.4.37-beta109")
 need(CHG.find("## [1.4.37-beta81]") != -1  # v1.4.37-beta85 re-point (2026-12-27): the beta-entry pin rides CHANGELOG.md now — the About array is STABLE-ONLY (the array retirement law); the entries' ORDER lives in the full history file (newest section first)
      and CHG.find("## [1.4.37-beta81]") < CHG.find("## [1.4.37-beta80]")
      < CHG.find("## [1.4.37-beta79]"),
@@ -195,11 +195,11 @@ need(REDTXT != "" and "FAILURE" in REDTXT and "exit" not in REDTXT[:60],
      "the RED transcript rides scripts/v1437b81/red_shield_slider_probe.txt "
      "(the pristine-beta80 probe failure, the count from the transcript)")
 r = subprocess.run([sys.executable,
-                    os.path.join(ROOT, "scripts/instant_load_probe_beta108.py")],
+                    os.path.join(ROOT, "scripts/instant_load_probe_beta109.py")],
                    capture_output=True, text=True)
 need(r.returncode == 0,
-     "the probe is GREEN on this tree (instant_load_probe_beta108 — the "
-     "RED-on-pristine-beta107 instrument; the beta102 probe RETIRES behind "
+     "the probe is GREEN on this tree (instant_load_probe_beta109 — the "
+     "RED-on-pristine-beta108 instrument; the beta102 probe RETIRES behind "
      "it, the standing convention)")
 
 print("F. THE CI CUTOVER (this round's infra, the first GitHub-built beta)")

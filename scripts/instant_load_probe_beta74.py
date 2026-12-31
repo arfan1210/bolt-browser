@@ -392,9 +392,9 @@ need(COUNTER is not None
 
 
 print("E. THE VERSION PINS + THE WIRING")
-need("versionCode 255" in GRADLE
-     and 'versionName "1.4.37-beta108"' in GRADLE,
-     "build.gradle: versionCode 255 / versionName 1.4.37-beta108")
+need("versionCode 256" in GRADLE
+     and 'versionName "1.4.37-beta109"' in GRADLE,
+     "build.gradle: versionCode 256 / versionName 1.4.37-beta109")
 need(chg85.find("## [1.4.37-beta74]") < chg85.find("## [1.4.37-beta73]")  # v1.4.37-beta85 re-point (2026-12-27, the merge + the STABLE-ONLY array retirement)
      and chg85.find("## [1.4.37-beta73]") < chg85.find("## [1.4.37-beta72]"),
      "the About changelog order (beta74 at [0], beta73 slid to [1], "

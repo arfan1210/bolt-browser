@@ -214,9 +214,9 @@ need('"dark e2 host=" + host + " engine=algdark"' in BA,
      "the E2 per-host diag line stays")
 
 print("E. THE VERSION PINS + THE ABOUT ORDER + THE WIRING")
-need("versionCode 255" in GRADLE
-     and 'versionName "1.4.37-beta108"' in GRADLE,
-     "build.gradle: versionCode 255 / versionName 1.4.37-beta108")
+need("versionCode 256" in GRADLE
+     and 'versionName "1.4.37-beta109"' in GRADLE,
+     "build.gradle: versionCode 256 / versionName 1.4.37-beta109")
 need(CHG.find("## [1.4.37-beta73]") < CHG.find("## [1.4.37-beta72]")  # v1.4.37-beta85 re-point (2026-12-27): the beta-entry pin rides CHANGELOG.md now — the About array is STABLE-ONLY (the array retirement law); the entries' ORDER lives in the full history file (newest section first)
      and CHG.find("## [1.4.37-beta72]") < CHG.find("## [1.4.37-beta71]"),
      "the About changelog order (beta73 at [0], beta72 slid to [1], "

@@ -1,0 +1,68 @@
+A. the version
+  FAIL: A1 versionCode 256 / 1.4.37-beta109
+  FAIL: A2 the CHANGELOG carries the beta109 entry
+B. P1 — SETTINGS SEARCH PARITY
+  FAIL: B1 SettingsItemsActivity BUILDS an Interactions section
+  FAIL: B2 Interactions row: "Voice search"
+  FAIL: B2 Interactions row: getString(R.string.pull_to_refresh)
+  FAIL: B2 Interactions row: getString(R.string.url_bar_bottom)
+  FAIL: B2 Interactions row: getString(R.string.edge_swipe)
+  FAIL: B2 Interactions row: getString(R.string.hide_bars_scroll)
+  FAIL: B2 Interactions row: getString(R.string.haptics)
+  FAIL: B2 Interactions row: getString(R.string.long_press_actions)
+  FAIL: B3 diag settings interactions built rows=<n>
+  FAIL: B4 the interactions category dispatches to the builder (+ title)
+  FAIL: B5 SettingsItemsActivity consumes the pick extra and scrolls to the row
+  FAIL: B6 diag settings pick cat=... pick=... found=1
+  FAIL: B7 BaseListActivity can scroll to/highlight a titled row + snapshot rows
+  FAIL: B8 SettingsHome index entries carry destCat/destPick
+  FAIL: B9 diag settings parity entries=<n> phantoms=0 (home)
+  FAIL: B10 diag settings parity entries=<n> phantoms=0 (deep index)
+  FAIL: B11 Interaction entries deep-link to the real interactions rows
+  FAIL: B12 Voice search is a real pref-backed row
+  FAIL: B13 BrowserActivity.startVoiceSearch honours the pref
+  FAIL: B14 permanent Robolectric parity gate enumerates index <-> rows
+C. P2 — SPLIT PER-PANE BARS + GROUPED PICK + SWAP + SLIM DIVIDER
+  FAIL: C1 BrowserActivity carries buildSplitPaneBar
+  FAIL: C1 BrowserActivity carries TAG_SPLIT_BAR
+  FAIL: C1 BrowserActivity carries splitTopBar
+  FAIL: C1 BrowserActivity carries splitBotBar
+  FAIL: C1 BrowserActivity carries submitSplitPaneInput
+  FAIL: C1 BrowserActivity carries openSplitTabMenu
+  FAIL: C1 BrowserActivity carries applySplitChrome
+  FAIL: C1 BrowserActivity carries REQ_SPLIT_PICK_TOP
+  FAIL: C1 BrowserActivity carries REQ_SPLIT_PICK_BOT
+  FAIL: C2 pane field submits through the normal resolver into THAT pane only
+  FAIL: C3 diag split bar pane=top|bot action=search|pick|swap|overflow
+  FAIL: C4 the EXISTING grouped tabs menu opens in pick-for-pane mode
+  FAIL: C5 re-picking the pane's own tab is a NO-OP (no remount/reload)
+  FAIL: C6 picking the other pane's tab auto-swaps
+  FAIL: C7 diag split swap top=<idx> bot=<idx> ratio=<a>/<b>
+  FAIL: C8 visible one-tap swap button on the divider
+  FAIL: C9 the old thick pick-line chips are RETIRED
+  ok:   C10 global chrome yields in split (no double bars)
+  FAIL: C11 web stays child 0 so the beta105 split probe contract holds
+  FAIL: C12 Robolectric probe for bars/no-op/auto-swap/swap
+D. P3 — TINYASR (staged, never half-wired) + Blood note
+  FAIL: D1 TinyASR dossier records the staging
+  FAIL: D2 exact blocking gate (CI .so build, sha256, on-device check)
+  FAIL: D3 Blood deferral roadmap note in MAINTAINER.md
+  ok:   D4 nothing half-wired for TinyASR in the APK this round
+E. P4 — LAST-BLOAT DIET + HONEST DIAGS
+  FAIL: E1 favicon LRU cap logs freedBytes
+  FAIL: E2 favicon sweep runs at startup (BoltApp), not only close-Bolt
+  ok:   E3 the 1 MB cap and its sweep exist
+  FAIL: E4 IncognitoWipe physically removes the suffixed WebView dirs
+  FAIL: E5 diag incognito wipe freedBytes=<n>
+  FAIL: E6 cache-guard exit runs the incognito wipe
+  FAIL: E7 incognito browser + switcher close doors wipe
+  FAIL: E8 cache-guard exit labels freedBy (sums to freed=) + found= per class
+  ok:   E9 ls-kept (logins) behaviour preserved
+  FAIL: E10 Storage report: cache-class vs user-data badges, offline kept, gap explanation
+  FAIL: E11 offline pages classified as user data
+  ok:   E12 beta108 voice wins preserved
+F. THE FENCES
+  FAIL: F1 the rung is wired after test_v1529
+  FAIL: F2 release.sh carries the rung
+
+RED 55 — the v1.4.37-beta109 probe fails

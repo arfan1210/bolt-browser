@@ -1,5 +1,43 @@
 # Changelog
 
+## [1.4.37-beta109] — 2026-12-31 (Round 4: SETTINGS PARITY + SPLIT PER-PANE BARS + LAST-BLOAT DIET; TinyASR staged)
+
+versionCode 256 / "1.4.37-beta109". Base: published beta108 vc255.
+
+(P1) **SETTINGS SEARCH PARITY.** The whole Interactions section was indexed
+but never built (search landed on the settings top page). A real
+`interactions` section now builds Voice search (new `voiceSearch` pref,
+default on, gates the mic), Pull to refresh, Address bar at bottom, Edge
+swipe, Hide bars, Haptics, Long-press buttons and Animation speed. Every
+deep-linkable search entry now carries `pick=<row title>`; the destination
+list scrolls to and flashes that row (`settings pick cat=… pick=… found=1`)
+with `settings parity entries=<n> phantoms=0` and `settings interactions
+built rows=<n>` diagnostics. Permanent Robolectric gate
+(`SettingsParityTest`) enumerates the index and fails on any phantom.
+
+(P2) **SPLIT PER-PANE BARS.** Each pane gets its own compact 44 dp bar
+[tab title ▾][search/URL field][overflow ⋮]; the field navigates ONLY that
+pane (`split bar pane=top|bot action=search`). The title button opens the
+ordinary GROUPED tab switcher in pick-for-pane mode (`via=tabmenu`);
+re-picking the pane's own tab is a no-op (`noop=1`), picking the other
+pane's tab auto-swaps with a toast. One visible ⇅ swap button sits on the
+slim hairline divider (28 dp touch band, long-press 30/50/70); the thick
+pick chips are retired. `split swap top=<idx> bot=<idx> ratio=<a>/<b>`.
+
+(P3) **TINYASR — CLEANLY STAGED FOR beta110.** No half-wired engine: the
+workspace has no Rust/NDK cross-compile toolchain and no ARM device to
+prove load/streaming/spectrum. Dossier + exact blocking gate in
+`scripts/v1437b109/`. Blood stays deferred (roadmap note in MAINTAINER).
+
+(P4) **LAST-BLOAT DIET + HONEST DIAGS.** Favicon 1 MB LRU cap now runs at
+startup and exit with `favicons evict freedBytes=`; incognito WebView dirs
+(`app_webview_boltinc`, `no_backup/.webview_boltinc`) are physically wiped on
+incognito close/exit (`incognito wipe freedBytes=`); cache-guard exit line
+now labels `freedBy=…` summing exactly to `freed=` and `found=…` for the
+post-sweep per-class list (keeps `ls-kept`). Offline pages classified as
+user data (`files/offline`, saved .mht — never evicted); Storage report
+adds [C]/[U] badges and the ~5.7 MB code_cache/ART/installer gap note.
+
 ## [1.4.37-beta108] — 2026-12-31 (Round 4 HOTFIX 17: THE VOICE-MODEL SETTINGS TRUTH + STORAGE DIET ROUND)
 
 versionCode 255 / "1.4.37-beta108". Base: the PUBLISHED beta107 vc254

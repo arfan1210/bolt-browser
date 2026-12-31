@@ -65,12 +65,12 @@ WF = rd_opt(".github/workflows/release.yml")
 WF2 = rd_opt("scripts/ci/release.yml")
 
 print("A. THE VERSION STAMP + THE ROUND'S IDENTITY")
-need("versionCode 255" in GRADLE, "A1 versionCode 255")
-need('versionName "1.4.37-beta108"' in GRADLE, "A2 versionName 1.4.37-beta108")
-need("## [1.4.37-beta108]" in CHANGELOG
-     and CHANGELOG.index("## [1.4.37-beta108]") < CHANGELOG.index("## [1.4.37-beta103]"),
+need("versionCode 256" in GRADLE, "A1 versionCode 256")
+need('versionName "1.4.37-beta109"' in GRADLE, "A2 versionName 1.4.37-beta109")
+need("## [1.4.37-beta109]" in CHANGELOG
+     and CHANGELOG.index("## [1.4.37-beta109]") < CHANGELOG.index("## [1.4.37-beta103]"),
      "A3 the CHANGELOG carries the beta104 entry at the top")
-need("Round 4" in CHANGELOG.split("## [1.4.37-beta108]")[1][:400],
+need("Round 4" in CHANGELOG.split("## [1.4.37-beta109]")[1][:400],
      "A4 the entry names Round 4")
 
 print("B. A1/A2 — PERSISTENT CONTAINER IDENTITY")
@@ -278,10 +278,10 @@ need("joinProfileSweep();" in TF
 need("restoreTabIdentity_restoresHistAndContainerProfile" in WT,
      "F1b WorkspacesTabTest probe rides the tree")
 r = subprocess.run([sys.executable,
-                    os.path.join(ROOT, "scripts/instant_load_probe_beta108.py")],
+                    os.path.join(ROOT, "scripts/instant_load_probe_beta109.py")],
                    capture_output=True, text=True)
 need(r.returncode == 0,
-     "F2 the probe is GREEN on this tree (instant_load_probe_beta108)")
+     "F2 the probe is GREEN on this tree (instant_load_probe_beta109)")
 need("public static int pruneContainerProfiles(Context c)" in TAB
      and "public static boolean seedCopyArmed(int n)" in TAB
      and "public static String allocContainerProfileName(Context c, int n)" in TAB
@@ -304,7 +304,7 @@ need("containerProfile" in HAND and "LEGACY_CONTAINER_PROFILE_PREFIX" in HAND
      and "container fresh reroute n=" in HAND and "setAndAllowWhileIdle" in HAND,
      "F6b the HANDBACK carries the beta104 slices + standing code")
 need(HAND.count("# HANDBACK —") == 1
-     and HAND.startswith("# HANDBACK — v1.4.37-beta108")
+     and HAND.startswith("# HANDBACK — v1.4.37-beta109")
      and "# HANDBACK — v1.4.37-beta103" not in HAND,
      "F6c HANDBACK is ONE rebuilt beta104 edition (not appended to beta103)")
 need("1.4.37-beta104" not in ABOUT and "1.4.37-beta103" not in ABOUT,
@@ -318,7 +318,7 @@ need("THE BETA104 ROUND RECORD" in MAINT
 need(WF == WF2 and WF != ""
      and "211/0/0/3; beta108: the voice-model settings truth + storage diet probes (VoiceModelsTest) + beta107: the default-size truth + split-control probes (StorageTruthTest v2 + ReclaimV2Test + SplitRatioTest swap) + beta106: the storage-truth + adjustable-split probes (ContainerRegistryTest + StorageTruthTest + SplitRatioTest + DeepReclaimTest) + beta105: the split-view repair + voice Tier-A commit + pipe-rebuild + "
          "the close-law / reference-sweep / cache-budget probes" in WF,
-     "F9 both CI workflow copies are byte-identical with the 211/0/0/3 label")
+     "F9 both CI workflow copies are byte-identical with the 216/0/0/3 label")
 need("python3 scripts/test_v1525.py" in RELSH,
      "F10 the ladder wires test_v1525 (scripts/release.sh)")
 

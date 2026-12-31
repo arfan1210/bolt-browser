@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""instant_load_probe_beta108.py — v1.4.37-beta107 (THE DEFAULT-SIZE TRUTH +
+"""instant_load_probe_beta109.py — v1.4.37-beta107 (THE DEFAULT-SIZE TRUTH +
 SPLIT CONTROL ROUND)'s RED->GREEN instrument.
 
 RED exit-1-BY-DESIGN on the pristine beta106 tree (253 / 1.4.37-beta106: the
@@ -67,9 +67,9 @@ SRT = rd_opt("app/src/test/java/com/bolt/browser/util/SplitRatioTest.java")
 R2T = rd_opt("app/src/test/java/com/bolt/browser/core/ReclaimV2Test.java")
 
 print("A. the version")
-need("versionCode 255" in GRADLE and 'versionName "1.4.37-beta108"' in GRADLE,
-     "A1 versionCode 255 / 1.4.37-beta108")
-need("## [1.4.37-beta108]" in CHANGELOG, "A2 the CHANGELOG carries the beta107 entry")
+need("versionCode 256" in GRADLE and 'versionName "1.4.37-beta109"' in GRADLE,
+     "A1 versionCode 256 / 1.4.37-beta109")
+need("## [1.4.37-beta109]" in CHANGELOG, "A2 the CHANGELOG carries the beta107 entry")
 
 print("B. P1.1 THE HOARD IS NAMED (every class, no faceless 'other')")
 for k in ("voiceModels", "favicons", "codeCache", "gpuCache", "blob", "localStorage",
@@ -145,14 +145,17 @@ need("live.contains(name)" in _slice(TAB, "public static long[] trimSavedContain
 
 print("G. P2 THE SPLIT CONTROL (pick + swap, the beta106 laws kept)")
 _need = _slice(BA, 'divider.setContentDescription(', "} catch (Throwable ignored) {}", 8000)
-need('"▲ pick tab"' in _need and '"▼ pick tab"' in _need and "showSplitPanePicker(false)" in _need
-     and "showSplitPanePicker(true)" in _need,
-     "G1 the pick chips ride the handle band (top left, bottom right)")
-need("private void showSplitPanePicker(" in BA and "private void pickTabForPane(" in BA,
-     "G2 the per-pane picker sheet + the mount")
-need('"split pick pane=" + (botPane ? "bot" : "top")' in BA and '" tab=" + idx + " title="' in BA,
-     "G3 the line: split pick pane=top|bot tab=<idx> title=<t>")
-need("protected void swapSplitPanes()" in BA and '"split swap ratio=top="' in BA,
+# v1.4.37-beta109 (P2): the thick pick chips retire; each pane carries its
+# own bar and the title button opens the normal grouped tab menu.
+need('"▲ pick tab"' not in _need and '"▼ pick tab"' not in _need
+     and "buildSplitPaneBar" in BA and "openSplitTabMenu" in BA,
+     "G1 the thick pick chips are retired; per-pane bars + grouped tab-menu pick")
+need("protected void pickTabForPane(" in BA and "pickTabResult" in rd(
+         "app/src/main/java/com/bolt/browser/ui/TabsActivity.java"),
+     "G2 the grouped tab menu is the pick door + the mount")
+need('"split pick pane=" + pane' in BA and '" via=" + via' in BA,
+     "G3 the line: split pick pane=top|bot via=tabmenu (noop=1 / auto=swap)")
+need("protected void swapSplitPanes()" in BA and '"split swap top="' in BA,
      "G4 the swap: members exchange, the ratio complements, the line names it")
 need('"Swap top ↔ bottom"' in BA and "if (t.startsWith(\"Swap\")) { swapSplitPanes(); return true; }" in BA,
      "G5 the presets menu carries Swap")

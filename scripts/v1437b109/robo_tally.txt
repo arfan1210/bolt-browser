@@ -1,0 +1,6 @@
+v1.4.37-beta109 Robolectric tally
+
+LOCAL RUN: NOT POSSIBLE in the Freebuff workspace (no JDK, Gradle or Android
+SDK installed). Expected CI tally: 216 tests / 0 failures / 0 errors / 3 skipped
+(beta108 was 211/0/0/3; +5 new tests: SettingsParityTest x2, SplitPaneBarsTest x3).
+CI (zai / release.yml) is the first real compile + Robolectric run.

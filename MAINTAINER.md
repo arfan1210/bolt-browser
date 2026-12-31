@@ -626,6 +626,37 @@ the beta100 record archived.
 
 ## THE BETA107 ROUND RECORD (2026-12-31, zai — THE DEFAULT-SIZE TRUTH + SPLIT CONTROL ROUND; v1.4.37-beta107 vc254, the TWENTY-SEVENTH GitHub-built beta — PUBLISHED, Actions run 52796459192, dual prerelease, /latest v1.4.36) — the record MOVED to MAINTAINER-ARCHIVE.md per the size policy (the beta108 round's own application); its laws ride THE PRESERVATION LIST and the era rungs
 
+## ROADMAP — Blood port (DEFERRED, owner decision 2026-12-31)
+
+Blood port (`mahimairaja/tinyasr.blood`) DEFERRED — macOS/Apple-GPU-only
+today (Metal kernels, Blood 0.0.26 pre-alpha, no Android path); re-evaluate
+when an Android/ARM path or upstream support appears; watch the repo. No
+Blood code ships this round. TinyASR (the Rust engine) is the third engine
+candidate staged for beta110; see `scripts/v1437b109/TINYASR_DOSSIER.md`.
+
+## THE BETA109 ROUND RECORD (v1.4.37-beta109, versionCode 256)
+
+Branch `freebuff/b109` from wip/v1437 head 963a03ba (beta108 vc255).
+- P1 settings parity: real `interactions` section (8 rows, Voice search bound
+  to pref `voiceSearch` default on; BrowserActivity.startVoiceSearch honours it),
+  `pick=<title>` deep links + `scrollToRowTitle`, `settings pick cat=... found=`,
+  `settings parity entries=<n> phantoms=0`, `settings interactions built rows=`.
+  Permanent Robolectric gate `SettingsParityTest`.
+- P2 split: per-pane 44 dp bars [title][field][overflow], field navigates only
+  that pane; title opens existing grouped TabsActivity in pick_pane mode;
+  same-tab pick no-op; other-pane pick auto-swaps; visible swap button on slim
+  hairline divider; old thick pick chips retired; `SplitPaneBarsTest`.
+- P3 TinyASR staged cleanly (no half-wire): dossier + blocking gate in
+  scripts/v1437b109/. Blood deferral roadmap note above.
+- P4: favicon 1 MB sweep at startup+exit; IncognitoWipe physical dir wipe;
+  cache-guard `freedBy=` sums to `freed=` + `found=` post-sweep classes;
+  offline kept as user data; StorageTruth [C]/[U] badges + ~5.7 MB gap note.
+- Gates: `scripts/instant_load_probe_beta109.py` (RED 55 on beta108 head,
+  GREEN tree), `scripts/test_v1530.py`, `scripts/repin_gates_1530.py`,
+  release.sh rung, CI label 216/0/0/3 (expected; CI first compile).
+- Honest limit: no JDK/Gradle/Android SDK in Freebuff workspace, so compile +
+  Robolectric + device checks are for CI/zai/owner; static gates only locally.
+
 ## THE BETA108 ROUND RECORD (2026-12-31, zai + Freebuff — THE VOICE-MODEL SETTINGS TRUTH + STORAGE DIET ROUND; v1.4.37-beta108 vc255, the TWENTY-EIGHTH GitHub-built beta)
 
 **THE CONSULTATION (L2, round 2 — the first round Freebuff showed up for).**

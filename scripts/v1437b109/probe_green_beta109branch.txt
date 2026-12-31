@@ -1,0 +1,68 @@
+A. the version
+  ok:   A1 versionCode 256 / 1.4.37-beta109
+  ok:   A2 the CHANGELOG carries the beta109 entry
+B. P1 — SETTINGS SEARCH PARITY
+  ok:   B1 SettingsItemsActivity BUILDS an Interactions section
+  ok:   B2 Interactions row: "Voice search"
+  ok:   B2 Interactions row: getString(R.string.pull_to_refresh)
+  ok:   B2 Interactions row: getString(R.string.url_bar_bottom)
+  ok:   B2 Interactions row: getString(R.string.edge_swipe)
+  ok:   B2 Interactions row: getString(R.string.hide_bars_scroll)
+  ok:   B2 Interactions row: getString(R.string.haptics)
+  ok:   B2 Interactions row: getString(R.string.long_press_actions)
+  ok:   B3 diag settings interactions built rows=<n>
+  ok:   B4 the interactions category dispatches to the builder (+ title)
+  ok:   B5 SettingsItemsActivity consumes the pick extra and scrolls to the row
+  ok:   B6 diag settings pick cat=... pick=... found=1
+  ok:   B7 BaseListActivity can scroll to/highlight a titled row + snapshot rows
+  ok:   B8 SettingsHome index entries carry destCat/destPick
+  ok:   B9 diag settings parity entries=<n> phantoms=0 (home)
+  ok:   B10 diag settings parity entries=<n> phantoms=0 (deep index)
+  ok:   B11 Interaction entries deep-link to the real interactions rows
+  ok:   B12 Voice search is a real pref-backed row
+  ok:   B13 BrowserActivity.startVoiceSearch honours the pref
+  ok:   B14 permanent Robolectric parity gate enumerates index <-> rows
+C. P2 — SPLIT PER-PANE BARS + GROUPED PICK + SWAP + SLIM DIVIDER
+  ok:   C1 BrowserActivity carries buildSplitPaneBar
+  ok:   C1 BrowserActivity carries TAG_SPLIT_BAR
+  ok:   C1 BrowserActivity carries splitTopBar
+  ok:   C1 BrowserActivity carries splitBotBar
+  ok:   C1 BrowserActivity carries submitSplitPaneInput
+  ok:   C1 BrowserActivity carries openSplitTabMenu
+  ok:   C1 BrowserActivity carries applySplitChrome
+  ok:   C1 BrowserActivity carries REQ_SPLIT_PICK_TOP
+  ok:   C1 BrowserActivity carries REQ_SPLIT_PICK_BOT
+  ok:   C2 pane field submits through the normal resolver into THAT pane only
+  ok:   C3 diag split bar pane=top|bot action=search|pick|swap|overflow
+  ok:   C4 the EXISTING grouped tabs menu opens in pick-for-pane mode
+  ok:   C5 re-picking the pane's own tab is a NO-OP (no remount/reload)
+  ok:   C6 picking the other pane's tab auto-swaps
+  ok:   C7 diag split swap top=<idx> bot=<idx> ratio=<a>/<b>
+  ok:   C8 visible one-tap swap button on the divider
+  ok:   C9 the old thick pick-line chips are RETIRED
+  ok:   C10 global chrome yields in split (no double bars)
+  ok:   C11 web stays child 0 so the beta105 split probe contract holds
+  ok:   C12 Robolectric probe for bars/no-op/auto-swap/swap
+D. P3 — TINYASR (staged, never half-wired) + Blood note
+  ok:   D1 TinyASR dossier records the staging
+  ok:   D2 exact blocking gate (CI .so build, sha256, on-device check)
+  ok:   D3 Blood deferral roadmap note in MAINTAINER.md
+  ok:   D4 nothing half-wired for TinyASR in the APK this round
+E. P4 — LAST-BLOAT DIET + HONEST DIAGS
+  ok:   E1 favicon LRU cap logs freedBytes
+  ok:   E2 favicon sweep runs at startup (BoltApp), not only close-Bolt
+  ok:   E3 the 1 MB cap and its sweep exist
+  ok:   E4 IncognitoWipe physically removes the suffixed WebView dirs
+  ok:   E5 diag incognito wipe freedBytes=<n>
+  ok:   E6 cache-guard exit runs the incognito wipe
+  ok:   E7 incognito browser + switcher close doors wipe
+  ok:   E8 cache-guard exit labels freedBy (sums to freed=) + found= per class
+  ok:   E9 ls-kept (logins) behaviour preserved
+  ok:   E10 Storage report: cache-class vs user-data badges, offline kept, gap explanation
+  ok:   E11 offline pages classified as user data
+  ok:   E12 beta108 voice wins preserved
+F. THE FENCES
+  ok:   F1 the rung is wired after test_v1529
+  ok:   F2 release.sh carries the rung
+
+ALL GREEN — the v1.4.37-beta109 probe passes

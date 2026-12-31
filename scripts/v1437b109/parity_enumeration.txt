@@ -1,0 +1,29 @@
+v1.4.37-beta109 P1 settings parity enumeration — static proof (local)
+
+Root cause (beta108 tree):
+- SettingsHomeActivity.buildIndex() indexed Interaction rows (Voice search,
+  Pull to refresh, Address bar at bottom, Edge swipe, Hide bars when
+  scrolling, Haptic feedback, Long-press toolbar buttons, Animation speed)
+  with destinations to AppearanceActivity / QuickActionsActivity / the
+  settings top page. SettingsItemsActivity had no buildInteractions() and no
+  "interactions" category, so the Interaction section existed only in search.
+- DeepSettingsActivity.deepIndex() repeated the same Interaction entries.
+- Search entries only declared a category; there was no row-level pick for
+  most rows, so a tap landed on the category top without a guaranteed row.
+
+Fix:
+- SettingsItemsActivity: title() maps "interactions" -> "Interactions";
+  build() dispatches case "interactions" -> buildInteractions(rows) (8 rows,
+  Voice search bound to pref voiceSearch default true); logs
+  "settings interactions built rows=8".
+- BaseListActivity: rowsSnapshot() + scrollToRowTitle(title) + flash;
+  SettingsItemsActivity consumes extra "pick", logs
+  "settings pick cat=<cat> pick=<title> found=1".
+- SettingsHomeActivity + DeepSettingsActivity: Entry carries destCat/destPick;
+  deepPickEntry()/interactionEntry() route Interaction entries to
+  cat=interactions pick=<row title>; other deep rows carry their real row
+  title; "settings parity entries=<n> phantoms=<n>" logged in both indexes.
+- Permanent gate: app/src/test/java/com/bolt/browser/ui/SettingsParityTest.java
+  enumerates buildIndex() and asserts every destCat/destPick resolves to a
+  title in SettingsItemsActivity.rowsSnapshot(); fails on any phantom.
+- Probe: scripts/instant_load_probe_beta109.py checks B1-B14.

@@ -72,12 +72,12 @@ CI1 = rd_opt(".github/workflows/release.yml")
 CI2 = rd_opt("scripts/ci/release.yml")
 HB = rd_opt("HANDBACK.md")
 MAINT = rd_opt("MAINTAINER.md")
-PROBE = rd_opt("scripts/instant_load_probe_beta108.py")
+PROBE = rd_opt("scripts/instant_load_probe_beta109.py")
 
 print("A. THE VERSION STAMP + THE ROUND'S IDENTITY")
-need("versionCode 255" in GRADLE and 'versionName "1.4.37-beta108"' in GRADLE,
-     "A1 build.gradle 254 / 1.4.37-beta108")
-need("## [1.4.37-beta108]" in CHANGELOG and "beta107" in CHANGELOG.split("## [1.4.37-beta108]")[1][:6000],
+need("versionCode 256" in GRADLE and 'versionName "1.4.37-beta109"' in GRADLE,
+     "A1 build.gradle 254 / 1.4.37-beta109")
+need("## [1.4.37-beta109]" in CHANGELOG and "beta107" in CHANGELOG.split("## [1.4.37-beta109]")[1][:6000],
      "A2 the CHANGELOG carries the beta107 entry")
 need("DEFAULT-SIZE TRUTH" in CHANGELOG or "SPLIT CONTROL" in CHANGELOG,
      "A3 the CHANGELOG names the round (THE DEFAULT-SIZE TRUTH + SPLIT CONTROL ROUND)")
@@ -169,7 +169,7 @@ need('"Storage budget"' in SI and "EVICT_TO_DEFAULT_MB = 64L" in CG,
 
 print("F. THE INSTRUMENT + THE BEHAVIOURAL PROBES")
 need("RED" in PROBE and "GREEN" in PROBE, "F1 the probe documents its RED->GREEN")
-_p = subprocess.run([sys.executable, os.path.join(ROOT, "scripts/instant_load_probe_beta108.py")],
+_p = subprocess.run([sys.executable, os.path.join(ROOT, "scripts/instant_load_probe_beta109.py")],
                    capture_output=True, text=True)
 need(_p.returncode == 0, "F2 the beta107 probe is GREEN on this tree")
 if _p.returncode != 0:
@@ -185,19 +185,19 @@ need("filterEviction_builtinListsGo_userListsStay" in R2T and "custom_user_list"
      "F6 the user's own filter list is NEVER an eviction candidate (named in the probe)")
 
 print("G. THE FENCES")
-need(HB.startswith("# HANDBACK — v1.4.37-beta108") or "# HANDBACK — v1.4.37-beta107" in HB[:400],
+need(HB.startswith("# HANDBACK — v1.4.37-beta109") or "# HANDBACK — v1.4.37-beta107" in HB[:400],
      "G1 HANDBACK.md is the ONE beta107 edition")
 need(HB.count("# HANDBACK — v1.4.37-beta") == 1, "G2 exactly one edition header")
 need("THE BETA107 ROUND RECORD" in MAINT and len(MAINT.encode("utf8")) < 60000,
      "G3 MAINTAINER.md carries the beta107 record and stays under 60,000 B (%d B)" % len(MAINT.encode("utf8")))
 need("THE WORKFLOW LAW (L1" in MAINT and "THE LIVE-PUSH LAW (L2" in MAINT,
      "G4 L1 + L2 are recorded in MAINTAINER.md")
-_m = re.search(r"(\d+)/0/0/3; beta108", CI1)
+_m = re.search(r"(\d+)/0/0/3; beta109", CI1)
 need(_m is not None and "beta107" in CI2, "G5 the CI label carries beta107 on both copies")
 if _m:
     need(_m.group(1) in CI2 and CI1.count(_m.group(1) + "/0/0/3") == CI2.count(_m.group(1) + "/0/0/3")
-         and _m.group(1) == "211",
-         "G6 both CI copies carry the same tally 211/0/0/3")
+         and _m.group(1) == "216",
+         "G6 both CI copies carry the same tally 216/0/0/3")
 need("python3 scripts/test_v1528.py" in REL and REL.index("test_v1527.py ||") < REL.index("test_v1528.py ||"),
      "G7 the rung is wired after test_v1527")
 need(CI1 == CI2, "G8 both CI copies are byte-identical")
