@@ -198,13 +198,23 @@ object CacheGuard {
     private val SITE_DATA = arrayOf(
             "Local Storage", "IndexedDB", "databases", "Databases",
             "Service Worker", "File System", "Session Storage",
-            // v1.4.37-beta117 (P4.2, zai-2) — THE PRUNEABLE CHROMIUM DBs join
-            // the deep diet (the owner's (e): the non-voice at-rest floor):
-            // visited-link and top-site history + the network action
-            // predictor hold NO login and rebuild on demand (the same
-            // class as IndexedDB's cache legs). Cookies/Web Data/Local
-            // Storage keep the beta109 login law untouched.
-            "Visited Links", "Top Sites", "Network Action Predictor")
+            // v1.4.37-beta117 (P4.2, zai-2 — re-shaped after zai-1's BLOCK):
+            // "Top Sites" and the "Network Action Predictor" are FILES at the
+            // profile root that hold no login and NO browsing feel (they
+            // rebuild on demand — the same class as the cache legs);
+            // siteDataDirs now admits FILES for these names. Cookies/Web
+            // Data/Local Storage keep the beta109 login law untouched.
+            "Top Sites", "Network Action Predictor")
+
+    /** v1.4.37-beta117 (P4.2, zai-2 + zai-1's shape) — "Visited Links" is a
+     *  Chromium PROFILE FILE that grows with browsing and holds the :visited
+     *  link colouring for the whole history: deleting it at EVERY close
+     *  would reset that colouring on every launch (a browsing-feel cost the
+     *  PRIME LAW forbids for ~1 MB). It rides the LOCAL STORAGE precedent
+     *  instead: it survives the diet below this floor and only joins when
+     *  it is ITSELF the grower (a fresh table rebuilds as the owner
+     *  browses — the honest cost named in the sheet). */
+    private val VISITED_LINKS_KEEP_BYTES = 4L * 1024 * 1024
 
     /** v1.3.86 — Local Storage survives the diet below this size; a bigger
      *  store means some origin is abusing it and the old wipe applies
@@ -510,8 +520,21 @@ object CacheGuard {
                 for (sub in SITE_DATA) {
                     if (keepLocalStorage && sub == "Local Storage") continue
                     val d = File(profile, sub)
+                    // v1.4.37-beta117 (P4.2, zai-2): the Chromium DB names
+                    // may be FILES at the profile root ("Visited Links" is,
+                    // "Top Sites"/the predictor are on this class) — the
+                    // diet admits both shapes (zai-1's BLOCK: a
+                    // directories-only check made the names a no-op).
                     if (d.isDirectory) out.add(d)
+                    else if (d.isFile) out.add(d)
                 }
+                // v1.4.37-beta117 (P4.2): "Visited Links" is budget-gated
+                // (the Local Storage precedent — the :visited feel cost is
+                // named in the sheet; only a GROWN table joins the diet)
+                try {
+                    val vl = File(profile, "Visited Links")
+                    if (vl.isFile && vl.length() >= VISITED_LINKS_KEEP_BYTES) out.add(vl)
+                } catch (_: Throwable) {}
             }
         }
         return out
@@ -1204,6 +1227,11 @@ object CacheGuard {
     private fun emptyAll(dirs: List<File>): Long {
         var freed = 0L
         for (d in dirs) {
+            // v1.4.37-beta117 (P4.2, zai-2): the list may carry plain FILES
+            // (the Chromium DB names — "Top Sites", the predictor, a grown
+            // "Visited Links"); a directory empties its CONTENTS, a file
+            // IS the store and dies itself.
+            if (d.isFile) { freed += rm(d); continue }
             val cs = try { d.listFiles() } catch (_: Throwable) { null } ?: continue
             for (c in cs) freed += rm(c)
         }

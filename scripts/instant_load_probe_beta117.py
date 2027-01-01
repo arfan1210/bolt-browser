@@ -159,8 +159,10 @@ need("preset migrate old=" in PREFS or "preset migrate" in PREFS,
      "D4 the migration's diag line")
 
 print("E. P4 THE NON-VOICE AT-REST DIET (zai-2)")
-need('"Visited Links", "Top Sites", "Network Action Predictor"' in CG,
-     "E1 the pruneable Chromium DBs join the deep diet (no-login class)")
+need("deepDiet_chromiumDbFiles_die_VisitedLinksIsBudgetGated" in rd(
+            "app/src/test/java/com/bolt/browser/util/CacheBudgetTest.java"),
+     "E1 the pruneable Chromium DB FILES die in the diet (the BEHAVIOR pin; "
+     "Visited Links budget-gated — zai-1's BLOCK answered)")
 need("TRIM_KEEP = 1L * 1024 * 1024" in CG
      and "profileChildBreakdown" in rd("app/src/main/java/com/bolt/browser/util/StorageTruth.kt"),
      "E2 the dormant floor drops to 1MB + the profile-child itemization names the bytes")

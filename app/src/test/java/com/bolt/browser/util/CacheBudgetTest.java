@@ -151,6 +151,7 @@ public class CacheBudgetTest {
     }
 
     private static final long MB = 1024L * 1024L;
+    private static final long KB = 1024L;
 
     /** [n] registered container profiles, each with [cacheMb] of HTTP cache
      *  and [idbMb] of IndexedDB, named p<k> in the mapping too. */
@@ -721,5 +722,40 @@ public class CacheBudgetTest {
         assertTrue(c, c.contains(" ladder=snaps:") && !c.contains(" skip=1"));
         assertFalse("the Clean door evicted the list", leg.exists());
         assertFalse("the Clean door evicted the snapshot", new File(ctx.getFilesDir(), "switch_snaps/s1.jpg").exists());
+    }
+
+    /** v1.4.37-beta117 (P4.2, zai-2 — zai-1's BLOCK answered with the
+     *  BEHAVIOUR pin): the Chromium DB names are FILES at the profile
+     *  root — "Top Sites" and the "Network Action Predictor" hold no
+     *  login and no browsing feel, so the deep diet DELETES the FILES;
+     *  "Visited Links" (the :visited colouring table) is budget-gated
+     *  like Local Storage — it SURVIVES under the floor and only joins
+     *  the diet when it is itself the grower. */
+    @Test
+    public void deepDiet_chromiumDbFiles_die_VisitedLinksIsBudgetGated() throws Exception {
+        makeProfiles(2, 2, 0);
+        File prof = new File(webviewRoot, "Profile 30");
+        writeSparse(new File(prof, "Top Sites"), 200 * KB);
+        writeSparse(new File(prof, "Network Action Predictor"), 100 * KB);
+        writeSparse(new File(prof, "Visited Links"), 2 * MB);   // under the 4MB floor
+
+        CacheGuard.exit(ctx, "user");
+        joinThread("bolt-cache-exit");
+
+        assertFalse("the Top Sites FILE died at close",
+                new File(prof, "Top Sites").exists());
+        assertFalse("the predictor FILE died at close",
+                new File(prof, "Network Action Predictor").exists());
+        assertTrue("Visited Links SURVIVES under the floor (the :visited feel law)",
+                new File(prof, "Visited Links").exists());
+        assertTrue("the jar stays (the login law)",
+                new File(prof, "Cookies").exists());
+
+        // a GROWN table joins the diet (the Local Storage precedent)
+        writeSparse(new File(prof, "Visited Links"), 5 * MB);
+        CacheGuard.exit(ctx, "user");
+        joinThread("bolt-cache-exit");
+        assertFalse("a GROWN Visited Links dies (it is the grower)",
+                new File(prof, "Visited Links").exists());
     }
 }

@@ -782,13 +782,16 @@ public class SettingsItemsActivity extends BaseListActivity {
             tlab.setMaxLines(2);
             tlab.setEllipsize(android.text.TextUtils.TruncateAt.END);
             labLine.addView(tlab, new LinearLayout.LayoutParams(0, -2, 1f));
-            // v1.4.37-beta117 (P3) — the split line under the label
+            // v1.4.37-beta117 (P3) — the split line under the label (zai-1's
+            // note adopted: never claim a cache that does not exist — the
+            // cache clause prints ONLY while a working copy is live, same
+            // gate as the settings row)
             final TextView split = new TextView(this);
             split.setText("app data " + (dBytes / (1024 * 1024)) + " MB · archive "
                     + (aBytes / (1024 * 1024)) + " MB in Download/BoltVoice"
                     + (wBytes > 0
                         ? " · cache " + (wBytes / (1024 * 1024)) + " MB while open"
-                        : " · ~40 MB cache while open"));
+                        : ""));
             split.setTextSize(12);
             split.setTextColor(Fx.txt(this));
             split.setMaxLines(2);
