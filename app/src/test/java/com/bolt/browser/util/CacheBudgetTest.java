@@ -612,10 +612,9 @@ public class CacheBudgetTest {
         oldLeg.setLastModified(1_600_000_000_000L);
         midLeg.setLastModified(1_700_000_000_000L);
         newLeg.setLastModified(1_800_000_000_000L);
-        resetLastAudit();
-
-        CacheGuard.check(ctx, false);
-        joinThread("bolt-cache-guard");
+        // v1.4.37-beta117 re-point (zai-1 P1): the ladder is the EXPLICIT Clean
+        // door's now (convergeSync) — automatic passes never evict data classes.
+        assertTrue(CacheGuard.convergeSync(ctx));
 
         String t = tail();
         assertTrue(t, t.contains("storage budget total=") && t.contains(" ladder=snaps:")
@@ -652,10 +651,8 @@ public class CacheBudgetTest {
         fDir.mkdirs();
         File onlyLeg = new File(fDir, "builtin_only.txt");
         writeSparse(onlyLeg, 4L * MB);
-        resetLastAudit();
-
-        CacheGuard.check(ctx, false);
-        joinThread("bolt-cache-guard");
+        // v1.4.37-beta117 re-point (zai-1 P1): the explicit Clean door.
+        assertTrue(CacheGuard.convergeSync(ctx));
 
         String t = tail();
         assertTrue(t, t.contains("storage budget total=") && t.contains(" overAfter=1 ")
@@ -667,38 +664,62 @@ public class CacheBudgetTest {
         assertEquals("the [U] site data survives", 2, idbFilesIn(webviewRoot));
     }
 
-    /** v1.4.37-beta116 (P6, zai-B) — THE AT-REST FILTERS LAW: the
-     *  downloaded builtin lists do not survive at rest — the exit doors
-     *  evict them WHOLE, at most once per the ~20h window (the timestamp
-     *  is written first; the refetch rides fetchMissingAsync at the next
-     *  launch and the bundled assets serve until it lands). */
+    /** v1.4.37-beta117 (P1.1, zai-1) — THE AT-REST SWEEP IS REVERTED (the
+     *  PRIME LAW): the downloaded lists SURVIVE every exit door. beta116's
+     *  once-per-20h evict cost a 6-minute first load on each cold launch
+     *  after an exit (the next start fell to the asset floor and
+     *  re-downloaded in front of the nav). */
     @Test
-    public void atRestFiltersLaw_evictsOncePerWindow_atTheExitDoors() throws Exception {
+    public void atRestFiltersPersist_theSweepIsReverted() throws Exception {
         File fDir = Prefs.get(ctx).filtersDir();
         fDir.mkdirs();
         File leg = new File(fDir, "builtin_easylist.txt");
         writeSparse(leg, 2L * MB);
-        File custom = new File(fDir, "custom_mine.txt");
-        writeText(custom, "user's own list — NEVER touched");
 
         CacheGuard.exit(ctx, "destroy");
         joinThread("bolt-cache-exit");
+        Prefs.get(ctx).set("filtersAtRestAt", 0L);      // any legacy stamp
+        CacheGuard.exit(ctx, "destroy");
+        joinThread("bolt-cache-exit");
+
+        assertTrue("the downloaded list persists at rest (performance law)",
+                leg.exists());
+        assertFalse("no at-rest evict line ever again", tail().contains("filters atrest evict"));
+    }
+
+    /** v1.4.37-beta117 (P1.3/1.4, zai-1) — AUTOMATIC PASSES NEVER EAT THE
+     *  DATA CLASSES: with the model keeping the total over the target,
+     *  the startup + mid-session passes name the kept remainder and leave
+     *  snapshots, favicons AND filter lists alone (beta116 held the
+     *  favicon store at 36 KB and the snap disk at 1 file this way). The
+     *  cache-class round-1 pressure still runs. */
+    @Test
+    public void automaticPasses_keepFaviconsSnapsAndLists_explicitCleanStillConverges() throws Exception {
+        writeSparse(new File(ctx.getFilesDir(), "voice/tinyasr/model.bin"), 40L * MB);
+        writeSparse(new File(ctx.getFilesDir(), "switch_snaps/s1.jpg"), 220_000L);
+        new File(ctx.getFilesDir(), "favicons").mkdirs();
+        File fav = new File(ctx.getFilesDir(), "favicons/a.png");
+        writeSparse(fav, 600_000L);
+        File fDir = Prefs.get(ctx).filtersDir();
+        fDir.mkdirs();
+        File leg = new File(fDir, "builtin_easylist.txt");
+        writeSparse(leg, 4L * MB);
+
+        CacheGuard.check(ctx, true);
+        joinThread("bolt-cache-guard");
 
         String t = tail();
-        assertTrue(t, t.contains("filters atrest evict freedBytes="));
-        assertFalse("the downloaded leg is gone at rest", leg.exists());
-        assertTrue("the user's own list is NEVER touched", custom.exists());
+        assertTrue(t, t.contains(" remainder=kept"));
+        assertFalse("the automatic pass ran no ladder", t.contains(" ladder=snaps:"));
+        assertTrue("the snapshot survives", new File(ctx.getFilesDir(), "switch_snaps/s1.jpg").exists());
+        assertTrue("the favicon survives", fav.exists());
+        assertTrue("the downloaded list survives", leg.exists());
 
-        // the 20h window: a second exit does NOT evict again
-        writeSparse(leg, 2L * MB);
-        CacheGuard.exit(ctx, "destroy");
-        joinThread("bolt-cache-exit");
-        assertTrue("the window holds (no second evict)", leg.exists());
-
-        // the window elapsed: the next exit evicts again
-        Prefs.get(ctx).set("filtersAtRestAt", 0L);
-        CacheGuard.exit(ctx, "destroy");
-        joinThread("bolt-cache-exit");
-        assertFalse("the elapsed window evicts again", leg.exists());
+        // the explicit Clean door still converges against [C] data classes
+        assertTrue(CacheGuard.convergeSync(ctx));
+        String c = tail();
+        assertTrue(c, c.contains(" ladder=snaps:") && !c.contains(" skip=1"));
+        assertFalse("the Clean door evicted the list", leg.exists());
+        assertFalse("the Clean door evicted the snapshot", new File(ctx.getFilesDir(), "switch_snaps/s1.jpg").exists());
     }
 }

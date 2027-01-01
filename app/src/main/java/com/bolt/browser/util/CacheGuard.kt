@@ -151,16 +151,8 @@ object CacheGuard {
      *  the honest math rides the HANDBACK. */
     private val HTTP_CACHE_CAP = 12L * 1024 * 1024
 
-    /** v1.4.37-beta116 (P6, zai-B) — THE AT-REST FILTERS WINDOW: the
-     *  downloaded builtin lists are evicted at the exit doors at most
-     *  once per ~20h (steady-state at-rest Data floor; the refetch rides
-     *  fetchMissingAsync at the next process start — ~1/day, the natural
-     *  subscription-update cadence; the bundled assets serve the moment
-     *  a file is gone, so the only cost is staleness for the fetch
-     *  window). A mid-session (delayed-door) eviction is harmless to
-     *  blocking: the in-memory ruleset keeps serving until the next
-     *  process start re-parses. */
-    private val AT_REST_FILTERS_MS = 20L * 60 * 60 * 1000
+    // v1.4.37-beta117 (P1.1, zai-1): the beta116 AT-REST FILTERS window constant
+    // is retired with its exit-door sweep (the PRIME LAW — see exit()).
 
     /** Chromium's named-profile directories ("Profile <n>"): one per
      *  container since beta34. */
@@ -358,27 +350,14 @@ object CacheGuard {
                 // budget are part of every exit sweep; both name their freed bytes.
                 try { freedInc = IncognitoWipe.wipe(ctx) } catch (_: Throwable) {}
                 try { freedFav = FaviconStore.sweepOverBudget(ctx) } catch (_: Throwable) {}
-                // v1.4.37-beta116 (P6, zai-B) — THE AT-REST FILTERS LAW (the
-                // owner's Image A: 5.4 MB of the 35.4 MB at-rest Data was
-                // derived filter lists): the downloaded builtin lists do not
-                // survive at rest. Once per AT_REST_FILTERS_MS window; the
-                // timestamp is written FIRST (a crash mid-evict must not
-                // tight-loop); blocking never gaps (in-memory ruleset while
-                // the process lives, bundled assets after it dies,
-                // fetchMissingAsync refetches at the next start).
-                try {
-                    val now = System.currentTimeMillis()
-                    val lastAt = Prefs.get(ctx).l("filtersAtRestAt", 0L)
-                    if (now - lastAt > AT_REST_FILTERS_MS) {
-                        Prefs.get(ctx).set("filtersAtRestAt", now)
-                        val fr = com.bolt.browser.adblock.FilterEngine
-                                .evictDownloadedLists(ctx)
-                        if (fr > 0L) try {
-                            Diag.log(ctx, "filters atrest evict freedBytes=" + fr
-                                    + " nextLaunch=refetch")
-                        } catch (_: Throwable) {}
-                    }
-                } catch (_: Throwable) {}
+                // v1.4.37-beta117 (P1.1, zai-1) — THE AT-REST FILTERS SWEEP IS
+                // REVERTED (the PRIME LAW: performance is not worth
+                // sacrificing). beta116's once-per-20h evict of the downloaded
+                // lists here cost the owner a 6-minute first load on every cold
+                // launch after an exit (the next start fell to the 4,174-rule
+                // asset floor and re-downloaded 15 MB in front of the nav). The
+                // lists persist at rest again; only the explicit Clean door
+                // (convergeSync) may evict them, and only when over budget.
                 // v1.3.79 — THE SITE-DATA DIET (toggle-gated, default ON);
                 // v1.3.86 — LOGIN PRESERVATION: Local Storage survives
                 // unless it is the grower (see LOCAL_STORAGE_KEEP_BYTES);
@@ -652,7 +631,7 @@ object CacheGuard {
             running = true
         }
         try {
-            run(ctx, false, null)
+            run(ctx, false, null, true)
         } catch (_: Throwable) {
             // a cache trim must never crash the caller
         } finally {
@@ -661,7 +640,7 @@ object CacheGuard {
         return true
     }
 
-    private fun run(ctx: Context, startup: Boolean, web: WebView?) {
+    private fun run(ctx: Context, startup: Boolean, web: WebView?, user: Boolean = false) {
         // v1.4.31 — the file-visit budget: mid-session passes are bounded,
         // the startup sweep is not (see FILE_BUDGET)
         visitLeft = if (startup) Long.MAX_VALUE else FILE_BUDGET
@@ -673,7 +652,7 @@ object CacheGuard {
             } catch (_: Throwable) {}
             // v1.4.37-beta105 (P3): a small cache total can still hide a data
             // dir over budget (site data)
-            budgetPass(ctx, startup, web)
+            budgetPass(ctx, startup, web, user)
             return
         }
         if (startup) {
@@ -685,7 +664,7 @@ object CacheGuard {
             Diag.log(ctx, "cache guard start " + mb(before) + "mb freed=" + mb(freed) + "mb")
             // v1.4.37-beta105 (P3): the budget is judged AFTER the sweep too
             // (site data may still hold the data dir over 200 MB)
-            budgetPass(ctx, startup, web)
+            budgetPass(ctx, startup, web, user)
             return
         }
         // v1.4.37-beta115 (P4, zai-B) — THE ROLLING CAP OWNS THE HTTP CACHE
@@ -735,7 +714,7 @@ object CacheGuard {
         // (clearCache is per profile; the single `web` above is the default
         // profile's) + the app-data budget
         clearOpenContainerCaches(openProfiles(ctx, live = true))
-        budgetPass(ctx, startup, web)
+        budgetPass(ctx, startup, web, user)
     }
 
     // ---------------------------------------------------------------- v1.4.37-beta105 (P3)
@@ -833,7 +812,7 @@ object CacheGuard {
      *  Mid-session the walk rides the pass's file budget — an exhausted
      *  budget cannot judge the total and the pass stays silent (the
      *  startup pass is unbounded and exact). */
-    private fun budgetPass(ctx: Context, startup: Boolean, web: WebView?) {
+    private fun budgetPass(ctx: Context, startup: Boolean, web: WebView?, user: Boolean = false) {
         try {
             // v1.4.37-beta115 (P4, zai-B) — THE ROLLING CAP FIRST, ALWAYS:
             // the budget below judges `data` which EXCLUDES the cache class,
@@ -923,7 +902,15 @@ object CacheGuard {
             var snapsFreed = 0L
             var favsFreed = 0L
             var listsFreed = 0L
-            if (afterSnap.data > evictTo) {
+            // v1.4.37-beta117 (P1.3/1.4, zai-1) — THE PRIME LAW NARROWS THE
+            // LADDER TO THE EXPLICIT CLEAN DOOR. beta116 ran these data-class
+            // rungs on EVERY automatic pass; with the voice archive keeping
+            // the total over the target (remainder=kept) that evicted for
+            // nothing — the favicon store was held at 36 KB and the snap disk
+            // at 1 file (the owner: favicons and snapshots gone, first loads
+            // slow). Automatic passes never buy budget with browsing feel;
+            // `user` is true only through convergeSync (the Clean doors).
+            if (user && afterSnap.data > evictTo) {
                 val est = { afterSnap.data - snapsFreed - favsFreed - listsFreed }
                 try {
                     snapsFreed = com.bolt.browser.util.SwitchSnapDisk.clearAll(
@@ -958,8 +945,11 @@ object CacheGuard {
                     " dormant=" + dormant.size + " open=" + open.size +
                     " overAfter=" + (if (after > evictTo) 1 else 0) +
                     " cache=" + mb(before.cache) + "mb oldestFirst=" + mb(oldestFirst) + "mb" +
-                    " ladder=snaps:" + (snapsFreed / 1024) + "kb,favicons:" + (favsFreed / 1024)
-                    + "kb,filters:" + (listsFreed / 1024) + "kb" +
+                    // v1.4.37-beta117 (zai-1): the ladder token names itself only
+                    // when the explicit Clean door ran it; automatic passes say so.
+                    (if (user) " ladder=snaps:" + (snapsFreed / 1024) + "kb,favicons:" + (favsFreed / 1024)
+                            + "kb,filters:" + (listsFreed / 1024) + "kb"
+                     else " ladder=auto-off") +
                     " biggest=" + biggest(afterSnap) +
                     (if (keptFloor > 0 && after > evictTo) " keep=voiceModels" else "") +
                     (if (keptFloor > 0 && after > evictTo && after - keptFloor <= evictTo)
