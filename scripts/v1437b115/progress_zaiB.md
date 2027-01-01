@@ -257,3 +257,36 @@ release and a failed run MAY be moved; a published tag never is.
 Run 4 = 53066262636 (same commit 6b750d0c, fresh fetch). This is the
 infrastructure-flake failure class from the beta114 taxonomy: re-run,
 never touch code for it.
+
+## zai-B — PUBLISHED. RUN 4 GREEN (53066262636), dual release live, 16-check battery ALL GREEN
+
+Run 4 (53066262636) on the same commit 6b750d0c: SUCCESS — gate
+ladder + 286/0/0/3 Robolectric smoke + signed APK + dual publish all
+green. The Maven flake class was right: infrastructure, not code.
+
+THE PUBLISH (2027-01-01, all verified by
+scripts/v1437b115/publish_verify_beta115.sh, 16 checks ALL GREEN):
+- SOURCE release first: bolt-browser id 506004028, published
+  01:15:47Z, prerelease=true; then RELEASES mirror:
+  bolt-browser-releases id 506004058, published 01:15:50Z,
+  prerelease=true. The workflow drives both in order.
+- /latest stays v1.4.36 on BOTH repos (verified post-publish).
+- APK Bolt-v1.4.37-beta115.apk: 2,639,268 B (< 3,000,000),
+  sha256 af04a017495a8dc46cb2f09660859eaa8c53ac00d500362a4be142acaf7c0e9a,
+  md5 6d06f4c6a2084ea1c04a59a735c28e4e; ANONYMOUS download-back from
+  BOTH repos byte-identical (sha256+md5+size).
+- Engine assets byte-identical across both repos: the .so
+  (1,808,136 B, sha256 40776ca2...5315 — matches its own manifest
+  declaration) + the manifest json (372 B).
+- aapt2 badging: versionCode 262, versionName 1.4.37-beta115.
+- apksigner cert pin EXACT:
+  bcd57eb42ca770a340f78ad64b56999d6238f88ab194cc8c787ee46082938ae4.
+- main UNMOVED at 3db44398 (verified post-publish).
+
+Evidence: publish_meta.json (the four-run history recorded honestly),
+apk_sha256.txt, apk_md5.txt, cert_pin.txt, release_run.txt,
+publish_verify_out.txt. The records commit follows the tag, pushed to
+freebuff/b115 + wip/v1437 per L2.
+
+THE ROUND IS CLOSED. beta115 is live; the owner's device checklist is
+the acceptance bar, as ever.

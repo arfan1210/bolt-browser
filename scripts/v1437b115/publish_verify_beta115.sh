@@ -35,10 +35,10 @@ for repo in bolt-browser bolt-browser-releases; do
   ck "$repo release exists prerelease=true" "$ok" "1"
   # created_at ordering is checked later via publish_meta
 done
-src_created=$(api "repos/arfan1210/bolt-browser/releases/tags/$TAG" | python3 -c "import json,sys; print(json.load(sys.stdin)['created_at'])")
-rel_created=$(api "repos/arfan1210/bolt-browser-releases/releases/tags/$TAG" | python3 -c "import json,sys; print(json.load(sys.stdin)['created_at'])")
-ord=$(python3 -c "print(1 if '$src_created' <= '$rel_created' else 0)")
-ck "SOURCE published before/equal RELEASES" "$ord" "1"
+src_pub=$(api "repos/arfan1210/bolt-browser/releases/tags/$TAG" | python3 -c "import json,sys; print(json.load(sys.stdin)['published_at'])")
+rel_pub=$(api "repos/arfan1210/bolt-browser-releases/releases/tags/$TAG" | python3 -c "import json,sys; print(json.load(sys.stdin)['published_at'])")
+ord=$(python3 -c "print(1 if '$src_pub' < '$rel_pub' else 0)")
+ck "SOURCE published strictly before RELEASES ($src_pub < $rel_pub)" "$ord" "1"
 
 echo "== 3. /latest stays v1.4.36 on both =="
 for repo in bolt-browser bolt-browser-releases; do
@@ -60,7 +60,7 @@ ck "both APKs sha256-identical" "$s1" "$s2"
 m1=$(md5sum "$D/bolt-browser.apk" | cut -d' ' -f1)
 m2=$(md5sum "$D/bolt-browser-releases.apk" | cut -d' ' -f1)
 ck "both APKs md5-identical" "$m1" "$m2"
-for f in libtinyASRJNI.so tinyasr_manifest.txt; do
+for f in Bolt-tinyasr-arm64.so Bolt-tinyasr-engine.json; do
   a="https://github.com/arfan1210/bolt-browser/releases/download/$TAG/$f"
   b="https://github.com/arfan1210/bolt-browser-releases/releases/download/$TAG/$f"
   curl -sL -o "$D/a_$f" "$a"; curl -sL -o "$D/b_$f" "$b"
@@ -75,7 +75,8 @@ ck "versionName 1.4.37-beta115" "$vn" "1.4.37-beta115"
 
 echo "== 7. cert pin =="
 export JAVA_HOME=/tmp/jdk-dl/jdk-21.0.13.1+2
-cert=$("$BT/apksigner" verify --print-certs "$D/bolt-browser.apk" 2>/dev/null | grep -m1 "SHA-256:" | awk '{print $2}')
+export PATH="$JAVA_HOME/bin:$PATH"
+cert=$("$BT/apksigner" verify --print-certs "$D/bolt-browser.apk" 2>/dev/null | command grep -m1 "SHA-256 digest:" | awk '{print $NF}')
 ck "cert pin EXACT" "$cert" "$PIN"
 
 echo "== 8. main unmoved =="
