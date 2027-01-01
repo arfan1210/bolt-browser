@@ -61,6 +61,10 @@ SIA = rd("app/src/main/java/com/bolt/browser/ui/SettingsItemsActivity.java")
 ST = rd("app/src/main/java/com/bolt/browser/util/StorageTruth.kt")
 FS = rd("app/src/main/java/com/bolt/browser/util/FaviconStore.kt")
 SSD = rd("app/src/main/java/com/bolt/browser/util/SwitchSnapDisk.java")
+OS = rd("app/src/main/java/com/bolt/browser/util/OfflineStore.java")
+DR = rd("app/src/main/java/com/bolt/browser/util/DeepReclaim.java")
+BA = rd("app/src/main/java/com/bolt/browser/ui/BrowserActivity.java")
+OPA = rd("app/src/main/java/com/bolt/browser/ui/OfflinePagesActivity.java")
 
 print("A. THE PUBLISH GATE (zai-B's version ceremony — RED until then, by design)")
 need("versionCode 263" in GRADLE and 'versionName "1.4.37-beta116"' in GRADLE,
@@ -116,9 +120,19 @@ need("fun convergeSync(app: Context): Boolean" in CG
 need("{32L, 42L, 64L, 128L}" in SIA and "· default" in SIA and "!optList.contains(curMb)" in SIA,
      "D6 the chip row shows every engine value (32/42/64/128 + the dynamic current chip, active highlighted)")
 
-print("E. P2 THE OFFLINE-PAGES RELOCATION (owner c, zai-B's lane — needles land with the fix)")
-print("     (the .mht bodies move to shared storage; the record stays in-app;")
-print("      the upgrade migration; zai-B adds the needles here)")
+print("E. P2 THE OFFLINE-PAGES RELOCATION (owner c, zai-B)")
+need("class OfflineStore" in OS and "MediaStore.Downloads.EXTERNAL_CONTENT_URI" in OS,
+     "E1 THE PUBLIC BODY STORE: MediaStore.Downloads (Download/BoltOffline) — outside app data")
+need("IS_PENDING" in OS and "readBack" in OS,
+     "E2 the crash-safe save: pending -> copy -> byte-verify -> READ-BACK verify -> finalize (never a torn visible body)")
+need("OfflineStore.migrateInApp(app)" in DR and "offline migrate moved=" in OS,
+     "E3 the upgrade migration rides DeepReclaim's once-pass (move-verify-then-drop, idempotent, logged)")
+need("OfflineStore.available())" in BA and "OfflineStore.saveBody(" in BA,
+     "E4 the save door's priority: SAF choice -> the public store (new default) -> in-app fallback")
+need("e.media" in OPA and "OfflineStore.list(this)" in OPA and "\"downloads\"" in OPA,
+     "E5 the stateless list walks the public store (open/delete/re-save work; the media sub-label)")
+need("bodies live in Download/BoltOffline" in ST and "never auto-evicted" in ST,
+     "E6 the sheet's offline row tells the new truth (era-safe: the beta109 pins survive)")
 
 print("F. P4 THE CLASS EXPLANATIONS + CAPS (owner e, zai-B)")
 need("tab-switcher thumbnails, re-captured as you browse · cap 20 files / 8 MB" in ST,

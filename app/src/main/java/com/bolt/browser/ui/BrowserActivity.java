@@ -33786,8 +33786,15 @@ public class BrowserActivity extends AppCompatActivity {
         dlDestLabel.setSingleLine(true);
         dlDestLabel.setPadding(Fx.dp(this, 8), 0, Fx.dp(this, 8), 0);
         // v1.3.9: saved pages use their OWN folder (independent from downloads)
+        // v1.4.37-beta116 (P2, zai-B): the empty-choice default is now the
+        // PUBLIC Download/BoltOffline collection (outside app data), not
+        // the in-app dir; <29 keeps the in-app default honestly.
         String cur = prefs.savedPagesDir();
-        dlDestLabel.setText(cur.isEmpty() ? getString(R.string.offline_in_app) : safFolderName(cur));
+        dlDestLabel.setText(cur.isEmpty()
+                ? (com.bolt.browser.util.OfflineStore.available()
+                    ? com.bolt.browser.util.OfflineStore.DIR_NOTE + " (outside app data)"
+                    : getString(R.string.offline_in_app))
+                : safFolderName(cur));
         dest.addView(dlDestLabel, new LinearLayout.LayoutParams(0, -2, 1f));
         TextView change = new TextView(this);
         change.setText(R.string.change);
@@ -33804,7 +33811,9 @@ public class BrowserActivity extends AppCompatActivity {
         dest.setOnClickListener(v -> pickSavedPagesFolder());
         reset.setOnClickListener(v -> {
             prefs.setSavedPagesDir("");
-            dlDestLabel.setText(getString(R.string.offline_in_app));
+            dlDestLabel.setText(com.bolt.browser.util.OfflineStore.available()
+                    ? com.bolt.browser.util.OfflineStore.DIR_NOTE + " (outside app data)"
+                    : getString(R.string.offline_in_app));
         });
         wrap.addView(dest, new LinearLayout.LayoutParams(-1, -2));
 
@@ -33844,13 +33853,22 @@ public class BrowserActivity extends AppCompatActivity {
         }
     }
 
-    /** move a finished web archive into the saved-pages SAF folder (or the in-app offline dir) */
+    /** move a finished web archive into the saved-pages SAF folder, the
+     *  public Download/BoltOffline collection, or the in-app offline dir */
     protected void finishOfflineArchive(final String tmpPath, final String name) {
         new Thread(() -> {
             try {
                 // v1.3.9: saved pages NEVER go to the downloads folder — they use
                 // their own savedPagesDir (or the in-app dir), so they always
                 // show up in the Saved pages list.
+                // v1.4.37-beta116 (P2, zai-B): the DEFAULT body store moves
+                // OUT of app data — the public Download/BoltOffline
+                // collection (MediaStore.Downloads, 29+), exactly like the
+                // owner asked ("treated like downloaded files... files live
+                // outside app size so clearing app data does not make me
+                // lose them"). An explicit SAF folder still wins when set;
+                // <29 keeps the in-app dir honestly. The list stays
+                // stateless — it walks all three stores.
                 String dd = prefs.savedPagesDir();
                 boolean toSaf = Build.VERSION.SDK_INT >= 29 && dd != null && !dd.isEmpty();
                 if (toSaf) {
@@ -33873,6 +33891,20 @@ public class BrowserActivity extends AppCompatActivity {
                             return;
                         }
                     } catch (Throwable ignored) {}
+                }
+                // v1.4.37-beta116 (P2, zai-B): the new DEFAULT — the public
+                // Download/BoltOffline collection, OUTSIDE app data. A null
+                // (OEM/IO failure) falls back to the in-app dir honestly.
+                if (com.bolt.browser.util.OfflineStore.available()) {
+                    android.net.Uri ms = com.bolt.browser.util.OfflineStore.saveBody(
+                            BrowserActivity.this, new File(tmpPath), name);
+                    if (ms != null) {
+                        ui.post(() -> Fx.toast(BrowserActivity.this,
+                                getString(R.string.saved_to) + ": "
+                                        + com.bolt.browser.util.OfflineStore.DIR_NOTE
+                                        + "/" + name));
+                        return;
+                    }
                 }
                 File dir = prefs.offlineDir();
                 if (!dir.exists()) dir.mkdirs();

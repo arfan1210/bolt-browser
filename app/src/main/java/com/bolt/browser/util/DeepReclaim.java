@@ -135,6 +135,18 @@ public final class DeepReclaim {
             try {
                 com.bolt.browser.util.TinyAsr.migrateToCycle(app);
             } catch (Throwable ignored) {}
+            // v1.4.37-beta116 (P2, zai-B) — THE OFFLINE-PAGES RELOCATION
+            // MIGRATION: old installs hold the saved .mht bodies inside
+            // app data (files/offline, ~2.2 MB on the owner's device) —
+            // they move OUT to the public Download/BoltOffline collection
+            // (MediaStore.Downloads, 29+; saveBody verifies every byte
+            // twice before the internal copy dies; a failed body stays
+            // in-app — nothing is ever lost). Clear-data can no longer
+            // take the saved pages; the stateless list re-walks the
+            // folder whatever happens to app storage.
+            try {
+                com.bolt.browser.util.OfflineStore.migrateInApp(app);
+            } catch (Throwable ignored) {}
             // v1.4.37-beta107 (P3) — the inactive-container diet
             long diet = 0L, dietN = 0L;
             try {

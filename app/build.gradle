@@ -599,6 +599,15 @@ android {
                 // covers Robolectric's internal MavenArtifactFetcher)
                 systemProperty 'robolectric.dependency.repo.url', 'https://maven.aliyun.com/repository/central'
                 systemProperty 'robolectric.dependency.repo.id', 'aliyun-central'
+                // v1.4.37-beta116 (P2, zai-B): the offline-relocation tests
+                // drive REAL ParcelFileDescriptors (the fake MediaStore
+                // provider hands out real descriptors so the copy + the
+                // read-back verify exercise real streams). Robolectric's
+                // FileDescriptorInterceptor reflects into FileDescriptor.fd
+                // on close — JDK 17+ forbids that without the opens grant.
+                // The suite never touched a PFD before, so the default args
+                // never needed it. CI runs the same JVM args via this block.
+                jvmArgs '--add-opens', 'java.base/java.io=ALL-UNNAMED'
             }
         }
     }

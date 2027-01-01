@@ -117,3 +117,40 @@ Also confirmed the OTHER two legs of the owner's (g):
   with the dated G5 re-point.
 - Next: P2 (the offline-pages relocation — MediaStore.Downloads/
   BoltOffline + the DeepReclaim migration), then the probe E needles.
+
+## Log (cont. 2) — P2 LANDED (zai-B)
+
+- 2027-01-01: THE OFFLINE-PAGES RELOCATION (owner c): the .mht BODIES
+  move OUT of app data into the public Download/BoltOffline collection
+  (MediaStore.Downloads, 29+ — the RMX2020 target; <29 keeps the in-app
+  dir honestly). NEW util/OfflineStore.java: saveBody = insert
+  IS_PENDING=1 -> copy -> byte-verify -> READ-BACK verify -> finalize
+  (a torn copy NEVER reaches the visible folder); list() = the
+  stateless list's third source (the folder IS the record — clear-data
+  cannot lose pages because there is no index to lose + the bytes are
+  outside app data); migrateInApp = the DeepReclaim once-pass
+  move-verify-then-drop (a failed body stays in-app — nothing ever
+  lost), idempotent, logged "offline migrate moved=<n> freedBytes=".
+  The save door priority: the user's SAF folder (kept — v1.3.9 choice
+  respected) -> the public store (the new default) -> in-app fallback.
+  The list opens/deletes/re-saves MediaStore bodies (the soft-delete's
+  undo re-saves through OfflineStore; the open rides the existing
+  content:// door); the sheet row states the new truth era-safely.
+- THE TESTS: OfflineStoreMigrationTest (3 laws) drives the REAL
+  OfflineStore end-to-end through a fake media provider on the "media"
+  authority (registered via ShadowContentResolver; attachInfo with a
+  real ProviderInfo — the real openInputStream path validates the
+  authority inside the provider Transport; openFile/openAssetFile in
+  every routing shape; real ParcelFileDescriptors so the copy + the
+  read-back verify exercise real streams): the migration
+  (move-verify-then-drop + strays-untouched + idempotence), the save
+  chain (+ the .mht suffix law + the stateless list + delete), and the
+  refused-store fallback (the internal copy survives). ONE TEST-INFRA
+  FIX: the suite's first ParcelFileDescriptor use needs
+  --add-opens java.base/java.io (Robolectric's FileDescriptorInterceptor
+  reflects into FileDescriptor.fd on close; JDK 17+ forbids it without
+  the grant) — added to unitTests.all's jvmArgs (CI rides the same
+  block; no gate pins the block). Suite: 298/0/0/3.
+- Next: the version ceremony (262->263) + the rung + the repin sweep +
+  HANDBACK/MAINTAINER/CHANGELOG + the full 210-command ladder + the RED
+  proof on the beta115 head.

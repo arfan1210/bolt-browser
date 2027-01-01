@@ -641,7 +641,10 @@ object StorageTruth {
                 .append("[U] Password vault  ").append(cat("vault")).append('\n')
                 .append("[U] Downloads  ").append(cat("downloads")).append('\n')
                 .append("[U] Offline pages  ").append(cat("offline"))
-                .append("  · your saved .mht pages (files/offline) — never auto-evicted\n")
+                // v1.4.37-beta116 (P2, zai-B): the bodies live OUTSIDE app
+                // data now (Download/BoltOffline); the in-app class holds
+                // only pre-migration or <29 copies.
+                .append("  · your saved .mht pages — never auto-evicted · bodies live in Download/BoltOffline (outside app data; in-app files/offline holds only old copies)\n")
                 .append("[U] Crash reports  ").append(cat("crash")).append('\n')
                 .append("[U] App files  ").append(cat("other"))
                 .append("  · Bolt's own settings/state files (tabs, workspaces, bookmarks, the diag log)")

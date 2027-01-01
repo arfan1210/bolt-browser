@@ -32,7 +32,8 @@ public class OfflinePagesActivity extends BaseListActivity {
         long when;         // last modified, for sorting
         long size;         // bytes, for the size sort (v1.3.91)
         boolean saf;       // SAF document (content://) vs in-app file (file://)
-        Uri uri;           // document uri (SAF) or file uri (in-app)
+        boolean media;     // v1.4.37-beta116 (P2): a MediaStore body (Download/BoltOffline)
+        Uri uri;           // document uri (SAF/MediaStore) or file uri (in-app)
     }
 
     @Override
@@ -109,6 +110,24 @@ public class OfflinePagesActivity extends BaseListActivity {
             } catch (Throwable ignored) {}
         }
 
+        // 3) v1.4.37-beta116 (P2, zai-B) — THE PUBLIC BODY STORE: the
+        // Download/BoltOffline collection (MediaStore.Downloads, 29+ —
+        // the default since this round; survives Clear-data: ownership
+        // is the package, the bytes never live in app data).
+        for (com.bolt.browser.util.OfflineStore.Body b
+                : com.bolt.browser.util.OfflineStore.list(this)) {
+            Entry e = new Entry();
+            e.title = b.name.replaceAll("(?i)\\.mht$", "");
+            e.when = b.when;
+            e.size = b.size;
+            e.saf = true;    // rides the same content:// open door
+            e.media = true;
+            e.uri = b.uri;
+            e.sub = null;
+            eSize(e, b.size);
+            entries.add(e);
+        }
+
         // v1.3.91 — THE SORT (the legacy default stays newest-first; name
         // and size sorts cover the "saved pages etc" half of the ask)
         if (sortIdx == 1) {
@@ -137,7 +156,8 @@ public class OfflinePagesActivity extends BaseListActivity {
             Row r = new Row();
             r.icon = R.drawable.ic_offline;
             r.title = e.title;
-            r.sub = (e.sub == null ? "" : e.sub + " — ") + (e.saf ? "folder" : "in app");
+            r.sub = (e.sub == null ? "" : e.sub + " — ")
+                    + (e.media ? "downloads" : (e.saf ? "folder" : "in app"));
             r.click = v -> {
                 // v1.4.14 — the incognito return route (Ui.browserOpenIntent)
                 startActivity(Ui.browserOpenIntent(this, e.uri.toString()));
@@ -229,6 +249,46 @@ public class OfflinePagesActivity extends BaseListActivity {
                             //noinspection ResultOfMethodCallIgnored
                             trash.delete();
                         } catch (Throwable ignored) {} }
+                    } catch (Throwable ignored) {}
+                    refresh();
+                };
+            } else if (e.media) {
+                // v1.4.37-beta116 (P2, zai-B) — the MediaStore body: capture
+                // to a cache temp (the undo blob), resolver-delete the row,
+                // and the restore re-saves the body through OfflineStore
+                // (a NEW MediaStore row — the old row's id is gone with the
+                // delete; the name + bytes are what "exactly" means here).
+                final long CAP = 32L * 1024 * 1024;   // too big to hold = no undo
+                final File tmp = new File(getCacheDir(),
+                        "offline-undo-" + System.currentTimeMillis() + ".mht");
+                try (java.io.InputStream in = getContentResolver().openInputStream(e.uri);
+                     java.io.FileOutputStream out = new java.io.FileOutputStream(tmp)) {
+                    if (in == null) throw new Exception("null stream");
+                    byte[] buf = new byte[16384];
+                    int n; long tot = 0;
+                    while ((n = in.read(buf)) > 0) {
+                        tot += n;
+                        if (tot > CAP) throw new Exception("over cap");
+                        out.write(buf, 0, n);
+                    }
+                    if (tot == 0) throw new Exception("empty");
+                } catch (Throwable t) {
+                    try { //noinspection ResultOfMethodCallIgnored
+                        tmp.delete(); } catch (Throwable ignored) {}
+                    throw t instanceof RuntimeException ? (RuntimeException) t
+                            : new RuntimeException(t);
+                }
+                if (!com.bolt.browser.util.OfflineStore.deleteBody(this, e.uri)) {
+                    try { //noinspection ResultOfMethodCallIgnored
+                        tmp.delete(); } catch (Throwable ignored) {}
+                    throw new Exception("delete failed");
+                }
+                finalizer.set(() -> { try { //noinspection ResultOfMethodCallIgnored
+                        tmp.delete(); } catch (Throwable ignored) {} });
+                return () -> {
+                    try {
+                        com.bolt.browser.util.OfflineStore.saveBody(
+                                OfflinePagesActivity.this, tmp, e.title + ".mht");
                     } catch (Throwable ignored) {}
                     refresh();
                 };
