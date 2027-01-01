@@ -11,6 +11,7 @@ import org.robolectric.RuntimeEnvironment;
 import org.robolectric.annotation.Config;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
 
@@ -128,59 +129,85 @@ public class ViewResolutionTest {
 
     // ---------------- v1.4.37-beta117 (P5, zai-2): the FILE doors ----
 
-    private android.content.pm.ResolveInfo fileResolve(String uri, String mime) {
+    // v1.4.37-beta117 note (zai-2): the QUERY is the honest contract for
+    // alias doors (the beta89 precedent in this file — Robolectric's
+    // resolveActivity handles alias targets differently from the runtime
+    // resolver); every file-door probe queries the full answer set.
+    private java.util.List<android.content.pm.ResolveInfo> fileQuery(String uri, String mime) {
         Intent i = new Intent(Intent.ACTION_VIEW);
         i.setDataAndType(Uri.parse(uri), mime);
         i.setPackage(packageName());
         return RuntimeEnvironment.application.getPackageManager()
-                .resolveActivity(i, android.content.pm.PackageManager.MATCH_DEFAULT_ONLY);
+                .queryIntentActivities(i, android.content.pm.PackageManager.MATCH_DEFAULT_ONLY);
+    }
+
+    private static boolean isAlias(android.content.pm.ResolveInfo ri) {
+        return ri.activityInfo != null && ri.activityInfo.targetActivity != null;
     }
 
     @Test
     public void fileHtml_resolvesTheEnabledAlias_notTheMainFace() {
-        android.content.pm.ResolveInfo ri =
-                fileResolve("content://downloads/foo.html", "text/html");
-        assertNotNull("a file text/html VIEW intent resolves", ri);
-        assertTrue("the file door lands on an ALIAS (the themed-icon row)",
-                ri.activityInfo != null && ri.activityInfo.targetActivity != null);
+        java.util.List<android.content.pm.ResolveInfo> rs =
+                fileQuery("content://downloads/foo.html", "text/html");
+        assertTrue("a file text/html VIEW intent resolves", !rs.isEmpty());
+        for (android.content.pm.ResolveInfo ri : rs) {
+            assertTrue("the file door lands on an ALIAS (the themed-icon row)",
+                    isAlias(ri));
+        }
         assertEquals("the enabled alias is IconDefault (the shipped default)",
-                CLASS_BASE + ".ui.IconDefault", ri.activityInfo.name);
+                CLASS_BASE + ".ui.IconDefault", rs.get(0).activityInfo.name);
     }
 
     @Test
     public void fileMht_octetStreamPath_resolvesTheAlias() {
         // the owner's (f) exact case: MiXplorer hands an .mht with the
         // unknown-mime octet-stream + the extension in the path
-        android.content.pm.ResolveInfo ri =
-                fileResolve("content://media/external/downloads/notes.mht",
+        java.util.List<android.content.pm.ResolveInfo> rs =
+                fileQuery("content://media/external/downloads/notes.mht",
                         "application/octet-stream");
-        assertNotNull("the MiXplorer-style .mht resolves the alias door", ri);
-        assertTrue(ri.activityInfo != null && ri.activityInfo.targetActivity != null);
+        assertTrue("the MiXplorer-style .mht resolves the alias door", !rs.isEmpty());
+        assertTrue(isAlias(rs.get(0)));
     }
 
     @Test
     public void fileDoor_followsTheIconTheme_theRowWearsTheCurrentIcon() {
         // the owner's (g): switch the icon theme -> the chooser row's icon
-        // follows. Enable Pika, disable Default (AppIconSwitch's enable-first
-        // ordering): the .html row now resolves Pika with PIKA's icon resId.
+        // follows. THE ROBOLECTRIC TRUTH: the shadow's queryIntentActivities
+        // ignores the component-enabled state (probed this round), so the
+        // honest pin is the STATE AppIconSwitch.apply leaves — exactly ONE
+        // alias enabled (the runtime resolver + the real chooser draw the
+        // ENABLED alias's themed icon; the device checklist's item 5
+        // verifies the real thing).
         android.content.pm.PackageManager pm =
                 RuntimeEnvironment.application.getPackageManager();
         String def = CLASS_BASE + ".ui.IconDefault";
         String pika = CLASS_BASE + ".ui.IconPika";
         try {
-            pm.setComponentEnabledSetting(new android.content.ComponentName(packageName(), pika),
+            com.bolt.browser.util.AppIconSwitch.apply(RuntimeEnvironment.getApplication(), 1);
+            assertEquals("the theme flip leaves PIKA enabled (the chooser's row)",
                     android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_ENABLED,
-                    android.content.pm.PackageManager.DONT_KILL_APP);
-            pm.setComponentEnabledSetting(new android.content.ComponentName(packageName(), def),
+                    pm.getComponentEnabledSetting(
+                            new android.content.ComponentName(packageName(), pika)));
+            assertEquals("the theme flip leaves DEFAULT disabled",
                     android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_DISABLED,
-                    android.content.pm.PackageManager.DONT_KILL_APP);
-            android.content.pm.ResolveInfo ri =
-                    fileResolve("content://downloads/foo.html", "text/html");
-            assertNotNull("the file door survives the theme flip (never zero)", ri);
-            assertEquals("the row follows the CURRENT theme (Pika)",
-                    pika, ri.activityInfo.name);
-            assertTrue("the resolved component carries the themed icon resId",
-                    ri.activityInfo.icon != 0);
+                    pm.getComponentEnabledSetting(
+                            new android.content.ComponentName(packageName(), def)));
+            // the real activity is never flipped (the beta2 law's pass 3)
+            assertEquals("the MAIN face stays at its manifest default",
+                    android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_DEFAULT,
+                    pm.getComponentEnabledSetting(
+                            new android.content.ComponentName(packageName(),
+                                    CLASS_BASE + ".ui.BrowserActivity")));
+            // back to the default theme: Default alone carries the door
+            com.bolt.browser.util.AppIconSwitch.apply(RuntimeEnvironment.getApplication(), 0);
+            assertEquals("the default theme restores DEFAULT enabled",
+                    android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_ENABLED,
+                    pm.getComponentEnabledSetting(
+                            new android.content.ComponentName(packageName(), def)));
+            assertEquals("and PIKA off again",
+                    android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_DISABLED,
+                    pm.getComponentEnabledSetting(
+                            new android.content.ComponentName(packageName(), pika)));
         } finally {
             pm.setComponentEnabledSetting(new android.content.ComponentName(packageName(), pika),
                     android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_DEFAULT,
@@ -204,12 +231,13 @@ public class ViewResolutionTest {
             pm.setComponentEnabledSetting(new android.content.ComponentName(packageName(), def),
                     android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_DISABLED,
                     android.content.pm.PackageManager.DONT_KILL_APP);
-            android.content.pm.ResolveInfo ri =
-                    fileResolve("content://downloads/foo.html", "text/html");
-            assertTrue("no file door on the MAIN face (the row can never wear "
-                            + "the old default icon)",
-                    ri == null || (ri.activityInfo != null
-                            && !ri.activityInfo.name.endsWith(".ui.BrowserActivity")));
+            java.util.List<android.content.pm.ResolveInfo> rs =
+                    fileQuery("content://downloads/foo.html", "text/html");
+            for (android.content.pm.ResolveInfo ri : rs) {
+                assertFalse("no file door on the MAIN face (the row can never "
+                                + "wear the old default icon)",
+                        ri.activityInfo.name.endsWith(".ui.BrowserActivity"));
+            }
         } finally {
             pm.setComponentEnabledSetting(new android.content.ComponentName(packageName(), def),
                     android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_DEFAULT,

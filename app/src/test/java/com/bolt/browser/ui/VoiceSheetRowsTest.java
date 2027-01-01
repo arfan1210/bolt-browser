@@ -43,8 +43,13 @@ public class VoiceSheetRowsTest {
             TextView t = (TextView) v;
             // v1.4.37-beta113 (P2): match the ENGINE-ROW state marker (the
             // sheet's intro note also carries " MB " now and is not a row).
+            // v1.4.37-beta117 re-point (zai-2 P3, dated): the SIZE moved out
+            // of the label into its own split line (the owner's (d) order —
+            // the row never sums the archive + cache into one number), so
+            // the marker is the state tag alone: "(active|unused|on demand)"
+            // (the intro note + the split line carry none of them).
             if (!(v instanceof Button) && String.valueOf(t.getText()).matches(
-                    "(?s).* MB +\\((active|unused|on demand)\\).*"))
+                    "(?s).*\\((active|unused|on demand)\\).*"))
                 labels.add(t);
         }
         if (v instanceof ViewGroup) {
@@ -76,15 +81,30 @@ public class VoiceSheetRowsTest {
             assertTrue("the label line carries at most the badge beside it",
                     line.getChildCount() <= 2);
             ViewGroup block = (ViewGroup) line.getParent();
-            assertEquals("the engine row is the two-line card", 2, block.getChildCount());
-            View actionLine = block.getChildAt(1);
+            // v1.4.37-beta117 re-point (zai-2 P3, dated): the TinyASR card is
+            // THREE lines now — the label line, the honest split line (the
+            // sizes never summed again), then the action line; the System
+            // tier keeps its two-line card (0 MB — nothing to split).
+            boolean isTiny = String.valueOf(lab.getText()).startsWith("TinyASR");
+            if (isTiny) {
+                assertEquals("the TinyASR row is the three-line card (label + split + actions)", 3, block.getChildCount());
+                assertTrue("the split line names the honest three-way sizes",
+                        String.valueOf(((TextView) block.getChildAt(1)).getText()).contains("Download/BoltVoice"));
+            } else {
+                assertEquals("the System row keeps its two-line card (nothing to split)", 2, block.getChildCount());
+            }
+            View actionLine = block.getChildAt(isTiny ? 2 : 1);
             if (actionLine instanceof LinearLayout) {
+                // v1.4.37-beta117 re-point (zai-2 P3.3, dated): the owner's
+                // Image A order supersedes the equal-thirds law — the pills
+                // size to content (WRAP_CONTENT + single-line: no label ever
+                // wraps mid-word, none starves another).
                 LinearLayout btns = (LinearLayout) actionLine;
                 for (int i = 0; i < btns.getChildCount(); i++) {
                     LinearLayout.LayoutParams blp =
                             (LinearLayout.LayoutParams) btns.getChildAt(i).getLayoutParams();
-                    assertTrue("every action button is weighted equal-width "
-                            + "(no label starvation is possible)", blp.width == 0 && blp.weight >= 1f);
+                    assertTrue("every action button sizes to its label (the beta117 no-wrap law)",
+                            blp.width == LinearLayout.LayoutParams.WRAP_CONTENT);
                 }
             } else {
                 assertTrue("a single-action row (the online tier) is full-width on its own line",
