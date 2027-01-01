@@ -33,3 +33,15 @@ KB archive in Data + 39,513 KB working copy in Cache).
 What stays in app data, honestly: the engine .so (needs a real path to
 dlopen; 1.8 MB) + sizes.json. "0 MB app data" in the row = the MODEL
 archive's footprint; the .so is named in the row text so nothing hides.
+
+## INDEPENDENT CONFIRMATION (zai-2, 2027-01-01, separate download + run)
+I downloaded the pack separately and measured the same codecs:
+raw .tzf 38,257,705 B (magic "TZF3"); gzip -9 33,400,935 (identical to
+upstream); zstd -19 33,294,281 (−0.32% vs gz); xz -9e 33,072,764
+(−0.98%); brotli -q11 32,561,040 (−2.52%). The zstd/brotli deltas vs
+zai-1's numbers (33,296,289 / 32,562,396) are codec-build noise — two
+independent measurements of the SAME sha-pinned bytes AGREE on the
+verdict: near-incompressible INT4 weights; sub-5 MB impossible without
+re-quantizing (forbidden — accuracy law); and the Android runtime ships
+gzip only, so a stronger codec needs a native lib (APK-size law) and
+could not ship anyway. The archive-outside-app-data variant (P3.2) ships.
