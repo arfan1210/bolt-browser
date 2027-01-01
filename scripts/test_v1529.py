@@ -73,12 +73,16 @@ MAINT = rd_opt("MAINTAINER.md")
 TRAIL = rd_opt("scripts/v1437b108/review_trail.md")
 
 print("A. THE VERSION STAMP + THE ROUND'S IDENTITY")
-need("versionCode 261" in GRADLE and 'versionName "1.4.37-beta114"' in GRADLE,
-     "A1 build.gradle 255 / 1.4.37-beta114")
+need("versionCode 262" in GRADLE and 'versionName "1.4.37-beta115"' in GRADLE,
+     "A1 build.gradle 255 / 1.4.37-beta115")
 # v1.4.37-beta112 dated re-point (2026-12-31): the split anchor follows the
 # newest entry (the repin law); the beta108 era keyword now sits 11.7k chars
 # in (three newer entries ride ahead of it) — the window widens to keep the
 # era keyword covered.
+# v1.4.37-beta115 ceremony re-point (zai-B, 2027-01-01): the beta115
+# entry is 4,567 chars; the PHANTOM SEARCH mention rides at 26,620 — the
+# window recalibrates 26000->32000; the LAW (the beta108 entry still
+# exists in history right below) is unchanged.
 # v1.4.37-beta114 ceremony re-point (zai-B, 2027-01-01): the beta114
 # entry is 5,380 chars; the PHANTOM SEARCH mention rides at 22,034 — the
 # window recalibrates 20000->26000; the LAW (the beta108 entry still
@@ -87,7 +91,7 @@ need("versionCode 261" in GRADLE and 'versionName "1.4.37-beta114"' in GRADLE,
 # 4,930 chars; the PHANTOM SEARCH mention rides at 16,651 — the window
 # recalibrates 14000->20000; the LAW (the beta108 entry still exists in
 # history right below) is unchanged.
-need("## [1.4.37-beta114]" in CHANGELOG and "PHANTOM SEARCH" in CHANGELOG.split("## [1.4.37-beta114]")[1][:26000],
+need("## [1.4.37-beta115]" in CHANGELOG and "PHANTOM SEARCH" in CHANGELOG.split("## [1.4.37-beta115]")[1][:32000],
      "A2 the CHANGELOG carries the beta108 entry with the root cause")
 
 print("B. P1.1 THE PHANTOM SEARCH FIXED BY BUILDING")
@@ -158,7 +162,7 @@ need("passwords" not in _items and "bookmarks" not in _items and "History" not i
      "E8 the deep reclaim still never touches the vault, bookmarks, history, sessions")
 
 print("F. THE INSTRUMENT + THE BEHAVIOURAL PROBES")
-_p = subprocess.run([sys.executable, os.path.join(ROOT, "scripts/instant_load_probe_beta114.py")],
+_p = subprocess.run([sys.executable, os.path.join(ROOT, "scripts/instant_load_probe_beta115.py")],
                     capture_output=True, text=True)
 need(_p.returncode == 0, "F1 the beta108 probe is GREEN on this tree")
 if _p.returncode != 0:
@@ -170,7 +174,7 @@ for t in ("moonshinePurge_deletesEveryMoonshineFile_includingCorrupted", "legacy
     need(t in VMT, "F2 VoiceModelsTest: " + t)
 
 print("G. THE FENCES")
-need(HB.startswith("# HANDBACK — v1.4.37-beta114") and HB.count("# HANDBACK — v1.4.37-beta") == 1,
+need(HB.startswith("# HANDBACK — v1.4.37-beta115") and HB.count("# HANDBACK — v1.4.37-beta") == 1,
      "G1 HANDBACK.md is the ONE beta108 edition (one header)")
 need("### (history) the beta107 edition follows" in HB and len(HB.encode("utf8")) > 300000,
      "G2 the edition stack is carried below the marker (%d B)" % len(HB.encode("utf8")))
@@ -181,14 +185,14 @@ need("THE REVIEW TRAIL" in HB and "DOES NOT COMPILE" in TRAIL and "Kept" not in 
 need("moonshine-base" in HB.split("### (history) the beta107 edition follows")[0]
      and "Blood" in HB.split("### (history) the beta107 edition follows")[0],
      "G5 the HANDBACK carries the P2 dossiers (the default-tier truth + the Blood verdict)")
-_m = re.search(r"(\d+)/0/0/3; beta114", CI1)
+_m = re.search(r"(\d+)/0/0/3; beta115", CI1)
 need(_m is not None and "beta108" in CI2, "G6 the CI label carries beta108 on both copies")
 if _m:
     # v1.4.37-beta113 re-point (zai-B): the TALLY is 276 — it diverged from
     # the versionCode (260) for the first time this round.
-    need(_m.group(1) in CI2 and _m.group(1) == "283"
+    need(_m.group(1) in CI2 and _m.group(1) == "286"
          and CI1.count(_m.group(1) + "/0/0/3") == CI2.count(_m.group(1) + "/0/0/3"),
-         "G7 both CI copies carry the same tally 283/0/0/3")
+         "G7 both CI copies carry the same tally 286/0/0/3")
 need("python3 scripts/test_v1529.py" in REL and REL.index("test_v1528.py ||") < REL.index("test_v1529.py ||"),
      "G8 the rung is wired after test_v1528")
 need(CI1 == CI2, "G9 both CI copies are byte-identical")

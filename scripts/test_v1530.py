@@ -31,15 +31,15 @@ def rd(p):
 
 
 def main():
-    q = subprocess.run([sys.executable, os.path.join(ROOT, "scripts", "instant_load_probe_beta114.py")],
+    q = subprocess.run([sys.executable, os.path.join(ROOT, "scripts", "instant_load_probe_beta115.py")],
                        capture_output=True, text=True)
-    need(q.returncode == 0, "A1 instant_load_probe_beta114.py GREEN on this tree")
+    need(q.returncode == 0, "A1 instant_load_probe_beta115.py GREEN on this tree")
     if q.returncode != 0:
         print("      " + "\n      ".join((q.stdout + q.stderr).strip().split("\n")[-12:]))
     ci1 = rd(".github/workflows/release.yml")
     ci2 = rd("scripts/ci/release.yml")
     need(ci1 == ci2 and bool(ci1), "A2 both CI copies are byte-identical")
-    need("283/0/0/3; beta114" in ci1 and "283/0/0/3; beta114" in ci2,
+    need("286/0/0/3; beta115" in ci1 and "286/0/0/3; beta115" in ci2,
          "A3 both CI copies carry the 216/0/0/3 beta109 label")
     rel = rd("scripts/release.sh")
     need("python3 scripts/test_v1530.py" in rel
@@ -54,7 +54,7 @@ def main():
          and "SplitPaneBarsTest" in rd("app/src/test/java/com/bolt/browser/ui/SplitPaneBarsTest.java"),
          "A7 new Robolectric parity + split-bars probes exist")
     # secret gate: no token/keystore/password literals in the new files
-    new_files = ["scripts/instant_load_probe_beta114.py",
+    new_files = ["scripts/instant_load_probe_beta115.py",
                  "scripts/repin_gates_1530.py", "scripts/v1437b109/TINYASR_DOSSIER.md",
                  "scripts/v1437b109/BLOCKING_GATE.md",
                  "scripts/build_tinyasr_engine.sh", "native/tinyasr_jni.c",

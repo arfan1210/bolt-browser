@@ -75,11 +75,11 @@ CCT = rd("app/src/test/java/com/bolt/browser/core/CookieDbTest.java")
 CJ = rd("app/src/test/java/com/bolt/browser/ui/ContainerCookieJarTest.java")
 
 print("A. THE VERSION STAMP + THE ROUND'S IDENTITY")
-need("versionCode 261" in GRADLE, "A1 versionCode 261")
-need('versionName "1.4.37-beta114"' in GRADLE, "A2 versionName 1.4.37-beta114")
-need("## [1.4.37-beta114]" in CHANGELOG,
+need("versionCode 262" in GRADLE, "A1 versionCode 262")
+need('versionName "1.4.37-beta115"' in GRADLE, "A2 versionName 1.4.37-beta115")
+need("## [1.4.37-beta115]" in CHANGELOG,
      "A3 the CHANGELOG carries the beta93 entry at the top")
-need("Round 4" in CHANGELOG.split("## [1.4.37-beta114]")[1][:400],
+need("Round 4" in CHANGELOG.split("## [1.4.37-beta115]")[1][:400],
      "A4 the entry names Round 4")
 
 print("B. P1 THE SETTINGS-SEARCH CRASH (application-id keyed tags)")
@@ -147,11 +147,11 @@ need("lossyFallbackCarriesGoogle_andEveryOtherSite" in CJ
      and "theReadbackDi_countsNames_onlyAndRidesOneLine" in CJ,   # v1.4.37-beta94 re-point (2026-12-29)
      "F2 the complete-fallback + readback probes ride ContainerCookieJarTest")
 r = subprocess.run([sys.executable,
-                    os.path.join(ROOT, "scripts/instant_load_probe_beta114.py")],
+                    os.path.join(ROOT, "scripts/instant_load_probe_beta115.py")],
                    capture_output=True, text=True)
 need(r.returncode == 0,
-     "F3 the probe is GREEN on this tree (instant_load_probe_beta114 — the "
-     "RED-on-pristine-beta113 instrument; the beta102 probe RETIRES behind "
+     "F3 the probe is GREEN on this tree (instant_load_probe_beta115 — the "
+     "RED-on-pristine-beta114 instrument; the beta102 probe RETIRES behind "
      "it, the standing convention)")
 
 print("G. THE STANDING INVARIANTS")

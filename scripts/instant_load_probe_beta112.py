@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""instant_load_probe_beta114.py — v1.4.37-beta112 (SPLIT-CHROME + VOICE-TRUTH).
+"""instant_load_probe_beta115.py — v1.4.37-beta112 (SPLIT-CHROME + VOICE-TRUTH).
 
 RED->GREEN instrument for the beta112 round. RED on the published beta111
 head (tag v1.4.37-beta111 -> 83eee0d6, vc258); GREEN on the fixed tree.
@@ -16,7 +16,7 @@ The P1 mirror feeds the EXACT event shape that produced the owner's
 `voice tinyasr finish mode=reset commits=43 words=0` + `result=committed
 src=live len=89` (the doubled sentence) and asserts ONE sentence.
 
-Usage: instant_load_probe_beta114.py [TREE]
+Usage: instant_load_probe_beta115.py [TREE]
 """
 import json
 import os
@@ -354,9 +354,14 @@ def main():
     need("android.view.Gravity.BOTTOM" in _slice(BA, "splitBotPane.addView(buildSplitPaneBar(true)",
                                                  "PressFx.reserve(splitTopBar)"),
          "P5.3 the bottom pane's bar anchors at the screen bottom (the bottom tab bar)")
-    need("m.add(0, 5, 4, \"Settings\");" in BA and 'm.add(0, 6, 5, "Dark / light toggle");' in BA
-         and "protected void splitFlipTheme()" in BA,
-         "P5.4 the bottom bar's overflow carries Settings + the Dark/Light door (<=2 taps)")
+    # v1.4.37-beta115 re-point (zai-B, the P3 audit): the stock PopupMenu
+    # RETIRED onto the house choice sheet (the same LAW — the bottom pane's
+    # overflow carries Settings + the Dark/Light door, <=2 taps — on the
+    # house rows now; the audit's 17 retirement sites).
+    need('opts.add("Settings");' in BA and 'opts.add("Dark / light toggle");' in BA
+         and "protected void splitFlipTheme()" in BA
+         and 'Ui.choiceSheet(this, botPane ? "Bottom pane menu"' in BA,
+         "P5.4 the bottom bar's overflow carries Settings + the Dark/Light door (<=2 taps, the house choice sheet since beta115)")
     need("private int resetPaneMargins(FrameLayout pane)" in BA
          and '"split exit cleanup views=" + cleaned' in BA,
          "P5.5 exit cleanup resets the pane insets + the diag names it")

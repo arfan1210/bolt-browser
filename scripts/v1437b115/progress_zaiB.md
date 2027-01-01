@@ -165,3 +165,28 @@ was right, and the store-walk miss is the true root.
   BoltAuthenticator bridge prompt in util/); no PopupMenu remains in ui/.
 - Merged-tree verification after my rebase: full suite 286/0/0/3
   (gradle exit=0); the probe RED only on the publish gate A1-A3.
+
+## zai-B lane — THE VERSION CEREMONY (committing; the tag follows)
+
+- RED proof: probe RED **24** on the published beta114 head da166d6b
+  (detached worktree) — evidence scripts/v1437b115/probe_red_beta114_head.txt.
+- repin_gates_1536.py: 200 files re-pointed 261/beta114 -> 262/beta115,
+  idempotent (0 on rerun); BOTH byte-identical workflow copies relabeled
+  283/0/0/3 -> 286/0/0/3; the tally/versionCode divergence audited by
+  hand (the standing law).
+- rung #209 test_v1536 wired after test_v1535; ALL GREEN (15 checks)
+  first try. The v1527/v1528/v1529 CHANGELOG windows recalibrated with
+  dated notes (the beta115 entry 4,567 chars; the mentions at
+  26,568/19,678/26,620).
+- ONE late era re-point: the beta112 probe's P5.4 (the split overflow's
+  Settings/Dark-Light door) — the LAW survived zai-A's P3 retirement of
+  the stock PopupMenu onto the house choice sheet; the needle follows
+  the new opts.add/Ui.choiceSheet shape, dated.
+- Records: MAINTAINER beta115 record; TWO archive moves (beta112 + the
+  beta113 records — the live file 64,591 -> 54,540 B; the beta91/114
+  two-moves precedents). HANDBACK rebuilt as the ONE beta115 edition
+  (the cross-review trail + the field reconciliation + the device
+  checklist + the stable-ready note).
+- Suite 286/0/0/3 (gradle exit=0); full ladder 157/157 unique rungs;
+  every era probe GREEN (105/106/107/112/113/114/115); SECRET GATE
+  CLEAN over 211 changed files.

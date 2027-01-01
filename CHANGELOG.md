@@ -1,5 +1,80 @@
 # Changelog
 
+## [1.4.37-beta115] — 2027-01-01 (Round 10: THE VOICE-SHEET GEOMETRY/GLASS + DESIGN-CONSISTENCY AUDIT + CACHE-CAP TRUTH ROUND — Round 9 + Round 4 wins preserved)
+
+versionCode 262 / "1.4.37-beta115". Base: published beta114 vc261.
+
+**(a) THE VOICE SHEET — GEOMETRY, LABELS, GLASS, MOTION.** The pills read
+exactly "TinyASR" and "System" now (the detail — offline, the pack size,
+downloaded state — moved to a small line under the selector, refreshed
+on every flip and on the download's completion). The sheet is a
+SQUARE-ISH CENTERED CARD: screen-width minus 28 dp, content-wrapped
+height, centered a touch above middle, 22 dp corners — no more tall
+skinny bottom column. REAL glass: the house pipeline (the activity's
+decor snapshot → 1/6 downsample → StackBlur radius 3 → the design fill
+at ~62% alpha + hairline, cached per show, plain-translucent fallback)
+— the page reads through the sheet. And the house motion beat finally
+applies: the enter rides up + fades (Motion-scaled), the exit rides
+down + fades then dismisses (the engine always tears down first), the
+coral pill GLIDES between halves (beta113/114 hard-set it while the
+comment claimed animation), the card and action row settle in a
+stagger. The Song button is WIRED (lyrics → the YouTube Music search)
+— the "do more" would need an audio-fingerprint backend, a new-engine
+decision recorded for the owner, not shipped blind this round.
+
+**(b) THE TINYASR ENGLISH-ONLY STRIP — THE HONEST VERDICT.** No en-only
+pack exists upstream (44 packs verified; every English pack is
+multilingual: en-ru-uk 33.4 MB / en-es-it-pt 32.2 / en-fa 30.1 / en-km
+30.1). One shared INT4 acoustic model + per-language tokenizers — the
+model IS the floor, ru/uk ride nearly free and cost nothing at run
+time (the decoder is English-locked). The smallest swap saves 8% while
+changing the language set and risking the owner-praised accuracy —
+rejected. The verdict is said plainly in the Settings note + the
+dossier (scripts/v1437b115/tinyasr_strip_verdict.md); no model file
+touched, the pinned sha unchanged.
+
+**(c) THE DESIGN-CONSISTENCY AUDIT.** Every surface swept
+(scripts/v1437b115/design_audit.md): 17 stock AlertDialog/PopupMenu
+sites retired onto the house sheet family (both split-pane overflow
+menus, the settings exit confirm, four password-vault dialogs, two
+backup passphrase forms, three Bolt-AI confirms, two background-playback
+offers, four screen-translate surfaces); four named exemptions remain
+(the latch-synchronized WebAuthn bridge prompts, the non-cancelable OCR
+progress, the headless download consent, WebView content). Zero stock
+dialog builders left in ui/. The longpress `reason=no-anchor` lines are
+the HEALTHY fall-through (the probe found no text-bearing anchor; the
+native selection proceeds) — verified, not a corpse.
+
+**(d) THE DURING-USE CACHE TRUTH — THE STORE-WALK FIX.** The real root
+cause of the 87 MB: modern WebView keeps its HTTP cache in the TOP-LEVEL
+cache/ store, and every guard walked app_webview* only — the 33→43 MB
+grew with NO guard on it (the SOFT gate never saw it; the budget judges
+Data which excludes the cache class). The store joins the walk, and a
+ROLLING 12 MB CAP now runs on every pass: entry groups pooled across
+BOTH stores, oldest-first globally (open profiles included — Simple
+Cache entries are deletable live; a killed entry re-validates), BEFORE
+the model skip so nothing can freeze it (`httpcache cap total/freed/
+left/dirs`). Mid-session the cap owns the http cache; the old
+all-or-nothing clearCache becomes the fallback. Convergence proven: an
+over-SOFT pool caps to 12 MB and the budget stays silent (no over=1);
+with the model, skip=1 fires honestly AND the cap still ran. The
+honest during-use math: app ~6.3 + data ~30-36 + cache ≤12.5 →
+~48-54 MB without the model (87.76 → ~50 at the owner's usage); the
+last few MB are live site data, never touched.
+
+**Kept from earlier builds:** every beta114 win (the selector
+single-active + the tap guard, the inline download, the live transcript,
+the hold-elements toggle default OFF, the model-aware skip), the beta113
+set (split exit, moonshine retirement, net fill, true rename, the
+3-dot), settings parity 82/0, launch ≤~950 ms, APK < 3 MB.
+
+**Verification.** Robolectric 286 tests, 0 failures (beta114: 283; +3:
+the top-level store-walk, the rolling cap across stores, the
+cap-under-the-model-skip). The full gate ladder ALL GREEN with the
+beta115 probe RED 24 on the published beta114 head (the publish gate
+red by design until this ceremony) → GREEN here. Device confirmation is
+the owner's checklist in HANDBACK.
+
 ## [1.4.37-beta114] — 2027-01-01 (Round 9: THE VOICE-OVERLAY FINISH + SIZE-DIET ROUND — Round 8 + Round 4 wins preserved)
 
 versionCode 261 / "1.4.37-beta114". Base: published beta113 vc260.

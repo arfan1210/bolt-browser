@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """test_v1444.py — the v1.4.37-beta24 gate (THE TUNNEL-BLOCK ROUND +
 THE STRONG-DEFAULTS LAW + THE SMART ISLAND + THE KEYBOARD-BAR LAW;
-versionCode 261 / versionName "1.4.37-beta114"). The maintainer's round asks:
+versionCode 262 / versionName "1.4.37-beta115"). The maintainer's round asks:
 
   A  P1 — THE TUNNEL BLOCK (the primary ask: "Re-work the adblock engine
      to effectively block all the ads scoring a 90%+ score without
@@ -79,7 +79,7 @@ versionCode 261 / versionName "1.4.37-beta114"). The maintainer's round asks:
      carried two bare @match words each — backticked via the releases
      API this round (the CHANGELOG records it).
 
-  G  THE VERSION PINS — versionCode 261 / versionName "1.4.37-beta114",
+  G  THE VERSION PINS — versionCode 262 / versionName "1.4.37-beta115",
      the About slide's beta24 entry at [0].
 """
 
@@ -288,9 +288,9 @@ need("THE BETA23 MENTION REPAIR" in CHG,
 print()
 print("G. THE VERSION + ABOUT PINS")
 print("-" * 72)
-need("versionCode 261" in GRADLE, 'versionCode 261 (app/build.gradle)')
-need('versionName "1.4.37-beta114"' in GRADLE,
-     'versionName "1.4.37-beta114" (app/build.gradle)')
+need("versionCode 262" in GRADLE, 'versionCode 262 (app/build.gradle)')
+need('versionName "1.4.37-beta115"' in GRADLE,
+     'versionName "1.4.37-beta115" (app/build.gradle)')
 need("## [1.4.37-beta24]" in chg85,  # v1.4.37-beta85 re-point (2026-12-27, the merge)
      "the About changelog slide carries the beta24 entry at [0]")
 
@@ -385,4 +385,4 @@ if FAILS:
     for f in FAILS:
         print("  - " + f)
     sys.exit(1)
-print("ALL PASS — v1.4.37-beta114")
+print("ALL PASS — v1.4.37-beta115")

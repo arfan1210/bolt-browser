@@ -1,12 +1,107 @@
-# HANDBACK — v1.4.37-beta114 (VOICE-OVERLAY FINISH + SIZE-DIET)
+# HANDBACK — v1.4.37-beta115 (VOICE-SHEET GEOMETRY/GLASS + DESIGN AUDIT + CACHE-CAP TRUTH)
 
-versionCode 261 / 1.4.37-beta114 on branch `freebuff/b114` from wip/v1437 head
-06318462 (beta113 vc260 published, tag v1.4.37-beta113 -> 32c3ca45, APK
-2,925,627 B). main UNMOVED. The owner's round order: TWO zai agents as
-PEERS again — zai-A first (2:48; P1+P4, then the P2/P5/P3 overlay
-rebuild + the probe skeleton), zai-B second (the independent review +
-the hold-elements ask + P6 + P7 + the SOLE publication). This is the ONE
-beta114 edition; the beta113 and older editions follow below as history.
+versionCode 262 / "1.4.37-beta115" on branch `freebuff/b115` from wip/v1437 head
+da166d6b (beta114 vc261 published, tag v1.4.37-beta114 -> eebb8027, APK
+2,639,264 B). main UNMOVED (tip 3db44398 — its own Arena-sync lineage,
+never an ancestor of the v1437 line). TWO zai agents as PEERS: zai-A
+first (5:18; P1 + P3 + the probe skeleton), zai-B second (the reviews +
+P4 + P2 + the SOLE publication). This is the ONE beta115 edition; the
+beta114 and older editions follow below as history.
+
+## (0) THE BETA115 ROUND
+
+### 0.1 WHO DID WHAT (the cross-review trail)
+- **zai-A** (first): the brief-vs-tree reconciliation (the P4 pre-read
+  PARTIALLY refuted: the beta114 skip only skips round 2 — the real
+  corpse is the open-profile cache, named for zai-B's lane); P1 THE
+  SQUARE-ISH CENTERED GLASS CARD (short labels + the detail line; the
+  centered geometry; REAL glass via the house snapshot->downsample->
+  StackBlur pipeline; the house motion on enter/exit/pill/settle; the
+  Song verdict); the beta115 probe skeleton; P3 THE DESIGN-CONSISTENCY
+  AUDIT (17 stock dialogs retired, 4 named exemptions, design_audit.md,
+  the longpress no-anchor verdict); the P4 cross-review (KEEP) + the
+  v1535 round-open tally re-point.
+- **zai-B** (second, the publisher): the P1 review (KEEP — every
+  motion/glass/geometry law verified, the teardown-before-animate
+  ordering confirmed, the beta114 tap guard verified intact through the
+  reflow); THE MID-ROUND REBASES (two non-fast-forward pushes resolved
+  by rebase, never overwrite); P4 THE STORE-WALK FIX + THE ROLLING CAP
+  (the root cause ran deeper than the pre-read: the top-level cache/
+  store was invisible to every guard); P2 THE TINYASR STRIP VERDICT
+  (iii) + the dossier; the P3 review (KEEP — the zero-law
+  independently re-verified); the version ceremony + the SOLE publish.
+- **Convergence**: every lane cross-reviewed both directions with zero
+  unanswered findings at publish time (zai-A's P4 KEEP at aba7bfe2 was
+  the last review to land before the ceremony commit).
+
+### 0.2 THE FIELD RECONCILIATION (each owner item -> verdict + evidence)
+| Item | Verdict | The deciding evidence |
+| --- | --- | --- |
+| (a) ugly layout / big bracketed texts / skinny menu / not glassy / no effects | SHIPPED PER ASK | pills read exactly "TinyASR"/"System" (the detail moved under the selector, refreshed on flips + download-OK); the square-ish centered card (screen-28dp, WRAP-content, a touch above center, 22dp corners); REAL glass (snapshot -> 1/6 -> StackBlur 3 -> ~62% fill, cached per show, honest fallback); the house motion on enter/exit + the pill GLIDE + the stagger settle (beta113/114's hard-set pill corpse named). Song: WIRED (lyrics -> YT-Music search); "more" = an audio-fingerprint backend, a new-engine decision recorded for the owner |
+| (b) strip non-English from TinyASR | VERDICT (iii) SHIPPED HONESTLY | no en-only pack upstream (44 packs verified; en-* all 30-33MB — one shared INT4 AM, the languages ride nearly free); the 8% swap risks the owner-praised accuracy — rejected; the decoder is already English-locked (ru/uk cost nothing at run time); said plainly in the Settings note + the dossier; no model file touched |
+| (c) the uniform-design audit | THE AUDIT SHIPPED | design_audit.md: 13 compliant families, 17 stock dialogs RETIRED onto the house sheets, 4 NAMED exemptions; zero stock builders left in ui/ (re-verified); the longpress no-anchor = the healthy fall-through, verified |
+| (d) 87 MB during use | ROOT-CAUSED + FIXED | modern WebView's HTTP cache lives in the TOP-LEVEL cache/ store — invisible to every guard (httpCache=33828kb ~= cache=33836kb in the owner's own breakdown); the store joins the walk + a ROLLING 12MB CAP on every pass, oldest-first across stores, BEFORE the model skip (nothing freezes it); convergence pinned (over-SOFT pools cap to 12, the budget goes silent); honest math: ~48-54 MB during use without the model at the owner's usage (the last few MB are live site data, never touched) |
+| the wins list | PRESERVED | parity 82/0, voice models delete, profile trim, split exit, omnibox fill, true rename, the 3-dot, launch 843 ms — all re-verified green this round |
+
+### 0.3 THE OWNER DEVICE CHECKLIST (RMX2020, Android 10)
+1. Voice sheet: a SQUARE-ISH CENTERED glass card — "TinyASR"/"System"
+   short pills, the size/state detail line under the selector, the page
+   clearly visible THROUGH the sheet, the fade/slide motion on open +
+   close, the pill gliding on a switch.
+2. Speak: live text + caret in the card while speaking (the beta114
+   law); Done/Download coral; inline download still no-Settings-jump.
+3. Song with words in the card: the YouTube Music search for them.
+4. Storage: browse 10 minutes, then Android storage — Total without the
+   model should read ~50 or under (was 87.76); the diag line
+   `httpcache cap total=<n>mb freed=<n>mb left=<n>mb dirs=<n>`; with the
+   model the total honestly rides ~85-90 during use (the ~41 MB model
+   is a deliberate keep; close-Bolt evicts it when the keep-toggle is
+   off).
+5. Settings feel: every confirm/dialog is the same house sheet
+   (settings exit, vault, backup, AI, playback, translate) — no stock
+   Android popups left.
+6. Long-press text: selection works (the no-anchor lines in the log are
+   the healthy fall-through on non-text regions).
+7. Regressions: split exit, omnibox fill, downloads rename, the 3-dot,
+   quick search 82/0, launch ~950 ms.
+
+### 0.4 THE GATES (the machine truth)
+- instant_load_probe_beta115.py: **RED 24 on the published beta114 head
+  (da166d6b — verified in a detached worktree; the needles pinning
+  pre-existing laws rightly pass on the old tree) -> ALL GREEN on this
+  tree** (39 needles: A x3 + B-F the P1 laws + G x7 + H x5 + I the
+  audit).
+- The full ladder: ALL GREEN (the javac gates with the rebuilt JDK led
+  on PATH; evidence scripts/v1437b115/ladder_pretag.txt).
+- Robolectric: **286 tests / 0 failures / 0 errors / 3 skipped**
+  (beta114: 283 + 3: the top-level store-walk, the rolling cap across
+  stores, the cap-under-the-model-skip; the P1 pins count-neutral).
+- The beta115 rung: scripts/test_v1536.py ALL GREEN (15 checks) +
+  repin_gates_1536.py (200 files re-pointed, idempotent — 0 on the
+  rerun; the CI label 283/0/0/3 -> 286/0/0/3 in BOTH byte-identical
+  workflow copies; the tally/versionCode divergence audited by hand).
+- Dated re-points this ceremony: the v1527/v1528/v1529 CHANGELOG
+  windows (the beta115 entry is 4,567 chars; the mentions ride at
+  26,568/19,678/26,620 — the LAWs unchanged); zai-A's round-open
+  v1535 A7 re-point (>= 7 — the era-stable shape).
+
+### 0.5 THE STABLE-READY NOTE
+The round closed every open owner item: the voice UI is now the house
+design end-to-end, the audit swept the whole app, the storage truth is
+root-caused and capped, and the strip verdict is honest. What remains
+before a stable v1.4.37: the owner's device checklist on THIS build,
+and (optionally) the two recorded next-round candidates — TinyASR
+accuracy A/B (beam/second-pass tuning) and an audio-fingerprint Song
+backend (a new-engine decision). No functional blocker is known.
+
+### 0.6 NEXT-ROUND CANDIDATES (if a stable polish round happens)
+- TinyASR accuracy tuning (device A/B) — recorded since beta113.
+- The Song audio-fingerprint backend — a new-engine decision for the
+  owner.
+- The sys-lane edit-resume text replacement (the recognizer's own
+  partial contract) — recorded since beta113.
+- A smaller English model, if upstream ever ships one — watch the
+  TinyASR releases (the P2 dossier's watch-list).
 
 ## (0) THE BETA114 ROUND
 
