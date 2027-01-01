@@ -27,6 +27,24 @@ import static org.junit.Assert.assertTrue;
 @Config(sdk = 34)
 public class TunnelBlockGateTest {
 
+    /**
+     * v1.4.37-beta118 hardening (the CI run-2 corpse, 53174193419): this
+     * gate measures ITS OWN parse. FilterEngine.load() skips a re-parse
+     * when the seeded list files' fingerprint is unchanged — the skip
+     * does not look at the preset — so in the shared JVM another gate's
+     * build (a different tier, or a fraction of the set) could be handed
+     * to this gate's own load() unchanged; the popup bar then read 0/9
+     * over a 117,137-rule build. Clearing the parse memory first makes
+     * every load here a FULL parse of this gate's seeded set. No assertion
+     * changes.
+     */
+    private static void forceOwnFullParse() throws Exception {
+        java.lang.reflect.Field f = com.bolt.browser.adblock.FilterEngine.class
+                .getDeclaredField("lastParsedFp");
+        f.setAccessible(true);
+        f.set(null, "");
+    }
+
     @Test
     public void connect_parser_shapes() {
         assertEquals("adnxs.com", TunnelBlock.hostOf("adnxs.com:443"));
@@ -55,6 +73,7 @@ public class TunnelBlockGateTest {
         com.bolt.browser.adblock.TestFilterSeed.seedOptIns(cx);
         com.bolt.browser.adblock.FilterEngine eng =
                 com.bolt.browser.adblock.FilterEngine.get();
+        forceOwnFullParse();
         eng.load(cx);
         // the probe-set stability wait (the shared-engine law)
         long gen = eng.generation();
@@ -142,6 +161,7 @@ public class TunnelBlockGateTest {
         com.bolt.browser.adblock.TestFilterSeed.seedCatalog(cx);
         com.bolt.browser.adblock.FilterEngine eng =
                 com.bolt.browser.adblock.FilterEngine.get();
+        forceOwnFullParse();
         eng.load(cx);
         long gen = eng.generation();
         for (int i = 0; i < 100 && !(eng.ready && eng.generation() == gen); i++) {
@@ -250,6 +270,7 @@ public class TunnelBlockGateTest {
         com.bolt.browser.adblock.TestFilterSeed.seedCatalog(cx);
         com.bolt.browser.adblock.FilterEngine eng =
                 com.bolt.browser.adblock.FilterEngine.get();
+        forceOwnFullParse();
         eng.load(cx);
         long gen = eng.generation();
         for (int i = 0; i < 100 && !(eng.ready && eng.generation() == gen); i++) {

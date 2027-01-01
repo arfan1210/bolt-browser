@@ -2,6 +2,7 @@ package com.bolt.browser.util;
 
 import android.content.Context;
 
+import org.junit.After;
 import org.junit.Before;
 import org.junit.Test;
 import org.junit.runner.RunWith;
@@ -62,6 +63,35 @@ public class SiteBreakageGateTest {
             if (eng.ready && eng.generation() != gen) gen = eng.generation();
         }
         assertTrue("the engine is ready over the seeded ultra set", eng.ready);
+        // THE FULL-SET FLOOR: the ultra tier is EVERY list. A build that is
+        // only a fraction (a core-only or a lane-crippled merge — the CI
+        // run-2 corpse handed a 117,137-rule build to a neighbour gate)
+        // must never pass this gate as "ultra" (the local full set measures
+        // ~656,000 rules; the floor leaves room for list drift).
+        assertTrue("the ultra build is the FULL list set, not a fraction (rules="
+                        + eng.ruleCount() + ")",
+                eng.ruleCount() >= 300_000);
+    }
+
+    /**
+     * THE SHARED-ENGINE LAW (the beta118 CI run-2 corpse): this suite runs
+     * in one JVM with every other engine gate (TunnelBlockGateTest,
+     * ProbeHostsGateTest, ...) over the SAME process singleton and the SAME
+     * seeded list files. FilterEngine.load() skips a re-parse when the list
+     * files' fingerprint is unchanged — the skip does not look at the
+     * preset — so a gate that loads ULTRA here and leaves would hand every
+     * later gate's own load() this ULTRA build unchanged (on the CI runner
+     * the popup gate then read 0/9). This gate therefore RESTORES the world
+     * it found: the era pin's "custom" preset, the parse memory cleared (the
+     * next load is a full parse), and the preset generation bumped.
+     */
+    @After
+    public void restoreTheSharedEngine() throws Exception {
+        p.setFilterPreset("custom");
+        try { FilterEngine.bumpPresetGen(); } catch (Throwable ignored) {}
+        java.lang.reflect.Field f = FilterEngine.class.getDeclaredField("lastParsedFp");
+        f.setAccessible(true);
+        f.set(null, "");
     }
 
     /** the tunnel's own question for a host: a PLAIN block on the host root. */
