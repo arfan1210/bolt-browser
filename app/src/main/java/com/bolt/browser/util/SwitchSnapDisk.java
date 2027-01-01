@@ -91,7 +91,12 @@ public final class SwitchSnapDisk {
             if (fs == null) return 0L;
             for (java.io.File f : fs) {
                 if (!f.isFile()) continue;
-                long b = com.bolt.browser.util.StorageTruth.nodeBytes(f);
+                // v1.4.37-beta116 (P1, zai-A review fix): the plain length —
+                // NOT StorageTruth.nodeBytes (a Kotlin object, which breaks
+                // the v1437d standalone javac harness that compiles the pure
+                // Java decision classes alone). Same accounting as
+                // pruneDisk's own per-file sum for the harness's purposes.
+                long b = f.length();
                 if (f.delete()) freed += b;
             }
         } catch (Throwable ignored) {}
