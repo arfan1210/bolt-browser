@@ -1,0 +1,28 @@
+== 1. CI run 53109498617 ==
+  ok:   run completed/success
+== 2. dual publish (SOURCE first, then RELEASES) ==
+  ok:   bolt-browser release exists prerelease=true
+  ok:   bolt-browser-releases release exists prerelease=true
+  ok:   SOURCE published strictly before RELEASES (2027-01-01T08:04:27Z < 2027-01-01T08:04:30Z)
+== 3. /latest stays v1.4.36 on both ==
+  ok:   bolt-browser /latest = v1.4.36
+  ok:   bolt-browser-releases /latest = v1.4.36
+== 4+5. APK size + anonymous download-back byte-verify ==
+  ok:   bolt-browser APK < 3,000,000 B (2639268)
+  ok:   bolt-browser-releases APK < 3,000,000 B (2639268)
+  ok:   both APKs sha256-identical
+  ok:   both APKs md5-identical
+  ok:   Bolt-tinyasr-arm64.so byte-identical across repos
+  ok:   Bolt-tinyasr-engine.json byte-identical across repos
+== 6. aapt2 badging ==
+  ok:   versionCode 263
+  ok:   versionName 1.4.37-beta116
+== 7. cert pin ==
+  ok:   cert pin EXACT
+== 8. main unmoved ==
+  ok:   main still 3db44398
+
+sha256=5bda1834c27a9d9d7f5f436d17a22b4bbe7d58d9ae117bedf918c94cc2240f00
+md5=a585b3ab870cc0e11e1877356298f24c
+size=2639268
+PUBLISH VERIFY: ALL GREEN (16 checks)

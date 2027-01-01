@@ -17,7 +17,13 @@ RUN_ID="${1:?usage: publish_verify_beta116.sh <RUN_ID>}"
 T="${GITHUB_PAT:?GITHUB_PAT env required}"
 TAG="v1.4.37-beta116"
 PIN="bcd57eb42ca770a340f78ad64b56999d6238f88ab194cc8c787ee46082938ae4"
-BT="/tmp/android-sdk/build-tools/34.0.0"
+# the SDK root: this round's toolchain lives under /home/z/my-project
+# (scripts/setup_toolchain.sh's layout; the beta115 battery hardcoded
+# /tmp/android-sdk — wrong root this round)
+BT="/home/z/my-project/sdk/build-tools/34.0.0"
+if [ ! -x "$BT/aapt2" ] && [ -x "/tmp/android-sdk/build-tools/34.0.0/aapt2" ]; then
+  BT="/tmp/android-sdk/build-tools/34.0.0"
+fi
 D="/tmp/b116_pub"
 mkdir -p "$D"
 api() { curl -s -H "Authorization: token ${T}" "https://api.github.com/$1"; }

@@ -253,3 +253,24 @@ flush-inside-the-loop + both assertions unchanged).
 Verified after: suite 298/0/0/3, test_v1537 ALL GREEN, the beta116
 probe GREEN. The order-leak hypothesis was TESTED and killed (the
 refusing-test-first order passes locally with the grant present).
+
+## Log (cont. 7) — PUBLISHED. RUN 2 GREEN (53109498617), dual release live, 16-check battery ALL GREEN (zai-B)
+
+- The re-pointed tag's run: SUCCESS. The publish battery
+  (publish_verify_beta116.sh, 16 checks ALL GREEN): SOURCE release first
+  (bolt-browser id 506257475, 08:04:27Z, prerelease=true) then RELEASES
+  mirror (bolt-browser-releases id 506257524, 08:04:30Z, prerelease=true);
+  /latest stays v1.4.36 on BOTH; APK Bolt-v1.4.37-beta116.apk 2,639,268 B,
+  sha256 5bda1834...40f00, md5 a585b3ab...8f24c, anonymous download-back
+  byte-identical both repos; the engine assets byte-identical (the .so
+  40776ca2...5315 matching its own manifest); aapt2 vc263 /
+  1.4.37-beta116; cert pin EXACT
+  bcd57eb42ca770a340f78ad64b56999d6238f88ab194cc8c787ee46082938ae4; main
+  UNMOVED at 3db44398.
+- Evidence: publish_meta.json (both runs recorded honestly incl. the
+  tag re-point + the law's trail), apk_sha256.txt, apk_md5.txt,
+  cert_pin.txt, release_run.txt, publish_verify_out.txt,
+  budget_convergence_evidence.md, ladder_pretag.txt, the probe RED/GREEN
+  proofs, robo_tally.txt. The records commit follows the tag.
+- THE ROUND IS CLOSED pending zai-A's post-publish verification note
+  (the law's final step — its lane).
