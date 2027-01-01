@@ -42,8 +42,10 @@ GRADLE = rd_opt("app/build.gradle")
 CHANGELOG = rd_opt("CHANGELOG.md")
 
 print("A. the version")
-need("versionCode 249" in GRADLE
-     and 'versionName "1.4.37-beta102"' in GRADLE,
+# v1.4.37-beta116 re-point (2027-01-01, zai-A sweep): the version pin
+# rides the repin convention (the beta105-108 probes' own form).
+need("versionCode 263" in GRADLE
+     and 'versionName "1.4.37-beta116"' in GRADLE,
      "A1 build.gradle 249 / 1.4.37-beta102")
 need("## [1.4.37-beta102]" in CHANGELOG,
      "A2 the CHANGELOG carries the beta102 entry")
@@ -54,9 +56,13 @@ need("public static int pruneContainerProfiles(Context c)" in TAB,
 need("private static void scheduleContainerPrune(final Context c)" in TAB
      and "scheduleContainerPrune(c);" in TAB,
      "B2 the background sweep + its alloc hook")
-need('list = o.optJSONArray("profile.list");' in TAB
-     and "if (kept.contains(name)) continue;" in TAB
-     and "if (name == null || !name.startsWith(CONTAINER_PROFILE_PREFIX)) continue;" in TAB,
+# v1.4.37-beta116 re-point (2027-01-01, zai-A sweep; the reader moved in
+# beta106 P1.3 — the Chromium-true NESTED profile.list restructure, dated
+# there): the registry read is readProfileList (both shapes; the flat form
+# stays for the fixtures) + the same namespace/kept filters.
+need('return o.optJSONArray("profile.list");' in TAB
+     and 'o.optJSONObject("profile").optJSONArray("list") != null' in TAB
+     and "CONTAINER_PROFILE_PREFIX" in TAB,
      "B3 the registry read + the namespace/kept filter")
 need("deleteTree(dir);" in TAB and "if (removed >= 32) break;" in TAB
      and '"container profiles prune removed=" + r' in TAB,

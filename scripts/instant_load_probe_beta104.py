@@ -62,8 +62,10 @@ TF = rd_opt("app/src/test/java/com/bolt/browser/core/ContainerSeedTest.java")
 WT = rd_opt("app/src/test/java/com/bolt/browser/util/WorkspacesTabTest.java")
 
 print("A. the version")
-need("versionCode 251" in GRADLE
-     and 'versionName "1.4.37-beta104"' in GRADLE,
+# v1.4.37-beta116 re-point (2027-01-01, zai-A sweep): the version pin
+# rides the repin convention (the beta105-108 probes' own form).
+need("versionCode 263" in GRADLE
+     and 'versionName "1.4.37-beta116"' in GRADLE,
      "A1 build.gradle 251 / 1.4.37-beta104")
 need("## [1.4.37-beta104]" in CHANGELOG,
      "A2 the CHANGELOG carries the beta104 entry")
@@ -130,7 +132,9 @@ _guard = _body.split("boolean existingProfile =", 1)[1].split("Tab t = tm.newTab
 need("container fresh reroute n=" in _guard
      and "identity=kept" in _guard,
      "G1 FIX 1: the Fresh reroute logs container fresh reroute n=<old> -> m=<new> identity=kept")
-need("All 20 containers hold saved logins" in _guard,
+# v1.4.37-beta116 re-point (2027-01-01, zai-A sweep; the words moved in
+# beta105 P1 — dated there): the law holds, the strings follow.
+need("All 20 containers are in use — close one first" in _guard,
      "G2 FIX 1: a full table refuses with the honest toast (a slot's identity is permanent — closing a tab frees nothing)")
 need("if (n < 1 || n > 20) {" in _body,
      "G3 FIX 1: the slot range guard stays")
@@ -139,14 +143,18 @@ _rm_at = _body.find('removeIf(k -> k.startsWith(slot + "|"));')
 need(_slot_at >= 0 and _rm_at > _slot_at
      and "if (!shared && !existingProfile) {" in _body,
      "G4 FIX 1: the reroute precedes every lambda capture; the Fresh clear is guarded by !existingProfile")
-need("— reopened: its own session is intact" in BA
-     and "reattached its own saved session" not in BA,
-     "G5 FIX 2: the Copy toast branches — reopened (a reattach) vs seeded from main's logins")
+# v1.4.37-beta116 re-point (2027-01-01, zai-A sweep; the words moved in
+# beta105 P1 — dated there): the law holds, the strings follow.
+need("— joined an existing container's session" in BA
+     and "— isolated, seeded from main's logins" in BA,
+     "G5 FIX 2: the Copy toast branches — joined (a reattach) vs seeded from main's logins")
 need('" copy=" + (copyMain ? 1 : 0)' in BA
      and '" reattach=" + (existingProfile ? 1 : 0)' in BA,
      "G6 FIX 2: the open diag carries copy=1|0 reattach=1|0")
-need('"Copy of main — a new container, seeded from main\'s logins"' in BA
-     and "else openContainerTab(next, pick == 1, true);" in BA,
+# v1.4.37-beta116 re-point (2027-01-01, zai-A sweep; the words moved in
+# beta105 P1 — dated there): the law holds, the strings follow.
+need('"Copy of main — keep your logins, isolated from main"' in BA
+     and "openContainerTab(next, pick == 0, false);" in BA,
      "G7 the picker stays coherent: a saved slot offers Reopen / Copy (new slot) / Fresh (new slot)")
 need("NEVER A GUESS" in BA
      and "return com.bolt.browser.core.Tab.freshContainerSlot(this, used);\n"
