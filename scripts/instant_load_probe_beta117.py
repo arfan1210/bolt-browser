@@ -24,6 +24,7 @@ diet, P5 the file doors + icon identity). An optional tree path
 argument runs it against another checkout (the RED proof on the
 beta116 head)."""
 import os
+import re
 import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -146,6 +147,16 @@ need("awaitReady(300L)" in BA or "awaitReady(300" in BA,
 need("consultMaxNs" in rd("app/src/main/java/com/bolt/browser/adblock/FilterEngine.java")
      or "consultMaxNs" in BA,
      "C6 the consult-vs-swap proving diag (consultMaxNs)")
+FE117 = rd("app/src/main/java/com/bolt/browser/adblock/FilterEngine.java")
+need("reloadFirstAt" in FE117 and "sinceFirst >= RELOAD_QUIET_MS" in FE117
+     and 'r.startsWith("first-run")' in FE117,
+     "C7 (beta117 P1.2) THE ANCHORED FIRST-RUN WINDOW: a first-run landing never re-posts the 8 s debounce")
+need("FIRST_RUN_IMMEDIATE_FLOOR" in FE117 and "ruleCount < FIRST_RUN_IMMEDIATE_FLOOR" in FE117,
+     "C8 (beta117 P1.2) the immediate first-landing parse serves a FRESH install only")
+need("evictDownloadedLists" not in rd("app/src/main/java/com/bolt/browser/util/DeepReclaim.java"),
+     "C9 (beta117 P1.1) the upgrade pass never evicts the lists either (both DeepReclaim blocks retired)")
+need(os.path.isfile("app/src/test/java/com/bolt/browser/adblock/FilterReloadWindowTest.java"),
+     "C10 (beta117 P1.2) the behaviour pin exists (FilterReloadWindowTest — the paused-looper clock)")
 
 print("D. P2 THE PRESET UNIFICATION (zai-1)")
 need('"Off", "Low", "Strong", "Ultra"' in rd(
@@ -157,6 +168,23 @@ need('"fast"' in PREFS and '"ublock"' in PREFS,
      "D3 the migration at the read door (fast->low, ublock->ultra)")
 need("preset migrate old=" in PREFS or "preset migrate" in PREFS,
      "D4 the migration's diag line")
+fla117 = rd("app/src/main/java/com/bolt/browser/ui/FilterListsActivity.java")
+rows117 = re.findall(r'presetRow\(preset, "([a-z]*)", "([A-Za-z]*)"', fla117)
+need([r[0] for r in rows117] == ["", "low", "strong", "ultra"]
+     and [r[1] for r in rows117] == ["Off", "Low", "Strong", "Ultra"],
+     "D5 (beta117 P2) the deep page renders EXACTLY the pill's four rows in its order (Off/Low/Strong/Ultra)")
+need("r.checked = id.equals(preset)" in fla117
+     and 'presetRow(preset, "ublock"' not in fla117 and 'presetRow(preset, "fast"' not in fla117,
+     "D6 (beta117 P2) exactly one row checks (id equality, no fall-through) and the uBlock row is gone")
+need('if (r.checked) {' in rd("app/src/main/java/com/bolt/browser/ui/BaseListActivity.java"),
+     "D7 (beta117 P2) the radio mark draws ONLY on the checked row (the double-check corpse)")
+need('case "ultra":\n            case "ublock": return 128_000;' in FE117
+     and 'case "ultra": return Integer.MAX_VALUE;' not in FE117,
+     "D8 (beta117 P2) the merged ULTRA keeps the beta87 128 KB sheet cap — the uncapped sheet is retired (the PRIME LAW)")
+need('case "low":\n            case "fast":' in FE117 and 'case "ultra":\n            case "ublock":' in FE117,
+     "D9 (beta117 P2) the retired ids answer through legacy-alias arms (the beta89 balanced precedent)")
+need('new String[]{"", "low", "strong", "ultra"}[d]' in BA,
+     "D10 (beta117 P2) the pill writes the unified ids")
 
 print("E. P4 THE NON-VOICE AT-REST DIET (zai-2)")
 need("deepDiet_chromiumDbFiles_die_VisitedLinksIsBudgetGated" in rd(

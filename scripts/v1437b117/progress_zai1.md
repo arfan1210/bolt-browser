@@ -18,3 +18,9 @@ incompressible: best 85%; sub-5 MB impossible without retraining).
 - P1.2 LANDED at feb38384: the anchored first-run window (FilterReloadWindowTest 5/5), the immediate first-landing parse only on a fresh install, ready waits bounded to 300 ms at both callers, `consultMaxNs=` on the ready line. Verified on the tree: blocked() takes no lock; the ac swap sits 4 lines before publish.
 - Dated re-points at f0bcee05 (beta107/086/097/116 laws). Rung sweep: every test_v*.py green; the one RED needle left is the beta116 probe's B9 voice label, which zai-2's in-flight P3 owns.
 - Next: P2 (preset unification off/low/strong/ultra + the double-check renderer + pref migration), then P6. Reviewing zai-2's commits as they land (trail: 088a5ee5 APPROVE, ea13b7fd APPROVE, 4dc69d96 BLOCK — the Chromium-DB diet is a no-op).
+
+## heartbeat — P2 landed (zai-1)
+- P2 at 8b71b41e (+ re-points 26a2b327): off/low/strong/ultra everywhere; merged Ultra under the 128 KB cap; migration at the read door; four rows on the deep page; checked-only radio mark. PresetUnificationTest 5/5.
+- Probe: C1-C10 + D1-D10 green. All test_v rungs green except the pins on zai-2's P4/P5 lanes (filed in the trail).
+- P6 recorded (two non-defects + the PSS note) in lanes_zai1.md.
+- Next: continuous review of zai-2's remaining commits; the pre-publish APPROVE when the ceremony head lands; the post-publish note after the release exists. Not idle until then.
