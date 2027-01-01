@@ -202,7 +202,7 @@ beta100-116 + the rungs test_v1536/1537/1538 ALL GREEN after the
 ceremony sweep (repin_gates_1538.py — 206 files, the label
 320/0/0/3;beta117 in both CI copies); the secret gate clean.
 
-# HANDBACK — v1.4.37-beta116 (STORAGE-CONVERGENCE + OFFLINE-PAGES RELOCATION + VOICE COMPRESSION CYCLE + ICON VERDICT)
+## v1.4.37-beta116 edition (archived below as history — the beta117 edition is the live one above)
 
 versionCode 263 / "1.4.37-beta116" on branch `freebuff/b116` from wip/v1437 head
 ca6eeac8 (beta115 vc262 published, tag v1.4.37-beta115 -> 81a4aed5, APK

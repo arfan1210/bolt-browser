@@ -74,9 +74,13 @@ def main():
          "A8 the re-pointed suites stayed count-neutral (SplitPaneBars 7, VoiceModels 6, ChromeFab 5)")
     need(276 + 7 == 283, "A9 the CI label arithmetic holds: 276 + 7 = 283 (beta114)")
     cg = rd("app/src/main/java/com/bolt/browser/util/CacheGuard.kt")
+    # v1.4.37-beta117 re-point (2027-01-01, zai-2 P4.2 ceremony): the owner's
+    # (e) order dropped the dormant-profile cache floor 4 -> 1 MB (the beta117
+    # diet; the newest page stays warm, the rest re-fetches — storage, not
+    # feel). The other three constants are unchanged.
     need("EVICT_TO_DEFAULT_MB = 42L" in cg and "SOFT = 12L * 1024 * 1024" in cg
-         and "HARD = 20L * 1024 * 1024" in cg and "TRIM_KEEP = 4L * 1024 * 1024" in cg,
-         "A10 the beta114 storage-diet constants survived the sweep (42 / 12 / 20 / 4)")
+         and "HARD = 20L * 1024 * 1024" in cg and "TRIM_KEEP = 1L * 1024 * 1024" in cg,
+         "A10 the storage-diet constants survived the sweep (42 / 12 / 20 / 1 — the beta117 floor)")
     pa = rd("scripts/v1437b114/progress_zaiA.md")
     pb = rd("scripts/v1437b114/progress_zaiB.md")
     need(bool(pa) and bool(pb) and "review" in pa.lower() and "review" in pb.lower(),
