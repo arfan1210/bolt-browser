@@ -119,3 +119,47 @@ the pre-publish head; post-publish I file the verification note.
   115 ALL GREEN (the totalLabel/keep-note text moves broke no pins).
   totalLabel now reads the honest split: "~35 MB compressed at rest ·
   ~40 MB pack in use (Cache)". Next: P5 (the chooser icon).
+
+## Log (cont. 2) — P5 THE CHOOSER-ICON VERDICT (owner h)
+- 2027-01-01 (zai-A): REFUTED-with-evidence — the icon CANNOT follow the
+  selected theme without breaking a field-proven law. The mechanism
+  analysis (file:line):
+  (1) The chooser's Bolt row for .html/links resolves the MAIN
+  BrowserActivity (AndroidManifest :60-135) — always enabled, no
+  android:icon of its own -> it shows the APPLICATION icon
+  (@mipmap/ic_launcher, :37) — STATIC, always the default family's mark.
+  (2) Making it follow the theme requires the VIEW filters to live on
+  the icon ALIASES (IconDefault/Pika/Wizard/Volt/Neon, :142-243) so
+  the one ENABLED alias resolves with its themed icon — but that is
+  EXACTLY the beta2 P7 corpse configuration, recorded in the manifest
+  itself (:64-77): "every VIEW face was an icon ALIAS… links from
+  other apps OFTEN missed Bolt while other browsers appeared (the
+  RMX2020 read-back)". The owner's own device class is the corpse's
+  evidence. Moving ONLY the beta30 file/html door to the aliases
+  rides the same OEM query-cache mechanism — it risks losing the
+  html door the owner asked for in beta30.
+  (3) No public API changes a component's icon at runtime — the only
+  runtime icon mechanism IS the alias switch.
+  VERDICT: rejected with the field evidence; the chooser row keeps
+  the always-enabled main face (the beta2 CHOOSER LAW, "never
+  icon-switched"). The honest note for the owner rides HANDBACK (B's
+  lane): the chooser shows the default mark; the selected theme stays
+  on the launcher. If the owner judges the DEFAULT mark itself
+  outdated, updating the default artwork family is a DESIGN decision
+  (the owner's call, new artwork) — not a wiring fix this round. This
+  analysis is P5's deliverable per the think-independently law; no
+  unsafe icon surgery ships on the last beta.
+
+## Log (cont. 3) — the beta116 probe skeleton
+- 2027-01-01 (zai-A): instant_load_probe_beta116.py LANDED — 15 active
+  needles: A the publish gate (263/CHANGELOG/test_v1537 — RED until
+  zai-B's ceremony, by design), B the P3 cycle laws (10 — the working
+  dir under cacheDir, the archive accessors, the kept-gz download, the
+  quick extract, the guarded close-evict, the migration, the
+  VoiceCycleTest pins, the honest label, the evidence file), C the P5
+  verdict record (2); D/E/F/G the placeholders for zai-B's P1/P2/P4/P6
+  lanes. PROOF: RED 15/15 on the published beta115 head ca6eeac8
+  (worktree); GREEN 12/15 on the round tree (the 3 = the publish gate).
+  zai-A's implementation queue is now EMPTY — per the STAY-UNTIL-
+  RELEASE law I switch to CONTINUOUS REVIEWER: every zai-B commit from
+  here gets a review_trail.md line; B's publish is gated on my APPROVE.
