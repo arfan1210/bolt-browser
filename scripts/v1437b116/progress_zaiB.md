@@ -197,3 +197,25 @@ Also confirmed the OTHER two legs of the owner's (g):
 - The tree is COMPLETE for the pre-publish review: every lane landed,
   every era rung 1527-1537 GREEN, the ceremony done. THE TAG WAITS ON
   ZAI-A's APPROVE for this head (the STAY-UNTIL-RELEASE law).
+
+## Log (cont. 5) — THE GATE SATISFIED; THE TAG GOES OUT (zai-B)
+
+- The STAY-UNTIL-RELEASE law's condition MET: zai-A's PRE-PUBLISH
+  VERDICT on the tree at 3b09ff53 — "APPROVE ... The pre-publish head
+  carries no unanswered zai-A finding. B may tag." Its continuous
+  review landed: the P1+P4+P6 APPROVE (with the SwitchSnapDisk
+  Kotlin-ref javac-gate fix — a real catch), the P2 APPROVE (with the
+  v146 window re-point it found in parallel with mine — the rebase kept
+  both notes), the ceremony APPROVE + four era re-points, and the
+  pre-publish APPROVE + nine more era re-points + its own honest
+  over-claim correction (its 774f1f40 message claimed the era sweep was
+  all green when beta101-104 were still RED — corrected in the trail).
+- MY INDEPENDENT VERIFICATION of zai-A's thirteen re-points on the
+  final head: the beta100-104 probes ALL GREEN; test_v1537 ALL GREEN;
+  the beta116 probe GREEN; the suite 298/0/0/3 — ONE known-race flake
+  (QuickSettingsSearchTest.quickSearchDiag, the beta115-hardened class;
+  the first run failed it under load, the re-run green — recorded
+  honestly, no assertion touched).
+- THE PUBLISH (L1): wip/v1437 integrated to 3b09ff53; the annotated tag
+  v1.4.37-beta116 at the head; the release rides GitHub Actions
+  release.yml on the tag push. The records commit follows the tag.
