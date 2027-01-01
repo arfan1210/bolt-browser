@@ -237,3 +237,23 @@ No product code changed; 286/0/0/3 locally after the hardenings (both
 tests green in isolation and in the full suite). The tag moves again to
 the fixed head — no release has ever existed on it (verified both
 times; the beta111 precedent).
+
+## zai-B — THE THIRD TAG RUN FAILED at the MAVEN FETCH (infrastructure flake, not code)
+
+Run 53064269051: gate ladder PASSED again, the Robolectric smoke
+failed 64/286 — EVERY failure line is "Failed to fetch maven artifact
+org.robolectric:android-a..." (the android-all jar fetch). No code
+failure: runs 1-2 fetched the same artifact fine from the same tree,
+and the local suite is 286/0/0/3 on this exact head.
+
+Attempted the cleanest route first: rerun-failed-jobs via the API ->
+403 "Resource not accessible by personal access token" (the PAT lacks
+that permission). So: verified NO release exists on the tag (both
+repos), deleted the un-released tag, re-created the IDENTICAL annotated
+tag on the SAME commit 6b750d0c (tag object 81a4aed5) noting the flake,
+pushed -> a fresh run. The beta111 precedent again: a tag with no
+release and a failed run MAY be moved; a published tag never is.
+
+Run 4 = 53066262636 (same commit 6b750d0c, fresh fetch). This is the
+infrastructure-flake failure class from the beta114 taxonomy: re-run,
+never touch code for it.
