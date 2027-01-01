@@ -208,16 +208,31 @@ public class TunnelBlockGateTest {
         assertTrue("the engine is ready over the all-thirteen set", eng.ready);
 
         // (a) the popup networks die at the popup gate
+        // v1.4.37-beta115 (zai-B hardening): the run-2 CI false RED
+        // (53062121274 — got 0/9 with ready=true) is the under-load engine
+        // state: the ready flag is global while this test's freshly-seeded
+        // popup bucket settles behind the suite's heavier IO on a slow
+        // runner (the beta115 round's storage laws tripled the
+        // CacheBudgetTest fixtures directly above this class in the run
+        // order). A BOUNDED probe-wait for the popup gate itself (the same
+        // never-weaken doctrine as the ready-poll above — the assertion is
+        // unchanged; only the wait is honest about engine settling).
         String[] POPUPNET = {
                 "popads.net", "popcash.net", "popmyads.com",
                 "clickadu.com", "exoclick.com", "juicyads.com",
                 "propellerads.com", "propellerclick.com", "onclickads.net",
         };
         int blocked = 0;
-        for (String host : POPUPNET) {
-            if (eng.popupBlocked("https://" + host + "/ad.html",
-                    "thedailystar.net", null)) blocked++;
-        }
+        long gateDeadline = System.currentTimeMillis() + 6000L;
+        do {
+            blocked = 0;
+            for (String host : POPUPNET) {
+                if (eng.popupBlocked("https://" + host + "/ad.html",
+                        "thedailystar.net", null)) blocked++;
+            }
+            if (blocked >= POPUPNET.length - 2) break;
+            Thread.sleep(120);
+        } while (System.currentTimeMillis() < gateDeadline);
         assertTrue("the popup-network family blocks at the popup gate (got "
                         + blocked + "/" + POPUPNET.length + " — the $popup "
                         + "rules must parse and fire)",

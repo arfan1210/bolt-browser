@@ -159,11 +159,19 @@ public class QuickSettingsSearchTest {
         // writer — a single fixed-idle read lost the race under full-suite
         // load (the run-1 false RED). Poll a bounded 2 s window instead; the
         // two assertions themselves are unchanged (nothing weakened).
+        // v1.4.37-beta115 (zai-B hardening): the run-2 false RED on CI
+        // (53062121274) named the REAL racer — the poll READ the file but
+        // never FLUSHED the writer, so a slow runner's writer thread could
+        // hold the line past any read window. The poll now flushes inside
+        // the loop (flush + read until the line lands, bounded 5 s — the
+        // CI runner is slower than any local box); the assertions are
+        // unchanged.
         String tail = "";
-        long deadline = System.currentTimeMillis() + 2000L;
+        long deadline = System.currentTimeMillis() + 5000L;
         while (System.currentTimeMillis() < deadline) {
             org.robolectric.shadows.ShadowLooper.idleMainLooper(
                     50L, java.util.concurrent.TimeUnit.MILLISECONDS);
+            try { com.bolt.browser.util.Diag.flush(a); } catch (Throwable ignored) {}
             try { tail = com.bolt.browser.util.Diag.tail(a, 5000); } catch (Throwable ignored) {}
             if (tail.contains("quick search len=")) break;
         }

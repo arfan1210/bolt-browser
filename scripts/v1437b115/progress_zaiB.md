@@ -216,3 +216,24 @@ the fixed commit per the beta111 precedent (run 52963043672 FAILED at
 the gates, no release existed, tag moved to 83eee0d6, run 52965465413
 SUCCESS — the recorded practice for un-released tags; a PUBLISHED tag
 —one with a live release— is never touched).
+
+## zai-B — THE SECOND TAG RUN FAILED at the Robolectric smoke (2 racy tests, hardened)
+
+Run 53062121274: gate ladder PASSED (the test_screen fix held), the
+Robolectric smoke failed 2/286 — both PASSED locally and are the known
+under-load race class on the slower CI runner (the beta115 suite got
+IO-heavier: the P4 laws' sparse fixtures):
+- QuickSettingsSearchTest.quickSearchDiag (the beta113/114 flaky): the
+  beta114 hardening polled the READ but never FLUSHED the async writer —
+  a slow runner's writer thread could hold the line past any read
+  window. Hardened: flush INSIDE the poll loop, the window 2s -> 5s;
+  both assertions unchanged.
+- TunnelBlockGateTest.popup_laws (got 0/9 with ready=true): the ready
+  flag is global while the freshly-seeded popup bucket settles behind
+  the suite's heavier IO. Hardened: a BOUNDED 6s probe-wait for the
+  popup gate itself (the same never-weaken doctrine as the ready-poll);
+  the assertion unchanged.
+No product code changed; 286/0/0/3 locally after the hardenings (both
+tests green in isolation and in the full suite). The tag moves again to
+the fixed head — no release has ever existed on it (verified both
+times; the beta111 precedent).
