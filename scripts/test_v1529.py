@@ -73,7 +73,7 @@ MAINT = rd_opt("MAINTAINER.md")
 TRAIL = rd_opt("scripts/v1437b108/review_trail.md")
 
 print("A. THE VERSION STAMP + THE ROUND'S IDENTITY")
-need("versionCode 265" in GRADLE and 'versionName "1.4.37"' in GRADLE,
+need("versionCode 266" in GRADLE and 'versionName "1.4.37-beta118"' in GRADLE,
      "A1 build.gradle 255 / 1.4.37-beta117")
 # v1.4.37-beta112 dated re-point (2026-12-31): the split anchor follows the
 # newest entry (the repin law); the beta108 era keyword now sits 11.7k chars
@@ -170,7 +170,7 @@ need("passwords" not in _items and "bookmarks" not in _items and "History" not i
      "E8 the deep reclaim still never touches the vault, bookmarks, history, sessions")
 
 print("F. THE INSTRUMENT + THE BEHAVIOURAL PROBES")
-_p = subprocess.run([sys.executable, os.path.join(ROOT, "scripts/instant_load_probe_beta117.py")],
+_p = subprocess.run([sys.executable, os.path.join(ROOT, "scripts/instant_load_probe_beta118.py")],
                     capture_output=True, text=True)
 need(_p.returncode == 0, "F1 the beta108 probe is GREEN on this tree")
 if _p.returncode != 0:
@@ -182,7 +182,7 @@ for t in ("moonshinePurge_deletesEveryMoonshineFile_includingCorrupted", "legacy
     need(t in VMT, "F2 VoiceModelsTest: " + t)
 
 print("G. THE FENCES")
-need(HB.startswith("# HANDBACK — v1.4.37 STABLE")  # v1.4.37 stable re-point (2027-01-01): the live header is the stable edition
+need(HB.startswith("# HANDBACK — v1.4.37-beta118")  # v1.4.37-beta118 re-point (2027-01-02; the stable re-point of 2027-01-01): the live header is the stable edition
      and HB.count("# HANDBACK — v1.4.37") == 1,
      "G1 HANDBACK.md is the ONE beta108 edition (one header)")
 need("### (history) the beta107 edition follows" in HB and len(HB.encode("utf8")) > 300000,
@@ -194,14 +194,14 @@ need("THE REVIEW TRAIL" in HB and "DOES NOT COMPILE" in TRAIL and "Kept" not in 
 need("moonshine-base" in HB.split("### (history) the beta107 edition follows")[0]
      and "Blood" in HB.split("### (history) the beta107 edition follows")[0],
      "G5 the HANDBACK carries the P2 dossiers (the default-tier truth + the Blood verdict)")
-_m = re.search(r"(\d+)/0/0/3; beta117", CI1)
+_m = re.search(r"(\d+)/0/0/3; beta118", CI1)
 need(_m is not None and "beta108" in CI2, "G6 the CI label carries beta108 on both copies")
 if _m:
     # v1.4.37-beta113 re-point (zai-B): the TALLY is 276 — it diverged from
     # the versionCode (260) for the first time this round.
-    need(_m.group(1) in CI2 and _m.group(1) == "320"
+    need(_m.group(1) in CI2 and _m.group(1) == "324"
          and CI1.count(_m.group(1) + "/0/0/3") == CI2.count(_m.group(1) + "/0/0/3"),
-         "G7 both CI copies carry the same tally 320/0/0/3")
+         "G7 both CI copies carry the same tally 324/0/0/3")
 need("python3 scripts/test_v1529.py" in REL and REL.index("test_v1528.py ||") < REL.index("test_v1529.py ||"),
      "G8 the rung is wired after test_v1528")
 need(CI1 == CI2, "G9 both CI copies are byte-identical")

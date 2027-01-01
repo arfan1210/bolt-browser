@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """test_v1445.py — the v1.4.37-beta25 gate (THE ORPHANED-WRAP REPAIR +
-THE README SPLIT; versionCode 265 / versionName "1.4.37").
+THE README SPLIT; versionCode 266 / versionName "1.4.37-beta118").
 The maintainer's round asks:
 
   A  P1 — THE ORPHANED-WRAP REPAIR (the field: "the adding website to
@@ -34,7 +34,7 @@ The maintainer's round asks:
      gates re-pointed with the dated note; test_v1443's front-page
      `@match` pin keeps reading README.md.
 
-  C  THE VERSION + ABOUT PINS — versionCode 265 / versionName
+  C  THE VERSION + ABOUT PINS — versionCode 266 / versionName
      "1.4.37-beta25", the About slide's beta25 entry at [0] (the
      beta24 entry stays: its round IS in this APK, folded — beta24's
      commit landed, its release did not).
@@ -144,9 +144,9 @@ need('need("`@match`" in read("README.md")' in v1443,
 print()
 print("C. THE VERSION + ABOUT PINS")
 print("-" * 72)
-need("versionCode 265" in GRADLE, 'versionCode 265 (app/build.gradle)')
-need('versionName "1.4.37"' in GRADLE,
-     'versionName "1.4.37" (app/build.gradle)')
+need("versionCode 266" in GRADLE, 'versionCode 266 (app/build.gradle)')
+need('versionName "1.4.37-beta118"' in GRADLE,
+     'versionName "1.4.37-beta118" (app/build.gradle)')
 need("## [1.4.37-beta25]" in chg85,  # v1.4.37-beta85 re-point (2026-12-27, the merge)
      "the About changelog carries the beta25 entry at [0]")
 need("## [1.4.37-beta24]" in chg85,  # v1.4.37-beta85 re-point (2026-12-27, the merge)

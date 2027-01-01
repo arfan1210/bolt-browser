@@ -5,7 +5,7 @@ re-points every gate/probe CURRENT-version pin 264/"1.4.37-beta117" ->
 Deliberately NOT done (audited, each for cause):
   - NO tally relabel: the "320/0/0/3; beta117:" label describes the
     SUITE COMPOSITION's era (stable adds no tests; the 320-test suite is
-    the beta117 build) — every "320/0/0/3; beta117" needle stays green.
+    the beta117 build) — every "324/0/0/3; beta118" needle stays green.
   - NO "## [1.4.37-beta117]" pair: those needles anchor the HISTORICAL
     beta117 entry (test_v1527/1529's split()[1] windows + the order pins)
     — all shift-immune with the entry left in place.

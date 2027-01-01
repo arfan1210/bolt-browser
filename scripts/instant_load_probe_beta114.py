@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""instant_load_probe_beta117.py — v1.4.37-beta114 (THE VOICE-OVERLAY
+"""instant_load_probe_beta118.py — v1.4.37-beta114 (THE VOICE-OVERLAY
 FINISH + SIZE-DIET ROUND)'s RED->GREEN instrument.
 
 RED exit-1-BY-DESIGN on the published beta113 tree (06318462: the
@@ -57,8 +57,8 @@ TA = rd("app/src/main/java/com/bolt/browser/util/TinyAsr.kt")
 RELEASE = rd("scripts/release.sh")
 
 print("A. THE PUBLISH GATE (zai-B's version ceremony — RED until then, by design)")
-need("versionCode 265" in GRADLE and 'versionName "1.4.37"' in GRADLE,
-     "A1 versionCode 265 / 1.4.37-beta117")
+need("versionCode 266" in GRADLE and 'versionName "1.4.37-beta118"' in GRADLE,
+     "A1 versionCode 266 / 1.4.37-beta117")
 need("## [1.4.37-beta117]" in CHANGELOG, "A2 the CHANGELOG carries the beta114 entry")
 need("test_v1535" in RELEASE and os.path.exists(os.path.join(
         TREE, "scripts/test_v1535.py")),

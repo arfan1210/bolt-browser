@@ -67,7 +67,7 @@ checks = [
      "var path=[],loose=[],cur=el;" in MH
      and "loose.unshift(segL)" in MH and "var lc=loose.join('>');" in MH),
     ("version pins 232 / 1.4.37-beta117 (the WIP numbering law; dated re-point beta85)",
-     "versionCode 265" in GR and 'versionName "1.4.37"' in GR),
+     "versionCode 266" in GR and 'versionName "1.4.37-beta118"' in GR),
     ("the beta98 entry retired behind the STABLE-ONLY law (the "
      "side chain never rode the main CHANGELOG)",
      "1.4.37-beta98|" not in ST and "## [1.4.37-beta117]" in CHG),

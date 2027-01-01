@@ -1,13 +1,90 @@
-# HANDBACK — v1.4.37 STABLE (THE 1.4.37 SERIES CULMINATION — beta90-beta117, published non-prerelease; /latest = v1.4.37)
+# HANDBACK — v1.4.37-beta118 (THE EMERGENCY FIX: Ultra no longer breaks YouTube — the stable blocker)
 
-versionCode 265 / "1.4.37" on `main` (the ONE-TIME stable merge: wip/v1437
-fast-forwarded to freebuff/b117 c0670677 — the whole beta90-117 lineage —
-merged into main over its 2 Arena-sync commits; the tag v1.4.37 points at
-the merge commit). The beta117 publish it culminates: APK 2,657,272 B, CI
-run 53148127457, tag v1.4.37-beta117 -> 08f49a0e, the cert pin
-bcd57eb4...8ae4 EXACT on the download-back.
+versionCode 266 / "1.4.37-beta118" on `wip/v1437` (branch
+`freebuff/b118`, cut from the stable ceremony head b79928fc). The stable
+ceremony (versionCode 265 / "1.4.37", tag v1.4.37 -> de59d5fa) was NOT
+PUBLISHED: its release run was cancelled once the owner reported this
+defect. Nothing published was moved or deleted.
 
-## (0) THE v1.4.37 STABLE EDITION
+## (0) THE v1.4.37-beta118 EDITION
+
+### 0.1 THE OWNER'S REPORT
+Under the **ultra** ad-block preset YouTube would not load:
+`net consult host=youtube.com intercepts=79 mainframe=0 sub=79 blocked=0
+allowed=0 ...`, `perf nav commit=218 finish=7268` (a 7.2 s finish), and
+"tunnel refuse" lines for youtube-related domains.
+
+### 0.2 THE CAUSE (reproduced on the real engine — not inferred)
+**Bolt's own rule, not a filter list.** The Ultra-only host cover
+(`UBLOCK_HOST_COVER`, FilterEngine.java — the beta72 round) carried
+`||redirector.googlevideo.com^$third-party` and
+`||s.youtube.com^$third-party`. `redirector.googlevideo.com` is
+YouTube's own video resolver: every playback starts there before it hops
+to the `rr*.googlevideo.com` stream hosts. It sits on a DIFFERENT
+registrable domain, so to youtube.com it reads as third-party and the
+cover matched it. The tunnel refuses a CONNECT from a HOST-root verdict
+(`TunnelBlock.refuseFor` asks the engine about `https://<host>/?tunnel=1`),
+so the beta88 path-level allow for `/videoplayback?` (BOLT_PLAYER_GUARD)
+could never reach it: the whole host died at connect and the player
+could resolve no video.
+Verified: the real engine (Robolectric) over the CURRENT real lists of
+the Ultra set, preset ultra, page host www.youtube.com — BEFORE the fix
+`tunnelRefuse=true` for redirector.googlevideo.com; AFTER `false`.
+Every other essential YouTube host (the page, the player API, the image,
+CDN and font hosts) was clean before and after. No list of the Ultra set
+names either host (whole-host scan, `scan_whole_host_rules.py`); two
+independent ad/tracker lists name neither.
+Evidence: `scripts/v1437b118/youtube_diag_before_after.txt`,
+`effectiveness_and_rule_origin.md`.
+
+### 0.3 THE FIX
+The two cover lines are removed (dated note at the site). Nothing else
+changes. **Ad blocking is unchanged** — measured on the real engine
+before and after: identical refusals (560/1500 on a long-tail tracker
+key; 405/459 = 88% on the mainstream ad-network key). `ads.youtube.com`,
+`doubleclick.net`, `googlesyndication.com`, `google-analytics.com`,
+`dai.google.com`, the player's `ad_break` / ad-stat / conversion paths
+keep their rules. Low and Strong are untouched (the cover is Ultra-only).
+
+### 0.4 THE PERMANENT GATE
+`SiteBreakageGateTest` (+4) runs the REAL engine in ULTRA over every
+list snapshot: YouTube's essential hosts are never refused by the tunnel
+(with and without a page host), YouTube's essential paths are never
+blocked, the ad hosts and the player's ad paths are STILL blocked, and
+the essential hosts of Google, GitHub, Wikipedia, Reddit, X and Instagram
+are never refused. It is RED on the unfixed engine at exactly
+`redirector.googlevideo.com`. Suite: 324/0/0/3.
+
+### 0.5 HONEST LIMITS
+- No device was available to the fixer: the verification is the real
+  engine on real lists plus the independent-keys measurement. The
+  owner's device check (below) is the acceptance.
+- The tunnel decides per HOST while lists allow per PATH: any future
+  host-root block of a host that a list partially allows will repeat this
+  class of breakage. The gate's essential-host lists are the guard.
+- Effectiveness on a mainstream ad-network key is 88% through the tunnel
+  (the misses are obscure regional ad hosts) — below the brief's 95%
+  target and UNCHANGED by this fix; it is a separate tuning item.
+
+### 0.6 THE OWNER'S DEVICE CHECKLIST
+1. Update from the beta118 APK (versionCode 266). Set the shield to Ultra.
+2. Cold start, open youtube.com: the home feed loads; a video plays
+   (try a 30 s clip); search works; comments load.
+3. Ads: no video ads, no display ads (the player's ad paths stay blocked).
+4. Low / Strong / Off behave as before.
+5. Google, GitHub, Wikipedia, Reddit, X, Instagram load.
+6. Send the log: the lines `tunnel refuse host=` (none for
+   `redirector.googlevideo.com` or `*.googlevideo.com`) and
+   `filters ready ... consultMaxNs=`.
+
+### 0.7 THE PUBLISH
+Tag `v1.4.37-beta118` (a dash in the tag = prerelease; /latest stays
+v1.4.36 until a stable is cut). The publish facts record in
+`scripts/v1437b118/post_publish.md` after the release exists. THE STABLE
+RE-CUT follows the owner's device verification and must carry a
+versionCode above 266.
+
+## v1.4.37 STABLE CEREMONY edition (NOT PUBLISHED — archived below as history; the v1.4.37-beta118 edition is the live one above)
 
 ### 0.1 WHAT THE STABLE IS
 The owner's directive: "publish beta117 as stable" — the first stable of

@@ -35,15 +35,15 @@ def rd(p):
 
 
 def main():
-    q = subprocess.run([sys.executable, os.path.join(ROOT, "scripts", "instant_load_probe_beta117.py")],
+    q = subprocess.run([sys.executable, os.path.join(ROOT, "scripts", "instant_load_probe_beta118.py")],
                        capture_output=True, text=True)
-    need(q.returncode == 0, "A1 instant_load_probe_beta117.py GREEN on this tree")
+    need(q.returncode == 0, "A1 instant_load_probe_beta118.py GREEN on this tree")
     if q.returncode != 0:
         print("      " + "\n      ".join((q.stdout + q.stderr).strip().split("\n")[-16:]))
     ci1 = rd(".github/workflows/release.yml")
     ci2 = rd("scripts/ci/release.yml")
     need(ci1 == ci2 and bool(ci1), "A2 both CI copies are byte-identical")
-    need("320/0/0/3; beta117" in ci1 and "320/0/0/3; beta117" in ci2,
+    need("324/0/0/3; beta118" in ci1 and "324/0/0/3; beta118" in ci2,
          "A3 both CI copies carry the 286/0/0/3 beta115 label")
     rel = rd("scripts/release.sh")
     need("python3 scripts/test_v1536.py" in rel
@@ -87,14 +87,14 @@ def main():
     need(bool(pa) and bool(pb) and "review" in pa.lower() and "review" in pb.lower(),
          "A11 the peer cross-review trail is committed (zai-A + zai-B heartbeats)")
     gradle = rd("app/build.gradle")
-    need("versionCode 265" in gradle and 'versionName "1.4.37"' in gradle,
-         "A12 versionCode 265 / 1.4.37-beta117")
+    need("versionCode 266" in gradle and 'versionName "1.4.37-beta118"' in gradle,
+         "A12 versionCode 266 / 1.4.37-beta117")
     need("## [1.4.37-beta117]" in rd("CHANGELOG.md"), "A13 CHANGELOG carries the beta115 entry")
     need(os.path.exists(os.path.join(ROOT, "scripts/v1437b115/tinyasr_strip_verdict.md"))
          and "no smaller English-only download exists" in rd(
              "app/src/main/java/com/bolt/browser/ui/SettingsItemsActivity.java"),
          "A14 the P2 strip verdict: the dossier + the honest settings note")
-    new_files = ["scripts/instant_load_probe_beta117.py", "scripts/test_v1536.py",
+    new_files = ["scripts/instant_load_probe_beta118.py", "scripts/test_v1536.py",
                  "scripts/repin_gates_1536.py", "scripts/v1437b115/tinyasr_strip_verdict.md",
                  "scripts/v1437b115/design_audit.md",
                  "scripts/v1437b115/progress_zaiA.md",

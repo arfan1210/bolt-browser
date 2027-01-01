@@ -651,7 +651,47 @@ candidate staged for beta110; see `scripts/v1437b109/TINYASR_DOSSIER.md`.
 
 ## THE BETA117 ROUND RECORD (2027-01-01, zai-1 + zai-2 — THE PERFORMANCE-RESTORATION + PRESET-UNIFICATION + VOICE-ARCHIVE-RELOCATION + FILE-DOOR/ICON-IDENTITY ROUND; v1.4.37-beta117 vc264, the THIRTY-SEVENTH GitHub-built beta) — the record MOVED to MAINTAINER-ARCHIVE.md per the size policy (the stable ceremony's own application; the live file stood at 57,275 B with the stable section pending); its laws ride THE PRESERVATION LIST, the era rungs, and scripts/v1437b117/ (the trail, the publish meta, the plans)
 
-## THE STABLE v1.4.37 RELEASE (2027-01-01 — THE FIRST STABLE OF THE 1.4.37 SERIES; THE OWNER'S DIRECTIVE: "publish beta117 as stable")
+## THE v1.4.37-beta118 EMERGENCY FIX (2027-01-02 — ULTRA NO LONGER BREAKS YOUTUBE; THE STABLE BLOCKER)
+
+THE OWNER'S REPORT: under ultra YouTube would not load (a 7.2 s finish,
+tunnel refusals for youtube-related hosts). THE STABLE HOLD: the stable
+ceremony's release run (53160603685, tag v1.4.37 -> de59d5fa) was building
+the defective tree; the fixer's cancel attempt was refused by the token
+(403) and the owner stopped the run — NO stable was published. The
+"## THE STABLE v1.4.37 RELEASE" record below therefore describes an
+UNPUBLISHED ceremony (its text is left as history; this note is the truth).
+
+ROOT CAUSE (reproduced on the real engine over the current real lists):
+Bolt's own Ultra-only host cover (the beta72 `UBLOCK_HOST_COVER`) carried
+`||redirector.googlevideo.com^$third-party` and
+`||s.youtube.com^$third-party`. The redirector is YouTube's own video
+resolver on a different registrable domain — third-party to youtube.com
+by definition — and the tunnel refuses a CONNECT from a HOST-root verdict,
+so the beta88 path-level allow for the player's stream path could never
+reach it. No filter list of the Ultra set names either host.
+
+THE FIX (FilterEngine.java): the two cover lines are removed; nothing
+else changes. AD BLOCKING IS UNCHANGED — measured before/after on the
+real engine with two independent keys (identical refusal counts). The
+permanent gate: `SiteBreakageGateTest` (+4) — the real engine in Ultra
+must pipe YouTube's and the major sites' essential hosts while still
+refusing the ad hosts; RED on the unfixed engine at the redirector.
+
+THE CEREMONY: versionCode 266 / "1.4.37-beta118" (265 is the unreleased
+stable ceremony's — Android's rising law); `repin_gates_1539.py` (the
+265/"1.4.37" pins -> 266/"1.4.37-beta118", the CI label 320 -> 324, the
+live rungs -> instant_load_probe_beta118); the rung `test_v1539.py` wired
+after test_v1538; the HANDBACK's one live edition = beta118 (the stable
+edition demoted to history); the CHANGELOG entry on top with the stable
+entry's NOT-PUBLISHED status. Evidence: `scripts/v1437b118/`.
+
+THE STANDING LESSON (new): AN IN-HOUSE RULE THAT NAME-SPECIFIC HOSTS IS A
+PRODUCT DECISION, NOT A LIST. Every such line must be justified by an
+independent list naming the same host; a host the product itself depends
+on (a video resolver, a sign-in, a CDN) is never a candidate. The gate's
+essential-host lists are the enforcement.
+
+## THE STABLE v1.4.37 RELEASE CEREMONY — NOT PUBLISHED (2027-01-01 — THE FIRST STABLE OF THE 1.4.37 SERIES; THE OWNER'S DIRECTIVE: "publish beta117 as stable")
 
 - THE ONE-TIME MAIN EXCEPTION (the workflow law's own stable clause): wip/v1437 (fast-forwarded to freebuff/b117 c0670677 — the whole beta90-117 lineage) MERGED INTO main; the tag v1.4.37 points at the merge commit on main. main's own 2 Arena-sync commits (3db44398 + 087a6475, touching only the arena-beta-apk.yml workflow the v1437 line never carried) ride the merge — no conflicts, the product tree is the v1437 truth.
 - THE VERSIONCODE DEVIATION (recorded honestly — follow the tree over the brief's arithmetic): the directive said "264 (increment from beta117's 263)" — but beta117 IS 264 (the owner's own beta117 brief: vc264; the published aapt2 badging: versionCode=264). Android's rising-versionCode law (the CI's own live-version guard) forbids a stable at 264 — every beta117 device could not update in place. THE INCREMENT THE DIRECTIVE ASKS FOR IS 265. Shipped: versionCode 265 / versionName "1.4.37".

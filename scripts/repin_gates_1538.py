@@ -18,7 +18,7 @@ import glob
 import os
 import sys
 
-OWN = ["scripts/test_v1538.py", "scripts/instant_load_probe_beta117.py",
+OWN = ["scripts/test_v1538.py", "scripts/instant_load_probe_beta118.py",
        "scripts/repin_gates_1538.py"]
 
 SUFFIXES = ["-beta%d" % n for n in range(110, -1, -1)]
@@ -34,21 +34,21 @@ LAB_NEW = (
 
 def dated_repoints(s):
     for old, new in (
-        ("instant_load_probe_beta116.py", "instant_load_probe_beta117.py"),
-        ("instant_load_probe_beta116", "instant_load_probe_beta117"),
+        ("instant_load_probe_beta116.py", "instant_load_probe_beta118.py"),
+        ("instant_load_probe_beta116", "instant_load_probe_beta118"),
         (LAB_OLD, LAB_NEW),
         # the bare label body (older gates compare the CI label without the
         # "(the local baseline: " prefix)
         (LAB_OLD[len("(the local baseline: "):], LAB_NEW[len("(the local baseline: "):]),
-        ('"298/0/0/3; beta116"', '"320/0/0/3; beta117"'),
-        ('== "298"', '== "320"'),
-        ('tally 298/0/0/3', 'tally 320/0/0/3'),
+        ('"298/0/0/3; beta116"', '"324/0/0/3; beta118"'),
+        ('== "298"', '== "324"'),
+        ('tally 298/0/0/3', 'tally 324/0/0/3'),
         ('byte-identical with the 298/0/0/3 label',
-         'byte-identical with the 320/0/0/3 label'),
+         'byte-identical with the 324/0/0/3 label'),
         ('r"(\\d+)/0/0/3; beta116"', 'r"(\\d+)/0/0/3; beta117"'),
-        ('RED-on-pristine-beta115 instrument', 'RED-on-pristine-beta116 instrument'),
-        ('the beta116 probe RETIRES', 'the beta117 probe RETIRES'),
-        ('m2.group(1) == "1.4.37-beta116"', 'm2.group(1) == "1.4.37"'),
+        ('RED-on-pristine-beta115 instrument', 'RED-on-pristine-beta117 instrument'),
+        ('the beta116 probe RETIRES', 'the beta118 probe RETIRES'),
+        ('m2.group(1) == "1.4.37-beta116"', 'm2.group(1) == "1.4.37-beta118"'),
         # v1.4.37-beta117 (zai-2 ceremony): test_v1537's A7 count re-point —
         # the CacheBudgetTest additions grew ONE more law (zai-2's chromium-DB
         # behavior pin answering zai-1's BLOCK): 4 -> 5, dated, never loosened

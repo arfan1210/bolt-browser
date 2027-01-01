@@ -86,8 +86,8 @@ HAND = rd("HANDBACK.md")
 MAINT = rd("MAINTAINER.md")
 
 print("A. THE VERSION STAMP + THE ROUND'S IDENTITY")
-need("versionCode 265" in GRADLE, "A1 versionCode 265")
-need('versionName "1.4.37"' in GRADLE, "A2 versionName 1.4.37-beta117")
+need("versionCode 266" in GRADLE, "A1 versionCode 266")
+need('versionName "1.4.37-beta118"' in GRADLE, "A2 versionName 1.4.37-beta117")
 need("## [1.4.37-beta117]" in CHANGELOG,
      "A3 the CHANGELOG carries the beta100 entry at the top")
 need("Round 4" in CHANGELOG.split("## [1.4.37-beta117]")[1][:400],
@@ -232,11 +232,11 @@ if os.path.isfile(_javac):
 else:
     need(False, "javac on PATH (the ladder law — the JDK rides PATH at gates)")
 r = subprocess.run([sys.executable,
-                    os.path.join(ROOT, "scripts/instant_load_probe_beta117.py")],
+                    os.path.join(ROOT, "scripts/instant_load_probe_beta118.py")],
                    capture_output=True, text=True)
 need(r.returncode == 0,
-     "E3 the probe is GREEN on this tree (instant_load_probe_beta117 — the "
-     "RED-on-pristine-beta116 instrument; the beta102 probe RETIRES behind "
+     "E3 the probe is GREEN on this tree (instant_load_probe_beta118 — the "
+     "RED-on-pristine-beta117 instrument; the beta102 probe RETIRES behind "
      "it, the standing convention)")
 
 print("F. THE FENCE + THE STANDING INVARIANTS")

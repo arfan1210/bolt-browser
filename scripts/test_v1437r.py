@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """test_v1437r.py — the v1.4.37-beta17 gate (THE SQUARE-ER + ONE-RHYTHM +
-SECURITY + LAG-DIET + VISUAL-AUDIT + QoL ROUND; versionCode 265 /
-versionName "1.4.37"; the beta17 PRE-RELEASE on BOTH repos,
+SECURITY + LAG-DIET + VISUAL-AUDIT + QoL ROUND; versionCode 266 /
+versionName "1.4.37-beta118"; the beta17 PRE-RELEASE on BOTH repos,
 /latest keeps serving 150/1.4.36). The maintainer's field round:
 
   A  P1 — THE SQUARE-ER TILE LAW: "Make the tiles in quicl settings
@@ -287,9 +287,9 @@ need("out.add(new Object[]{R.drawable.ic_calc" in BA,
 
 print("H. VERSION PINS + THE DOCS")
 print("-" * 64)
-need(re.search(r'versionCode\s+265\b', GRADLE) is not None,
-     "build.gradle pins versionCode 265")
-need('versionName "1.4.37"' in GRADLE,
+need(re.search(r'versionCode\s+266\b', GRADLE) is not None,
+     "build.gradle pins versionCode 266")
+need('versionName "1.4.37-beta118"' in GRADLE,
      "build.gradle pins versionName 1.4.37-beta17")
 need("[1.4.37-beta17]" in CHANGELOG
      and "THE SQUARE-ER TILE LAW (P1)" in CHANGELOG,

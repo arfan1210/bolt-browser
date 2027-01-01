@@ -1,6 +1,42 @@
 # Changelog
 
-## [1.4.37] — 2027-01-01 (STABLE RELEASE — THE 1.4.37 SERIES: every beta90-beta117 win, owner-verified)
+## [1.4.37-beta118] — 2027-01-02 (EMERGENCY FIX — Ultra no longer breaks YouTube; the stable blocker)
+
+**versionCode 266 / "1.4.37-beta118".** THE OWNER'S REPORT under the
+ultra ad-block preset: YouTube would not load (a 7.2 s finish, tunnel
+refusals for youtube-related hosts). **THE CAUSE WAS BOLT'S OWN RULE,
+not a filter list:** the Ultra-only host cover carried
+`||redirector.googlevideo.com^$third-party` (and
+`||s.youtube.com^$third-party`). The redirector is YouTube's own video
+resolver, but it sits on a different registrable domain, so it read as
+third-party to youtube.com; the tunnel refuses a connection from a
+whole-host verdict, so the earlier path-level allow for the player's
+stream path could never reach it and no video could resolve.
+
+**THE FIX:** the two lines are removed (FilterEngine, the beta72 host
+cover). No list of the Ultra set names either host and neither host
+serves ads — **ad blocking is unchanged** (measured on the real engine
+before and after: identical refusals on two independent ad/tracker
+keys). The ad hosts (`ads.youtube.com`, `doubleclick.net`,
+`googlesyndication.com`, `google-analytics.com`) and the player's ad
+paths (`ad_break`, the ad-stat and conversion calls) keep their rules.
+Low and Strong are untouched.
+
+**THE PERMANENT GATE:** `SiteBreakageGateTest` runs the REAL engine in
+Ultra over the real list snapshots — YouTube's essential hosts and
+paths must never be refused, the ad hosts must still be, and the
+essential hosts of Google, GitHub, Wikipedia, Reddit, X and Instagram
+must never be refused. It fails on the unfixed engine at exactly the
+redirector host. Evidence: `scripts/v1437b118/`.
+
+Robolectric 324/0/0/3 (+4).
+
+## [1.4.37] — 2027-01-01 (STABLE RELEASE
+> **STATUS (2027-01-02): THIS STABLE WAS NOT PUBLISHED.** Its release run
+> was cancelled before any release existed — the Ultra/YouTube defect
+> above this entry was found first. The stable re-cut follows
+> `1.4.37-beta118` (versionCode 266) once the owner verifies YouTube on
+> device; a stable must then carry a higher versionCode than 266.
 
 **STABLE RELEASE.** versionCode 265 / "1.4.37". The beta series'
 culmination, merged to main and published non-prerelease — /latest is

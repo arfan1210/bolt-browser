@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """test_v1437k.py — the v1.4.37-beta10 gate (THE MAINTAINER'S FOUR-TASK
 ROUND). Pins the maintainer's four field asks on top of the GEMINI'S
-INTERACTION + HIERARCHY round (versionCode 265 / versionName
+INTERACTION + HIERARCHY round (versionCode 266 / versionName
 "1.4.37-beta10"; the beta10 PRE-RELEASE on BOTH repos, /latest keeps
 serving 150/1.4.36):
 
@@ -276,9 +276,9 @@ need("Sleep tab" in co and "TabSleep.sleep(t)" in co,
 print()
 print("E. VERSION PINS + THE DOCS")
 print("-" * 64)
-need("versionCode 265" in GRADLE, "build.gradle versionCode 265")
-need('versionName "1.4.37"' in GRADLE, 'build.gradle versionName "1.4.37"')
-m = re.search(r"^## \[1\.4\.37\]", CHANGELOG, re.M)
+need("versionCode 266" in GRADLE, "build.gradle versionCode 266")
+need('versionName "1.4.37-beta118"' in GRADLE, 'build.gradle versionName "1.4.37-beta118"')
+m = re.search(r"^## \[1\.4\.37-beta118\]", CHANGELOG, re.M)
 need(m is not None, "the CHANGELOG carries the [1.4.37-beta10] section")
 need("test_v1437k.py" in REL, "the 102nd rung wired into release.sh")
 need(os.path.exists("scripts/repin_gates_1437k.py"),

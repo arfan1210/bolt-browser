@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """test_v1454.py — the v1.4.37-beta34 gate (THE PREWARM + UBLOCK-TRUTH
-ROUND; versionCode 265 / versionName "1.4.37"). The round's
+ROUND; versionCode 266 / versionName "1.4.37-beta118"). The round's
 corpses, all found in the field's own evidence and the live-bundle
 forensics this session:
 
@@ -213,8 +213,8 @@ need("darkOnDark=" in BA,
      "the audit line rides the finish door in light mode")
 
 print("I. THE VERSION PINS")
-need("versionCode 265" in GRADLE, "versionCode 265")
-need('versionName "1.4.37"' in GRADLE, 'versionName "1.4.37"')
+need("versionCode 266" in GRADLE, "versionCode 266")
+need('versionName "1.4.37-beta118"' in GRADLE, 'versionName "1.4.37-beta118"')
 
 print()
 if FAILS:
