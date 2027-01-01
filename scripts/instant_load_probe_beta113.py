@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""instant_load_probe_beta115.py — v1.4.37-beta113 (THE VOICE-ENGINE
+"""instant_load_probe_beta116.py — v1.4.37-beta113 (THE VOICE-ENGINE
 SLIM-DOWN + VOICE-UI REDESIGN + SPLIT-EXIT CLEANUP + SEARCH/DOWNLOADS/
 SHORTCUTS POLISH ROUND)'s RED->GREEN instrument.
 
@@ -89,9 +89,9 @@ DRT = rd("app/src/test/java/com/bolt/browser/core/DownloadRenameTest.java")
 RELEASE = rd("scripts/release.sh")
 
 print("A. THE PUBLISH GATE (zai-B's version ceremony — RED until then, by design)")
-need("versionCode 262" in GRADLE and 'versionName "1.4.37-beta115"' in GRADLE,
-     "A1 versionCode 262 / 1.4.37-beta115")
-need("## [1.4.37-beta115]" in CHANGELOG, "A2 the CHANGELOG carries the beta113 entry")
+need("versionCode 263" in GRADLE and 'versionName "1.4.37-beta116"' in GRADLE,
+     "A1 versionCode 263 / 1.4.37-beta116")
+need("## [1.4.37-beta116]" in CHANGELOG, "A2 the CHANGELOG carries the beta113 entry")
 need(_file("scripts/test_v1534.py") and "test_v1534" in RELEASE,
      "A3 the new rung test_v1534.py exists and is wired into release.sh")
 

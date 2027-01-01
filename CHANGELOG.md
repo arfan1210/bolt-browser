@@ -1,5 +1,96 @@
 # Changelog
 
+## [1.4.37-beta116] — 2027-01-01 (Round 11: THE STORAGE-CONVERGENCE + OFFLINE-PAGES RELOCATION + VOICE-MODEL COMPRESSION-CYCLE + ICON-CONSISTENCY ROUND — Round 10 + Round 9 + Round 4 wins preserved)
+
+versionCode 263 / "1.4.37-beta116". Base: published beta115 vc262.
+
+**(a) THE BUDGET FINALLY CONVERGES (the keep-skip root fix).** The beta114
+escalation-skip froze ALL eviction whenever the kept voice model alone
+held the total over the target — your three Clean taps freed 7 MB of
+appcache once and Data never moved (77.74 → 77.73). The skip is RETIRED.
+The law now: a kept user class protects ONLY ITSELF; the cache-class
+data still gives, least-harm-first — snapshots → favicons → the
+downloaded filter legs OLDEST-FIRST (the stalest updates go first, the
+freshest survive; the bundled Peter Lowe floor serves the moment a file
+is gone, so blocking never gaps) → and the old escalation last, still
+gated so a kept model never thrashes the live session. When the
+cache classes are exhausted and the kept model alone still holds the
+total over the budget, the honest state is named — `remainder=kept` —
+and the one-tap notice still opens the model row. The Clean door now
+runs the CONVERGENCE pass before the sweep (both doors — the budget
+sheet's and the storage report's). With the model kept and the budget
+at 64 MB, Clean converges to over=0; at the 42 default it names the
+kept remainder. The chip row shows EVERY value the engine holds:
+32 / 42 (default) / 64 / 128, the active one highlighted.
+
+**(b) THE SAVED PAGES LIVE OUTSIDE APP DATA.** The .mht bodies of saved
+offline pages move to the PUBLIC Download/BoltOffline folder
+(MediaStore.Downloads) — like downloaded files, visible in every file
+manager, and CLEARING APP DATA CANNOT LOSE THEM: the bytes never lived
+in the app's data dir and the list is stateless (the folder IS the
+list — it rebuilds by walking, so there is no index to lose). Your
+explicit SAF folder choice still wins if you set one; Android 9 and
+older keep the in-app dir honestly (the public collection needs
+Android 10). The upgrade migrates existing pages out automatically —
+each body is copied, verified byte-for-byte TWICE (count + read-back),
+and only then does the internal copy die; a failed move leaves the
+page exactly where it was. Open/delete/re-save work from the list as
+before ("downloads" sub-label).
+
+**(c) THE VOICE-MODEL COMPRESSION CYCLE.** The downloaded TinyASR pack
+now lives COMPRESSED at rest: the gz archive (33.4 MB pack + 1.9 MB
+VAD — the exact upstream bytes) stays in app data as the at-rest
+truth; opening voice search extracts the working copies (~40 MB) into
+the CACHE bucket quickly ("Preparing the offline engine…" — a few
+seconds on a G80-class device), and closing Bolt with keep ON drops
+the working copies (never a zero-copy state — the archive is guarded;
+a torn copy self-heals; both missing = the honest download offer).
+Data with the model at rest drops ~6-7 MB (42.3 → ~35.6 MB), and while
+in use ~40 MB moves from the Data column to the Cache column (Android
+can reclaim it under pressure; Clear cache addresses it without
+touching the archive). The voice row states the honest split: "~35 MB
+compressed at rest · ~40 MB pack in use (Cache)".
+
+**(d) THE AT-REST DIET.** The downloaded ad-block lists (5.4 MB of your
+35.4 MB at-rest figure) no longer survive at rest: the exit doors
+sweep them about once a day, the bundled floor serves until the
+background fetch re-downloads at next launch (one coalesced re-parse —
+the reload law; ~5.4 MB network once a day, the natural subscription
+cadence). The budget sheet's rows now EXPLAIN themselves in plain
+words — what each class is, what rebuilds it, its cap — and App files
+itemizes its top-3 by size. Honest at-rest math (without the model):
+~25-27 MB app-owned Data + ~5.7 MB system share (code_cache/ART —
+never the app's) + App ~6.3 + Cache ≤ ~12.5 → Total ~48-51 MB, with
+the model add ~35. The with-model Data floor is ~48-50 MB — under the
+64 MB budget with convergence OFF the table: the ladder + the cycle
+together put the owner's 77.74 MB Data figure behind us.
+
+**(e) THE CHOOSER ICON — THE HONEST VERDICT.** The "Open with" Bolt row
+cannot follow your selected theme icon: the only runtime icon
+mechanism Android has is the activity-alias flip, and alias-carried
+VIEW filters are exactly what this exact device class (the RMX2020)
+field-proved broken — links from other apps often missed Bolt while
+other browsers appeared (the in-manifest field record, beta2). The
+row keeps the always-enabled main face with its guaranteed
+resolution. The stale icon-switcher doc that still described the
+forbidden shape is corrected with the field citation.
+
+**(f) THE CLASS EXPLANATIONS + THE WALK'S HONESTY LAW.** Snapshots = the
+tab-switcher thumbnails (cap 20 files / 8 MB, re-captured as you
+browse). Filter lists = the ad-block lists (re-downloaded at next
+launch; the bundled floor ships in the APK). App files = Bolt's own
+settings/state files (top-3 by size shown). Unexplained = what the
+walk cannot classify — must stay ≤ 0.5 MB or the walk is missing a
+hoard (report it). Device-protected = the direct-boot prefs area
+(works before you unlock; kept ≤ ~0.3 MB).
+
+Robolectric 298/0/0/3 (286 baseline + 6 VoiceCycleTest + 3
+CacheBudgetTest v4 + 3 OfflineStoreMigrationTest). The beta114-era
+skip diag retired with dated needle re-points (probe + tests); the
+Prefs-first-app-binding harness bug fixed (the suite's resetSingletons
+now rebinds Prefs); the suite's first ParcelFileDescriptor use needs
+--add-opens java.base/java.io (the test JVM args, CI included).
+
 ## [1.4.37-beta115] — 2027-01-01 (Round 10: THE VOICE-SHEET GEOMETRY/GLASS + DESIGN-CONSISTENCY AUDIT + CACHE-CAP TRUTH ROUND — Round 9 + Round 4 wins preserved)
 
 versionCode 262 / "1.4.37-beta115". Base: published beta114 vc261.

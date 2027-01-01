@@ -10856,3 +10856,102 @@ the SOLE publisher (final review + version ceremony + the release).
 - PUBLISHED: see the tag trail in CHANGELOG + the publish evidence under
   scripts/v1437b113/ (publish_meta.json, apk sha256/md5, cert_pin).
 
+
+
+## THE BETA114 ROUND RECORD (2027-01-01, zai-A + zai-B — THE VOICE-OVERLAY FINISH + SIZE-DIET ROUND; v1.4.37-beta114 vc261, the THIRTY-FOURTH GitHub-built beta — likely the LAST beta before stable)
+
+Branch `freebuff/b114` from wip/v1437 head 06318462 (beta113 vc260
+published). TWO zai agents as PEERS again: zai-A the implementer (never
+publishes), zai-B the independent reviewer/fixer + the SOLE publisher.
+- P0 (zai-A): the brief-vs-tree reconciliation — the inverted-pill
+  argument CONFIRMED at VoiceSearch.kt:365-era; P3.2 PARTIALLY REFUTED
+  (the overlay's Download was always inline — the owner's deep-settings
+  journey was the inverted pill -> sys-fail sheet -> Settings);
+  P4 REFUTED ON CODE (the live binding existed; pinned, not re-wired).
+  Both refutations verified independently by zai-B against the tree.
+- P1 (zai-A at 9a86ee4e, reviewed KEEP by zai-B): the selector
+  single-active — positionCoralPill(TinyAsr.isActive(a)), the symmetric
+  voiceBackend persistence (the stuck-pill root), the ready-honoring
+  sys-fail fall, the download-finish active-mark + re-render, the
+  truncated subtitle gone; `voice selector active=tinyasr|system`;
+  +1 test.
+- P4 (zai-A at 26e39eda, reviewed KEEP): the live-transcript PIN — the
+  real overlay driven through its own handleTinyJson (parseEvents' own
+  JSON shape), partial renders while speaking, committed words stay;
+  `voice live update words=<n>` (counts only — the privacy law); +1
+  test.
+- P1 REVIEW FIX (zai-B at 5d1de5d2): THE MID-SESSION TAP GUARD — the
+  always-route law restarted the engine when the owner tapped the
+  already-active half mid-utterance (startTiny zeroes tinyCommitted;
+  runOnlineLane resets the sys memory) — both halves no-op on
+  already-active + live-lane + not-paused/editing, re-asserting the
+  pill; a dead lane still re-routes (the stuck-pill fix holds); +1
+  test (the live-lane state injected through the house reflection
+  door).
+- P2/P5/P3 (zai-A at 111ef360, reviewed KEEP + 2 no-action
+  observations): THE COMPACT GLASS OVERLAY — content-sized
+  (min(356dp, screen-28dp)), 0.35 dim, tap-outside dismisses,
+  ADJUST_RESIZE; the HONEST CHEAP GLASS (95% #1D1E23 + hairline — real
+  blur janks on G80; said so); the reflow (the card middle = the live
+  preview 112dp + one folded footer line; [Song][Clear][Done/Download]
+  below at 1f/1f/1.25f; Cancel + handle on the top row; the compact
+  mic: one 72dp halo + 46dp circle + inline caption); filledPill = the
+  theme coral Done/Download ("Download" while the model is missing ->
+  the INLINE downloadBlocking path with the metered ask + progress +
+  auto-start + P1.3 re-render; "Done" when ready/System); the Song
+  verdict: WIRED (asSong -> commitNow -> deliver -> YT-Music search),
+  `voice song action=route`. The v1449 re-points x2.
+- THE ADDITIONAL ASK (zai-B, the owner's b114 prompt only): the
+  HOLD-ELEMENTS TOGGLE — both dark-fix hold doors (the bare-element
+  picker at BrowserActivity:23633-era + the link sheet's dark row)
+  OPT-IN on darkFixHold, DEFAULT OFF (the field: the picker stole
+  text-selection long-presses); the Appearance "Hold for dark fixes"
+  row; the shared index 81 -> 82 (every stale mention re-dated; the
+  >=81 assertion grows); `reason=hold-off`; +2 HoldDarkFixTest.
+- P6 (zai-B at 3ad71276): THE STORAGE DIET — EVICT_TO 64 -> 42 (App
+  ~6.5 + Data <=42 + cache ~0.5 < 50 TOTAL during use without the
+  model — the v1.3.77 promise on the budget axis); SOFT 24->12, HARD
+  32->20, TRIM_KEEP 8->4; THE MODEL-AWARE ESCALATION SKIP (the
+  deliberate voiceModels keep never thrashes the session:
+  keep=voiceModels skip=1; genuine overgrowth still escalates); the
+  honest with-model math (~52-60 — the 37 MB model is the floor; the
+  keep-toggle default OFF); the preserves verified. Gate re-points:
+  test_cacheguard, beta106 D1/D2/D4, beta107 I4 (dated, none
+  weakened). CacheBudgetTest: 2 re-points (the 42 arithmetic; the
+  ROLLING law) + 2 new laws. THREE DEBUG CORPSES pinned in the test
+  comments: the trim's entry-group naming (the '_' at index >= 8),
+  StorageTruth's EXPANDED cat keys ("voiceModels" — never
+  "@voiceModels"; biggest() answers the same key), the startup sweep
+  owns caches over SOFT (the budget's escalation is a mid-session
+  actor).
+- P7 (zai-B at f8ea605c): THE APK SIZE DIET — voice.html STRIPPED
+  (13,082 B — the wasm host page orphaned by the beta113 engine
+  deletion; zero references: no loadUrl, no %%BOLTVOICEMODEL%%, no
+  proguard keep); resConfigs 'en' (the AndroidX locale tables — the UI
+  never shipped a second language); R8 full + shrinkResources verified
+  ON; the passkey/OCR/filter/font assets verified present. Gate
+  re-points: the five voice.html era gates (v1442/v1455/v1459/v1460/
+  v1526 — the beta113 _retired_or_read law where the helper exists,
+  explicit retirement pins where a needle SPLITS) + the beta105 probe
+  C5. L1: the APK bytes are the CI's to measure (before 2,925,627;
+  after rides the publish evidence; the < 3,000,000 B law gate in
+  release.yml).
+- THE CEREMONY (zai-B): 261/1.4.37-beta114; rung #208 test_v1535 (14
+  checks) after test_v1534; repin_gates_1535 (197 files, idempotent;
+  the CI label 276/0/0/3 -> 283/0/0/3 in BOTH byte-identical copies;
+  the tally/versionCode divergence audited by hand — the standing law
+  from beta113); test_v1534 A9 era-stabilized (>= 278, the
+  test_v1533 precedent); v1527/v1528/v1529 the CHANGELOG windows
+  recalibrated (the beta114 entry is 5,380 chars; the mentions at
+  21,982/15,092/22,034); MAINTAINER beta114 record + the beta111
+  record MOVED to the archive per the size policy (the live file stood
+  at 55,827 B).
+- PROBES/GATES: instant_load_probe_beta114.py — 39 needles (zai-A's
+  A-F publish/selector/glass/theme/live/reflow skeleton + zai-B's
+  G/H/I storage/apk-diet/hold-elements sections), RED 32 on the published
+  beta113 tag 32c3ca45 (verified in a detached worktree by zai-B;
+  the needles pinning pre-existing laws rightly pass on the old tree)
+  -> ALL GREEN on the ceremony tree. Robolectric 283/0/0/3 (276 + 7).
+- PUBLISHED: see the tag trail in CHANGELOG + the publish evidence
+  under scripts/v1437b114/ (publish_meta.json, apk sha256/md5,
+  cert_pin).

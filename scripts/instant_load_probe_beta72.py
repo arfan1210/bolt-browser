@@ -164,9 +164,9 @@ need(e1_dark_tail - e2_dark_tail == 2500,
      "owner's stopwatch)")
 
 print("D. THE VERSION PINS")
-need("versionCode 262" in GRADLE
-     and 'versionName "1.4.37-beta115"' in GRADLE,
-     "versionCode 262 / versionName 1.4.37-beta115")
+need("versionCode 263" in GRADLE
+     and 'versionName "1.4.37-beta116"' in GRADLE,
+     "versionCode 263 / versionName 1.4.37-beta116")
 
 print()
 if FAILS:

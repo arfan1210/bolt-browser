@@ -60,12 +60,24 @@ import android.content.pm.PackageManager
  *
  * THE MECHANISM: the manifest declares five `activity-alias` entries over
  * the SAME BrowserActivity (IconDefault / IconPika / IconWizard /
- * IconVolt / IconNeon), each with its own icon and the full launcher +
- * http/https VIEW intent filters. Exactly one is COMPONENT-ENABLED at a
+ * IconVolt / IconNeon), each with its own icon and the full launcher
+ * intent filter. Exactly one is COMPONENT-ENABLED at a
  * time; [apply] flips them with
  * PackageManager.setComponentEnabledSetting (DONT_KILL_APP — the running
- * browser is untouched, and link opening keeps working because every
- * alias carries the VIEW filter too).
+ * browser is untouched, and link opening keeps working because the VIEW
+ * / WEB_SEARCH / SEND / PROCESS_TEXT filters live on the ALWAYS-ENABLED
+ * main face, never on an alias).
+ *
+ * v1.4.37-beta2 (P7, dated 2026-12-01) — THE CHOOSER LAW (the v1.3.79-era
+ * doc above described alias-carried VIEW filters; beta2 moved them): the
+ * "Open link with" resolver's answer must never depend on the runtime
+ * icon state — on this exact device class (the RMX2020 read-back)
+ * alias-carried filters OFTEN made links miss Bolt while other browsers
+ * appeared. Exactly ONE exported VIEW-capable component — the main face,
+ * always enabled, never icon-switched — carries the complete filter set.
+ * This is also why the chooser's Bolt row cannot follow the selected
+ * theme (the beta116 P5 verdict): the only runtime icon mechanism IS the
+ * alias flip, and it is field-forbidden on the VIEW face.
  *
  * THE HONEST LIMITS (why "or a custom image one" is NOT offered):
  *  - Android has no supported way to change the launcher icon to an

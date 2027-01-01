@@ -2,7 +2,7 @@
 """repin_gates_1536.py — THE STANDING SWEEP for v1.4.37-beta115:
 re-points every older gate/probe version pin 261/1.4.37-beta114 ->
 262/1.4.37-beta115 in every shape; re-points live rungs onto
-instant_load_probe_beta115; relabels both CI copies' Robolectric baseline
+instant_load_probe_beta116; relabels both CI copies' Robolectric baseline
 283/0/0/3 -> 286/0/0/3 (beta115: +3 — CacheBudgetTest v3: the top-level
 store-walk + the rolling 12 MB cap + the cap-under-the-model-skip; the
 P1 selector/motion pins ride the re-pointed classes count-neutral).
@@ -15,7 +15,7 @@ import glob
 import os
 import sys
 
-OWN = ["scripts/test_v1536.py", "scripts/instant_load_probe_beta115.py",
+OWN = ["scripts/test_v1536.py", "scripts/instant_load_probe_beta116.py",
        "scripts/repin_gates_1536.py"]
 
 SUFFIXES = ["-beta%d" % n for n in range(110, -1, -1)]
@@ -49,21 +49,21 @@ LAB_NEW = ('(the local baseline: 286/0/0/3; beta115: the voice-sheet-geometry + 
 
 def dated_repoints(s):
     for old, new in (
-        ("instant_load_probe_beta114.py", "instant_load_probe_beta115.py"),
-        ("instant_load_probe_beta114", "instant_load_probe_beta115"),
+        ("instant_load_probe_beta114.py", "instant_load_probe_beta116.py"),
+        ("instant_load_probe_beta114", "instant_load_probe_beta116"),
         (LAB_OLD, LAB_NEW),
         # the bare label body (older gates compare the CI label without the
         # "(the local baseline: " prefix)
         (LAB_OLD[len("(the local baseline: "):], LAB_NEW[len("(the local baseline: "):]),
-        ('"283/0/0/3; beta114"', '"286/0/0/3; beta115"'),
-        ('== "283"', '== "286"'),
-        ('tally 283/0/0/3', 'tally 286/0/0/3'),
+        ('"283/0/0/3; beta114"', '"298/0/0/3; beta116"'),
+        ('== "283"', '== "298"'),
+        ('tally 283/0/0/3', 'tally 298/0/0/3'),
         ('byte-identical with the 283/0/0/3 label',
-         'byte-identical with the 286/0/0/3 label'),
+         'byte-identical with the 298/0/0/3 label'),
         ('r"(\\d+)/0/0/3; beta114"', 'r"(\\d+)/0/0/3; beta115"'),
-        ('RED-on-pristine-beta113 instrument', 'RED-on-pristine-beta114 instrument'),
-        ('the beta114 probe RETIRES', 'the beta115 probe RETIRES'),
-        ('m2.group(1) == "1.4.37-beta114"', 'm2.group(1) == "1.4.37-beta115"'),
+        ('RED-on-pristine-beta113 instrument', 'RED-on-pristine-beta115 instrument'),
+        ('the beta114 probe RETIRES', 'the beta116 probe RETIRES'),
+        ('m2.group(1) == "1.4.37-beta114"', 'm2.group(1) == "1.4.37-beta116"'),
     ):
         s = s.replace(old, new)
     return s

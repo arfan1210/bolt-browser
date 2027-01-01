@@ -75,11 +75,11 @@ CI1 = rd_opt(".github/workflows/release.yml")
 CI2 = rd_opt("scripts/ci/release.yml")
 HB = rd_opt("HANDBACK.md")
 MAINT = rd_opt("MAINTAINER.md")
-PROBE = rd_opt("scripts/instant_load_probe_beta115.py")
+PROBE = rd_opt("scripts/instant_load_probe_beta116.py")
 
 print("A. THE VERSION STAMP + THE ROUND'S IDENTITY")
-need("versionCode 262" in GRADLE and 'versionName "1.4.37-beta115"' in GRADLE,
-     "A1 build.gradle 253 / 1.4.37-beta115")
+need("versionCode 263" in GRADLE and 'versionName "1.4.37-beta116"' in GRADLE,
+     "A1 build.gradle 253 / 1.4.37-beta116")
 # v1.4.37-beta109 DATED RE-POINT (zai review): the beta109+beta108 entries
 # (the rounds' full documentation) now occupy 7439 chars before the beta106
 # mention — the 6000-char window was calibrated for shorter entries; the LAW
@@ -98,7 +98,11 @@ need("versionCode 262" in GRADLE and 'versionName "1.4.37-beta115"' in GRADLE,
 # 4,930 chars; the beta106 mention rides at 16,599 — the window recalibrates
 # 12000->18000; the LAW (the beta106 entry still exists in history right
 # below) is unchanged.
-need("## [1.4.37-beta115]" in CHANGELOG and "beta106" in CHANGELOG.split("## [1.4.37-beta115]")[1][:30000],
+# v1.4.37-beta116 ceremony recalibration (zai-B, 2027-01-01): the
+# beta116 entry adds ~4.4k at the top — the beta106 mention rides at
+# 32,166 now; the window recalibrates 30000->33000; the LAW (the entry
+# still exists in history) is unchanged.
+need("## [1.4.37-beta116]" in CHANGELOG and "beta106" in CHANGELOG.split("## [1.4.37-beta116]")[1][:33000],
      "A2 the CHANGELOG carries the beta106 entry")
 need("STORAGE-TRUTH" in CHANGELOG or "STORAGE TRUTH" in CHANGELOG,
      "A3 the CHANGELOG names the round (THE STORAGE-TRUTH + ADJUSTABLE-SPLIT ROUND)")
@@ -194,7 +198,7 @@ need('"split enter top="' in BA and '"split remount top="' in BA
 
 print("E. THE INSTRUMENT + THE BEHAVIOURAL PROBES")
 need("RED 46" in PROBE or "RED->GREEN" in PROBE, "E1 the probe documents its RED")
-_p = subprocess.run([sys.executable, os.path.join(ROOT, "scripts/instant_load_probe_beta115.py")],
+_p = subprocess.run([sys.executable, os.path.join(ROOT, "scripts/instant_load_probe_beta116.py")],
                     capture_output=True, text=True)
 need(_p.returncode == 0, "E2 the beta106 probe is GREEN on this tree")
 if _p.returncode != 0:
@@ -208,12 +212,12 @@ need("minPaneLaw_eachPaneKeepsItsMinimum" in STT or "minPaneLaw_eachPaneKeepsIts
 need('\\"profile\\": {\\"list\\"' in CB, "E6 CacheBudgetTest's fixture is Chromium-true (nested)")
 
 print("F. THE FENCES")
-need(HB.startswith("# HANDBACK — v1.4.37-beta115") or "# HANDBACK — v1.4.37-beta106" in HB[:400],
+need(HB.startswith("# HANDBACK — v1.4.37-beta116") or "# HANDBACK — v1.4.37-beta106" in HB[:400],
      "F1 HANDBACK.md is the ONE beta106 edition")
 need(HB.count("# HANDBACK — v1.4.37-beta") == 1, "F2 exactly one edition header")
 need("THE BETA106 ROUND RECORD" in MAINT and len(MAINT.encode("utf8")) < 60000,
      "F3 MAINTAINER.md carries the beta106 record and stays under 60,000 B (%d B)" % len(MAINT.encode("utf8")))
-_m = re.search(r"(\d+)/0/0/3; beta115", CI1)
+_m = re.search(r"(\d+)/0/0/3; beta116", CI1)
 need(_m is not None and "beta106" in CI2, "F4 the CI label carries beta106 on both copies")
 if _m:
     need(_m.group(1) in CI2 and CI1.count(_m.group(1) + "/0/0/3") == CI2.count(_m.group(1) + "/0/0/3"),

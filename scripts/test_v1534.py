@@ -32,15 +32,15 @@ def rd(p):
 
 
 def main():
-    q = subprocess.run([sys.executable, os.path.join(ROOT, "scripts", "instant_load_probe_beta115.py")],
+    q = subprocess.run([sys.executable, os.path.join(ROOT, "scripts", "instant_load_probe_beta116.py")],
                        capture_output=True, text=True)
-    need(q.returncode == 0, "A1 instant_load_probe_beta115.py GREEN on this tree")
+    need(q.returncode == 0, "A1 instant_load_probe_beta116.py GREEN on this tree")
     if q.returncode != 0:
         print("      " + "\n      ".join((q.stdout + q.stderr).strip().split("\n")[-16:]))
     ci1 = rd(".github/workflows/release.yml")
     ci2 = rd("scripts/ci/release.yml")
     need(ci1 == ci2 and bool(ci1), "A2 both CI copies are byte-identical")
-    need("286/0/0/3; beta115" in ci1 and "286/0/0/3; beta115" in ci2,
+    need("298/0/0/3; beta116" in ci1 and "298/0/0/3; beta116" in ci2,
          "A3 both CI copies carry the 276/0/0/3 beta113 label")
     rel = rd("scripts/release.sh")
     need("python3 scripts/test_v1534.py" in rel
@@ -89,10 +89,10 @@ def main():
          and ("cross-review" in pb or "counter-review" in pb),
          "A10 the peer cross-review trail is committed (zai-A + zai-B heartbeats)")
     gradle = rd("app/build.gradle")
-    need("versionCode 262" in gradle and 'versionName "1.4.37-beta115"' in gradle,
-         "A11 versionCode 262 / 1.4.37-beta115")
-    need("## [1.4.37-beta115]" in rd("CHANGELOG.md"), "A12 CHANGELOG carries the beta113 entry")
-    new_files = ["scripts/instant_load_probe_beta115.py", "scripts/test_v1534.py",
+    need("versionCode 263" in gradle and 'versionName "1.4.37-beta116"' in gradle,
+         "A11 versionCode 263 / 1.4.37-beta116")
+    need("## [1.4.37-beta116]" in rd("CHANGELOG.md"), "A12 CHANGELOG carries the beta113 entry")
+    new_files = ["scripts/instant_load_probe_beta116.py", "scripts/test_v1534.py",
                  "scripts/repin_gates_1534.py",
                  "scripts/v1437b113/progress_zaiA.md",
                  "scripts/v1437b113/progress_zaiB.md",

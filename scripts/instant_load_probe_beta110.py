@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""instant_load_probe_beta115.py — v1.4.37-beta110 (SPLIT TRUTH + CHROME FAB
+"""instant_load_probe_beta116.py — v1.4.37-beta110 (SPLIT TRUTH + CHROME FAB
 + TINYASR FINISH + SYSTEM ONLINE VOICE + HOUSE STYLE + LAUNCH GUARDS)
 RED->GREEN instrument.
 
@@ -11,7 +11,7 @@ pass appends to the streaming commits (duplicated sentence); no System
 on the launch critical path with 1500 ms breakdown passes; favicons cap not
 exact; profile trim skips cacheDir. GREEN on this tree.
 
-Usage: instant_load_probe_beta115.py [TREE]
+Usage: instant_load_probe_beta116.py [TREE]
 """
 import os
 import subprocess
@@ -70,9 +70,9 @@ TFT = rd("app/src/test/java/com/bolt/browser/util/TinyAsrFinishTest.java")
 EXE = rd("scripts/release.sh")
 
 print("A. the version")
-need("versionCode 262" in GRADLE and 'versionName "1.4.37-beta115"' in GRADLE,
-     "A1 versionCode 262 / 1.4.37-beta115")
-need("## [1.4.37-beta115]" in CHANGELOG, "A2 the CHANGELOG carries the beta110 entry")
+need("versionCode 263" in GRADLE and 'versionName "1.4.37-beta116"' in GRADLE,
+     "A1 versionCode 263 / 1.4.37-beta116")
+need("## [1.4.37-beta116]" in CHANGELOG, "A2 the CHANGELOG carries the beta110 entry")
 
 print("B. P1 — SPLIT CRASH + CRASH VISIBILITY + WORKSPACE RESTORE")
 need(bool(CR) and 'new File(c.getFilesDir(), "crash")' in CR and '"last.txt"' in CR,

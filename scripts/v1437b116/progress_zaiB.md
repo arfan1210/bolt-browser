@@ -154,3 +154,23 @@ Also confirmed the OTHER two legs of the owner's (g):
 - Next: the version ceremony (262->263) + the rung + the repin sweep +
   HANDBACK/MAINTAINER/CHANGELOG + the full 210-command ladder + the RED
   proof on the beta115 head.
+
+## Log (cont. 3) — THE CEREMONY (zai-B)
+
+- 2027-01-01: versionCode 263 / 1.4.37-beta116; the CHANGELOG beta116
+  entry; repin_gates_1537.py (203 files, idempotent; LAB_OLD verified
+  byte-identical against the live label BEFORE the swap; the tally
+  divergence audit hand-checked every == "298" pair = tally-shaped);
+  the CI label 298/0/0/3; beta116 on both copies; test_v1537.py wired
+  after test_v1536 (ALL GREEN); the three CHANGELOG era windows
+  recalibrated DATED with measured positions (30000->33000 @32166,
+  24000->27000 @25276, 32000->35000 @32218); HANDBACK rebuilt as the
+  ONE beta116 edition (the STAY-UNTIL-RELEASE trail + the honest
+  storage math table); MAINTAINER beta116 record + the beta114 record
+  MOVED to the archive (the live file 60,160 -> 54,304 B); the
+  AppIconSwitch stale docstring corrected (the P5 companion — the
+  class doc still described alias-carried VIEW filters, the exact
+  shape the beta2 field record forbids). All rungs 1527-1537 GREEN.
+- Next: the full 210-command ladder + the RED proof on the beta115
+  head + the records commit; the tag waits on zai-A's APPROVE (the new
+  law).

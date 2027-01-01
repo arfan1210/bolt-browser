@@ -66,11 +66,11 @@ checks = [
     ("picker prefers loose selector when it is unique",
      "var path=[],loose=[],cur=el;" in MH
      and "loose.unshift(segL)" in MH and "var lc=loose.join('>');" in MH),
-    ("version pins 232 / 1.4.37-beta115 (the WIP numbering law; dated re-point beta85)",
-     "versionCode 262" in GR and 'versionName "1.4.37-beta115"' in GR),
+    ("version pins 232 / 1.4.37-beta116 (the WIP numbering law; dated re-point beta85)",
+     "versionCode 263" in GR and 'versionName "1.4.37-beta116"' in GR),
     ("the beta98 entry retired behind the STABLE-ONLY law (the "
      "side chain never rode the main CHANGELOG)",
-     "1.4.37-beta98|" not in ST and "## [1.4.37-beta115]" in CHG),
+     "1.4.37-beta98|" not in ST and "## [1.4.37-beta116]" in CHG),
 ]
 
 failed = 0

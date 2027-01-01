@@ -2543,6 +2543,9 @@ python3 scripts/test_v1534.py || { echo "ERROR: beta113 gate failed"; exit 1; }
 python3 scripts/test_v1535.py || { echo "ERROR: beta114 gate failed"; exit 1; }
 # v1.4.37-beta115 (the voice-sheet geometry/glass + design-audit + cache-cap truth round, 2027-01-01)
 python3 scripts/test_v1536.py || { echo "ERROR: beta115 gate failed"; exit 1; }
+# v1.4.37-beta116 (Round 11): THE STORAGE-CONVERGENCE + OFFLINE-PAGES
+# RELOCATION + VOICE-MODEL COMPRESSION-CYCLE + ICON-CONSISTENCY rung.
+python3 scripts/test_v1537.py || { echo "ERROR: beta116 gate failed"; exit 1; }
 
 # v1.4.37-beta85 (the feat/features-fixes -> wip/v1437 merge, 2026-12-27)
 # — THE FEAT GATE FAMILY WIRES THE MERGED TREE: the beta97/98/99 round

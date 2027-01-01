@@ -1,4 +1,153 @@
-# HANDBACK — v1.4.37-beta115 (VOICE-SHEET GEOMETRY/GLASS + DESIGN AUDIT + CACHE-CAP TRUTH)
+# HANDBACK — v1.4.37-beta116 (STORAGE-CONVERGENCE + OFFLINE-PAGES RELOCATION + VOICE COMPRESSION CYCLE + ICON VERDICT)
+
+versionCode 263 / "1.4.37-beta116" on branch `freebuff/b116` from wip/v1437 head
+ca6eeac8 (beta115 vc262 published, tag v1.4.37-beta115 -> 81a4aed5, APK
+2,639,268 B). main UNMOVED (tip 3db44398 — its own Arena-sync lineage,
+never an ancestor of the v1437 line). TWO zai agents as PEERS under the
+NEW STAY-UNTIL-RELEASE LAW: zai-A first (P3 the voice compression cycle +
+P5 the chooser-icon verdict + the probe skeleton + CONTINUOUS REVIEWER
+until the release), zai-B second (the reviews + P1 + P2 + P4 + P6 + the
+SOLE publication — the tag gated on zai-A's APPROVE line in
+scripts/v1437b116/review_trail.md). This is the ONE beta116 edition; the
+beta115 and older editions follow below as history.
+
+## (0) THE BETA116 ROUND
+
+### 0.1 WHO DID WHAT (the cross-review trail — the STAY-UNTIL-RELEASE edition)
+- **zai-A** (first): the brief-vs-tree reconciliation (the keep-skip
+  gate named at CacheGuard.kt:849-859; the chips; the TinyASr
+  gunzip-deletes-gz state); P3 THE VOICE-MODEL COMPRESSION CYCLE (the gz
+  archive at rest + the working copies in the cache bucket + the
+  self-healing extract + the DeepReclaim migration + 6 VoiceCycleTest
+  laws + voice_compress_evidence.md with the measured math and the
+  rejected delete-archive variant); the beta116 probe skeleton; P5 THE
+  CHOOSER-ICON VERDICT (the honest refusal — see 0.2e); the
+  CONTINUOUS-REVIEW lane (the 177-vs-210 ladder question answered; the
+  P3 exit-sweep tolerance confirmed; the late-phase reviews of zai-B's
+  ceremony + publish prep per the new law).
+- **zai-B** (second, the publisher): the P3 review (APPROVE — the
+  cycle verified line-by-line incl. the archiveReady guard + the
+  cacheDir-axis claim at Prefs.java:43); P1 THE DATA-AXIS CONVERGENCE
+  LADDER (the skip RETIRED; a kept [U] class protects only itself; the
+  rungs snaps -> favicons -> filter legs oldest-first -> the gated
+  escalation; remainder=kept; the Clean doors CONVERGE first; the chip
+  row 32/42(default)/64/128 + dynamic); P2 THE OFFLINE-PAGES RELOCATION
+  (OfflineStore + MediaStore.Downloads/BoltOffline + the
+  move-verify-then-drop migration + the stateless list's third source +
+  the soft-delete undo through the store); P4 THE CLASS EXPLANATIONS +
+  CAPS (every named row explained; App files top-3 itemized; the
+  Unexplained <=0.5MB honesty law); P6 THE AT-REST FILTERS LAW (the
+  ~20h window; blocking never gaps); the AppIconSwitch stale-doc
+  correction (the P5 companion); one real harness bug fixed (Prefs
+  binds the first Robolectric app — resetSingletons now rebinds it);
+  the suite's first ParcelFileDescriptor use granted --add-opens
+  java.base/java.io; the version ceremony + the SOLE publish (gated on
+  zai-A's APPROVE).
+- **Convergence**: the trail in scripts/v1437b116/review_trail.md
+  carries one verdict line per reviewed commit; the publish waited on
+  zai-A's APPROVE for the pre-publish head (the new law's condition).
+
+### 0.2 THE FIELD RECONCILIATION (each owner item -> verdict + evidence)
+| Item | Verdict | The deciding evidence |
+| --- | --- | --- |
+| (a) still >50 MB after update + model delete (Data 35.40) | SHIPPED | the at-rest diet: filters swept at rest (~5.4 MB, the ~20h law, bundled floor serves), offline bodies OUT of Data (P2), favicon/snap caps enforced; the honest at-rest math below (0.5) — app-owned Data ~25-27 MB + ~5.7 MB system share the app cannot own |
+| (b) 97 MB total / 77.74 Data after TinyASR | SHIPPED (both halves) | P3: the model at rest is the COMPRESSED archive ~35.6 MB (was 42.3), and while in use ~40 MB rides the CACHE column (Android-reclaimable, Clear-cache-addressable, archive untouched); P1: with evictTo=64 the budget CONVERGES (the ladder's [C] rungs) — the with-model Data floor is ~48-50 MB, under the 64 budget |
+| (c) saved pages under app data — treated like downloads | SHIPPED | bodies live in public Download/BoltOffline (MediaStore.Downloads, 29+); the list is STATELESS (the folder IS the record — no index to lose); clear-data survives (the bytes never lived in app data); the SAF choice still wins; <29 keeps in-app honestly; the migration move-verify-then-drop never loses a page |
+| (d) the voice compression cycle | SHIPPED (the simplest honest variant) | the gz archive = the at-rest truth in Data; open voice search -> the quick extract ("Preparing the offline engine…") into cacheDir; close with keep ON drops the working copies ONLY when the archive is intact (never zero copies); torn copies self-heal; keep OFF = delete both; at-rest saving ~6-7 MB (> the 5 MB ship threshold); the REJECTED delete-gz-while-open variant documented (buys zero at rest, costs a gzip per close, opens a zero-copy window) — voice_compress_evidence.md |
+| (e) the chooser's old icon | THE HONEST REFUSAL | the row reads the ALWAYS-ENABLED main face's icon; the only runtime icon mechanism is the activity-alias flip, and alias-carried VIEW filters are field-proven broken on this exact device class (the beta2 RMX2020 read-back — links often missed Bolt); no public API changes a component icon at runtime; the stale AppIconSwitch doc corrected with the citation; full tracking would resurrect the corpse |
+| (f) the 42 MB option missing from the chips | SHIPPED | the chip row shows 32 / 42 (marked default) / 64 / 128 + a dynamic chip when the current value is custom; the active one highlights |
+| (g) three Cleans freed ~0, Data unmoved (77.74 -> 77.73) | ROOT-FIXED | the beta114 skip gate retired (CacheGuard.kt:849-859 was the freeze); the ladder converges against the DATA axis (the old round-2 freed only cache-class bytes — the axis the budget never judged); both Clean doors run convergeSync BEFORE the sweep; with the model + evictTo=64: over=0 (the convergence test proves partial oldest-first filter eviction + the kept model surviving) |
+| (h) "what are snapshots / app files / unexplained / device-protected" | SHIPPED | every named row explains itself + its cap (Snapshots = tab-switcher thumbs, 20 files/8 MB; Filter lists = the refetch truth; App files = Bolt's own state, top-3 itemized; Unexplained <= 0.5 MB or the walk is lying; Device-protected = direct-boot prefs, <= ~0.3 MB) |
+
+### 0.3 THE OWNER DEVICE CHECKLIST (RMX2020, Android 10)
+1. Storage budget: the chips show 32 / 42 (default) / 64 / 128 with the
+   active one highlighted. With the model kept and the budget at 64,
+   tap Clean — Data DROPS (the log shows the ladder: snapshots ->
+   favicons -> filter legs oldest-first, then over=0); at 42 it names
+   the kept remainder honestly.
+2. Post-update first run (after a true close): at-rest Data without the
+   model <= ~25-27 MB app-owned (Android Settings shows ~31-33 incl.
+   the ~5.7 MB system share); Total <= ~48-51.
+3. Saved pages: after the upgrade, open the Saved pages list — the
+   rows say "downloads"; open one (loads from the new location);
+   a file manager shows Download/BoltOffline with the .mht bodies;
+   the budget sheet's Offline pages row reads ~0 MB.
+4. Voice: with keep ON at rest the voice row reads "~35 MB compressed
+   at rest · ~40 MB pack in use (Cache)"; open voice search —
+   "Preparing the offline engine…" for a few seconds, then dictation;
+   close Bolt -> the working copies are gone, the archive stays; no
+   moment with zero copies (the tests prove the state machine).
+5. The budget sheet's rows explain themselves (Snapshots/App files/
+   Unexplained/Device-protected + the filter refetch note).
+6. Clear-data survival: Android Settings > Clear data (or Clear storage)
+   -> the saved pages LIST still shows the pages (the folder is outside
+   app data); open one to confirm.
+7. Regressions: the voice sheet glass/motion/labels, the split exit +
+   draggable hover, the omnibox fill, downloads rename, the in-group
+   3-dot, quick search, launch ~950 ms, the beta115 design-audit wins.
+
+### 0.4 THE GATES (the round's proofs)
+- The probe: RED on the published beta115 head (ca6eeac8) -> GREEN 33/33
+  on the fixed tree (scripts/v1437b116/probe_*.txt).
+- Robolectric 298/0/0/3: +6 VoiceCycleTest (the cycle state machine) +
+  3 CacheBudgetTest (the convergence ladder w/ partial oldest-first
+  filters + the kept-remainder + the at-rest window) + 3
+  OfflineStoreMigrationTest (the migration + the save chain + the
+  refused-store fallback) over the 286 baseline.
+- The era needles re-pointed DATED, never weakened: the beta114 probe
+  G5 + the two skip-pin tests -> remainder=kept; test_v1536 A7 ==3 ->
+  >=3 (the test_v1535 floor precedent); the three CHANGELOG windows
+  recalibrated (30000->33000, 24000->27000, 32000->35000).
+- The full 210-command release.sh ladder ran locally: ALL GREEN
+  (scripts/v1437b116/ladder_pretag.txt); secret gate clean.
+
+### 0.5 THE HONEST STORAGE MATH (the at-rest + during-use tables)
+AT REST (Bolt closed), without the model:
+| Piece | MB (app-owned) |
+| --- | --- |
+| WebView main profile (logins — KEPT) | ~6.3 |
+| Containers (dormant, cookies kept, caches trimmed) | ~2.5-4.5 |
+| History/settings/vault/downloads | ~1.5 |
+| App files (named state, itemized in the sheet) | ~1.0 |
+| Favicons (1 MB LRU) + Snapshots (capped) | <= 1.2 |
+| Unexplained + device-protected | <= 0.9 |
+| Offline pages | ~0 (bodies in Download/BoltOffline) |
+| Filter lists | ~0 at rest (the ~20h sweep; bundled floor serves) |
+| **app-owned Data** | **~25-27** |
+| + the system share (code_cache/ART/oat/installer — NEVER the app's) | ~5.7 |
+| Android Settings "Data" | ~31-33 |
+| App (the APK) | ~6.3 |
+| Cache (the rolling 12 MB cap + voice working copies at close) | <= ~12.5 |
+| **Android Total at rest** | **~48-51** |
+
+AT REST with the model (keep ON): add the compressed archive ~35.6 MB
+(app-owned Data ~61-63; Android Data ~66-68) — with evictTo=64 the
+budget names the kept remainder honestly (the model is a deliberate
+keep); at evictTo=128 the total stays under it.
+
+WHILE IN USE (voice used once, browsing): the working copies ~40 MB ride
+the CACHE column (Android-reclaimable under pressure; Clear cache
+addresses them without touching the archive); Data stays at the archive
++ the live site data. During-use Total ~ app 6.3 + data ~30-36 + cache
+~12.5-52 (with the voice working set) — the honest span, with every
+reducible byte named in the sheet.
+
+### 0.6 STABLE-READY + the next-round candidates
+The ladder converges, the relocation stands on the stateless design,
+the cycle is crash-safe, and the audit trail is complete — beta116
+closes every storage item the owner filed. STABLE-READY pending the
+device checklist above; the candidates a stable cut might still want:
+(1) the chooser's row following the selected theme (needs the
+sheet-dismiss-hook / alias work the field record forbids — the owner's
+call whether the risk is ever worth it); (2) the voice extract ms on
+the real device (the evidence file carries the device-class estimate —
+a field log line would pin it); (3) a wifi-only refetch option for the
+at-rest filter sweep if the ~5.4 MB/day network cost ever matters on
+metered data.
+
+### (history) the beta115 edition follows
+
+
 
 versionCode 262 / "1.4.37-beta115" on branch `freebuff/b115` from wip/v1437 head
 da166d6b (beta114 vc261 published, tag v1.4.37-beta114 -> eebb8027, APK

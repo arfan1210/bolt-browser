@@ -561,104 +561,7 @@ candidate staged for beta110; see `scripts/v1437b109/TINYASR_DOSSIER.md`.
 ## THE BETA111 ROUND RECORD (v1.4.37-beta111, versionCode 258, the THIRTIETH GitHub-built beta) — the record MOVED to MAINTAINER-ARCHIVE.md per the size policy (the beta114 round's own application; the live file stood at 62,056 B after the round record); its laws ride THE PRESERVATION LIST and the era rungs
 ## THE BETA112 ROUND RECORD (2026-12-31, zai + qwen — THE SPLIT-CHROME + VOICE-TRUTH ROUND; v1.4.37-beta112 vc259, the THIRTY-SECOND GitHub-built beta) — the record MOVED to MAINTAINER-ARCHIVE.md per the size policy (the beta115 round's own application; the live file stood at 64,591 B after the round record); its laws ride THE PRESERVATION LIST and the era rungs
 ## THE BETA113 ROUND RECORD (2027-01-01, zai-A + zai-B — THE SPLIT-EXIT + VOICE-REDESIGN + SEARCH/DOWNLOADS/SHORTCUTS POLISH ROUND; v1.4.37-beta113 vc260, the THIRTY-THIRD GitHub-built beta) — the record MOVED to MAINTAINER-ARCHIVE.md per the size policy (the beta115 round's own application, the second move that round; the live file stood at 60,091 B); its laws ride THE PRESERVATION LIST and the era rungs
-## THE BETA114 ROUND RECORD (2027-01-01, zai-A + zai-B — THE VOICE-OVERLAY FINISH + SIZE-DIET ROUND; v1.4.37-beta114 vc261, the THIRTY-FOURTH GitHub-built beta — likely the LAST beta before stable)
-
-Branch `freebuff/b114` from wip/v1437 head 06318462 (beta113 vc260
-published). TWO zai agents as PEERS again: zai-A the implementer (never
-publishes), zai-B the independent reviewer/fixer + the SOLE publisher.
-- P0 (zai-A): the brief-vs-tree reconciliation — the inverted-pill
-  argument CONFIRMED at VoiceSearch.kt:365-era; P3.2 PARTIALLY REFUTED
-  (the overlay's Download was always inline — the owner's deep-settings
-  journey was the inverted pill -> sys-fail sheet -> Settings);
-  P4 REFUTED ON CODE (the live binding existed; pinned, not re-wired).
-  Both refutations verified independently by zai-B against the tree.
-- P1 (zai-A at 9a86ee4e, reviewed KEEP by zai-B): the selector
-  single-active — positionCoralPill(TinyAsr.isActive(a)), the symmetric
-  voiceBackend persistence (the stuck-pill root), the ready-honoring
-  sys-fail fall, the download-finish active-mark + re-render, the
-  truncated subtitle gone; `voice selector active=tinyasr|system`;
-  +1 test.
-- P4 (zai-A at 26e39eda, reviewed KEEP): the live-transcript PIN — the
-  real overlay driven through its own handleTinyJson (parseEvents' own
-  JSON shape), partial renders while speaking, committed words stay;
-  `voice live update words=<n>` (counts only — the privacy law); +1
-  test.
-- P1 REVIEW FIX (zai-B at 5d1de5d2): THE MID-SESSION TAP GUARD — the
-  always-route law restarted the engine when the owner tapped the
-  already-active half mid-utterance (startTiny zeroes tinyCommitted;
-  runOnlineLane resets the sys memory) — both halves no-op on
-  already-active + live-lane + not-paused/editing, re-asserting the
-  pill; a dead lane still re-routes (the stuck-pill fix holds); +1
-  test (the live-lane state injected through the house reflection
-  door).
-- P2/P5/P3 (zai-A at 111ef360, reviewed KEEP + 2 no-action
-  observations): THE COMPACT GLASS OVERLAY — content-sized
-  (min(356dp, screen-28dp)), 0.35 dim, tap-outside dismisses,
-  ADJUST_RESIZE; the HONEST CHEAP GLASS (95% #1D1E23 + hairline — real
-  blur janks on G80; said so); the reflow (the card middle = the live
-  preview 112dp + one folded footer line; [Song][Clear][Done/Download]
-  below at 1f/1f/1.25f; Cancel + handle on the top row; the compact
-  mic: one 72dp halo + 46dp circle + inline caption); filledPill = the
-  theme coral Done/Download ("Download" while the model is missing ->
-  the INLINE downloadBlocking path with the metered ask + progress +
-  auto-start + P1.3 re-render; "Done" when ready/System); the Song
-  verdict: WIRED (asSong -> commitNow -> deliver -> YT-Music search),
-  `voice song action=route`. The v1449 re-points x2.
-- THE ADDITIONAL ASK (zai-B, the owner's b114 prompt only): the
-  HOLD-ELEMENTS TOGGLE — both dark-fix hold doors (the bare-element
-  picker at BrowserActivity:23633-era + the link sheet's dark row)
-  OPT-IN on darkFixHold, DEFAULT OFF (the field: the picker stole
-  text-selection long-presses); the Appearance "Hold for dark fixes"
-  row; the shared index 81 -> 82 (every stale mention re-dated; the
-  >=81 assertion grows); `reason=hold-off`; +2 HoldDarkFixTest.
-- P6 (zai-B at 3ad71276): THE STORAGE DIET — EVICT_TO 64 -> 42 (App
-  ~6.5 + Data <=42 + cache ~0.5 < 50 TOTAL during use without the
-  model — the v1.3.77 promise on the budget axis); SOFT 24->12, HARD
-  32->20, TRIM_KEEP 8->4; THE MODEL-AWARE ESCALATION SKIP (the
-  deliberate voiceModels keep never thrashes the session:
-  keep=voiceModels skip=1; genuine overgrowth still escalates); the
-  honest with-model math (~52-60 — the 37 MB model is the floor; the
-  keep-toggle default OFF); the preserves verified. Gate re-points:
-  test_cacheguard, beta106 D1/D2/D4, beta107 I4 (dated, none
-  weakened). CacheBudgetTest: 2 re-points (the 42 arithmetic; the
-  ROLLING law) + 2 new laws. THREE DEBUG CORPSES pinned in the test
-  comments: the trim's entry-group naming (the '_' at index >= 8),
-  StorageTruth's EXPANDED cat keys ("voiceModels" — never
-  "@voiceModels"; biggest() answers the same key), the startup sweep
-  owns caches over SOFT (the budget's escalation is a mid-session
-  actor).
-- P7 (zai-B at f8ea605c): THE APK SIZE DIET — voice.html STRIPPED
-  (13,082 B — the wasm host page orphaned by the beta113 engine
-  deletion; zero references: no loadUrl, no %%BOLTVOICEMODEL%%, no
-  proguard keep); resConfigs 'en' (the AndroidX locale tables — the UI
-  never shipped a second language); R8 full + shrinkResources verified
-  ON; the passkey/OCR/filter/font assets verified present. Gate
-  re-points: the five voice.html era gates (v1442/v1455/v1459/v1460/
-  v1526 — the beta113 _retired_or_read law where the helper exists,
-  explicit retirement pins where a needle SPLITS) + the beta105 probe
-  C5. L1: the APK bytes are the CI's to measure (before 2,925,627;
-  after rides the publish evidence; the < 3,000,000 B law gate in
-  release.yml).
-- THE CEREMONY (zai-B): 261/1.4.37-beta114; rung #208 test_v1535 (14
-  checks) after test_v1534; repin_gates_1535 (197 files, idempotent;
-  the CI label 276/0/0/3 -> 283/0/0/3 in BOTH byte-identical copies;
-  the tally/versionCode divergence audited by hand — the standing law
-  from beta113); test_v1534 A9 era-stabilized (>= 278, the
-  test_v1533 precedent); v1527/v1528/v1529 the CHANGELOG windows
-  recalibrated (the beta114 entry is 5,380 chars; the mentions at
-  21,982/15,092/22,034); MAINTAINER beta114 record + the beta111
-  record MOVED to the archive per the size policy (the live file stood
-  at 55,827 B).
-- PROBES/GATES: instant_load_probe_beta114.py — 39 needles (zai-A's
-  A-F publish/selector/glass/theme/live/reflow skeleton + zai-B's
-  G/H/I storage/apk-diet/hold-elements sections), RED 32 on the published
-  beta113 tag 32c3ca45 (verified in a detached worktree by zai-B;
-  the needles pinning pre-existing laws rightly pass on the old tree)
-  -> ALL GREEN on the ceremony tree. Robolectric 283/0/0/3 (276 + 7).
-- PUBLISHED: see the tag trail in CHANGELOG + the publish evidence
-  under scripts/v1437b114/ (publish_meta.json, apk sha256/md5,
-  cert_pin).
-
+## THE BETA114 ROUND RECORD (2027-01-01, zai-A + zai-B — THE VOICE-OVERLAY FINISH + SIZE-DIET ROUND; v1.4.37-beta114 vc261, the THIRTY-FOURTH GitHub-built beta) — the record MOVED to MAINTAINER-ARCHIVE.md per the size policy (the beta116 round's own application; the live file stood at 60,160 B after the round record); its laws ride THE PRESERVATION LIST and the era rungs
 ## THE BETA115 ROUND RECORD (2027-01-01, zai-A + zai-B — THE VOICE-SHEET GEOMETRY/GLASS + DESIGN-CONSISTENCY AUDIT + CACHE-CAP TRUTH ROUND; v1.4.37-beta115 vc262, the THIRTY-FIFTH GitHub-built beta — likely the last before stable)
 
 Branch `freebuff/b115` from wip/v1437 head da166d6b (beta114 vc261
@@ -736,3 +639,88 @@ independent reviewer/fixer + the SOLE publisher.
 - PUBLISHED: see the tag trail in CHANGELOG + the publish evidence
   under scripts/v1437b115/ (publish_meta.json, apk sha256/md5,
   cert_pin).
+
+## THE BETA116 ROUND RECORD (2027-01-01, zai-A + zai-B — THE STORAGE-CONVERGENCE + OFFLINE-PAGES RELOCATION + VOICE-MODEL COMPRESSION-CYCLE + ICON-CONSISTENCY ROUND; v1.4.37-beta116 vc263, the THIRTY-SIXTH GitHub-built beta)
+
+- THE NEW STAY-UNTIL-RELEASE LAW (the owner's law, first applied this
+  round): zai-A never goes idle when its queue empties — it becomes the
+  CONTINUOUS REVIEWER of everything zai-B commits afterwards (integration,
+  ceremony, repin, records, HANDBACK, publish prep, the publish itself);
+  zai-B's tag+publish is GATED on zai-A's latest APPROVE line for the
+  pre-publish head in scripts/v1437b116/review_trail.md; post-publish
+  zai-A files the verification note (tag target, cert pin, /latest,
+  byte-identical assets, prerelease flags, main unmoved) — any mismatch
+  is next round's P0. Applied: the trail carries the verdict lines; the
+  177-vs-210 ladder question answered there (177 = the test_v* rung
+  file subset; the release battery is ~210 commands and stays zai-B's
+  pre-tag standard).
+- P1 THE DATA-AXIS CONVERGENCE LADDER (zai-B; the beta114 skip RETIRED):
+  a kept [U] class protects ONLY itself; the [C] data classes give
+  least-harm-first (snaps -> favicons -> the downloaded filter legs
+  OLDEST-FIRST — partial, the freshest leg survives — -> the beta114
+  escalation as the last rung, still kept-floor-gated); the honest
+  kept-remainder state (remainder=kept nonKept=<n>mb; skip=1 retired
+  with DATED era re-points: the beta114 probe G5 + the two skip-pin
+  CacheBudgetTest assertions); BOTH Clean doors run convergeSync (the
+  full budget pass inline on the door's worker thread, then the exit
+  sweep — the order matters: exit() must not find `running` held); the
+  chip row 32/42(default)/64/128 + a dynamic chip for a custom current
+  value. CacheGuard.kt (ladder ~:836-905, convergeSync, the chips at
+  SettingsItemsActivity ~:544-583).
+- P2 THE OFFLINE-PAGES RELOCATION (zai-B): util/OfflineStore.java — the
+  .mht bodies live in public Download/BoltOffline (MediaStore.Downloads,
+  29+): saveBody = pending -> copy -> byte-verify -> READ-BACK verify ->
+  finalize (a torn copy never reaches the visible folder); the stateless
+  list walks THREE stores (in-app, SAF, MediaStore — the folder IS the
+  record, clear-data cannot lose pages); the save door priority SAF ->
+  public store (new default) -> in-app (<29 honest fallback); the
+  DeepReclaim once-pass migration move-verify-then-drop (a failed body
+  stays in-app); the soft-delete's undo re-saves through the store.
+- P3 THE VOICE-MODEL COMPRESSION CYCLE (zai-A): the gz archive (33.4 MB
+  pack + 1.9 MB VAD, the pinned upstream bytes) is the AT-REST truth in
+  Data; the working copies (~40 MB) extract quickly on voice-open into
+  cacheDir (the CACHE column); close with keep ON evicts the working
+  copies ONLY when archiveReady (never zero copies); torn copies
+  self-heal; both missing = the honest download offer; the upgrade
+  migration re-gzips old installs (gunzip-back verified); at-rest voice
+  Data 42.3 -> ~35.6 MB. VoiceCycleTest (6 laws) + the measured math +
+  the REJECTED delete-archive variant in voice_compress_evidence.md.
+- P4 THE CLASS EXPLANATIONS + CAPS (zai-B): every named budget row
+  explains itself + its cap; App files itemizes its top-3 by size
+  (report()-time only — measure()'s hot path untouched); Unexplained
+  carries the <=0.5MB honesty law; Device-protected <= ~0.3MB.
+- P5 THE CHOOSER-ICON VERDICT (zai-A + zai-B concur): REFUSED with the
+  field evidence — the only runtime icon mechanism is the alias flip,
+  and alias-carried VIEW filters are the beta2 RMX2020 field corpse
+  (links often missed Bolt); the stale AppIconSwitch docstring that
+  still described the forbidden shape corrected with the citation
+  (AppIconSwitch.kt:61-84 era).
+- P6 THE AT-REST FILTERS LAW (zai-B): the downloaded builtin lists do
+  not survive at rest — the exit doors evict them whole at most once
+  per ~20h (the timestamp written FIRST; blocking never gaps: the
+  in-memory ruleset serves while the process lives, the bundled assets
+  after, fetchMissingAsync refetches at next start; ~5.4 MB network
+  ~1/day, the natural subscription cadence; the honest cost stated in
+  the sheet row).
+- THE HARNESS BUGS FOUND + FIXED (zai-B): (1) Prefs binds the FIRST
+  Robolectric app like Diag does — the beta116 tests WRITE prefs, so
+  CacheBudgetTest.resetSingletons now rebinds Prefs (a stale binding
+  leaked evictTo=64 across tests + pointed filtersDir at a wiped data
+  root); (2) the suite's first ParcelFileDescriptor use (the fake
+  MediaStore provider) needs --add-opens java.base/java.io (Robolectric's
+  FileDescriptorInterceptor reflects into FileDescriptor.fd on close) —
+  added to unitTests.all's jvmArgs (CI rides the same block; no gate
+  pins the block).
+- THE CEREMONY: versionCode 263 / 1.4.37-beta116; repin_gates_1537.py
+  (203 files, idempotent; LAB_OLD verified byte-identical against the
+  live label BEFORE the swap; the tally-divergence audit hand-checked
+  every == "298" pair = tally-shaped); test_v1537.py wired after
+  test_v1536; the three CHANGELOG windows recalibrated DATED
+  (30000->33000 / 24000->27000 / 32000->35000 — measured positions
+  32166 / 25276 / 32218); HANDBACK rebuilt as the ONE beta116 edition
+  (the honest storage math rides 0.5).
+- Robolectric 298/0/0/3 (286 + 6 VoiceCycleTest + 3 CacheBudgetTest v4
+  + 3 OfflineStoreMigrationTest).
+- PUBLISHED: see the tag trail in CHANGELOG + the publish evidence
+  under scripts/v1437b116/ (publish_meta.json, apk sha256/md5,
+  cert_pin) once the release lands.

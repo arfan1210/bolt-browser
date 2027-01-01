@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """test_v1467.py — the v1.4.37-beta47 gate (THE DARK-FIRST PAINT +
-CONTENT-PRESERVE ROUND; versionCode 262 / versionName "1.4.37-beta115").
+CONTENT-PRESERVE ROUND; versionCode 263 / versionName "1.4.37-beta116").
 ONE COHERENT BUG: dark-first paint + content preserve. FIX 1 — the cricinfo
 country flags inverted in dark mode because a tainted (cross-origin) small
 image was guessed into the inversion by the v1.4.24 INTRINSIC-SIZE proxy
@@ -199,9 +199,9 @@ need("function inlineBg(el){try{var s=null;" in MH
      "the beta44 inline-counter vision survives (the dhakatribune thumbs)")
 need("window.__boltMM" not in seg(MH, "public static String darkStripJs()", 4200),
      "the strip still never touches the stub (beta43's strip-not-clear)")
-need("versionCode 262" in GRADLE
-     and 'versionName "1.4.37-beta115"' in GRADLE,
-     "the version pins (219 / 1.4.37-beta115-beta72-beta71-beta70-beta69-beta68-beta65-beta64-beta63-beta62-beta61-beta60-beta59-beta58-beta57-beta56-beta55-beta54-beta53-beta52-beta51-beta50-beta49-beta48)")
+need("versionCode 263" in GRADLE
+     and 'versionName "1.4.37-beta116"' in GRADLE,
+     "the version pins (219 / 1.4.37-beta116-beta72-beta71-beta70-beta69-beta68-beta65-beta64-beta63-beta62-beta61-beta60-beta59-beta58-beta57-beta56-beta55-beta54-beta53-beta52-beta51-beta50-beta49-beta48)")
 need("## [1.4.37-beta47]" in chg85  # v1.4.37-beta85 re-point (2026-12-27, the merge + the STABLE-ONLY array retirement)
      and chg85.find("## [1.4.37-beta47]") < chg85.find("## [1.4.37-beta46]"),
      "the About changelog carries the beta47 entry at [0]")
