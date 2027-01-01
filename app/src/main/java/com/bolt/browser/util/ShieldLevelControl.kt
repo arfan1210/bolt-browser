@@ -504,7 +504,7 @@ class ShieldLevelControl(
          *  order 0..3 (the Balanced stop retired with the round; a legacy
          *  filterPreset=="balanced" migrates -> strong at the Prefs door). */
         @JvmField
-        val NAMES = arrayOf("Off", "Fast", "Strong", "Ultra")
+        val NAMES = arrayOf("Off", "Low", "Strong", "Ultra")   // v1.4.37-beta117 (P2, zai-1): the unified enum names
 
         /** beta89 P0 — THE DISTINCT THUMB COLORS, one per stop (the
          *  owner's order: "distinct colors Off grey/Fast teal-green/

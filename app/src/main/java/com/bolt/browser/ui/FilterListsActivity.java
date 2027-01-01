@@ -75,15 +75,26 @@ public class FilterListsActivity extends BaseListActivity {
         // uses the basic (light) set; the second is full-on uBlock (every
         // list, uncapped sheet, scriptlets, procedural matchers, the
         // element blocker and the hard popup).
-        rows.add(presetRow(preset, "fast", "Low",
+        // v1.4.37-beta117 (P2, zai-1) (P2, zai-1) — THE UNIFIED ENUM ON THE DEEP PAGE TOO: the
+        // same four stops as the shield pill (Off / Low / Strong / Ultra),
+        // exactly one checked (r.checked = id.equals(preset) — no
+        // fall-through). LOW = the old Low (fast) tier; ULTRA = the full
+        // list set (the old uBlock row merged into it — the owner's (c)).
+        rows.add(presetRow(preset, "", "Off",
+                "No ad-blocking: the master switch off (the shield pill's first stop)"));
+        rows.add(presetRow(preset, "low", "Low",
                 "Via-class speed WITH ad-blocking: the 4 light lists + EasyList "
                         + "(~3MB — the display-ads blocked from page 1), site-only "
                         + "cosmetic, no scriptlets, no heavy wave"));
-        rows.add(presetRow(preset, "ublock", "uBlock",
-                "Full uBlock: every list (built-ins + uBlock Origin lists, "
-                        + "AdGuard Base, HaGeZi Ultimate), full parse on first "
-                        + "load, uncapped sheet, all scriptlets + procedural "
-                        + "filters, the element blocker and the hard popup"));
+        rows.add(presetRow(preset, "strong", "Strong",
+                "The balanced protection: the Low set + AdGuard cookie/privacy "
+                        + "(~78K rules, no HaGeZi), scriptlets + text matchers"));
+        rows.add(presetRow(preset, "ultra", "Ultra",
+                "The full list set: every built-in + uBlock Origin lists, "
+                        + "AdGuard Base, HaGeZi Ultimate; full parse on first "
+                        + "load; the 128 KB per-page cosmetic cap (the beta87 "
+                        + "field cap — the full set under the prime law), all "
+                        + "scriptlets + procedural filters"));
         if ("custom".equals(preset)) {
             Row c = new Row();
             c.icon = R.drawable.ic_edit;
@@ -171,7 +182,7 @@ public class FilterListsActivity extends BaseListActivity {
     private Row presetRow(String preset, String id, String name, String trade) {
         Row r = new Row();
         r.icon = R.drawable.ic_filter;
-        r.section = "fast".equals(id) ? "Filter preset" : null;
+        r.section = "".equals(id) ? "Filter preset" : null;   // beta117 P2: the section header rides the FIRST row (Off)
         r.title = name;
         String wt = id.equals(preset) ? FilterEngine.presetWeightText(id) : "";
         // beta89 P0 — the balanced default note retired with the row (a
@@ -184,8 +195,21 @@ public class FilterListsActivity extends BaseListActivity {
                 + "scriptlet/text-matcher gates and the wave law. Manual "
                 + "list toggles below move to Custom; re-selecting re-derives.";
         r.click = v -> {
-            if (id.equals(preset)) return;   // already the running tier
+            if (id.equals(preset) && !"".equals(id)) return;   // already the running tier
+            if ("".equals(id)) {
+                // beta117 P2: the Off row IS the shield pill's first stop
+                // (master ad-block off + the tunnel's own state + the
+                // pending preset reload cancelled — applyShieldDetent(0)'s
+                // law, reached from the deep page)
+                prefs.setFilterPreset("");
+                prefs.setAdblock(false);
+                try { com.bolt.browser.util.TunnelBlock.apply(this); } catch (Throwable ignored) {}
+                try { FilterEngine.cancelPendingPresetReload(this, "off"); } catch (Throwable ignored) {}
+                refresh();
+                return;
+            }
             prefs.setFilterPreset(id);
+            prefs.setAdblock(true);
             // v1.4.37-beta87 — THE PRESET GEN BUMP (the owner's live-apply
             // law — the pill's commit door has it; the picker rides the same
             // law): the commit rides the fingerprint's pgen so the coalesced
@@ -356,7 +380,7 @@ public class FilterListsActivity extends BaseListActivity {
         // v1.4.37-beta89 (P0) — the balanced arm of the detector RETIRES
         // with the stop (the read door migrates the value; the arm was
         // dead code the same day).
-        boolean boundedTier = "fast".equals(prefs.filterPreset())
+        boolean boundedTier = "low".equals(prefs.filterPreset())
                 || "strong".equals(prefs.filterPreset())
                 || "ultra".equals(prefs.filterPreset());
         String state = on
@@ -437,7 +461,7 @@ public class FilterListsActivity extends BaseListActivity {
         // the tier above Low is Strong now (Balanced retired), so the
         // honest ride word names the Low tier's boundary, not a dead stop.
         String cdState = o.optBoolean("enabled", true) ? "enabled" : "disabled";
-        if (o.optBoolean("enabled", true) && "fast".equals(prefs.filterPreset()))
+        if (o.optBoolean("enabled", true) && "low".equals(prefs.filterPreset()))
             cdState = cdState + " — rides above the Low tier";
         r.sub = o.optString("url") + " — " + cdState;
         r.switchRow = true;
@@ -561,7 +585,7 @@ public class FilterListsActivity extends BaseListActivity {
                 // A tier switch off fast resumes the refreshes through
                 // the same paths (the built-ins' own 24h auto-update law
                 // is untouched — it never carried the catalog keys).
-                boolean fastTier = "fast".equals(prefs.filterPreset());
+                boolean fastTier = "low".equals(prefs.filterPreset());
                 if (fastTier) {
                     for (String[] cat : FilterEngine.DOWNLOAD_CATALOG) {
                         keys.remove(cat[0]);

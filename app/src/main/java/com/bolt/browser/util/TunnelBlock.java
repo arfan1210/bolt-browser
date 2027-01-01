@@ -252,7 +252,7 @@ public final class TunnelBlock {
      *  protection keeps the tunnel). */
     private static boolean presetFast(Context c) {
         try {
-            return "fast".equals(com.bolt.browser.adblock.FilterEngine
+            return "low".equals(com.bolt.browser.adblock.FilterEngine
                     .currentPreset());
         } catch (Throwable t) {
             return false;

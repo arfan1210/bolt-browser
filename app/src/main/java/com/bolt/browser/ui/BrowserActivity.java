@@ -19263,7 +19263,7 @@ public class BrowserActivity extends AppCompatActivity {
                             // pending heavy wave NOW.
                             boolean fastTier = false;
                             try {
-                                fastTier = "fast".equals(
+                                fastTier = "low".equals(
                                         com.bolt.browser.adblock.FilterEngine
                                                 .currentPreset());
                             } catch (Throwable ignored) {}
@@ -19560,7 +19560,7 @@ public class BrowserActivity extends AppCompatActivity {
                     // per-request delta reads in the next field log's
                     // per-nav finish lines).
                     if (rd.isEmpty() && reqHost != null
-                            && "fast".equals(com.bolt.browser.adblock
+                            && "low".equals(com.bolt.browser.adblock
                                     .FilterEngine.currentPreset())) {
                         try {
                             if (tunnelFastLogged.add(Fx.baseDomain(reqHost))) {
@@ -34676,7 +34676,7 @@ public class BrowserActivity extends AppCompatActivity {
      * values read the STRONG slot (a stored "balanced" migrates to
      * strong at the Prefs door before it ever reaches here). */
     protected int detentOfPreset(String p) {
-        if ("fast".equals(p)) return 1;
+        if ("low".equals(p) || "fast".equals(p)) return 1;   // beta117 P2: LOW (legacy fast reads the same slot)
         if ("strong".equals(p)) return 2;
         if ("ultra".equals(p)) return 3;
         if ("custom".equals(p)) return 2;
@@ -34709,7 +34709,8 @@ public class BrowserActivity extends AppCompatActivity {
         prefs.setAdblock(true);
         // beta89 P0 — the 4-stop mapping (the owner's order verbatim:
         // applyShieldDetent -> ["", "fast", "strong", "ultra"][d])
-        prefs.setFilterPreset(new String[]{"", "fast", "strong", "ultra"}[d]);
+        // beta117 P2: the unified ids (Off / Low / Strong / Ultra)
+        prefs.setFilterPreset(new String[]{"", "low", "strong", "ultra"}[d]);
         // v1.4.37-beta87 — THE PRESET GEN BUMP (the owner's live-apply law:
         // "bump the preset gen on commit so `coalesce skip=unchanged`
         // never skips"): the commit rides the fingerprint's pgen, so the

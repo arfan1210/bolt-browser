@@ -38,6 +38,9 @@ public class Prefs {
     private String diskGlobal, diskSites, diskBookmarks, diskHistory,
             diskGroups, diskSpeeddial;
 
+    /** v1.4.37-beta117 (P2, zai-1): the application context the preset-migration diag names (never an Activity). */
+    private static volatile Context appCtx;
+
     private Prefs(Context c) {
         dir = c.getFilesDir();
         cacheDir = c.getCacheDir();
@@ -60,6 +63,7 @@ public class Prefs {
     }
 
     public static synchronized Prefs get(Context c) {
+        if (appCtx == null) { try { appCtx = c.getApplicationContext(); } catch (Throwable ignored) { appCtx = c; } }
         if (instance == null) instance = new Prefs(c.getApplicationContext());
         return instance;
     }
@@ -777,6 +781,19 @@ public class Prefs {
             if ("balanced".equals(v)) {
                 set("filterPreset", "strong");
                 return "strong";
+            }
+            // v1.4.37-beta117 (P2, zai-1) (P2, zai-1) — THE PRESET UNIFICATION'S MIGRATION (the
+            // owner's (c): off / low / strong / ultra — one enum, every
+            // surface): the retired ids migrate at this ONE read door the
+            // same way — "fast" -> "low" (the same FAST_SET), "ublock" ->
+            // "ultra" (the full list set). The write persists it; the
+            // diag line names the hop so the next field log reads itself.
+            if ("fast".equals(v) || "ublock".equals(v)) {
+                String nv = "fast".equals(v) ? "low" : "ultra";
+                set("filterPreset", nv);
+                try { Diag.log(appCtx, "preset migrate old=" + v + " new=" + nv); }
+                catch (Throwable ignored) {}
+                return nv;
             }
             if (!v.isEmpty()) return v;
             if (has("filterPerfProfile")) {

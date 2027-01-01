@@ -806,12 +806,25 @@ public abstract class BaseListActivity extends AppCompatActivity {
                 // check on the active tier, a transparent check on the rest
                 // (AppearanceActivity's own skin-row trick — the column
                 // never jumps between rows).
-                ImageView mark = new ImageView(BaseListActivity.this);
-                mark.setImageResource(R.drawable.ic_check);
-                mark.setColorFilter(r.checked
-                        ? Fx.accentText(BaseListActivity.this) : 0x00000000);
-                h.end.addView(mark, new LinearLayout.LayoutParams(
-                        Fx.dp(BaseListActivity.this, 20), Fx.dp(BaseListActivity.this, 20)));
+                // v1.4.37-beta117 (P2, zai-1) — THE MARK DRAWS ONLY WHEN CHECKED. The old shape drew
+                // the glyph on EVERY radioRow with a fully transparent tint
+                // for the unchecked ones; the owner's beta116 screenshot
+                // showed TWO checked preset rows (Low + uBlock) under one
+                // preset — a tint the device did not honour is the only
+                // way that could paint. A fixed-width spacer keeps the
+                // column from jumping; the glyph exists only for the
+                // checked row (exactly one under the unified enum).
+                if (r.checked) {
+                    ImageView mark = new ImageView(BaseListActivity.this);
+                    mark.setImageResource(R.drawable.ic_check);
+                    mark.setColorFilter(Fx.accentText(BaseListActivity.this));
+                    h.end.addView(mark, new LinearLayout.LayoutParams(
+                            Fx.dp(BaseListActivity.this, 20), Fx.dp(BaseListActivity.this, 20)));
+                } else {
+                    android.view.View gap = new android.view.View(BaseListActivity.this);
+                    h.end.addView(gap, new LinearLayout.LayoutParams(
+                            Fx.dp(BaseListActivity.this, 20), Fx.dp(BaseListActivity.this, 20)));
+                }
             } else if (r.value != null) {
                 TextView v = Ui.valueChip(BaseListActivity.this, r.value);
                 LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-2, -2);

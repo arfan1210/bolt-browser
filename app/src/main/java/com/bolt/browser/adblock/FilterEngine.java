@@ -346,6 +346,9 @@ public class FilterEngine {
     public static final String[] ULTRA_SET = {
             "antiafk", "peterlowe", "agurltrack", "agmobile", "easylist",
             "agcookie", "easyprivacy"};
+    // v1.4.37-beta117 (P2, zai-1): the array above is the RETIRED beta88
+    // seven-list ultra (kept for the era rungs' monotonicity walk); the
+    // unified ultra derives EVERY built-in (presetListOn returns true).
 
     private static boolean in(String[] set, String key) {
         for (String s : set) if (s.equals(key)) return true;
@@ -364,30 +367,28 @@ public class FilterEngine {
      *  custom reads the user's own list_ prefs (the caller). */
     public static boolean presetListOn(String preset, String key) {
         switch (preset) {
-            case "fast":
-                // v1.4.37-beta66 (ROOT 2) — easylist rides Fast's single
-                // full load (the FIRST wave: fast runs no light stage, so
-                // the ad-blocking is live from page 1; the tier's wave law
-                // below is untouched — no heavy deferral is introduced)
+            // v1.4.37-beta117 (P2, zai-1) — THE PRESET UNIFICATION (the
+            // owner's (c): "unify to off / low / strong / ultra"): LOW is the
+            // old "fast" tier (FAST_SET — easylist rides its single full
+            // load, the beta66 law); STRONG is unchanged; ULTRA is the FULL
+            // set — the old uBlock level + the old 7-list ultra merged (the
+            // owner: "low+fast -> low; ublock+ultra -> ultra = full list
+            // set"). The three retired ids stay as LEGACY-ALIAS ARMS (the
+            // beta89 balanced precedent): Prefs.filterPreset() migrates them
+            // at the one read door; these arms are the honest backstop for a
+            // resurfaced legacy value.
+            case "low":
+            case "fast":            // legacy alias (beta117)
                 return in(FAST_SET, key);
-            // v1.4.37-beta88 (Round 1.1) — the balanced arm reads the
-            // explicit set (the beta63-era ep/ac literals left with
-            // easyprivacy's move to ultra; the set is the single source).
-            // v1.4.37-beta89 (P0) — THE LEGACY-ALIAS ARM: no named surface
-            // commits "balanced" anymore (the pill's 4 stops + the picker's
-            // two rows + the prefs read's migrate->strong); the arm stays
-            // as the honest backstop for a resurfaced legacy value (it
-            // parses strong's exact lists — the beta88 equality).
-            case "balanced":
+            case "balanced":        // legacy alias (beta89)
                 return in(BALANCED_SET, key);
             case "strong":
                 return in(STRONG_SET, key);
             case "ultra":
-                return in(ULTRA_SET, key);
-            case "ublock":
-                return true;   // the legacy uBlock level: every built-in (the full set)
+            case "ublock":          // legacy alias (beta117): the full set
+                return true;        // every built-in (ULTRA_SET is retired below)
             default:
-                return true;   // custom: the caller reads the user's own prefs
+                return true;        // custom: the caller reads the user's own prefs
         }
     }
 
@@ -400,35 +401,32 @@ public class FilterEngine {
      *  = uncapped (the whole generic set — the everything tier). */
     public static int presetSheetBudget(String preset) {
         switch (preset) {
-            case "fast": return 0;
-            case "balanced": return 32_000;
-            case "ultra": return Integer.MAX_VALUE;
-            // v1.4.37-beta87 — THE FIELD SHEET CAP (the field: "adblock made
-            // the browsing experience slower"). The beta84 log read
-            // `cosmetic docstart host=mobilism.me css=275104 sheet=14488/342`
-            // at preset=ublock: 14,488 selectors, 275 KB of CSS parsed and
-            // applied on the renderer main thread for EVERY new document.
-            // Scores are earned by the network pass; cosmetic bytes only
-            // cost frames. The uBlock level now admits 128 KB of selector
-            // text (parse order, host rules still un-budgeted) — the head of
-            // EasyList's generic section carries the common shapes. Ultra
-            // stays the explicit uncapped tier.
-            case "ublock": return 128_000;
-            default: return 96_000;   // strong + custom (beta62 parity)
+            case "low":
+            case "fast": return 0;            // legacy alias
+            case "balanced": return 32_000;   // legacy alias (beta89)
+            // v1.4.37-beta117 (P2, zai-1): the unified ULTRA takes the beta87
+            // FIELD SHEET CAP (128 KB of selector text per document — the
+            // beta84 log read 275 KB parsed on the renderer main thread at
+            // every document and "adblock made the browsing experience
+            // slower"). The old ultra's UNCAPPED sheet is retired with its
+            // id: the full list set under the PRIME LAW keeps the cap.
+            case "ultra":
+            case "ublock": return 128_000;    // legacy alias
+            default: return 96_000;           // strong + custom (beta62 parity)
         }
     }
 
     /** the preset's scriptlet gate (the LIST half of scriptletJs — the
      *  user's own site rules always ride): OFF only under fast. */
     public static boolean presetScriptlets(String preset) {
-        return !"fast".equals(preset);
+        return !"low".equals(preset);
     }
 
     /** the preset's procedural :has-text() gate (same split): ON under
      *  strong/ultra/custom, OFF under fast/balanced. */
     public static boolean presetProc(String preset) {
         return "strong".equals(preset) || "ultra".equals(preset)
-                || "ublock".equals(preset)
+                || "ultra".equals(preset)
                 || "custom".equals(preset);
     }
 
@@ -438,7 +436,7 @@ public class FilterEngine {
      *  nothing to schedule — the display-ad blocking is active from
      *  page 1); every other tier keeps the beta62 two-wave law. */
     public static boolean presetHeavyWave(String preset) {
-        return !"fast".equals(preset);
+        return !"low".equals(preset);
     }
 
     /** v1.4.37-beta72 (uBlock round) — THE CATALOG DERIVATION: the ublock
@@ -459,7 +457,7 @@ public class FilterEngine {
      *  its own beta72 law) and an EXPLICIT custom-tier opt-in — the
      *  pill's four stops parse NONE. */
     public static boolean presetCatalogOn(String preset, String key) {
-        if (!"ublock".equals(preset)) return false;
+        if (!"ultra".equals(preset)) return false;
         return catalogEntry(key) != null;
     }
 
@@ -1280,7 +1278,7 @@ public class FilterEngine {
             // there; under fast they are OUT of the parse set (the
             // fast-truth gate) and out of the tier's weight — the picker's
             // number names what the tier ACTUALLY parses.
-            if (!"fast".equals(preset)) {
+            if (!"low".equals(preset)) {
                 try {
                     for (java.util.Map.Entry<String, long[]> e
                             : LIST_WEIGHTS.entrySet()) {
@@ -1807,7 +1805,7 @@ public class FilterEngine {
      *  the four builds are honestly distinct). */
     private static String tierStateKey(Context c, String preset) {
         try {
-            if (!"fast".equals(preset) && !"balanced".equals(preset)
+            if (!"low".equals(preset) && !"balanced".equals(preset)
                     && !"strong".equals(preset) && !"ultra".equals(preset))
                 return null;
             Prefs p = Prefs.get(c);
@@ -2162,7 +2160,7 @@ public class FilterEngine {
                 // beta89 P0 — the 4-stop spare ladder (the balanced hop
                 // retired with the stop; the else leg carries a resurfaced
                 // legacy value to strong)
-                final String up = "fast".equals(preset) ? "strong"
+                final String up = "low".equals(preset) ? "strong"
                         : "strong".equals(preset) ? "ultra" : "strong";
                 final String key = tierStateKey(app, up);
                 if (key == null) return;
@@ -2283,7 +2281,7 @@ public class FilterEngine {
             addBuiltinJob(jobs, false, "agcookie", builtinList(c, p, "agcookie"), "AdGuard Cookie notices");
         // the user's custom downloaded lists ride the pill builds exactly
         // as the live walk parses them (the beta63 law, minus fast)
-        if (!"fast".equals(targetPreset)) {
+        if (!"low".equals(targetPreset)) {
             try {
                 org.json.JSONArray custom = p.customLists();
                 for (int i = 0; i < custom.length(); i++) {
@@ -2542,7 +2540,7 @@ public class FilterEngine {
         // race: probes ran while only the light lists were live). Low and
         // Balanced keep the staged warm byte-identical.
         try {
-            if (stage && "ublock".equals(Prefs.get(app).filterPreset())) stage = false;
+            if (stage && "ultra".equals(Prefs.get(app).filterPreset())) stage = false;
         } catch (Throwable ignored) {}
         if (stage) {
             new Thread(() -> get().loadLight(app), "filters").start();
@@ -2838,7 +2836,7 @@ public class FilterEngine {
             // files ride the DOWNLOADED_DEFAULTS walk above (easyprivacy
             // now rides ULTRA_SET, so its first switch fetches through
             // the generic per-key leg).
-            if (!missing && "ublock".equals(p.filterPreset()))
+            if (!missing && "ultra".equals(p.filterPreset()))
                 for (String[] cat : DOWNLOAD_CATALOG)
                     if (!builtinUpdateFile(p, cat[0]).exists()) { missing = true; break; }
         } catch (Throwable ignored) {}
@@ -2909,7 +2907,7 @@ public class FilterEngine {
                 // under ublock ONLY; ultra's own files ride the per-key
                 // legs above.
                 try {
-                    if ("ublock".equals(p.filterPreset())) {
+                    if ("ultra".equals(p.filterPreset())) {
                         for (String[] cat : DOWNLOAD_CATALOG) {
                             try {
                                 File f = builtinUpdateFile(p, cat[0]);
@@ -3203,7 +3201,7 @@ public class FilterEngine {
                         // — the beta88 shrink; the catalog rides nothing)
                         // parses async and its own ready line carries no
                         // stage word (the full build, unchanged shape).
-                        + (lightStage ? ("fast".equals(sPreset)
+                        + (lightStage ? ("low".equals(sPreset)
                                 ? " stage=light" : " stage=core") : "")
                         // v1.4.37-beta117 (P1.2, zai-1) — the worst consult of
                         // the window that just ended (see consultMaxNs)
@@ -3418,7 +3416,7 @@ public class FilterEngine {
         // the ad paths (pagead, /api/stats/ads, /player/ad_break, the
         // safeframe-scoped googlevideo rules) NEVER match the guard's
         // youtube.com-scoped patterns — ads stay blocked at ultra.
-        if ("ublock".equals(sPreset) || "ultra".equals(sPreset)) {
+        if ("ultra".equals(sPreset) || "ultra".equals(sPreset)) {
             parse(UBLOCK_HOST_COVER, "uBlock host cover");
             parse(UBLOCK_GENERIC_COVER, "uBlock generic cover");
             parse(UBLOCK_SCRIPTLET_COVER, "uBlock scriptlet cover");
@@ -3525,7 +3523,7 @@ public class FilterEngine {
             // would re-create the 448K-rule / 527MB class at the very tier
             // the shrink targets; the row's picker text names the real
             // ride, and the custom tier keeps the user's full control).
-            if ("ublock".equals(sPreset)
+            if ("ultra".equals(sPreset)
                     || "custom".equals(sPreset)) {
             for (String[] cat : DOWNLOAD_CATALOG) {
                 if ("custom".equals(sPreset)
@@ -3764,9 +3762,9 @@ public class FilterEngine {
                 // a navigation again (the beta86 5 s fullwait is RETIRED
                 // with the same owner order). fast + ublock keep their own
                 // byte-identical laws (the beta67/beta72 shapes).
-                if ("fast".equals(sPreset)) {
+                if ("low".equals(sPreset)) {
                     if ("easylist".equals(key)) return;
-                } else if (!"ublock".equals(sPreset)
+                } else if (!"ultra".equals(sPreset)
                         && text.length() > LIGHT_WAVE_MAX
                         && !"easylist".equals(key)
                         && !"agmobile".equals(key)) {
