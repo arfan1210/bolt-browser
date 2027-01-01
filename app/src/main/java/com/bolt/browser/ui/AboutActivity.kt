@@ -102,6 +102,10 @@ class AboutActivity : BaseListActivity() {
 
     override fun title(): String = getString(R.string.about_bolt)
 
+    /** v1.4.37-beta18 (P2) — a SETTINGS screen: its rows ride the
+     *  user's browser-settings font offset (Appearance → Fonts). */
+    override fun settingsFontTree(): Boolean = true
+
     override fun build() {
         val rows = ArrayList<Row>()
 
@@ -169,10 +173,25 @@ class AboutActivity : BaseListActivity() {
         // per recent release from the about_changelog string-array, newest
         // first, "version|summary" parsed on the pipe. The first row carries
         // the section label; the full history stays one row below.
+        // v1.4.37-beta84 — THE NINE-LINE LAW (the v1.4.1 design, restored):
+        // the loop had drifted to rendering EVERY array entry — a
+        // hundred-row changelog wall on one screen. The section shows the
+        // newest NINE; the array's deeper entries serve the version gates'
+        // era pins, and the full history rides the releases-page row below +
+        // CHANGELOG.md (the same trim that took the dead entries out of the
+        // APK — the 70 KB arsc diet).
+        // v1.4.37-beta85 — THE STABLE-ONLY ARRAY RETIREMENT (the owner's
+        // P2 law): the array now carries ONLY the stable-era history the
+        // era rungs pin (the beta entries + the modern entries above the
+        // pin zone moved to CHANGELOG.md — beta85 itself lives there only,
+        // never in this array). The nine-line law rides unchanged: the
+        // newest nine STABLE entries render; the live version chip (which
+        // reads the installed package, the v1.3.95 law) keeps the honest
+        // "what am I running" answer.
         try {
             val entries = resources.getStringArray(R.array.about_changelog)
             var first = true
-            for (e in entries) {
+            for (e in entries.take(9)) {
                 val cut = e.indexOf('|')
                 if (cut <= 0) continue
                 val r = Row()
@@ -205,6 +224,7 @@ class AboutActivity : BaseListActivity() {
     private fun openInBolt(url: String) {
         try {
             startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+            com.bolt.browser.util.Motion.applyActivityOpen(this)
         } catch (t: Throwable) {
             Fx.toast(this, getString(R.string.update_check_failed))
         }
@@ -226,6 +246,7 @@ class AboutActivity : BaseListActivity() {
                 eggToast = null
                 Fx.toast(this, getString(R.string.egg_found))
                 startActivity(Intent(this, BoltEggActivity::class.java))
+            com.bolt.browser.util.Motion.applyActivityOpen(this)
             } catch (t: Throwable) {
                 Fx.toast(this, getString(R.string.update_check_failed))
             }

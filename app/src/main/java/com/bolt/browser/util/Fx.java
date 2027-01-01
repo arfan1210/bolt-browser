@@ -66,6 +66,18 @@ public class Fx {
      *  the skinGen rule above for why. */
     public static volatile int homeGen = 0;
 
+    /** v1.4.37-beta27 (P2) — THE WEB-PREF GENERATION (the "a lot of the
+     *  changes don't take place until browser refresh" corpse). Bumped
+     *  whenever a WEB-affecting pref changes OUTSIDE BrowserActivity's
+     *  own walls (the Appearance dark-web row, the font slider, the
+     *  master-switch reset); BrowserActivity.onResume compares against
+     *  its STATIC seen-mark and sweeps every live tab — dark apply/clear
+     *  and textZoom re-apply — so the setting takes place on the open
+     *  pages the moment the user returns, no manual refresh. It is a
+     *  sibling of skinGen/homeGen BY DESIGN: a recreate destroys every
+     *  tab's WebView, and this channel must NOT — it is the LIVE one. */
+    public static volatile int webGen = 0;
+
     public static int dp(Context c, int v) {
         return (int) (v * c.getResources().getDisplayMetrics().density + 0.5f);
     }
@@ -84,6 +96,9 @@ public class Fx {
             case 2: t = dark ? R.style.Theme_Bolt_Mono_Dark : R.style.Theme_Bolt_Mono_Light; break;
             case 3: t = dark ? R.style.Theme_Bolt_Origins_Dark : R.style.Theme_Bolt_Origins_Light; break;
             case 4: t = dark ? R.style.Theme_Bolt_Pulse_Dark : R.style.Theme_Bolt_Pulse_Light; break;
+            // v1.4.37-beta6 (WIP 6 P1) — VOLTAGE: the Obsidian Voltage /
+            // Daylight Paper overhaul skin, the new DEFAULT.
+            case 5: t = dark ? R.style.Theme_Bolt_Voltage_Dark : R.style.Theme_Bolt_Voltage_Light; break;
             default:
                 t = dark ? R.style.Theme_Bolt_Dark : R.style.Theme_Bolt_Light;
                 break;
@@ -164,6 +179,7 @@ public class Fx {
             case 2: return dark ? 0xFF000000 : 0xFFFFFFFF;    // Mono
             case 3: return dark ? 0xFF1B150E : 0xFFF0E9DB;    // Origins (v1.3.39 cream/ember)
             case 4: return dark ? 0xFF131033 : 0xFFF1EFFE;    // Pulse (v1.3.39 indigo)
+            case 5: return dark ? 0xFF131315 : 0xFFF6F5F2;    // Zen warm canvas / paper (wip7)
         }
         return dark ? 0xFF0E0E13 : 0xFFFAFAFD;
     }
@@ -182,8 +198,65 @@ public class Fx {
             case 2: return 0xFF000000;   // Mono
             case 3: return 0xFF1B150E;   // Origins
             case 4: return 0xFF131033;   // Pulse
+            case 5: return 0xFF131315;   // Zen warm canvas (wip7)
         }
         return 0xFF0E0E13;              // Classic
+    }
+
+    /**
+     * v1.4.37-beta42 — THE LIGHT ARM of the pair. [webBg] follows the APP
+     * theme (the skin's own light/dark), so under a DARK Bolt UI it hands
+     * a LIGHT-resolved site the skin's DARK canvas — the beta42 field
+     * corpse: the page painted light on a dark canvas ("flash canvas=dark
+     * page=light"), the black rectangle mid-scroll (the renderer's
+     * uncommitted regions showing the canvas) and the dark letterbox under
+     * the switch snapshot. THE LAW this method carries: the WebView canvas
+     * is the PAGE'S stand-in, not the UI's — the light-resolved arm is the
+     * skin's LIGHT value regardless of what the skin itself is showing
+     * (mirrors [webBgDark]'s shape exactly: skin-only, theme-blind).
+     */
+    public static int webBgLight(Context c) {
+        switch (com.bolt.browser.util.Prefs.get(c).skin()) {
+            case 1: return 0xFFF4F1FD;   // Aura
+            case 2: return 0xFFFFFFFF;   // Mono
+            case 3: return 0xFFF0E9DB;   // Origins
+            case 4: return 0xFFF1EFFE;   // Pulse
+            case 5: return 0xFFF6F5F2;   // Zen paper (wip7)
+        }
+        return 0xFFFAFAFD;              // Classic
+    }
+
+    /**
+     * v1.4.37-beta42 — the TEXT pair for the canvas arms (the skeleton's
+     * own colors): the switch skeleton rides the PAGE-resolved canvas pair
+     * ([webBgDark]/[webBgLight]), so its title can no longer take the
+     * SKIN's text color — a dark skin's light text on the light canvas arm
+     * would be invisible at exactly the flash this round kills. The light
+     * arm is each skin's light-variant text (colors.xml *_light_text), the
+     * dark arm its dark-variant text; both resolve from the skin pref
+     * alone, mirroring the canvas pair.
+     */
+    public static int webTxtLight(Context c) {
+        switch (com.bolt.browser.util.Prefs.get(c).skin()) {
+            case 1: return 0xFF221A3E;   // Aura (aura_light_text)
+            case 2: return 0xFF0A0A0A;   // Mono (mono_light_text)
+            case 3: return 0xFF3D3223;   // Origins (origins_text)
+            case 4: return 0xFF221B47;   // Pulse (pulse_light_text)
+            case 5: return 0xFF1A1A1C;   // Zen (voltage_light_text)
+        }
+        return 0xFF1B1B20;              // Classic (light_text)
+    }
+
+    /** v1.4.37-beta42 — the dark arm of the text pair (see [webTxtLight]). */
+    public static int webTxtDark(Context c) {
+        switch (com.bolt.browser.util.Prefs.get(c).skin()) {
+            case 1: return 0xFFF2EFFF;   // Aura (aura_text)
+            case 2: return 0xFFFFFFFF;   // Mono (mono_text)
+            case 3: return 0xFFF2E8D6;   // Origins (origins_dark_text)
+            case 4: return 0xFFF0EDFF;   // Pulse (pulse_text)
+            case 5: return 0xFFF2F1EE;   // Zen (voltage_text)
+        }
+        return 0xFFEDEDF2;              // Classic (dark_text)
     }
 
     // ---------------- v1.3.35 per-skin geometry + signature accents ----------------
@@ -199,6 +272,7 @@ public class Fx {
             case 2: return 8;    // Mono sharp
             case 3: return 24;   // Origins round
             case 4: return 18;   // Pulse
+            case 5: return 20;   // Voltage (beta6): the capsule/glass era
             default: return 16;  // Classic
         }
     }
@@ -210,6 +284,7 @@ public class Fx {
             case 2: return 5;
             case 3: return 16;
             case 4: return 13;
+            case 5: return 14;   // Voltage (beta6): soft glass squares
             default: return 12;
         }
     }
@@ -223,6 +298,7 @@ public class Fx {
             case 2: return dark ? 0xFFEDEDED : 0xFF111111;   // Mono paper / ink
             case 3: return dark ? 0xFFF0A05A : 0xFFC96F4A;   // Origins amber / terracotta
             case 4: return dark ? 0xFF00E5C0 : 0xFF00A878;   // Pulse electric teal
+            case 5: return dark ? 0xFFE8846B : 0xFFD4644A;   // Zen calm terracotta (wip7; was neon cyan/indigo)
             default: return 0xFF3E8BFF;                      // Classic blue
         }
     }
@@ -280,6 +356,17 @@ public class Fx {
     public static android.graphics.drawable.Drawable barBg(Context c, boolean topEdge) {
         int style = skinStyle(c);
         GradientDrawable g = new GradientDrawable();
+        if (style == 5) {
+            // v1.4.37-beta6 (WIP 6 P2) — THE FLOATING-CHROME LAW: the
+            // Voltage bars paint TRANSPARENT — the capsule (the omnibox
+            // pill, Volt.glassPill) and the nav buttons float OVER the
+            // page (the spec: "the webpage is the hero; no static top URL
+            // bars or boxy bottom toolbars"). Content insets and the
+            // bars-hide laws are unchanged (the bars keep their heights
+            // and touch bounds; only the paint is gone).
+            g.setColor(0x00000000);
+            return g;
+        }
         if (style == 1) {
             boolean dark = com.bolt.browser.util.Prefs.get(c).isDark();
             // glass: faint sheen on the outer edge fading into smoked glass —
@@ -317,6 +404,11 @@ public class Fx {
             return com.bolt.browser.util.Prefs.get(c).isDark()
                     ? 0xF00E0E1A : 0xE6F4F5FB;
         }
+        if (skinStyle(c) == 5) {
+            // Voltage (beta6): the floating bars carry no paint; the solid
+            // the backdrops would fall back to is the canvas itself.
+            return bg(c);
+        }
         return bg(c);
     }
 
@@ -341,6 +433,14 @@ public class Fx {
                 g.setColor(0xE6F7F8FC);
                 g.setStroke(Math.max(1, dp(c, 1)), 0x291B1B2E);
             }
+        } else if (style == 5) {
+            // Zen (wip7): the warm glass card — 80% translucent surface +
+            // the uniform 1px hairline (ZenTokens owns the values; the
+            // runtime capsule/deck surfaces build Volt.HairlineDrawable).
+            boolean dark = com.bolt.browser.util.Prefs.get(c).isDark();
+            g.setColor(dark ? 0xCC1C1C1F : 0xCCF6F5F2);
+            g.setStroke(Math.max(1, dp(c, 1)),
+                    com.bolt.browser.util.ZenTokens.hairline(c));
         } else if (style == 3) {
             g.setColor(surface(c));
             g.setStroke(Math.max(1, dp(c, 1)), outline(c));
@@ -393,9 +493,18 @@ public class Fx {
     public static Bitmap screenshot(View v) {
         try {
             if (v == null || v.getWidth() <= 0 || v.getHeight() <= 0) return null;
-            Bitmap b = Bitmap.createBitmap(v.getWidth(), v.getHeight() / 2, Bitmap.Config.ARGB_8888);
+            // v1.4.37 wip5 (P4) — THE FULL-VIEWPORT LAW: the capture is the
+            // WHOLE viewport at HALF scale (w/2 x h/2 — the view's OWN
+            // aspect), never the middle half. The beta4 corpse: w x h/2
+            // translated -h/4 (the field's dims=1080x961 vs view=1080x2208)
+            // letterboxed every switch fade (FIT_CENTER's honest render of
+            // a half-height bitmap). Same aspect = the overlay fills the
+            // view exactly — no bars, no crop, no zoom. Half scale = a
+            // quarter of the pixels (cheaper than beta4's capture).
+            Bitmap b = Bitmap.createBitmap(v.getWidth() / 2,
+                    v.getHeight() / 2, Bitmap.Config.ARGB_8888);
             Canvas cv = new Canvas(b);
-            cv.translate(0, -v.getHeight() / 4f);
+            cv.scale(0.5f, 0.5f);
             v.draw(cv);
             return b;
         } catch (Throwable t) {
@@ -415,6 +524,37 @@ public class Fx {
             }
         } catch (Throwable e) {
             return null;
+        }
+    }
+
+    /**
+     * v1.4.37-beta22 (P3) — THE VOICE-MODEL GET: one HTTPS GET as bytes
+     * with sane timeouts, gzip requested and honored (the whisper model
+     * files ride the HF file CDN; the big ONNX bodies are already
+     * quantized — gzip saves what it can). Null on any failure.
+     */
+    public static byte[] httpGetBytes(String url) {
+        java.net.HttpURLConnection c = null;
+        try {
+            c = (java.net.HttpURLConnection) new java.net.URL(url).openConnection();
+            c.setConnectTimeout(15000);
+            c.setReadTimeout(60000);
+            c.setRequestProperty("Accept-Encoding", "gzip");
+            java.io.InputStream in = c.getInputStream();
+            if ("gzip".equalsIgnoreCase(
+                    c.getContentEncoding() != null ? c.getContentEncoding() : "")) {
+                in = new java.util.zip.GZIPInputStream(in);
+            }
+            java.io.ByteArrayOutputStream bo = new java.io.ByteArrayOutputStream();
+            byte[] b = new byte[65536];
+            int n;
+            while ((n = in.read(b)) > 0) bo.write(b, 0, n);
+            try { in.close(); } catch (Throwable ignored) {}
+            return bo.toByteArray();
+        } catch (Throwable t) {
+            return null;
+        } finally {
+            try { if (c != null) c.disconnect(); } catch (Throwable ignored) {}
         }
     }
 
@@ -439,12 +579,28 @@ public class Fx {
      *  (the v1.4.4 report: "some tabs or tab groups seem to disappear").
      *  The fix writes a temp file beside the target and RENAMES it over
      *  (POSIX rename is atomic: readers see either the whole old file or
-     *  the whole new one, never a truncation). */
+     *  the whole new one, never a truncation).
+     *  v1.4.37-beta21 (P4, serial audit) — THE UNIQUE-TEMP LAW: the temp
+     *  file's name was FIXED (f.getName() + ".tmp"), so two concurrent
+     *  writers of one target (DownloadEngine.persist's pool workers vs
+     *  the main thread; TabManager's debounced tabs-io writer vs the
+     *  onStop flushSave) opened the SAME tmp: the second open truncated
+     *  the first's bytes, both fds wrote interleaved garbage, and the
+     *  loser's rename failed into the non-atomic fallback. A
+     *  process-wide sequence number in the temp name makes every write
+     *  its own tmp — concurrent writers each rename their own whole
+     *  snapshot (last writer wins atomically, readers never see a torn
+     *  file) and the leftover-tmp sweep still cleans the rare crash
+     *  residue. */
+    private static final java.util.concurrent.atomic.AtomicLong TMP_SEQ =
+            new java.util.concurrent.atomic.AtomicLong(0);
+
     public static boolean writeText(File f, String s) {
         try {
             File p = f.getParentFile();
             if (p != null && !p.exists()) p.mkdirs();
-            File tmp = new File(f.getParentFile(), f.getName() + ".tmp");
+            File tmp = new File(f.getParentFile(), f.getName() + "."
+                    + TMP_SEQ.incrementAndGet() + ".tmp");
             try (FileOutputStream out = new FileOutputStream(tmp)) {
                 out.write(s.getBytes(StandardCharsets.UTF_8));
                 out.getFD().sync();
@@ -455,7 +611,7 @@ public class Fx {
                 try (FileOutputStream out = new FileOutputStream(f)) {
                     out.write(s.getBytes(StandardCharsets.UTF_8));
                 }
-                boolean ignored = new File(f.getParentFile(), f.getName() + ".tmp").delete();
+                boolean ignored = tmp.delete();
             }
             return true;
         } catch (Throwable e) {
@@ -530,6 +686,37 @@ public class Fx {
             return h == null ? "" : h.toLowerCase();
         } catch (Throwable e) {
             return "";
+        }
+    }
+
+    /**
+     * v1.4.37-beta3 (P9) — THE NO-SECRET-DIAG URL SAFE FORM. Every diag
+     * emitter that can carry a URL names the BASE DOMAIN plus a short
+     * path hash — never the raw URL, never the query string (the field
+     * corpse: "dl offer https://elearn…/pluginfile.php/…" rode a private
+     * LMS URL verbatim into the diagnostics log). The hash lets the
+     * field tell two paths of one host apart without naming either.
+     * A non-http target (blob:/data:/content:) hashes whole — its host
+     * carries no meaning. Null/empty reads "-".
+     */
+    public static String diagHost(String url) {
+        try {
+            if (url == null || url.trim().isEmpty()) return "-";
+            if (!url.startsWith("http")) {
+                return "hash-" + Integer.toHexString(url.hashCode());
+            }
+            String host = baseDomain(hostOf(url));
+            String path = "";
+            try {
+                java.net.URL u = new java.net.URL(url);
+                path = u.getPath() == null ? "" : u.getPath();
+                if (u.getQuery() != null) path += "?" + u.getQuery();
+            } catch (Throwable ignored) {}
+            String hash = path.isEmpty() ? ""
+                    : " p" + Integer.toHexString(path.hashCode());
+            return host.isEmpty() ? "-" : host + hash;
+        } catch (Throwable t) {
+            return "-";
         }
     }
 

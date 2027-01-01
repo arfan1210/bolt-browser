@@ -1,10 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- v1.3.34 — grouped-settings section label (inflated by BaseListActivity
-     for rows that carry a section string). -->
+     for rows that carry a section string).
+     v1.4.37-beta17 (P2) — THE ONE-RHYTHM LAW: a PURE TEXT component now —
+     the 2dp optical padding only; the section air (38dp above, 16 to the
+     first row) rides BaseListActivity's ItemDecoration, the same numbers
+     every zen screen rides. -->
 <TextView xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/tv_row_section"
     android:layout_width="match_parent" android:layout_height="wrap_content"
     android:textSize="14sp" android:fontFamily="sans-serif-medium"
     android:textColor="?attr/colorTextDim"
     android:paddingStart="6dp" android:paddingEnd="6dp"
-    android:paddingTop="18dp" android:paddingBottom="8dp"/>
+    android:paddingTop="2dp" android:paddingBottom="2dp"/>

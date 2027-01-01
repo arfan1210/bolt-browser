@@ -1,0 +1,32 @@
+v1.4.37-beta109 full gate ladder — VERIFIED LOCALLY BY ZAI (2026-12-31)
+
+Runner: the exact release.sh order (every '^python3 scripts/test_*.py'
+invocation extracted and run in sequence, fail-fast; NO smoke/build/sign
+tail — the APK stays CI-only per L1). 192 ordered rungs, ALL GREEN on the
+review tree, including the new rung test_v1530 and every standing probe.
+
+Rounds needed (zai fixed on-branch before the ladder went fully green):
+  rung test_v1437i  -> the long-press customizer door moved with the row
+                       (SettingsItemsActivity owns QuickActionsActivity now)
+  rung test_v1437k  -> same family, the remap door pin re-dated
+  rung test_reloadgate -> SettingsItemsActivity skinGen 0->1 dated re-point
+                       (the url-bar-bottom row moved in; the recreate is the
+                       same class Appearance's row was allowed)
+  rung test_v1415   -> IncognitoWipe block moved into wipeIncognitoData
+                       (after the WebView teardown; rides both doors)
+  rung test_v1484/test_v1488 -> repin_gates_1530 restored beta108's extras
+                       list (14 probe files) — 5 probes had stale beta108 pins
+  rung test_v1525/test_v1526 -> CI label pin re-dated to 216/0/0/3 beta109
+  rung test_v1527   -> CHANGELOG window 6000->9000 (the beta109+108 entries
+                       are 7,439 chars before the beta106 mention)
+  rung test_v1528   -> E1-E4 re-dated to the retired-chips/new-line laws
+Final: LADDER ALL GREEN: 192 rungs. repin_gates_1530 idempotent (0 rerun).
+Secret gate: CLEAN. CI copies byte-identical.
+
+ROUND 2 (after Freebuff's P3 reversal + zai's two compile fixes): re-run on
+the COMBINED tree — LADDER ALL GREEN: 192 rungs again (test_v1530 + the
+updated probe D-section included); Robolectric re-verified 216/0/0/3;
+BUILD SUCCESSFUL; repin idempotent; secret gate CLEAN (1330 files); CI
+copies byte-identical. One further dated re-point needed: v1527's CHANGELOG
+window 9000->12000 (the beta109+108+P3 entries are 9,909 chars before the
+beta106 mention).

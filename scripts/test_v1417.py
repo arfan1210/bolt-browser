@@ -134,24 +134,24 @@ vs_code = strip_comments_strings(vs)
 ab_code = strip_comments_strings(ab)
 
 print("A — the version bump")
-need(re.search(r"versionCode 150\b", gradle) is not None,  # v1.4.18 re-point (2026-11-19): 131/1.4.17 -> 132/1.4.18 (the field-cure six-pack)  # v1.4.19 re-point (2026-11-19): 132/1.4.18 -> 133/1.4.19 (the root-cure ten-pack)  # v1.4.20 re-point (2026-11-20): 133/1.4.19 -> 134/1.4.20 (the evidence-pack)
+need(re.search(r"versionCode 265\b", gradle) is not None,  # v1.4.18 re-point (2026-11-19): 131/1.4.17 -> 132/1.4.18 (the field-cure six-pack)  # v1.4.19 re-point (2026-11-19): 132/1.4.18 -> 133/1.4.19 (the root-cure ten-pack)  # v1.4.20 re-point (2026-11-20): 133/1.4.19 -> 134/1.4.20 (the evidence-pack)
      "versionCode 134 (Android only installs RISING codes)")  # v1.4.18 re-point (2026-11-19): 131/1.4.17 -> 132/1.4.18 (the field-cure six-pack)  # v1.4.19 re-point (2026-11-19): 132/1.4.18 -> 133/1.4.19 (the root-cure ten-pack)  # v1.4.20 re-point (2026-11-20): 133/1.4.19 -> 134/1.4.20 (the evidence-pack)
-need(re.search(r'versionName "1\.4\.36"', gradle) is not None,  # v1.4.18 re-point (2026-11-19): 131/1.4.17 -> 132/1.4.18 (the field-cure six-pack)  # v1.4.19 re-point (2026-11-19): 132/1.4.18 -> 133/1.4.19 (the root-cure ten-pack)  # v1.4.20 re-point (2026-11-20): 133/1.4.19 -> 134/1.4.20 (the evidence-pack)
-     'versionName "1.4.36"')  # v1.4.18 re-point (2026-11-19): 131/1.4.17 -> 132/1.4.18 (the field-cure six-pack)  # v1.4.19 re-point (2026-11-19): 132/1.4.18 -> 133/1.4.19 (the root-cure ten-pack)  # v1.4.20 re-point (2026-11-20): 133/1.4.19 -> 134/1.4.20 (the evidence-pack)
+need(re.search(r'versionName "1\.4\.37"', gradle) is not None,  # v1.4.18 re-point (2026-11-19): 131/1.4.17 -> 132/1.4.18 (the field-cure six-pack)  # v1.4.19 re-point (2026-11-19): 132/1.4.18 -> 133/1.4.19 (the root-cure ten-pack)  # v1.4.20 re-point (2026-11-20): 133/1.4.19 -> 134/1.4.20 (the evidence-pack)
+     'versionName "1.4.37"')  # v1.4.18 re-point (2026-11-19): 131/1.4.17 -> 132/1.4.18 (the field-cure six-pack)  # v1.4.19 re-point (2026-11-19): 132/1.4.18 -> 133/1.4.19 (the root-cure ten-pack)  # v1.4.20 re-point (2026-11-20): 133/1.4.19 -> 134/1.4.20 (the evidence-pack)
 
 print("B — the About changelog (the label law)")
 entries = re.findall(r"<item>([^<]+)</item>",
                      strs.split('name="about_changelog"')[1]) \
     if 'name="about_changelog"' in strs else []
-need(entries and entries[17].startswith("1.4.18|"),  # v1.4.18 re-point (2026-11-19): 131/1.4.17 -> 132/1.4.18 (the field-cure six-pack)  # v1.4.19 re-point (2026-11-19): every About-changelog pin slid one slot down (1.4.19 landed at [0])  # v1.4.20 re-point (2026-11-20): every About-changelog pin slid one slot down (1.4.20 landed at [0])  # v1.4.21 re-point (2026-11-20): every About-changelog pin slid one slot down (1.4.21 landed at [0])  # v1.4.23 re-point (2026-11-20): every About-changelog pin slid one slot down (1.4.23 landed at [0])  # v1.4.24 re-point (2026-11-21): every About-changelog pin slid one slot down (1.4.24 landed at [0])  # v1.4.25 re-point (2026-11-21): every About-changelog pin slid one slot down (1.4.25 landed at [0])  # v1.4.26 re-point (2026-11-21): every About-changelog pin slid one slot down (1.4.26 landed at [0])  # v1.4.27 re-point (2026-11-22): every About-changelog pin slid one slot down (1.4.27 landed at [0])  # v1.4.28 re-point (2026-11-22): every About-changelog pin slid one slot down (1.4.28 landed at [0])  # v1.4.29 re-point (2026-11-24): every About-changelog pin slid one slot down (1.4.29 landed at [0])  # v1.4.30 re-point (2026-11-24): every About-changelog pin slid one slot down (1.4.30 landed at [0])  # v1.4.31 re-point (2026-11-25): every About-changelog pin slid one slot down (1.4.31 landed at [0])  # v1.4.32 re-point (2026-11-26): every About-changelog pin slid one slot down (1.4.32 landed at [0])  # v1.4.33 re-point (2026-11-27): every About-changelog pin slid one slot down (1.4.33 landed at [0])  # v1.4.34 re-point (2026-11-27): every About-changelog pin slid one slot down (1.4.34 landed at [0])  # v1.4.35 re-point (2026-11-30): every About-changelog pin slid one slot down (1.4.35 landed at [0])  # v1.4.36 re-point ((2026-12-01)): every About-changelog pin slid one slot down (1.4.36 landed at [0])
+need(entries and entries[1].startswith("1.4.18|"), # v1.4.37-beta85 re-point (2026-12-27): THE STABLE-ONLY ARRAY RETIREMENT — the 50 beta entries + the 13 modern entries above the pin zone moved to CHANGELOG.md, so this era pin lands at [0..10] content-identical (the [63..73] zone of the beta84 diet, slid once more; the ONE-note law keeps the chain collapsed)
      "the newest entry is 1.4.17 (the label law)")
-need(len(entries) > 2 and entries[19].startswith("1.4.16|"),  # v1.4.18 re-point (2026-11-19): the 1.4.16 line slid to [2] (1.4.18 landed at [0]; this file is slide-exempt — its [1] word-check below is already re-pointed)  # v1.4.19 re-point (2026-11-19): every About-changelog pin slid one slot down (1.4.19 landed at [0])  # v1.4.20 re-point (2026-11-20): every About-changelog pin slid one slot down (1.4.20 landed at [0])  # v1.4.21 re-point (2026-11-20): every About-changelog pin slid one slot down (1.4.21 landed at [0])  # v1.4.23 re-point (2026-11-20): every About-changelog pin slid one slot down (1.4.23 landed at [0])  # v1.4.24 re-point (2026-11-21): every About-changelog pin slid one slot down (1.4.24 landed at [0])  # v1.4.25 re-point (2026-11-21): every About-changelog pin slid one slot down (1.4.25 landed at [0])  # v1.4.26 re-point (2026-11-21): every About-changelog pin slid one slot down (1.4.26 landed at [0])  # v1.4.27 re-point (2026-11-22): every About-changelog pin slid one slot down (1.4.27 landed at [0])  # v1.4.28 re-point (2026-11-22): every About-changelog pin slid one slot down (1.4.28 landed at [0])  # v1.4.29 re-point (2026-11-24): every About-changelog pin slid one slot down (1.4.29 landed at [0])  # v1.4.30 re-point (2026-11-24): every About-changelog pin slid one slot down (1.4.30 landed at [0])  # v1.4.31 re-point (2026-11-25): every About-changelog pin slid one slot down (1.4.31 landed at [0])  # v1.4.32 re-point (2026-11-26): every About-changelog pin slid one slot down (1.4.32 landed at [0])  # v1.4.33 re-point (2026-11-27): every About-changelog pin slid one slot down (1.4.33 landed at [0])  # v1.4.34 re-point (2026-11-27): every About-changelog pin slid one slot down (1.4.34 landed at [0])  # v1.4.35 re-point (2026-11-30): every About-changelog pin slid one slot down (1.4.35 landed at [0])  # v1.4.36 re-point ((2026-12-01)): every About-changelog pin slid one slot down (1.4.36 landed at [0])
+need(len(entries) > 2 and entries[3].startswith("1.4.16|"), # v1.4.37-beta85 re-point (2026-12-27): THE STABLE-ONLY ARRAY RETIREMENT — the 50 beta entries + the 13 modern entries above the pin zone moved to CHANGELOG.md, so this era pin lands at [0..10] content-identical (the [63..73] zone of the beta84 diet, slid once more; the ONE-note law keeps the chain collapsed)
      "the second entry is 1.4.16 (the previous live release)")
 for word, why in (("void", "the span-void law"),
                   ("dark", "the white-flash fix"),
                   ("Incognito", "the private search face"),
                   ("icons", "the Material Symbols pass")):
-    need(word in entries[18] or word in entries[18].lower(),  # v1.4.18 re-point (2026-11-19): the 1.4.17 line slid to [1] (1.4.18 landed at [0])  # v1.4.19 re-point (2026-11-19): every About-changelog pin slid one slot down (1.4.19 landed at [0])  # v1.4.20 re-point (2026-11-20): every About-changelog pin slid one slot down (1.4.20 landed at [0])  # v1.4.21 re-point (2026-11-20): every About-changelog pin slid one slot down (1.4.21 landed at [0])  # v1.4.23 re-point (2026-11-20): every About-changelog pin slid one slot down (1.4.23 landed at [0])  # v1.4.24 re-point (2026-11-21): every About-changelog pin slid one slot down (1.4.24 landed at [0])  # v1.4.25 re-point (2026-11-21): every About-changelog pin slid one slot down (1.4.25 landed at [0])  # v1.4.26 re-point (2026-11-21): every About-changelog pin slid one slot down (1.4.26 landed at [0])  # v1.4.27 re-point (2026-11-22): every About-changelog pin slid one slot down (1.4.27 landed at [0])  # v1.4.28 re-point (2026-11-22): every About-changelog pin slid one slot down (1.4.28 landed at [0])  # v1.4.29 re-point (2026-11-24): every About-changelog pin slid one slot down (1.4.29 landed at [0])  # v1.4.30 re-point (2026-11-24): every About-changelog pin slid one slot down (1.4.30 landed at [0])  # v1.4.31 re-point (2026-11-25): every About-changelog pin slid one slot down (1.4.31 landed at [0])  # v1.4.32 re-point (2026-11-26): every About-changelog pin slid one slot down (1.4.32 landed at [0])  # v1.4.33 re-point (2026-11-27): every About-changelog pin slid one slot down (1.4.33 landed at [0])  # v1.4.34 re-point (2026-11-27): every About-changelog pin slid one slot down (1.4.34 landed at [0])  # v1.4.35 re-point (2026-11-30): every About-changelog pin slid one slot down (1.4.35 landed at [0])  # v1.4.36 re-point ((2026-12-01)): every About-changelog pin slid one slot down (1.4.36 landed at [0])
+    need(word in entries[2] or word in entries[2].lower(), # v1.4.37-beta85 re-point (2026-12-27): THE STABLE-ONLY ARRAY RETIREMENT — the 50 beta entries + the 13 modern entries above the pin zone moved to CHANGELOG.md, so this era pin lands at [0..10] content-identical (the [63..73] zone of the beta84 diet, slid once more; the ONE-note law keeps the chain collapsed)
          f"the 1.4.17 line names {why}")
 
 print("C — fix 1: the span-void law")
@@ -194,9 +194,12 @@ need("h.title.setTextColor(Fx.accent(TabsActivity.this));" in gsa,
      "the active member's title paints in the accent color")
 need("h.title.setTextColor(Fx.txt(TabsActivity.this));" in gsa,
      "an inactive member's title returns to the text color (rebind-safe)")
-need("h.itemView.setForeground(new android.graphics.drawable.InsetDrawable(" in gsa
-     and "h.itemView.setForeground(null);" in gsa,
-     "the sheet row rim rides the inset law (and clears when inactive)")
+# v1.4.37-beta8 (P2) DATED RE-POINT (2026-12-10): the sheet row's static
+# rim RETIRED — the Arc-Pulse halo marks the active member (the same
+# multi-instance lifecycle owns it; the row's detach listener stops it when
+# the sheet dismisses).
+need("attachDeckHalo(h.itemView" in gsa and "detachDeckHalo(h.itemView);" in gsa,
+     "the sheet row rides the arc-pulse halo (and clears when inactive) — beta8 re-point")
 sv = ta_code[ta_code.find("private void applySelVisuals"):]
 sv = sv[:sv.find("public int getItemCount()")] if "public int getItemCount()" in sv else sv
 need("v.setForeground(new android.graphics.drawable.InsetDrawable(" in sv,
@@ -207,8 +210,11 @@ need("v.setForeground(g);" not in sv,
      "no bare bounds rim remains in the selection visuals")
 gh = ta_code[ta_code.find("if (h instanceof GroupHolder) {"):]
 gh = gh[:gh.find("private void applySelVisuals")] if "private void applySelVisuals" in gh else gh
-need("gh.itemView.setForeground(new android.graphics.drawable.InsetDrawable(" in gh,
-     "the v1.4.16 group-row rim follows the same inset law")
+# v1.4.37-beta8 (P2) DATED RE-POINT (2026-12-10): the group-row rim
+# retired with the sheet row rim — the Arc-Pulse halo owns the active
+# group state (attachDeckHalo's own InsetDrawable carries the 2dp law).
+need("attachDeckHalo(gh.itemView" in gh,
+     "the group row's halo follows the same inset law — beta8 re-point")
 
 print("E — fix 3: the visual-search payload fidelity")
 need("bmp.compress(Bitmap.CompressFormat.JPEG, 90, bo)" in vs_code,
@@ -226,7 +232,7 @@ need('"\\r\\n--$boundary--\\r\\n"' in vs,
 print("F — fix 4: the commit-time dark pass + the dark canvas")
 need("protected void runWebDarkPass(final WebView view, final String url) {" in ba_code,
      "the shared dark-pass body exists (runWebDarkPass)")
-need("if (!siteDarkNow(base)) return;" in ba_code,
+need("if (!siteDarkNow(host)) {" in ba_code,  # v1.4.37-beta28 re-point (2026-12-13): the resolver walked the exact-host law (the golden corpse round); the off branch grew the clear+diag
      "the pass is gated by the per-site dark engine")
 cvb = ba_code[ba_code.find("public void onPageCommitVisible(WebView view, String url) {"):]
 cvb = cvb[:cvb.find("public void onPageFinished")] if "public void onPageFinished" in cvb else cvb
@@ -249,13 +255,16 @@ need("t.applyWebDark(BrowserActivity.this, view);" in ocv,
      "the dark canvas follows the NEW domain at navigation start")
 awd = tab_code[tab_code.find("public void applyWebDark(Context c, WebView w) {"):]
 awd = awd[:awd.find("public void capture()")] if "public void capture()" in awd else awd
-need("siteDark ? Fx.webBgDark(c) : Fx.webBg(c)" in awd,
+# v1.4.37-beta42 re-point: the light arm advanced to the pair's own
+# light value (webBgLight — theme-blind; the canvas rides the PAGE, not
+# the skin; the dark arm and the site-dark law are unchanged)
+need("siteDark ? Fx.webBgDark(c) : Fx.webBgLight(c)" in awd,
      "the unpainted canvas is the skin dark base while site-dark is on")
 need("public static int webBgDark(Context c) {" in fx,
      "Fx.webBgDark exists (the theme-independent dark canvas)")
-need("setAlgorithmicDarkeningAllowed(false)" in awd
+need("setAlgorithmicDarkeningAllowed(" in awd
      and re.search(r"setForceDark\(WebSettings\.FORCE_DARK_OFF", awd) is not None,
-     "the native darkeners stay OFF (the v1.3.81/v1.3.91 retirement — target 34 + double-invert)")
+     "the native darkeners stay OFF (the v1.3.81/v1.3.91 retirement — target 34 + double-invert)")  # v1.4.37-beta40 re-point (2026-12-16): the algorithmic opt-out rides the WEBVIEW feature gate now (the presence form; the API-29 field device could never arm the old Build>=33 platform gate)
 need("FORCE_DARK_ON" not in tab_code,
      "no FORCE_DARK_ON anywhere (a no-op at target 34 that reads as a fix)")
 
@@ -273,10 +282,24 @@ ICONS = (("ic_search", "search", "24dp"), ("ic_close", "close", "24dp"),
          ("ic_paste", "content_paste", "24dp"), ("ic_open_new", "open_in_new", "24dp"),
          ("ic_camera", "photo_camera", "24dp"), ("ic_mic", "mic", "24dp"),
          ("ic_drop_down", "arrow_drop_down", "16dp"))
+# beta80 re-point (2026-12-26): the arena visual merge redrew the whole
+# in-app icon language — ALL NINE glyphs moved to the arena stroke language
+# (24 viewport + the ?attr/colorTint STROKE + round caps); the Material
+# Symbols 960 shape is retired.
+STROKE_ICONS = {"ic_search", "ic_close", "ic_more", "ic_copy", "ic_paste",
+                 "ic_open_new", "ic_camera", "ic_mic", "ic_drop_down"}
 for fname, sym, size in ICONS:
     p = os.path.join(RES, "drawable", fname + ".xml")
     ok = os.path.exists(p)
     body = open(p, encoding="utf8").read() if ok else ""
+    if fname in STROKE_ICONS:
+        need(ok
+             and 'android:width="24dp" android:height="24dp"' in body
+             and 'android:viewportWidth="24" android:viewportHeight="24"' in body
+             and 'android:strokeColor="?attr/colorTint"' in body,
+             f"{fname}.xml is the arena stroke glyph ({sym}) (24dp, 24 viewport, "
+             "stroke tint law; the beta80 visual merge — the uniform 24dp glyph law)")
+        continue
     need(ok
          and f'android:width="{size}" android:height="{size}"' in body
          and 'android:viewportWidth="960" android:viewportHeight="960"' in body

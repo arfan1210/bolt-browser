@@ -86,6 +86,7 @@ gradle = open(os.path.join(ROOT, "app/build.gradle"), encoding="utf8").read()
 gprops = open(os.path.join(ROOT, "gradle.properties"), encoding="utf8").read()
 rels = open(os.path.join(ROOT, "scripts/release.sh"), encoding="utf8").read()
 strings = open(os.path.join(ROOT, "app/src/main/res/values/strings.xml"), encoding="utf8").read()
+chg85 = open(os.path.join(ROOT, "CHANGELOG.md"), encoding="utf8").read()  # v1.4.37-beta85: the array-entry pins ride the full history file
 thin = open(os.path.join(ROOT, "scripts/thin_jlatexmath.py"), encoding="utf8").read()
 
 
@@ -108,12 +109,14 @@ mh_code = strip(mh_raw)
 thin_code = strip(thin)
 
 print("V0 — version + changelog")
-need(re.search(r"versionCode\s+150\b", gradle) is not None, "versionCode 150")
-need(re.search(r'versionName\s+"1\.4\.36"', gradle) is not None,
-     'versionName "1.4.36"')
-need("<item>1.4.25|" in strings, "the 1.4.25 About-changelog entry landed")
-need("Math fonts" in strings, "the changelog tells the math-reliability story")
-need("WHOLE page" in strings, "the changelog tells the grid-coverage story")
+need(re.search(r"versionCode\s+265\b", gradle) is not None, "versionCode 265")
+need(re.search(r'versionName\s+"1\.4\.37"', gradle) is not None,
+     'versionName "1.4.37"')
+need("## [1.4.25]" in chg85, "the 1.4.25 About-changelog entry landed")  # v1.4.37-beta85 re-point (2026-12-27, the merge + the STABLE-ONLY array retirement)
+need("math fonts" in chg85.lower(),
+     "the changelog tells the math-reliability story")  # v1.4.37-beta85 re-point (2026-12-27, the merge + the STABLE-ONLY array retirement)  # v1.4.37-beta85 re-point (2026-12-27, the merge + the STABLE-ONLY array retirement)
+need("COVERS THE WHOLE PAGE" in chg85.upper(),
+     "the changelog tells the grid-coverage story")  # v1.4.37-beta85 re-point (2026-12-27, the merge + the STABLE-ONLY array retirement)  # v1.4.37-beta85 re-point (2026-12-27, the merge + the STABLE-ONLY array retirement)
 
 # =====================================================================
 print()
@@ -556,7 +559,7 @@ need("window.__boltFillPwAll" in fh and "window.__boltFillPw=function" in fh,
      "the robust fill + the orchestrator ride EVERY frame (FrameHooks)")
 need("Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype,'value')" in fh,
      "the NATIVE value setter rides the fill (React/Vue forms notice)")
-need("d.set.call(el,v)" in fh and "dispatchEvent(new Event('input'" in fh,
+need("d.set.call(e2,v2)" in fh and "dispatchEvent(new Event('input'" in fh,  # v1.4.37-beta28 re-point (2026-12-13): the setter moved inside s0() — the set-verify law's retry shape
      "native setter + input/change events (the field-matching kit)")
 need("t:'pwArm'" in fh and "t:'fillPw'" in fh and "t:'fillRes'" in fh,
      "the per-frame relay messages: pwArm / fillPw / fillRes")
@@ -745,10 +748,16 @@ need("if(!iconFont(cs)&&pl!==null&&pl>0.8)" in mh_raw
 # gained late/keep fields and the reader string gained their tails.
 need("var nc=fontIc?null:clampCss(cs.color,gl);" in mh_raw,
      "strokeFloor: the element clamp skips icon-font glyphs too")
-need("var cnt={small:0,ic:0,ni:0,rescue:0,mono:0,fi:0,late:0,keep:0};" in mh_raw,
+  # v1.4.37-beta30 re-point (2026-12-13): the census grew the lg field (the LOGO RIDE round's read-back)
+need("var cnt={small:0,ic:0,ni:0,rescue:0,mono:0,fi:0,late:0,keep:0,pix:0,svt:0,cvx:0,clip:0,lg:0,mc:0,mcload:0,flg:0,unk:0,dur:0,mg:0,md:0,mp:0,mi:0,vr:0,tcb:0,tcr:0,tca:0,tcf:0,tccap:0,tcs:0,tcm:0,tcev:0,tcl:0,tci:0,moc:0,mop:0};" in mh_raw, # v1.4.37-beta47 re-point (2026-12-18): +flg/unk (the flags-preserve round's census — the marker preserves and the unknown preserves) # v1.4.37-beta44 re-point (2026-12-16): +mc/mcload (the inline-counter parity round's census — the walk's MC pins and the load-path recomputes)  # v1.4.37-beta27 re-point (2026-12-13): +pix (the pixel-sampled count — the logo/avatar round's read-back) # v1.4.37-beta29 re-point (2026-12-13): +svt/cvx/clip (the text-truth census) # v1.4.37-beta50 re-point (2026-12-18): +mg/md/mp/mi (the mono census decomposition — the autopsy's census half)  # v1.4.37-beta52 re-point (2026-12-19): cr:0 retired (the crisp arm rolled back — the owner dropped blur) +vr:0 (the vivid-ride census — the beta52 child-paint round) # v1.4.37-beta61 re-point (2026-12-21): the census grew the doc-anchor tail (tcm/tcev/tcl/tci — the TC doc-anchor round)
      "the census carries the fi field")
 need("' fi='+(o.fi||0)" in mh_raw
-     and "' late='+(o.late||0)+' keep='+(o.keep||0);" in mh_raw,
+     and "' late='+(o.late||0)+' keep='+(o.keep||0)" in mh_raw
+     # v1.4.37-beta30 re-point (2026-12-13): the reader grew the lg tail (the LOGO RIDE round's read-back)
+     and "+' il='+(o.ilight||0)+' id='+(o.idark||0)+' pix='+(o.pix||0)+' svt='+(o.svt||0)+' cvx='+(o.cvx||0)+' clip='+(o.clip||0)+' lg='+(o.lg||0)"
+     and "+' mc='+(o.mc||0)+' mcl='+(o.mcload||0)" in mh_raw  # v1.4.37-beta47 re-point (2026-12-18): the mcl tail no longer ends the reader (the flg/unk tails follow — the flags-preserve round's read-back) # v1.4.37-beta44 re-point (2026-12-16): +mc/mcl tails (the inline-counter parity round's census read-back)  # v1.4.37-beta24 re-point (2026-12-12): +il/id tails (the smart-island pair counts)  # v1.4.37-beta27 re-point (2026-12-13): +pix tail (the pixel-sampled count)  # v1.4.37-beta29 re-point (2026-12-13): the reader grew the text-truth tails (svt/cvx/clip — the svg-text/canvas/clip rides' read-backs)
+     and "+' flg='+(o.flg||0)+' unk='+(o.unk||0)+' dur='+(o.dur||0)" in mh_raw
+     and "+' mg='+(o.mg||0)+' md='+(o.md||0)+' mp='+(o.mp||0)+' mi='+(o.mi||0)+' vr='+(o.vr||0)" in mh_raw,  # v1.4.37-beta47 re-point (2026-12-18): the flags-preserve round's readback tails # v1.4.37-beta50 re-point (2026-12-18): +mg/md/mp/mi tails (the mono census decomposition rides the readback) # v1.4.37-beta50 re-point fix (2026-12-18): the pin text never sits contiguous in RAW source when it spans Java string literals — re-cut to single-line substrings  # v1.4.37-beta52 re-point (2026-12-19): the cr tail retired with the crisp rollback; vr (the vivid-ride census) rides instead
      "the census reader reports fi=N (and the v1.4.26 late/keep tails)")
 need('try{if(iconFont(cs))cnt.fi++;}catch(x){}' in mh_raw,
      "every icon-font glyph the walk sees counts as fi")

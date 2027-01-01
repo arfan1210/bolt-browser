@@ -1,0 +1,34 @@
+{
+ "rubiks": {
+  "path": "rubiks",
+  "previewWords": 7,
+  "mode": "replace",
+  "final": "What is the fastest way to solve a Rubik's cube",
+  "finalWords": 10,
+  "dedupe": null
+ },
+ "two_sentence": {
+  "path": "two_sentence",
+  "previewWords": 3,
+  "mode": "reset",
+  "final": "Open the settings app clear the browser cache",
+  "finalWords": 8,
+  "dedupe": null
+ },
+ "fixtures": {
+  "rubiks": [
+   1,
+   2,
+   16000,
+   48000,
+   3.0
+  ],
+  "two_sentence": [
+   1,
+   2,
+   16000,
+   80000,
+   5.0
+  ]
+ }
+}

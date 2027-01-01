@@ -27,23 +27,28 @@ class LockActivity : AppCompatActivity() {
         Fx.theme(this)
         super.onCreate(savedInstanceState)
         // OPAQUE scrim — the browser must never be readable behind the gate
-        // (translucency + dim alone still leaks page outlines)
-        val dim = 0xF50E0E13.toInt()
+        // (translucency + dim alone still leaks page outlines).
+        // v1.4.37-beta6 wip7 — THE THEME RESPECT LAW: the scrim paints the
+        // ZEN canvas + the palette's own text colors (was the hardcoded
+        // icy 0xF50E0E13 / pure whites) so App Lock reads calm-warm in BOTH
+        // Light and Dark themes.
+        val canvas = com.bolt.browser.util.ZenTokens.canvas(this)
+        val text = com.bolt.browser.util.ZenTokens.textPrimary(this)
         val root = LinearLayout(this)
         root.orientation = LinearLayout.VERTICAL
         root.gravity = Gravity.CENTER
-        root.setBackgroundColor(dim)
+        root.setBackgroundColor(canvas)
 
         val ic = android.widget.ImageView(this)
         ic.setImageResource(com.bolt.browser.R.drawable.ic_lock)
-        ic.setColorFilter(0xFFFFFFFF.toInt())
+        ic.setColorFilter(text)
         root.addView(ic, LinearLayout.LayoutParams(Fx.dp(this, 34), Fx.dp(this, 34)))
 
         val t = TextView(this)
         t.text = "Bolt is locked"
         t.textSize = 19f
         t.typeface = Ui.medium()
-        t.setTextColor(0xFFFFFFFF.toInt())
+        t.setTextColor(text)
         t.gravity = Gravity.CENTER
         t.setPadding(0, Fx.dp(this, 12), 0, 0)
         root.addView(t, LinearLayout.LayoutParams(-1, -2))
@@ -51,7 +56,7 @@ class LockActivity : AppCompatActivity() {
         val s = TextView(this)
         s.text = "Unlock with your screen lock to continue"
         s.textSize = 14f
-        s.setTextColor(0xCCFFFFFF.toInt())
+        s.setTextColor(com.bolt.browser.util.ZenTokens.textSecondary(this))
         s.gravity = Gravity.CENTER
         s.setPadding(0, Fx.dp(this, 4), 0, 0)
         root.addView(s, LinearLayout.LayoutParams(-1, -2))

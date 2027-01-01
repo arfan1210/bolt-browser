@@ -1,0 +1,58 @@
+{
+  "tag": "v1.4.37-beta109",
+  "versionCode": 256,
+  "versionName": "1.4.37-beta109",
+  "published": "2026-12-31",
+  "publisher": "zai (GitHub Actions ONLY — L1; the tag push auto-ran release.yml, no dispatch, no local build)",
+  "actions_run": {
+    "id": 52925678305,
+    "url": "https://github.com/arfan1210/bolt-browser/actions/runs/52925678305",
+    "conclusion": "success"
+  },
+  "apk": {
+    "asset": "Bolt-v1.4.37-beta109.apk",
+    "size_bytes": 2928591,
+    "sha256": "a62b2772c5999c519d13de7d7d6ee88e0d9b8958654f268df8f4b8341dfb874c",
+    "md5": "9924dce2f25a5942bbca188f1f10f600",
+    "size_law": "PASS (2,928,591 < 3,000,000)",
+    "aapt2_badging": "package: name='com.bolt.browser' versionCode='256' versionName='1.4.37-beta109'",
+    "cert_sha256": "bcd57eb42ca770a340f78ad64b56999d6238f88ab194cc8c787ee46082938ae4",
+    "cert_pin": "EXACT MATCH (keytool pre-build + apksigner in CI + apksigner on the anonymous download-back)",
+    "download_back": "byte-identical on both repos (anonymous)"
+  },
+  "tinyasr_engine": {
+    "asset": "Bolt-tinyasr-arm64.so",
+    "size_bytes": 1808136,
+    "sha256": "40776ca2502c67740446b74437c2fb299c6ee52e88cdb5c14f614f26db653315",
+    "manifest": "Bolt-tinyasr-engine.json (372 B) — its sha256/size match the .so byte-exactly (verified on the download-back)",
+    "abi": "arm64-v8a",
+    "upstream_revision": "c2e03f26442ab2e4b9e14c3919a85eede2f86d84",
+    "c_api_version": 10,
+    "bundled_in_apk": false,
+    "download_back": "byte-identical on both repos (anonymous)",
+    "built_by": "release.yml (Rust aarch64-linux-android + NDK 26.3.11579264 clang, --features c-api, stripped)"
+  },
+  "local_verification": {
+    "robotelectric_tally": "216/0/0/3 (compile + full suite on the zai review tree)",
+    "gate_ladder": "ALL GREEN — 192 ordered rungs (the exact release.sh order; incl. test_v1530)",
+    "repin": "idempotent (0 on rerun)",
+    "secret_gate": "CLEAN",
+    "ci_copies": "byte-identical",
+    "probe": "instant_load_probe_beta109 RED 55 on pristine beta108 head -> GREEN"
+  },
+  "dual_publish": {
+    "source_repo": "https://github.com/arfan1210/bolt-browser/releases/tag/v1.4.37-beta109",
+    "releases_repo": "https://github.com/arfan1210/bolt-browser-releases/releases/tag/v1.4.37-beta109",
+    "prerelease": true,
+    "both": true,
+    "latest_stays": "v1.4.36 on both",
+    "main_unmoved": "3db44398 (parked since 2026-12-22; never touched)"
+  },
+  "review": {
+    "branch": "freebuff/b109",
+    "freebuff_pushes": 4,
+    "zai_rounds": 2,
+    "zai_catches_total": 11,
+    "trail": "scripts/v1437b109/review_trail.md"
+  }
+}

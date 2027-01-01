@@ -1,0 +1,41 @@
+  ok:   1 GREEN: the lab script rides the tree (the bake-off's decision evidence)
+  ok:   1 GREEN: the lab's own verdict records the negative (the engine family produced NO darkening on the desktop chromium — p1_darkened_e2 false: the swap law's lab leg is UNSATISFIED, the swap did not ship)
+  ok:   1 GREEN: NO algorithmic-darkening ON arm shipped (the beta40 opt-OUT stays the only setter call — the E1 filter engine owns the pages)
+  ok:   1 GREEN: the lab's flag matrix is named in the record (the structural negative: the engine is an Android-WebView-only path)
+  ok:   2 GREEN: the dedup line once per host per session (verdict + engine=filter — the bake-off's decision record rides the diag)
+  ok:   2 GREEN: the native-dark verdict applies DIRECTLY (the strip at the commit instant, idempotent)
+  ok:   2 GREEN: the light arm carries the sheet+walk re-assert (the seed-guard's rare dark-doc-start skip heals in the confirm)
+  ok:   2 GREEN: the theme-watch observer KEPT (the chess.com corpse's killer — not on the skip list)
+  ok:   2 GREEN: the pin's settle leg stays byte-identical (the pin's own path)
+  ok:   2 GREEN: the cached branch arms NO 300/800/1500 watch probes (the skip list)
+  ok:   2 GREEN: the cached branch arms NO 2.5 s heal/late-flip re-arm (the skip list)
+  ok:   2 GREEN: the SPA re-decide stays whole (the beta26 zai law)
+  ok:   2 sim: a LONE light confirm holds (the native-dark verdict's flip gate)
+  ok:   2 sim: the SECOND light force+heals (at document rate)
+  ok:   2 sim: a LONE dark confirm holds (the cached-light verdict's juggle law)
+  ok:   2 sim: the SECOND dark strips + writes native-dark
+  ok:   3 GREEN: the counters live ON THE TAB (the per-tab law)
+  ok:   3 GREEN: the note is keyed by the view's own tab
+  ok:   3 GREEN: the activity-global counters are RETIRED (the 0/0 corpse's root)
+  ok:   3 GREEN: every verdict site counts (allows, blocks, the adult leg)
+  ok:   3 sim RED-proof: the beta66 GLOBAL shape reads 0/0 after the concurrent start (the owner's every-page 0/0)
+  ok:   3 sim GREEN: the PER-TAB shape reads tab A's own 2/3 (the race dies by construction)
+  ok:   3 ad-probe: the LIGHT CORE alone blocks doubleclick.net (peterlowe's host-root rule — the first ad page rides covered during the parse gap, the brief's own GUARD)
+  ok:   3 ad-probe: the FULL Fast set blocks googlesyndication.com (EasyList's display-ad core — the heavy wave's own coverage)
+  ok:   4 GREEN: the last-touch stamp + the ~1200 ms window live in WebPool
+  ok:   4 GREEN: the deferred=idle line (once per burst)
+  ok:   4 sim: a touch 700 ms ago CLOSES the gate (re-arm to the remaining window — REAL idle required)
+  ok:   4 sim: 1300 ms since the last touch lets the construction run
+  ok:   4 sim: a finger down keeps the +500 ms re-arm (the beta66 law)
+  ok:   5 GREEN: the firstPaint trigger lives in FilterEngine
+  ok:   5 GREEN: BrowserActivity's commit door fires it
+  ok:   5 GREEN: the arm rides at the CAP (the no-page backstop), the 10 s idle timer is retired
+  ok:   5 GREEN: the paint-before-schedule latch fires at once (the 45 s-delay race closed on both halves)
+  ok:   5 GREEN: the beta63 no-light-stage-for-fast exclusion is GONE (fast runs the light core at launch)
+  ok:   5 GREEN: under fast ONLY easylist defers from the light stage (the Fast-4 parse at launch)
+  ok:   5 GREEN: the non-Fast LIGHT_WAVE_MAX split stays (frozen beta62)
+  ok:   5 GREEN: the fast-truth catalog gate unchanged (catalog OFF fast)
+  ok:   V GREEN: versionCode 214 / versionName 1.4.37-beta67
+  ok:   V GREEN: the About changelog's beta67 entry present
+
+efficiency_probe_beta67: ALL GREEN — the efficiency round (the dedup + the per-tab tally + the idle window + the parse-off-launch) — tree=/home/z/my-project/bolt-browser

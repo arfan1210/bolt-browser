@@ -1,0 +1,62 @@
+A. T1 — THE INSTANT-LOAD LAW (the bar completes at USABLE, not finish)
+  FAIL: the three methods ride (the poll, the completion, the deferral)
+  FAIL: the poll's body: usable at base+400, the deadline fallback (bar=timeout names the escape class)
+  FAIL: usable = max(commit, last-dark) + 400 ms; the deadline = max(finish+2.5 s, start+12 s) — the poll always terminates
+  FAIL: the progress-100 door defers its hide (the frozen full-width strip IS the subtle still-loading cue)
+  FAIL: the finish door defers BOTH hides (the strip + the Volt sparkline — the frozen last tick is the cue)
+  FAIL: the per-document bar field + its onPageStarted reset
+  FAIL: the re-arm sites: the commit stamp + the dark mutations (both arms) + the finish backstop
+  FAIL: the proving line: load bar host= bar=usable|timeout usable=<ms> finish=<ms|-1> (finish=-1 names the tail still loading)
+  FAIL: the deferral holds ONLY for the ACTIVE tab's own load (a background tab's callbacks hide as before — the old law)
+B. THE TIMELINE SIM (the owner's field numbers as fixtures)
+  ok:   z.ai (commit 900/dark 2500/finish 6155): the OLD bar closed at 6155 (all-resources); the NEW bar closes at 2900 (usable) — 3.3 s of ad-tail the indicator no longer waits for (sim: 2900 vs 6155)
+  ok:   dhakatribune (commit 779/dark 1290/finish 15479): the bar closes at 1690 vs 15479 — the 13.8 s unblocked-ad tail the indicator no longer waits for (the Via-instant lever's own magnitude)
+  ok:   a dark-OFF page (commit 600/finish 1400): usable = commit+400 = 1000 — the instant lever rides for EVERY page, dark or not
+  ok:   the late-dark tail (commit 500/dark 9000/finish 2000): the deadline fallback caps the wait at finish+2.5 s = 4500 (bar=timeout — never a stranded strip)
+  ok:   a never-committed page hides at finish exactly as before (the old law rides the exotic shapes)
+C. T2 — THE AD-PROBE (the live-blocking proof at every ready)
+  FAIL: the two classic ad hosts probed through the LIVE engine
+  FAIL: the line: adprobe blocked=N/2 preset=<tier> — blocked>0 proves the parse blocks ads; 0/2 names a list-state corpse on the spot
+  FAIL: pure local verdicts (no network, no page context — the classic ||host^ rules are party-agnostic)
+  FAIL: the probe rides at every filters-ready (the light stage honestly reads its subset; the full parse completes the pair)
+D. T3 — THE E2 DEVICE-LEG (the debug toggle + the stand-down)
+  FAIL: the debug pref (default OFF — the E1 filter law is the shipped state; OFF returns byte-identical)
+  FAIL: the allowed-bit law in applyWebDark: allowed(true) for a resolved-dark host whose learned verdict is not native-dark
+  FAIL: the verdict gate reads the E1 disk store (the beta48 layer — survives processes; a native-dark verdict keeps allowed(false): the site's own dark, no double-dark)
+  FAIL: the commit door's e2 gate: the whole E1 cascade stands down + the e2 diag line (once per host per session)
+  FAIL: the doc-start dark riders (the scheme ask + the seed) stand down under E2 — the cosmetic/scriptlet riders keep riding
+  FAIL: the force-apply doors guard THEMSELVES (darkInvertNow + darkApplyOrHold — belt-and-braces beside the door gates)
+  FAIL: the sweep + the site-toggle doors carry the e2 branch (strip E1's live paint + re-assert applyWebDark + re-arm the payloads)
+  FAIL: the Appearance row: the ten-minute device read's own switch (the flip live-sweeps through the standing webGen channel)
+E. THE FROZEN SET (spot pins) — the round touched NOTHING else
+  ok:   Fast still carries EasyList (beta66)
+  ok:   the tunnel fast-path law (Fast) stays
+  ok:   the beta67 dedup stays whole
+  ok:   the 15 dark-mutation stamps + the definition stay (the flash law's own set)
+  ok:   the beta69 consult fix stays whole (the tab-derived pageHost + the named catch)
+  ok:   the preset derivation stays
+  FAIL: versionCode 217 / versionName 1.4.37-beta70
+
+instant_load_probe_beta70: 22 FAILURE(S)
+  - the three methods ride (the poll, the completion, the deferral)
+  - the poll's body: usable at base+400, the deadline fallback (bar=timeout names the escape class)
+  - usable = max(commit, last-dark) + 400 ms; the deadline = max(finish+2.5 s, start+12 s) — the poll always terminates
+  - the progress-100 door defers its hide (the frozen full-width strip IS the subtle still-loading cue)
+  - the finish door defers BOTH hides (the strip + the Volt sparkline — the frozen last tick is the cue)
+  - the per-document bar field + its onPageStarted reset
+  - the re-arm sites: the commit stamp + the dark mutations (both arms) + the finish backstop
+  - the proving line: load bar host= bar=usable|timeout usable=<ms> finish=<ms|-1> (finish=-1 names the tail still loading)
+  - the deferral holds ONLY for the ACTIVE tab's own load (a background tab's callbacks hide as before — the old law)
+  - the two classic ad hosts probed through the LIVE engine
+  - the line: adprobe blocked=N/2 preset=<tier> — blocked>0 proves the parse blocks ads; 0/2 names a list-state corpse on the spot
+  - pure local verdicts (no network, no page context — the classic ||host^ rules are party-agnostic)
+  - the probe rides at every filters-ready (the light stage honestly reads its subset; the full parse completes the pair)
+  - the debug pref (default OFF — the E1 filter law is the shipped state; OFF returns byte-identical)
+  - the allowed-bit law in applyWebDark: allowed(true) for a resolved-dark host whose learned verdict is not native-dark
+  - the verdict gate reads the E1 disk store (the beta48 layer — survives processes; a native-dark verdict keeps allowed(false): the site's own dark, no double-dark)
+  - the commit door's e2 gate: the whole E1 cascade stands down + the e2 diag line (once per host per session)
+  - the doc-start dark riders (the scheme ask + the seed) stand down under E2 — the cosmetic/scriptlet riders keep riding
+  - the force-apply doors guard THEMSELVES (darkInvertNow + darkApplyOrHold — belt-and-braces beside the door gates)
+  - the sweep + the site-toggle doors carry the e2 branch (strip E1's live paint + re-assert applyWebDark + re-arm the payloads)
+  - the Appearance row: the ten-minute device read's own switch (the flip live-sweeps through the standing webGen channel)
+  - versionCode 217 / versionName 1.4.37-beta70

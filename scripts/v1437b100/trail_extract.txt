@@ -1,0 +1,24 @@
+== v1.4.37-beta100 release trail (extracted 2026-12-29T16:22:35Z) ==
+SOURCE release id: 502664061
+RELEASES release id: 502664253
+head (the round commit / the tag): b4dd5280
+APK: 2876127 B (HEADROOM 123873 B under the 3,000,000 B law; hard cap 6,000,000 B)
+cert: bcd57eb42ca770a340f78ad64b56999d6238f88ab194cc8c787ee46082938ae4 (apksigner, verified on the staged APK)
+prerelease=true BOTH; /latest stays v1.4.36 (vc150) on both repos
+main UNMOVED (3db44398 — the push was the verified no-op)
+anonymous download-back verified md5 match on BOTH repos
+CI run at the tag: 52561967219 (watched to success below)
+
+== the local release transcript's own tail ==
+ uploaded: Bolt-v1.4.37-beta100.apk 2876127 bytes
+RELEASES (bolt-browser-releases): download-back verify OK (md5 match)
+  RELEASES (bolt-browser-releases): prerelease=true PATCHED (the beta law — /latest keeps the stable)
+verifying the live releases (both repos)...
+LIVE OK [RELEASES]: https://github.com/arfan1210/bolt-browser-releases/releases/tag/v1.4.37-beta100
+  asset Bolt-v1.4.37-beta100.apk 2876127 B, anonymous download verified, md5 match
+LIVE OK [RELEASES /latest]: stays on v1.4.36 (the beta law — the checker endpoint keeps the stable; the beta rides its own tag)
+LIVE OK [SOURCE]: https://github.com/arfan1210/bolt-browser/releases/tag/v1.4.37-beta100
+  asset Bolt-v1.4.37-beta100.apk 2876127 B, anonymous download verified, md5 match
+
+SOURCE  : https://github.com/arfan1210/bolt-browser/releases/tag/v1.4.37-beta100
+RELEASE : https://github.com/arfan1210/bolt-browser-releases/releases/tag/v1.4.37-beta100

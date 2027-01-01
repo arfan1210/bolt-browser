@@ -1,0 +1,82 @@
+A. T1 — THE CLICK-REGISTRATION DIAGNOSTIC (the signal itself fixed)
+  FAIL: MediaHook.clickCounterJs exists (the page-side witness the brief asked for 'via the media hook' — this IS the media hook's every-document core payload)
+  FAIL: the counter is COMPOSED into core() behind the __boltCoreArmed guard (main frame only, once per document — every page carries the witness)
+  FAIL: THE HIT-TEST: elementFromPoint(x,y).closest(<the clickable family a/button/role/onclick/input/select/textarea/label>) at the tap's own CSS point — only a CLICKABLE target arms the drop check (the qwen-chat / empty-area false positives die here)
+  ok:   the DOWN read expression (the hit-test + the counter snapshot) is valid JS
+  FAIL: the DOWN-time baseline fields (the page clock + both counters + the hit verdict; -1 = the read never landed)
+  FAIL: the DOWN read's landing parses all four segments
+  FAIL: THE HIT-TEST GATE at the check: a non-clickable target never arms the line (beta72's qwen-chat false-positive class dead)
+  FAIL: a click registered in-window = a clean gesture (SILENT — the probe family's law)
+  FAIL: a DOWN read that never landed = the honest silence (no baseline, no line)
+  FAIL: a src-gated nav answered in-window = clean (SILENT)
+  FAIL: THE DROP LINE: 'touch drop host= kb= load= renderer= clickable=1 fling=<0|1> pon=<0|1> downToClick=-1' (the brief's fields + the input-arrival discriminator)
+  FAIL: the LATE window: a delayed click logs downToClick=<ms> (late) — the synth-delay class, the ms the page-clock delta from the DOWN snapshot
+  FAIL: a delayed src-gated nav logs its own late line
+  FAIL: the beta72 DOWN->NAV signal is RETIRED (the false-positive machine is dead — the comment-truth law)
+  FAIL: THE FLING FIELD: the scrollLive latch at the DOWN instant (the first-tap-stops-a-fling suspect)
+  FAIL: the CSS-point mapping rides the page scale (view px / scale; the pinch-offset approximation named in the comment)
+  FAIL: SRC-ATTRIBUTION: only src=tap|link answers a pending tap — NEVER src=typed/restore/none (the omnibox misattribution killed)
+  FAIL: the nav leg rides AFTER the attribution ladder (the computed src — the call moved from the top of onPageStarted, the misattribution root)
+  FAIL: the OLD call site (top of onPageStarted, pre-attribution) is gone
+  ok:   the WebView-bounds gate KEPT (the brief's law)
+  ok:   the tap-shape gate KEPT (UP<250ms, travel<40px)
+  ok:   the per-nav viewport record STAYS (the double-tap-zoom correlation leg)
+  ok:   the touch-latency probe pairing STAYS (the main-thread leg)
+B. T1 — THE BEHAVIORAL SIMS (node; the owner's own beta72 numbers)
+  FAIL: the counter sim: a normal tap reads clickN+1/pon+2; the input-arrived-no-click class reads pon+2 clickN+0 (the synth class the unified counter would misfile as REGISTERED); the dispatch drop reads all-flat; the clickAt rides the page clock
+  ok:   the discriminator table: clean tap = silent; input-arrived-no-click = pon=1; no-input = pon=0; non-clickable = silent (the hit-test gate)
+  ok:   the src-attribution table: src=tap/link answer a pending tap; typed/restore/none NEVER do (the omnibox misattribution killed — the owner's 3.2 s home-tap case)
+C. T2 — THE DHAKATRIBUNE VARIANCE BAND (the finish-phase breakdown)
+  FAIL: the Tab's finish-phase fields (paintAt / tailAt / tailBase / tailSeen / tailPending)
+  FAIL: the fields reset with the document (the onPageStarted reset block)
+  FAIL: THE FIRST-PAINT STAMP: one Choreographer frame callback at the commit (the first frame after the committed content exists — the API-29-honest proxy)
+  FAIL: THE AD-TAIL WATCHER: armed at finish, ~700 ms polls, one-watcher-per-tab
+  FAIL: the poll cap (5 polls ~3.5 s — the never-quiet tail named with adTailSettle=-1)
+  FAIL: THE BREAKDOWN LINE: 'ux phases host= commitToPaint= paintToFinish= adTailSettle= tailReq=' (commit->firstPaint->finish->adTailSettle — the ad-tail network variance separates from code)
+  ok:   the quiet sim: no new consults between consecutive polls = settled; tailReq = the finish->settle consult count (2)
+  ok:   the cap sim: a never-quiet tail emits adTailSettle=-1 with its own tailReq (the honest timeout)
+  ok:   the late ms math: downToClick = __boltClickAt - the DOWN page-clock snapshot (800 in the sim)
+D. THE FROZEN SET (spot pins — the round touched NOTHING else)
+  ok:   the E2 default stays ON (the beta72 promotion — the brief's 'do NOT touch it' honored)
+  ok:   the verdict-learning leg stays (the probe runs ONLY for unlearned hosts — verified correct by the brain's analysis)
+  ok:   the allowed-bit re-assert stays
+  ok:   the beta69 consult fix stays (the tab-derived pageHost)
+  ok:   the ad-probe stays
+  ok:   the beta71 watchdog bar stays (the start-anchored poll)
+  ok:   the unclamped measurement layer stays (the ux-nav usable= math)
+  ok:   noteUxDark count == 16 (the dark-tail stamps)
+  ok:   the tcpix hot-path retirement stays (no call sites)
+  ok:   the E2 per-host diag line stays
+E. THE VERSION PINS + THE WIRING
+  FAIL: build.gradle: versionCode 220 / versionName 1.4.37-beta73
+  ok:   the About changelog order (beta73 at [0], beta72 slid to [1], beta71 to [2])
+  FAIL: this round's gate is wired into release.sh (rung #165 — 164 live before)
+
+instant_load_probe_beta73: 27 FAILURE(S)
+  - MediaHook.clickCounterJs exists (the page-side witness the brief asked for 'via the media hook' — this IS the media hook's every-document core payload)
+  - the counter is COMPOSED into core() behind the __boltCoreArmed guard (main frame only, once per document — every page carries the witness)
+  - THE HIT-TEST: elementFromPoint(x,y).closest(<the clickable family a/button/role/onclick/input/select/textarea/label>) at the tap's own CSS point — only a CLICKABLE target arms the drop check (the qwen-chat / empty-area false positives die here)
+  - the DOWN-time baseline fields (the page clock + both counters + the hit verdict; -1 = the read never landed)
+  - the DOWN read's landing parses all four segments
+  - THE HIT-TEST GATE at the check: a non-clickable target never arms the line (beta72's qwen-chat false-positive class dead)
+  - a click registered in-window = a clean gesture (SILENT — the probe family's law)
+  - a DOWN read that never landed = the honest silence (no baseline, no line)
+  - a src-gated nav answered in-window = clean (SILENT)
+  - THE DROP LINE: 'touch drop host= kb= load= renderer= clickable=1 fling=<0|1> pon=<0|1> downToClick=-1' (the brief's fields + the input-arrival discriminator)
+  - the LATE window: a delayed click logs downToClick=<ms> (late) — the synth-delay class, the ms the page-clock delta from the DOWN snapshot
+  - a delayed src-gated nav logs its own late line
+  - the beta72 DOWN->NAV signal is RETIRED (the false-positive machine is dead — the comment-truth law)
+  - THE FLING FIELD: the scrollLive latch at the DOWN instant (the first-tap-stops-a-fling suspect)
+  - the CSS-point mapping rides the page scale (view px / scale; the pinch-offset approximation named in the comment)
+  - SRC-ATTRIBUTION: only src=tap|link answers a pending tap — NEVER src=typed/restore/none (the omnibox misattribution killed)
+  - the nav leg rides AFTER the attribution ladder (the computed src — the call moved from the top of onPageStarted, the misattribution root)
+  - the OLD call site (top of onPageStarted, pre-attribution) is gone
+  - the counter sim: a normal tap reads clickN+1/pon+2; the input-arrived-no-click class reads pon+2 clickN+0 (the synth class the unified counter would misfile as REGISTERED); the dispatch drop reads all-flat; the clickAt rides the page clock
+  - the Tab's finish-phase fields (paintAt / tailAt / tailBase / tailSeen / tailPending)
+  - the fields reset with the document (the onPageStarted reset block)
+  - THE FIRST-PAINT STAMP: one Choreographer frame callback at the commit (the first frame after the committed content exists — the API-29-honest proxy)
+  - THE AD-TAIL WATCHER: armed at finish, ~700 ms polls, one-watcher-per-tab
+  - the poll cap (5 polls ~3.5 s — the never-quiet tail named with adTailSettle=-1)
+  - THE BREAKDOWN LINE: 'ux phases host= commitToPaint= paintToFinish= adTailSettle= tailReq=' (commit->firstPaint->finish->adTailSettle — the ad-tail network variance separates from code)
+  - build.gradle: versionCode 220 / versionName 1.4.37-beta73
+  - this round's gate is wired into release.sh (rung #165 — 164 live before)

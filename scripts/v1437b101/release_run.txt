@@ -1,0 +1,18 @@
+CI RUN 52581256215 — release — workflow_dispatch on ref wip/v1437 — tag input v1.4.37-beta101
+  head_sha 5ec553ef807d3e4312604f6bbdcaa4b6b89bf286
+  started 2026-12-29T18:02:55Z, completed 2026-12-29T18:14:59Z, conclusion SUCCESS
+  https://github.com/arfan1210/bolt-browser/actions/runs/52581256215
+TAG TRAIL: tag v1.4.37-beta101 created at 5ec553ef by the one-off tag-bootstrap workflow
+  (run 52581209786, temporary branch ci/mktag-b101 at 2ecf608d): GITHUB_TOKEN tag push +
+  workflow_dispatch with input tag=v1.4.37-beta101 (the documented GITHUB_TOKEN
+  workflow_dispatch exception). The tag tree and the wip/v1437 tree carry no trace of it.
+Rung #194 test_v1522 wired; GATE SLICE [1..200] ALL GREEN; Robolectric 140/0/0/3; launch smoke OK.
+SOURCE release id 502819667: https://github.com/arfan1210/bolt-browser/releases/tag/v1.4.37-beta101
+RELEASES release id 502819785: https://github.com/arfan1210/bolt-browser-releases/releases/tag/v1.4.37-beta101
+  prerelease=true BOTH; asset Bolt-v1.4.37-beta101.apk 2876127 B on BOTH
+  sha256 32fe194abc2e4f7f4fe6fee6c1038f7d38e0598f531c308b0906abd71e6485fe
+  md5 6940416eaa1164c928a9d62192bf2eb4
+  anonymous download-back on BOTH repos: byte-identical (cmp), aapt2 badging
+  versionCode 248 / versionName 1.4.37-beta101
+  signer cert bcd57eb42ca770a340f78ad64b56999d6238f88ab194cc8c787ee46082938ae4 EXACT
+/latest stays v1.4.36 (vc150; prerelease=false)

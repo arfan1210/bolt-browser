@@ -1,0 +1,9 @@
+# Python gate ladder on the beta111 tree (zai's workspace) — 197 rungs from release.sh
+# Final tree: PASS 195  FAIL 2
+ #   FAIL scripts/test_v1437d.py   (needs the Android classpath for javac — passes in CI)
+ #   FAIL scripts/test_v1437e.py   (same: org.json on the compile classpath — passes in CI)
+# NOTE: 11 gates read the tree from /home/z/my-project/bolt-browser and were
+# silently masked in zai's workspace during the first pass (file error before
+# their checks). One of them (test_reloadgate) had a REAL failure that CI
+# caught (run 52963043672). With the path linked, all 11 now run locally.
+# CI runs the full ladder — the arbiter. CI run on the final head: see publish_meta.json.

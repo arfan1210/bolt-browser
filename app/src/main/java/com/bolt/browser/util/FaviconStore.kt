@@ -67,7 +67,10 @@ object FaviconStore {
     // takes over), a fresh store() write stamps the just-saved file, so
     // "oldest" genuinely means "least recently used", surviving restarts.
     const val MAX_ICONS = 1000
-    const val MAX_BYTES = 50L * 1024 * 1024
+    // v1.4.37-beta108 (P3.2): 50 MB -> 1 MB. Icons are re-downloadable
+    // cache-class; the owner's beta107 log carried favicons=2416kb under a
+    // budget that could never trigger. The same LRU sweep enforces it.
+    const val MAX_BYTES = 1024L * 1024L
 
     // v1.3.79 — THE MEMORY LAYER. store() now rides the background executor
     // (the v1.3.79 perf pass: onReceivedIcon used to PNG-encode + write on
@@ -360,6 +363,104 @@ object FaviconStore {
                 } catch (ignored: Throwable) {}
             }
         }
+    }
+
+    /** v1.4.37-beta108 (P3.2) — apply the disk budget to an EXISTING dir
+     *  (a cap that was lowered, or a sweep the stores never reached): the
+     *  same LRU selection, no protected file, the memory entries of every
+     *  victim dropped. Returns the bytes freed. */
+    @JvmStatic
+    fun sweepOverBudget(c: Context): Long {
+        try {
+            val dir = dir(c)
+            if (!dir.isDirectory) return 0L
+            synchronized(mem) {
+                val fs = dir.listFiles() ?: return 0L
+                val icons = fs.filter { it.isFile && it.name.endsWith(".png") && !it.name.endsWith(".miss") }
+                if (icons.isEmpty()) return 0L
+                // block-accurate: the budget and Android count 4 KB units,
+                // not logical lengths (a 50,000-byte icon costs 51,200)
+                val stamps = icons.map { Pair(try { it.lastModified() } catch (t: Throwable) { 0L },
+                        try { StorageTruth.nodeBytes(it) } catch (t: Throwable) { 0L }) }
+                var freed = 0L
+                // v1.4.37-beta110 (P6.3) — THE EXACT CAP: the beta109 log
+                // still read favicons=1092kb under a 1024 KB cap. THE MATH:
+                // the old selection counted only .png logical/block bytes and
+                // left the .miss backoff flags + the directory's own blocks
+                // outside the budget. The sweep now aims 64 KB UNDER the cap
+                // (headroom for the dir's own blocks + one new icon) so the
+                // StorageTruth class lands <= 1024 KB after every sweep.
+                val pngBudget = Math.max(1L, MAX_BYTES - 64L * 1024L)
+                for (idx in selectEvictions(stamps, -1, MAX_ICONS, pngBudget)) {
+                    val victim = icons[idx]
+                    val b = StorageTruth.nodeBytes(victim)
+                    if (victim.delete()) freed += b
+                    val host = hostOf(victim)
+                    if (host != null) {
+                        try { mem.remove(host) } catch (ignored: Throwable) {}
+                    }
+                }
+                // the 0-byte .miss backoff flags cost a block each and are
+                // re-creatable: when the class still reads over the cap the
+                // oldest ones go too (never an icon).
+                var total = try { com.bolt.browser.core.Tab.treeBytes(dir) } catch (t: Throwable) { 0L }
+                if (total > MAX_BYTES) {
+                    val misses = fs.filter { it.isFile && it.name.endsWith(".miss") }
+                        .sortedBy { try { it.lastModified() } catch (t: Throwable) { 0L } }
+                    for (m in misses) {
+                        if (total <= MAX_BYTES) break
+                        val b = StorageTruth.nodeBytes(m)
+                        if (m.delete()) { freed += b; total -= b }
+                    }
+                }
+                var totalKb = (try { com.bolt.browser.core.Tab.treeBytes(dir) } catch (t: Throwable) { 0L }) / 1024L
+                // v1.4.37-beta109 (P4.1) — the 1 MB LRU cap now names what it
+                // reclaimed, and it runs at startup + exit (CacheGuard).
+                // v1.4.37-beta110 (P6.3): the resulting class size is named
+                // too (exact <= 1024kb proof in the next field log).
+                try { Diag.log(c, "favicons evict freedBytes=$freed total=${totalKb}kb") } catch (_: Throwable) {}
+                return freed
+            }
+        } catch (t: Throwable) { return 0L }
+    }
+
+    /** v1.4.37-beta116 (P1, zai-B) — THE BUDGET LADDER'S FAVICON RUNG:
+     *  clear the whole class (icons + .miss backoff flags, block-measured).
+     *  Pure cache: every icon re-fetches as the owner browses. Runs ONLY
+     *  under data-axis budget pressure (the 1 MB LRU cap owns the
+     *  steady state). Returns the freed bytes. */
+    fun clearAll(c: Context): Long {
+        try {
+            val d = dir(c)
+            if (!d.isDirectory) return 0L
+            var freed = 0L
+            synchronized(mem) {
+                val fs = d.listFiles() ?: return 0L
+                for (f in fs) {
+                    if (!f.isFile) continue
+                    if (!f.name.endsWith(".png") && !f.name.endsWith(".miss")) continue
+                    val b = StorageTruth.nodeBytes(f)
+                    if (f.delete()) {
+                        freed += b
+                        val host = hostOf(f)
+                        if (host != null) {
+                            try { mem.remove(host) } catch (ignored: Throwable) {}
+                            try {
+                                synchronized(tileCache) {
+                                    val it = tileCache.entries.iterator()
+                                    while (it.hasNext())
+                                        if (it.next().key.startsWith("$host|")) it.remove()
+                                }
+                            } catch (ignored: Throwable) {}
+                        }
+                    }
+                }
+            }
+            if (freed > 0L) try {
+                Diag.log(c, "favicons clear freedBytes=" + freed)
+            } catch (_: Throwable) {}
+            return freed
+        } catch (t: Throwable) { return 0L }
     }
 
     /** decode an icon file's name back to its host key (base64url, no

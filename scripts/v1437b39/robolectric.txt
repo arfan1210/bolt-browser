@@ -1,0 +1,2 @@
+# THE beta80 Robolectric suite (the XML counts line — the tally from the merged XMLs, 2026-12-26)
+Robolectric: 98 tests / 0 failures / 0 errors / 3 skipped (24 suites; the beta79 baseline was 98/0/3 — the arena's ViewResolutionTest rework carries the delta)

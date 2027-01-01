@@ -16,7 +16,7 @@
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:orientation="vertical" android:layout_width="match_parent"
     android:layout_height="wrap_content" android:background="@drawable/bg_sheet"
-    android:paddingStart="16dp" android:paddingEnd="16dp" android:paddingBottom="14dp" android:paddingTop="8dp">
+    android:paddingStart="18dp" android:paddingEnd="18dp" android:paddingBottom="14dp" android:paddingTop="8dp">
     <!-- v1.3.36: handle only when bottom-anchored (urlBarBottom); the
          top-anchored dropdown hides it — it hangs from the edge instead -->
     <View android:id="@+id/omni_handle" android:layout_width="36dp" android:layout_height="4dp"

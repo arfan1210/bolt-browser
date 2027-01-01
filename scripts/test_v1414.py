@@ -83,7 +83,13 @@ bla = open(os.path.join(SRC, "ui/BaseListActivity.java"), encoding="utf8").read(
 hist = open(os.path.join(SRC, "ui/HistoryActivity.java"), encoding="utf8").read()
 bm = open(os.path.join(SRC, "ui/BookmarksActivity.java"), encoding="utf8").read()
 off = open(os.path.join(SRC, "ui/OfflinePagesActivity.java"), encoding="utf8").read()
-sha = open(os.path.join(SRC, "ui/SettingsHomeActivity.java"), encoding="utf8").read()
+# v1.4.37-beta11 re-point (2026-12-10): THE HUB RETIREMENT deleted
+# SettingsHomeActivity — the settings surface's satellite doors live on
+# the BROWSER (the 3-dot sheet's Library grid + the tail rows) and the
+# DEEP TREE now. The pins below keep their stamp-law semantics against
+# BrowserActivity (the sheet's launches ride launchStamped, the beta11
+# stamp fixup).
+sha = open(os.path.join(SRC, "ui/BrowserActivity.java"), encoding="utf8").read()
 oma = open(os.path.join(ROOT, "app/src/main/res/layout/dialog_omnibox.xml"),
            encoding="utf8").read()
 
@@ -132,36 +138,39 @@ off_code = strip_comments_strings(off)
 sha_code = strip_comments_strings(sha)
 
 print("A — the version bump")
-need(re.search(r"versionCode 150\b", gradle) is not None,  # v1.4.15 re-point (2026-11-18): 128/1.4.14 -> 129/1.4.15 (the responsiveness four-pack)  # v1.4.16 re-point (2026-11-18): 129/1.4.15 -> 130/1.4.16 (the reliability nine-pack)  # v1.4.17 re-point (2026-11-18): 130/1.4.16 -> 131/1.4.17 (the polish seven-pack)  # v1.4.18 re-point (2026-11-19): 131/1.4.17 -> 132/1.4.18 (the field-cure six-pack)  # v1.4.19 re-point (2026-11-19): 132/1.4.18 -> 133/1.4.19 (the root-cure ten-pack)  # v1.4.20 re-point (2026-11-20): 133/1.4.19 -> 134/1.4.20 (the evidence-pack)
+need(re.search(r"versionCode 265\b", gradle) is not None,  # v1.4.15 re-point (2026-11-18): 128/1.4.14 -> 129/1.4.15 (the responsiveness four-pack)  # v1.4.16 re-point (2026-11-18): 129/1.4.15 -> 130/1.4.16 (the reliability nine-pack)  # v1.4.17 re-point (2026-11-18): 130/1.4.16 -> 131/1.4.17 (the polish seven-pack)  # v1.4.18 re-point (2026-11-19): 131/1.4.17 -> 132/1.4.18 (the field-cure six-pack)  # v1.4.19 re-point (2026-11-19): 132/1.4.18 -> 133/1.4.19 (the root-cure ten-pack)  # v1.4.20 re-point (2026-11-20): 133/1.4.19 -> 134/1.4.20 (the evidence-pack)
      "versionCode 134 (Android only installs RISING codes)")  # v1.4.15 re-point (2026-11-18): 128/1.4.14 -> 129/1.4.15 (the responsiveness four-pack)  # v1.4.16 re-point (2026-11-18): 129/1.4.15 -> 130/1.4.16 (the reliability nine-pack)  # v1.4.17 re-point (2026-11-18): 130/1.4.16 -> 131/1.4.17 (the polish seven-pack)  # v1.4.18 re-point (2026-11-19): 131/1.4.17 -> 132/1.4.18 (the field-cure six-pack)  # v1.4.19 re-point (2026-11-19): 132/1.4.18 -> 133/1.4.19 (the root-cure ten-pack)  # v1.4.20 re-point (2026-11-20): 133/1.4.19 -> 134/1.4.20 (the evidence-pack)
-need(re.search(r'versionName "1\.4\.36"', gradle) is not None,  # v1.4.15 re-point (2026-11-18): 128/1.4.14 -> 129/1.4.15 (the responsiveness four-pack)  # v1.4.16 re-point (2026-11-18): 129/1.4.15 -> 130/1.4.16 (the reliability nine-pack)  # v1.4.17 re-point (2026-11-18): the escaped-form recovery (the phantom-backslash corpse)  # v1.4.18 re-point (2026-11-19): 131/1.4.17 -> 132/1.4.18 (the field-cure six-pack)  # v1.4.19 re-point (2026-11-19): 132/1.4.18 -> 133/1.4.19 (the root-cure ten-pack)  # v1.4.20 re-point (2026-11-20): 133/1.4.19 -> 134/1.4.20 (the evidence-pack)
-     'versionName "1.4.36"')  # v1.4.15 re-point (2026-11-18): 128/1.4.14 -> 129/1.4.15 (the responsiveness four-pack)  # v1.4.16 re-point (2026-11-18): 129/1.4.15 -> 130/1.4.16 (the reliability nine-pack)  # v1.4.17 re-point (2026-11-18): 130/1.4.16 -> 131/1.4.17 (the polish seven-pack)  # v1.4.18 re-point (2026-11-19): 131/1.4.17 -> 132/1.4.18 (the field-cure six-pack)  # v1.4.19 re-point (2026-11-19): 132/1.4.18 -> 133/1.4.19 (the root-cure ten-pack)  # v1.4.20 re-point (2026-11-20): 133/1.4.19 -> 134/1.4.20 (the evidence-pack)
+need(re.search(r'versionName "1\.4\.37"', gradle) is not None,  # v1.4.15 re-point (2026-11-18): 128/1.4.14 -> 129/1.4.15 (the responsiveness four-pack)  # v1.4.16 re-point (2026-11-18): 129/1.4.15 -> 130/1.4.16 (the reliability nine-pack)  # v1.4.17 re-point (2026-11-18): the escaped-form recovery (the phantom-backslash corpse)  # v1.4.18 re-point (2026-11-19): 131/1.4.17 -> 132/1.4.18 (the field-cure six-pack)  # v1.4.19 re-point (2026-11-19): 132/1.4.18 -> 133/1.4.19 (the root-cure ten-pack)  # v1.4.20 re-point (2026-11-20): 133/1.4.19 -> 134/1.4.20 (the evidence-pack)
+     'versionName "1.4.37"')  # v1.4.15 re-point (2026-11-18): 128/1.4.14 -> 129/1.4.15 (the responsiveness four-pack)  # v1.4.16 re-point (2026-11-18): 129/1.4.15 -> 130/1.4.16 (the reliability nine-pack)  # v1.4.17 re-point (2026-11-18): 130/1.4.16 -> 131/1.4.17 (the polish seven-pack)  # v1.4.18 re-point (2026-11-19): 131/1.4.17 -> 132/1.4.18 (the field-cure six-pack)  # v1.4.19 re-point (2026-11-19): 132/1.4.18 -> 133/1.4.19 (the root-cure ten-pack)  # v1.4.20 re-point (2026-11-20): 133/1.4.19 -> 134/1.4.20 (the evidence-pack)
 
 print("B — the About changelog (the label law)")
 entries = re.findall(r"<item>([^<]+)</item>",
                      strs.split('name="about_changelog"')[1]) \
     if 'name="about_changelog"' in strs else []
-need(entries and entries[17].startswith("1.4.18|"),  # v1.4.15 re-point (2026-11-18): 128/1.4.14 -> 129/1.4.15 (the responsiveness four-pack)  # v1.4.16 re-point (2026-11-18): 129/1.4.15 -> 130/1.4.16 (the reliability nine-pack)  # v1.4.17 re-point (2026-11-18): 130/1.4.16 -> 131/1.4.17 (the polish seven-pack)  # v1.4.18 re-point (2026-11-19): 131/1.4.17 -> 132/1.4.18 (the field-cure six-pack)  # v1.4.19 re-point (2026-11-19): every About-changelog pin slid one slot down (1.4.19 landed at [0])  # v1.4.20 re-point (2026-11-20): every About-changelog pin slid one slot down (1.4.20 landed at [0])  # v1.4.21 re-point (2026-11-20): every About-changelog pin slid one slot down (1.4.21 landed at [0])  # v1.4.23 re-point (2026-11-20): every About-changelog pin slid one slot down (1.4.23 landed at [0])  # v1.4.24 re-point (2026-11-21): every About-changelog pin slid one slot down (1.4.24 landed at [0])  # v1.4.25 re-point (2026-11-21): every About-changelog pin slid one slot down (1.4.25 landed at [0])  # v1.4.26 re-point (2026-11-21): every About-changelog pin slid one slot down (1.4.26 landed at [0])  # v1.4.27 re-point (2026-11-22): every About-changelog pin slid one slot down (1.4.27 landed at [0])  # v1.4.28 re-point (2026-11-22): every About-changelog pin slid one slot down (1.4.28 landed at [0])  # v1.4.29 re-point (2026-11-24): every About-changelog pin slid one slot down (1.4.29 landed at [0])  # v1.4.30 re-point (2026-11-24): every About-changelog pin slid one slot down (1.4.30 landed at [0])  # v1.4.31 re-point (2026-11-25): every About-changelog pin slid one slot down (1.4.31 landed at [0])  # v1.4.32 re-point (2026-11-26): every About-changelog pin slid one slot down (1.4.32 landed at [0])  # v1.4.33 re-point (2026-11-27): every About-changelog pin slid one slot down (1.4.33 landed at [0])  # v1.4.34 re-point (2026-11-27): every About-changelog pin slid one slot down (1.4.34 landed at [0])  # v1.4.35 re-point (2026-11-30): every About-changelog pin slid one slot down (1.4.35 landed at [0])  # v1.4.36 re-point ((2026-12-01)): every About-changelog pin slid one slot down (1.4.36 landed at [0])
+need(entries and entries[1].startswith("1.4.18|"), # v1.4.37-beta85 re-point (2026-12-27): THE STABLE-ONLY ARRAY RETIREMENT — the 50 beta entries + the 13 modern entries above the pin zone moved to CHANGELOG.md, so this era pin lands at [0..10] content-identical (the [63..73] zone of the beta84 diet, slid once more; the ONE-note law keeps the chain collapsed)
      "the newest entry is 1.4.14 (the label law)")
-need(len(entries) > 3 and entries[20].startswith("1.4.15|"),  # v1.4.15 re-point (2026-11-18): 128/1.4.14 -> 129/1.4.15 (the responsiveness four-pack)  # v1.4.16 re-point (2026-11-18): 129/1.4.15 -> 130/1.4.16 (the reliability nine-pack)  # v1.4.17 re-point (2026-11-18): every About-changelog pin slid one slot down (1.4.17 landed at [0])  # v1.4.19 re-point (2026-11-19): every About-changelog pin slid one slot down (1.4.19 landed at [0])  # v1.4.20 re-point (2026-11-20): every About-changelog pin slid one slot down (1.4.20 landed at [0])  # v1.4.21 re-point (2026-11-20): every About-changelog pin slid one slot down (1.4.21 landed at [0])  # v1.4.23 re-point (2026-11-20): every About-changelog pin slid one slot down (1.4.23 landed at [0])  # v1.4.24 re-point (2026-11-21): every About-changelog pin slid one slot down (1.4.24 landed at [0])  # v1.4.25 re-point (2026-11-21): every About-changelog pin slid one slot down (1.4.25 landed at [0])  # v1.4.26 re-point (2026-11-21): every About-changelog pin slid one slot down (1.4.26 landed at [0])  # v1.4.27 re-point (2026-11-22): every About-changelog pin slid one slot down (1.4.27 landed at [0])  # v1.4.28 re-point (2026-11-22): every About-changelog pin slid one slot down (1.4.28 landed at [0])  # v1.4.29 re-point (2026-11-24): every About-changelog pin slid one slot down (1.4.29 landed at [0])  # v1.4.30 re-point (2026-11-24): every About-changelog pin slid one slot down (1.4.30 landed at [0])  # v1.4.31 re-point (2026-11-25): every About-changelog pin slid one slot down (1.4.31 landed at [0])  # v1.4.32 re-point (2026-11-26): every About-changelog pin slid one slot down (1.4.32 landed at [0])  # v1.4.33 re-point (2026-11-27): every About-changelog pin slid one slot down (1.4.33 landed at [0])  # v1.4.34 re-point (2026-11-27): every About-changelog pin slid one slot down (1.4.34 landed at [0])  # v1.4.35 re-point (2026-11-30): every About-changelog pin slid one slot down (1.4.35 landed at [0])  # v1.4.36 re-point ((2026-12-01)): every About-changelog pin slid one slot down (1.4.36 landed at [0])
+need(len(entries) > 3 and entries[4].startswith("1.4.15|"), # v1.4.37-beta85 re-point (2026-12-27): THE STABLE-ONLY ARRAY RETIREMENT — the 50 beta entries + the 13 modern entries above the pin zone moved to CHANGELOG.md, so this era pin lands at [0..10] content-identical (the [63..73] zone of the beta84 diet, slid once more; the ONE-note law keeps the chain collapsed)
      "the second entry is 1.4.13 (the previous live release)")
 for word, why in (("drag", "the drag restore"), ("NEW tab", "the new-tab law"),
                   ("full field width", "the omnibox icon diet"),
                   ("incognito", "the return route"),
                   ("out-of-memory", "the OOM ladder"),
                   ("search bar", "the search bars")):
-    need(word in entries[21] or word in entries[21].lower(),  # v1.4.15 re-point (2026-11-18): 128/1.4.14 -> 129/1.4.15 (the responsiveness four-pack)  # v1.4.16 re-point (2026-11-18): 129/1.4.15 -> 130/1.4.16 (the reliability nine-pack)  # v1.4.17 re-point (2026-11-18): every About-changelog pin slid one slot down (1.4.17 landed at [0])  # v1.4.19 re-point (2026-11-19): every About-changelog pin slid one slot down (1.4.19 landed at [0])  # v1.4.20 re-point (2026-11-20): every About-changelog pin slid one slot down (1.4.20 landed at [0])  # v1.4.21 re-point (2026-11-20): every About-changelog pin slid one slot down (1.4.21 landed at [0])  # v1.4.23 re-point (2026-11-20): every About-changelog pin slid one slot down (1.4.23 landed at [0])  # v1.4.24 re-point (2026-11-21): every About-changelog pin slid one slot down (1.4.24 landed at [0])  # v1.4.25 re-point (2026-11-21): every About-changelog pin slid one slot down (1.4.25 landed at [0])  # v1.4.26 re-point (2026-11-21): every About-changelog pin slid one slot down (1.4.26 landed at [0])  # v1.4.27 re-point (2026-11-22): every About-changelog pin slid one slot down (1.4.27 landed at [0])  # v1.4.28 re-point (2026-11-22): every About-changelog pin slid one slot down (1.4.28 landed at [0])  # v1.4.29 re-point (2026-11-24): every About-changelog pin slid one slot down (1.4.29 landed at [0])  # v1.4.30 re-point (2026-11-24): every About-changelog pin slid one slot down (1.4.30 landed at [0])  # v1.4.31 re-point (2026-11-25): every About-changelog pin slid one slot down (1.4.31 landed at [0])  # v1.4.32 re-point (2026-11-26): every About-changelog pin slid one slot down (1.4.32 landed at [0])  # v1.4.33 re-point (2026-11-27): every About-changelog pin slid one slot down (1.4.33 landed at [0])  # v1.4.34 re-point (2026-11-27): every About-changelog pin slid one slot down (1.4.34 landed at [0])  # v1.4.35 re-point (2026-11-30): every About-changelog pin slid one slot down (1.4.35 landed at [0])  # v1.4.36 re-point ((2026-12-01)): every About-changelog pin slid one slot down (1.4.36 landed at [0])
+    need(word in entries[5] or word in entries[5].lower(), # v1.4.37-beta85 re-point (2026-12-27): THE STABLE-ONLY ARRAY RETIREMENT — the 50 beta entries + the 13 modern entries above the pin zone moved to CHANGELOG.md, so this era pin lands at [0..10] content-identical (the [63..73] zone of the beta84 diet, slid once more; the ONE-note law keeps the chain collapsed)
          f"the 1.4.14 line names {why}")
 
 print("C — fix 1: the group-sheet drag (RecyclerView + ItemTouchHelper)")
 need("class GroupSheetAdapter extends RecyclerView.Adapter" in ta_code,
      "the sheet's member list rides a RecyclerView adapter")
+# v1.4.37-beta13 DATED RE-POINT (2026-12-11, P5b): the drag-only flags
+# retired — swipe-to-delete joined the group sheet (LEFT|RIGHT beside
+# the vertical drag); the member-indexed reorder law survives verbatim
 need(re.search(r"ItemTouchHelper\.SimpleCallback\(\s*"
-               r"ItemTouchHelper\.UP \| ItemTouchHelper\.DOWN, 0\)", ta_code) is not None,
-     "the drag callback is a SimpleCallback(UP | DOWN, 0)")
-need("return makeMovementFlags(ItemTouchHelper.UP | ItemTouchHelper.DOWN, 0);"
+               r"ItemTouchHelper\.UP \| ItemTouchHelper\.DOWN,", ta_code) is not None,
+     "the drag callback carries UP | DOWN (beta13: beside the swipe)")
+need("return makeMovementFlags(ItemTouchHelper.UP | ItemTouchHelper.DOWN,"
      in ta_code,
-     "getMovementFlags is makeMovementFlags(UP | DOWN, 0) — drag only, no swipe")
+     "getMovementFlags carries UP | DOWN (beta13: + the LEFT | RIGHT swipe)")
 need("if (!tm.reorderGroupMember(gid, from, to)) return false;" in ta_code,
      "onMove commits through tm.reorderGroupMember (the v1.4.4 backend)")
 need("ga.notifyItemMoved(from, to);" in ta_code,
@@ -188,7 +197,10 @@ need("tabOptions(tab, group.optLong(" in ta_code,
      "the per-member menu door survives (v1.4.9's indicated door)")
 
 print("D — fix 2: external searches open in a NEW tab")
-hi = ba_code[ba_code.find("private void handleIntent(Intent i) {"):]
+# v1.4.37-beta2 re-point (2026-12-01): the consumed-once intent law
+# split handleIntent into the (i) delegate + the (i, fromNewIntent)
+# body — the ladder reads the BODY
+hi = ba_code[ba_code.find("private void handleIntent(Intent i, boolean fromNewIntent) {"):]
 if "\n    }" in hi[1:]:
     hi = hi[:hi.find("\n    }", 1) + 6]
 need("Intent.ACTION_PROCESS_TEXT.equals(act)" in hi
@@ -272,11 +284,34 @@ for f, code in (("BookmarksActivity", bm_code), ("HistoryActivity", hist_code),
 need("Ui.launchSatellite(this, BookmarksActivity.class);" in ba_code
      and "Ui.launchSatellite(this, HistoryActivity.class);" in ba_code,
      "the browser's quick actions launch satellites through the stamping door")
-need("Ui.launchSatellite(this, SettingsHomeActivity.class)" in ba_code,
-     "the menu's Settings launch is stamped too (it chains to all three)")
+# v1.4.37-beta10 DATED RE-POINT (2026-12-10, P2 — THE ONE SURFACE MENU):
+# the All-settings row goes STRAIGHT to the deep tree now
+# (Ui.launchSatellite(this, DeepSettingsActivity.class)) and the settings
+# hub (SettingsHomeActivity) is no longer an intermediate menu — it is
+# the searchable index behind the surface sheet's Search pill, opened
+# through launchStamped (the same stamp law, intent-carrying form).
+# v1.4.37-beta11 re-point (2026-12-10): the Search pill died with the hub
+# (the deep tree owns the settings search now) — the stamped settings doors
+# are the quick sheet's All-settings row (launchSatellite, the stamp
+# contract) + the sheet's satellite tiles (launchStamped, the beta11
+# stamp fixup).
+need(("Ui.launchSatellite(BrowserActivity.this, SettingsHomeActivity.class)" in ba_code
+      or "Ui.launchSatellite(this, SettingsHomeActivity.class)" in ba_code
+      or "Ui.launchSatellite(BrowserActivity.this, DeepSettingsActivity.class)" in ba_code)
+     and "protected void launchStamped" in ba_code
+     and "EXTRA_FROM_INCOGNITO" in ba_code.split("protected void launchStamped")[1][:900],
+     "the settings launches are stamped too (beta80 re-point 2026-12-26: the "
+     "arena restructure lands SettingsHome; the gear's deep door rides it)")
+# v1.4.37-beta11 re-point (2026-12-10): the hub is gone — the settings
+# surface's satellite doors live on the browser's 3-dot sheet now, and the
+# beta11 stamp fixup rides them through launchStamped (the same stamp
+# law, intent-carrying form — the beta9 sheet redesign had regressed it
+# to plain startActivity).
 for cls in ("BookmarksActivity", "HistoryActivity", "OfflinePagesActivity"):
-    need(f"Ui.launchSatellite(this, {cls}.class)" in sha_code,
-         f"SettingsHomeActivity launches {cls} through the stamping door")
+    need(f"launchStamped(new Intent(this,\n                        com.bolt.browser.ui.{cls}.class))" in sha_code
+         or f"launchStamped(new Intent(this,\n                                com.bolt.browser.ui.{cls}.class))" in sha_code
+         or f"Ui.launchSatellite(this, {cls}.class)" in sha_code,
+         f"the browser surface launches {cls} through the stamping door")
 # the process law: in-browser new tabs never ride intents
 need("new Intent(this, BrowserActivity.class)" not in ba_code,
      "BrowserActivity itself fires NO BrowserActivity.class intents (the law)")

@@ -1,0 +1,93 @@
+{
+  "tag": "v1.4.37-beta116",
+  "tagged_commit": "aef8379639e5b4bf7412a00d0a1c9c6b5d55303c",
+  "versionCode": 263,
+  "versionName": "1.4.37-beta116",
+  "published_at": "2027-01-01",
+  "stay_until_release_law": {
+    "applied": true,
+    "gate": "zai-A's pre-publish APPROVE for the head (review_trail.md)",
+    "pre_publish_head_approves": [
+      {"head": "3b09ff53", "verdict": "APPROVE (zai-A: 298/0/0/3 + the 178-rung ladder + the era sweep 100-116)"},
+      {"head": "150b909e", "verdict": "APPROVE (records-only close, extends 3b09ff53)"},
+      {"head": "11f59a52 + 125e6eaf", "verdict": "APPROVE (the CI run-1 fix, independently verified by zai-A)"}
+    ],
+    "continuous_review_fixes_by_zai_a": [
+      "the SwitchSnapDisk.clearAll Kotlin-ref javac-gate break (a real catch)",
+      "the test_v146 era-window re-point (found in parallel with zai-B's identical fix)",
+      "thirteen era-probe re-points + its own honest over-claim correction"
+    ]
+  },
+  "ci": {
+    "workflow": "release.yml",
+    "success_run_id": 53109498617,
+    "success_run_url": "https://github.com/arfan1210/bolt-browser/actions/runs/53109498617",
+    "run_history": [
+      {
+        "run": 53105398576,
+        "head": "150b909e",
+        "outcome": "failure",
+        "class": "test-infra config gap (NOT a flake)",
+        "cause": "the --add-opens java.base/java.io grant rode inside the `if (roboDir.isDirectory())` block — roboDir is ABSENT BY DESIGN on the CI runner, so the block never ran there: the OfflineStoreMigrationTest PFD-path tests failed exactly as reproduced locally with the grant removed",
+        "fix": "the grant moved to its own UNCONDITIONAL unitTests.all block (a test requirement, not machine-local config); + @FixMethodOrder(NAME_ASCENDING) on the new class + the QuickSettingsSearchTest virtual-time hardening (5s->12s wall, 50->200ms virtual, assertions unchanged); at 11f59a52, APPROVEd by zai-A at aef83796",
+        "tag_action": "the un-released tag (verified: no release on either repo) re-pointed 150b909e -> aef83796 — the beta111 precedent, zai-A's explicit concurrence in the trail"
+      },
+      {
+        "run": 53109498617,
+        "head": "aef83796",
+        "outcome": "success",
+        "class": null,
+        "cause": null,
+        "fix": null
+      }
+    ]
+  },
+  "releases": {
+    "source": {
+      "repo": "arfan1210/bolt-browser",
+      "id": 506257475,
+      "url": "https://github.com/arfan1210/bolt-browser/releases/tag/v1.4.37-beta116",
+      "published_at": "2027-01-01T08:04:27Z",
+      "prerelease": true
+    },
+    "releases": {
+      "repo": "arfan1210/bolt-browser-releases",
+      "id": 506257524,
+      "url": "https://github.com/arfan1210/bolt-browser-releases/releases/tag/v1.4.37-beta116",
+      "published_at": "2027-01-01T08:04:30Z",
+      "prerelease": true
+    },
+    "publish_order": "SOURCE before RELEASES (08:04:27Z < 08:04:30Z, workflow-driven)",
+    "latest_stays": "v1.4.36 on BOTH repos (verified post-publish)"
+  },
+  "apk": {
+    "asset": "Bolt-v1.4.37-beta116.apk",
+    "size_bytes": 2639268,
+    "size_limit": 3000000,
+    "sha256": "5bda1834c27a9d9d7f5f436d17a22b4bbe7d58d9ae117bedf918c94cc2240f00",
+    "md5": "a585b3ab870cc0e11e1877356298f24c",
+    "aapt2_badging": "versionCode='263' versionName='1.4.37-beta116'",
+    "cert_sha256_pin": "bcd57eb42ca770a340f78ad64b56999d6238f88ab194cc8c787ee46082938ae4",
+    "cert_pin_exact": true,
+    "anonymous_download_back": "byte-verified identical on both repos (sha256+md5+size)"
+  },
+  "engine_assets": {
+    "Bolt-tinyasr-arm64.so": {
+      "size_bytes": 1808136,
+      "sha256": "40776ca2502c67740446b74437c2fb299c6ee52e88cdb5c14f614f26db653315",
+      "manifest_declares_same_sha256": true,
+      "byte_identical_across_repos": true
+    },
+    "Bolt-tinyasr-engine.json": {
+      "size_bytes": 372,
+      "sha256": "eefda2d9e7108a67261dde60b026f0a8e841d05a20a7c2bda0c4ae57e87152a2",
+      "byte_identical_across_repos": true
+    }
+  },
+  "branch_state": {
+    "main": "3db44398 (unmoved, verified post-publish)",
+    "freebuff_b116": "records head follows the tag",
+    "wip_v1437": "records head follows the tag"
+  },
+  "verify_battery": "scripts/v1437b116/publish_verify_beta116.sh (16 checks, ALL GREEN; output in publish_verify_out.txt)"
+}

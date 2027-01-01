@@ -176,7 +176,7 @@ object BoltAi {
         val title = TextView(a)
         title.text = "\u26A1 Bolt AI"
         title.textSize = 17f
-        title.typeface = Typeface.DEFAULT_BOLD
+        title.typeface = com.bolt.browser.util.Ui.bold()
         title.setTextColor(Fx.txt(a))
         head.addView(title, LinearLayout.LayoutParams(0,
             ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
@@ -774,22 +774,20 @@ object BoltAi {
         val webOn = allowWeb && AiBridge.webEnabled(a) && webAllowedHere(a)
         if (webOn && !webConfirmed) {
             try { Diag.log(a, "ai confirm web") } catch (_: Throwable) {}
-            android.app.AlertDialog.Builder(a)
-                .setTitle("Search the web for this?")
-                .setMessage("To answer with the live web, your QUESTION and " +
-                        "text from a few PUBLIC web pages are sent over the " +
-                        "network (mobile data included). " +
-                        AiBridge.providerName(a) + " writes the answer. " +
-                        "This confirm appears once per app run; the Web chip " +
-                        "in the panel turns it off any time. Never used in " +
-                        "incognito.")
-                .setPositiveButton("Search the web") { d, _ ->
-                    try { d.dismiss() } catch (_: Throwable) {}
-                    webConfirmed = true
-                    askGo(a, userText, attaches, true)
-                }
-                .setNegativeButton(com.bolt.browser.R.string.cancel, null)
-                .show()
+            // v1.4.37-beta115 (P3) — the stock confirm retired onto the
+            // house notice sheet (the audit law: one filled action; a tap
+            // outside = cancel).
+            com.bolt.browser.util.Ui.noticeSheet(a, "Search the web for this?",
+                    "To answer with the live web, your QUESTION and " +
+                    "text from a few PUBLIC web pages are sent over the " +
+                    "network (mobile data included). " +
+                    AiBridge.providerName(a) + " writes the answer. " +
+                    "This confirm appears once per app run; the Web chip " +
+                    "in the panel turns it off any time. Never used in " +
+                    "incognito.", "Search the web") {
+                webConfirmed = true
+                askGo(a, userText, attaches, true)
+            }
             return
         }
         askGo(a, userText, attaches, webOn && webConfirmed)
@@ -906,20 +904,17 @@ object BoltAi {
             if (pageConfirmed) go()
             else {
                 try { Diag.log(a, "ai confirm page") } catch (_: Throwable) {}
-                android.app.AlertDialog.Builder(a)
-                    .setTitle("Send this page to Bolt AI?")
-                    .setMessage("The page's text (title, address and visible " +
-                            "content — up to 12,000 characters) is sent to " +
-                            AiBridge.providerName(a) + ". Everything else in " +
-                            "Bolt stays on-device. This confirm appears once " +
-                            "per app run.")
-                    .setPositiveButton("Send") { d, _ ->
-                        try { d.dismiss() } catch (_: Throwable) {}
-                        pageConfirmed = true
-                        go()
-                    }
-                    .setNegativeButton(com.bolt.browser.R.string.cancel, null)
-                    .show()
+                // v1.4.37-beta115 (P3) — the stock confirm retired onto the
+                // house notice sheet.
+                com.bolt.browser.util.Ui.noticeSheet(a, "Send this page to Bolt AI?",
+                        "The page's text (title, address and visible " +
+                        "content — up to 12,000 characters) is sent to " +
+                        AiBridge.providerName(a) + ". Everything else in " +
+                        "Bolt stays on-device. This confirm appears once " +
+                        "per app run.", "Send") {
+                    pageConfirmed = true
+                    go()
+                }
             }
         }
     }
@@ -949,19 +944,16 @@ object BoltAi {
             if (pageConfirmed) go()
             else {
                 try { Diag.log(a, "ai confirm sel") } catch (_: Throwable) {}
-                android.app.AlertDialog.Builder(a)
-                    .setTitle("Send the selection to Bolt AI?")
-                    .setMessage("Only the selected text (up to 6,000 characters) " +
-                            "is sent to " + AiBridge.providerName(a) + ". " +
-                            "Everything else in Bolt stays on-device. This " +
-                            "confirm appears once per app run.")
-                    .setPositiveButton("Send") { d, _ ->
-                        try { d.dismiss() } catch (_: Throwable) {}
-                        pageConfirmed = true
-                        go()
-                    }
-                    .setNegativeButton(com.bolt.browser.R.string.cancel, null)
-                    .show()
+                // v1.4.37-beta115 (P3) — the stock confirm retired onto the
+                // house notice sheet.
+                com.bolt.browser.util.Ui.noticeSheet(a, "Send the selection to Bolt AI?",
+                        "Only the selected text (up to 6,000 characters) " +
+                        "is sent to " + AiBridge.providerName(a) + ". " +
+                        "Everything else in Bolt stays on-device. This " +
+                        "confirm appears once per app run.", "Send") {
+                    pageConfirmed = true
+                    go()
+                }
             }
         }
     }

@@ -1,0 +1,31 @@
+ROBOLECTRIC TALLY — v1.4.37-beta92 (vc239), the FULL suite incl. the launch smoke, 2026-12-28T12:54Z
+(25 suites; counted from the result XMLs, never prose)
+
+AdblockTesterGateTest              tests=3 failures=0 errors=0 skipped=0
+ProbeHostsGateTest                 tests=2 failures=0 errors=0 skipped=0
+SchemeContextTest                  tests=4 failures=0 errors=0 skipped=0
+SchemeThemeTest                    tests=3 failures=0 errors=0 skipped=0
+AddHomeGateTest                    tests=2 failures=0 errors=0 skipped=0
+BackdropStaleTest                  tests=3 failures=0 errors=0 skipped=0
+ContainerCookieJarTest             tests=15 failures=0 errors=0 skipped=0
+LaunchSmokeTest                    tests=2 failures=0 errors=0 skipped=0
+NetGuardGateTest                   tests=2 failures=0 errors=0 skipped=0
+ReloadStopTest                     tests=5 failures=0 errors=0 skipped=0
+UaHopTest                          tests=2 failures=0 errors=0 skipped=0
+ViewResolutionTest                 tests=4 failures=0 errors=0 skipped=0
+ViewportGatesTest                  tests=5 failures=0 errors=0 skipped=0
+CanvasPairTest                     tests=6 failures=0 errors=0 skipped=3
+DustHostGateTest                   tests=2 failures=0 errors=0 skipped=0
+GestureGatesTest                   tests=11 failures=0 errors=0 skipped=0
+IntentGateTest                     tests=6 failures=0 errors=0 skipped=0
+PrefsFollowSystemTest              tests=4 failures=0 errors=0 skipped=0
+PrefsSiteHostTest                  tests=5 failures=0 errors=0 skipped=0
+QsDockProbe                        tests=8 failures=0 errors=0 skipped=0
+TabBackGateTest                    tests=5 failures=0 errors=0 skipped=0
+TableRenderTest                    tests=3 failures=0 errors=0 skipped=0
+TableScrollTest                    tests=5 failures=0 errors=0 skipped=0
+TileLayoutProbe                    tests=2 failures=0 errors=0 skipped=0
+TunnelBlockGateTest                tests=4 failures=0 errors=0 skipped=0
+
+ROBOLECTRIC TALLY: tests=113 failures=0 errors=0 skipped=3
+the baseline was 98/0/0/3 (beta91) — the +15 is ContainerCookieJarTest (the beta92 behaviour probes over the REAL copy loop + the REAL jar probe); the 3 skipped are CanvasPairTest's (unchanged).

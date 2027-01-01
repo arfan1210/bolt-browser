@@ -1,0 +1,16 @@
+{
+ "status": "HELD \u2014 NOT TAGGED, NOT PUBLISHED (the handoff law: Freebuff's review of zai's commits is absent at this edition)",
+ "build": "local signed build for the owner's device acceptance (the CI artifact is built by release.yml at tag time)",
+ "head": null,
+ "versionCode": 253,
+ "versionName": "1.4.37-beta106",
+ "bytes_local": 2909243,
+ "sha256_local": "f6d3878cf2aa9e990c0efab83a4f2a6b2d34e2ee607074d55a384c4d1e013b14",
+ "md5_local": "78d05b60f5607600e0832f61a582724a",
+ "cert_pin": "bcd57eb42ca770a340f78ad64b56999d6238f88ab194cc8c787ee46082938ae4",
+ "gate_slice": 205,
+ "robo": "197/0/0/3",
+ "source_release": null,
+ "releases_release": null,
+ "run": null
+}

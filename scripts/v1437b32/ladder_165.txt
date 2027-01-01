@@ -1,0 +1,170 @@
+# the FULL 165-rung ladder ALL GREEN — run in three chunks (1-60, 61-120, 121-165) via scripts/run_gates.py; rung 49's seg-window widening (v1398, the standing dated class) re-verified in its own slice run — the LAST verdict per rung is the truth
+# v1.4.37-beta73 — the round's own rung #165 = test_v1494 (counted from the run_gates extraction — 164 live before)
+
+[1] PASS python3 scripts/check_js.py
+[2] PASS node scripts/test_media_hook.js
+[3] PASS python3 scripts/check_dark_js.py
+[4] PASS node scripts/test_aiexport.js
+[5] PASS python3 scripts/test_totp.py
+[6] PASS python3 scripts/test_migration.py  # v1.3.32: GA export protobuf parser (real fixtures)
+[7] PASS python3 scripts/test_qr.py          # v1.3.32: QR decode/encode round-trips (fetches zxing jar)
+[8] PASS node scripts/test_webauthn_compat.js
+[9] PASS javac -d /tmp/simgest scripts/SimSnap.java scripts/SimSwipe.java
+[10] PASS java -cp /tmp/simgest SimSnap
+[11] PASS java -cp /tmp/simgest SimSwipe
+[12] PASS javac -d /tmp/simgest scripts/SimDrag.java
+[13] PASS java -cp /tmp/simgest SimDrag
+[14] PASS python3 scripts/test_sitewipe.py
+[15] PASS python3 scripts/test_reloadgate.py
+[16] PASS python3 scripts/test_blobdl.py
+[17] PASS python3 scripts/test_dlui.py
+[18] PASS python3 scripts/test_fs.py
+[19] PASS python3 scripts/test_pipvideo.py
+[20] PASS node scripts/test_pipvideo.js
+[21] PASS python3 scripts/test_notifsync.py
+[22] PASS python3 scripts/test_translate.py
+[23] PASS node scripts/test_translate.js
+[24] PASS python3 scripts/test_screen.py
+[25] PASS python3 scripts/test_boxes.py
+[26] PASS python3 scripts/test_cacheguard.py
+[27] PASS python3 scripts/test_v1378.py
+[28] PASS python3 scripts/test_v1379.py
+[29] PASS python3 scripts/test_adblock.py
+[30] PASS node scripts/test_adblock_proc.js
+[31] PASS python3 scripts/test_v1381.py
+[32] PASS python3 scripts/test_v1382.py
+[33] PASS python3 scripts/test_v1383.py
+[34] PASS python3 scripts/test_v1384.py
+[35] PASS python3 scripts/test_v1385.py
+[36] PASS python3 scripts/test_v1386.py
+[37] PASS python3 scripts/test_v1387.py
+[38] PASS python3 scripts/test_v1388.py
+[39] PASS python3 scripts/test_v1389.py
+[40] PASS python3 scripts/test_v1390.py
+[41] PASS python3 scripts/test_v1391.py
+[42] PASS python3 scripts/test_v1392.py
+[43] PASS python3 scripts/test_v1393.py
+[44] PASS python3 scripts/test_v1394.py
+[45] PASS python3 scripts/test_v1395.py
+[46] PASS python3 scripts/test_v1396.py
+[47] PASS node scripts/test_v1396_js.js
+[48] PASS python3 scripts/test_v1397.py
+[49] PASS python3 scripts/test_v1398.py
+[50] PASS node scripts/test_v1398_js.js
+[51] PASS python3 scripts/test_v1399.py
+[52] PASS node scripts/test_v1399_js.js
+[53] PASS python3 scripts/test_v13100.py
+[54] PASS python3 scripts/test_v140.py
+[55] PASS python3 scripts/test_v141.py
+[56] PASS python3 scripts/test_v142.py
+[57] PASS python3 scripts/test_v143.py
+[58] PASS python3 scripts/test_v144.py
+[59] PASS python3 scripts/test_v145.py
+[60] PASS python3 scripts/test_v146.py
+[61] PASS python3 scripts/test_v147.py
+[62] PASS python3 scripts/test_v148.py
+[63] PASS python3 scripts/test_v149.py
+[64] PASS python3 scripts/test_v149_perf.py
+[65] PASS python3 scripts/test_v1410.py
+[66] PASS python3 scripts/test_v1411.py
+[67] PASS python3 scripts/test_v1412.py
+[68] PASS python3 scripts/test_v1413.py
+[69] PASS python3 scripts/test_v1414.py
+[70] PASS python3 scripts/test_v1415.py
+[71] PASS python3 scripts/test_v1416.py
+[72] PASS python3 scripts/test_v1417.py
+[73] PASS python3 scripts/test_v1418.py
+[74] PASS python3 scripts/test_v1419.py
+[75] PASS python3 scripts/test_v1420.py
+[76] PASS python3 scripts/test_v1421.py
+[77] PASS python3 scripts/test_v1423.py
+[78] PASS python3 scripts/test_v1424.py
+[79] PASS python3 scripts/test_v1425.py
+[80] PASS python3 scripts/test_v1426.py
+[81] PASS python3 scripts/test_v1427.py
+[82] PASS python3 scripts/test_v1428.py
+[83] PASS python3 scripts/test_v1429.py
+[84] PASS python3 scripts/test_v1430.py
+[85] PASS python3 scripts/test_v1431.py
+[86] PASS python3 scripts/test_v1432.py
+[87] PASS python3 scripts/test_v1433.py
+[88] PASS python3 scripts/test_v1434.py
+[89] PASS python3 scripts/test_v1435.py
+[90] PASS python3 scripts/test_v1435b.py
+[91] PASS python3 scripts/test_v1436.py
+[92] PASS python3 scripts/test_v1437.py
+[93] PASS python3 scripts/test_v1437b.py
+[94] PASS python3 scripts/test_v1437c.py
+[95] PASS python3 scripts/test_v1437d.py
+[96] PASS python3 scripts/test_v1437e.py
+[97] PASS python3 scripts/test_v1437f.py
+[98] PASS python3 scripts/test_v1437g.py
+[99] PASS python3 scripts/test_v1437h.py
+[100] PASS python3 scripts/test_v1437i.py
+[101] PASS python3 scripts/test_v1437j.py
+[102] PASS python3 scripts/test_v1437k.py
+[103] PASS python3 scripts/test_v1437l.py
+[104] PASS python3 scripts/test_v1437m.py
+[105] PASS python3 scripts/test_v1437n.py
+[106] PASS python3 scripts/test_v1437o.py
+[107] PASS python3 scripts/test_v1437p.py
+[108] PASS python3 scripts/test_v1437q.py
+[109] PASS python3 scripts/test_v1437r.py
+[110] PASS python3 scripts/test_v1438.py
+[111] PASS python3 scripts/test_v1439.py
+[112] PASS python3 scripts/test_v1440.py
+[113] PASS python3 scripts/test_v1442.py
+[114] PASS python3 scripts/test_v1443.py
+[115] PASS python3 scripts/test_v1444.py
+[116] PASS python3 scripts/test_v1445.py
+[117] PASS python3 scripts/test_v1446.py
+[118] PASS python3 scripts/test_v1447.py
+[119] PASS python3 scripts/test_v1448.py
+[120] PASS python3 scripts/test_v1449.py
+[121] PASS python3 scripts/test_v1450.py
+[122] PASS python3 scripts/test_v1451.py
+[123] PASS python3 scripts/test_v1452.py || { echo "ERROR: beta32 gate failed"; exit 1; }
+[124] PASS python3 scripts/test_v1453.py || { echo "ERROR: beta33 gate failed"; exit 1; }
+[125] PASS python3 scripts/test_v1454.py || { echo "ERROR: beta34 gate failed"; exit 1; }
+[126] PASS python3 scripts/test_v1455.py || { echo "ERROR: beta35 gate failed"; exit 1; }
+[127] PASS python3 scripts/test_v1456.py || { echo "ERROR: beta36 gate failed"; exit 1; }
+[128] PASS python3 scripts/test_v1457.py || { echo "ERROR: beta37 gate failed"; exit 1; }
+[129] PASS python3 scripts/test_v1458.py || { echo "ERROR: beta38 gate failed"; exit 1; }
+[130] PASS python3 scripts/test_v1459.py || { echo "ERROR: beta39 gate failed"; exit 1; }
+[131] PASS python3 scripts/test_v1460.py || { echo "ERROR: beta40 gate failed"; exit 1; }
+[132] PASS python3 scripts/test_v1461.py || { echo "ERROR: beta41 gate failed"; exit 1; }
+[133] PASS python3 scripts/test_v1462.py || { echo "ERROR: beta42 gate failed"; exit 1; }
+[134] PASS python3 scripts/test_v1463.py || { echo "ERROR: beta43 gate failed"; exit 1; }
+[135] PASS python3 scripts/test_v1464.py || { echo "ERROR: beta44 gate failed"; exit 1; }
+[136] PASS python3 scripts/test_v1465.py || { echo "ERROR: beta45 gate failed"; exit 1; }
+[137] PASS python3 scripts/test_v1466.py || { echo "ERROR: beta46 gate failed"; exit 1; }
+[138] PASS python3 scripts/test_v1467.py || { echo "ERROR: beta47 gate failed"; exit 1; }
+[139] PASS python3 scripts/test_v1468.py || { echo "ERROR: beta48 gate failed"; exit 1; }
+[140] PASS python3 scripts/test_v1469.py || { echo "ERROR: beta49 gate failed"; exit 1; }
+[141] PASS python3 scripts/test_v1470.py || { echo "ERROR: beta50 gate failed"; exit 1; }
+[142] PASS python3 scripts/test_v1471.py || { echo "ERROR: beta51 gate failed"; exit 1; }
+[143] PASS python3 scripts/test_v1472.py || { echo "ERROR: beta52 gate failed"; exit 1; }
+[144] PASS python3 scripts/test_v1473.py || { echo "ERROR: beta53 gate failed"; exit 1; }
+[145] PASS python3 scripts/test_v1474.py || { echo "ERROR: beta54 gate failed"; exit 1; }
+[146] PASS python3 scripts/test_v1475.py || { echo "ERROR: beta55 gate failed"; exit 1; }
+[147] PASS python3 scripts/test_v1476.py || { echo "ERROR: beta56 gate failed"; exit 1; }
+[148] PASS python3 scripts/test_v1477.py || { echo "ERROR: beta57 gate failed"; exit 1; }
+[149] PASS python3 scripts/test_v1478.py || { echo "ERROR: beta58 gate failed"; exit 1; }
+[150] PASS python3 scripts/test_v1479.py || { echo "ERROR: beta59 gate failed"; exit 1; }
+[151] PASS python3 scripts/test_v1480.py || { echo "ERROR: beta60 gate failed"; exit 1; }
+[152] PASS python3 scripts/test_v1481.py || { echo "ERROR: beta61 gate failed"; exit 1; }
+[153] PASS python3 scripts/test_v1482.py || { echo "ERROR: beta61 gate II failed"; exit 1; }
+[154] PASS python3 scripts/test_v1483.py || { echo "ERROR: beta62 gate failed"; exit 1; }
+[155] PASS python3 scripts/test_v1484.py || { echo "ERROR: beta63 gate failed"; exit 1; }
+[156] PASS python3 scripts/test_v1485.py || { echo "ERROR: beta64 gate failed"; exit 1; }
+[157] PASS python3 scripts/test_v1486.py || { echo "ERROR: beta65 gate failed"; exit 1; }
+[158] PASS python3 scripts/test_v1487.py || { echo "ERROR: beta66 gate failed"; exit 1; }
+[159] PASS python3 scripts/test_v1488.py || { echo "ERROR: beta67 gate failed"; exit 1; }
+[160] PASS python3 scripts/test_v1489.py || { echo "ERROR: beta68 gate failed"; exit 1; }
+[161] PASS python3 scripts/test_v1490.py || { echo "ERROR: beta69 gate failed"; exit 1; }
+[162] PASS python3 scripts/test_v1491.py || { echo "ERROR: beta70 gate failed"; exit 1; }
+[163] PASS python3 scripts/test_v1492.py || { echo "ERROR: beta71 gate failed"; exit 1; }
+[164] PASS python3 scripts/test_v1493.py || { echo "ERROR: beta72 gate failed"; exit 1; }
+[165] PASS python3 scripts/test_v1494.py || { echo "ERROR: beta73 gate failed"; exit 1; }
+
+rung lines: 165, failures: 0

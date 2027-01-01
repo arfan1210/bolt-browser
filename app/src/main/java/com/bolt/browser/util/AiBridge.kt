@@ -201,7 +201,7 @@ object AiBridge {
                 t.textSize = size.toFloat()
                 t.setTextColor(color)
                 t.setPadding(0, Fx.dp(a, 10).toInt(), 0, Fx.dp(a, 4).toInt())
-                if (bold) t.typeface = android.graphics.Typeface.DEFAULT_BOLD
+                if (bold) t.typeface = com.bolt.browser.util.Ui.bold()
                 return t
             }
             fun et(prefill: String, hint: String, secret: Boolean): EditText {

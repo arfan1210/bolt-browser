@@ -176,7 +176,7 @@ object ShareQr {
             if (!dir.exists()) dir.mkdirs()
             val f = File(dir, "bolt-qr-share.png")
             FileOutputStream(f).use { out -> qr.compress(Bitmap.CompressFormat.PNG, 100, out) }
-            val uri: Uri = FileProvider.getUriForFile(a, "com.bolt.browser.fileprovider", f)
+            val uri: Uri = FileProvider.getUriForFile(a, a.packageName + ".fileprovider", f)
             val i = Intent(Intent.ACTION_SEND)
             i.type = "image/png"
             i.putExtra(Intent.EXTRA_STREAM, uri)

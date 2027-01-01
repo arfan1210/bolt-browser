@@ -56,11 +56,17 @@ def main():
     # user's storage law — "within 50 MB total, ideally under 40 while
     # using, around 20 after closing, now sitting at 60" — NOT from a
     # device-size guess; the v1.3.76 150/300 MB budgets never fired) ----------
-    if "24L * 1024 * 1024" not in cg:
-        print("FAIL: the SOFT budget (24 MB) is missing")
+    # v1.4.37-beta114 re-point (zai-B P6): the SOFT rolling cap 24 -> 12 MB
+    # (the owner's beta114 during-use <= 50 MB total law)
+    if "12L * 1024 * 1024" not in cg:
+        print("FAIL: the SOFT budget (12 MB since beta114) is missing")
         return 1
-    if "40L * 1024 * 1024" not in cg:
-        print("FAIL: the HARD budget (40 MB) is missing")
+    # v1.4.37-beta106 re-point (zai): the owner's cap — WebView http cache
+    # <=20 MB rolling (HARD 40 -> 32 at beta106 -> 20 at beta114; the SOFT
+    # trim law itself is unchanged — only the thresholds moved)
+    if "40L * 1024 * 1024" not in cg and "HARD = 32L * 1024 * 1024" not in cg \
+            and "HARD = 20L * 1024 * 1024" not in cg:
+        print("FAIL: the HARD budget (40 MB, 32 MB since beta106, 20 MB since beta114) is missing")
         return 1
     # v1.4.32 re-point (2026-11-26): the QUIET PACK moved the mid-session
     # re-measure gap 2 min -> 5 min (a trim storm's back-to-back checks

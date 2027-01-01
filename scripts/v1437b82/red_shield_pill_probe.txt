@@ -1,0 +1,84 @@
+# instant_load_probe_beta82 — RED run on the pristine v1.4.37-beta81 worktree (the tag, 42b37102)
+# (the beta81 shipped tree: no ShieldLevelControl, the SeekBar slider rides the sheet, the
+# loose-only renderedWalk swipe, the ELEVEN default, the 228/beta81 pins)
+# exit=1 BY DESIGN — the count from this transcript, never prose.
+== A. THE SEGMENTED PILL ARRIVAL (ShieldLevelControl.kt, programmatic) ==
+  FAIL: A1 THE CONTROL: ShieldLevelControl.kt rides com.bolt.browser.util (Bolt is Android views in code — never Compose, never menu XML)
+  FAIL: A2 THE FIVE STOPS ARE BOLT'S OWN PRESETS (0=Off..4=Ultra — renamed nothing; applyShieldDetent's preset array byte-untouched)
+  FAIL: A3 THE REPLACEMENT: the sheet-header slot carries shieldPillHeader — the beta81 skinny SeekBar + its floating level label are GONE
+  ok:   A4 THE COMMIT-ONLY LAW: applyShieldDetent (the EXISTING preset callback) fires from the SELECT listener alone — never a drag frame
+  FAIL: A4b the PREVIEW path (the drag's live badge + caption) carries NO apply — the preview paints the chip, the release commits
+  FAIL: A5 THE SNAP: the nearest detent (round), clamped to the board
+  FAIL: A6 THEME-AWARE PALETTE: the dark set the spec drew (track #111316/#262A30, Off #323741, strength #34D399, Ultra #F59E0B, labels #8E95A2) PLUS the light equivalents
+  FAIL: A7 THE ANIM: the 180ms decelerate SCALED by Motion.ms (the Off motion tier snaps by Motion's own 0-duration law)
+  FAIL: A8 THE HAPTIC: CLOCK_TICK per detent crossing GATED on the haptics pref (the sheet passes prefs.haptics() at construction)
+  FAIL: A9 THE A11Y LAW: the contentDescription announces the level (the beta81 law, kept)
+  ok:   A10 THE INITIAL POSITION: adblock off -> 0; else the preset's detent; custom rides the strong slot
+  FAIL: A11 THE GESTURE LAW: DOWN never steals the parent's scroll; the horizontal claim + the CANCEL restore of the committed detent
+  FAIL: A12 THE 44DP LAW: the segmented pill is 44dp tall
+  FAIL: A13 THE GEOMETRY: the 14dp track radius + the 10dp pill radius + the 4dp inner pad + the 1dp stroke
+== B. THE HEADER (the status chip + the caption + the counter) ==
+  FAIL: B1 THE HEADER ROW: 'Ad shield' 15.5sp semibold on the left
+  FAIL: B2 THE STATUS CHIP: 24dp min height, the 999dp fully-rounded radius, 10dp horizontal padding, 12sp semibold
+  FAIL: B3 the chip colors ride the theme-aware ShieldLevelControl palette (badgeFill/badgeText)
+  FAIL: B4 THE CAPTION TABLE: the five one-line hints under the pill
+  FAIL: B5 THE COUNTER LAW KEPT: the all-time blocked + the saved estimate ride under the control (the beta81 law)
+  ok:   B6 THE RELOAD LAW: the master-state crossing reloads ONCE on release (inside the select listener — the beta81 law, byte-identical)
+  FAIL: B7 the initial chip + caption paint rides paintShieldBadge (the sheet paints before any callback fires)
+  FAIL: B8 CUSTOM: the honest Custom chip + caption (beta81's law)
+== C. THE THIS-SITE LAW (carried from beta81) ==
+  ok:   C1 the per-site This-site row stays GONE from the quick-settings shield
+  ok:   C2 the site menu INTACT: every per-site escape survives
+== D. THE FLATTENED SWIPE WALK (the tab-swipe list-order) ==
+  FAIL: D1 THE RECONSTRUCTION: the walk derives from the SAME model rebuildItems renders from (groups-on-top -> folders first + the loose tiles in the sort; in-order -> followRowOrder)
+  FAIL: D2 THE INLINING: a folder row rides its members CONTIGUOUSLY at its displayed position (the flattened displayed list)
+  ok:   D3 THE DIRECTION + THE CLAMP byte-untouched (the lesson-32 ViewPager semantics + the NO-WRAP edge law)
+  ok:   D4 THE GROUPS-ON-TOP FLATTENED WALK: the folders' members inline contiguously at the top, the loose tiles follow in the sort
+  ok:   D5 THE IN-ORDER FLATTENED WALK: each folder rides at its first member's position, its members contiguous
+  ok:   D6 THE FOLDER BOUNDARY: from the loose T1 the PREVIOUS tile is the last member of the folder ABOVE it (the board's own arrangement)
+  ok:   D7 INSIDE A FOLDER: the members swipe among themselves + out to the adjacent displayed tiles (A2 LEFT -> B1 the next displayed tile, RIGHT -> A1 the folder-mate)
+  ok:   D8 THE NO-WRAP EDGE LAW at the flattened board's ends (the clamp kept byte-identical)
+  ok:   D9 THE NAMED CASE: the OLD loose-only walk hit the edge where the flattened walk reaches the folder (the corpse this round kills)
+== E. THE FRESH-INSTALL DEFAULTS (QuickTiles) ==
+  FAIL: E1 THE TWELVE: the default set gains DESKTOP SITE beside the standing eleven (downloads, fullscreen, bookmarks already rode)
+  ok:   E1b the desktop tile is the registry's own Desktop site (the per-site desktop toggle)
+  FAIL: E2 THE COMPARISON KEY: DEFAULT_BETA81 (the beta18..beta81 ELEVEN, verbatim) joins the migration chain
+  FAIL: E3 THE CHAIN: a store holding ANY earlier default verbatim rewrites once (the never-re-picked law)
+  ok:   E4 reset() writes the current DEFAULT (the twelve)
+  ok:   E5 the dock defaults UNTOUCHED (the three-slot law)
+  ok:   E6 FRESH INSTALL: no store -> the twelve
+  ok:   E7 THE NEVER-RE-PICKED MIGRATION: a verbatim-eleven store rewrites to the twelve (idempotent — the second read matches the new default)
+  ok:   E8 NEVER CLOBBER: an explicitly re-picked store rides UNTOUCHED (a reordered list never matches the joined default verbatim)
+== F. THE VERSION PINS + THE WIRING ==
+  FAIL: F1 the version pins 229 / 1.4.37-beta82
+  FAIL: F2 the About beta82 entry at [0], beta81 slid to [1]
+  FAIL: F3 the gate is wired into release.sh (rung #175, before the mark-gates close)
+
+instant_load_probe_beta82: 27 FAILURE(S)
+  - A1 THE CONTROL: ShieldLevelControl.kt rides com.bolt.browser.util (Bolt is Android views in code — never Compose, never menu XML)
+  - A2 THE FIVE STOPS ARE BOLT'S OWN PRESETS (0=Off..4=Ultra — renamed nothing; applyShieldDetent's preset array byte-untouched)
+  - A3 THE REPLACEMENT: the sheet-header slot carries shieldPillHeader — the beta81 skinny SeekBar + its floating level label are GONE
+  - A4b the PREVIEW path (the drag's live badge + caption) carries NO apply — the preview paints the chip, the release commits
+  - A5 THE SNAP: the nearest detent (round), clamped to the board
+  - A6 THEME-AWARE PALETTE: the dark set the spec drew (track #111316/#262A30, Off #323741, strength #34D399, Ultra #F59E0B, labels #8E95A2) PLUS the light equivalents
+  - A7 THE ANIM: the 180ms decelerate SCALED by Motion.ms (the Off motion tier snaps by Motion's own 0-duration law)
+  - A8 THE HAPTIC: CLOCK_TICK per detent crossing GATED on the haptics pref (the sheet passes prefs.haptics() at construction)
+  - A9 THE A11Y LAW: the contentDescription announces the level (the beta81 law, kept)
+  - A11 THE GESTURE LAW: DOWN never steals the parent's scroll; the horizontal claim + the CANCEL restore of the committed detent
+  - A12 THE 44DP LAW: the segmented pill is 44dp tall
+  - A13 THE GEOMETRY: the 14dp track radius + the 10dp pill radius + the 4dp inner pad + the 1dp stroke
+  - B1 THE HEADER ROW: 'Ad shield' 15.5sp semibold on the left
+  - B2 THE STATUS CHIP: 24dp min height, the 999dp fully-rounded radius, 10dp horizontal padding, 12sp semibold
+  - B3 the chip colors ride the theme-aware ShieldLevelControl palette (badgeFill/badgeText)
+  - B4 THE CAPTION TABLE: the five one-line hints under the pill
+  - B5 THE COUNTER LAW KEPT: the all-time blocked + the saved estimate ride under the control (the beta81 law)
+  - B7 the initial chip + caption paint rides paintShieldBadge (the sheet paints before any callback fires)
+  - B8 CUSTOM: the honest Custom chip + caption (beta81's law)
+  - D1 THE RECONSTRUCTION: the walk derives from the SAME model rebuildItems renders from (groups-on-top -> folders first + the loose tiles in the sort; in-order -> followRowOrder)
+  - D2 THE INLINING: a folder row rides its members CONTIGUOUSLY at its displayed position (the flattened displayed list)
+  - E1 THE TWELVE: the default set gains DESKTOP SITE beside the standing eleven (downloads, fullscreen, bookmarks already rode)
+  - E2 THE COMPARISON KEY: DEFAULT_BETA81 (the beta18..beta81 ELEVEN, verbatim) joins the migration chain
+  - E3 THE CHAIN: a store holding ANY earlier default verbatim rewrites once (the never-re-picked law)
+  - F1 the version pins 229 / 1.4.37-beta82
+  - F2 the About beta82 entry at [0], beta81 slid to [1]
+  - F3 the gate is wired into release.sh (rung #175, before the mark-gates close)

@@ -14,10 +14,10 @@ import android.content.pm.PackageManager
  * are very bad, keep the default one, then add a few different style ones
  * following themes like popular franchises but with the bolt lighting").
  * The default (black-background bolt) stays; the alternatives are now
- * themed bolts: PIKA (Pokémon — chunky bolt whose base turns brown, on
- * Pikachu yellow), WIZARD (Harry-Potter-style gold scar bolt on night
- * navy), VOLT (the default bolt on a blue→violet gradient) and NEON
- * (synthwave cyan→magenta glow bolt on midnight).
+ * themed bolts: PIKA (Pikachu-yellow tail bolt), WIZARD (wizard gold
+ * treatment), VOLT and NEON. The current AI Studio artwork replaces the
+ * old VOLT face with FROST; the manifest alias suffix IconVolt remains
+ * reserved to preserve component identity.
  *
  * v1.3.82 — THE UPDATE TRAP, LEARNED THE HARD WAY. The v1.3.81 release
  * removed the colorway aliases; the REMOVED alias's setting was dropped
@@ -60,12 +60,24 @@ import android.content.pm.PackageManager
  *
  * THE MECHANISM: the manifest declares five `activity-alias` entries over
  * the SAME BrowserActivity (IconDefault / IconPika / IconWizard /
- * IconVolt / IconNeon), each with its own icon and the full launcher +
- * http/https VIEW intent filters. Exactly one is COMPONENT-ENABLED at a
+ * IconVolt / IconNeon), each with its own icon and the full launcher
+ * intent filter. Exactly one is COMPONENT-ENABLED at a
  * time; [apply] flips them with
  * PackageManager.setComponentEnabledSetting (DONT_KILL_APP — the running
- * browser is untouched, and link opening keeps working because every
- * alias carries the VIEW filter too).
+ * browser is untouched, and link opening keeps working because the VIEW
+ * / WEB_SEARCH / SEND / PROCESS_TEXT filters live on the ALWAYS-ENABLED
+ * main face, never on an alias).
+ *
+ * v1.4.37-beta2 (P7, dated 2026-12-01) — THE CHOOSER LAW (the v1.3.79-era
+ * doc above described alias-carried VIEW filters; beta2 moved them): the
+ * "Open link with" resolver's answer must never depend on the runtime
+ * icon state — on this exact device class (the RMX2020 read-back)
+ * alias-carried filters OFTEN made links miss Bolt while other browsers
+ * appeared. Exactly ONE exported VIEW-capable component — the main face,
+ * always enabled, never icon-switched — carries the complete filter set.
+ * This is also why the chooser's Bolt row cannot follow the selected
+ * theme (the beta116 P5 verdict): the only runtime icon mechanism IS the
+ * alias flip, and it is field-forbidden on the VIEW face.
  *
  * THE HONEST LIMITS (why "or a custom image one" is NOT offered):
  *  - Android has no supported way to change the launcher icon to an
@@ -88,24 +100,53 @@ object AppIconSwitch {
     /** The real activity behind every face — NEVER a launch component
      *  itself again (see the v1.3.83 laws above). */
     private const val REAL_ACTIVITY = "com.bolt.browser.ui.BrowserActivity"
+    // The appId may be suffixed for the Arena flavor; activity class names
+    // remain in the shared source namespace, com.bolt.browser.
+    private const val COMPONENT_CLASS_PACKAGE = "com.bolt.browser"
 
     /** pref index -> component suffix */
     private val COMPONENTS = arrayOf(
-            ".ui.IconDefault",         // 0: Bolt (default — the black-bg bolt)
-            ".ui.IconPika",            // 1: Pokémon-style tail bolt
-            ".ui.IconWizard",          // 2: gold scar bolt, night navy
-            ".ui.IconVolt",            // 3: white bolt, blue→violet gradient
-            ".ui.IconNeon")            // 4: synthwave glow bolt
+            ".ui.IconDefault",         // 0: Bolt (default)
+            ".ui.IconPika",            // 1: Pika yellow tail treatment
+            ".ui.IconWizard",          // 2: wizard gold treatment
+            ".ui.IconVolt",            // 3: legacy component, now Frost artwork
+            ".ui.IconNeon")            // 4: Neon prism glow
 
     @JvmField val NAMES = arrayOf(
             "Bolt (default)",
             "Pika",
             "Wizard",
-            "Volt",
+            "Frost",
             "Neon")
 
     /** how many faces exist — [LauncherGuard] walks these */
     @JvmField val COUNT = COMPONENTS.size
+
+    /** One source of truth for the selected brand mark across browser UI. */
+    private val BRAND_DRAWABLES = intArrayOf(
+            com.bolt.browser.R.drawable.ic_brand_bolt,
+            com.bolt.browser.R.drawable.ic_brand_pika,
+            com.bolt.browser.R.drawable.ic_brand_wizard,
+            com.bolt.browser.R.drawable.ic_brand_frost,
+            com.bolt.browser.R.drawable.ic_brand_neon)
+
+    @JvmStatic
+    fun iconResource(idx: Int): Int = BRAND_DRAWABLES.getOrElse(idx) { BRAND_DRAWABLES[0] }
+
+    /** AI Studio's matching progress companions, keyed by the selected launcher icon. */
+    private val RUNNER_DRAWABLES = intArrayOf(
+            com.bolt.browser.R.drawable.ic_runner_bolt,
+            com.bolt.browser.R.drawable.ic_runner_pika,
+            com.bolt.browser.R.drawable.ic_runner_wizard,
+            com.bolt.browser.R.drawable.ic_runner_frost,
+            com.bolt.browser.R.drawable.ic_runner_neon)
+
+    @JvmStatic
+    fun progressRunnerResource(idx: Int): Int =
+            RUNNER_DRAWABLES.getOrElse(idx) { RUNNER_DRAWABLES[0] }
+
+    @JvmStatic
+    fun selectedIconResource(ctx: Context): Int = iconResource(Prefs.get(ctx).appIcon())
 
     /** pref index -> the launcher ComponentName (out-of-range index =
      *  null). v1.3.83: index 0 is the IconDefault ALIAS, not the real
@@ -113,7 +154,7 @@ object AppIconSwitch {
     @JvmStatic
     fun component(ctx: Context, idx: Int): ComponentName? {
         if (idx < 0 || idx >= COMPONENTS.size) return null
-        return ComponentName(ctx.packageName, ctx.packageName + COMPONENTS[idx])
+        return ComponentName(ctx.packageName, COMPONENT_CLASS_PACKAGE + COMPONENTS[idx])
     }
 
     /** flip the launcher face: enable exactly the chosen alias and
@@ -143,6 +184,15 @@ object AppIconSwitch {
                         PackageManager.COMPONENT_ENABLED_STATE_DISABLED,
                         PackageManager.DONT_KILL_APP)
             }
+            // v1.4.37-beta117 (P5.4, zai-2) — THE DOOR-SHAPE DIAG: the flip
+            // carries the FILE doors (the chooser's .html/.mht row draws the
+            // CURRENT themed icon — the enabled alias) while the LINK doors
+            // (http/https + BROWSABLE) live on the always-enabled MAIN
+            // activity (the beta2 RMX2020 boundary, recorded in the HANDBACK).
+            try {
+                com.bolt.browser.util.Diag.log(ctx, "icon theme apply aliases=" + COUNT
+                        + " fileDoor=alias linkDoor=main")
+            } catch (_: Throwable) {}
             // pass 3: the real activity is not a launch face — restore its
             // manifest default so no ancient flip lingers on it (it has no
             // launcher filter anymore, so enabled is its harmless default)

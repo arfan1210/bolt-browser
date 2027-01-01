@@ -1,0 +1,2 @@
+Signer #1 certificate SHA-256 digest: bcd57eb42ca770a340f78ad64b56999d6238f88ab194cc8c787ee46082938ae4 (pinned cert, EXACT)
+aapt2 badging: versionCode 249 versionName 1.4.37-beta102

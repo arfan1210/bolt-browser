@@ -1,0 +1,59 @@
+=== beta61 RED/GREEN PROBE EVIDENCE (2026-12-21, chromium-1200 / playwright 1.57.0) ===
+
+--- dark_tcsync_probe_beta61.py — RED on the pristine beta60 worktree (tag v1.4.37-beta60) ---
+ "legA_scroll_delta": -300,
+ "legB_layout_shift_stale": 50,
+ "legF_writes_on_resize": 16,
+ "legG_io_hide": {
+ "legC_false_anim": {
+ "legG_teardown": {
+ "legD_overcap": {
+ "legE_rAF_posts_after_clear_rewalk": 2,
+TREE: beta60 (fixed-position)
+  ok:   A RED (beta60): the fixed clone detaches by the scroll delta before sync
+  ok:   B RED (beta60): the clone stays stale until the 400 ms tick (a childList shift)
+  ok:   C RED (beta60): the false anim permanently strips the static icon
+  ok:   D RED (beta60): the over-cap permanent exclusion survives the round-trip
+  ok:   E RED (beta60): the listener pair stacks across the re-walk
+  ok:   F RED (beta60): the unconditional tcPos writes (4 per clone per sync)
+  ok:   the color path itself is intact on beta60 too
+
+--- GREEN on the beta61 tree ---
+TREE: beta61 (doc-anchor)
+  ok:   A scroll-free: the clone rides doc coords (delta 0 in the scroll tick)
+  ok:   B layout door: the clone follows the DOM shift within a frame (no tick wait)
+  ok:   C honest anim: tca stays 0 under coalesced document scroll (no permanent strip)
+  ok:   D the eviction/re-queue: no permanent exclusion after scroll round-trip (tcev>0)
+  ok:   E the re-arm kill: ONE rAF post per inner event after the re-walk (no stack)
+  ok:   F the dirty-check: ZERO writes on a no-change resize sync
+  ok:   G the IO hide + the census tail (tcm=1, the doc-anchor marker)
+  ok:   G the declared hex renders exact (the filter escape holds)
+  ok:   G the teardown truth: no clones, no interval, listeners/IO/MO/rAF all dead
+  ok:   no page errors through the whole run
+
+--- scroll_perf_probe_beta61.py — RED on the pristine beta60 worktree ---
+ "leg1_per_step_work": {
+  "clones": 22,
+  "reads": 264,
+  "writes": 352,
+TREE: beta60 (fixed-position)
+  ok:   1 the 22-clone page armed on beta60 too
+  ok:   1 RED (beta60): the per-scroll-frame forced layout (~44 reads + 88 writes per step)
+  ok:   2 RED (beta60): the same-tick delta carries the detach (the scroll step lands before the listener sync — the lag class)
+  ok:   3 RED (beta60): no fpsFromSamples, no derive branch — the unconditional n/a
+  ok:   4 RED (beta60): the unguarded velocity block + no stand-down + no skip word
+  ok:   4 RED (beta60): the model — 5/5 moves do tracker + veto work on a ptr-off gesture
+
+--- GREEN on the beta61 tree ---
+  "clones": 22,
+  "reads": 0,
+  "writes": 0,
+TREE: beta61 (doc-anchor)
+  ok:   1 the 22-clone google-like page armed (clones >= 20)
+  ok:   1 GREEN: ZERO reads/writes during document scroll (the doc-anchor — no JS at all)
+  ok:   2 GREEN: the scroll-free proof (offset 0 at every step)
+  ok:   3 GREEN: the fps derive (fpsFromSamples + the emit branch + ftJank/ftN keys + the source literals)
+  ok:   3 GREEN: the formula itself (samples [17,17,17,34,51,17] -> fpsAvg 39, fpsMin 20, ftJank 2, ftN 6)
+  ok:   4 GREEN: the PTR stand-down + the MOVE guards + the chain=skip word
+  ok:   4 GREEN: the guard-chain model — zero per-move PTR work on a ptr-off gesture
+  ok:   no page errors through the run

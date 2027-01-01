@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- v1.4.37-beta84 — THE NOTIFICATION MONOCHROME SET: previous track
+     (bar + left triangle). WHITE alpha-only (see ic_notif_bolt). -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp" android:height="24dp"
+    android:viewportWidth="24" android:viewportHeight="24">
+    <path android:fillColor="#FFFFFFFF" android:pathData="M6,5h2v14H6z"/>
+    <path android:fillColor="#FFFFFFFF" android:pathData="M18,5v14L8,12z"/>
+</vector>

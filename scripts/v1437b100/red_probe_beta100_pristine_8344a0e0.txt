@@ -1,0 +1,49 @@
+A. the version
+  FAIL: A1 build.gradle 247 / 1.4.37-beta100
+B. P1 THE REVERT (every container is isolated)
+  FAIL: B1 the containerIsCopy flag is GONE from the tree (no shared-jar path)
+  FAIL: B2 the "cic" persistence is GONE (both restore paths)
+  FAIL: B3 buildWeb's container branch rides for EVERY container
+  FAIL: B4 the cm line resolves the PROFILE manager (never the default)
+  FAIL: B5 the beta99 probes retired + the beta100 probes ride the tree
+C. P2 THE FILE-CLONE SEED (Tab.java)
+  FAIL: C1 the seed runs INSIDE createContainerWeb (after the registration)
+  FAIL: C2 the before-listing is taken BEFORE getOrCreateProfile
+  FAIL: C3 the deterministic two-leg dest resolution (dir-diff + registry)
+  FAIL: C4 ambiguity/no-resolution skips honestly (never a guess)
+  FAIL: C5 the gate: only OUR OWN zero-row jar in a session-created profile
+  FAIL: C6 the clone copies the DB + -wal + -shm under the read-only cursor
+  FAIL: C7 the one-shot want (arm at the copy open, consume at the seed)
+  FAIL: C8 the clone diag lines (files/dir/via/lock + skip reason)
+D. THE CONSTRUCTION-TIME RESOLUTION (BrowserActivity.java)
+  FAIL: D1 the outcome resolves the seed DONE + opens the latch
+  FAIL: D2 the readback rides the container's OWN manager
+  FAIL: D3 the lossy construction-time retry call is RETIRED
+  FAIL: D4 the open arms (copy) / withdraws (fresh) the want
+  FAIL: D5 the open line reads jar=seeded / jar=isolated
+  ok:   D6 no lossy/merge seeding call site remains
+E. THE STANDING INVARIANTS
+  FAIL: E1 the CHANGELOG carries beta100 ABOVE beta99
+  ok:   E2 the About array stays stable-only (no beta entries)
+
+FAILURES (20):
+  - A1 build.gradle 247 / 1.4.37-beta100
+  - B1 the containerIsCopy flag is GONE from the tree (no shared-jar path)
+  - B2 the "cic" persistence is GONE (both restore paths)
+  - B3 buildWeb's container branch rides for EVERY container
+  - B4 the cm line resolves the PROFILE manager (never the default)
+  - B5 the beta99 probes retired + the beta100 probes ride the tree
+  - C1 the seed runs INSIDE createContainerWeb (after the registration)
+  - C2 the before-listing is taken BEFORE getOrCreateProfile
+  - C3 the deterministic two-leg dest resolution (dir-diff + registry)
+  - C4 ambiguity/no-resolution skips honestly (never a guess)
+  - C5 the gate: only OUR OWN zero-row jar in a session-created profile
+  - C6 the clone copies the DB + -wal + -shm under the read-only cursor
+  - C7 the one-shot want (arm at the copy open, consume at the seed)
+  - C8 the clone diag lines (files/dir/via/lock + skip reason)
+  - D1 the outcome resolves the seed DONE + opens the latch
+  - D2 the readback rides the container's OWN manager
+  - D3 the lossy construction-time retry call is RETIRED
+  - D4 the open arms (copy) / withdraws (fresh) the want
+  - D5 the open line reads jar=seeded / jar=isolated
+  - E1 the CHANGELOG carries beta100 ABOVE beta99

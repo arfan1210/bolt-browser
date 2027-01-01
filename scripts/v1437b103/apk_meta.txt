@@ -1,0 +1,7 @@
+Local release build (grrel.sh, local-release.keystore):
+APK bytes: 2876127
+Headroom vs 3,000,000 B target: 123873
+sha256: 8f0041baa3e8aea3d1fc72663b0a05ffcc9b61e6c16975871f8936d6fdbc19d7
+md5: d0dc1bde69bffbe865f4a93bb3928aa6
+aapt2 badging: package='com.bolt.browser' versionCode='250' versionName='1.4.37-beta103' compileSdk=34 minSdk=24
+CI signer cert pinned BEFORE signing: BCD57EB42CA770A340F78AD64B56999D6238F88AB194CC8C787EE46082938AE4

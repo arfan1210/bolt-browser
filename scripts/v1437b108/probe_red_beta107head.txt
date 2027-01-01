@@ -1,0 +1,46 @@
+A. the version
+  FAIL: A1 versionCode 255 / 1.4.37-beta108
+  FAIL: A2 the CHANGELOG carries the beta108 entry
+B. P1.1 THE PHANTOM SEARCH IS FIXED BY BUILDING THE ROWS
+  FAIL: B1 the Voice models row is BUILT in the Advanced list (the search entry's own category)
+  FAIL: B2 the Storage budget row is BUILT in the Advanced list too (the same phantom)
+  FAIL: B3 neither row stays behind in the Privacy list
+  ok:   B4 the search entry deep-links CAT=advanced + pick=voice_models (the list that now holds the row)
+  FAIL: B5 the diag: settings voice row shown models=<n> bytes=<kb>
+C. P1.2 THE ROW: per-model truth + delete each + delete all
+  FAIL: C1 VoiceWasm names, sizes, deletes and ranks the models
+  FAIL: C2 the sheet lists every model with its own Delete
+  FAIL: C3 each model says active / unused
+  FAIL: C4 the diag: voice models delete name=<model> freedBytes=<kb>
+  FAIL: C5 Delete all + its diag
+  ok:   C6 a breakdown follows the delete (voiceModels= must drop to match)
+D. P1.3 THE ONE-ACTIVE-TIER LAW
+  FAIL: D1 the unused-tier evict skips the ACTIVE tier
+  FAIL: D2 the upgrade deep-reclaim pass evicts the unused tier + names it
+E. P1.4 THE NET-LOADABLE DEFAULT
+  FAIL: E1 the keep toggle defaults OFF
+  FAIL: E2 close-Bolt evicts the models unless the user opted to keep them
+  FAIL: E3 the toggle rides the sheet
+  FAIL: E4 the first-use prompt shows the tier size + the keep rule (honest re-download)
+F. P1.5 THE BUDGET HAS NO DEAD-END
+  FAIL: F1 biggest=voiceModels raises a TAP-ABLE bar that opens the row
+  FAIL: F2 the diag: storage budget notice=voiceModels bytes=
+  ok:   F3 the budget path NEVER auto-deletes a model
+G. P3 THE HONEST DIET
+  FAIL: G1 prefsTop: top 5, names sanitized
+  FAIL: G2 no name is skipped for its shape any more
+  FAIL: G3 the line carries the share the list cannot explain
+  FAIL: G4 no_backup is its own class
+  FAIL: G5 P3.6: the device-protected dir is measured; the sheet states the Android gap
+  FAIL: G6 favicons: 1 MB budget in the store's own LRU, applied at shutdown
+  FAIL: G7 the diet logs its summary even when it frees nothing
+  FAIL: G8 the dangling-prefs sweep accepts prefixed profile prefs names
+H. THE BEHAVIOURAL PROBES
+  FAIL: H1 VoiceModelsTest: oneActiveTier_defaultIsBase_theOtherEvictsWhole
+  FAIL: H1 VoiceModelsTest: perModelDelete_freesThatTierOnly_deleteAllFreesBoth
+  FAIL: H1 VoiceModelsTest: keepToggle_defaultsOff_andPersists
+  FAIL: H1 VoiceModelsTest: faviconBudget_isOneMegabyte_theStoresOwnLruAppliesIt
+  FAIL: H1 VoiceModelsTest: prefsTop_namesLongAndOddNames_andTheLineCarriesTheRest
+  FAIL: H1 VoiceModelsTest: danglingPrefsSweep_understandsPrefixedProfileNames
+
+RED 33 — the beta108 laws are absent (pristine beta107 tree)

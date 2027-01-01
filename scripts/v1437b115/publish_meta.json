@@ -1,0 +1,96 @@
+{
+  "tag": "v1.4.37-beta115",
+  "tag_object": "81a4aed50404f9240a2020d8913ce48b4cae9f71",
+  "tagged_commit": "6b750d0c81fe01cba080c868e45dfa15f503b628",
+  "versionCode": 262,
+  "versionName": "1.4.37-beta115",
+  "published_at": "2027-01-01",
+  "ci": {
+    "workflow": "release.yml",
+    "success_run_id": 53066262636,
+    "success_run_url": "https://github.com/arfan1210/bolt-browser/actions/runs/53066262636",
+    "run_history": [
+      {
+        "run": 53059262600,
+        "head": "0e68e6c1^",
+        "outcome": "failure",
+        "class": "gate-ladder needle miss",
+        "cause": "scripts/test_screen.py S5 still pinned the stock setSingleChoiceItems picker that zai-A's P3 retired onto Ui.choiceSheet; my local pre-tag ladder ran only the test_v* family, not the full 210-command release.sh list",
+        "fix": "S5 needle re-pointed to the choiceSheet law (dated) at 0e68e6c1; the FULL 210-command ladder then ran locally ALL GREEN",
+        "lesson": "THE FULL-LADDER LESSON (standing): the pre-tag ladder runs release.sh's complete command list, never a test_v*-only subset"
+      },
+      {
+        "run": 53062121274,
+        "head": "0e68e6c1",
+        "outcome": "failure",
+        "class": "under-load racy Robolectric tests (2/286)",
+        "cause": "QuickSettingsSearchTest diag race (poll read the file but never flushed the async writer) + TunnelBlockGateTest popup gate (global ready flag vs freshly-seeded bucket settling under heavier IO)",
+        "fix": "flush INSIDE the poll loop + window 2s->5s; bounded 6s popup probe-wait; assertions unchanged, no product code touched, at 6b750d0c"
+      },
+      {
+        "run": 53064269051,
+        "head": "6b750d0c",
+        "outcome": "failure",
+        "class": "Maven-fetch infrastructure flake (64/286)",
+        "cause": "every failure line is 'Failed to fetch maven artifact org.robolectric:android-a...' — the android-all jar fetch; no code failure (runs 1-2 fetched the same artifact from the same tree fine)",
+        "fix": "rerun-failed-jobs API returned 403 (PAT lacks the permission); verified no release existed on the tag, deleted the un-released tag and re-tagged the SAME commit 6b750d0c (beta111 precedent) for a fresh run"
+      },
+      {
+        "run": 53066262636,
+        "head": "6b750d0c",
+        "outcome": "success",
+        "class": null,
+        "cause": null,
+        "fix": null
+      }
+    ]
+  },
+  "releases": {
+    "source": {
+      "repo": "arfan1210/bolt-browser",
+      "id": 506004028,
+      "url": "https://github.com/arfan1210/bolt-browser/releases/tag/v1.4.37-beta115",
+      "published_at": "2027-01-01T01:15:47Z",
+      "prerelease": true
+    },
+    "releases": {
+      "repo": "arfan1210/bolt-browser-releases",
+      "id": 506004058,
+      "url": "https://github.com/arfan1210/bolt-browser-releases/releases/tag/v1.4.37-beta115",
+      "published_at": "2027-01-01T01:15:50Z",
+      "prerelease": true
+    },
+    "publish_order": "SOURCE before RELEASES (01:15:47Z < 01:15:50Z, workflow-driven)",
+    "latest_stays": "v1.4.36 on BOTH repos (verified post-publish)"
+  },
+  "apk": {
+    "asset": "Bolt-v1.4.37-beta115.apk",
+    "size_bytes": 2639268,
+    "size_limit": 3000000,
+    "sha256": "af04a017495a8dc46cb2f09660859eaa8c53ac00d500362a4be142acaf7c0e9a",
+    "md5": "6d06f4c6a2084ea1c04a59a735c28e4e",
+    "aapt2_badging": "versionCode='262' versionName='1.4.37-beta115'",
+    "cert_sha256_pin": "bcd57eb42ca770a340f78ad64b56999d6238f88ab194cc8c787ee46082938ae4",
+    "cert_pin_exact": true,
+    "anonymous_download_back": "byte-verified identical on both repos (sha256+md5+size)"
+  },
+  "engine_assets": {
+    "Bolt-tinyasr-arm64.so": {
+      "size_bytes": 1808136,
+      "sha256": "40776ca2502c67740446b74437c2fb299c6ee52e88cdb5c14f614f26db653315",
+      "manifest_declares_same_sha256": true,
+      "byte_identical_across_repos": true
+    },
+    "Bolt-tinyasr-engine.json": {
+      "size_bytes": 372,
+      "sha256": "eefda2d9e7108a67261dde60b026f0a8e841d05a20a7c2bda0c4ae57e87152a2",
+      "byte_identical_across_repos": true
+    }
+  },
+  "branch_state": {
+    "main": "3db44398 (unmoved, verified post-publish)",
+    "freebuff_b115": "records head follows the tag",
+    "wip_v1437": "records head follows the tag"
+  },
+  "verify_battery": "scripts/v1437b115/publish_verify_beta115.sh (16 checks, ALL GREEN; output in publish_verify_out.txt)"
+}

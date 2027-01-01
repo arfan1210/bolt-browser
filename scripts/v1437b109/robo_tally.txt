@@ -1,0 +1,13 @@
+v1.4.37-beta109 Robolectric tally
+
+VERIFIED LOCALLY BY ZAI (the review tree, 2026-12-31): 216 tests /
+0 failures / 0 errors / 3 skipped — the first REAL compile + run of this
+round's code (Freebuff's workspace has no JDK/Gradle/SDK; zai's has the
+grafted JDK 21 + Android SDK + Gradle 8.9 + Robolectric deps).
+- first run: 1 COMPILE ERROR (SettingsParityTest's androidx.test.core
+  import — not on this repo's test classpath); fixed to RuntimeEnvironment.
+- second run: 216/1/0/3 — the NEW parity gate caught a real phantom
+  (media / Background playback: the row title carried the live site host,
+  breaking the deep-link match on device too); title stabilized, host to sub.
+- final tree: 216/0/0/3, re-run in BOTH isolation and full-suite orderings.
+CI must land the same 216/0/0/3 (the workflow's tally line prints it).

@@ -1,0 +1,33 @@
+A. the version
+  ok:   A1 build.gradle 251 / 1.4.37-beta104
+  ok:   A2 the CHANGELOG carries the beta104 entry
+B. PERSISTENT IDENTITY (A1/A2)
+  ok:   B1 Tab cpn field + hasContainerProfile + toJson cpn
+  ok:   B2 openContainerTab reattaches an existing slot identity
+  ok:   B2b Fresh-on-reused-slot guard: never clear a persisted identity
+  ok:   B3 TabManager restores cpn on both parse paths
+  ok:   B4 workspace switch restores cpn
+C. LEGACY RECLAIM (A3)
+  ok:   C1 legacy namespace reclaimed by the sweep
+  ok:   C2 app start runs the sweep
+D. WORKSPACE BACK-HISTORY (A4)
+  ok:   D1 workspace snapshot captures + restore reads hist
+E. ANDROID 12-14 COMPAT (C)
+  ok:   E1 dynamic receivers use RECEIVER_NOT_EXPORTED
+  ok:   E2 media service startForeground carries explicit type
+  ok:   E3 exact-alarm permission gate + manifest permission
+F. THE PROBES
+  ok:   F1 the beta104 Robolectric probes ride the tree
+G. THE SAFETY FIXES (the integration round: FIX 1 + FIX 2 + the audit findings)
+  ok:   G1 FIX 1: the Fresh reroute logs container fresh reroute n=<old> -> m=<new> identity=kept
+  ok:   G2 FIX 1: a full table refuses with the honest toast (a slot's identity is permanent — closing a tab frees nothing)
+  ok:   G3 FIX 1: the slot range guard stays
+  ok:   G4 FIX 1: the reroute precedes every lambda capture; the Fresh clear is guarded by !existingProfile
+  ok:   G5 FIX 2: the Copy toast branches — reopened (a reattach) vs seeded from main's logins
+  ok:   G6 FIX 2: the open diag carries copy=1|0 reattach=1|0
+  ok:   G7 the picker stays coherent: a saved slot offers Reopen / Copy (new slot) / Fresh (new slot)
+  ok:   G8 nextContainerId(skipPersisted) refuses (21) when the scan throws — never the merely-unused fallback
+  ok:   G9 the watchdog fallback keeps the allow-while-idle law (no exact-alarm grant needed)
+  ok:   G10 the prune probes join the app-start sweep; the fresh-slot scan has its own probe
+
+GREEN — the beta104 probe passes on this tree

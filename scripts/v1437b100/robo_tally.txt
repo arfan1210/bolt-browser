@@ -1,0 +1,4 @@
+v1.4.37-beta100 pre-tag full Robolectric suite (testDebugUnitTest):
+tally: 137/0/0/3 over 28 files (re-run after the copy-failed hardening)
+(beta99's 130 - 2 TabCopyFlagTest [the beta99 flag is reverted] + 9
+ ContainerSeedTest [the file-clone seed probes])

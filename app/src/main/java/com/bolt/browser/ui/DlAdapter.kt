@@ -302,10 +302,22 @@ class DlAdapter(
         fun onPrimary(it: Item)
         /** long-press — the action sheet */
         fun onOptions(it: Item)
+        /** true while the screen is in batch-selection mode */
+        fun isSelecting(): Boolean
+        /** true when this download is part of the batch selection */
+        fun isSelected(id: Long): Boolean
+        /** tap in selection mode — toggle this download */
+        fun onToggleSelect(it: Item)
     }
 
     var cards: Boolean = false
         set(v) { field = v; notifyDataSetChanged() }
+
+    // ---- v1.4.37-beta85 (the merge, dec 3): the adapter's selection rides
+    // FEAT's Host machine alone (isSelecting/isSelected/onToggleSelect —
+    // the check circles + the hidden row action). wip beta83's own selMode
+    // half-machine is RETIRED with its activity counterpart (ONE state;
+    // the Host callbacks are the single law).
 
     private val rows = ArrayList<Any>()
     private val fmtTime = SimpleDateFormat("HH:mm", Locale.getDefault())
@@ -433,6 +445,9 @@ class DlAdapter(
             TYPE_CARD -> {
                 val v = act.layoutInflater.inflate(R.layout.item_dl_card, parent, false)
                 skin(v)
+                // v1.4.37-beta83 (P0) — the universal press restore on
+                // every card row (click-only — the observer is safe)
+                com.bolt.browser.util.PressFx.attach(v)
                 // square the preview frame to the measured CELL width
                 // (precompute from the RecyclerView when it is already laid
                 // out — the scrolling case — so no first-frame jump; the
@@ -457,6 +472,9 @@ class DlAdapter(
             else -> {
                 val v = act.layoutInflater.inflate(R.layout.item_dl_list, parent, false)
                 skin(v)
+                // v1.4.37-beta83 (P0) — the universal press restore on
+                // every list row (click-only — the observer is safe)
+                com.bolt.browser.util.PressFx.attach(v)
                 RowV(v)
             }
         }
@@ -487,19 +505,37 @@ class DlAdapter(
     // ---------------------------------------------------------------- list row
 
     private fun bindRow(h: RowV, d: Item) {
+        // v1.4.37-beta85 (the merge, dec 3): ONE selection law — FEAT's
+        // Host machine (the beta83 alpha-dim half-machine is retired with
+        // its activity counterpart). While selecting: the row's own
+        // primary action HIDES (check-circle + toggle own the row);
+        // whenever NOT selecting the single-tap primary + the long-press
+        // DlSheet are untouched.
+        h.itemView.alpha = 1f
         bindTile(h.frame, h.thumb, h.glyph, d, 46)
         h.title.text = d.name ?: ""
         h.sub.text = statusLine(d)
         h.sub.setTextColor(if (d.status == ST_FAILED) errColor() else Fx.dim(act))
         bindProgress(h.bar, d)
-        bindAction(h.actBtn, d)
-        h.itemView.setOnClickListener { _ -> host.onPrimary(d) }
-        h.itemView.setOnLongClickListener { _ -> host.onOptions(d); true }
+        val selecting = host.isSelecting()
+        h.actBtn.visibility = if (selecting) View.GONE else View.VISIBLE
+        bindCheck(h.check, d, selecting)
+        if (selecting) {
+            h.itemView.setOnClickListener { _ -> host.onToggleSelect(d) }
+            h.itemView.setOnLongClickListener { _ -> host.onToggleSelect(d); true }
+        } else {
+            bindAction(h.actBtn, d)
+            h.itemView.setOnClickListener { _ -> host.onPrimary(d) }
+            h.itemView.setOnLongClickListener { _ -> host.onOptions(d); true }
+        }
     }
 
     // ---------------------------------------------------------------- card
 
     private fun bindCard(h: CardV, d: Item) {
+        // v1.4.37-beta85 (the merge, dec 3): ONE selection law — the beta83
+        // alpha-dim half-machine is retired (the card variant).
+        h.itemView.alpha = 1f
         // the media frame rounds only its TOP corners (the card's own bg
         // carries the bottom pair)
         try {
@@ -516,8 +552,30 @@ class DlAdapter(
         h.sub.text = statusLine(d)
         h.sub.setTextColor(if (d.status == ST_FAILED) errColor() else Fx.dim(act))
         bindProgress(h.bar, d)
-        h.itemView.setOnClickListener { _ -> host.onPrimary(d) }
-        h.itemView.setOnLongClickListener { _ -> host.onOptions(d); true }
+        val selecting = host.isSelecting()
+        bindCheck(h.check, d, selecting)
+        if (selecting) {
+            h.itemView.setOnClickListener { _ -> host.onToggleSelect(d) }
+            h.itemView.setOnLongClickListener { _ -> host.onToggleSelect(d); true }
+        } else {
+            h.itemView.setOnClickListener { _ -> host.onPrimary(d) }
+            h.itemView.setOnLongClickListener { _ -> host.onOptions(d); true }
+        }
+    }
+
+    /** the batch-selection check circle: hidden outside selection mode,
+     *  an empty track when unselected, an accent check when selected. */
+    private fun bindCheck(check: ImageView, d: Item, selecting: Boolean) {
+        if (!selecting) {
+            check.visibility = View.GONE
+            return
+        }
+        val on = host.isSelected(d.id)
+        check.visibility = View.VISIBLE
+        check.setBackgroundResource(if (on) R.drawable.bg_chip_active else R.drawable.bg_chip)
+        check.setImageResource(if (on) R.drawable.ic_check else 0)
+        check.colorFilter = if (on)
+            PorterDuffColorFilter(Fx.accent(act), PorterDuff.Mode.SRC_IN) else null
     }
 
     // ---------------------------------------------------------------- shared pieces
@@ -631,6 +689,7 @@ class DlAdapter(
         val title: TextView = v.findViewById(R.id.tv_dl_title)
         val sub: TextView = v.findViewById(R.id.tv_dl_sub)
         val actBtn: ImageButton = v.findViewById(R.id.btn_dl_act)
+        val check: ImageView = v.findViewById(R.id.iv_dl_check)
         val bar: ProgressBar = v.findViewById(R.id.pb_dl)
     }
 
@@ -640,6 +699,7 @@ class DlAdapter(
         val glyph: ImageView = v.findViewById(R.id.iv_dl_icon)
         val title: TextView = v.findViewById(R.id.tv_dl_title)
         val sub: TextView = v.findViewById(R.id.tv_dl_sub)
+        val check: ImageView = v.findViewById(R.id.iv_dl_check)
         val bar: ProgressBar = v.findViewById(R.id.pb_dl)
     }
 
@@ -677,11 +737,36 @@ object DlSheet {
 
         data class Act(val icon: Int, val label: String, val run: () -> Unit)
         val acts = ArrayList<Act>()
+        /** v1.4.37-beta113 (P6) — the rename prompt + the honest answers. */
+        fun renameDialog(act: Activity, it: Item) {
+            com.bolt.browser.util.Ui.inputSheet(act,
+                    act.getString(R.string.rename), "", it.name ?: "",
+                    act.getString(R.string.save)) { nn ->
+                val eng = DownloadEngine.get(act)
+                when (eng.rename(it.id, nn)) {
+                    DownloadEngine.REN_OK -> Unit   // the row rebinds via notifyUi
+                    DownloadEngine.REN_NO_ITEM -> Fx.toast(act, "That download is gone")
+                    DownloadEngine.REN_NOT_DONE -> Fx.toast(act, "Wait for the download to finish first")
+                    DownloadEngine.REN_BAD_NAME -> Fx.toast(act, "Enter a valid file name")
+                    DownloadEngine.REN_NO_FILE -> Fx.toast(act, "This download has no stored file to rename")
+                    DownloadEngine.REN_COLLISION -> Fx.toast(act, "A file with that name already exists there")
+                    DownloadEngine.REN_FAILED -> Fx.toast(act, "Could not rename the file (storage refused)")
+                    DownloadEngine.REN_MISSING -> Fx.toast(act, "The file is no longer on disk")
+                }
+            }
+        }
+
         when (it.status) {
             ST_DONE -> {
                 acts.add(Act(R.drawable.ic_folder, act.getString(R.string.open_file)) { openFile(act, it) })
                 acts.add(Act(R.drawable.ic_share, act.getString(R.string.share_file)) { shareFile(act, it) })
                 acts.add(Act(R.drawable.ic_copy, act.getString(R.string.copy_link)) { copyLink(act, it) })
+                // v1.4.37-beta113 (P6) — THE TRUE RENAME (the owner: "it
+                // should change the name of the file TRULY, not just in the
+                // download records"): the engine renames the DISK file
+                // (File.renameTo / DocumentsContract.renameDocument) and the
+                // record follows; every failure answers honestly.
+                acts.add(Act(R.drawable.ic_edit, act.getString(R.string.rename)) { renameDialog(act, it) })
                 acts.add(Act(R.drawable.ic_delete, act.getString(R.string.delete_entry)) { eng.delete(it.id) })
             }
             ST_RUNNING, ST_QUEUED -> {
@@ -725,6 +810,10 @@ object DlSheet {
                 topMargin = Fx.dp(act, 4)
             })
         }
+        // v1.4.37-beta83 (P0) — the universal press restore over the
+        // sheet's rows (fresh body, click-only rows — the observer is
+        // safe; runs AFTER the rows exist)
+        com.bolt.browser.util.PressFx.attachTree(body)
     }
 
     /** open a finished download (the shared primary action).
@@ -744,21 +833,19 @@ object DlSheet {
             val apkish = name.endsWith(".apk") || name.endsWith(".xapk")
                     || (it.mime ?: "").contains("android.package-archive")
             if (apkish && !eng.canInstallApks()) {
-                android.app.AlertDialog.Builder(act)
-                    .setTitle("Allow app installs?")
-                    .setMessage("Android needs a one-time permission before Bolt can open installers. " +
-                            "Flip \"Allow from this source\" for Bolt, then tap Open again.")
-                    .setPositiveButton("Open setting") { d, _ ->
-                        try {
-                            val pi = eng.installPermissionIntent()
-                            if (pi != null) act.startActivity(pi)
-                        } catch (e: Throwable) {
-                            Fx.toast(act, "Could not open the setting")
-                        }
-                        try { d.dismiss() } catch (_: Throwable) {}
+                // v1.4.37-beta8 (P6): the stock permission popup -> the ZEN
+                // notice sheet
+                Ui.noticeSheet(act, "Allow app installs?",
+                        "Android needs a one-time permission before Bolt can open installers. " +
+                                "Flip \"Allow from this source\" for Bolt, then tap Open again.",
+                        "Open setting") {
+                    try {
+                        val pi = eng.installPermissionIntent()
+                        if (pi != null) act.startActivity(pi)
+                    } catch (e: Throwable) {
+                        Fx.toast(act, "Could not open the setting")
                     }
-                    .setNegativeButton(android.R.string.cancel, null)
-                    .show()
+                }
                 return
             }
             val i = eng.openFileIntent(it)

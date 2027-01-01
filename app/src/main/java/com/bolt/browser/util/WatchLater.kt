@@ -46,7 +46,11 @@ object WatchLater {
                         o.optBoolean("read", false)))
             }
             // unread first, newest first inside each group
-            out.sortWith(compareByDescending<Item> { it.read }.thenByDescending { it.addedAt })
+            // v1.4.37-beta8 (P5): the sort was INVERTED (compareByDescending
+            // on the Boolean put READ items on top — the opposite of the
+            // spec); compareBy { read } puts unread (false) first, then the
+            // newest inside each group
+            out.sortWith(compareBy<Item> { it.read }.thenByDescending { it.addedAt })
             try { cache = out; cacheAt = f.lastModified() } catch (_: Throwable) {}
             out
         } catch (t: Throwable) {

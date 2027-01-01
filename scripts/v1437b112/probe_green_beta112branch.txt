@@ -1,0 +1,20 @@
+P1. TINYASR SINGLE UTTERANCE (qwen) — additive v10 finish + stale-partial kill + dedupe on every deliver door
+  ok:   P1.1 finish is ADDITIVE — no reset of the streamed commits (v10: commit appends; replace only with tinypar, never loaded)
+  ok:   P1.2 stale-partial kill — the partial is assigned unconditionally when the batch carries partial events (an empty partial clears it)
+  ok:   P1.3 the dedupe belt runs in deliver() — EVERY lane incl. the bestLiveSaid fallback
+  ok:   P1.4 the prefix-anchored mis-hear rule is ADDITIVE (the 30% belt kept)
+  ok:   P1.5 text-stripped finish event-shape diag (privacy: no transcript text)
+P1-M. THE OWNER'S EXACT commits=43/words=0 SEQUENCE -> ONE sentence
+      streamedChars=47 previewBefore="What is the fastest way to solve a Rubik's cube" liveAfterCommit="What is the fastest way to solve a Rubik's cube" final="What is the fastest way to solve a Rubik's cube"
+  ok:   P1.6 the LIVE preview after the commit is ONE sentence (10 words, got 10) — never committed+stale-partial doubled
+  ok:   P1.7 finish-empty keeps the streamed sentence ONCE (10 words, got 10)
+  ok:   P1.8 a single utterance does not trip the belt
+  ok:   P1.9 the owner's delivered string is 89 chars (got 89)
+  ok:   P1.10 the deliver() belt collapses the doubled fallback to one half (got 9 words: 'What is the fastestry to solve a rubbery ski?')
+  ok:   P1.11 distinct sentences pass the belt untouched
+P7. ONLINE VOICE VERDICT (qwen) — consent + honesty
+  (TODO qwen: P7 consent/honesty checks land with the P7 commit)
+P2-P6. SPLIT-CHROME + SETTINGS (zai)
+  (TODO zai: P2 voice-row width / P3 quick-search / P4 split picker / P5 chrome container hide + exit cleanup / P6 recreation guard)
+
+ALL GREEN — the beta112 hard-core (P1) contract holds

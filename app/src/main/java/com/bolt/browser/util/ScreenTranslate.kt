@@ -1994,7 +1994,7 @@ object ScreenTranslate {
             val t = TextView(a)
             t.text = label
             t.textSize = sizeDp.toFloat()
-            t.typeface = if (bold) Typeface.DEFAULT_BOLD else Typeface.DEFAULT
+            t.typeface = if (bold) com.bolt.browser.util.Ui.bold() else Typeface.DEFAULT
             t.setTextColor(Color.WHITE)
             t.setPadding(Fx.dp(a, 12).toInt(), Fx.dp(a, 7).toInt(), Fx.dp(a, 12).toInt(), Fx.dp(a, 7).toInt())
             try { t.setBackgroundResource(com.bolt.browser.R.drawable.bg_chip) } catch (_: Throwable) {}
@@ -2116,34 +2116,38 @@ object ScreenTranslate {
      *  I once make"). Saving a key continues straight into the AI script. */
     private fun pickScript(a: Activity, onPick: (String) -> Unit) {
         try {
+            // v1.4.37-beta115 (P3) — the stock 4-door picker retired onto
+            // the house CHOICE SHEET (the audit law: every option list is
+            // the sheet family; the extra doors ride their own rows).
             var def = SCRIPT_KEYS.indexOf(lastScript)
             if (def < 0) def = 0
-            AlertDialog.Builder(a)
-                .setTitle("Translate screen")
-                .setSingleChoiceItems(SCRIPT_LABELS, def) { d, w ->
-                    try { d.dismiss() } catch (_: Throwable) {}
-                    onPick(SCRIPT_KEYS[w])
-                }
-                .setNeutralButton("AI settings") { d, _ ->
-                    try { d.dismiss() } catch (_: Throwable) {}
-                    try { Diag.log(a, "scr ai cfg edit") } catch (_: Throwable) {}
-                    AiBridge.configDialog(a, { url -> openAiUrl(a, url) }) {
-                        // saved a key — run the AI script the user was
-                        // clearly setting up (the capture follows normally)
-                        onPick("ai")
+            val rows = ArrayList<String>()
+            SCRIPT_LABELS.forEach { rows.add(it) }
+            rows.add("AI settings")
+            rows.add("OCR language: " + srcLabelOf(a, srcPack(a)))
+            com.bolt.browser.util.Ui.choiceSheet(a, "Translate screen",
+                    rows.toTypedArray(), def) { w ->
+                when (w) {
+                    SCRIPT_LABELS.size -> {
+                        try { Diag.log(a, "scr ai cfg edit") } catch (_: Throwable) {}
+                        AiBridge.configDialog(a, { url -> openAiUrl(a, url) }) {
+                            // saved a key — run the AI script the user was
+                            // clearly setting up (the capture follows normally)
+                            onPick("ai")
+                        }
                     }
+                    SCRIPT_LABELS.size + 1 -> {
+                        // v1.4.24 — THE SOURCE-LANGUAGE DOOR (the
+                        // hardcoded-OCR corpse): the OCR pass's language is
+                        // now a pick, SEPARATE from the translate TARGET —
+                        // this row opens the source picker, then returns HERE
+                        // so the mode choice still completes.
+                        try { Diag.log(a, "scr srcpick") } catch (_: Throwable) {}
+                        pickSrcLanguage(a) { pickScript(a, onPick) }
+                    }
+                    else -> onPick(SCRIPT_KEYS[w])
                 }
-                // v1.4.24 — THE SOURCE-LANGUAGE DOOR (the hardcoded-OCR
-                // corpse): the OCR pass's language is now a pick,
-                // SEPARATE from the translate TARGET — this button opens
-                // the source picker, then returns HERE so the mode choice
-                // still completes. Back-dismiss still cancels.
-                .setNegativeButton("OCR language: " + srcLabelOf(a, srcPack(a))) { d, _ ->
-                    try { d.dismiss() } catch (_: Throwable) {}
-                    try { Diag.log(a, "scr srcpick") } catch (_: Throwable) {}
-                    pickSrcLanguage(a) { pickScript(a, onPick) }
-                }
-                .show()
+            }
         } catch (t: Throwable) {
             Fx.toast(a, "Could not open the language picker")
         }
@@ -2167,18 +2171,16 @@ object ScreenTranslate {
             }
             labels.add("Auto \u2014 CN+JP+EN (manga)")
             packs.add("auto")
+            // v1.4.37-beta115 (P3) — the stock picker retired onto the
+            // house choice sheet (dismiss-on-pick; outside = cancel).
             var def = packs.indexOf(srcPack(a))
             if (def < 0) def = 0
-            AlertDialog.Builder(a)
-                .setTitle("OCR reads which language?")
-                .setSingleChoiceItems(labels.toTypedArray(), def) { d, w ->
-                    try { d.dismiss() } catch (_: Throwable) {}
-                    setSrc(a, packs[w])
-                    try { Diag.log(a, "scr src " + packs[w]) } catch (_: Throwable) {}
-                    then()
-                }
-                .setNegativeButton(com.bolt.browser.R.string.cancel, null)
-                .show()
+            com.bolt.browser.util.Ui.choiceSheet(a, "OCR reads which language?",
+                    labels.toTypedArray(), def) { w ->
+                setSrc(a, packs[w])
+                try { Diag.log(a, "scr src " + packs[w]) } catch (_: Throwable) {}
+                then()
+            }
         } catch (t: Throwable) {
             Fx.toast(a, "Could not open the language picker")
         }
@@ -2209,14 +2211,11 @@ object ScreenTranslate {
             val codes = a.resources.getStringArray(com.bolt.browser.R.array.translate_codes)
             var def = 0
             for (i in codes.indices) if (codes[i] == cur) { def = i; break }
-            AlertDialog.Builder(a)
-                .setTitle(com.bolt.browser.R.string.translate_to)
-                .setSingleChoiceItems(langs, def) { d, w ->
-                    try { d.dismiss() } catch (_: Throwable) {}
-                    onPick(codes[w])
-                }
-                .setNegativeButton(com.bolt.browser.R.string.cancel, null)
-                .show()
+            // v1.4.37-beta115 (P3) — the stock picker retired onto the
+            // house choice sheet.
+            com.bolt.browser.util.Ui.choiceSheet(a,
+                    a.getString(com.bolt.browser.R.string.translate_to),
+                    langs, def) { w -> onPick(codes[w]) }
         } catch (t: Throwable) {
             Fx.toast(a, "Could not open the language picker")
         }
@@ -2652,7 +2651,7 @@ object ScreenTranslate {
             if (ex != null && b.layoutRev == rev && b.layoutW == wpx && b.layoutH == hpx) return ex
             val tp = TextPaint(TextPaint.ANTI_ALIAS_FLAG)
             tp.color = color
-            tp.typeface = Typeface.DEFAULT_BOLD
+            tp.typeface = com.bolt.browser.util.Ui.bold()
             val cap = maxOf(minPx, minOf(maxPx * 1.6f, hpx.toFloat()))
             var size = (if (b.thPx > 0f) (b.thPx * scaleHint()) else (wpx / 6f))
                 .coerceIn(minPx, cap)
@@ -2710,19 +2709,45 @@ object ScreenTranslate {
             try {
                 val tr = b.trans
                 val msg = b.orig + "\n\n\u2193\n\n" + (tr ?: "\u2026")
-                AlertDialog.Builder(ctx)
-                    .setTitle(if (tr != null) "Translated text" else "Original text")
-                    .setMessage(msg)
-                    .setPositiveButton("Copy") { d, _ ->
+                // v1.4.37-beta115 (P3) — the stock viewer retired onto the
+                // house notice sheet (one filled Copy action; outside =
+                // close); the sheet family needs an Activity — the
+                // overlay's context unwraps to one, else the legacy stock
+                // dialog serves the non-activity corner honestly.
+                var act: Activity? = ctx as? Activity
+                if (act == null) {
+                    var c: Context = ctx
+                    while (c is android.content.ContextWrapper) {
+                        if (c is Activity) { act = c; break }
+                        c = c.baseContext
+                    }
+                }
+                val a = act
+                if (a != null && !a.isFinishing) {
+                    com.bolt.browser.util.Ui.noticeSheet(a,
+                            if (tr != null) "Translated text" else "Original text",
+                            msg, "Copy") {
                         try {
                             val cm = ctx.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
                             cm.setPrimaryClip(ClipData.newPlainText("bolt", (tr ?: b.orig)))
                             Fx.toast(ctx, "Copied \u2713")
                         } catch (t: Throwable) {}
-                        try { d.dismiss() } catch (_: Throwable) {}
                     }
-                    .setNegativeButton("Close", null)
-                    .show()
+                    return
+                }
+                AlertDialog.Builder(ctx)
+                        .setTitle(if (tr != null) "Translated text" else "Original text")
+                        .setMessage(msg)
+                        .setPositiveButton("Copy") { d, _ ->
+                            try {
+                                val cm = ctx.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+                                cm.setPrimaryClip(ClipData.newPlainText("bolt", (tr ?: b.orig)))
+                                Fx.toast(ctx, "Copied \u2713")
+                            } catch (t: Throwable) {}
+                            try { d.dismiss() } catch (_: Throwable) {}
+                        }
+                        .setNegativeButton("Close", null)
+                        .show()
             } catch (t: Throwable) {}
         }
 
@@ -2782,7 +2807,7 @@ object ScreenTranslate {
                         minSize: Float): StaticLayout {
             val tp = TextPaint(TextPaint.ANTI_ALIAS_FLAG)
             tp.color = color
-            tp.typeface = Typeface.DEFAULT_BOLD
+            tp.typeface = com.bolt.browser.util.Ui.bold()
             // bitmap space: thPx is already in bitmap pixels (scale 1);
             // the start is capped by the card height like the live overlay
             val cap = maxOf(minSize, minOf(42f, hpx.toFloat()))

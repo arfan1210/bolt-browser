@@ -1,0 +1,8 @@
+CI run 52963043672 (tag first at b96a70aa): FAILURE — 'GATE SLICE [1..210]: 1 FAILURE(S)' (scripts/test_reloadgate.py 4e,
+the pinned resume re-theme channel); no build/sign/publish step ran.
+CI run 52965465413 (tag moved to 83eee0d6): SUCCESS —
+  GATE SLICE [1..210]: ALL GREEN
+  ROBOLECTRIC TALLY: tests=244 failures=0 errors=0 skipped=3
+  APK size OK: 2928643 B (budget 3,000,000 B); HEADROOM 71357 B
+  the /latest law OK: RELEASES /latest stays on v1.4.36; v1.4.37-beta111 rides prerelease
+https://github.com/arfan1210/bolt-browser/actions/runs/52965465413

@@ -1,0 +1,38 @@
+== 0. the beta88 stamp ==
+  FAIL: 0 the beta88 stamp (235 / 1.4.37-beta88)
+== 1. SHRINK TIERS (the measured ~70K class; hz + the catalog out of the defaults) ==
+  ok:   1a FAST_SET unchanged (as today — the owner's own words)
+  FAIL: 1b balanced = fast + agcookie (the 'fast + small' — ep moved to ultra, dated)
+  FAIL: 1c strong == balanced's set, NO hz (the ~70K squeeze; the gates differentiate)
+  FAIL: 1d ULTRA_SET its OWN array (never the alias) — strong's set + ep
+  FAIL: 1e the monotone ladder over the arrays (Fast ⊆ Balanced ⊆ Strong ⊆ Ultra)
+  FAIL: 1f every named arm reads its own array (the single-source law)
+  ok:   1g presetCatalogOn: ULTRA derives NOTHING (the 300k catalog out of the ultra default)
+  FAIL: 1h the parse-site catalog brace: ublock (derived) + custom (explicit) only
+  FAIL: 1i fetchMissingAsync: ultra's catalog legs LEFT (the generic per-key leg owns ultra's files)
+  FAIL: 1j the picker's catalog row names the beta88 ride (ultra joined the bounded detector)
+== 2. PRE-COMPILE + INSTANT SWAP ==
+  FAIL: 2a the compiled-set cache: TierBuild (Build + AhoCorasick) + the map + the record door
+  FAIL: 2b the missing-file guard (a build compiled without its lists never caches/serves)
+  FAIL: 2c tryPresetSwap: the instant swap, UI-thread-safe (a parse in flight declines to the miss path)
+  FAIL: 2d the atomic swap shape (publish + the automaton as ONE volatile ref + the gen bump)
+  FAIL: 2e the swap records the state fp + its own diag line (privacy-safe)
+  FAIL: 2f the pill's commit door: swap FIRST, the debounced parse only on a miss
+  FAIL: 2g the picker's commit door: the same swap-first law
+  FAIL: 2h the idle precompile: ONE spare build per pass, background priority, latched
+  FAIL: 2i the record guard: never cache a new Build with an old automaton
+== 3. RAPID SWITCH = O(1) (no crash/ANR) ==
+  FAIL: 3a the delayed `preset apply reload-once` flag is RETIRED (no auto-refresh wait)
+  FAIL: 3b the no-reparse/no-ANR laws dated in both sources
+  ok:   3c the beta87 supersede skip survives (the floor exempt) — a stale parse can never publish over the swap
+== 4. YOUTUBE ULTRA/STRONG ==
+  FAIL: 4a the player guard rides strong+ultra (its own brace)
+  FAIL: 4b the titles feed allow (the innertube NEXT call — videos+titles first try)
+  ok:   4c the UBLOCK_* covers keep their ultra+ublock brace
+== 5. MEMORY (active + spare; no trim-storm) ==
+  FAIL: 5a the bound: active + ONE spare (the eldest non-active drops; the active never evicted)
+  FAIL: 5b no gc/trim calls in the new paths (the trim-storm law named)
+  FAIL: 5c the precompile's merge rides the fragment release too
+  FAIL: 5d the precompile threads are named + daemon
+
+FAILURES: 26

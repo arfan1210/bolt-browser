@@ -26,6 +26,15 @@
             android:layout_gravity="top|start" android:layout_margin="4dp"
             android:src="@drawable/ic_more" android:background="@drawable/bg_tab_btn"
             android:scaleType="centerInside" android:padding="4dp"/>
+        <!-- v1.4.37-beta91 (P2) — THE CONTAINER CORNER DOT (option B, the
+             brief's Firefox-style ask): the container card's mark is a small
+             MUTED teal dot on the tile's corner — the full rim + the bottom
+             strip RETIRE (the strip stays multi-select + group color only).
+             Painted from code (the container teal, 70% alpha); GONE by
+             default, shown by TabsAdapter when profileId > 0. -->
+        <View android:id="@+id/v_container_dot" android:layout_width="9dp"
+            android:layout_height="9dp" android:layout_gravity="bottom|start"
+            android:layout_margin="6dp" android:visibility="gone"/>
         <!-- v1.3.40: the sleeping marker moved onto the tile frame -->
         <TextView android:id="@+id/tv_tab_sleep" android:layout_width="wrap_content"
             android:layout_height="wrap_content" android:layout_gravity="bottom|end"
@@ -40,7 +49,7 @@
         <TextView android:id="@+id/tv_tab_title" android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:textColor="?attr/colorText"
-            android:textSize="13sp" android:singleLine="true" android:ellipsize="end"
+            android:textSize="14sp" android:singleLine="true" android:ellipsize="end"
             android:fontFamily="sans-serif-medium"/>
         <TextView android:id="@+id/tv_tab_domain" android:layout_width="match_parent"
             android:layout_height="wrap_content" android:textColor="?attr/colorTextDim"

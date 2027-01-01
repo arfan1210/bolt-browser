@@ -1,0 +1,56 @@
+A. version + records
+  ok:   A1 versionCode 258 / 1.4.37-beta111
+  ok:   A2 the CHANGELOG carries the beta111 entry
+  ok:   A3 HANDBACK cites the owner's field log
+  ok:   A4 HANDBACK says recreation (not a crash) and the one-time rename loss
+  ok:   A5 MAINTAINER carries the beta111 record
+B. every recreation names itself
+  ok:   B1 activity create saved=<0|1> changingConfig=<0|1> act=<action>
+  ok:   B2 activity destroy finishing=<0|1>
+  ok:   B3 the resume re-theme gate logs hash/dark/skin/gen before recreate()
+  ok:   B4 the resume-gate line is written BEFORE recreate()
+C. split survives recreation AND process death
+  ok:   C1 util/SplitState.java exists
+  ok:   C2 SplitState carries tab ids (never indexes), ratio, focus, chrome-hidden
+  ok:   C3 the onCreate door restores the pair and names the outcome
+  ok:   C4 a member missing at onCreate WAITS for the deferred tab fill (never discarded at once)
+  ok:   C5 enter and restore share the one mount body (mountSplitPair)
+D. a pane pick is never dropped
+  ok:   D1 the pending pick (tid + pane) exists
+  ok:   D2 onActivityResult holds a RESULT_OK that arrives while the pair is not mounted
+  ok:   D3 pickTabForPaneByTid holds (not drops) the pick when the pair is not mounted
+E. the workspace-rename marker
+  ok:   E1 Workspaces.rename moves the live marker for the ACTIVE space
+F. voice live-caption memory
+  ok:   F1 resetLiveMemory() is defined
+  ok:   F2 resetLiveMemory() runs on every session (re)start (start, online, sys, wasm, tiny)
+  ok:   F3 private fun start() clears the live-caption memory
+  ok:   F3 private fun startWasm() clears the live-caption memory
+  ok:   F3 private fun startTiny() clears the live-caption memory
+  ok:   F3 private fun startSys(kind: Int) clears the live-caption memory
+G. hidden chrome is never stranded
+  ok:   G1 chromeHidden persists
+  ok:   G2 switching the FAB off while hidden restores the chrome
+  ok:   G3 the Interactions toggle clears the hidden state
+H. Robolectric suites + the beta110 probe carried forward
+  ok:   H1 SplitRestoreTest has 7 probes (got 7)
+  ok:   H2 WorkspacesRenameTest has 4 probes (got 4)
+  ok:   H3 the restore probes drive real recreations and the pending-pick path
+  ok:   H4 the beta110 probe still passes on this tree (its assertions carry forward)
+I. the owner's field log is in the repo
+  ok:   I1 log carries: 14:12:49.979 split bar pane=bot action=pick
+  ok:   I1 log carries: 14:12:52.677 tabs cold=126 active=1 act=android.intent.action.MAIN
+  ok:   I1 log carries: 14:12:52.679 web pool take=hit want=night spare=day prewarmMs=19 refillMs=25
+  ok:   I1 log carries: 14:12:52.680 filters coalesce skip=unchanged gen=2
+  ok:   I1 log carries: 14:12:52.721 tab hist restore idx=1 warm
+  ok:   I2 no UNCAUGHT line anywhere in the capture
+  ok:   I3 exactly one real process start (14:11:48.926)
+  ok:   I4 the session already held ~126 tabs (launch deferred restore=126)
+J. the beta111 rung + repin sweep
+  ok:   J1 the beta111 rung exists
+  ok:   J2 the beta111 repin sweep exists
+  ok:   J3 release.sh wires test_v1532 after test_v1531
+  ok:   J4 both CI copies are byte-identical and carry the 244/0/0/3 beta111 label
+  ok:   J5 secret gate clean on the beta111 files 
+
+ALL GREEN — the v1.4.37-beta111 probe passes

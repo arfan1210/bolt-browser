@@ -1,0 +1,29 @@
+A. the version
+  FAIL: A1 build.gradle 246 / 1.4.37-beta99
+B. P1 THE SHARED JAR (Tab.java + TabManager.java)
+  FAIL: B1 the containerIsCopy field rides the tree
+  FAIL: B2 buildWeb skips the container branch for a copy tab (the default jar — main's live one)
+  FAIL: B3 the cookie-manager line resolves the DEFAULT manager for a copy tab
+  FAIL: B4 the flag persists + restores ("cic")
+  FAIL: B5 the open line reads jar=shared / jar=isolated
+  FAIL: B6 the open sets the flag: copy=true, fresh=false
+  FAIL: B7 the probes ride the tree
+C. THE RETIREMENT (the copy-time clone)
+  FAIL: C1 the copy-time clone call is RETIRED (nothing to clone)
+  FAIL: C2 the wants producer is RETIRED (the construction retry can never arm)
+D. THE STANDING INVARIANTS
+  FAIL: D1 the CHANGELOG carries beta99 ABOVE beta98
+  ok:   D2 the About array stays stable-only (no beta entries)
+
+FAILURES (11):
+  - A1 build.gradle 246 / 1.4.37-beta99
+  - B1 the containerIsCopy field rides the tree
+  - B2 buildWeb skips the container branch for a copy tab (the default jar — main's live one)
+  - B3 the cookie-manager line resolves the DEFAULT manager for a copy tab
+  - B4 the flag persists + restores ("cic")
+  - B5 the open line reads jar=shared / jar=isolated
+  - B6 the open sets the flag: copy=true, fresh=false
+  - B7 the probes ride the tree
+  - C1 the copy-time clone call is RETIRED (nothing to clone)
+  - C2 the wants producer is RETIRED (the construction retry can never arm)
+  - D1 the CHANGELOG carries beta99 ABOVE beta98

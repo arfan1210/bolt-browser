@@ -1,0 +1,10 @@
+== the beta69 full ladder — 161 rungs (run_gates extraction; #161 = test_v1490, 160 live before) ==
+PASS: 161 / 161 — FAIL: 0
+
+-- the last 6 rungs:
+PASS	156	python3 scripts/test_v1485.py || { echo "ERROR: beta64 gate failed"; exit 1; }
+PASS	157	python3 scripts/test_v1486.py || { echo "ERROR: beta65 gate failed"; exit 1; }
+PASS	158	python3 scripts/test_v1487.py || { echo "ERROR: beta66 gate failed"; exit 1; }
+PASS	159	python3 scripts/test_v1488.py || { echo "ERROR: beta67 gate failed"; exit 1; }
+PASS	160	python3 scripts/test_v1489.py || { echo "ERROR: beta68 gate failed"; exit 1; }
+PASS	161	python3 scripts/test_v1490.py || { echo "ERROR: beta69 gate failed"; exit 1; }

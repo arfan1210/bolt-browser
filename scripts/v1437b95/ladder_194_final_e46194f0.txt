@@ -1,0 +1,3 @@
+194 gate commands; running [1..194]
+GATE SLICE [1..194]: ALL GREEN
+ladder exit=0

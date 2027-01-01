@@ -1,0 +1,2 @@
+BUILD SUCCESSFUL in 2m 26s / 27 actionable tasks: 27 executed
+Robolectric XML counts: tests=98 failures=0 skipped=3

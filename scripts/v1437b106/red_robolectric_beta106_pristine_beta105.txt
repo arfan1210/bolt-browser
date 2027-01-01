@@ -1,0 +1,18 @@
+# The round's Robolectric probes run UNCHANGED on the PRISTINE beta105 worktree (94087959) — 2026-12-30T13:56Z
+# ContainerRegistryTest: the copy that still compiles on beta105 (scripts/v1437b106/make_red_copy.py: 5 of 8 probes ride beta105-present APIs)
+# CacheBudgetTest: the beta106 file (its fixture writes Chromium's NESTED registry)
+# gradle :app:testDebugUnitTest --tests ContainerRegistryTest --tests CacheBudgetTest  -> exit=1
+
+pass ContainerRegistryTest.flatRegistry_close_stillReclaims
+RED  ContainerRegistryTest.noRegistry_ourRecord_resolvesTheDir — java.lang.AssertionError
+RED  ContainerRegistryTest.nestedRegistry_close_reclaimsTheProfile — java.lang.AssertionError: the profile dir is reclaimed
+RED  ContainerRegistryTest.registryLine_namesTheShape_countsOnly — java.lang.AssertionError: once per process expected:<1> but was:<0>
+RED  ContainerRegistryTest.sweep_untrackedDirsGo_trackedAndYoungStay — java.lang.AssertionError: the tracked orphan + the old untracked dir expected:<2> but was:<0>
+RED  ContainerRegistryTest.unknownDir_lineNamesIt_andTheTrigger — java.lang.AssertionError: 12-30 21:55:41.793 startup webview api=removed 12-30 21:55:41.797 app start v1.4.37-
+pass CacheBudgetTest.midSession_overBudget_dormantProfilesLoseTheirFullCache
+pass CacheBudgetTest.exitSweep_emptiesContainerCaches_keepsTheJars
+pass CacheBudgetTest.startupSweep_seesContainerProfiles_andEmptiesTheirCaches
+pass CacheBudgetTest.overBudget_siteDataOnly_namesItAndDeletesNothing
+RED  CacheBudgetTest.tenContainers_openedBrowsedClosed_stayUnderBudget — java.lang.AssertionError: profile 30 reclaimed
+pass CacheBudgetTest.overBudget_cachesAreTrimmed_siteDataIsNeverTouched
+RESULT 6 of 12 RED — every probe that encodes a beta106 law (the six passes are the compat/keeps laws beta105 satisfied by keeping everything)

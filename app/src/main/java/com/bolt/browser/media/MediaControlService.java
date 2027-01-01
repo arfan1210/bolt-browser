@@ -108,7 +108,11 @@ public class MediaControlService extends Service {
 
     public static final String CMD = "cmd";
     public static final int CMD_TOGGLE = 1, CMD_REWIND = 2, CMD_FORWARD = 3, CMD_CLOSE = 4,
-            CMD_PLAY = 5, CMD_PAUSE = 6;
+            CMD_PLAY = 5, CMD_PAUSE = 6,
+            // v1.4.37-beta90 (P1) — THE NEXT/PREV VIDEO COMMANDS (the owner's
+            // order: the notif buttons + the session skip callbacks drive
+            // the NEXT/PREVIOUS VIDEO — never the ±10 s seek again)
+            CMD_NEXT = 7, CMD_PREV = 8;
 
     private static final String ACTION_EVENT = "com.bolt.browser.media.EVENT";
     private static final String ACTION_DISMISS = "com.bolt.browser.media.DISMISS";
@@ -282,6 +286,17 @@ public class MediaControlService extends Service {
      *  Tab owns the web from then on). */
     private WebView phoenixWeb;
     private int phoenixIdx = -1;
+    /** v1.4.37-beta86 (P0-5) — THE PHOENIX'S BOUND TAB (the home-blank
+     *  corpse's root fix): the phoenix used to address its tab by POSITION
+     *  INDEX — but at a cold restart the leg-D deferred restore splices
+     *  the full saved tab list AROUND the live active tab, so the phoenix
+     *  client's fixed index went STALE the moment the splice landed and
+     *  every page-start/visited-history write landed on whatever tab NOW
+     *  sat at that position — a HOME tab, flipping it to url=about:blank
+     *  isHome=false (the give-up path loads about:blank on the headless
+     *  web, and onPageStarted copied it into the tab). The binding is now
+     *  the Tab OBJECT resolved at phoenixLoad; identity never reorders. */
+    private volatile Tab phoenixTab;
     /** true from the moment a phoenix attempt loads until this service
      *  instance dies — the heartbeat marks such sessions so the evidence
      *  line can say "a phoenix-born session died". */
@@ -367,7 +382,7 @@ public class MediaControlService extends Service {
         i.putExtra(EXTRA_NAME, name == null ? "" : name);
         i.putExtra(EXTRA_JSON, json == null ? "{}" : json);
         try {
-            c.startForegroundService(i);
+            androidx.core.content.ContextCompat.startForegroundService(c, i);
         } catch (Throwable t) {
             try { c.startService(i); } catch (Throwable ignored) { }
         }
@@ -455,6 +470,15 @@ public class MediaControlService extends Service {
             @Override public void onPause() { dispatch(CMD_PAUSE); }
             @Override public void onRewind() { dispatch(CMD_REWIND); }
             @Override public void onFastForward() { dispatch(CMD_FORWARD); }
+            // v1.4.37-beta90 (P1) — THE SKIP CALLBACKS (the owner's order:
+            // "override onSkipToNext/onSkipToPrevious"): the SKIP_* action
+            // bits shipped since v1.3.39 made SystemUI's own prev/next (and
+            // every BT/media-key next/prev) route HERE — but the callback
+            // never overrode them, so the buttons existed and did NOTHING.
+            // They now drive the next/previous VIDEO through the same
+            // door the notif buttons ride.
+            @Override public void onSkipToNext() { dispatch(CMD_NEXT); }
+            @Override public void onSkipToPrevious() { dispatch(CMD_PREV); }
             @Override public void onStop() { dispatch(CMD_CLOSE); stopEverything(); }
             @Override public void onSeekTo(long pos) {
                 // v1.3.63 — THE PAUSED-SEEK DESYNC FIX (part 1 of 3). The
@@ -573,7 +597,7 @@ public class MediaControlService extends Service {
         // phoenixWeb == null and lives on in the TabManager by design).
         if (phoenixWeb != null) {
             try {
-                Tab t = tabAt(phoenixIdx);
+                Tab t = phoenixTab;   // beta86 P0-5: identity, never position
                 if (t != null && t.web == phoenixWeb) {
                     t.web = null;
                     t.mediaPlaying = false;
@@ -617,7 +641,18 @@ public class MediaControlService extends Service {
                         ui.removeCallbacks(delayedStopIfIdle);
                         mediaTabIdx = tabIndex;
                         String t = o.optString("title", "");
-                        if (t.length() > 0 && !t.equals(title)) title = t;
+                        // v1.4.37-beta90 (P1) — THE TRACK-CHANGE MARKER (the
+                        // stale-total corpse: an SPA autoplay switch reports
+                        // playing→playing with the NEW title and dur=0 while
+                        // loadedmetadata races the play event; the old code
+                        // kept the PREVIOUS video's durMs — the notif seekbar
+                        // drew the old total under the new track). A switch
+                        // with an unknown duration now CLEARS durMs honestly
+                        // (0 = the live-style bar) until the real duration
+                        // lands — the late durationchange re-publishes
+                        // through the existing metaChanged (durMs != last).
+                        boolean trackChanged = t.length() > 0 && !t.equals(title);
+                        if (trackChanged) title = t;
                         // v1.3.18: artwork from the page report (MediaSession
                         // artwork / poster / og:image) — fetch + attach to the
                         // notification + session metadata.
@@ -633,6 +668,17 @@ public class MediaControlService extends Service {
                         } catch (Throwable ignored) { }
                         double dur = o.optDouble("dur", 0);
                         if (dur > 0) durMs = (long) (dur * 1000);
+                        else if (trackChanged && durMs > 0) {
+                            // beta90 P1 — THE STALE-TOTAL KILL (see the
+                            // track-change marker above): the honest unknown
+                            // beats the stale old total. Privacy-safe diag
+                            // (no title text ever).
+                            durMs = 0;
+                            try {
+                                com.bolt.browser.util.Diag.log(this,
+                                        "media track switch dur-cleared");
+                            } catch (Throwable ignored) {}
+                        }
                         posMs = (long) (o.optDouble("pos", 0) * 1000);
                         rate = (float) o.optDouble("rate", 1);
                         posAt = SystemClock.elapsedRealtime();
@@ -683,6 +729,20 @@ public class MediaControlService extends Service {
                         if (mediaTabIdx >= 0 && tabIndex != mediaTabIdx) return;
                         double dur = o.optDouble("dur", 0);
                         boolean none = o.optDouble("pos", 0) <= 0 && dur <= 0;
+                        // v1.4.37-beta90 (P1) — the PAUSED half of the
+                        // hardening: the old code only ever adopted a title
+                        // while PLAYING, so a track switch that reported
+                        // paused-first kept the previous video's title (and
+                        // its total) on the shade. A changed title adopts
+                        // here too, with the same stale-total kill.
+                        try {
+                            String t2 = o.optString("title", "");
+                            if (t2.length() > 0 && !t2.equals(title)) {
+                                title = t2;
+                                if (dur <= 0 && durMs > 0) durMs = 0;
+                                notifyUi();
+                            }
+                        } catch (Throwable ignored) {}
                         if (playing) {
                             // pause (page-reported) — stay visible, become swipeable
                             playing = false;
@@ -745,6 +805,19 @@ public class MediaControlService extends Service {
                         lastNone = none;
                         if (none && !bgTransition) maybeIdle();
                     }
+                } else if ("skip".equals(name)) {
+                    // v1.4.37-beta90 (P1) — THE NEXT/PREV OUTCOME LINE (the
+                    // proving diag: every notif/session skip names WHICH
+                    // layer served — api (the player's own nextVideo/
+                    // previousVideo) | dom (the desktop next control) |
+                    // none (the honest no-op; the next field log names the
+                    // next corpse). Privacy-safe: direction + layer only,
+                    // never a URL or title.
+                    try {
+                        com.bolt.browser.util.Diag.log(this, "media skip dir="
+                                + o.optString("dir", "?") + " via="
+                                + o.optString("via", "?"));
+                    } catch (Throwable ignored) {}
                 } else if ("concealfail".equals(name)) {
                     // v1.3.29: the in-page sentinel lost its bounded fight —
                     // Chromium or the page refuses playback from the
@@ -810,6 +883,14 @@ public class MediaControlService extends Service {
                         } catch (Throwable ignored) {}
                     }
                 } else if ("time".equals(name)) {
+                    // v1.4.37-beta21 (P4, serial audit) — THE OWNERSHIP
+                    // GUARD rides the time beats too: the state branch
+                    // already ignores other tabs' reports, but a paused
+                    // second tab still beats on SEEKS and any playing tab
+                    // beats at 1 Hz — unfiltered they overwrote the seekbar
+                    // with another tab's position/duration and kept the
+                    // service's idle timer from ever retiring.
+                    if (mediaTabIdx >= 0 && tabIndex != mediaTabIdx) return;
                     // v1.3.24: a position beat from a playing tab is liveness
                     // proof — it must cancel the idle timer just like a playing
                     // state report does (the old code let the timer survive
@@ -861,7 +942,12 @@ public class MediaControlService extends Service {
         // only live background playback qualifies — foreground playback or a
         // paused notification target keeps the full always-lie treatment
         if (!(appBg || screenOff) || !playing) return;
-        if (!com.bolt.browser.util.Prefs.get(this).bgPlay()) return;
+        // v1.4.37-beta4 (P5) — the conceal engages only for a WHITELISTED
+        // playing site (the per-site bgPlay whitelist is the only ON)
+        if (!com.bolt.browser.util.Prefs.get(this).siteBgAllowed(
+                com.bolt.browser.util.Fx.hostOf(
+                        resolveMediaTab() != null && resolveMediaTab().url != null
+                                ? resolveMediaTab().url : ""))) return;
         try {
             boolean ok = com.bolt.browser.ui.MediaAwareContent.concealNow();
             if (ok) {
@@ -957,7 +1043,8 @@ public class MediaControlService extends Service {
             android.content.IntentFilter f = new android.content.IntentFilter();
             f.addAction(Intent.ACTION_SCREEN_OFF);
             f.addAction(Intent.ACTION_SCREEN_ON);
-            registerReceiver(screenRx, f);
+            androidx.core.content.ContextCompat.registerReceiver(this, screenRx, f,
+                    androidx.core.content.ContextCompat.RECEIVER_NOT_EXPORTED);
         } catch (Throwable ignored) {}
     }
 
@@ -1056,6 +1143,12 @@ public class MediaControlService extends Service {
                 break;
             case CMD_REWIND: sendCmd("seek", -10.0); break;
             case CMD_FORWARD: sendCmd("seek", 10.0); break;
+            // v1.4.37-beta90 (P1) — the notif prev/next buttons ride the
+            // next/previous VIDEO (the page's own queue), not the ±10 s
+            // seek (the seek stays on the REWIND/FORWARD commands — the
+            // media-key/assist surfaces that always meant seek).
+            case CMD_NEXT: sendCmd("next", null); break;
+            case CMD_PREV: sendCmd("prev", null); break;
             case CMD_CLOSE:
                 userPausedSinceBg = true;
                 sendCmd("pause", null);
@@ -1117,13 +1210,29 @@ public class MediaControlService extends Service {
 
     private void stopEverything() {
         playing = false;
+        // v1.4.37-beta21 (P4, serial audit) — THE LAST PAUSE, SYNCHRONOUSLY:
+        // every caller of this method just posted a final sendCmd("pause")
+        // via CMD_CLOSE / the session's onStop, but the post merely queued
+        // a runnable on this same `ui` handler — and the wipe below ran
+        // SYNCHRONOUSLY one message earlier, so removeCallbacksAndMessages
+        // killed the pause before the looper ever delivered it. The page
+        // kept playing with no notification, no session and (worst) no wake
+        // lock — the zombie-audio corpse. Delivering the pause INLINE
+        // first (we are always on the ui thread here) guarantees the page
+        // hears it even though every queued message dies right after.
+        try {
+            Tab w = resolveMediaTab();
+            if (w != null && w.web != null)
+                w.web.evaluateJavascript(
+                        "window.__boltCmd&&window.__boltCmd('pause')", null);
+        } catch (Throwable ignored) { }
         ui.removeCallbacksAndMessages(null);
         // v1.3.30: a phoenix attempt that never reached playback dies with
         // the service — its headless web must not leak as a zombie renderer
         phoenixCancelTimers();
         if (phoenixWeb != null) {
             try {
-                Tab t = tabAt(phoenixIdx);
+                Tab t = phoenixTab;   // beta86 P0-5: identity, never position
                 if (t != null && t.web == phoenixWeb) {
                     t.web = null;
                     t.mediaPlaying = false;
@@ -1158,9 +1267,11 @@ public class MediaControlService extends Service {
 
     private void goForeground() {
         try {
-            // plain 2-arg startForeground: the mediaPlayback type comes from the
-            // manifest declaration (required on API 29+, ignored below)
-            startForeground(NOTIF_ID, build());
+            // v1.4.37-beta104 (C6): explicit mediaPlayback type via
+            // ServiceCompat (Android 14 requires the type at start).
+            androidx.core.app.ServiceCompat.startForeground(this, NOTIF_ID, build(),
+                    Build.VERSION.SDK_INT >= 29
+                            ? android.content.pm.ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK : 0);
         } catch (Throwable ignored) { }
     }
 
@@ -1195,9 +1306,26 @@ public class MediaControlService extends Service {
         int oflags = PendingIntent.FLAG_UPDATE_CURRENT
                 | (Build.VERSION.SDK_INT >= 23 ? PendingIntent.FLAG_IMMUTABLE : 0);
         PendingIntent content = PendingIntent.getActivity(this, 10, open, oflags);
+        // v1.4.37-beta84 — THE NOTIFICATION ICON LAW (the beta82 field
+        // report: "actions pause/play on tap but NO button icons + NO
+        // Bolt logo in the shade"). TWO corpse classes, both now fixed:
+        // (a) the beta57 AI-Studio asset merge (2870ec39) had clobbered the
+        // v1.3.39 WHITE self-colored ic_ntf_* family back to
+        // ?attr/colorTint line art — SystemUI inflates notification icons
+        // in ITS OWN theme where the attr cannot resolve, so every action
+        // painted BLANK while the taps kept working. The actions + the
+        // smallIcon now ride the DEDICATED ic_notif_* monochrome set
+        // (white alpha-only silhouettes, never reused in-app icons).
+        // (b) the small icon itself is now the white BOLT mark
+        // (ic_notif_bolt), and the large icon falls back to the full-color
+        // Bolt brand logo when no artwork goes out (API <= 29 suppresses
+        // artwork by default — the v1.4.21 guaranteed leg — so before this
+        // round the shade showed NOTHING at all: no art, no logo).
+        Bitmap art = artCopy();
 
         NotificationCompat.Builder b = new NotificationCompat.Builder(this, BoltApp.CH_MEDIA)
-                .setSmallIcon(R.drawable.ic_notify_media)
+                .setSmallIcon(R.drawable.ic_notif_bolt)
+                .setColor(com.bolt.browser.util.Fx.accent(this))
                 .setContentTitle(title == null || title.isEmpty() ? getString(R.string.app_name) : title)
                 .setContentText(domain == null ? "" : domain)
                 .setOngoing(playing)
@@ -1216,7 +1344,12 @@ public class MediaControlService extends Service {
                 // instance across the two metadata keys was the v1.4.20
                 // crash's true shape: SystemUI recycles one processed
                 // bitmap and the twin key then parcels a RECYCLED bitmap.
-                .setLargeIcon(artCopy())
+                // v1.4.37-beta84 — THE LOGO FALLBACK (the no-art case): when
+                // artCopy() is null (no artwork yet, or the API<=29 OFF
+                // default), the shade still gets the full-color Bolt logo —
+                // freshly decoded per post (the house fresh-copy law: never
+                // a shared instance crossing the process boundary).
+                .setLargeIcon(art != null ? art : boltLogo())
                 // swiping the (paused) notification dismisses it and pauses media
                 .setDeleteIntent(dismissPi())
                 // v1.3.39 FIELD FIX ("video notification is not showing the
@@ -1225,12 +1358,14 @@ public class MediaControlService extends Service {
                 // renders notification actions in ITS OWN process/theme where
                 // that attr cannot resolve, so every button painted BLANK while
                 // the tap targets kept working. Notification icons must be
-                // self-colored: ic_ntf_* are the same paths hardcoded WHITE.
-                .addAction(R.drawable.ic_ntf_prev, getString(R.string.back), pi(CMD_REWIND))
-                .addAction(playing ? R.drawable.ic_ntf_pause : R.drawable.ic_ntf_play,
+                // self-colored. v1.4.37-beta84: the beta57 asset merge
+                // re-clobbered them; the actions now ride the DEDICATED white
+                // alpha-only ic_notif_* family (never reused in-app icons).
+                .addAction(R.drawable.ic_notif_prev, getString(R.string.back), pi(CMD_PREV))
+                .addAction(playing ? R.drawable.ic_notif_pause : R.drawable.ic_notif_play,
                         getString(R.string.media_controls), pi(CMD_TOGGLE))
-                .addAction(R.drawable.ic_ntf_next, getString(R.string.forward), pi(CMD_FORWARD))
-                .addAction(R.drawable.ic_ntf_close, getString(R.string.stop), pi(CMD_CLOSE));
+                .addAction(R.drawable.ic_notif_next, getString(R.string.forward), pi(CMD_NEXT))
+                .addAction(R.drawable.ic_notif_close, getString(R.string.stop), pi(CMD_CLOSE));
         try {
             b.setStyle(new androidx.media.app.NotificationCompat.MediaStyle()
                     .setMediaSession(android.support.v4.media.session.MediaSessionCompat.Token
@@ -1326,6 +1461,22 @@ public class MediaControlService extends Service {
         try {
             Bitmap out = b.copy(android.graphics.Bitmap.Config.ARGB_8888, false);
             return api29SafeArt(out);
+        } catch (Throwable t) {
+            return null;
+        }
+    }
+
+    /** v1.4.37-beta84 — THE NOTIFICATION LOGO (the beta82 field report's
+     * "NO Bolt logo in the shade"): the full-color Bolt brand logo, freshly
+     * decoded per post from the existing nodpi brand art — a LARGE icon for
+     * every no-artwork moment (API <= 29's suppressed-art default included,
+     * the v1.4.21 guaranteed leg). Fresh decode per call = the house
+     * fresh-copy law (never a shared instance handed to SystemUI). Null
+     * only if decode itself dies (setLargeIcon(null) is legal — the shade
+     * then runs text-only, as before). */
+    private Bitmap boltLogo() {
+        try {
+            return BitmapFactory.decodeResource(getResources(), R.drawable.ic_brand_bolt);
         } catch (Throwable t) {
             return null;
         }
@@ -1824,11 +1975,16 @@ n     *  single background thread (8 s timeouts, ≤4 MB, downsampled to ≤512 
             } catch (Throwable ignored) {}
             com.bolt.browser.util.Fx.writeText(
                     new java.io.File(getFilesDir(), "media_heartbeat"),
+                    // v1.4.37-beta21 (P4, serial audit) — '|' sanitized out
+                    // of the free-text fields: a title like "Lecture 3 | Part 2"
+                    // shifted every later |-split field — bo misparsed, and
+                    // the resume URL read as the bo digit so the phoenix
+                    // silently degraded to the notification path.
                     System.currentTimeMillis() + "|" + posMs + "|" + durMs
-                            + "|" + t.replace('\n', ' ')
+                            + "|" + t.replace('\n', ' ').replace('|', '/')
                             + "|" + (bo ? 1 : 0)
                             + "|" + (phoenixActive ? 1 : 0)
-                            + "|" + (url == null ? "" : url));
+                            + "|" + (url == null ? "" : url.replace('|', '/')));
         } catch (Throwable ignored) {}
     }
 
@@ -1937,15 +2093,24 @@ n     *  single background thread (8 s timeouts, ≤4 MB, downsampled to ≤512 
                 } catch (Throwable ignored) {}
                 return false;
             }
-            if (!com.bolt.browser.util.Prefs.get(this).bgPlay()) return false;
+            if (!com.bolt.browser.util.Prefs.get(this).siteBgAllowed(
+                    com.bolt.browser.util.Fx.hostOf(url))) return false;
             if (BoltApp.isAppForeground()) return false;
             // rolling hourly window
             com.bolt.browser.util.Prefs p = com.bolt.browser.util.Prefs.get(this);
             long now = System.currentTimeMillis();
-            long win = p.i("phoenixWin", 0);
+            // v1.4.37-beta21 (P4, serial audit) — THE LONG READS: phoenixWin
+            // and phoenixLastAt store epoch MILLISECONDS (Long); the old
+            // p.i() reads truncated them to 32-bit ints (≈ random values in
+            // ±2·10⁹), so `now - win > 1h` was ALWAYS true and
+            // `now - lastAt < 20s` ALWAYS false — both rate caps dead, an
+            // unbounded kill -> headless-reload -> kill loop on a device
+            // that reaps the process (the exact scenario the caps exist
+            // for). p.l() is the reader these writes always needed.
+            long win = p.l("phoenixWin", 0);
             int cnt = p.i("phoenixCnt", 0);
             if (now - win > 3_600_000L) { win = now; cnt = 0; }
-            long lastAt = p.i("phoenixLastAt", 0);
+            long lastAt = p.l("phoenixLastAt", 0);
             if (cnt >= PHOENIX_MAX_PER_HOUR || now - lastAt < PHOENIX_MIN_GAP_MS) {
                 try {
                     com.bolt.browser.util.Diag.log(this, "phoenix skip (" + trigger
@@ -2051,8 +2216,8 @@ n     *  single background thread (8 s timeouts, ≤4 MB, downsampled to ≤512 
                 phoenixGiveUp("tab already has a live WebView");
                 return;
             }
-            PhoenixBridge bridge = new PhoenixBridge(idx);
-            WebView w = t.buildWeb(getApplicationContext(), new PhoenixClient(idx),
+            PhoenixBridge bridge = new PhoenixBridge(idx, t);
+            WebView w = t.buildWeb(getApplicationContext(), new PhoenixClient(t),
                     new android.webkit.WebChromeClient(), bridge, false);
             // v1.4.19 — buildWeb's construction guard can refuse (return
             // null) instead of crashing; the phoenix gives up cleanly, the
@@ -2061,6 +2226,7 @@ n     *  single background thread (8 s timeouts, ≤4 MB, downsampled to ≤512 
             t.holdsMedia = true;      // after a successful build — never leave a stale flag on a failed one
             phoenixWeb = w;
             phoenixIdx = idx;
+            phoenixTab = t;           // beta86 P0-5: bound by OBJECT, never by position
             phoenixActive = true;
             mediaTabIdx = idx;                       // notification cmds target this tab
             // the never-attached lie: a detached WebView keeps its LAST known
@@ -2124,7 +2290,7 @@ n     *  single background thread (8 s timeouts, ≤4 MB, downsampled to ≤512 
         } catch (Throwable ignored) {}
         if (phoenixWeb != null) {
             try {
-                Tab t = tabAt(phoenixIdx);
+                Tab t = phoenixTab;   // beta86 P0-5: identity, never position
                 if (t != null && t.web == phoenixWeb) {
                     t.web = null;
                     t.mediaPlaying = false;
@@ -2139,6 +2305,7 @@ n     *  single background thread (8 s timeouts, ≤4 MB, downsampled to ≤512 
         phoenixActive = false;
         if (mediaTabIdx == phoenixIdx) mediaTabIdx = -1;
         phoenixIdx = -1;
+        phoenixTab = null;   // beta86 P0-5: the binding dies with the web
         String ev = lastDeathEvidence;
         if (ev != null && !ev.isEmpty()) {
             try { MediaWatchdog.postRecoveryNotification(this, ev); } catch (Throwable ignored) {}
@@ -2154,6 +2321,19 @@ n     *  single background thread (8 s timeouts, ≤4 MB, downsampled to ≤512 
             }
         } catch (Throwable ignored) {}
         return null;
+    }
+
+    /** v1.4.37-beta86 (P0-5) — IDENTITY liveness (the phoenix's bound tab):
+     *  true when the tab object still sits in the live list (a closed or
+     *  trashed tab answers false; a reordered list never changes identity). */
+    private boolean tabAlive(Tab t) {
+        try {
+            if (t == null) return false;
+            TabManager tm = TabManager.get(this);
+            synchronized (tm.tabs) { return tm.tabs.contains(t); }
+        } catch (Throwable ignored) {
+            return false;
+        }
     }
 
     /** "https://m.youtube.com/watch?v=X&t=42s" -> "https://m.youtube.com/watch?v=X" */
@@ -2181,9 +2361,15 @@ n     *  single background thread (8 s timeouts, ≤4 MB, downsampled to ≤512 
 
         private final int idx;
         private final android.content.Context appCtx;
+        /** v1.4.37-beta86 (P0-5) — the BOUND TAB (identity, never position:
+         *  the deferred-restore splice can move list indices under the
+         *  phoenix; media flags written to the tab at a stale position
+         *  poisoned whatever tab landed there). */
+        private final Tab bound;
 
-        PhoenixBridge(int idx) {
+        PhoenixBridge(int idx, Tab bound) {
             this.idx = idx;
+            this.bound = bound;
             this.appCtx = getApplicationContext();
         }
 
@@ -2191,8 +2377,8 @@ n     *  single background thread (8 s timeouts, ≤4 MB, downsampled to ≤512 
         public void mediaEvent(final String name, final String json) {
             ui.post(() -> {
                 try {
-                    Tab t = tabAt(idx);
-                    if (t != null && t.web != null) {
+                    Tab t = bound;
+                    if (t != null && tabAlive(t) && t.web != null) {
                         if ("state".equals(name)) {
                             org.json.JSONObject o = json != null
                                     ? new org.json.JSONObject(json) : new org.json.JSONObject();
@@ -2231,9 +2417,31 @@ n     *  single background thread (8 s timeouts, ≤4 MB, downsampled to ≤512 
      */
     private class PhoenixClient extends WebViewClient {
 
-        private final int idx;
+        /** v1.4.37-beta86 (P0-5) — THE BOUND TAB replaces the position
+         *  index. THE CORPSE (the owner's beta85 field read: "blank home
+         *  tabs turning about:blank after restart"): at a cold restart
+         *  the deferred restore can splice the saved tab list around the
+         *  live tab AFTER the phoenix binds a fixed index; the stale
+         *  index then pointed at a DIFFERENT tab — a HOME tab — and the
+         *  headless web's own loads (including the give-up path's
+         *  about:blank) copied their URL into it: t.url="about:blank",
+         *  t.isHome=false, scheduleSave — the blank home tab, PERSISTED.
+         *  Identity never reorders; a closed tab answers tabAlive=false
+         *  and the writes stop; an about:blank (or any non-http) load
+         *  never propagates to the tab at all. */
+        private final Tab bound;
 
-        PhoenixClient(int idx) { this.idx = idx; }
+        PhoenixClient(Tab bound) { this.bound = bound; }
+
+        /** v1.4.37-beta86 (P0-5) — identity liveness (contains under the
+         *  tabs monitor — a closed or trashed tab is never re-touched). */
+        private boolean tabLive() {
+            try {
+                return bound != null && tabAlive(bound);
+            } catch (Throwable t) {
+                return false;
+            }
+        }
 
         @Override
         public boolean shouldOverrideUrlLoading(WebView view, String url) {
@@ -2248,8 +2456,16 @@ n     *  single background thread (8 s timeouts, ≤4 MB, downsampled to ≤512 
                     com.bolt.browser.media.MediaHook.core(
                             com.bolt.browser.util.Prefs.get(MediaControlService.this)), null);
             } catch (Throwable ignored) {}
-            Tab t = tabAt(idx);
-            if (t != null && url != null) { t.url = url; t.isHome = false; }
+            // v1.4.37-beta86 (P0-5) — the BOUND tab + the http guard: only a
+            // LIVE tab object and only a real page load ever write the tab
+            // (the give-up path's about:blank NEVER propagates — the exact
+            // write that turned home tabs blank).
+            Tab t = tabLive() ? bound : null;
+            if (t != null && url != null && (url.startsWith("http:")
+                    || url.startsWith("https:"))) {
+                t.url = url;
+                t.isHome = false;
+            }
         }
 
         @Override
@@ -2264,8 +2480,13 @@ n     *  single background thread (8 s timeouts, ≤4 MB, downsampled to ≤512 
         @Override
         public void doUpdateVisitedHistory(WebView view, String url, boolean isReload) {
             super.doUpdateVisitedHistory(view, url, isReload);
+            // v1.4.37-beta86 (P0-5) — the BOUND tab + the http guard (this
+            // door fired on every headless SPA hop and PERSISTED the
+            // poisoned tab through scheduleSave — the write that made the
+            // corruption survive the next restart).
             if (url == null) return;
-            Tab t = tabAt(idx);
+            if (!url.startsWith("http:") && !url.startsWith("https:")) return;
+            Tab t = tabLive() ? bound : null;
             if (t == null || url.equals(t.url)) return;
             t.url = url;
             t.isHome = false;
@@ -2293,8 +2514,20 @@ n     *  single background thread (8 s timeouts, ≤4 MB, downsampled to ≤512 
                 java.util.List<String> siteRules = p.siteFilters(pageHost);
                 if (com.bolt.browser.adblock.FilterEngine.get()
                         .blocked(url, pageHost, inferType(request), siteRules)) {
-                    return new android.webkit.WebResourceResponse("text/plain", "utf-8",
-                            new java.io.ByteArrayInputStream(new byte[0]));
+                    // v1.4.37-beta24 (P1) — THE TUNNEL DEFER LAW rides the
+                    // media tab's background surface too: a host-root-stable
+                    // block returns null and the loopback tunnel's refused
+                    // CONNECT fails the request at the connection level (the
+                    // honest net::ERR_* the page can read).
+                    if (com.bolt.browser.util.TunnelBlock.wouldRefuse(
+                            MediaControlService.this, reqHost, pageHost)) {
+                        return null;   // the tunnel's refusal is the block
+                    }
+                    // v1.4.37-beta19 (P3) — THE FAILED-REQUEST LAW: the
+                    // media tab's background surface fails the request like
+                    // the main client does (the empty-stub corpse is dead
+                    // everywhere — see FilterEngine.blockedResponse)
+                    return com.bolt.browser.adblock.FilterEngine.blockedResponse();
                 }
             } catch (Throwable ignored) {}
             return null;
@@ -2387,12 +2620,26 @@ n     *  single background thread (8 s timeouts, ≤4 MB, downsampled to ≤512 
         try {
             AlarmManager am = c.getSystemService(AlarmManager.class);
             if (am == null) return;
-            am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP,
-                    System.currentTimeMillis() + WATCHDOG_MS, watchdogPi(c));
+            // v1.4.37-beta104 (C8): Android 12+ exact-alarm permission gate.
+            boolean exact = Build.VERSION.SDK_INT < 31 || am.canScheduleExactAlarms();
+            if (exact) {
+                am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP,
+                        System.currentTimeMillis() + WATCHDOG_MS, watchdogPi(c));
+            } else {
+                // v1.4.37-beta104 (integration): the fallback keeps the
+                // ALLOW-WHILE-IDLE law this watchdog exists for (its own doc:
+                // it must survive the process while the device idles). Plain
+                // set() is deferred for hours in Doze; setAndAllowWhileIdle
+                // needs NO exact-alarm grant and still wakes (inexact). This
+                // is the LIVE path on Android 14 fresh installs, where the
+                // grant is withheld by default at targetSdk 34.
+                am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP,
+                        System.currentTimeMillis() + WATCHDOG_MS, watchdogPi(c));
+            }
         } catch (Throwable t) {
             try {
                 AlarmManager am = c.getSystemService(AlarmManager.class);
-                if (am != null) am.set(AlarmManager.RTC_WAKEUP,
+                if (am != null) am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP,
                         System.currentTimeMillis() + WATCHDOG_MS, watchdogPi(c));
             } catch (Throwable ignored) { }
         }
@@ -2576,7 +2823,9 @@ n     *  single background thread (8 s timeouts, ≤4 MB, downsampled to ≤512 
         if (!noisyRegistered) {
             try {
                 noisy = new BecomingNoisy();
-                registerReceiver(noisy, new IntentFilter(AudioManager.ACTION_AUDIO_BECOMING_NOISY));
+                androidx.core.content.ContextCompat.registerReceiver(this, noisy,
+                        new IntentFilter(AudioManager.ACTION_AUDIO_BECOMING_NOISY),
+                        androidx.core.content.ContextCompat.RECEIVER_NOT_EXPORTED);
                 noisyRegistered = true;
             } catch (Throwable ignored) { }
         }

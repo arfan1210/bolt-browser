@@ -1,0 +1,50 @@
+== 0. the beta89 stamp ==
+  FAIL: 0 the beta89 stamp (236 / 1.4.37-beta89)
+== 1. P0 THE 4-STOP PILL (drop balanced; distinct colors; the migration) ==
+  FAIL: 1a the pill's four stops: Off/Fast/Strong/Ultra (the balanced stop retired)
+  FAIL: 1b the board is 4 segments wide (the geometry + the clamps)
+  FAIL: 1c the commit mapping is the owner's own ["","fast","strong","ultra"][d]
+  FAIL: 1d detentOfPreset: the 4-stop map (custom + unknown -> the strong slot)
+  FAIL: 1e the distinct thumb colors: grey / teal-green / amber-orange / red-magenta
+  FAIL: 1f every stop carries its OWN pillFill arm (no shared strength green)
+  FAIL: 1g the caption table rides the 4 stops (the Balanced line retired)
+  FAIL: 1h FilterLists drops the Balanced row (Low + uBlock stay)
+  FAIL: 1i the legacy migration: stored balanced -> strong, written on the read
+  FAIL: 1j every derivation branch lands on strong (fresh + profile + files + fallback)
+  FAIL: 1k the engine's pre-parse default reads strong (the retired tier's gates never ride a cold start)
+  FAIL: 1l BALANCED_SET stays as the named LEGACY ALIAS (the remove/alias choice; the set is the honest backstop)
+  ok:   1m the budget's legacy-alias case survives (the era pins ride it)
+  FAIL: 1n the picker's bounded-tier detector drops the dead balanced arm
+  FAIL: 1o the precompile spare ladder rides the 4-stop pill (fast->strong->ultra; ultra compiles below)
+  FAIL: 1p the fetch-body ultra catalog leg is gone (the beta88 residue named + fixed)
+== 2. P1 THE SLIDER FEEL (1:1 follow; commit on release; clean tap) ==
+  FAIL: 2a the thumb tracks the finger 1:1 continuously (pillPos = the finger, clamped)
+  FAIL: 2b the drag frame: the finger owns the position; the NEAREST detent drives the labels
+  FAIL: 2c the clean-TAP map: the segment UNDER the finger (floor — never the next stop's half)
+  FAIL: 2d the release snap SPRINGS (Motion-scaled; the Off tier snaps flat)
+  ok:   2e commit rides the release ONLY (the UP path -> the ONE commit door)
+  FAIL: 2f the micro-move no-op: committing the committed stop does nothing
+  FAIL: 2g the FIRMER detent haptic: KEYBOARD_TAP (a weight above the old CLOCK_TICK)
+  ok:   2h the Motion law + the programmatic move keep their pinned shapes
+  ok:   2i CANCEL restores the committed detent (nothing commits on a cancel)
+== 3. P2 THE PRESS LINGER (clearly visible + lingers after lift) ==
+  FAIL: 3a the pressed state: scale 0.90 + alpha 0.60 over 150ms (clearly visible)
+  FAIL: 3b the LINGER: the pressed state holds 170ms AFTER the finger lifts
+  FAIL: 3c the restore springs home over 260ms (the house overshoot law)
+  FAIL: 3d a fresh DOWN cancels the pending linger (rapid taps never stack restores)
+  ok:   3e the observer still returns FALSE (click + long-press unbroken)
+  FAIL: 3f the pill's own pressed state lingers too (grow at DOWN, delayed spring home)
+== 4. P3 THE SWAP CLEANUP (no coalesce noise on cached swaps) ==
+  FAIL: 4a a successful swap CANCELS the pending preset-reason reload (the swap IS the apply)
+  FAIL: 4b the cancellation's own diag line (the proof instrument)
+  ok:   4c the pill's commit door keeps the miss-only requestReload shape
+  ok:   4d the picker's commit door: the same law
+  ok:   4e the miss path keeps the beta86/beta87 debounce laws byte-identical
+== 5. P4 SPONSORBLOCK REMOVED END-TO-END (no auto-skip) ==
+  FAIL: 5a SponsorBlock.kt is DELETED
+  FAIL: 5b both BrowserActivity arms are gone (the load door + the SPA re-arm; only the dated retirement comments name it)
+  ok:   5c no segment fetch, no forced-skip path, no sponsor arm anywhere else
+  FAIL: 5d zero CODE references to the feature (comments are the paper trail): ['SponsorBlock.kt:object SponsorBlock {', 'SponsorBlock.kt:private const val API = "https://sponsor.ajay.app/api/skipSe', 'SponsorBlock.kt:sb.append("if(window.__boltSb&&window.__boltSbId===\'").appen', 'SponsorBlock.kt:sb.append("window.__boltSb=1;window.__boltSbId=\'").append(vi', 'SponsorBlock.kt:sb.append("if(n>=0){v.currentTime=n;skips++;badge(\'SponsorBl', 'SponsorBlock.kt:Diag.log(w.context, "sponsor sb host=youtube.com segs=" + se', 'BrowserActivity.java:com.bolt.browser.util.SponsorBlock.arm(view, url, this, inco', 'BrowserActivity.java:com.bolt.browser.util.SponsorBlock.arm(']
+  FAIL: 5e the third-party disclosure section is gone (Bolt talks to no sponsor API)
+
+FAILURES: 33

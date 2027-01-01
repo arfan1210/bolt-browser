@@ -1,0 +1,29 @@
+A. the version
+  FAIL: A1 build.gradle 245 / 1.4.37-beta98
+B. P1 THE CLOBBER GUARD (BrowserActivity.java)
+  FAIL: B1 the seed law restored: a completed copy (any verdict but a throw) seeds DONE
+  FAIL: B2 the carried branch seals the jar (the carried flag set)
+  FAIL: B3 the containerCarried set rides the tree
+  FAIL: B4 the construction-time retry guard skips a carried container
+  FAIL: B5 the retry's HEAD no-ops for a carried jar or a DONE seed
+  ok:   B6 the retry call stays (its own class: the open-time probe failed)
+  FAIL: B7 the Robolectric clobber-guard probe rides the tree
+  FAIL: B8 the transcribed state machine rides the tree
+C. THE FENCE (the brief's own: untouched)
+  ok:   C1 the pinned seed line stays byte-exact
+  ok:   C2 the seed-once machine + the bounded await stay
+  ok:   C3 the merge line + the merge lane stay
+D. THE STANDING INVARIANTS
+  FAIL: D1 the CHANGELOG carries beta98 ABOVE beta97
+  ok:   D2 the About array stays stable-only (no beta entries)
+
+FAILURES (9):
+  - A1 build.gradle 245 / 1.4.37-beta98
+  - B1 the seed law restored: a completed copy (any verdict but a throw) seeds DONE
+  - B2 the carried branch seals the jar (the carried flag set)
+  - B3 the containerCarried set rides the tree
+  - B4 the construction-time retry guard skips a carried container
+  - B5 the retry's HEAD no-ops for a carried jar or a DONE seed
+  - B7 the Robolectric clobber-guard probe rides the tree
+  - B8 the transcribed state machine rides the tree
+  - D1 the CHANGELOG carries beta98 ABOVE beta97

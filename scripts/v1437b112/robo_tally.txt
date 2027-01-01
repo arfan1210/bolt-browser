@@ -1,0 +1,6 @@
+FINAL Robolectric suite (pre-tag) — v1.4.37-beta112, 2026-12-31
+tests=259 failures=0 errors=0 skipped=3
+(beta111: 244 + 15 — SplitPaneBarsTest +2 (inset collapse + exit reset),
+VoiceSheetRowsTest +1, QuickSettingsSearchTest +3, SplitEntryPickTest +4,
+TinyAsrFinishTest +5 (qwen P1; the class reads 9 = the beta110-era 4 + 5))
+Run: gradle testDebugUnitTest --rerun-tasks, BUILD SUCCESSFUL, 2026-12-31.

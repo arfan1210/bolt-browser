@@ -1,0 +1,26 @@
+Note: Some input files use or override a deprecated API.
+Note: Recompile with -Xlint:deprecation for details.
+Note: /tmp/bolt-red/app/src/main/java/com/bolt/browser/scripts/UserscriptEngine.java uses unchecked or unsafe operations.
+Note: Recompile with -Xlint:unchecked for details.
+Note: Some input files use or override a deprecated API.
+Note: Recompile with -Xlint:deprecation for details.
+Note: /tmp/bolt-red/app/src/test/java/com/bolt/browser/ui/ViewportGatesTest.java uses unchecked or unsafe operations.
+Note: Recompile with -Xlint:unchecked for details.
+
+2 tests completed, 2 failed
+
+FAILURE: Build failed with an exception.
+
+* What went wrong:
+Execution failed for task ':app:testDebugUnitTest'.
+> There were failing tests. See the report at: file:///tmp/bolt-red/app/build/reports/tests/testDebugUnitTest/index.html
+
+* Try:
+> Run with --scan to get full insights.
+
+BUILD FAILED in 1m 27s
+gradle exit=1
+com.bolt.browser.ui.ContainerCookieJarTest tests 1 fail 1 err 0
+   lossyCopySkipsTheGoogleFamily_otherSitesStillCarryOver -> java.lang.AssertionError: only the example.com family is written expected:<1> but was:<4>
+com.bolt.browser.ui.SettingsSearchPoolRedTest tests 1 fail 1 err 0
+   theFirstBind_mustNotThrow -> java.lang.reflect.InvocationTargetException

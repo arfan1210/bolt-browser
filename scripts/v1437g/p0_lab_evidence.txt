@@ -1,0 +1,32 @@
+=== beta61 P0 LAB EVIDENCE (2026-12-21, chromium-1200 / playwright 1.57.0) ===
+
+LEGS (the brief's P0):
+1. FILTER ESCAPE: PASS — the ABSOLUTE top-layer popover clone paints the declared #D93025
+   under the real extracted darkFallbackCss sheet (plain body); bg #282829 renders
+   unfiltered too (filtered would read ~#626262 under k=0.8). No plan B needed.
+2. SCROLL-FREE PROOF: PASS — interval cleared + rAF stubbed (sync machinery fully
+   frozen): clone-vs-original offset [0,0] at EVERY programmatic scroll step
+   (300/700/0/900/0), all three body styles, no page errors.
+3. CB IDENTITY: PASS + DISAGREEMENT — body{position:relative;margin:8px}: the clone
+   wrote (18,508) and landed (18,508); the brief's body-padding-box model predicts
+   (26,516). body{transform:translateZ(0)}: wrote (10,500) landed (10,500).
+   THE LAW: a top-layer popover's containing block is the ICB AT DOCUMENT ORIGIN
+   regardless of body positioning/transform — the brief's per-pass CB-origin
+   subtraction is UNNECESSARY for popover clones. tcPos writes raw doc coords.
+4. IO CLIP: PASS — IO(root=null,rootMargin=256px) reports isIntersecting=false for
+   an inner-scroller-clipped original, true for visible, flips true on scrolled-in.
+5. PAGE-SCALE: PASS — at Emulation.setPageScaleFactor(1.5) the absolute clone's
+   triangle lands at the exact scaled document spot (48,330)->#D93025
+   (aligned by construction; the fixed-position class would drift under pan).
+
+COLLATERAL LAB LAW (the UA popover geometry trap, scripts/beta61_dbg_leg1e.py):
+  a shown popover without inset:auto+margin:0 author overrides lands with UA
+  auto-margins shifted (left:10+margin 178 = 188) — the shipped .__boltTC rule's
+  inset:auto!important + margin:0!important are load-bearing; position:absolute
+  rides the SAME rule (one literal flip, L1913).
+
+RUNS: scripts/beta61_chromium_p0lab.py (legs 1-5 superset; the first run's leg1
+  false-fail was a lab-page bug — my appended TC rules + the wrong sample point;
+  legs 2/3/4 passed even then), scripts/beta61_decisive_clean.py (the decisive
+  migration on the REAL sheet + REAL darkSmartJs walk, all PASS),
+scripts/beta61_scale_leg.py (leg 5 visual, PASS).

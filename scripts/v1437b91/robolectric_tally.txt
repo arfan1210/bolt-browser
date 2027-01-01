@@ -1,0 +1,1 @@
+robolectric tally v1.4.37-beta91 (2026-12-28, the local run): tests=98 failures=0 ignored=0 skipped=3 files=24 — the exact baseline (the launch smoke rides the suite)

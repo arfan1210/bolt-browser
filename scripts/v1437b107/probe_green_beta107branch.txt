@@ -1,0 +1,78 @@
+A. the version
+  ok:   A1 versionCode 254 / 1.4.37-beta107
+  ok:   A2 the CHANGELOG carries the beta107 entry
+B. P1.1 THE HOARD IS NAMED (every class, no faceless 'other')
+  ok:   B1 the breakdown names the class: voiceModels
+  ok:   B1 the breakdown names the class: favicons
+  ok:   B1 the breakdown names the class: codeCache
+  ok:   B1 the breakdown names the class: gpuCache
+  ok:   B1 the breakdown names the class: blob
+  ok:   B1 the breakdown names the class: localStorage
+  ok:   B1 the breakdown names the class: serviceWorker
+  ok:   B1 the breakdown names the class: sharedProto
+  ok:   B1 the breakdown names the class: fontCache
+  ok:   B1 the breakdown names the class: pnacl
+  ok:   B1 the breakdown names the class: webviewMisc
+  ok:   B1 the breakdown names the class: trulyUnknown
+  ok:   B2 files/voicemodels and files/favicons carry their own classes
+  ok:   B3 a profile's Cache/HTTP Cache rides webviewMisc (visible, trim-able — not buried in profiles)
+  ok:   B4 the unnamed share folds into the owner's bucket (webViewDefault / profiles)
+  ok:   B5 the CATEGORIES array carries the new classes end to end (the line prints them all)
+  ok:   B6 the line names the biggest voice dirs and pref files (.xml stripped)
+C. P1.1 THE RESUMABLE WALK (partial=1 converges across launches)
+  ok:   C1 the deep pass checkpoints itself (queue + categories on disk, age-bounded)
+  ok:   C2 the Snap carries resumed= / pending= (the line says which)
+  ok:   C3 the fast pass names every class even while the deep pass drains
+  ok:   C4 httpCache is Android's Cache share — NEVER in Data (the beta106 law)
+  ok:   C5 the deadline check is >= (a zero-budget pass is partial NOW, not after a free tick)
+D. P1.2 THE VOICE MODELS ROW (found, sized, deletable)
+  ok:   D1 the Advanced list carries the Voice models row (deep-link pick=voice_models)
+  ok:   D2 the search index finds it (one search: "voice")
+  ok:   D3 VoiceWasm measures and deletes the model store (both tiers)
+  ok:   D4 Delete frees the bytes and PROVES it: the diag line + the after-breakdown
+  ok:   D5 the sheet says the models re-download on next use (honest fallback note)
+E. P1.3 RECLAIM THE CACHE-CLASS (never user data)
+  ok:   E1 the derived filter lists evict whole (builtin_* only, re-derivable, the line says so)
+  ok:   E2 the filter cap is 8 MB (down from 16)
+  ok:   E3 the shutdown evicts the derived lists
+  ok:   E4 the shutdown runs the inactive-container diet
+  ok:   E5 the budget pass re-runs both when over budget
+F. P3 THE INACTIVE-CONTAINER DIET (kept=1: caches go, logins stay)
+  ok:   F1 the diet trims cache-class subtrees INSIDE kept=1 profile dirs
+  ok:   F2 the diet's cache-class set includes Cache
+  ok:   F2 the diet's cache-class set includes HTTP Cache
+  ok:   F2 the diet's cache-class set includes Code Cache
+  ok:   F2 the diet's cache-class set includes GPUCache
+  ok:   F2 the diet's cache-class set includes GrShaderCache
+  ok:   F2 the diet's cache-class set includes Media Cache
+  ok:   F3 the jar never rides the diet set (Cookies/Local Storage stay)
+  ok:   F4 the line: profile trim n=<slot> kept=1 freedBytes=<bytes>
+  ok:   F5 the dangling per-profile prefs sweep (dir gone + unregistered = dead weight)
+  ok:   F6 a LIVE tab's profile is never trimmed
+G. P2 THE SPLIT CONTROL (pick + swap, the beta106 laws kept)
+  ok:   G1 the pick chips ride the handle band (top left, bottom right)
+  ok:   G2 the per-pane picker sheet + the mount
+  ok:   G3 the line: split pick pane=top|bot tab=<idx> title=<t>
+  ok:   G4 the swap: members exchange, the ratio complements, the line names it
+  ok:   G5 the presets menu carries Swap
+  ok:   G6 a double-tap on the handle swaps
+  ok:   G7 the swap complements the ratio (each tab keeps its screen share)
+  ok:   G8 PRESERVED: drag + presets + persistence + restore (beta106)
+H. THE BEHAVIOURAL PROBES (RED on the pristine beta106 tree)
+  ok:   H1 StorageTruthTest: theHoardIsNamed_voiceModels_favicons_trulyUnknown
+  ok:   H1 StorageTruthTest: webviewSubClasses_areSplitOut
+  ok:   H1 StorageTruthTest: prefsTop_namesTheBiggestPrefFile
+  ok:   H1 StorageTruthTest: partialWalk_checkpoints_thenResumesAndCompletes
+  ok:   H2 ReclaimV2Test: inactiveContainerDiet_cachesGo_loginStateStays
+  ok:   H2 ReclaimV2Test: danglingProfilePrefs_go_liveOnesStay
+  ok:   H2 ReclaimV2Test: filterEviction_builtinListsGo_userListsStay
+  ok:   H3 SplitRatioTest: the swap complement law
+I. PRESERVED (the beta106 laws the owner verified on device)
+  ok:   I1 the Chromium-true nested registry reader
+  ok:   I2 the registry shape proof line
+  ok:   I3 the Storage budget row + search entry
+  ok:   I4 the true budget law
+  ok:   I5 the snapshot caps
+  ok:   I6 the hist blob caps
+
+GREEN — the beta107 probe passes on this tree

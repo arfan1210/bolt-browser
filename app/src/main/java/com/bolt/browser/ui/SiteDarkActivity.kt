@@ -5,6 +5,7 @@ import android.os.Bundle
 import com.bolt.browser.R
 import com.bolt.browser.util.Fx
 import com.bolt.browser.util.Prefs
+import com.bolt.browser.util.Ui
 
 /**
  * v1.3.40 — AUTO-DARK EXCEPTIONS MANAGER (round-4 menu item 12).
@@ -25,13 +26,33 @@ class SiteDarkActivity : BaseListActivity() {
     // initializers — lazy, not lateinit
     private val p: Prefs by lazy { Prefs.get(this) }
 
+    // v1.4.37-beta83 (P4) — THE BATCH LAW OPT-IN: the switch rows keep
+    // their single-tap flip (untouched whenever NOT selecting); the rows
+    // carry no long-press menu so the base's long-press entry rides too.
+    override fun batchSelectEnabled(): Boolean = true
+
+    override fun batchNoun(): String = "site overrides"
+
+    override fun onDeleteSelected(keys: MutableList<Any>?) {
+        var n = 0
+        for (k in keys.orEmpty()) if (k is String && p.removeSiteKey(k, "dark")) n++
+        Fx.toast(this, "Cleared $n override${if (n == 1) "" else "s"}")
+        refresh()
+    }
+
     override fun title(): String = "Per-site dark"
+
+    /** v1.4.37-beta18 (P2) — a SETTINGS screen: its rows ride the
+     *  user's browser-settings font offset (Appearance → Fonts). */
+    override fun settingsFontTree(): Boolean = true
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         // header action = Reset all (confirm first)
         actionBtn.setImageResource(R.drawable.ic_trash)
         actionBtn.setOnClickListener { confirmResetAll() }
+        // v1.4.37-beta83 (P4) — the batch entry's header door
+        addSelectButton()
     }
 
     override fun build() {
@@ -58,10 +79,18 @@ class SiteDarkActivity : BaseListActivity() {
             val off = Row().apply {
                 icon = R.drawable.ic_sun
                 title = "Turn all OFF"
-                sub = "Every listed site gets its dark override switched off"
+                // v1.4.37-beta85 (dec 8): Turn all OFF = THE RESET — every
+                // dark override is REMOVED (removeSiteKey), never written
+                // as an explicit false: a false override is still an
+                // override (it lingers in the store, shadows the global
+                // default, and pins the site out of the "return to default"
+                // migration); after the reset the GLOBAL default rides
+                // every site again.
+                sub = "Removes every dark override — the global dark default rules again"
                 click = android.view.View.OnClickListener {
-                    for (d in sites) p.setSite(d, "dark", false)
-                    Fx.toast(this@SiteDarkActivity, "Dark forced OFF for ${sites.size} site${if (sites.size == 1) "" else "s"}")
+                    var n = 0
+                    for (d in sites) if (p.removeSiteKey(d, "dark")) n++
+                    Fx.toast(this@SiteDarkActivity, "Dark override reset for $n site${if (n == 1) "" else "s"} — the default rules")
                     refresh()
                 }
                 chevron = false
@@ -88,6 +117,7 @@ class SiteDarkActivity : BaseListActivity() {
                 title = d
                 sub = if (p.siteBool(d, "dark", false)) "forced dark"
                       else "forced light"
+                key = d   // v1.4.37-beta83 (P4): the batch key
                 switchRow = true
                 checked = p.siteBool(d, "dark", false)
                 switchChange = android.widget.CompoundButton.OnCheckedChangeListener { _, on ->
@@ -106,15 +136,16 @@ class SiteDarkActivity : BaseListActivity() {
             Fx.toast(this, "Nothing to reset")
             return
         }
-        android.app.AlertDialog.Builder(this)
-                .setMessage("Remove the dark override from all $n site${if (n == 1) "" else "s"}? Other per-site settings stay.")
-                .setPositiveButton(R.string.yes) { _, _ ->
-                    val done = p.removeSiteKeyAll("dark")
-                    Fx.toast(this, "Cleared $done override${if (done == 1) "" else "s"}")
-                    refresh()
-                }
-                .setNegativeButton(R.string.no, null)
-                .show()
+        // v1.4.37-beta6 (WIP 7 P5): the stock AlertDialog → the ZEN choice
+        // sheet (the §5 law: no stock popups anywhere)
+        Ui.choiceSheet(this, "Remove the dark override from all $n site${if (n == 1) "" else "s"}?",
+                arrayOf("Remove overrides", getString(android.R.string.cancel)), -1) { which ->
+            if (which == 0) {
+                val done = p.removeSiteKeyAll("dark")
+                Fx.toast(this, "Cleared $done override${if (done == 1) "" else "s"}")
+                refresh()
+            }
+        }
     }
 
     companion object {

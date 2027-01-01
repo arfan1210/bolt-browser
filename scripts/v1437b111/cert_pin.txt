@@ -1,0 +1,3 @@
+Signer #1 certificate SHA-256 digest (apksigner verify --print-certs, on the anonymous download-back of Bolt-v1.4.37-beta111.apk):
+bcd57eb42ca770a340f78ad64b56999d6238f88ab194cc8c787ee46082938ae4
+expected pin: bcd57eb42ca770a340f78ad64b56999d6238f88ab194cc8c787ee46082938ae4  -> EXACT

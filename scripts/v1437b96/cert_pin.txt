@@ -1,0 +1,3 @@
+Alias name: bolt
+Owner: CN=Bolt Browser, OU=Bolt, O=Bolt, L=Dhaka, C=BD
+	 SHA256: BC:D5:7E:B4:2C:A7:70:A3:40:F7:8A:D6:4B:56:99:9D:62:38:F8:8A:B1:94:CC:8C:78:7E:E4:60:82:93:8A:E4

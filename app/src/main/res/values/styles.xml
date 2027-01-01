@@ -22,6 +22,8 @@
          textColorAlertDialogListItem (plus android:colorControl* for the
          radio/checkbox tint) explicitly per lightness. -->
     <style name="Theme.Bolt" parent="Theme.AppCompat.NoActionBar">
+        <!-- AI Studio visual refresh: Plus Jakarta Sans is the app-wide UI face. -->
+        <item name="android:fontFamily">@font/font_plus_jakarta_sans</item>
         <item name="alertDialogTheme">@style/BoltDialog.Light</item>
         <!-- v1.3.36 — the modern slide transitions (settings screens slide in
              from the right, back mirrors it) applied once here so all ten
@@ -74,6 +76,36 @@
         <item name="colorPrimary">@color/accent_blue</item>
         <item name="colorControlActivated">@color/accent_blue</item>
         <item name="android:windowLightStatusBar">true</item>
+        <item name="android:isLightTheme">true</item>
+    </style>
+
+    <!-- v1.4.37-beta43 (P1) — THE SCHEME-FLAG OVERLAYS (the renderer's own
+         truth, not the skin's). THE ROOT the beta42 field log named: every
+         theme commit read renderer=0 — even for a NIGHT-BORN construct
+         (google at 18:32:17: armed night at construct, committed
+         renderer=0 0.6 s later) — because the RENDERER'S
+         prefers-color-scheme follows the THEME'S android:isLightTheme
+         attribute, NOT the configuration's night bit: a
+         createConfigurationContext context resolves the APP theme
+         (isLightTheme unspecified => light), so the beta35-42 nightCfgContext
+         armed a night uiMode nobody ever read. The beta40 "raw-swap
+         re-flip" was the same mechanism misread: the raw dark-SKINNED
+         activity theme carries isLightTheme=false (the v1.3.81 law), which
+         is what actually flipped the renderer; laundering the base through
+         createConfigurationContext silenced the flip by hiding the theme,
+         not by carrying the right night bit. THE LAW these two overlays
+         carry: the WebView context's theme flags the PAGE-RESOLVED scheme —
+         Theme.Bolt.WebScheme.Dark (isLightTheme=false: the site's own
+         prefers-color-scheme:dark CSS/JS activates and PERSISTS, no stub,
+         no algorithmic darkener — it stays opted out) for a resolved-dark
+         host, Theme.Bolt.WebScheme.Light (isLightTheme=true: TDS stays
+         light under any skin) for a resolved-light host. Parented on the
+         manifest base (Theme.Bolt) so the WebView's own dialogs render
+         exactly as they did before — the flag is the ONLY delta. -->
+    <style name="Theme.Bolt.WebScheme.Dark" parent="Theme.Bolt">
+        <item name="android:isLightTheme">false</item>
+    </style>
+    <style name="Theme.Bolt.WebScheme.Light" parent="Theme.Bolt">
         <item name="android:isLightTheme">true</item>
     </style>
 
@@ -303,19 +335,19 @@
     <style name="BoltText" parent="@android:style/TextAppearance.Material">
         <item name="android:textColor">?attr/colorText</item>
         <item name="android:textSize">15sp</item>
-        <item name="android:fontFamily">sans-serif</item>
+        <item name="android:fontFamily">@font/font_plus_jakarta_sans</item>
     </style>
 
     <style name="BoltTextDim" parent="@android:style/TextAppearance.Material">
         <item name="android:textColor">?attr/colorTextDim</item>
         <item name="android:textSize">13sp</item>
-        <item name="android:fontFamily">sans-serif</item>
+        <item name="android:fontFamily">@font/font_plus_jakarta_sans</item>
     </style>
 
     <style name="BoltTitle" parent="@android:style/TextAppearance.Material">
         <item name="android:textColor">?attr/colorText</item>
         <item name="android:textSize">22sp</item>
-        <item name="android:fontFamily">sans-serif-medium</item>
+        <item name="android:fontFamily">@font/plus_jakarta_sans_600</item>
         <item name="android:textStyle">normal</item>
     </style>
 
@@ -341,7 +373,7 @@
         <item name="android:textAllCaps">false</item>
         <item name="android:textSize">14sp</item>
         <item name="android:textStyle">normal</item>
-        <item name="android:fontFamily">sans-serif-medium</item>
+        <item name="android:fontFamily">@font/plus_jakarta_sans_600</item>
         <item name="android:minWidth">0dp</item>
         <item name="android:paddingLeft">16dp</item>
         <item name="android:paddingRight">16dp</item>
@@ -488,5 +520,86 @@
         <item name="textColorAlertDialogListItem">@color/pulse_light_text</item>
         <item name="colorSurface">@color/pulse_light_surface</item>
         <item name="colorOutline">@color/pulse_light_outline</item>
+    </style>
+
+    <!-- ============ VOLTAGE — v1.4.37-beta6 (WIP 6 P1): "Obsidian
+         Voltage" dark (OLED-true #07090E canvas, glass surfaces with the
+         12%->4% white hairline, electric cyan->indigo accents) and
+         "Daylight Paper" light. The skin id is 5; the translucent glass
+         + hairline + gradient chrome paint at RUNTIME (util/Volt.kt). -->
+    <style name="Theme.Bolt.Voltage.Dark" parent="Theme.Bolt">
+        <item name="alertDialogTheme">@style/BoltDialog.Voltage.Dark</item>
+        <item name="colorBg">@color/voltage_bg</item>
+        <item name="colorSurface">@color/voltage_surface</item>
+        <item name="colorSurface2">@color/voltage_surface2</item>
+        <item name="colorText">@color/voltage_text</item>
+        <item name="colorTextDim">@color/voltage_text_dim</item>
+        <item name="colorOutline">@color/voltage_outline</item>
+        <item name="colorAccent">@color/voltage_accent</item>
+        <item name="colorAccentSoft">@color/voltage_accent_soft</item>
+        <item name="colorTint">@color/voltage_tint</item>
+        <item name="colorDanger">@color/danger</item>
+        <item name="skinStyle">5</item>
+        <item name="android:textColorPrimary">@color/voltage_text</item>
+        <item name="android:textColorSecondary">@color/voltage_text_dim</item>
+        <item name="android:textColorHint">@color/voltage_text_dim</item>
+        <item name="colorPrimary">@color/voltage_accent</item>
+        <item name="colorControlActivated">@color/voltage_accent</item>
+        <item name="android:statusBarColor">@color/voltage_bar</item>
+        <item name="android:navigationBarColor">@color/voltage_bar</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:isLightTheme">false</item>
+    </style>
+
+    <style name="Theme.Bolt.Voltage.Light" parent="Theme.Bolt">
+        <item name="alertDialogTheme">@style/BoltDialog.Voltage.Light</item>
+        <item name="colorBg">@color/voltage_light_bg</item>
+        <item name="colorSurface">@color/voltage_light_surface</item>
+        <item name="colorSurface2">@color/voltage_light_surface2</item>
+        <item name="colorText">@color/voltage_light_text</item>
+        <item name="colorTextDim">@color/voltage_light_text_dim</item>
+        <item name="colorOutline">@color/voltage_light_outline</item>
+        <item name="colorAccent">@color/voltage_light_accent</item>
+        <item name="colorAccentSoft">@color/voltage_light_accent_soft</item>
+        <item name="colorTint">@color/voltage_light_tint</item>
+        <item name="colorDanger">@color/danger</item>
+        <item name="skinStyle">5</item>
+        <item name="android:textColorPrimary">@color/voltage_light_text</item>
+        <item name="android:textColorSecondary">@color/voltage_light_text_dim</item>
+        <item name="android:textColorHint">@color/voltage_light_text_dim</item>
+        <item name="colorPrimary">@color/voltage_light_accent</item>
+        <item name="colorControlActivated">@color/voltage_light_accent</item>
+        <item name="android:statusBarColor">@color/voltage_light_bar</item>
+        <item name="android:navigationBarColor">@color/voltage_light_bar</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:isLightTheme">true</item>
+    </style>
+
+    <style name="BoltDialog.Voltage.Dark" parent="BoltDialog">
+        <item name="android:windowBackground">@drawable/bg_dialog</item>
+        <item name="colorAccent">@color/voltage_accent</item>
+        <item name="colorControlActivated">@color/voltage_accent</item>
+        <item name="android:colorControlActivated">@color/voltage_accent</item>
+        <item name="android:colorControlNormal">@color/voltage_text_dim</item>
+        <item name="android:textColorPrimary">@color/voltage_text</item>
+        <item name="android:textColorSecondary">@color/voltage_text_dim</item>
+        <item name="android:textColorHint">@color/voltage_text_dim</item>
+        <item name="textColorAlertDialogListItem">@color/voltage_text</item>
+        <item name="colorSurface">@color/voltage_surface</item>
+        <item name="colorOutline">@color/voltage_outline</item>
+    </style>
+
+    <style name="BoltDialog.Voltage.Light" parent="BoltDialog">
+        <item name="android:windowBackground">@drawable/bg_dialog</item>
+        <item name="colorAccent">@color/voltage_light_accent</item>
+        <item name="colorControlActivated">@color/voltage_light_accent</item>
+        <item name="android:colorControlActivated">@color/voltage_light_accent</item>
+        <item name="android:colorControlNormal">@color/voltage_light_text_dim</item>
+        <item name="android:textColorPrimary">@color/voltage_light_text</item>
+        <item name="android:textColorSecondary">@color/voltage_light_text_dim</item>
+        <item name="android:textColorHint">@color/voltage_light_text_dim</item>
+        <item name="textColorAlertDialogListItem">@color/voltage_light_text</item>
+        <item name="colorSurface">@color/voltage_light_surface</item>
+        <item name="colorOutline">@color/voltage_light_outline</item>
     </style>
 </resources>

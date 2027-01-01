@@ -1,0 +1,31 @@
+== 1. THE UX-NAV WIRING (T1) — tree=beta67 ==
+  ok:   1 RED (beta67): no ux-nav line exists — the tap->usable path is UNMEASURED (the optimizing-blind corpse the round kills)
+  ok:   1 RED (beta67): no timeline machinery at all (no stamps, no ready poll, no flash counter)
+  ok:   1 RED (beta67): no raw consult counter — the 0/0-vs-bypass question is unanswerable on this tree
+  ok:   1 RED (beta67): no consult line (the adblock truth rides the tally alone — the SW-bypass class invisible)
+== 2. THE CONSULT WIRING (T2) — tree=beta67 ==
+  ok:   2 RED (beta67): the consult truth absent (intercepts=0 could never be READ — the colossusssp witness undecided)
+== 3. THE TIMELINE SIM (the fake-clock transcription) ==
+  ok:   3a: the ready = max(finish, last-dark) + 400 (the 2400 read)
+  ok:   3a: the line reads the truth (src=link tap=0 start=70 commit=350 finish=950 dark=600 flashes=0 — all deltas FROM THE TAP at 1050)
+  ok:   3b: apply->strip->apply reads ONE flash (the reversal law)
+  ok:   3b: A->S->A->S reads TWO (each return to a seen family)
+  ok:   3c: A->A->A (the seed, the re-assert, the confirm) = ZERO flashes (the idempotent class — the loop's own catch, held by the law)
+  ok:   3d: a mutation past finish+1600 reads ready=timeout at the finish+2 s deadline (the fallback the brief marked)
+  ok:   3e: the superseded doc (finish landed, un-emitted) force-emits its timeout line at the new start (no truth dies silently)
+  ok:   3f: no trigger, no fresh DOWN -> src=none (the JS/redirect nav — deltas from start, tap=0 start=0)
+  ok:   3f: the explicit LINK stamp beats the DOWN
+  ok:   3f: TYPED beats the DOWN
+  ok:   3f: a fresh DOWN on the active tab's own view -> tap
+  ok:   3f: a STALE trigger (>2.5 s) falls to the fresh tap
+  ok:   3f: a DOWN on a BACKGROUND view never reads tap (the prefetch mislabel guard)
+  ok:   3g: the odd middle reads the center (the median ready)
+  ok:   3g: the even middle averages the two centers (rounded)
+  ok:   3h: a main-frame-only page with 0 subresource intercepts is not the bypass class
+  ok:   3h: intercepts=0 on a subresource page = the consult NEVER FIRES (the SW-bypass class — the honest hooks named in the CHANGELOG)
+  ok:   3h: intercepts>0 blocked=0 = the live verdict path answers allow
+  ok:   3h: intercepts>0 blocked>0 = the consult + verdict + tally all work
+== 4. THE VERSION PINS ==
+  ok:   V RED (beta67): versionCode 214 (the pristine RED tree)
+
+realimpact_probe_beta68: RED confirmed — tree=beta67 (the tap->usable path UNMEASURED: no timeline, no flash counter, no consult truth — the optimizing-blind corpse named leg by leg above)

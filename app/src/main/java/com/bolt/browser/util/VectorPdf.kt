@@ -208,7 +208,7 @@ object VectorPdf {
             "h2" -> { p.textSize = 15f; p.typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD); p.color = Color.rgb(17, 17, 24) }
             "h3" -> { p.textSize = 13.5f; p.typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD); p.color = Color.rgb(28, 28, 38) }
             "h4", "h5", "h6" -> { p.textSize = 12f; p.typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD); p.color = Color.rgb(28, 28, 38) }
-            "pre" -> { p.textSize = 9f; p.typeface = Typeface.MONOSPACE; p.color = Color.rgb(40, 40, 48) }
+            "pre" -> { p.textSize = 9f; p.typeface = com.bolt.browser.util.Ui.mono(); p.color = Color.rgb(40, 40, 48) }
             "li" -> { p.textSize = 11f; p.typeface = Typeface.SANS_SERIF; p.color = Color.rgb(26, 26, 34) }
             "blockquote" -> { p.textSize = 11f; p.typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.ITALIC); p.color = Color.rgb(70, 70, 82) }
             "td", "th" -> { p.textSize = 10.5f; p.typeface = if (kind == "th") Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD) else Typeface.SANS_SERIF; p.color = Color.rgb(26, 26, 34) }

@@ -105,15 +105,17 @@ object NightScreen {
     @JvmStatic
     fun scheduled(c: android.content.Context): Boolean {
         if (!Prefs.get(c).b(PREF_AUTO, false)) return Prefs.get(c).b(PREF_ON, false)
-        val now = minutesOf(java.time.LocalTime.now().withSecond(0))
+        // v1.4.37-beta103 (P1) — API-24-safe clock (java.time is API 26+;
+        // on Android 7.x scheduled() threw NoSuchClassDefFoundError).
+        val cal = java.util.Calendar.getInstance()
+        val now = cal.get(java.util.Calendar.HOUR_OF_DAY) * 60
+                + cal.get(java.util.Calendar.MINUTE)
         val from = parse(Prefs.get(c).s(PREF_FROM, "22:00"))
         val to = parse(Prefs.get(c).s(PREF_TO, "06:00"))
         return if (from == to) Prefs.get(c).b(PREF_ON, false)
         else if (from < to) now in from until to          // same-window schedule
         else now >= from || now < to                      // crosses midnight
     }
-
-    private fun minutesOf(t: java.time.LocalTime): Int = t.hour * 60 + t.minute
 
     private fun parse(s: String?): Int {
         val m = Regex("^(\\d{1,2}):(\\d{2})$").find(s ?: "") ?: return 22 * 60

@@ -1,0 +1,56 @@
+== A. THE STATIC PINS (the tree must carry the round) ==
+  FAIL: T1 THE COMPLETED-BAR GUARD: both bar show sites (the progress door + the start door) carry the uxBarAt != 0 guard — a completed bar NEVER re-shows or resizes (the subresource re-show after the usable completion is dead)
+  FAIL: T2 THE DIAGNOSTIC GATE: Prefs.diagInstrument() default FALSE (the release runs lean)
+  FAIL: T2 the Appearance toggle (the field-log round's instrument switch)
+  FAIL: T2 the eight BrowserActivity gates: the latency probe, the DOWN-leg split, the ~800 ms check, the loadslow call, the tail watcher, the tswipe sampler, the edgeNav sampler, the scroll latch
+  FAIL: T2 the ~800 ms CHECK leg is gated (the drop/input/synth lines ride field rounds only)
+  FAIL: T2 THE DOWN-LEG SPLIT: the __boltTD anchor read rides the anchored class (the keyboard open at the DOWN) or a field round — a kb=0 tap never pays a page-side readtrip in the lean release
+  ok:   T2 THE FUNCTIONAL SPLIT: the beta74 keyboard-open repair (the 450 ms el.click() delivery) + its __boltTD anchor read STAY ungated (the diet never cuts a shipped fix)
+  ok:   T2 the click-counter arm stays in the media hook's core payload (the repair's own safety reads the counters — a counter-less repair would double-deliver; the injection is three listeners + a counter increment, never the heavy leg)
+  FAIL: T3 THE CONSULT FAST-PATH: FilterEngine.fastAllow exists (the engine-side pre-check)
+  FAIL: T3 THE SOUNDNESS SHAPE: fastAllow re-runs the engine's OWN probe legs (the automaton scan + the catch-all regexes + the block host chain) — a host-only shortcut would be UNSOUND (a generic /path/ rule can match ANY host); a possible-match falls through to the full verdict
+  FAIL: T3 the interceptor's early null BEFORE the verdict lookup + the loadslow ring tracking + the DevLog ring write
+  FAIL: T3 the owner's own per-site custom rules always fall through (their own priority surface)
+  FAIL: T3 THE CONSULT DIET COUNTERS: the ns/n/fast atomics + the net-consult line's avgNs=/fast= read (the fast path must CUT the avg)
+  FAIL: the version pins 226 / 1.4.37-beta79
+  ok:   the About changelog order (beta79 at [0], beta78 slid to [1])
+  FAIL: the gate is wired into release.sh (rung #171 — 170 live before)
+== B. THE BAR SIM (the owner's 'several times' second progression) ==
+  ok:   THE RED WORLD (beta78): the sub-100 ticks RE-SHOW the completed bar (the low-width second progression the owner sees 'several times' — the b78 gate never checks uxBarAt)
+  ok:   THE GREEN WORLD (beta79): the completed bar STAYS HIDDEN through the subresource tick burst (the uxBarAt guard)
+  ok:   THE NEXT NAV shows the bar normally in BOTH worlds (onPageStarted resets uxBarAt=0 — the guard never strands the bar)
+  ok:   THE IN-FLIGHT HOP keeps updating the SHOWING bar in both worlds (the beta75/77 hop laws untouched)
+  ok:   THE SUPPRESSED HOP stays hidden in both worlds (the beta75 consolidation law)
+== C. THE DIET SIM (the per-tap / per-nav roundtrips) ==
+  ok:   THE RED WORLD: a kb=0 tap pays 3 page-side roundtrips + the latency Choreographer post in beta78 (the always-on instrumentation the Speedometer drag rides)
+  ok:   THE GREEN WORLD: a kb=0 tap pays ZERO page-side roundtrips in the lean release (the DOWN read rides the anchored class only; the checks are gated) — the release runs lean
+  ok:   THE FUNCTIONAL STAY: a kb=1 tap keeps its ONE anchor read (the __boltTD element the beta74 repair delivers the click on — the shipped fix is never dieted)
+  ok:   THE GREEN WORLD: a finish pays ZERO tail-watcher polls + ZERO loadslow resource-timing reads in the lean release (beta78 paid 5 polls + 1 evaluateJavascript per nav)
+  ok:   THE FUNCTIONAL STAY: the load-bar usable poll stays (the bar's own completion machinery — the product)
+  ok:   THE FUNCTIONAL STAY: the E2 dark verdict probe stays (the product's own dark engine)
+== D. THE FAST-PATH SIM (the engine world, both decisions) ==
+  ok:   THE CLEAN CONTENT HOST: fast-allow fires (hscicdn — the page's own CDN, no rule anywhere) AND the full verdict agrees (allow) — the decision NEVER changes, only the app-side work is skipped
+  ok:   THE CONTENT-INTEGRITY LAW THROUGH THE FAST PATH: usestoryteller (the cricinfo stories widget) carries NO rule in the real bytes -> fast-allow fires -> the stories load (the beta78 revert intact)
+  ok:   THE LISTED HOST: doubleclick falls through to the full verdict -> BLOCKED (the standard lists' own ||host^ rule — the block decision correct)
+  ok:   THE SOUNDNESS LEG (the hands' correction, on the record): a clean host with a generic-path keyword (/ad/banner.js) — the naive host-only shortcut would ALLOW it (WRONG); the engine's own scan leg sees the keyword -> falls through -> BLOCKED (the fast path re-runs the probe legs, the block decision never changes)
+== E. THE CONSULT ns/request COUNTER (the proving line) ==
+  FAIL: THE PROVING COUNTER: both legs (the fast path + the full verdict) account their ns; the net-consult line reads avgNs= + fast= — the fast path must CUT the avg (the field log's own read)
+  FAIL: the timed region opens at the site-rules consult (the common work both legs pay)
+
+instant_load_probe_beta79: 15 FAILURE(S)
+  - T1 THE COMPLETED-BAR GUARD: both bar show sites (the progress door + the start door) carry the uxBarAt != 0 guard — a completed bar NEVER re-shows or resizes (the subresource re-show after the usable completion is dead)
+  - T2 THE DIAGNOSTIC GATE: Prefs.diagInstrument() default FALSE (the release runs lean)
+  - T2 the Appearance toggle (the field-log round's instrument switch)
+  - T2 the eight BrowserActivity gates: the latency probe, the DOWN-leg split, the ~800 ms check, the loadslow call, the tail watcher, the tswipe sampler, the edgeNav sampler, the scroll latch
+  - T2 the ~800 ms CHECK leg is gated (the drop/input/synth lines ride field rounds only)
+  - T2 THE DOWN-LEG SPLIT: the __boltTD anchor read rides the anchored class (the keyboard open at the DOWN) or a field round — a kb=0 tap never pays a page-side readtrip in the lean release
+  - T3 THE CONSULT FAST-PATH: FilterEngine.fastAllow exists (the engine-side pre-check)
+  - T3 THE SOUNDNESS SHAPE: fastAllow re-runs the engine's OWN probe legs (the automaton scan + the catch-all regexes + the block host chain) — a host-only shortcut would be UNSOUND (a generic /path/ rule can match ANY host); a possible-match falls through to the full verdict
+  - T3 the interceptor's early null BEFORE the verdict lookup + the loadslow ring tracking + the DevLog ring write
+  - T3 the owner's own per-site custom rules always fall through (their own priority surface)
+  - T3 THE CONSULT DIET COUNTERS: the ns/n/fast atomics + the net-consult line's avgNs=/fast= read (the fast path must CUT the avg)
+  - the version pins 226 / 1.4.37-beta79
+  - the gate is wired into release.sh (rung #171 — 170 live before)
+  - THE PROVING COUNTER: both legs (the fast path + the full verdict) account their ns; the net-consult line reads avgNs= + fast= — the fast path must CUT the avg (the field log's own read)
+  - the timed region opens at the site-rules consult (the common work both legs pay)
+exit=1

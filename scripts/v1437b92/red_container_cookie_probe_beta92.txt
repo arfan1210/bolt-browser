@@ -1,0 +1,75 @@
+RED evidence — v1.4.37-beta92 (Round 4 hotfix) on the PRISTINE beta91 worktrees (head b22759c021), 2026-12-28T13:05Z
+
+=== A. instant_load_probe_beta92.py (the static RED->GREEN instrument) on a CLEAN beta91 checkout (/tmp/red-b22759c-clean: git status empty) ===
+A. the version
+  FAIL: A1 build.gradle 239 / 1.4.37-beta92
+B. P1 THE __Secure- DOMAIN-SCOPE FIX (only __Host- is host-only)
+  FAIL: B1 the host-only branch gates on __Host- ALONE
+  FAIL: B2 the beta91 corpse branch is gone (no securePrefix local, no ||)
+  ok:   B3 the __Host- prefix read stays
+  FAIL: B4 the comment states the law (__Host- host-only; __Secure- + ordinary names Domain=<base> + Secure + Path=/ + SameSite=None, deduped; the .google.com-SUBDOMAIN scope, precisely)
+  ok:   B5 the Domain=<base> leg + its attrs are byte-exact (Secure satisfies the __Secure- prefix)
+  ok:   B6 the __Host- leg is UNTOUCHED (host-only + Secure + Path=/)
+  ok:   B7 the (name, base) dedup is UNTOUCHED
+  ok:   B8 the pinned signature stays byte-exact (the v1460 + v1512 era pins)
+  FAIL: B9 the per-thread attr tally (the signature never changed)
+  FAIL: B10 the proving line rides BOTH clone legs (open-time + retry): "container copy attrs domain=<N> hostonly=<M>"
+  FAIL: B11 the two legs count themselves
+C. P2 THE JAR-ON-DISK PROBE HARDENING (Chromium's real layout)
+  ok:   C1 the probe's pinned signature
+  FAIL: C2 the dir comes from Chromium's registry (pref_store / profile.list)
+  FAIL: C3 ONLY the upstream shape "Profile <digits>" is ever trusted
+  FAIL: C4 the name-derived guesses + the file-length test are DEAD
+  FAIL: C5 non-empty = the cookies TABLE HAS ROWS (read-only)
+  FAIL: C6 every WebView data root (plain + suffixed sibling)
+  FAIL: C7 a declined probe NAMES its reason (counts + a reason word only)
+  FAIL: C8 the four-state jar read (only rows>0 ever answers TRUE)
+D. THE SEED-ONCE STATE MACHINE UNTOUCHED (the brief's own fence)
+  ok:   D1 the seed state machine
+  ok:   D2 the clone fires ONLY on a fresh arm
+  ok:   D3 the skip legs (the probe's call site is byte-identical)
+  ok:   D4 the CONDITIONAL construction retry
+  ok:   D5 the bounded await + both load doors
+  ok:   D6 the mid-flow ban (the first-nav marker + the skip line)
+  ok:   D7 the v1460-era retry-verdict pins still ride
+E. THE BEHAVIOUR PROBES + THE STANDING INVARIANTS
+  FAIL: E1 the Robolectric behaviour probes ride the tree (the REAL methods, a REAL SQLite jar, a Chromium-shaped registry)
+  ok:   E2 the About array stays stable-only (no beta entries)
+  FAIL: E3 the CHANGELOG carries beta92 ABOVE beta91
+
+FAILURES (16):
+  - A1 build.gradle 239 / 1.4.37-beta92
+  - B1 the host-only branch gates on __Host- ALONE
+  - B2 the beta91 corpse branch is gone (no securePrefix local, no ||)
+  - B4 the comment states the law (__Host- host-only; __Secure- + ordinary names Domain=<base> + Secure + Path=/ + SameSite=None, deduped; the .google.com-SUBDOMAIN scope, precisely)
+  - B9 the per-thread attr tally (the signature never changed)
+  - B10 the proving line rides BOTH clone legs (open-time + retry): "container copy attrs domain=<N> hostonly=<M>"
+  - B11 the two legs count themselves
+  - C2 the dir comes from Chromium's registry (pref_store / profile.list)
+  - C3 ONLY the upstream shape "Profile <digits>" is ever trusted
+  - C4 the name-derived guesses + the file-length test are DEAD
+  - C5 non-empty = the cookies TABLE HAS ROWS (read-only)
+  - C6 every WebView data root (plain + suffixed sibling)
+  - C7 a declined probe NAMES its reason (counts + a reason word only)
+  - C8 the four-state jar read (only rows>0 ever answers TRUE)
+  - E1 the Robolectric behaviour probes ride the tree (the REAL methods, a REAL SQLite jar, a Chromium-shaped registry)
+  - E3 the CHANGELOG carries beta92 ABOVE beta91
+exit=1
+
+=== B. ContainerCookieJarTest RED variant — the SAME Robolectric class run against the beta91 CODE (/tmp/red-b22759c; the two tests + the tally block that read beta92-only symbols are dropped so the class compiles on beta91; that untracked test file makes the part-A probe's E1 leg read ok THERE — hence the clean checkout above for part A) ===
+suite: {'tests': '13', 'failures': '5', 'errors': '0', 'skipped': '0', 'timestamp': '2026-12-28T12:37:35'}
+  ok  <- noRegistry_answersFalse (7.796s)
+  ok  <- schemaOnlyJar_answersFalse_evenThoughTheFileIsMultiKB (0.378s)
+  failure: java.lang.AssertionError: the Domain-scoped __Secure- copy reaches the SIBLING subdomain (the cross-subdomain sign-in leg)  <- domainScopedCopiesReachSiblingHosts_hostOnlyDoNot (0.298s)
+  ok  <- unparsableRegistry_answersFalse (0.321s)
+  ok  <- nonDatabaseCookiesFile_answersFalse (0.151s)
+  ok  <- traversingAndAbsolutePaths_areRefused (0.293s)
+  failure: java.lang.AssertionError: a first-ever copy-open of a NEW id seeds: only the registry may resolve a dir, a guessed path never counts  <- unregisteredName_answersFalse_evenIfAGuessedDirHoldsRows (0.277s)
+  ok  <- nonProfileShapes_areRefused_evenWithRowsBehindThem (0.302s)
+  failure: java.lang.AssertionError: the __Secure-1PSID family is written ONCE (the dedup) expected:<1> but was:<2>  <- secureCopiesLandDomainScoped_hostCopiesStayHostOnly (0.225s)
+  failure: java.lang.AssertionError  <- registeredJarWithRows_answersTrue_viaTheRegistryNotTheId (0.294s)
+  ok  <- emptyHostsOrNullJarCopyNothing (0.258s)
+  failure: java.lang.AssertionError  <- suffixedWebViewRoot_resolvesThroughItsOwnRegistry (0.146s)
+  ok  <- registeredJarFileMissing_answersFalse (0.238s)
+
+(the FALSE-answering scenarios pass on beta91 too by construction: the old probe answered FALSE almost always; its defects were the never-fires class (the two registered-jar tests) and the guessed-path trust (unregisteredName).)

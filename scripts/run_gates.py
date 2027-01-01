@@ -27,8 +27,13 @@ for ln in gates.split("\n"):
 # with the results marker scripts/.gate-results.txt
 lo, hi = (int(sys.argv[1]), int(sys.argv[2])) if len(sys.argv) > 2 else (1, len(cmds))
 print(f"{len(cmds)} gate commands; running [{lo}..{hi}]")
-env_jdk = "/home/z/jdk21/usr/lib/jvm/java-21-openjdk-amd64"
 import os
+env_jdk = "/home/z/jdk21/usr/lib/jvm/java-21-openjdk-amd64"
+if not os.path.isdir(env_jdk):
+    # v1.4.37-ci (2026-12-26, the CI migration): no sandbox JDK tree on the
+    # GitHub runner — resolve from JAVA_HOME (actions/setup-java sets it).
+    # The sandbox run keeps the pinned tree and stays byte-identical.
+    env_jdk = os.environ.get("JAVA_HOME") or env_jdk
 os.environ["PATH"] = env_jdk + "/bin:" + os.environ["PATH"]
 os.environ["JAVA_HOME"] = env_jdk
 

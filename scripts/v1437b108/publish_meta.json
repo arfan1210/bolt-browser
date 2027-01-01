@@ -1,0 +1,16 @@
+{
+ "status": "PUBLISHED \u2014 v1.4.37-beta108 vc255, GitHub Actions run 52901375981 (L1: the tag push auto-ran release.yml; no dispatch, no local build). SOURCE first then RELEASES, both prerelease=true, /latest stays v1.4.36 on both (verified authenticated), anonymous download-back byte-identical on both",
+ "robo": "211/0/0/3",
+ "gate_slice": "GATE SLICE [1..207] ALL GREEN (local + in the CI run)",
+ "head": "63b07324",
+ "run": "https://github.com/arfan1210/bolt-browser/actions/runs/52901375981 (run id 52901375981)",
+ "source_release": "https://github.com/arfan1210/bolt-browser/releases/tag/v1.4.37-beta108 (isPrerelease=true)",
+ "releases_release": "https://github.com/arfan1210/bolt-browser-releases/releases/tag/v1.4.37-beta108 (isPrerelease=true)",
+ "bytes": "2909239 B (sha256 1650675a704581e36f7004512c5edd5b428050823d3b16a1d9bdda58d30c5071, md5 cfbde9c11e997ea837bb8c5d373797ef)",
+ "headroom": "3000000 - 2909239 = 90761 B",
+ "cert_pin": "bcd57eb42ca770a340f78ad64b56999d6238f88ab194cc8c787ee46082938ae4 (keytool pre-build + apksigner in CI + apksigner on the download-back locally)",
+ "badging": "versionCode='255' versionName='1.4.37-beta108' (aapt2 on the download-back)",
+ "main": "3db44398 \u2014 UNMOVED",
+ "tag": "v1.4.37-beta108 @ 63b07324 (this records commit follows the tag)",
+ "note": "the asset is the same byte COUNT as beta107's (2,909,239 B) but a different build (sha256 1650675a\u2026 vs 23692959\u2026; badging vc255 vs vc254)"
+}

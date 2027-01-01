@@ -1,0 +1,38 @@
+A. THE PUBLISH GATE (zai-B's version ceremony — RED until then, by design)
+  ok:   A1 versionCode 262 / 1.4.37-beta115
+  ok:   A2 the CHANGELOG carries the beta115 entry
+  ok:   A3 the new rung test_v1536.py exists and is wired into release.sh
+B. P1.1 THE SHORT SELECTOR LABELS (owner a)
+  ok:   B1 the pills read exactly TinyASR / System (no brackets)
+  ok:   B2 the detail moved to its own line under the selector (downloaded state included)
+C. P1.2 THE SQUARE-ISH CENTERED GEOMETRY (owner a)
+  ok:   C1 the window is the centered square-ish card (screen-28dp, never the skinny column)
+  ok:   C2 radius 22dp on ALL corners
+D. P1.3 THE REAL GLASS (owner a)
+  ok:   D1 the house blur pipeline (decor snapshot -> downsample -> StackBlur)
+  ok:   D2 the fill at ~62% alpha over the lighter dim — the page reads through
+E. P1.4 THE HOUSE MOTION (owner a)
+  ok:   E1 the enter (220) + exit (180) ride the Motion tier like every house surface
+  ok:   E2 the coral pill GLIDES (170) — no more hard-set translationX
+  ok:   E3 the stagger settle (the card + the action row assemble after the surface)
+F. P1.5 THE SONG VERDICT (owner a)
+  ok:   F1 the Song leg is wired (the transcript -> YT-Music search route)
+G. P4 THE OPEN-CACHE CAP + THE STORE-WALK FIX (owner d, zai-B)
+  ok:   G1 THE STORE-WALK FIX: the top-level cache/ store modern WebView uses JOINS the guard walk
+  ok:   G2 both cache layouts walked (Cache + the HTTP Cache naming)
+  ok:   G3 the rolling cap constant (12 MB, dated)
+  ok:   G4 the cap pass: entry groups pooled ACROSS stores, oldest-first globally
+  ok:   G5 the cap's own diag line
+  ok:   G6 the cap runs at the budget-pass TOP — BEFORE the model skip (nothing freezes it)
+  ok:   G7 the API all-or-nothing path is the FALLBACK now (the trim line names api=0|1 + cap=)
+H. P2 THE TINYASR STRIP VERDICT (owner b, zai-B)
+  ok:   H1 the verdict dossier is committed (the (iii) honest verdict, evidence-linked)
+  ok:   H2 the verdict is the honest (iii): the en-ru-uk pack IS the English pack
+  ok:   H3 the pinned pack sha is UNCHANGED (no hand-hacked model file)
+  ok:   H4 the Settings > Voice models note says the verdict plainly
+  ok:   H5 the decoder stays English-locked (ru/uk cost nothing at run time)
+     (the dossier-based verdict: an upstream en-only pack exists or the honest 'the en-ru-uk pack IS the English pack' record; zai-B adds the needles)
+I. P3 THE DESIGN-CONSISTENCY AUDIT (owner c, zai-A's lane)
+  ok:   I1 the audit table exists (surface -> compliant|fixed|exempt(reason))
+
+GREEN — the beta115 probe passes on this tree

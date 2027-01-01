@@ -1,0 +1,3 @@
+APK 2,876,127 B (HEADROOM 123,873 B under the 3,000,000 B law; hard cap 6,000,000 B)
+versionCode 249 / versionName 1.4.37-beta102 (aapt2 badging)
+local temp-key sha256 cb8f5a60fc507c5f400eee039a302f69928b7fdb5347fc9d21dce8d0c9ecdfae (not the release cert)

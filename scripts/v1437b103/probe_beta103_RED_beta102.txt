@@ -1,0 +1,21 @@
+A. the version
+  FAIL: A1 build.gradle 250 / 1.4.37-beta103
+  FAIL: A2 the CHANGELOG carries the beta103 entry
+B. P1 THE API-24 SAFE FORMS
+  FAIL: B1 Diag: readFileBytes, no Files.readAllBytes
+  FAIL: B2 BoltApp: moveFileReplace, no Files.move
+  FAIL: B3 CookieDb: copyBytes, no nio
+  FAIL: B4 PasswordVault: renameTo + stream fallback, no nio
+  FAIL: B5 FilterEngine: loop join, no String.join
+  FAIL: B6 BrowserActivity: TextUtils.join + anonymous ThreadLocal
+  FAIL: B7 NightScreen: Calendar clock, no java.time
+  FAIL: B8 ShieldCompat: Collections.newSetFromMap, no newKeySet
+  FAIL: B9 media: ContextCompat.startForegroundService
+C. P2 THE IMPORT KEEP
+  FAIL: C1 BoltApp: refused import files stay staged
+D. THE REPO-WIDE SWEEP
+  FAIL: D1 zero API-26+ library calls in live code (hits: ['BoltApp.java:106 java.nio.file.Files.', 'BrowserActivity.java:11409 ThreadLocal.withInitial', 'BrowserActivity.java:30870 String.join('])
+E. THE PROBES
+  FAIL: E1 the three CompatSafeTest probes ride the tree
+
+RED 14 — the beta103 laws are absent (pristine beta102 tree)

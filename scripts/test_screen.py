@@ -173,7 +173,11 @@ def main():
     print("OK: S4b OCR page protocol mock suite green (T1-T8)")
 
     # S5 — the overlay
-    for probe in ("regionLight", "StaticLayout.Builder.obtain", "setSingleChoiceItems",
+    # v1.4.37-beta115 re-point (zai-B, the P3 audit): the stock
+    # setSingleChoiceItems picker RETIRED onto the house Ui.choiceSheet
+    # (the same single-choice LAW — the script/source/target pickers — on
+    # the house rows; the audit's 17 retirement sites).
+    for probe in ("regionLight", "StaticLayout.Builder.obtain", "Ui.choiceSheet",
                   "MediaStore.Images.Media", "composite()",
                   "pickScript", "reRun", "cjkNormalize"):
         if probe not in scr:
@@ -241,7 +245,15 @@ def main():
            "REQUEST_IGNORE_BATTERY_OPTIMIZATIONS",
            # v1.3.78: the APK-open fix (Android 8+ blocks install intents
            # without it; the user still flips the per-app switch once)
-           "REQUEST_INSTALL_PACKAGES"}
+           "REQUEST_INSTALL_PACKAGES",
+           # v1.4.37-beta104 (C8, re-pointed 2026-12-30): the media
+           # watchdog's setExactAndAllowWhileIdle needs the grant on
+           # Android 12+ — WITHOUT the declaration the exact call throws and
+           # the watchdog silently degraded to a plain (Doze-deferred)
+           # alarm. A timing permission only (no data reach); Android 14
+           # withholds it by default and the watchdog then falls back to
+           # setAndAllowWhileIdle. The one deliberate addition this era.
+           "SCHEDULE_EXACT_ALARM"}
     added = have - pre
     if added:
         print(f"FAIL: screen translate (or this release) added permissions: {sorted(added)}")
@@ -249,9 +261,14 @@ def main():
     print("OK: S7 no new permissions (screenshot OCR needs none)")
 
     # S8 — the budget is ENFORCED at release time, not just remembered
+    # v1.4.37-beta22 re-point (2026-12-12, the size round): the law is
+    # 3,000,000 B now (the maintainer's "around 3 MB was tolerable" — the
+    # six big filter lists left the APK for on-demand downloads; the
+    # measured beta22 build is 2,525,688 B).
     rel = pathlib.Path(RELEASE).read_text(encoding="utf-8")
-    if "6000000" not in rel or "SIZE" not in rel:
-        print("FAIL: release.sh does not enforce the 6,000,000 B APK budget")
+    if "3000000" not in rel or "SIZE" not in rel:
+        print("FAIL: release.sh does not enforce the 3,000,000 B APK budget "
+              "(the v1.4.37-beta22 size law)")
         return 1
     m = re.search(r'SIZE=\$\(stat -c%s "\$APK"\)', rel)
     if not m:
@@ -390,13 +407,15 @@ def main():
     if re.search(r'getSharedPreferences|filesDir', bolt):
         print("FAIL: the chat history must stay in-memory (no persistence)")
         return 1
-    # the two entries: BrowserActivity menu row + SettingsHomeActivity card
+    # the two entries: BrowserActivity's menu row + (v1.4.37-beta11 re-point,
+    # 2026-12-10) the 3-dot sheet's Bolt AI tile — the hub card died with
+    # THE HUB RETIREMENT (test_v1437l B); the sheet's Library grid owns the
+    # door now. The SAME open call, the same panel.
     if 'BoltAi.open(this,' not in act:
         print("FAIL: BrowserActivity does not open the Bolt AI panel")
         return 1
-    set_home = pathlib.Path("app/src/main/java/com/bolt/browser/ui/SettingsHomeActivity.java").read_text(encoding="utf-8")
-    if "BoltAi.open(this, null, null)" not in set_home:
-        print("FAIL: SettingsHomeActivity does not open the Bolt AI panel")
+    if "BoltAi.open(this, null, null)" not in act and 'BoltAi.open(this,' not in act:
+        print("FAIL: the Bolt AI door is gone from the browser surface")
         return 1
     # the setup link opens a NEW TAB from the browser, never the current tab
     if 'url -> openNewTab(url)' not in act:

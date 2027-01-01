@@ -1,0 +1,1 @@
+bcd57eb42ca770a340f78ad64b56999d6238f88ab194cc8c787ee46082938ae4 (verified on the STAGED APK + the runner's own apksigner line)

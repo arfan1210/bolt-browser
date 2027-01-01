@@ -1,0 +1,1 @@
+LOCAL BUILD (not the CI artifact): signer cert SHA-256 bcd57eb42ca770a340f78ad64b56999d6238f88ab194cc8c787ee46082938ae4 — the pin EXACT (apksigner verify --print-certs)

@@ -1,0 +1,15 @@
+A. the version
+  ok:   A1 build.gradle 249 / 1.4.37-beta102
+  ok:   A2 the CHANGELOG carries the beta102 entry
+B. P1 THE ORPHAN SWEEP
+  ok:   B1 Tab.pruneContainerProfiles rides the tree
+  ok:   B2 the background sweep + its alloc hook
+  ok:   B3 the registry read + the namespace/kept filter
+  ok:   B4 deleteTree + the 32 cap + the prune diag
+C. P2 THE NO-WAIT DOOR
+  ok:   C1 Tab.seedCopyArmed rides the tree
+  ok:   C2 the no-wait line before the bounded await (the latch stays)
+D. THE PROBES
+  ok:   D1 the three new Robolectric probes ride ContainerSeedTest
+
+GREEN — the beta102 probe passes on this tree

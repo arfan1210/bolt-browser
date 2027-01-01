@@ -1,0 +1,1 @@
+CI run 52661629344 (run #37) — release.yml workflow_dispatch on wip/v1437, head 990d2059b83346998517ae1fb515f991d664b892, tag v1.4.37-beta103: completed SUCCESS; all steps completed (gate ladder 202 commands, Robolectric, signer/size check, notes, SOURCE + RELEASES publish, live verify, hygiene).

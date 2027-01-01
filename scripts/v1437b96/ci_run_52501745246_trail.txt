@@ -1,0 +1,25 @@
+CI run 52501745246  at tag v1.4.37-beta96 = head 2431996e — conclusion success (ONE run, ZERO corpses)
+HEAD is now at 2431996 beta96: pre-tag ladder transcript (GATE SLICE [1..195] ALL GREEN)
+[36;1m# ANDROID_HOME + cmdline-tools/latest (Pkg.Revision 20.0), and[0m
+[36;1m  if [ -x "$AH/cmdline-tools/latest/bin/sdkmanager" ]; then[0m
+[36;1m    SDKM="$AH/cmdline-tools/latest/bin/sdkmanager"[0m
+SECRET GATE: CLEAN (tracked files=1121 scanned=1078 literals=0 pre_push=False body=False)
+[36;1m[ -n "$REL_PAT" ] || miss="$miss RELEASES_PAT"[0m
+[36;1mecho "keystore file hash: PINNED OK"[0m
+keystore file hash: PINNED OK
+[36;1m  https://api.github.com/repos/arfan1210/bolt-browser-releases/releases/latest \[0m
+GATE SLICE [1..195]: ALL GREEN
+[36;1m  echo "ERROR: APK is $SIZE bytes — over the 3,000,000 B budget (the maintainer's size law)."[0m
+[36;1mHEADROOM=$((3000000 - SIZE))[0m
+SECRET GATE: CLEAN (tracked files=1121 scanned=1078 literals=0 pre_push=False body=True)
+[36;1m  *-*) FLAG="--prerelease" ;;   # every non-stable version (beta, ci-test, rc): /latest keeps v1.4.36[0m
+[36;1m  *-*) FLAG="--prerelease" ;;[0m
+[36;1m  echo "RELEASES: release $TAG exists — refreshing notes + re-uploading the asset"[0m
+[36;1m    LATEST=$(gh api repos/arfan1210/bolt-browser-releases/releases/latest --jq .tag_name || true)[0m
+[36;1m    if [ "$LATEST" = "$TAG" ]; then[0m
+[36;1m      echo "FATAL: RELEASES /latest flipped onto $TAG — THE BETA LAW IS BROKEN (the checker endpoint must keep the stable)"[0m
+[36;1m    echo "the /latest law OK: RELEASES /latest stays on ${LATEST:-<none>}; $TAG rides prerelease"[0m
+[36;1m    LATEST=$(gh api repos/arfan1210/bolt-browser-releases/releases/latest --jq .tag_name || true)[0m
+[36;1m    if [ "$LATEST" != "$TAG" ]; then[0m
+[36;1m      echo "WARN: RELEASES /latest is still ${LATEST:-<none>} (expected $TAG — a stable becomes /latest; propagation can lag)"[0m
+the /latest law OK: RELEASES /latest stays on v1.4.36; v1.4.37-beta96 rides prerelease

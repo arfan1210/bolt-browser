@@ -1,0 +1,56 @@
+== A. THE UNIVERSAL PRESS RESTORE (PressFx, observe-only) ==
+  FAIL: A1 PressFx.kt rides com.bolt.browser.util (the ONE observer helper)
+  FAIL: A2 the three doors: attach / attachTree / reserve (the clobber escape)
+  FAIL: A3 the Motion-scaled durations (110/160ms base; the Off tier snaps) + the spring restore (the house beta7 overshoot law)
+  FAIL: A4 the pressed state: scale 0.92 + alpha 0.72 (theme-aware — both skins read it)
+  FAIL: A5 the KEYBOARD_TAP haptic GATED on the haptics pref (the Ui.tap gate)
+  FAIL: A6 the listener RETURNS FALSE — observe-only: click + long-press survive untouched
+  FAIL: A7 EditTexts are skipped (a field that scales per keystroke reads as a glitch)
+  FAIL: A8 the WeakHashMap guard sets (recycled views never re-attach; dead views collect)
+== B. THE PRESS WIRING (the shared builders + the reservations) ==
+  FAIL: B1 the sheet funnels: every Ui sheet body (notice / form / input / choice / colors) carries attachTree
+  FAIL: B2 the iconify funnel attaches every iconified view
+  FAIL: B3 SwipeDismissLayout reserves itself + BrowserActivity reserves the nine house-press bar buttons + the FAB, then attachTree(flRoot)
+  FAIL: B4 ShieldLevelControl reserves itself (its own tap/drag machine survives every attachTree walk)
+  FAIL: B5 the omnibox sheet gets its own attachTree
+  FAIL: B6 every BaseListActivity row + the screen chrome (the onResume pass)
+  FAIL: B7 the DlAdapter row/card holders + the DlSheet body
+  FAIL: B8 every ZenSubActivity zenRowCard row
+  FAIL: B9 the Appearance column (the two per-site manager rows ride it)
+  ok:   B10 the house press listeners WIN (zenTile/zenBarTile/actionSheet keep MenuCards.press — PressFx never clobbers them)
+== C. THE SHARED BATCH/MULTI-SELECT LAW ==
+  FAIL: C1 BatchBar.kt — the shared bottom action bar (count + SELECT ALL / CLEAR / DELETE)
+  FAIL: C2 the destructive DELETE asks FIRST (the TabTrash Empty-Trash precedent — a sweep never rides a bare tap)
+  FAIL: C3 the BaseListActivity selection law (Row.key + the machine + the header Select door)
+  FAIL: C4 the selection shape: the check mark in the end slot (the radio row's own pattern) + tap-to-toggle
+  FAIL: C5 the long-press ENTRY only where no long-press menu existed (the bookmarks' options sheet is preserved)
+  FAIL: C6 the clean exit: back exits a live selection FIRST
+  FAIL: C7 the single-tap law: the normal click wiring never overwrites the toggle listener while selecting
+  FAIL: C8 the opt-ins: History + Bookmarks + SiteDark + SiteDesktop
+== D. THE DOWNLOADS (batch + delete + the caps) ==
+  FAIL: D1 the 200-entry history cap is REMOVED (the registry persists whole)
+  FAIL: D2 deleteWithFile: entry + partial + THE STORED FILE (the old single delete left the file on disk)
+  ok:   D3 the honest finding rides the round record: NO per-day / per-session count limit exists in the live tree (MAX_PARALLEL=3 is concurrent workers, not a count cap)
+  FAIL: D4 the DlAdapter selection (toggle + select-all; the long-press DlSheet stays)
+  FAIL: D5 the DownloadsActivity batch (header Select + the bar + the deleteWithFile sweep)
+  FAIL: D6 the selection shape on the grid: selected full-alpha, the rest dim
+== E. THE PER-SITE MANAGE LISTS (desktop NEW + dark batch) ==
+  FAIL: E1 SiteDesktopActivity (NEW): every host with a desktop override, batch delete returns each site to the global default
+  FAIL: E2 the manifest registration
+  FAIL: E3 the Appearance row (under Darken websites, the SiteDark row's own shape)
+  FAIL: E4 the per-site DARK batch (removeSiteKey — return-to-default)
+  FAIL: E5 the Prefs.removeSiteKey door (an emptied site object never lingers)
+== F. THE OTHER LISTS (bookmarks / history / watch later / trash) ==
+  FAIL: F1 History batch delete (the new Prefs.removeHistoryUrls)
+  FAIL: F2 Bookmarks batch delete (removeBookmark loop + the header Select)
+  FAIL: F3 Watch Later batch (Select door + the remove sweep)
+  FAIL: F4 Recently Closed batch (the ONE-CYCLE removeEntries door — the beta17 write-behind law)
+== G. THE VERSION PINS + THE PRESERVATION ==
+  FAIL: G1 versionCode 230 / versionName 1.4.37-beta83
+  FAIL: G2 the About beta83 entry at [0], beta82 slid to [1]
+  ok:   G3 the preservation list rides (dark engine + the field diagnostics)
+  ok:   G4 the beta82 shield pill untouched
+  ok:   G5 the beta82 flattened swipe walk untouched
+  ok:   G6 the beta82 fresh-install twelve untouched
+
+FAILURES: 41

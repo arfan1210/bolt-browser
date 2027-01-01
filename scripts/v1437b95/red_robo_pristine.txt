@@ -1,0 +1,192 @@
+Note: Some input files use or override a deprecated API.
+Note: Recompile with -Xlint:deprecation for details.
+Note: /tmp/bolt-red95/app/src/main/java/com/bolt/browser/scripts/UserscriptEngine.java uses unchecked or unsafe operations.
+Note: Recompile with -Xlint:unchecked for details.
+/tmp/bolt-red95/app/src/test/java/com/bolt/browser/core/CookieDbTest.java:59: error: cannot find symbol
+        c.init(Cipher.ENCRYPT_MODE, new SecretKeySpec(key, "AES"), new IvParameterSpec(CookieDb.IV));
+                                                                                       ^
+  symbol:   variable CookieDb
+  location: class CookieDbTest
+/tmp/bolt-red95/app/src/test/java/com/bolt/browser/core/CookieDbTest.java:74: error: cannot find symbol
+        return encryptWith(CookieDb.V10_KEY, host, value, hashPrefix);
+                           ^
+  symbol:   variable CookieDb
+  location: class CookieDbTest
+/tmp/bolt-red95/app/src/test/java/com/bolt/browser/core/CookieDbTest.java:129: error: cannot find symbol
+                        - CookieDb.CHROMIUM_EPOCH_MS) * 1000L);
+                          ^
+  symbol:   variable CookieDb
+  location: class CookieDbTest
+/tmp/bolt-red95/app/src/test/java/com/bolt/browser/core/CookieDbTest.java:178: error: cannot find symbol
+                        0x27, 0x27, 0x78}, CookieDb.pbkdf2("peanuts"));
+                                           ^
+  symbol:   variable CookieDb
+  location: class CookieDbTest
+/tmp/bolt-red95/app/src/test/java/com/bolt/browser/core/CookieDbTest.java:179: error: cannot find symbol
+        assertArrayEquals(CookieDb.V10_KEY, CookieDb.pbkdf2("peanuts"));
+                          ^
+  symbol:   variable CookieDb
+  location: class CookieDbTest
+/tmp/bolt-red95/app/src/test/java/com/bolt/browser/core/CookieDbTest.java:179: error: cannot find symbol
+        assertArrayEquals(CookieDb.V10_KEY, CookieDb.pbkdf2("peanuts"));
+                                            ^
+  symbol:   variable CookieDb
+  location: class CookieDbTest
+/tmp/bolt-red95/app/src/test/java/com/bolt/browser/core/CookieDbTest.java:183: error: cannot find symbol
+                        0x48, 0x18, (byte) 0xd1, 0x7f}, CookieDb.pbkdf2(""));
+                                                        ^
+  symbol:   variable CookieDb
+  location: class CookieDbTest
+/tmp/bolt-red95/app/src/test/java/com/bolt/browser/core/CookieDbTest.java:184: error: cannot find symbol
+        assertArrayEquals(CookieDb.EMPTY_KEY, CookieDb.pbkdf2(""));
+                          ^
+  symbol:   variable CookieDb
+  location: class CookieDbTest
+/tmp/bolt-red95/app/src/test/java/com/bolt/browser/core/CookieDbTest.java:184: error: cannot find symbol
+        assertArrayEquals(CookieDb.EMPTY_KEY, CookieDb.pbkdf2(""));
+                                              ^
+  symbol:   variable CookieDb
+  location: class CookieDbTest
+/tmp/bolt-red95/app/src/test/java/com/bolt/browser/core/CookieDbTest.java:192: error: cannot find symbol
+                CookieDb.decryptValue(enc, ".google.com", 24));
+                ^
+  symbol:   variable CookieDb
+  location: class CookieDbTest
+/tmp/bolt-red95/app/src/test/java/com/bolt/browser/core/CookieDbTest.java:193: error: cannot find symbol
+        assertNull("a MISMATCHED host fails the key check", CookieDb.decryptValue(enc, ".evil.com", 24));
+                                                            ^
+  symbol:   variable CookieDb
+  location: class CookieDbTest
+/tmp/bolt-red95/app/src/test/java/com/bolt/browser/core/CookieDbTest.java:195: error: cannot find symbol
+        assertEquals("a pre-24 DB: no prefix", v, CookieDb.decryptValue(v23, ".google.com", 23));
+                                                  ^
+  symbol:   variable CookieDb
+  location: class CookieDbTest
+/tmp/bolt-red95/app/src/test/java/com/bolt/browser/core/CookieDbTest.java:196: error: cannot find symbol
+        assertNull("no v10 tag -> no decrypt", CookieDb.decryptValue(new byte[40], ".google.com", 24));
+                                               ^
+  symbol:   variable CookieDb
+  location: class CookieDbTest
+/tmp/bolt-red95/app/src/test/java/com/bolt/browser/core/CookieDbTest.java:198: error: cannot find symbol
+                CookieDb.decryptValue(new byte[3 + 15], ".google.com", 24));
+                ^
+  symbol:   variable CookieDb
+  location: class CookieDbTest
+/tmp/bolt-red95/app/src/test/java/com/bolt/browser/core/CookieDbTest.java:200: error: cannot find symbol
+        byte[] fb = encryptWith(CookieDb.EMPTY_KEY, ".google.com", "fb", true);
+                                ^
+  symbol:   variable CookieDb
+  location: class CookieDbTest
+/tmp/bolt-red95/app/src/test/java/com/bolt/browser/core/CookieDbTest.java:201: error: cannot find symbol
+        assertEquals("the empty-key fallback decrypts too", "fb", CookieDb.decryptValue(fb, ".google.com", 24));
+                                                                  ^
+  symbol:   variable CookieDb
+  location: class CookieDbTest
+/tmp/bolt-red95/app/src/test/java/com/bolt/browser/core/CookieDbTest.java:206: error: package CookieDb does not exist
+        CookieDb.Row r = new CookieDb.Row();
+                ^
+/tmp/bolt-red95/app/src/test/java/com/bolt/browser/core/CookieDbTest.java:206: error: package CookieDb does not exist
+        CookieDb.Row r = new CookieDb.Row();
+                                     ^
+/tmp/bolt-red95/app/src/test/java/com/bolt/browser/core/CookieDbTest.java:215: error: cannot find symbol
+        String line = CookieDb.setCookieLine(r, "v");
+                      ^
+  symbol:   variable CookieDb
+  location: class CookieDbTest
+/tmp/bolt-red95/app/src/test/java/com/bolt/browser/core/CookieDbTest.java:225: error: cannot find symbol
+                "session=v; Path=/", CookieDb.setCookieLine(r, "v"));
+                                     ^
+  symbol:   variable CookieDb
+  location: class CookieDbTest
+/tmp/bolt-red95/app/src/test/java/com/bolt/browser/core/CookieDbTest.java:228: error: cannot find symbol
+                CookieDb.setCookieLine(r, "v"));
+                ^
+  symbol:   variable CookieDb
+  location: class CookieDbTest
+/tmp/bolt-red95/app/src/test/java/com/bolt/browser/core/CookieDbTest.java:229: error: cannot find symbol
+        assertEquals("http://www.chess.com/", CookieDb.urlOf(r));
+                                              ^
+  symbol:   variable CookieDb
+  location: class CookieDbTest
+/tmp/bolt-red95/app/src/test/java/com/bolt/browser/core/CookieDbTest.java:231: error: cannot find symbol
+        assertEquals("https://www.chess.com/", CookieDb.urlOf(r));
+                                               ^
+  symbol:   variable CookieDb
+  location: class CookieDbTest
+/tmp/bolt-red95/app/src/test/java/com/bolt/browser/core/CookieDbTest.java:233: error: cannot find symbol
+        assertTrue(CookieDb.setCookieLine(r, "v").endsWith("; SameSite=Lax"));
+                   ^
+  symbol:   variable CookieDb
+  location: class CookieDbTest
+/tmp/bolt-red95/app/src/test/java/com/bolt/browser/core/CookieDbTest.java:239: error: package CookieDb does not exist
+        List<CookieDb.Row> rows = new ArrayList<>();
+                     ^
+/tmp/bolt-red95/app/src/test/java/com/bolt/browser/core/CookieDbTest.java:240: error: package CookieDb does not exist
+        CookieDb.Copy k = CookieDb.read(ctx, rows);
+                ^
+/tmp/bolt-red95/app/src/test/java/com/bolt/browser/core/CookieDbTest.java:240: error: cannot find symbol
+        CookieDb.Copy k = CookieDb.read(ctx, rows);
+                          ^
+  symbol:   variable CookieDb
+  location: class CookieDbTest
+/tmp/bolt-red95/app/src/test/java/com/bolt/browser/core/CookieDbTest.java:246: error: package CookieDb does not exist
+        CookieDb.Copy d = CookieDb.copyInto(rec, ctx, null);
+                ^
+/tmp/bolt-red95/app/src/test/java/com/bolt/browser/core/CookieDbTest.java:246: error: cannot find symbol
+        CookieDb.Copy d = CookieDb.copyInto(rec, ctx, null);
+                          ^
+  symbol:   variable CookieDb
+  location: class CookieDbTest
+/tmp/bolt-red95/app/src/test/java/com/bolt/browser/core/CookieDbTest.java:279: error: package CookieDb does not exist
+        CookieDb.Copy d = CookieDb.copyInto(rec, ctx, null);
+                ^
+/tmp/bolt-red95/app/src/test/java/com/bolt/browser/core/CookieDbTest.java:279: error: cannot find symbol
+        CookieDb.Copy d = CookieDb.copyInto(rec, ctx, null);
+                          ^
+  symbol:   variable CookieDb
+  location: class CookieDbTest
+/tmp/bolt-red95/app/src/test/java/com/bolt/browser/core/CookieDbTest.java:288: error: package CookieDb does not exist
+        CookieDb.Copy d = CookieDb.copyInto(rec, ctx, null);
+                ^
+/tmp/bolt-red95/app/src/test/java/com/bolt/browser/core/CookieDbTest.java:288: error: cannot find symbol
+        CookieDb.Copy d = CookieDb.copyInto(rec, ctx, null);
+                          ^
+  symbol:   variable CookieDb
+  location: class CookieDbTest
+/tmp/bolt-red95/app/src/test/java/com/bolt/browser/core/CookieDbTest.java:298: error: package CookieDb does not exist
+        CookieDb.Copy d = CookieDb.copyInto(rec, ctx, () -> true);
+                ^
+/tmp/bolt-red95/app/src/test/java/com/bolt/browser/core/CookieDbTest.java:298: error: cannot find symbol
+        CookieDb.Copy d = CookieDb.copyInto(rec, ctx, () -> true);
+                          ^
+  symbol:   variable CookieDb
+  location: class CookieDbTest
+/tmp/bolt-red95/app/src/test/java/com/bolt/browser/core/CookieDbTest.java:309: error: package CookieDb does not exist
+        CookieDb.Row r = new CookieDb.Row();
+                ^
+/tmp/bolt-red95/app/src/test/java/com/bolt/browser/core/CookieDbTest.java:309: error: package CookieDb does not exist
+        CookieDb.Row r = new CookieDb.Row();
+                                     ^
+/tmp/bolt-red95/app/src/test/java/com/bolt/browser/core/CookieDbTest.java:310: error: cannot find symbol
+        assertNull(CookieDb.decryptValue(wrong, ".bad.example", 24));
+                   ^
+  symbol:   variable CookieDb
+  location: class CookieDbTest
+Note: Some input files use or override a deprecated API.
+Note: Recompile with -Xlint:deprecation for details.
+Note: Some input files use unchecked or unsafe operations.
+Note: Recompile with -Xlint:unchecked for details.
+38 errors
+
+FAILURE: Build failed with an exception.
+
+* What went wrong:
+Execution failed for task ':app:compileDebugUnitTestJavaWithJavac'.
+> Compilation failed; see the compiler error output for details.
+
+* Try:
+> Run with --info option to get more log output.
+> Run with --scan to get full insights.
+
+BUILD FAILED in 1m 17s
+gradle exit=1 (the beta95 CookieDbTest against the beta94 tree: core/CookieDb does not exist — a compile RED; no test of it can run there)

@@ -1,0 +1,1 @@
+e1e2af95c5f17867a4555970966a1f4e  Bolt-v1.4.37-beta104.apk (identical on both repos; matches the workflow's own download-back verify)

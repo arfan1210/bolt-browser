@@ -1,0 +1,44 @@
+A. THE PUBLISH GATE (zai-B's version ceremony — RED until then, by design)
+  ok:   A1 versionCode 263 / 1.4.37-beta116
+  ok:   A2 the CHANGELOG carries the beta116 entry
+  ok:   A3 the new rung test_v1537.py exists and is wired into release.sh
+B. P3 THE VOICE COMPRESSION CYCLE (owner d, zai-A)
+  ok:   B1 the WORKING dir lives under cacheDir (the Cache bucket, not Data)
+  ok:   B2 the gz ARCHIVE has its own accessors (the at-rest truth in files/)
+  ok:   B3 the download KEEPS the gz (the old gunzip deleted it — the 40MB-at-rest corpse)
+  ok:   B4 the quick extract rides the voice-open gate (the middle state heals)
+  ok:   B5 the close step evicts the working copies (the cycle's close)
+  ok:   B6 the close-evict is GUARDED on archiveReady (never a zero-copy state)
+  ok:   B7 the upgrade migration re-gzips old installs' packs (verified, then moved)
+  ok:   B8 VoiceCycleTest pins the state machine (migration, self-heal, deleteAll)
+  ok:   B9 the label states the honest split (compressed at rest / in use)
+  ok:   B10 the measured math + the variant decision recorded
+C. P5 THE CHOOSER ICON VERDICT (owner h, zai-A)
+  ok:   C1 the honest verdict recorded (the alias-filter mechanism is field-broken on this device class)
+  ok:   C2 the chooser-law citation rides the record (the manifest's own field history)
+D. P1 THE BUDGET CONVERGENCE (owner a/f/g, zai-B)
+  ok:   D1 THE DATA-AXIS LADDER rides the budget diag (snaps -> favicons -> filter legs)
+  ok:   D2 the three rung primitives (SwitchSnapDisk.clearAll + FaviconStore.clearAll + the oldest-first filter evict)
+  ok:   D3 THE LAW: a kept [U] class protects ONLY itself; the kept-remainder state is named honestly (skip=1 retired)
+  ok:   D4 the escalation rung stays gated so a kept model never thrashes the live session (the beta114 insight, narrowed)
+  ok:   D5 the Clean door CONVERGES first, then sweeps (both clean doors)
+  ok:   D6 the chip row shows every engine value (32/42/64/128 + the dynamic current chip, active highlighted)
+E. P2 THE OFFLINE-PAGES RELOCATION (owner c, zai-B)
+  ok:   E1 THE PUBLIC BODY STORE: MediaStore.Downloads (Download/BoltOffline) — outside app data
+  ok:   E2 the crash-safe save: pending -> copy -> byte-verify -> READ-BACK verify -> finalize (never a torn visible body)
+  ok:   E3 the upgrade migration rides DeepReclaim's once-pass (move-verify-then-drop, idempotent, logged)
+  ok:   E4 the save door's priority: SAF choice -> the public store (new default) -> in-app fallback
+  ok:   E5 the stateless list walks the public store (open/delete/re-save work; the media sub-label)
+  ok:   E6 the sheet's offline row tells the new truth (era-safe: the beta109 pins survive)
+F. P4 THE CLASS EXPLANATIONS + CAPS (owner e, zai-B)
+  ok:   F1 the Snapshots row explains the class + its cap
+  ok:   F2 the Filter lists row says the refetch truth (the at-rest law, honest)
+  ok:   F3 the App files row explains the class + itemizes the top-3 by size
+  ok:   F4 the Unexplained + Device-protected rows explain + state their caps
+G. P6 THE AT-REST DIET (owner a, zai-B)
+  ok:   G1 THE AT-REST FILTERS LAW: the ~20h window constant
+  ok:   G2 the once-per-window gate (the timestamp written FIRST — a crash never tight-loops)
+  ok:   G3 the at-rest evict names its freed bytes + the refetch path
+  ok:   G4 the law's honesty: blocking never gaps (in-memory ruleset, bundled assets, fetchMissingAsync)
+
+GREEN — the beta116 probe passes on this tree

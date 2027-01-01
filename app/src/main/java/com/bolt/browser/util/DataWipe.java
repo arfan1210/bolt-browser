@@ -194,6 +194,90 @@ public final class DataWipe {
             }
         }
 
+        // v1.4.37-beta105 (P3) — THE APP-WIDE CLEAR, container edition:
+        //  (a) every container profile that NO live or saved tab references
+        //      (tabs.json + workspaces.json + the live list — the reference
+        //      law) is an orphan: reclaimed NOW, synchronously — the process
+        //      may die right below, and this is the one door that runs
+        //      before death by design. A referenced profile is never touched;
+        //      in steady state (every close reclaims at once) there is
+        //      nothing to do here but the registry read.
+        //  (b) the checklist's "cookies" / "storage" reach every container's
+        //      OWN jar too — beta104 wiped the default jar only, so a
+        //      container's logins survived an exit whose checklist promised
+        //      they would not.
+        long orphanBytes = 0L;
+        int orphans = 0, jars = 0;
+        try {
+            long[] r = Tab.reclaimOrphanContainerProfiles(app);
+            orphans = (int) r[0];
+            orphanBytes = r[1];
+        } catch (Throwable ignored) {}
+        if (wCookies || wStorage) {
+            try { jars = Tab.wipeContainerJars(app, wCookies, wStorage); }
+            catch (Throwable ignored) {}
+        }
+        try {
+            com.bolt.browser.util.Diag.log(app, "exit clear containers orphans=" + orphans
+                    + " freedBytes=" + orphanBytes + " jars=" + jars
+                    + " cookies=" + (wCookies ? 1 : 0) + " storage=" + (wStorage ? 1 : 0)
+                    + " cache=" + (wCache ? 1 : 0));
+        } catch (Throwable ignored) {}
+
+        // v1.4.37-beta109 (P4.3) — incognito profile dirs are privacy + storage
+        // leakage; wipe them on every exit (idempotent, main profile untouched).
+        try { com.bolt.browser.util.IncognitoWipe.wipe(app); } catch (Throwable ignored) {}
+        // v1.4.37-beta107 (P1.3/P3) — cache-class leaves with the app: the
+        // re-derivable filter lists (the engine falls back to the bundled
+        // assets and the update job re-downloads) and the caches INSIDE
+        // every saved-but-not-live container profile (kept=1: the jar and
+        // site data stay — the container must log in again on return)
+        // v1.4.37-beta117 (P1.1, zai-1) — THE EXIT FILTERS EVICT IS REVERTED
+        // (the beta107 door). The owner's beta116 field log: this door fired
+        // at EVERY close ("exit filters evict", 16:14:34) and deleted the
+        // downloaded lists, so every cold start began on the 4,174-rule
+        // asset floor and re-downloaded ~15 MB in front of the first
+        // navigation. The PRIME LAW ("performance is not worth sacrificing"):
+        // the lists STAY at rest; only the explicit Clean door evicts them.
+        // The measurement stays (the exit line still names the bytes kept).
+        try {
+            com.bolt.browser.util.Diag.log(app, "exit filters kept=1 bytes="
+                    + com.bolt.browser.adblock.FilterEngine.downloadedListsBytes(app));
+        } catch (Throwable ignored) {}
+        try {
+            long[] r = Tab.trimSavedContainerCaches(app);
+            com.bolt.browser.util.Diag.log(app, "exit profile trim kept=1 profiles=" + r[0]
+                    + " freedBytes=" + r[1]);
+        } catch (Throwable ignored) {}
+        // v1.4.37-beta108 (P1.4) — voice models are cache-class: evict at close
+        // unless the user opted to keep them (default OFF).
+        // v1.4.37-beta113 (P2) — moonshine is RETIRED; TinyASR is the only
+        // model on disk (the System tier stores nothing).
+        try {
+            if (!com.bolt.browser.util.TinyAsr.keepModels(app)) {
+                long t = com.bolt.browser.util.TinyAsr.deleteAll(app);
+                com.bolt.browser.util.Diag.log(app, "voice evict shutdown freedBytes="
+                        + (t / 1024) + "kb");
+                if (t > 0L)
+                    com.bolt.browser.util.Diag.log(app, "tinyasr evict shutdown freedBytes="
+                            + (t / 1024) + "kb");
+            } else if (com.bolt.browser.util.TinyAsr.archiveReady(app)) {
+                // v1.4.37-beta116 (P3) — THE CYCLE'S CLOSE STEP: keep-toggle
+                // ON = the compressed ARCHIVE stays (the at-rest truth in
+                // Data), the working copies (the ~42 MB in the cache bucket)
+                // leave. NEVER a zero-copy state: only when the archive is
+                // intact — an old-layout install (no archive yet, the
+                // migration owns it) keeps its files at rest untouched.
+                com.bolt.browser.util.TinyAsr.evictWorking(app);
+            }
+        } catch (Throwable ignored) {}
+        // v1.4.37-beta108 (P3.2) — the favicon budget (1 MB) applied by the
+        // store's own LRU sweep (the memory cache stays coherent with disk)
+        try {
+            long fav = com.bolt.browser.util.FaviconStore.sweepOverBudget(app);
+            if (fav > 0L)
+                com.bolt.browser.util.Diag.log(app, "favicons evict freedBytes=" + (fav / 1024) + "kb");
+        } catch (Throwable ignored) {}
         if (wCache) {
             // 4. flush Chromium's HTTP-cache bookkeeping with a throwaway WebView
             try {
@@ -204,6 +288,23 @@ public final class DataWipe {
             // 5. synchronous physical wipe — COMPLETED before we leave
             deleteCacheDirsSync(app);
         }
+
+        // v1.4.37-beta106 (P1.1) — THE SHUTDOWN BREAKDOWN: the state the
+        // owner reads in Android Settings right after "Close Bolt" — measured
+        // on a worker (bounded 300 ms) and joined before the kill so the
+        // line always lands
+        try {
+            Thread th = new Thread(() -> {
+                try {
+                    com.bolt.browser.util.Diag.log(app, com.bolt.browser.util.StorageTruth.line(
+                            "shutdown", com.bolt.browser.util.StorageTruth.measure(app, 300L)));
+                    com.bolt.browser.util.Diag.flush(app);
+                } catch (Throwable ignored) {}
+            }, "bolt-storage-truth");
+            th.setDaemon(true);
+            th.start();
+            th.join(450L);
+        } catch (Throwable ignored) {}
 
         // 6. leave. The process kill only happens when data was actually wiped
         //    (a hard, guaranteed-complete exit); a plain exit keeps the cached
@@ -389,5 +490,14 @@ public final class DataWipe {
      */
     public static long wipeRendererCaches(Context ctx) {
         return wipeWebViewCaches(ctx.getApplicationContext());
+    }
+
+    private static void collectFiles(java.io.File dir, java.util.List<java.io.File> out) {
+        java.io.File[] ks = dir.listFiles();
+        if (ks == null) return;
+        for (java.io.File k : ks) {
+            if (k.isDirectory()) collectFiles(k, out);
+            else if (k.isFile()) out.add(k);
+        }
     }
 }

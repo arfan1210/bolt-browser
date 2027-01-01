@@ -93,6 +93,100 @@ object TabSleep {
         if (n > 0) tm.scheduleSave()
     }
 
+    /** v1.4.37-beta39 (P0) — THE STOP-SLEEP LEG (BoltApp's
+     * onActivityStopped / startedActivities==0 door: the app left the
+     * foreground ENTIRELY): sleep the background tabs whose idle age
+     * ALREADY exceeds the user's own sleepAfter window — the same
+     * criterion sweep() applies at resume, applied while the app sits
+     * backgrounded instead, so the renderers are released BEFORE the OEM
+     * killer arrives (a backgrounded Bolt holding live renderers is the
+     * top of the kill list). The user's policy governs: sleepAfter=0
+     * (automatic off) sleeps nothing here — their choice. Media tabs and
+     * the active tab stay awake (canSleep's own law). Main-thread only
+     * (the view-detach law; the lifecycle callback delivers there).
+     * v1.4.37-beta40 (P0): the FULL-STOP door now also runs the PRESSURE
+     * PASS after this leg (see sleepForPressure) — the field's 91-tab
+     * corpse: sleepIdleForStop alone left ~85 WebViews resident at the
+     * kill moment and lmkd shot the whole process; this leg stays (the
+     * user's own window, the beta39 law), the pressure pass completes
+     * the survival move over its survivors. */
+    @JvmStatic
+    fun sleepIdleForStop(c: Context, tm: TabManager): Int {
+        val min = minutes(c)
+        if (min <= 0) return 0
+        val cutoff = System.currentTimeMillis() - min * 60_000L
+        var n = 0
+        val snapshot: List<Tab> = synchronized(tm.tabs) { ArrayList(tm.tabs) }
+        for (i in snapshot.indices) {
+            if (i == Math.max(0, tm.active)) continue
+            val t = snapshot[i]
+            if (t.lastVisitedAt in 1 until cutoff && canSleep(t)) {
+                if (sleep(t)) n++
+            }
+        }
+        if (n > 0) tm.scheduleSave()
+        return n
+    }
+
+    /** v1.4.37-beta40 (P0) — THE PRESSURE PASS (the 91-tab OS
+     * memory-kill class: at the full stop sleepIdleForStop had slept
+     * only the tabs idle past the user's 30-minute window, so ~85/91
+     * WebViews stayed RESIDENT and lmkd shot the whole process — no
+     * UNCAUGHT line, rendererGone prioAtExit kills, a cold restart).
+     * The pressure law: sleep EVERY sleepable background tab REGARDLESS
+     * of idle age (pressure overrides the idle policy), keeping only
+     *   the recent 2-4 — by lastVisitedAt among the tabs still AWAKE
+     *     (the full-stop door runs the idle-per-policy leg first; this
+     *     pass recomputes its keep band over that leg's survivors, so
+     *     the beta39 law and the beta40 law compose instead of
+     *     colliding; lastVisitedAt=0 = unknown -> treated as NOW, the
+     *     trim-pass precedent at BrowserActivity's own table),
+     *   the media holders (canSleep's own law — the notification must
+     *     reach them; media never yields to the cap),
+     *   and the active tab;
+     * then cap the live WebView count at ~12 — the recent-keep band
+     * shrinks 4 -> 2 while the projected awake set exceeds the cap (a
+     * media-heavy session keeps every media tab: its own law wins over
+     * the cap, honestly unbudgeted).
+     * Main-thread only (view detach + capture — the lifecycle law). */
+    @JvmStatic
+    @JvmOverloads
+    fun sleepForPressure(c: Context, tm: TabManager,
+                         keepRecent: Int = 4, cap: Int = 12): Int {
+        val snapshot: List<Tab> = synchronized(tm.tabs) { ArrayList(tm.tabs) }
+        if (snapshot.size <= 1) return 0
+        val active = Math.max(0, tm.active)
+        val nowMs = System.currentTimeMillis()
+        // the never-sleep set: the active tab + the media holders
+        val never = HashSet<Tab>()
+        for (i in snapshot.indices) {
+            val t = snapshot[i]
+            if (i == active) { never.add(t); continue }
+            if (t.holdsMedia || t.mediaPlaying) never.add(t)
+        }
+        // the sleepable background, ranked most-recent-first
+        val bg = ArrayList<Tab>()
+        for (i in snapshot.indices) {
+            val t = snapshot[i]
+            if (never.contains(t) || !canSleep(t)) continue
+            bg.add(t)
+        }
+        bg.sortByDescending { if (it.lastVisitedAt > 0) it.lastVisitedAt else nowMs }
+        // the cap: shrink the recent-keep band 4 -> 2 while the projected
+        // awake set (never-sleep tabs holding a web + the kept band) crosses it
+        var keepN = keepRecent.coerceIn(2, 4)
+        val neverAwake = never.count { it.web != null }
+        while (keepN > 2 && neverAwake + keepN > cap) keepN--
+        val keep = HashSet(bg.take(keepN))
+        var slept = 0
+        for (t in snapshot) {
+            if (never.contains(t) || keep.contains(t)) continue
+            if (sleep(t)) slept++
+        }
+        if (slept > 0) tm.scheduleSave()
+        return slept
+    }
+
     /** woken in showTab: the rebuilt WebView loads the url; this restores
      *  the reading position once the page finished. */
     @JvmStatic

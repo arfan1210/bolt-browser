@@ -18,8 +18,10 @@ import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.bolt.browser.R;
+import com.bolt.browser.util.BatchBar;
 import com.bolt.browser.util.Fx;
 import com.bolt.browser.util.Prefs;
+import com.bolt.browser.util.PressFx;
 import com.bolt.browser.util.Ui;
 
 import java.util.ArrayList;
@@ -61,6 +63,20 @@ public abstract class BaseListActivity extends AppCompatActivity {
         public boolean checked;
         public android.widget.CompoundButton.OnCheckedChangeListener switchChange;
         public boolean chevron = true;
+        /** v1.4.37-beta63 — THE RADIO ROW (the preset picker's single-choice
+         *  shape): the end slot carries a check mark — ACCENT when this
+         *  row is the active pick, transparent otherwise (the column stays
+         *  aligned); the row's click rides the normal click path (no
+         *  switch, no chevron). */
+        public boolean radioRow;
+        /** v1.4.37-beta11 (P4) — THE DESTRUCTIVE FAMILY: a danger row
+         *  paints its icon + title the muted red (isolated by the caller
+         *  in its own bottom card — Gemini's deep settings spec). */
+        public boolean danger;
+        /** v1.4.37-beta83 (P1) — THE BATCH KEY: the row's identity in
+         *  the selection set (a url, a download id, a host). Null = this
+         *  row never selects (folders, ".. up" rows, bulk actions). */
+        public Object key;
     }
 
     protected Prefs prefs;
@@ -96,19 +112,17 @@ public abstract class BaseListActivity extends AppCompatActivity {
             sortIdx = prefs.i(key, 0);
             sortBtn.setOnClickListener(v -> {
                 com.bolt.browser.util.Ui.tap(v);
-                androidx.appcompat.app.AlertDialog.Builder b =
-                        new androidx.appcompat.app.AlertDialog.Builder(this);
-                b.setTitle(R.string.sort_by_list);
-                b.setSingleChoiceItems(labels, Math.max(0, sortIdx), (d, w) -> {
-                    if (w != sortIdx) {
-                        sortIdx = w;
-                        prefs.set(key, w);
-                        onSort.run();
-                    }
-                    d.dismiss();
-                });
-                b.setNegativeButton(R.string.cancel, null);
-                b.show();
+                // v1.4.37-beta6 (WIP 7 P5): the stock single-choice
+                // AlertDialog → the ZEN choice sheet (the §5 law)
+                com.bolt.browser.util.Ui.choiceSheet(BaseListActivity.this,
+                        getString(R.string.sort_by_list), labels,
+                        Math.max(0, sortIdx), (w) -> {
+                            if (w != sortIdx) {
+                                sortIdx = w;
+                                prefs.set(key, w);
+                                onSort.run();
+                            }
+                        });
             });
             // keep the sort button right of the existing action/view buttons
             header.addView(sortBtn, Math.max(0, header.indexOfChild(actionBtn)));
@@ -271,11 +285,139 @@ public abstract class BaseListActivity extends AppCompatActivity {
         return "s:" + o;
     }
 
+    // ---- v1.4.37-beta83 (P1) — THE BATCH/MULTI-SELECT LAW (the owner's
+    // standing ask): every list screen that opts in gets ONE reusable
+    // selection machine — enter (the header Select action, or a long-press
+    // on the lists whose rows carry no long-press menu of their own),
+    // check marks on the rows, tap-to-toggle, SELECT ALL / CLEAR, the
+    // bottom action bar with the LIVE count (util/BatchBar), DELETE with
+    // a confirm sheet for the destructive sweep, and a clean exit (the
+    // bar leaves, the rows' single-tap actions come back byte-identical).
+    // ----
+
+    /** opt-in — false by default: a screen enables batch selection by
+     *  overriding this true AND implementing onDeleteSelected. */
+    protected boolean batchSelectEnabled() { return false; }
+
+    /** the noun the confirm sheet names ("Delete N <noun>?"). */
+    protected String batchNoun() { return "items"; }
+
+    /** the destructive hook: delete every selected key through the
+     *  store's own API (a per-site store removes the ONE key — the site
+     *  returns to the global default; everything else deletes truly).
+     *  Runs AFTER the confirm sheet answered yes. */
+    protected void onDeleteSelected(List<Object> keys) {}
+
+    /** the selection set (insertion order — the confirm count reads it). */
+    protected final java.util.LinkedHashSet<Object> selKeys =
+            new java.util.LinkedHashSet<>();
+    protected boolean selMode = false;
+    private View selBar;   // v1.4.37-beta83: the shared BatchBar returns View
+
+    /** the header's Select action (the batch entry on every enabled screen
+     *  — the lists whose rows carry their own long-press menus keep those
+     *  menus intact: the entry rides the header, never the row). */
+    protected void addSelectButton() {
+        try {
+            LinearLayout header = (LinearLayout) actionBtn.getParent();
+            ImageButton sel = new ImageButton(this);
+            sel.setBackgroundResource(R.drawable.bg_item_round);
+            sel.setImageResource(R.drawable.ic_check);
+            sel.setColorFilter(Fx.tint(this));
+            sel.setContentDescription("Select items");
+            sel.setOnClickListener(v -> {
+                Ui.tap(v);
+                enterSelection(null);
+            });
+            header.addView(sel, Math.max(0, header.indexOfChild(actionBtn)));
+        } catch (Throwable ignored) {}
+    }
+
+    protected void enterSelection(Object firstKey) {
+        if (!batchSelectEnabled()) return;
+        // v1.4.37-beta85 (ALSO FIX): THE DUPLICATE-BAR GUARD — a second
+        // entry while a bar is already live (the header Select door tapped
+        // twice; a long-press landing mid-selection) must never stack a
+        // SECOND BatchBar over the first (the beta83 shape allowed it:
+        // two counts, two DELETEs, one screen). The live bar wins.
+        if (selBar != null) return;
+        selMode = true;
+        selKeys.clear();
+        if (firstKey != null) selKeys.add(firstKey);
+        selBar = BatchBar.show(this, selKeys.size(), batchNoun(),
+                this::runSelectAll, this::exitSelection, this::runDeleteSelected);
+        adapter.notifyDataSetChanged();
+    }
+
+    protected void toggleSel(Object k) {
+        if (!selKeys.remove(k)) selKeys.add(k);
+        if (selKeys.isEmpty()) { exitSelection(); return; }
+        BatchBar.update(selBar, selKeys.size());
+        adapter.notifyDataSetChanged();
+    }
+
+    protected void runSelectAll() {
+        // v1.4.37-beta85 (ALSO FIX): SELECT ALL respects the ACTIVE SEARCH
+        // FILTER — it walks the RENDERED rows (the adapter's own model:
+        // what the screen actually SHOWS), never the unfiltered fullRows.
+        // A search narrowed to three rows arms exactly those three keys;
+        // the pre-beta85 corpse armed every key the filter hid (the
+        // confirm said 3, the sweep ate 300).
+        for (Object o : items) {
+            if (o instanceof Row) {
+                Row r = (Row) o;
+                if (r.key != null) selKeys.add(r.key);
+            }
+        }
+        BatchBar.update(selBar, selKeys.size());
+        adapter.notifyDataSetChanged();
+    }
+
+    protected void exitSelection() {
+        selMode = false;
+        selKeys.clear();
+        BatchBar.hide(selBar);
+        selBar = null;
+        adapter.notifyDataSetChanged();
+    }
+
+    protected void runDeleteSelected() {
+        // v1.4.37-beta85 (ALSO FIX): THE DELETE-AT-0 GUARD — an empty
+        // selection never reaches the destructive door (no "Delete 0
+        // items?" confirm; the button press is a plain no-op).
+        if (selKeys.isEmpty()) return;
+        List<Object> keys = new ArrayList<>(selKeys);
+        exitSelection();
+        try { onDeleteSelected(keys); } catch (Throwable ignored) {}
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        // v1.4.37-beta83 (P0) — the universal press restore over this
+        // screen's chrome (the header/search/chip buttons + the live
+        // rows; guarded inside — no duplicates, no clobbers)
+        try { PressFx.attachTree(findViewById(android.R.id.content)); }
+        catch (Throwable ignored) {}
+    }
+
     // ---- v1.3.35 empty-state hooks (subclasses set these in build()) ----
     protected int emptyIcon = R.drawable.ic_globe;
     protected int emptyTitleRes = R.string.empty;
     protected int emptySubRes = 0;
     private FrameLayout emptySlot;
+
+    /** v1.4.37-beta8 (P3) — THE MOTION CHOKE POINT: every internal open
+     *  from this screen carries the global Animation-speed tier (Off snaps
+     *  0/0, Fast/Slow override the pair, Normal rides the theme's 380ms
+     *  XMLs — util/Motion). Covers every BaseListActivity screen (history,
+     *  bookmarks, deep settings items, filter lists, downloads, offline
+     *  pages, the authenticator). */
+    @Override
+    public void startActivity(android.content.Intent intent) {
+        super.startActivity(intent);
+        com.bolt.browser.util.Motion.applyActivityOpen(this);
+    }
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -286,23 +428,94 @@ public abstract class BaseListActivity extends AppCompatActivity {
         rv = findViewById(R.id.rv_g);
         emptyView = findViewById(R.id.tv_g_empty);
         actionBtn = findViewById(R.id.btn_g_action);
-        rv.setLayoutManager(new LinearLayoutManager(this));
+        if (rowsAsCards()) {
+            androidx.recyclerview.widget.GridLayoutManager gm =
+                    new androidx.recyclerview.widget.GridLayoutManager(this, 2);
+            gm.setSpanSizeLookup(new androidx.recyclerview.widget
+                    .GridLayoutManager.SpanSizeLookup() {
+                @Override public int getSpanSize(int position) {
+                    try {
+                        Object o = items.get(position);
+                        return (o instanceof String) ? 2 : 1;   // headers span both
+                    } catch (Throwable t) {
+                        return 1;
+                    }
+                }
+            });
+            rv.setLayoutManager(gm);
+        } else {
+            rv.setLayoutManager(new LinearLayoutManager(this));
+        }
         rv.setAdapter(adapter);
-        // v1.3.34: the gap between card rows (cards are separate surfaces —
-        // LibreTube/Google settings grouping, no dividers)
+        // v1.4.37-beta6 (WIP 7 P4) — THE GROUPED-INSET GEOMETRY: rows in
+        // the SAME section touch (the stroke pair overlaps by 1px = ONE
+        // internal hairline); a GROUP-FIRST row opens a fresh card with
+        // the item gap above it (the section label carries the 20dp
+        // section gap). The 2-column tile grid retired.
+        // v1.4.37-beta17 (P2) — THE ONE-RHYTHM LIST LAW (the maintainer's
+        // ask: "make the line spaces between the lists a bit more
+        // consistent in the deep settings"). THE CORPSE: a section label
+        // fell through the decoration's else-branch and received the
+        // IN-GROUP -1px offset — the label's only separation from the
+        // previous list was its own 18dp XML padding, while the row
+        // below it opened at 16dp: the inter-list air (~17dp) read
+        // nearly HALF the zen screens' 68dp for the same visual event,
+        // and inconsistent WITHIN one screen (17 above a label vs 16
+        // to its first row vs 0 between touching rows). THE LAW — one
+        // rhythm everywhere, the air owned by the decoration:
+        //   - a LABEL carries GAP_SECTION (38dp) above it — the inter-list
+        //     air, the same number the zen screens ride;
+        //   - the first row under a label opens at GAP_ITEM (16dp) — the
+        //     same air as between separate cards;
+        //   - rows inside one list keep touching (the internal hairline).
         rv.addItemDecoration(new RecyclerView.ItemDecoration() {
             @Override
             public void getItemOffsets(@NonNull android.graphics.Rect outRect,
                     @NonNull View view, @NonNull RecyclerView parent,
                     @NonNull RecyclerView.State state) {
-                // v1.3.40: gap 4→6dp — the density pass overshot into the
-                // "everything feels cramped" field report; one notch back.
-                int gap = Fx.dp(BaseListActivity.this, 6);
                 int pos = parent.getChildAdapterPosition(view);
-                outRect.top = pos == 0 ? 0 : gap;
+                outRect.top = 0;
+                outRect.left = 0;
+                outRect.right = 0;
+                if (pos < 0) return;
+                if (pos == 0) {
+                    // a screen-top cushion for a leading label (the pure-text
+                    // label no longer carries its own padding)
+                    try {
+                        if (items.get(0) instanceof String) outRect.top =
+                                Fx.dp(BaseListActivity.this, 12);
+                    } catch (Throwable t) { }
+                    return;
+                }
+                try {
+                    Object cur = items.get(pos);
+                    if (cur instanceof String) {
+                        // the label opens a new list: the full inter-list
+                        // air above it (was the -1px in-group corpse)
+                        outRect.top = Fx.dp(BaseListActivity.this,
+                                com.bolt.browser.util.ZenTokens.GAP_SECTION_DP);
+                        return;
+                    }
+                    Object prev = items.get(pos - 1);
+                    if (prev instanceof String) {
+                        // the row opens a group: the item-gap law
+                        outRect.top = Fx.dp(BaseListActivity.this,
+                                com.bolt.browser.util.ZenTokens.GAP_ITEM_DP);
+                    } else {
+                        // inside a group: rows touch, strokes overlap by 1px
+                        outRect.top = -Math.max(1, Fx.dp(BaseListActivity.this, 1));
+                    }
+                } catch (Throwable t) { }
             }
         });
-        findViewById(R.id.btn_g_back).setOnClickListener(v -> finish());
+        // v1.4.37-beta8 (P3): the Motion tier owns the close transition
+        findViewById(R.id.btn_g_back).setOnClickListener(v -> {
+            // v1.4.37-beta83 (P1) — a live selection exits FIRST (the
+            // clean exit; the screen stays)
+            if (selMode) { exitSelection(); return; }
+            com.bolt.browser.util.Motion.applyActivityClose(this);
+            finish();
+        });
         // v1.3.35 — the modern empty state (icon medallion + title + sub)
         // replaces the lone gray "empty" line; the old TextView stays hidden.
         // emptySlot is a stable container so rebuilds on refresh are trivial.
@@ -327,9 +540,69 @@ public abstract class BaseListActivity extends AppCompatActivity {
     protected abstract String title();
     protected abstract void build();
 
+    /** v1.4.37-beta18 (P2) — THE SETTINGS-FONT LAW's scope switch: true on
+     *  a SETTINGS screen (its rows ride the user's browser-settings font
+     *  boost — the deep tree, its sub-screens, the filter lists, the
+     *  scripts and the vault's list screens); false on a CONTENT list
+     *  (bookmarks, history, downloads, saved pages — their rows keep the
+     *  canonical 15/13sp anatomy whatever the settings font says). */
+    protected boolean settingsFontTree() { return false; }
+
+    /** v1.4.37-beta4 (P6) — THE CARD GRID MODE. v1.4.37-beta6 (WIP 7 P4):
+     *  RETIRED — the Zen round renders ONE column of GROUPED INSET CARDS
+     *  (16dp rounded containers, internal 1px hairlines, full clear
+     *  titles — the "cramped Opera-style tiles" the spec eliminates).
+     *  The method stays (subclass overrides now return false) so the
+     *  render path keeps its single shape. */
+    protected boolean rowsAsCards() { return false; }
+
     protected void setRows(List<Row> list) {
         fullRows = new ArrayList<>(list);   // v1.4.14: the unfiltered model; the RENDER is the search-filtered view
         applySearch();
+    }
+
+    /** v1.4.37-beta109 (P1.2) — parity/readback hook: the rows this screen built. */
+    protected List<Row> rowsSnapshot() {
+        return new ArrayList<>(fullRows);
+    }
+
+    /** v1.4.37-beta109 (P1.2) — a search result deep-link lands on its real row:
+     *  scroll the built list to the row whose title matches [title]. Returns
+     *  true when the row exists (a false means the caller was a phantom and
+     *  the test/probe must see it). */
+    protected boolean scrollToRowTitle(String title) {
+        try {
+            if (title == null || fullRows == null) return false;
+            String want = title.trim();
+            List<Object> render = new ArrayList<>();
+            String lastSection = null;
+            int pos = -1;
+            for (Row r : fullRows) {
+                if (r.section != null && !r.section.equals(lastSection)) {
+                    render.add(r.section);
+                    lastSection = r.section;
+                }
+                if (r.title != null && r.title.equalsIgnoreCase(want)) pos = render.size();
+                render.add(r);
+            }
+            if (pos < 0) return false;
+            if (rv != null) {
+                final int p = pos;
+                rv.scrollToPosition(p);
+                rv.post(() -> {
+                    try {
+                        RecyclerView.ViewHolder vh = rv.findViewHolderForAdapterPosition(p);
+                        if (vh != null) {
+                            vh.itemView.setAlpha(0.55f);
+                            vh.itemView.animate().alpha(1f).setDuration(360L).start();
+                        }
+                    } catch (Throwable ignored) {}
+                });
+            }
+            return true;
+        } catch (Throwable t) {
+            return false;
+        }
     }
 
     /** v1.4.14 — the RENDER half of setRows (items fill + notify + empty
@@ -403,12 +676,18 @@ public abstract class BaseListActivity extends AppCompatActivity {
         public H onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
             int lay = viewType == TYPE_SECTION
                     ? R.layout.item_section_label : R.layout.item_list_row;
-            View v = LayoutInflater.from(parent.getContext())
+            View v;
+            // v1.4.37-beta6 (WIP 7 P4): item_card_row (the Opera-style tile)
+            // RETIRED — every row is the shared zen row (item_list_row)
+            v = LayoutInflater.from(parent.getContext())
                     .inflate(lay, parent, false);
             if (viewType == TYPE_ROW) {
                 // v1.3.35: per-skin corner radius (Mono sharp, Origins round)
                 // — a programmatic rowBg instead of the fixed-16dp XML one
                 try { v.setBackground(Ui.rowBg(BaseListActivity.this)); } catch (Throwable ignored) {}
+                // v1.4.37-beta83 (P0) — the universal press restore on
+                // every list row (click-only views — the observer is safe)
+                PressFx.attach(v);
             }
             return new H(v);
         }
@@ -416,6 +695,22 @@ public abstract class BaseListActivity extends AppCompatActivity {
         @Override
         public void onBindViewHolder(@NonNull H h, int pos) {
             Object o = items.get(pos);
+            // v1.4.37-beta18 (P2) — THE HALF-POINT LAW: a settings screen's
+            // rows + section labels ride the user's browser-settings font
+            // offset (default +0.5sp over the old 15/13/14sp XML anatomy —
+            // the maintainer's half-point ask; Appearance → Fonts tunes it
+            // separately from the site-settings sheet's own offset)
+            float boost = 0f;
+            if (settingsFontTree()) {
+                try { boost = prefs.fontBoostBrowser() / 10f; } catch (Throwable ignored) {}
+            }
+            if (boost != 0f) {
+                try {
+                    h.title.setTextSize(15f + boost);
+                    h.sub.setTextSize(13f + boost);
+                    h.section.setTextSize(14f + boost);
+                } catch (Throwable ignored) {}
+            }
             if (o instanceof String) {
                 h.section.setText((String) o);
                 return;
@@ -432,23 +727,104 @@ public abstract class BaseListActivity extends AppCompatActivity {
             } else {
                 h.icon.setVisibility(View.INVISIBLE);
             }
+            // v1.4.37-beta6 (WIP 7 P4) — THE ZEN GROUPED-INSET CARD: every
+            // row paints the group's card — the 16dp surface fill + the 1px
+            // hairline, corners rounded only at the group's outer edges
+            // (first: top; last: bottom); touching rows inside a group
+            // overlap their strokes by 1px = ONE internal hairline.
+            boolean first = pos == 0 || items.get(pos - 1) instanceof String;
+            boolean last = pos == items.size() - 1 || items.get(pos + 1) instanceof String;
+            try {
+                float zr = Fx.dp(BaseListActivity.this,
+                        com.bolt.browser.util.ZenTokens.RADIUS_CARD_DP);
+                android.graphics.drawable.GradientDrawable zg =
+                        new android.graphics.drawable.GradientDrawable();
+                zg.setColor(Fx.surface(BaseListActivity.this));
+                zg.setCornerRadii(new float[]{first ? zr : 0, first ? zr : 0,
+                        first ? zr : 0, first ? zr : 0,
+                        last ? zr : 0, last ? zr : 0,
+                        last ? zr : 0, last ? zr : 0});
+                zg.setStroke(Math.max(1, Fx.dp(BaseListActivity.this, 1)),
+                        Fx.outline(BaseListActivity.this));
+                h.itemView.setBackground(zg);
+                h.itemView.setElevation(0f);   // the 0dp law — hairlines only
+            } catch (Throwable ignored) { }
+            // v1.4.37-beta6 (WIP 7 P4) — THE FULL-TITLE LAW: TileTitles'
+            // abbreviations retired; a setting's name is its full clear
+            // self (the concise 1-line description rides r.sub).
             h.title.setText(r.title == null ? "" : r.title);
-            // v1.3.39: long-press → the explainer popup
-            if (r.hint != null) {
-                com.bolt.browser.util.MenuCards.explainRow(h.itemView,
-                        BaseListActivity.this, r.title, r.hint);
+            // v1.4.37-beta11 (P4) — THE DESTRUCTIVE FAMILY: the danger row
+            // paints its icon + title the muted red (0xFFEF4444 — the zen
+            // action sheet's own destructive colour); a recycled row never
+            // keeps the red (the color is set per bind).
+            h.title.setTextColor(r.danger ? 0xFFEF4444
+                    : Fx.txt(BaseListActivity.this));
+            if (r.danger && r.icon != 0) {
+                try { h.icon.setColorFilter(0xFFEF4444); } catch (Throwable ignored) {}
             }
+            // v1.3.39: long-press → the explainer popup
+            // v1.4.37-beta21 (P4, serial audit) — THE HINT SURVIVES: the old
+            // shape installed explainRow's listener here and the generic
+            // long-click fallback below immediately OVERWROTE it — the
+            // "every button explains itself" hint could never fire (a
+            // long-press just opened the row). The one listener below owns
+            // all three tiers now: longClick, the hint toast, the click
+            // fallback.
             if (r.sub != null) {
                 h.sub.setText(r.sub);
                 h.sub.setVisibility(View.VISIBLE);
             } else h.sub.setVisibility(View.GONE);
             h.end.removeAllViews();
-            if (r.switchRow) {
+            // v1.4.37-beta83 (P1) — THE SELECTION SHAPE: while selecting,
+            // every selectable row carries the CHECK MARK (the radio row's
+            // own ic_check pattern — accent when selected, transparent
+            // otherwise; the column never jumps) and the tap toggles the
+            // selection — the normal single-tap actions are untouched
+            // whenever NOT selecting.
+            if (selMode && r.key != null) {
+                ImageView mark = new ImageView(BaseListActivity.this);
+                mark.setImageResource(R.drawable.ic_check);
+                mark.setColorFilter(selKeys.contains(r.key)
+                        ? Fx.accentText(BaseListActivity.this) : 0x00000000);
+                h.end.addView(mark, new LinearLayout.LayoutParams(
+                        Fx.dp(BaseListActivity.this, 20), Fx.dp(BaseListActivity.this, 20)));
+                h.itemView.setOnClickListener(v -> toggleSel(r.key));
+                h.itemView.setOnLongClickListener(v -> {
+                    // a live menu (bookmarks' options sheet) stays reachable
+                    // even while selecting — the long-press keeps its own law
+                    if (r.longClick != null) return r.longClick.onLongClick(v);
+                    return true;
+                });
+            } else if (r.switchRow) {
                 Ui.ModernSwitch sw = Ui.modernSwitch(BaseListActivity.this, r.checked, on -> {
                     if (r.switchChange != null) r.switchChange.onCheckedChanged(null, on);
                 });
                 h.end.addView(sw, new LinearLayout.LayoutParams(-2, -2));
                 h.itemView.setOnClickListener(v -> sw.toggle(true));
+            } else if (r.radioRow) {
+                // v1.4.37-beta63 — the preset picker's marker: the accent
+                // check on the active tier, a transparent check on the rest
+                // (AppearanceActivity's own skin-row trick — the column
+                // never jumps between rows).
+                // v1.4.37-beta117 (P2, zai-1) — THE MARK DRAWS ONLY WHEN CHECKED. The old shape drew
+                // the glyph on EVERY radioRow with a fully transparent tint
+                // for the unchecked ones; the owner's beta116 screenshot
+                // showed TWO checked preset rows (Low + uBlock) under one
+                // preset — a tint the device did not honour is the only
+                // way that could paint. A fixed-width spacer keeps the
+                // column from jumping; the glyph exists only for the
+                // checked row (exactly one under the unified enum).
+                if (r.checked) {
+                    ImageView mark = new ImageView(BaseListActivity.this);
+                    mark.setImageResource(R.drawable.ic_check);
+                    mark.setColorFilter(Fx.accentText(BaseListActivity.this));
+                    h.end.addView(mark, new LinearLayout.LayoutParams(
+                            Fx.dp(BaseListActivity.this, 20), Fx.dp(BaseListActivity.this, 20)));
+                } else {
+                    android.view.View gap = new android.view.View(BaseListActivity.this);
+                    h.end.addView(gap, new LinearLayout.LayoutParams(
+                            Fx.dp(BaseListActivity.this, 20), Fx.dp(BaseListActivity.this, 20)));
+                }
             } else if (r.value != null) {
                 TextView v = Ui.valueChip(BaseListActivity.this, r.value);
                 LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-2, -2);
@@ -458,19 +834,43 @@ public abstract class BaseListActivity extends AppCompatActivity {
             } else if (r.click != null) {
                 addChevron(h);
             }
-            if (!r.switchRow && r.click != null) {
+            // v1.4.37-beta83 (P1): in selection mode the toggle listener
+            // the selection block set above STAYS — the normal wiring below
+            // must not overwrite it (the single-tap law: byte-identical
+            // whenever NOT selecting)
+            if (selMode && r.key != null) {
+                // keep the toggleSel listener from the selection block
+            } else if (!r.switchRow && r.click != null) {
                 h.itemView.setOnClickListener(r.click);
             } else if (!r.switchRow) {
                 h.itemView.setOnClickListener(null);
             }
             h.itemView.setOnLongClickListener(v -> {
+                // v1.4.37-beta83 (P1) — THE BATCH ENTRY: on an enabled
+                // screen a row with NO long-press menu of its own enters
+                // the selection on long-press (the rows that DO carry one
+                // — the bookmarks' options sheet — keep it; those screens
+                // enter through the header's Select action instead)
+                if (!selMode && r.key != null && r.longClick == null
+                        && batchSelectEnabled()) {
+                    enterSelection(r.key);
+                    return true;
+                }
                 if (r.longClick != null) return r.longClick.onLongClick(v);
+                if (r.hint != null) {
+                    // the explainer toast, inline (explainRow would re-set
+                    // this very listener)
+                    try { com.bolt.browser.util.Ui.tap(v); } catch (Throwable ignored) {}
+                    try { com.bolt.browser.util.Fx.toast(BaseListActivity.this,
+                            r.title + " — " + r.hint); } catch (Throwable ignored) {}
+                    return true;
+                }
                 if (r.click != null) { r.click.onClick(v); return true; }
                 return false;
             });
-            // light skins get a whisper of elevation on the row cards
-            h.itemView.setElevation(Ui.wantShadows(BaseListActivity.this)
-                    ? Fx.dp(BaseListActivity.this, 1) : 0);
+            // v1.4.37-beta6 (WIP 7 P4): the 1dp elevation whisper retired —
+            // hairlines separate surfaces, never shadows (the 0dp law)
+            h.itemView.setElevation(0f);
         }
 
         private void addChevron(H h) {

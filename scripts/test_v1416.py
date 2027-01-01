@@ -130,24 +130,24 @@ ba_code = strip_comments_strings(ba)
 de_code = strip_comments_strings(de)
 
 print("A — the version bump")
-need(re.search(r"versionCode 150\b", gradle) is not None,  # v1.4.17 re-point (2026-11-18): 130/1.4.16 -> 131/1.4.17 (the polish seven-pack)  # v1.4.18 re-point (2026-11-19): 131/1.4.17 -> 132/1.4.18 (the field-cure six-pack)  # v1.4.19 re-point (2026-11-19): 132/1.4.18 -> 133/1.4.19 (the root-cure ten-pack)  # v1.4.20 re-point (2026-11-20): 133/1.4.19 -> 134/1.4.20 (the evidence-pack)
+need(re.search(r"versionCode 265\b", gradle) is not None,  # v1.4.17 re-point (2026-11-18): 130/1.4.16 -> 131/1.4.17 (the polish seven-pack)  # v1.4.18 re-point (2026-11-19): 131/1.4.17 -> 132/1.4.18 (the field-cure six-pack)  # v1.4.19 re-point (2026-11-19): 132/1.4.18 -> 133/1.4.19 (the root-cure ten-pack)  # v1.4.20 re-point (2026-11-20): 133/1.4.19 -> 134/1.4.20 (the evidence-pack)
      "versionCode 134 (Android only installs RISING codes)")  # v1.4.17 re-point (2026-11-18): 130/1.4.16 -> 131/1.4.17 (the polish seven-pack)  # v1.4.18 re-point (2026-11-19): 131/1.4.17 -> 132/1.4.18 (the field-cure six-pack)  # v1.4.19 re-point (2026-11-19): 132/1.4.18 -> 133/1.4.19 (the root-cure ten-pack)  # v1.4.20 re-point (2026-11-20): 133/1.4.19 -> 134/1.4.20 (the evidence-pack)
-need(re.search(r'versionName "1\.4\.36"', gradle) is not None,  # v1.4.17 re-point (2026-11-18): the escaped-form recovery (the phantom-backslash corpse)  # v1.4.18 re-point (2026-11-19): 131/1.4.17 -> 132/1.4.18 (the field-cure six-pack)  # v1.4.19 re-point (2026-11-19): 132/1.4.18 -> 133/1.4.19 (the root-cure ten-pack)  # v1.4.20 re-point (2026-11-20): 133/1.4.19 -> 134/1.4.20 (the evidence-pack)
-     'versionName "1.4.36"')  # v1.4.17 re-point (2026-11-18): 130/1.4.16 -> 131/1.4.17 (the polish seven-pack)  # v1.4.18 re-point (2026-11-19): 131/1.4.17 -> 132/1.4.18 (the field-cure six-pack)  # v1.4.19 re-point (2026-11-19): 132/1.4.18 -> 133/1.4.19 (the root-cure ten-pack)  # v1.4.20 re-point (2026-11-20): 133/1.4.19 -> 134/1.4.20 (the evidence-pack)
+need(re.search(r'versionName "1\.4\.37"', gradle) is not None,  # v1.4.17 re-point (2026-11-18): the escaped-form recovery (the phantom-backslash corpse)  # v1.4.18 re-point (2026-11-19): 131/1.4.17 -> 132/1.4.18 (the field-cure six-pack)  # v1.4.19 re-point (2026-11-19): 132/1.4.18 -> 133/1.4.19 (the root-cure ten-pack)  # v1.4.20 re-point (2026-11-20): 133/1.4.19 -> 134/1.4.20 (the evidence-pack)
+     'versionName "1.4.37"')  # v1.4.17 re-point (2026-11-18): 130/1.4.16 -> 131/1.4.17 (the polish seven-pack)  # v1.4.18 re-point (2026-11-19): 131/1.4.17 -> 132/1.4.18 (the field-cure six-pack)  # v1.4.19 re-point (2026-11-19): 132/1.4.18 -> 133/1.4.19 (the root-cure ten-pack)  # v1.4.20 re-point (2026-11-20): 133/1.4.19 -> 134/1.4.20 (the evidence-pack)
 
 print("B — the About changelog (the label law)")
 entries = re.findall(r"<item>([^<]+)</item>",
                      strs.split('name="about_changelog"')[1]) \
     if 'name="about_changelog"' in strs else []
-need(entries and entries[17].startswith("1.4.18|"),  # v1.4.17 re-point (2026-11-18): 130/1.4.16 -> 131/1.4.17 (the polish seven-pack)  # v1.4.18 re-point (2026-11-19): 131/1.4.17 -> 132/1.4.18 (the field-cure six-pack)  # v1.4.19 re-point (2026-11-19): every About-changelog pin slid one slot down (1.4.19 landed at [0])  # v1.4.20 re-point (2026-11-20): every About-changelog pin slid one slot down (1.4.20 landed at [0])  # v1.4.21 re-point (2026-11-20): every About-changelog pin slid one slot down (1.4.21 landed at [0])  # v1.4.23 re-point (2026-11-20): every About-changelog pin slid one slot down (1.4.23 landed at [0])  # v1.4.24 re-point (2026-11-21): every About-changelog pin slid one slot down (1.4.24 landed at [0])  # v1.4.25 re-point (2026-11-21): every About-changelog pin slid one slot down (1.4.25 landed at [0])  # v1.4.26 re-point (2026-11-21): every About-changelog pin slid one slot down (1.4.26 landed at [0])  # v1.4.27 re-point (2026-11-22): every About-changelog pin slid one slot down (1.4.27 landed at [0])  # v1.4.28 re-point (2026-11-22): every About-changelog pin slid one slot down (1.4.28 landed at [0])  # v1.4.29 re-point (2026-11-24): every About-changelog pin slid one slot down (1.4.29 landed at [0])  # v1.4.30 re-point (2026-11-24): every About-changelog pin slid one slot down (1.4.30 landed at [0])  # v1.4.31 re-point (2026-11-25): every About-changelog pin slid one slot down (1.4.31 landed at [0])  # v1.4.32 re-point (2026-11-26): every About-changelog pin slid one slot down (1.4.32 landed at [0])  # v1.4.33 re-point (2026-11-27): every About-changelog pin slid one slot down (1.4.33 landed at [0])  # v1.4.34 re-point (2026-11-27): every About-changelog pin slid one slot down (1.4.34 landed at [0])  # v1.4.35 re-point (2026-11-30): every About-changelog pin slid one slot down (1.4.35 landed at [0])  # v1.4.36 re-point ((2026-12-01)): every About-changelog pin slid one slot down (1.4.36 landed at [0])
+need(entries and entries[1].startswith("1.4.18|"), # v1.4.37-beta85 re-point (2026-12-27): THE STABLE-ONLY ARRAY RETIREMENT — the 50 beta entries + the 13 modern entries above the pin zone moved to CHANGELOG.md, so this era pin lands at [0..10] content-identical (the [63..73] zone of the beta84 diet, slid once more; the ONE-note law keeps the chain collapsed)
      "the newest entry is 1.4.16 (the label law)")
-need(len(entries) > 3 and entries[20].startswith("1.4.15|"),  # v1.4.17 re-point (2026-11-18): every About-changelog pin slid one slot down (1.4.17 landed at [0])  # v1.4.19 re-point (2026-11-19): every About-changelog pin slid one slot down (1.4.19 landed at [0])  # v1.4.20 re-point (2026-11-20): every About-changelog pin slid one slot down (1.4.20 landed at [0])  # v1.4.21 re-point (2026-11-20): every About-changelog pin slid one slot down (1.4.21 landed at [0])  # v1.4.23 re-point (2026-11-20): every About-changelog pin slid one slot down (1.4.23 landed at [0])  # v1.4.24 re-point (2026-11-21): every About-changelog pin slid one slot down (1.4.24 landed at [0])  # v1.4.25 re-point (2026-11-21): every About-changelog pin slid one slot down (1.4.25 landed at [0])  # v1.4.26 re-point (2026-11-21): every About-changelog pin slid one slot down (1.4.26 landed at [0])  # v1.4.27 re-point (2026-11-22): every About-changelog pin slid one slot down (1.4.27 landed at [0])  # v1.4.28 re-point (2026-11-22): every About-changelog pin slid one slot down (1.4.28 landed at [0])  # v1.4.29 re-point (2026-11-24): every About-changelog pin slid one slot down (1.4.29 landed at [0])  # v1.4.30 re-point (2026-11-24): every About-changelog pin slid one slot down (1.4.30 landed at [0])  # v1.4.31 re-point (2026-11-25): every About-changelog pin slid one slot down (1.4.31 landed at [0])  # v1.4.32 re-point (2026-11-26): every About-changelog pin slid one slot down (1.4.32 landed at [0])  # v1.4.33 re-point (2026-11-27): every About-changelog pin slid one slot down (1.4.33 landed at [0])  # v1.4.34 re-point (2026-11-27): every About-changelog pin slid one slot down (1.4.34 landed at [0])  # v1.4.35 re-point (2026-11-30): every About-changelog pin slid one slot down (1.4.35 landed at [0])  # v1.4.36 re-point ((2026-12-01)): every About-changelog pin slid one slot down (1.4.36 landed at [0])
+need(len(entries) > 3 and entries[4].startswith("1.4.15|"), # v1.4.37-beta85 re-point (2026-12-27): THE STABLE-ONLY ARRAY RETIREMENT — the 50 beta entries + the 13 modern entries above the pin zone moved to CHANGELOG.md, so this era pin lands at [0..10] content-identical (the [63..73] zone of the beta84 diet, slid once more; the ONE-note law keeps the chain collapsed)
      "the second entry is 1.4.15 (the previous live release)")
 for word, why in (("0KB", "the corpse law"),
                   ("JS bridge", "the blob routing"),
                   ("accent rim", "the grouped-active highlight"),
                   ("two rows", "the omnibox redesign")):
-    need(word in entries[19] or word in entries[19].lower(),  # v1.4.18 re-point (2026-11-19): every About-changelog pin slid one slot down (1.4.18 landed at [0])  # v1.4.19 re-point (2026-11-19): every About-changelog pin slid one slot down (1.4.19 landed at [0])  # v1.4.20 re-point (2026-11-20): every About-changelog pin slid one slot down (1.4.20 landed at [0])  # v1.4.21 re-point (2026-11-20): every About-changelog pin slid one slot down (1.4.21 landed at [0])  # v1.4.23 re-point (2026-11-20): every About-changelog pin slid one slot down (1.4.23 landed at [0])  # v1.4.24 re-point (2026-11-21): every About-changelog pin slid one slot down (1.4.24 landed at [0])  # v1.4.25 re-point (2026-11-21): every About-changelog pin slid one slot down (1.4.25 landed at [0])  # v1.4.26 re-point (2026-11-21): every About-changelog pin slid one slot down (1.4.26 landed at [0])  # v1.4.27 re-point (2026-11-22): every About-changelog pin slid one slot down (1.4.27 landed at [0])  # v1.4.28 re-point (2026-11-22): every About-changelog pin slid one slot down (1.4.28 landed at [0])  # v1.4.29 re-point (2026-11-24): every About-changelog pin slid one slot down (1.4.29 landed at [0])  # v1.4.30 re-point (2026-11-24): every About-changelog pin slid one slot down (1.4.30 landed at [0])  # v1.4.31 re-point (2026-11-25): every About-changelog pin slid one slot down (1.4.31 landed at [0])  # v1.4.32 re-point (2026-11-26): every About-changelog pin slid one slot down (1.4.32 landed at [0])  # v1.4.33 re-point (2026-11-27): every About-changelog pin slid one slot down (1.4.33 landed at [0])  # v1.4.34 re-point (2026-11-27): every About-changelog pin slid one slot down (1.4.34 landed at [0])  # v1.4.35 re-point (2026-11-30): every About-changelog pin slid one slot down (1.4.35 landed at [0])  # v1.4.36 re-point ((2026-12-01)): every About-changelog pin slid one slot down (1.4.36 landed at [0])
+    need(word in entries[3] or word in entries[3].lower(), # v1.4.37-beta85 re-point (2026-12-27): THE STABLE-ONLY ARRAY RETIREMENT — the 50 beta entries + the 13 modern entries above the pin zone moved to CHANGELOG.md, so this era pin lands at [0..10] content-identical (the [63..73] zone of the beta84 diet, slid once more; the ONE-note law keeps the chain collapsed)
          f"the 1.4.16 line names {why}")  # v1.4.17 re-point (2026-11-18): the 1.4.16 line slid to [1] when 1.4.17 landed at [0]
 
 print("C — fix 1a: a failed copy leaves no 0KB destination")
@@ -176,15 +176,19 @@ ods = ods[:ods.find("protected void repairDownloadPage")] \
     if "protected void repairDownloadPage" in ods else ods[:4000]
 need('url.startsWith("blob:")' in ods,
      "onDownloadStart has an explicit blob: branch")
-need(ods.find('url.startsWith("blob:")') < ods.find("showDownloadDialog(url, userAgent, contentDisposition, mimetype, contentLength)"),
-     "the blob: branch routes BEFORE the http dialog (v1.4.20 re-point 2026-11-20: the ask-every-time default now routes the RESCUED BYTES through the dialog too (dlOfferBlob) — but the rescue itself still runs before any confirm, so no blob ever depends on the dialog to reach its bytes; the 5-arg dialog call is the http tail's)")
+need(ods.find('url.startsWith("blob:")') < ods.find("showDownloadDialog(url, userAgent, contentDisposition, mimetype, contentLength,"),
+     "the blob: branch routes BEFORE the http dialog (v1.4.37-beta34 re-point 2026-12-15: the http tail's dialog call grew to the 7-arg form (the PREWARM LAW P1 — the prewarm id rides the confirm's adopt leg); the routing truth is pinned on the http tail's 7-arg dialog call (the comma form) now. v1.4.20's original note: the ask-every-time default routes the RESCUED BYTES through the dialog too — but the rescue itself still runs before any confirm, so no blob ever depends on the dialog to reach its bytes)")
 need("com.bolt.browser.util.BlobDownload.start(" in ods,
      "the branch enters the v1.3.58 rescue chain directly")
 need("DownloadEngine.humanName(url," in ods,
      "the fallback name is the humanized guess (no raw UUID)")
 need("ensureDlShelfListener();" in ods,
      "the download shelf follows the bridge save too")
-gm = ba[ba.find("public void gmDownload(final String json) {"):]
+gm = ba[ba.find("public void gmDownload(final String json, final String gmToken) {"):]
+# v1.4.37-beta17 (P4) DATED RE-POINT: the signature grew the GM origin
+# gate's token parameter (the un-gated bridge was a universal SOP bypass;
+# see test_v1437r D — the arity change is the point, the Android bridge
+# does not overload). The scheme router below is byte-identical.
 gm = gm[:gm.find("public void gmSaveBlob")] if "public void gmSaveBlob" in gm else gm
 need("enqueueDownload(url, name, o.optString(\"mime\", \"\"), ua);" in gm,
      "GM_download routes through enqueueDownload's scheme law")
@@ -261,10 +265,17 @@ need("boolean activeInGroup = false;" in bh,
      "the group bind derives an active-in-group state")
 need("if (at != null && at.groupId == gid) activeInGroup = true;" in bh,
      "the state keys on tm.active belonging to any member")
-need("gh.itemView.setForeground(new android.graphics.drawable.InsetDrawable(" in bh and "gh.itemView.setForeground(null);" in bh,  # v1.4.17 re-point (2026-11-18): the rim rides the 2dp InsetDrawable law (the overlap fix)
-     "the group row gets the accent rim (and loses it when inactive)")
-need("gh.strip.setBackgroundColor(activeInGroup" in bh,
-     "the strip follows the same state")
+# v1.4.37-beta8 (P2) DATED RE-POINT (2026-12-10): the static rim + strip
+# RETIRED — the Arc-Pulse halo marks the active-in-group row now (Gemini's
+# round §2: BoltTabHighlightDrawable is the ONLY active indicator).
+need("attachDeckHalo(gh.itemView" in bh and "detachDeckHalo(gh.itemView);" in bh,
+     "the group row gets the arc-pulse halo (and loses it when inactive) — beta8 re-point")
+# v1.4.37-beta8 (P2) DATED RE-POINT (2026-12-10): the group row's accent
+# strip RETIRED with the rim (the halo owns the active state); the strip
+# view stays always-transparent so a recycled row never carries a stale
+# accent.
+need("gh.strip != null) {" in bh and "gh.strip.setBackgroundColor(0x00000000);" in bh,
+     "the group row's strip stays transparent (the halo owns the state) — beta8 re-point")
 need("strip = v.findViewById(R.id.v_group_strip);" in ta_code,
      "GroupHolder binds the strip view")
 need('android:id="@+id/v_group_strip"' in grow_xml
@@ -313,7 +324,7 @@ need("omniboxDismiss(lay);" in dup,
 
 print("K — fixes 7-9: find bar, dialog, ghost clean up")
 st = ba[ba.find("protected void showTab(int idx, boolean viaSwipe) {"):]
-st = st[:st.find("protected void showTabHistory")] if "protected void showTabHistory" in st else st[:6000]
+st = st[:st.find("protected void showTabHistory")] if "protected void showTabHistory" in st else st[:9000]   # v1.4.37-beta105 integration re-point (2026-12-30): showTab's head grew (the beta105 split branch) — the window is a reading aid, the law is unchanged   # v1.4.37-beta90 re-point (2026-12-28, P3): the display-door heal rides showTab's head — the fallback widens 6000->7000; the find-bar bleed-over laws themselves unchanged
 fb = st[st.find("THE FIND-BAR BLEED-OVER" if "THE FIND-BAR BLEED-OVER" in st else "hideQuickPanel();"):]
 need("findbar.setVisibility(View.GONE);" in st
      and st.find("findbar.setVisibility(View.GONE);") > st.find("hideQuickPanel();"),

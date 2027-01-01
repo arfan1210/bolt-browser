@@ -1,0 +1,61 @@
+A. T1 — THE E2 BAKE-OFF RECORD + THE SPA REPETITION-DEDUP
+  ok:   the E2 swap did NOT ship (the beta40 opt-OUT stays the only algorithmic-darkening call — the lab's negative honored, the E1 filter engine owns the pages)
+  ok:   the E2 lab rides the tree (the bake-off's decision evidence — the structural negative, the engine family unreachable on the desktop chromium)
+  ok:   the dedup is the shipped T1 deliverable (the brief's named fallback)
+  ok:   the dedup line once per host per session (verdict + engine= — the E2 decision record rides the diag)
+  ok:   the native-dark verdict applies DIRECTLY (the strip at the commit instant — no settle re-arm)
+  ok:   the light arm: the sheet+walk re-assert in the confirm (the seed-guard's rare skip heals there — the loop's catch)
+  ok:   the theme-watch observer KEPT (the chess.com corpse's killer — not on the skip list)
+  ok:   the pin's settle leg stays (byte-identical pin path)
+  ok:   the SPA re-decide stays whole (the beta26 zai law)
+  ok:   the cached branch arms NO 300/800/1500 watch probes (the skip list)
+  ok:   the cached branch arms NO 2.5 s heal/late-flip re-arm (the skip list)
+  ok:   the beta65 hysteresis stays whole inside darkInvertNow (the google juggle fix — the frozen law)
+B. T2 — THE REAL-IDLE REFILL WINDOW
+  ok:   the last-touch stamp + the ~1200 ms window (no construction within it of a touch — real idle, not touchLive=false)
+  ok:   the stamp rides BOTH edges (DOWN arms it, UP/CANCEL re-arms it at the lift — the lift moment counts)
+  ok:   the deferred=idle line (once per burst — the window's own evidence)
+  ok:   the beta66 touchLive gate keeps its shape (the finger-down leg)
+  ok:   the finger-down re-arm stays
+  ok:   BrowserActivity.dispatchTouchEvent feeds the latch (DOWN/UP+CANCEL)
+  ok:   the pool's constructions stay measured (main spike= src=pool >32 ms)
+  ok:   the restore's posted merge keeps its own gate (the beta66 law)
+C. T3 — THE PER-TAB NET TALLY
+  ok:   the counters live ON THE TAB (the 0/0 corpse's root removed)
+  ok:   the note is keyed by the view's own tab (IO-safe)
+  ok:   the activity-global counters are RETIRED
+  ok:   every verdict site counts per tab (allows + blocks)
+  ok:   the adult-host block leg counts (a refused request the tally never saw)
+  ok:   the tally line at the perf-nav beat (the 48 KB/request estimate)
+  ok:   the read is the FINISHING view's own tab's counters
+  ok:   the reset is the STARTING view's own tab's counters
+D. T4 — THE HEAVY PARSE OFF THE LAUNCH PATH
+  ok:   the beta63 no-light-stage-for-fast exclusion is GONE (fast runs the light core at launch — the dated law replacement)
+  ok:   warmAsync stages the light load for EVERY tier (fast included)
+  ok:   under fast ONLY easylist defers from the light stage (the Fast-4 light core, agmobile included)
+  ok:   the non-Fast LIGHT_WAVE_MAX split stays byte-identical (frozen)
+  ok:   the firstPaint fire door (the latch ALWAYS sets — the paint-before-schedule race's first half)
+  ok:   scheduleHeavyWarm fires at once when the paint already came (the race's second half — the loop's catch)
+  ok:   the arm rides at the CAP (the no-page backstop); the 10 s idle timer is retired
+  ok:   the fire line names the trigger (firstPaint|cap)
+  ok:   BrowserActivity's commit door fires the wave (the first real navigation's commit)
+  ok:   the fast-truth catalog gate unchanged (catalog + custom OFF fast)
+  ok:   the budget/scriptlet gates untouched
+E. THE FROZEN SET + THE VERSION PINS
+  ok:   Fast still carries EasyList in the parse SET (the beta66 law — only the TIMING moved: launch -> firstPaint)
+  ok:   the Fast-4 legs unchanged
+  ok:   the preset fingerprint + the unchanged-skip law stay
+  ok:   the tunnel fast-path law (Fast) stays
+  ok:   the beta65 hysteresis + the instant-seed line stay whole
+  ok:   the two-scheme pool stays
+  ok:   the deferred restore stays
+  ok:   the beta66 startup revert stays whole (the api=removed line)
+  ok:   versionCode 214 / versionName 1.4.37-beta67
+  ok:   the About changelog order (beta67 at [0], beta66 slid to [1])
+  ok:   this gate is wired into release.sh (rung #159 — 158 live before)
+F. THE PROBE
+
+efficiency_probe_beta67: ALL GREEN — the efficiency round (the dedup + the per-tab tally + the idle window + the parse-off-launch) — tree=/home/z/my-project/bolt-browser
+  ok:   the efficiency probe is GREEN (the dedup + the per-tab tally + the idle window + the parse timing + the ad-probe)
+
+test_v1488: ALL GREEN — the efficiency round (rung #159)

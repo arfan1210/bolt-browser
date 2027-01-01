@@ -1,0 +1,1 @@
+Robolectric suite (testDebugUnitTest, the XML counts line): tests=98 failures=0 skipped=3 — the beta72 baseline 98/0/3 held (the round added no Robolectric test; the diagnostic is measurement-only)

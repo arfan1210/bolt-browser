@@ -218,14 +218,18 @@ object PasswordVault {
                 it.write(out)
                 try { it.fd.sync() } catch (_: Throwable) {}   // survive a mid-write kill
             }
-            val target = encFile(c).toPath()
-            try {
-                java.nio.file.Files.move(tmp.toPath(), target,
-                        java.nio.file.StandardCopyOption.REPLACE_EXISTING,
-                        java.nio.file.StandardCopyOption.ATOMIC_MOVE)
-            } catch (e: java.nio.file.AtomicMoveNotSupportedException) {
-                java.nio.file.Files.move(tmp.toPath(), target,
-                        java.nio.file.StandardCopyOption.REPLACE_EXISTING)
+            val target = encFile(c)
+            // v1.4.37-beta103 (P1) — API-24-safe atomic replace: same-dir
+            // renameTo (rename(2) overwrites atomically); classic-stream
+            // copy fallback when the rename is refused. The old nio call is
+            // API 26+ (minSdk is 24): on Android 7.x it threw and every
+            // vault save failed.
+            if (!tmp.renameTo(target)) {
+                FileOutputStream(target).use {
+                    it.write(out)
+                    try { it.fd.sync() } catch (_: Throwable) {}
+                }
+                try { tmp.delete() } catch (_: Throwable) {}
             }
             unreadable = false
             writeIndex(c, arr)
@@ -576,6 +580,115 @@ object PasswordVault {
             val plain = cipher.doFinal(ct)   // AEADBadTagException -> -1 below
             importPlain(c, JSONArray(String(plain, Charsets.UTF_8)))
         } catch (_: Throwable) { -1 }
+    }
+
+    // ---------------- v1.4.37-beta85 — EXTERNAL PASSWORD MANAGER CSV IMPORT ----------------
+
+    class CsvImportResult(@JvmField val imported: Int, @JvmField val skipped: Int)
+
+    /** Import logins from a Google Password Manager / Chrome, Bitwarden,
+     *  Proton Pass, 1Password, or generic CSV export directly into Bolt's
+     *  encrypted native vault. Never logs secrets or hosts. */
+    @JvmStatic
+    fun importCsv(c: Context, csvText: String): CsvImportResult {
+        val rows = parseCsv(csvText)
+        if (rows.isEmpty()) return CsvImportResult(0, 0)
+        val header = rows[0].map { it.trim().lowercase().removePrefix("\uFEFF") }
+        fun col(vararg names: String): Int {
+            for (n in names) {
+                val i = header.indexOf(n)
+                if (i >= 0) return i
+            }
+            return -1
+        }
+        val urlIdx = col("url", "login_uri", "uri", "website", "site", "domain", "host")
+        val userIdx = col("username", "login_username", "user", "login")
+        val emailIdx = col("email", "e-mail")
+        val passIdx = col("password", "login_password", "pass")
+        val typeIdx = col("type")
+        if (urlIdx < 0 || passIdx < 0) return CsvImportResult(0, rows.size - 1)
+
+        var imported = 0
+        var skipped = 0
+        for (r in 1 until rows.size) {
+            val row = rows[r]
+            if (row.all { it.isBlank() }) continue
+            if (typeIdx >= 0 && typeIdx < row.size) {
+                val t = row[typeIdx].trim().lowercase()
+                if (t.isNotEmpty() && t != "login") { skipped++; continue }
+            }
+            val rawUrl = row.getOrNull(urlIdx)?.trim() ?: ""
+            val pass = row.getOrNull(passIdx) ?: ""
+            val rawUser = if (userIdx >= 0) row.getOrNull(userIdx)?.trim() ?: "" else ""
+            val rawEmail = if (emailIdx >= 0) row.getOrNull(emailIdx)?.trim() ?: "" else ""
+            val user = rawUser.ifEmpty { rawEmail }
+            val host = normalizeImportHost(rawUrl)
+            if (host.isEmpty() || pass.isEmpty()) { skipped++; continue }
+            if (saveEx(c, host, user, pass) == SAVE_OK) imported++ else skipped++
+        }
+        return CsvImportResult(imported, skipped)
+    }
+
+    private fun normalizeImportHost(raw: String): String {
+        val s = raw.trim()
+        if (s.isEmpty()) return ""
+        val withScheme = if (s.contains("://")) s else "https://$s"
+        val h = Fx.hostOf(withScheme)
+        if (!h.isNullOrBlank()) return h.lowercase()
+        return s.substringBefore('/').substringBefore('?').substringBefore('#')
+                .trim().lowercase()
+    }
+
+    private fun parseCsv(text: String): List<List<String>> {
+        val rows = ArrayList<List<String>>()
+        var row = ArrayList<String>()
+        val field = StringBuilder()
+        var inQuotes = false
+        var i = 0
+        val n = text.length
+        while (i < n) {
+            val ch = text[i]
+            if (inQuotes) {
+                if (ch == '"') {
+                    if (i + 1 < n && text[i + 1] == '"') {
+                        field.append('"')
+                        i++
+                    } else {
+                        inQuotes = false
+                    }
+                } else {
+                    field.append(ch)
+                }
+            } else {
+                when (ch) {
+                    '"' -> inQuotes = true
+                    ',' -> {
+                        row.add(field.toString())
+                        field.setLength(0)
+                    }
+                    '\r' -> {
+                        if (i + 1 < n && text[i + 1] == '\n') i++
+                        row.add(field.toString())
+                        field.setLength(0)
+                        rows.add(row)
+                        row = ArrayList()
+                    }
+                    '\n' -> {
+                        row.add(field.toString())
+                        field.setLength(0)
+                        rows.add(row)
+                        row = ArrayList()
+                    }
+                    else -> field.append(ch)
+                }
+            }
+            i++
+        }
+        if (field.isNotEmpty() || row.isNotEmpty()) {
+            row.add(field.toString())
+            rows.add(row)
+        }
+        return rows
     }
 
     /** the export blob's magic header ("Bolt password vault v1"). */

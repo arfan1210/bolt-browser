@@ -1,0 +1,30 @@
+THE BETA88 (Round 1.1) LOCAL EVIDENCE — scripts/v1437b88/
+- red_shrink_swap_probe.txt: the RED 26 transcript (instant_load_probe_beta88
+  on the pristine beta87 worktree at ae3a75b7, exit 1 BY DESIGN)
+- robolectric_tally.txt: tests=98 failures=0 errors=0 skipped=3 (the exact
+  baseline; the results-XML tally, the workflow's own counting)
+- the FULL ladder: 187/187 ALL GREEN (run_gates slices [1..60] [61..130]
+  [131..187]; rung #181 = test_v1509; the extraction: 187 commands)
+- compileDebugJavaWithJavac + compileDebugKotlin BUILD SUCCESSFUL (it
+  caught the long->int swap corpse — fixed in code)
+- assembleRelease BUILD SUCCESSFUL: APK 2,875,759 B under the 3,000,000 B
+  law (HEADROOM 124,241 B), sha256
+  5da651ced78399e8d9b3c081e8189fa87c6e2fc6bc647923be226bfe0e5d7b12,
+  the signer cert PINNED (apksigner:
+  bcd57eb42ca770a340f78ad64b56999d6238f88ab194cc8c787ee46082938ae4 EXACT)
+- repin_gates_1509: 156 files 234->235, IDEMPOTENT (the second run repins
+  0); the F-run family re-pointed onto the beta88 probe (the new member:
+  test_v1508's F9); the sweep FREEZES 1421..1508
+- the era re-points (all GREEN, dated in-file): test_v1483 (the
+  fetch-window widen 1700->2100), test_v1484 + preset_probe_beta63 (the
+  balanced/strong arms + the MB-band sim onto the beta88 ladder; the RED
+  leg's whole-fixture weight), test_v1487 (the arms + the hzpro job gate
+  note), test_v1507 (A9-A11 the reload family RETIRED; B1/B3/B4/B5 the
+  shrunk sets + the ultra catalog scope; C2 the guard brace),
+  test_v1508 (A1/A5/B7/D4/D6/E7/E8)
+- THE MEASURED LADDER (the repo fixtures, net rules): fast 71,073 /
+  balanced == strong 77,551 / ultra 134,555 + covers 3,359 = 137,914;
+  hzpro 233,781 rides NO named tier; the catalog pair (33,955 + 272,457)
+  rides ublock/custom only
+- secret_scan: gates this push (the --pre-push stdin lesson re-learned:
+  the hook shape needs closed stdin in an interactive shell)

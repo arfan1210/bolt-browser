@@ -281,9 +281,16 @@ if gm < 0:
 # v1.4.31 (2026-11-25): 29 -> 30 — Bolt.passkeyLoad (THE PASSKEY LAZY
 # LAW's bridge door: the <=3KB bootstrap parks the first real
 # credentials call and asks for the full ~55KB layer exactly once)
-if ba.count("@JavascriptInterface") != 30:
+# v1.4.37-beta19 (2026-12-11): 30 -> 31 — Bolt.zapPick (THE uBO-STYLE
+# ELEMENT PICKER's Block button: the in-page picker's floating bar
+# reports the picked selector + its live match count; Java commits it to
+# the per-site zaps and removes the matched set now)
+# v1.4.37-beta21 dated re-point: 31 -> 32 — the JS NET-GUARD's
+# netAsk verdict channel is the deliberate 32nd (the document-start
+# wrapper's synchronous ask; the beta19 beta20 count was 31).
+if ba.count("@JavascriptInterface") != 33:  # v1.4.37-beta85 re-point (2026-12-27, the merge): the pageCss bridge (feat's first-frame cosmetic door) is the deliberate 33rd
     failures.append("BrowserActivity @JavascriptInterface count changed "
-                    f"(expected 30, found {ba.count('@JavascriptInterface')}) — "
+                    f"(expected 33, found {ba.count('@JavascriptInterface')}) — "
                     "the bridge surface must change only deliberately")
 for sig, why in (
         ("public void noteDownloadAnchor(final String href, final String name)",

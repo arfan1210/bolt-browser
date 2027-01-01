@@ -1,0 +1,43 @@
+== A. THE NOTIFICATION MONOCHROME SET ==
+  FAIL: A1 ic_notif_bolt.xml — white alpha-only, never ?attr (the SystemUI law)
+  FAIL: A1 ic_notif_play.xml — white alpha-only, never ?attr (the SystemUI law)
+  FAIL: A1 ic_notif_pause.xml — white alpha-only, never ?attr (the SystemUI law)
+  FAIL: A1 ic_notif_prev.xml — white alpha-only, never ?attr (the SystemUI law)
+  FAIL: A1 ic_notif_next.xml — white alpha-only, never ?attr (the SystemUI law)
+  FAIL: A1 ic_notif_close.xml — white alpha-only, never ?attr (the SystemUI law)
+  FAIL: A1 ic_notif_download.xml — white alpha-only, never ?attr (the SystemUI law)
+  FAIL: A1 ic_notif_script.xml — white alpha-only, never ?attr (the SystemUI law)
+  FAIL: A1 ic_notif_expand.xml — white alpha-only, never ?attr (the SystemUI law)
+  FAIL: A2 the media + watchdog smallIcons ride the white Bolt mark
+  FAIL: A3 the four media actions ride the set
+  FAIL: A4 the download notifications ride the set
+  FAIL: A5 the userscript + PiP RemoteAction ride the set
+  FAIL: A6 the accent color rides the media notification
+  FAIL: A7 the logo fallback: no artwork -> the full-color Bolt brand logo (freshly decoded per post — the API-29 no-art case the owner saw)
+  FAIL: A8 the clobbered family no longer feeds any media notification
+== B. THE VERSION-STAMP AGREEMENT ==
+  FAIL: B1 build.gradle 231 / 1.4.37-beta84 (the source of truth)
+  FAIL: B2 the CHANGELOG top mirrors it
+  FAIL: B3 the About array's [0] mirrors it
+  ok:   B4 the About chip derives from the installed package (no drift)
+  ok:   B5 the app-start diag derives from PackageManager + BuildConfig
+== C. THE MAINTAINER COMPRESSION (the archive split) ==
+  FAIL: C1 the live reference under 60 KB (was 709,654 B)
+  FAIL: C2 the archive carries the full pre-CI history verbatim
+  FAIL: C3 the laws + the standing sections stay accessible live
+== D. THE ARRAY DIET + THE NINE-LINE LAW ==
+  FAIL: D1 the 90-item shape (the era pin zone at [63..73])
+  FAIL: D2 the About section shows the newest nine (the v1.4.1 design restored)
+  FAIL: D3 the 18 unpinned entries left the pool (the 28,783 B diet; the contiguous trim was refuted — the array is a pinned history structure)
+== E. THE WORKFLOW LINES ==
+  FAIL: E1 the dual-python dep set pinned (playwright + pillow + cryptography)
+  FAIL: E2 the Robolectric counts line rides the build log
+  FAIL: E3 the headroom line rides the size step
+  ok:   E4 the two workflow copies stay byte-identical
+== F. THE PRESERVATION + THE PINS ==
+  ok:   F1 the beta83 press + batch laws ride
+  ok:   F2 the beta82 shield pill rides
+  ok:   F3 the YT mobile rewrite rides
+  ok:   F4 the download cap stays retired
+
+FAILURES: 28

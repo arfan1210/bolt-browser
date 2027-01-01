@@ -66,8 +66,10 @@ import com.bolt.browser.media.MediaControlService
  *    fullscreen action launches the task's own activity
  *    (NEW_TASK | REORDER_TO_FRONT) — the system dismisses PiP and the
  *    browser comes forward. RemoteAction icons are rendered by SYSTEMUI
- *    against ITS theme — they must be self-colored (lesson 23), hence
- *    the dedicated `ic_ntf_expand` joins the `ic_ntf_*` family.
+ *    against ITS theme — they must be self-colored (lesson 23); the
+ *    dedicated white alpha-only `ic_notif_expand` (the v1.4.37-beta84
+ *    notification monochrome set) replaces the beta57-clobbered
+ *    `ic_ntf_expand` (whose ?attr/colorTint painted blank in SystemUI).
  */
 object PipVideo {
 
@@ -350,7 +352,7 @@ object PipVideo {
             .putExtra(MediaControlService.CMD, MediaControlService.CMD_TOGGLE)
         out.add(RemoteAction(
                 Icon.createWithResource(ctx,
-                        if (playing) R.drawable.ic_ntf_pause else R.drawable.ic_ntf_play),
+                        if (playing) R.drawable.ic_notif_pause else R.drawable.ic_notif_play),
                 label, label,
                 PendingIntent.getService(ctx, MediaControlService.CMD_TOGGLE, ci, flags)))
         // fullscreen: launching the task's own activity dismisses PiP and
@@ -360,7 +362,7 @@ object PipVideo {
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK
                         or Intent.FLAG_ACTIVITY_REORDER_TO_FRONT)
         out.add(RemoteAction(
-                Icon.createWithResource(ctx, R.drawable.ic_ntf_expand),
+                Icon.createWithResource(ctx, R.drawable.ic_notif_expand),
                 "Fullscreen", "Fullscreen",
                 PendingIntent.getActivity(ctx, 77, fi, flags)))
         return out

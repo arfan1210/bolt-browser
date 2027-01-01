@@ -64,6 +64,12 @@ object SkipTune {
         val sb = SeekBar(c)
         sb.max = (max - min) / step
         sb.progress = (at - min) / step
+        // v1.4.37-beta85 (P1) — RESERVE-BEFORE-ATTACHTREE: the SeekBar
+        // owns its own gesture machine (the track drag); PressFx must
+        // never attach its observer over it (a press-scale on the knob
+        // would fight the drag). attachTree skips non-clickable views
+        // today — the reserve makes the law explicit instead.
+        PressFx.reserve(sb)
         sb.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
             override fun onProgressChanged(s: SeekBar?, p: Int, fromUser: Boolean) {
                 val v = min + p * step

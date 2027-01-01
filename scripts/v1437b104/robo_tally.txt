@@ -1,0 +1,9 @@
+v1.4.37-beta104 pre-tag full Robolectric suite (testDebugUnitTest), final tree, run TWICE:
+run 1: gradle exit 0
+run 2: gradle exit 0
+tally: 151/0/0/3 over 30 classes []
+(beta103 146 + freebuff's 4 beta104 probes + 1 fresh-slot scan probe = 151; the delivered freebuff tree ran 150/1/0/3 — the app-start sweep raced legacyContainerProfiles_areReclaimedOnSweep's fixture; fixed by joining the sweep in setUp)
+
+The full gate ladder (scripts/run_gates.py, extracted LIVE from release.sh):
+GATE SLICE [1..203]: ALL GREEN
+freebuff's delivered head failed 6 of 203 rungs (verified on a pristine 0a700ccb worktree): test_screen, test_v1389, test_v1514, test_v1522, test_v1523, test_v1524

@@ -233,8 +233,19 @@ object PageSave {
      * what the budget skips stays as its original URL (the file still
      * renders, those images load from the network).
      */
+    /**
+     * v1.4.37-beta30 (P7) — the .htm twin: [asHtm] writes the SAME
+     * single-file archive with the .htm extension (the field: sometimes
+     * htm is better than html — the shorter legacy door). The bytes are
+     * identical; only the Downloads row's name and extension change.
+     */
     @JvmStatic
-    fun saveHtml(a: Activity, w: WebView, title: String, onDone: Callback) {
+    fun saveHtml(a: Activity, w: WebView, title: String, onDone: Callback) =
+            saveHtml(a, w, title, onDone, false)
+
+    @JvmStatic
+    fun saveHtml(a: Activity, w: WebView, title: String,
+                 onDone: Callback, asHtm: Boolean) {
         try {
             w.evaluateJavascript(htmlJs()) { res ->
                 try {
@@ -249,7 +260,9 @@ object PageSave {
                         return@evaluateJavascript
                     }
                     Thread({
-                        val name = fileName(title, "html")
+                        // v1.4.37-beta30 (P7): the .htm twin rides the
+                        // same writer — only the extension differs
+                        val name = fileName(title, if (asHtm) "htm" else "html")
                         val uri = downloadsTarget(a, name, "text/html")
                         var ok = false
                         if (uri != null) {

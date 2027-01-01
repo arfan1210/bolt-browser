@@ -1,0 +1,3 @@
+# Robolectric tally — beta111 tree (review fix applied), this workspace
+# gradle 8.9 / JDK 21 / android-34, testDebugUnitTest
+TOTAL tests=244 failures=0 errors=0 skipped=3

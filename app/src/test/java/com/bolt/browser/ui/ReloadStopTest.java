@@ -50,11 +50,17 @@ public class ReloadStopTest {
         assertNotNull("the web tab attached with a real WebView", t.web);
     }
 
-    /** the honest icon probe: the drawable's created-from-resource id
-     *  (Robolectric records it at inflation; an embolden LayerDrawable
-     *  resolves through its layers). */
+    // v1.4.37-beta6 (WIP 7 P5) — DATED RE-POINT: the top-bar reload
+    // button RETIRED (wip7 P2's de-dup law); the v1.4.35 RELOAD<->X LAW
+    // itself is UNCHANGED and rides zenReload()/zenReloadLabel() (the
+    // overflow sheet's top row + pull-to-refresh). The icon probe became
+    // the spoken-label probe: "Stop" while a load is in flight, "Reload"
+    // otherwise — the same state machine, one door.
     private boolean iconIs(int res) {
-        return iconResOf(a.btnReload.getDrawable()) == res;
+        String label = a.zenReloadLabel();
+        if (res == R.drawable.ic_close) return "Stop".equals(label);
+        if (res == R.drawable.ic_reload) return "Reload".equals(label);
+        return false;
     }
 
     private int iconResOf(android.graphics.drawable.Drawable d) {
@@ -90,7 +96,7 @@ public class ReloadStopTest {
 
         // the X tap: the loading branch — the flag clears, the icon
         // returns, the watchdog is disarmed (stallRunnable null)
-        a.btnReload.performClick();
+        a.zenReload();
         assertFalse("the tap cleared the loading state", t.loadingNow);
         assertTrue("the button is the reload arrows again",
                 iconIs(R.drawable.ic_reload));
@@ -152,7 +158,7 @@ public class ReloadStopTest {
         assertTrue(t.loadingNow);
         // the user taps the X — the watchdog must never fire under a
         // manually stopped load
-        a.btnReload.performClick();
+        a.zenReload();
         org.robolectric.shadows.ShadowLooper.idleMainLooper(30000);
         assertNullWatchdog();
         assertFalse(t.loadingNow);

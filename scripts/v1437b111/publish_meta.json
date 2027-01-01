@@ -1,0 +1,73 @@
+{
+ "tag": "v1.4.37-beta111",
+ "versionCode": 258,
+ "versionName": "1.4.37-beta111",
+ "tag_commit": "83eee0d620f3aa471b9efe5306ff917da582df88",
+ "tag_object": "b39497173f37",
+ "integration": "wip/v1437 fast-forwarded 03b04860 -> 83eee0d6 (linear through freebuff/b111)",
+ "ci": {
+  "first_run": {
+   "id": 52963043672,
+   "head": "b96a70aa",
+   "result": "FAILURE at the full python gate ladder (test_reloadgate 4e); nothing built, signed or published",
+   "url": "https://github.com/arfan1210/bolt-browser/actions/runs/52963043672"
+  },
+  "final_run": {
+   "id": 52965465413,
+   "head": "83eee0d6",
+   "result": "SUCCESS",
+   "ladder": "GATE SLICE [1..210]: ALL GREEN",
+   "robolectric": "tests=244 failures=0 errors=0 skipped=3",
+   "url": "https://github.com/arfan1210/bolt-browser/actions/runs/52965465413"
+  }
+ },
+ "apk": {
+  "name": "Bolt-v1.4.37-beta111.apk",
+  "size": 2928643,
+  "sha256": "538f7e0a392c716bdbd744346c0681164cfc5ffd9868add3b917ddad928c211c",
+  "md5": "20b9dd875cce61bbcaa50f153e4a63a6",
+  "badging": "versionCode='258' versionName='1.4.37-beta111'",
+  "budget": 3000000,
+  "headroom": 71357
+ },
+ "engine_assets": {
+  "Bolt-tinyasr-arm64.so": 1808136,
+  "Bolt-tinyasr-engine.json": 372
+ },
+ "cert_pin": {
+  "expected": "bcd57eb42ca770a340f78ad64b56999d6238f88ab194cc8c787ee46082938ae4",
+  "apksigner_on_anonymous_download_back": "bcd57eb42ca770a340f78ad64b56999d6238f88ab194cc8c787ee46082938ae4",
+  "match": "EXACT"
+ },
+ "download_back": {
+  "method": "anonymous curl from both release pages",
+  "source_sha256": "538f7e0a392c716bdbd744346c0681164cfc5ffd9868add3b917ddad928c211c",
+  "releases_sha256": "538f7e0a392c716bdbd744346c0681164cfc5ffd9868add3b917ddad928c211c",
+  "byte_identical": true,
+  "so_byte_identical": true
+ },
+ "releases": {
+  "source": {
+   "url": "https://github.com/arfan1210/bolt-browser/releases/tag/v1.4.37-beta111",
+   "prerelease": true,
+   "published_at": "2026-12-31T12:46:03Z"
+  },
+  "releases": {
+   "url": "https://github.com/arfan1210/bolt-browser-releases/releases/tag/v1.4.37-beta111",
+   "prerelease": true,
+   "published_at": "2026-12-31T12:46:06Z"
+  }
+ },
+ "latest_pointer": {
+  "source": "v1.4.36",
+  "releases": "v1.4.36"
+ },
+ "main": {
+  "source": "3db44398",
+  "moved": false
+ },
+ "beta110_warning": {
+  "appended_to": "both repositories' v1.4.37-beta110 release notes (notes only; tag, assets, prerelease flag untouched)"
+ },
+ "published_by": "GitHub Actions release.yml on the tag push (L1); no local APK build, sign or publish"
+}

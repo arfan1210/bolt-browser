@@ -1,0 +1,15 @@
+A. the version
+  FAIL: A1 build.gradle 249 / 1.4.37-beta102
+  FAIL: A2 the CHANGELOG carries the beta102 entry
+B. P1 THE ORPHAN SWEEP
+  FAIL: B1 Tab.pruneContainerProfiles rides the tree
+  FAIL: B2 the background sweep + its alloc hook
+  FAIL: B3 the registry read + the namespace/kept filter
+  FAIL: B4 deleteTree + the 32 cap + the prune diag
+C. P2 THE NO-WAIT DOOR
+  FAIL: C1 Tab.seedCopyArmed rides the tree
+  FAIL: C2 the no-wait line before the bounded await (the latch stays)
+D. THE PROBES
+  FAIL: D1 the three new Robolectric probes ride ContainerSeedTest
+
+RED 9 — the beta102 laws are absent (pristine beta101 tree)

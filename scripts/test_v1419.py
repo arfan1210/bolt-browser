@@ -142,18 +142,18 @@ mh_code = strip_comments_strings(mh)
 ifb_code = strip_comments_strings(ifb)
 
 print("A — the version bump")
-need(re.search(r"versionCode 150\b", gradle) is not None,  # v1.4.20 re-point (2026-11-20): 133/1.4.19 -> 134/1.4.20 (the evidence-pack)
+need(re.search(r"versionCode 265\b", gradle) is not None,  # v1.4.20 re-point (2026-11-20): 133/1.4.19 -> 134/1.4.20 (the evidence-pack)
      "versionCode 134 (Android only installs RISING codes)")  # v1.4.20 re-point (2026-11-20): 133/1.4.19 -> 134/1.4.20 (the evidence-pack)
-need(re.search(r'versionName "1\.4\.36"', gradle) is not None,  # v1.4.20 re-point (2026-11-20): 133/1.4.19 -> 134/1.4.20 (the evidence-pack)
-     'versionName "1.4.36"')  # v1.4.20 re-point (2026-11-20): 133/1.4.19 -> 134/1.4.20 (the evidence-pack)
+need(re.search(r'versionName "1\.4\.37"', gradle) is not None,  # v1.4.20 re-point (2026-11-20): 133/1.4.19 -> 134/1.4.20 (the evidence-pack)
+     'versionName "1.4.37"')  # v1.4.20 re-point (2026-11-20): 133/1.4.19 -> 134/1.4.20 (the evidence-pack)
 
 print("B — the About changelog (the label law)")
 entries = re.findall(r"<item>([^<]+)</item>",
                      strs.split('name="about_changelog"')[1]) \
     if 'name="about_changelog"' in strs else []
-need(entries and entries[16].startswith("1.4.19|"),  # v1.4.20 re-point (2026-11-20): every About-changelog pin slid one slot down (1.4.20 landed at [0])  # v1.4.21 re-point (2026-11-20): every About-changelog pin slid one slot down (1.4.21 landed at [0])  # v1.4.23 re-point (2026-11-20): every About-changelog pin slid one slot down (1.4.23 landed at [0])  # v1.4.24 re-point (2026-11-21): every About-changelog pin slid one slot down (1.4.24 landed at [0])  # v1.4.25 re-point (2026-11-21): every About-changelog pin slid one slot down (1.4.25 landed at [0])  # v1.4.26 re-point (2026-11-21): every About-changelog pin slid one slot down (1.4.26 landed at [0])  # v1.4.27 re-point (2026-11-22): every About-changelog pin slid one slot down (1.4.27 landed at [0])  # v1.4.28 re-point (2026-11-22): every About-changelog pin slid one slot down (1.4.28 landed at [0])  # v1.4.29 re-point (2026-11-24): every About-changelog pin slid one slot down (1.4.29 landed at [0])  # v1.4.30 re-point (2026-11-24): every About-changelog pin slid one slot down (1.4.30 landed at [0])  # v1.4.31 re-point (2026-11-25): every About-changelog pin slid one slot down (1.4.31 landed at [0])  # v1.4.32 re-point (2026-11-26): every About-changelog pin slid one slot down (1.4.32 landed at [0])  # v1.4.33 re-point (2026-11-27): every About-changelog pin slid one slot down (1.4.33 landed at [0])  # v1.4.34 re-point (2026-11-27): every About-changelog pin slid one slot down (1.4.34 landed at [0])  # v1.4.35 re-point (2026-11-30): every About-changelog pin slid one slot down (1.4.35 landed at [0])  # v1.4.36 re-point ((2026-12-01)): every About-changelog pin slid one slot down (1.4.36 landed at [0])
+need(entries and entries[0].startswith("1.4.19|"), # v1.4.37-beta85 re-point (2026-12-27): THE STABLE-ONLY ARRAY RETIREMENT — the 50 beta entries + the 13 modern entries above the pin zone moved to CHANGELOG.md, so this era pin lands at [0..10] content-identical (the [63..73] zone of the beta84 diet, slid once more; the ONE-note law keeps the chain collapsed)
      "the newest entry is 1.4.19 (the label law)")
-need(len(entries) > 1 and entries[17].startswith("1.4.18|"),  # v1.4.20 re-point (2026-11-20): every About-changelog pin slid one slot down (1.4.20 landed at [0])  # v1.4.21 re-point (2026-11-20): every About-changelog pin slid one slot down (1.4.21 landed at [0])  # v1.4.23 re-point (2026-11-20): every About-changelog pin slid one slot down (1.4.23 landed at [0])  # v1.4.24 re-point (2026-11-21): every About-changelog pin slid one slot down (1.4.24 landed at [0])  # v1.4.25 re-point (2026-11-21): every About-changelog pin slid one slot down (1.4.25 landed at [0])  # v1.4.26 re-point (2026-11-21): every About-changelog pin slid one slot down (1.4.26 landed at [0])  # v1.4.27 re-point (2026-11-22): every About-changelog pin slid one slot down (1.4.27 landed at [0])  # v1.4.28 re-point (2026-11-22): every About-changelog pin slid one slot down (1.4.28 landed at [0])  # v1.4.29 re-point (2026-11-24): every About-changelog pin slid one slot down (1.4.29 landed at [0])  # v1.4.30 re-point (2026-11-24): every About-changelog pin slid one slot down (1.4.30 landed at [0])  # v1.4.31 re-point (2026-11-25): every About-changelog pin slid one slot down (1.4.31 landed at [0])  # v1.4.32 re-point (2026-11-26): every About-changelog pin slid one slot down (1.4.32 landed at [0])  # v1.4.33 re-point (2026-11-27): every About-changelog pin slid one slot down (1.4.33 landed at [0])  # v1.4.34 re-point (2026-11-27): every About-changelog pin slid one slot down (1.4.34 landed at [0])  # v1.4.35 re-point (2026-11-30): every About-changelog pin slid one slot down (1.4.35 landed at [0])  # v1.4.36 re-point ((2026-12-01)): every About-changelog pin slid one slot down (1.4.36 landed at [0])
+need(len(entries) > 1 and entries[1].startswith("1.4.18|"), # v1.4.37-beta85 re-point (2026-12-27): THE STABLE-ONLY ARRAY RETIREMENT — the 50 beta entries + the 13 modern entries above the pin zone moved to CHANGELOG.md, so this era pin lands at [0..10] content-identical (the [63..73] zone of the beta84 diet, slid once more; the ONE-note law keeps the chain collapsed)
      "the second entry is 1.4.18 (the previous live release)")
 for word, why in (("incognito", "the crash-loop cure"),
                   ("error", "the offline overlay"),
@@ -164,7 +164,7 @@ for word, why in (("incognito", "the crash-loop cure"),
                   ("tooltip", "the icon-only tooltip law"),
                   ("password", "the vault add/edit"),
                   ("attachment", "the temporary AI attachments")):
-    need(word in entries[16] or word in entries[16].lower(),  # v1.4.20 re-point (2026-11-20): every About-changelog pin slid one slot down (1.4.20 landed at [0])  # v1.4.21 re-point (2026-11-20): every About-changelog pin slid one slot down (1.4.21 landed at [0])  # v1.4.23 re-point (2026-11-20): every About-changelog pin slid one slot down (1.4.23 landed at [0])  # v1.4.24 re-point (2026-11-21): every About-changelog pin slid one slot down (1.4.24 landed at [0])  # v1.4.25 re-point (2026-11-21): every About-changelog pin slid one slot down (1.4.25 landed at [0])  # v1.4.26 re-point (2026-11-21): every About-changelog pin slid one slot down (1.4.26 landed at [0])  # v1.4.27 re-point (2026-11-22): every About-changelog pin slid one slot down (1.4.27 landed at [0])  # v1.4.28 re-point (2026-11-22): every About-changelog pin slid one slot down (1.4.28 landed at [0])  # v1.4.29 re-point (2026-11-24): every About-changelog pin slid one slot down (1.4.29 landed at [0])  # v1.4.30 re-point (2026-11-24): every About-changelog pin slid one slot down (1.4.30 landed at [0])  # v1.4.31 re-point (2026-11-25): every About-changelog pin slid one slot down (1.4.31 landed at [0])  # v1.4.32 re-point (2026-11-26): every About-changelog pin slid one slot down (1.4.32 landed at [0])  # v1.4.33 re-point (2026-11-27): every About-changelog pin slid one slot down (1.4.33 landed at [0])  # v1.4.34 re-point (2026-11-27): every About-changelog pin slid one slot down (1.4.34 landed at [0])  # v1.4.35 re-point (2026-11-30): every About-changelog pin slid one slot down (1.4.35 landed at [0])  # v1.4.36 re-point ((2026-12-01)): every About-changelog pin slid one slot down (1.4.36 landed at [0])
+    need(word in entries[0] or word in entries[0].lower(), # v1.4.37-beta85 re-point (2026-12-27): THE STABLE-ONLY ARRAY RETIREMENT — the 50 beta entries + the 13 modern entries above the pin zone moved to CHANGELOG.md, so this era pin lands at [0..10] content-identical (the [63..73] zone of the beta84 diet, slid once more; the ONE-note law keeps the chain collapsed)
          f"the 1.4.19 line names {why}")
 
 print("C — fix 1: the suffix-first law (the root-caused crash loop)")
@@ -191,9 +191,9 @@ buildw = tabj_code[tabj_code.find("public WebView buildWeb("):]
 buildw = buildw[:buildw.find("WebSettings s =")] if "WebSettings s =" in buildw else buildw
 need("catch (Throwable t)" in buildw and "return null;" in buildw,
      "the plain construction fallback is try/catch-wrapped (never an uncaught crash)")
-need("if (w == null) {" in ba_code[ba_code.find("protected void showTab("):][:4000]
+need("if (w == null) {" in ba_code[ba_code.find("protected void showTab("):][:8000]
      and "Can't create this page's view" in ba,
-     "showTab degrades visibly when buildWeb refuses (toast, no crash)")
+     "showTab degrades visibly when buildWeb refuses (toast, no crash)")  # v1.4.37-beta34 re-point (2026-12-15): showTab's head grew the split-aware interception (the P4 split view) — the window widened 4000->8000; the refusal leg itself is unchanged
 need("if (w == null) { phoenixGiveUp(" in mcs_code,
      "the phoenix gives up cleanly on a refused build")
 # the exit door: finish BEFORE the kill
@@ -389,8 +389,12 @@ need("PasswordVault.SAVE_OK" in pva_code and "PasswordVault.SAVE_UNREADABLE" in 
 need("if (e != null && (h != e.host || u != e.user)) {" in pva_code
      and "PasswordVault.delete(this, e.host, e.user)" in pva_code,
      "a changed identity is a TRUE edit (the old row goes first)")
-need('"Edit"' in pva and "3 -> addOrEdit(e)" in pva_code,
-     "the options sheet gains Edit")
+# v1.4.37-beta11 re-point (P3 — THE ONE-MENU LAW): the vault's entry
+# menu rides the zen action sheet now — the numeric dispatch died with
+# the choice-sheet renderer; the Edit action still opens addOrEdit(e).
+need('Ui.ActionRow(R.drawable.ic_edit, "Edit"' in pva
+     and "addOrEdit(e)" in pva,
+     "the options sheet gains Edit (the action-sheet form)")
 
 print("L — fix 10: the temporary Bolt AI attachments")
 need("private val staged = ArrayList<AiBridge.Attach>()" in bai_code,

@@ -1,0 +1,30 @@
+{
+  "tag": "v1.4.37-beta113",
+  "versionCode": 260,
+  "versionName": "1.4.37-beta113",
+  "ci_run": 53027816569,
+  "ci_run_url": "https://github.com/arfan1210/bolt-browser/actions/runs/53027816569",
+  "ci_conclusion": "success",
+  "tag_commit": "32c3ca453a7dbf43cbed2f6a3ae4b86b98928017",
+  "apk": {
+    "name": "Bolt-v1.4.37-beta113.apk",
+    "size_bytes": 2925627,
+    "headroom_bytes": 74373,
+    "sha256": "01d81a68d3d32f700a93cd7a61798645762e273200b67868b6c1509e347212c0",
+    "md5": "6ea9c6e38f6becad086fdb541d6b740a"
+  },
+  "cert_pin_downloadback": "bcd57eb42ca770a340f78ad64b56999d6238f88ab194cc8c787ee46082938ae4",
+  "releases": {
+    "source": {"repo": "bolt-browser", "id": 505783085, "prerelease": true},
+    "releases": {"repo": "bolt-browser-releases", "id": 505783122, "prerelease": true}
+  },
+  "latest_kept": "v1.4.36 on BOTH repos",
+  "main_unmoved": "3db44398ea4813aeb469f67878d81db68b1a3c34",
+  "download_back": {
+    "apk": "byte-identical across repos (anonymous download-back; sha256+md5+size)",
+    "engine_so": "byte-identical across repos, sha256 40776ca2502c67740446b74437c2fb299c6ee52e88cdb5c14f614f26db653315 (unchanged since beta112)",
+    "manifest": "byte-identical across repos"
+  },
+  "badging": "aapt2 dump badging: versionCode=260 versionName=1.4.37-beta113",
+  "publisher": "zai-B (L1: the tag push auto-ran release.yml; no dispatch, no local build)"
+}

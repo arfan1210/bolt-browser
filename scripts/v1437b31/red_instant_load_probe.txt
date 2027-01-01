@@ -1,0 +1,39 @@
+A. T1 — THE E2 DEFAULT (the promotion, verdict-gated)
+  FAIL: the darkEngineE2 default is ON — the native engine is THE engine (the owner's E2 device read validated the paint: Bolt 33.13 s vs Via 29.87 s, cricinfo FASTER; the E1 filter engine was the ~15 s culprit)
+  FAIL: the Appearance row is THE ENGINE CHOICE (Native default / Classic E1 — the 2-tap law; the owner reaches the fallback in one tap), not the beta70 device-test switch
+  ok:   the toggle diag + the webGen live sweep keep riding on the flip
+  FAIL: the commit door's E2 comment carries the promotion's learning law
+  FAIL: the E2-trap guard rides the promotion: the verdict probe KEEPS LEARNING under the native paint (the verdict must be born)
+  FAIL: the born verdict rides BOTH stores (the session cache + the disk layer — a fresh install heals across processes)
+  FAIL: the allowed-bit re-asserts against the BORN verdict in-document (the first-visit heal: a native-dark host's own paint takes over)
+  FAIL: the pin law rides the E2 probe (a pinned host's verdict writes LIGHT — the darkener stays forced on it)
+  ok:   the E2 per-host diag line STAYS (the field ask's read channel)
+B. T2 — THE TOUCH-DROP DIAGNOSTIC (measurement-only)
+  FAIL: the drop line: touch drop host=<base> kb=<0|1> load=<phase> renderer=<busy|idle> downToNav=-1 — the dropped-touch class the owner named ('I had to click multiple times and retries to ensure the touch was registered')
+  FAIL: the late-nav line: downToNav=<ms> (late) — the renderer-busy / delayed-click class (the tap reached the page, the page answered late — the input-dispatch vs renderer-busy discriminator)
+  FAIL: the diagnostic's legs ride: the DOWN leg in dispatchTouchEvent (measurement-only — taps fall through untouched), the tap-shape gate at the UP, the NAV leg at onPageStarted (the view match filters background-tab loads), the ~800 ms window check
+  FAIL: the kb= field's honest source: the IME covering >~1/6 of the decor view (the visible-frame compare — the keyboard-re-focus suspect's own evidence)
+  FAIL: THE VIEWPORT-META RECORD per nav (the double-tap-zoom correlation: strict = device-width, loose = a meta without it, none = no meta — the ~300 ms single-tap hold on non-strict pages is a named suspect)
+  ok:   the existing touch-latency probe stays paired (the main-thread leg)
+C. THE SIMS (the owner's E2 device-read numbers, MAINTAINER b2d13b9)
+  ok:   THE FIRST-VISIT HEAL: visit 1 unknown verdict -> allowed(1) (the brief double-dark window) -> the verdict born native-dark -> allowed(0) in-document and on every later visit (the site's own dark paints — no double-dark; the E2-trap closed by LEARNING, not by standing the darkener down)
+  ok:   the light/unknown-verdict host opts IN (allowed(true)) — Chromium's auto-dark owns the paint, zero JS, zero settle tail
+  ok:   engine OFF -> allowed(false) on every shape (the byte-identical E1 opt-out — the fallback is the beta71 law unchanged)
+  ok:   THE SETTLE TAIL: the E1 dark tail rode commit+2900 (the 2.5 s late re-probe the beta71 clamp capped); under E2 dark=0 on every nav — the dark tail is GONE at the root (the ~15 s the E1 engine cost the owner's stopwatch)
+D. THE VERSION PINS
+  FAIL: versionCode 219 / versionName 1.4.37-beta72
+
+instant_load_probe_beta72: 13 FAILURE(S)
+  - the darkEngineE2 default is ON — the native engine is THE engine (the owner's E2 device read validated the paint: Bolt 33.13 s vs Via 29.87 s, cricinfo FASTER; the E1 filter engine was the ~15 s culprit)
+  - the Appearance row is THE ENGINE CHOICE (Native default / Classic E1 — the 2-tap law; the owner reaches the fallback in one tap), not the beta70 device-test switch
+  - the commit door's E2 comment carries the promotion's learning law
+  - the E2-trap guard rides the promotion: the verdict probe KEEPS LEARNING under the native paint (the verdict must be born)
+  - the born verdict rides BOTH stores (the session cache + the disk layer — a fresh install heals across processes)
+  - the allowed-bit re-asserts against the BORN verdict in-document (the first-visit heal: a native-dark host's own paint takes over)
+  - the pin law rides the E2 probe (a pinned host's verdict writes LIGHT — the darkener stays forced on it)
+  - the drop line: touch drop host=<base> kb=<0|1> load=<phase> renderer=<busy|idle> downToNav=-1 — the dropped-touch class the owner named ('I had to click multiple times and retries to ensure the touch was registered')
+  - the late-nav line: downToNav=<ms> (late) — the renderer-busy / delayed-click class (the tap reached the page, the page answered late — the input-dispatch vs renderer-busy discriminator)
+  - the diagnostic's legs ride: the DOWN leg in dispatchTouchEvent (measurement-only — taps fall through untouched), the tap-shape gate at the UP, the NAV leg at onPageStarted (the view match filters background-tab loads), the ~800 ms window check
+  - the kb= field's honest source: the IME covering >~1/6 of the decor view (the visible-frame compare — the keyboard-re-focus suspect's own evidence)
+  - THE VIEWPORT-META RECORD per nav (the double-tap-zoom correlation: strict = device-width, loose = a meta without it, none = no meta — the ~300 ms single-tap hold on non-strict pages is a named suspect)
+  - versionCode 219 / versionName 1.4.37-beta72

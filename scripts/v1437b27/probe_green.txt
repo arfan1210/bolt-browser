@@ -1,0 +1,40 @@
+== 1. THE UX-NAV WIRING (T1) — tree=beta68 ==
+  ok:   1 GREEN: the 'ux nav' line rides (the brief's exact channel)
+  ok:   1 GREEN: the line's full shape (tap/start/commit/finish/dark/ready/flashes/blocked/allowed — every ms a delta from the tap)
+  ok:   1 GREEN: ready=timeout marks the finish+2 s fallback
+  ok:   1 GREEN: the four methods (the mutation stamp, the ready poll, the line builder, the confirm touch)
+  ok:   1 GREEN: 16 noteUxDark occurrences (1 definition + the 15 call sites — the whole mutation set)
+  ok:   1 GREEN: the confirm touch (1 definition + the native-dark dedup's agreeing confirm)
+  ok:   1 GREEN: the per-tab fields (the timeline + the consult counters — the beta67 per-tab law)
+  ok:   1 GREEN: DiagSummary.median (the uxReadyMed math, PURE)
+  ok:   1 GREEN: the summary keys (median ready / max flashes / total blocked — the brief's own ask)
+  ok:   1 GREEN: the median lives in DiagSummary (sorted copy, the even middle averaged — PURE, gate-compiled)
+== 2. THE CONSULT WIRING (T2) — tree=beta68 ==
+  ok:   2 GREEN: the consult line (the raw invocation truth)
+  ok:   2 GREEN: the counter at the ENTRY (before every early return), the mainframe/sub split
+  ok:   2 GREEN: the reset at the tab's own start (beside the tally reset — per page)
+== 3. THE TIMELINE SIM (the fake-clock transcription) ==
+  ok:   3a: the ready = max(finish, last-dark) + 400 (the 2400 read)
+  ok:   3a: the line reads the truth (src=link tap=0 start=70 commit=350 finish=950 dark=600 flashes=0 — all deltas FROM THE TAP at 1050)
+  ok:   3b: apply->strip->apply reads ONE flash (the reversal law)
+  ok:   3b: A->S->A->S reads TWO (each return to a seen family)
+  ok:   3c: A->A->A (the seed, the re-assert, the confirm) = ZERO flashes (the idempotent class — the loop's own catch, held by the law)
+  ok:   3d: a mutation past finish+1600 reads ready=timeout at the finish+2 s deadline (the fallback the brief marked)
+  ok:   3e: the superseded doc (finish landed, un-emitted) force-emits its timeout line at the new start (no truth dies silently)
+  ok:   3f: no trigger, no fresh DOWN -> src=none (the JS/redirect nav — deltas from start, tap=0 start=0)
+  ok:   3f: the explicit LINK stamp beats the DOWN
+  ok:   3f: TYPED beats the DOWN
+  ok:   3f: a fresh DOWN on the active tab's own view -> tap
+  ok:   3f: a STALE trigger (>2.5 s) falls to the fresh tap
+  ok:   3f: a DOWN on a BACKGROUND view never reads tap (the prefetch mislabel guard)
+  ok:   3g: the odd middle reads the center (the median ready)
+  ok:   3g: the even middle averages the two centers (rounded)
+  ok:   3h: a main-frame-only page with 0 subresource intercepts is not the bypass class
+  ok:   3h: intercepts=0 on a subresource page = the consult NEVER FIRES (the SW-bypass class — the honest hooks named in the CHANGELOG)
+  ok:   3h: intercepts>0 blocked=0 = the live verdict path answers allow
+  ok:   3h: intercepts>0 blocked>0 = the consult + verdict + tally all work
+== 4. THE VERSION PINS ==
+  ok:   V GREEN: versionCode 215 / versionName 1.4.37-beta68
+  ok:   V GREEN: the About changelog's beta68 entry at [0]
+
+realimpact_probe_beta68: ALL GREEN — the real-impact measurement round (the timeline + the flash law + the ready poll + the consult truth) — tree=beta68

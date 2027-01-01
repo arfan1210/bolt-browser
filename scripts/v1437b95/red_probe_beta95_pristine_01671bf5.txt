@@ -1,0 +1,48 @@
+A. the version
+  FAIL: A1 build.gradle 242 / 1.4.37-beta95
+B. P1 THE FAITHFUL DECRYPT-COPY (core/CookieDb)
+  FAIL: B1 the engine: the fixed-key decrypt (tag v10, peanuts/saltysalt, AES-128-CBC)
+  FAIL: B2 the v24 SHA256(host_key) prefix is verified on the raw bytes then skipped
+  FAIL: B3 main's DB + siblings copy to a private temp dir
+  FAIL: B4 every real attribute rides the rebuilt Set-Cookie line
+  FAIL: B5 the Robolectric probes ride the tree
+  FAIL: B6 the transcribed probe rides the tree
+C. THE WIRING + P3 THE READBACK
+  FAIL: C1 container decrypt rows=N set=M fail=K rides the open-time clone
+  FAIL: C2 the lossy copy is the LAST RESORT only
+  FAIL: C3 the readback names the seed's lane
+  ok:   C4 the pinned seed line stays byte-exact
+D. P2 THE FRAGILE PATHS RETIRED
+  FAIL: D1 RETIRED: cloneDefaultCookieDb
+  FAIL: D1 RETIRED: freshProfileDir
+  FAIL: D1 RETIRED: refreshRefusal
+  FAIL: D1 RETIRED: dbCloneCarried
+  FAIL: D1 RETIRED: allowDbClone
+  FAIL: D1 RETIRED: withdrawDbClone
+  ok:   D2 the profile is still registered BEFORE the container WebView constructs
+E. THE FENCE (the brief's own: untouched)
+  ok:   E1 the seed-once machine + the bounded await stay
+  ok:   E2 the beta92 domain-scope legs stay (the fallback's legs)
+F. THE STANDING INVARIANTS
+  FAIL: F1 the CHANGELOG carries beta95 ABOVE beta94
+  ok:   F2 the About array stays stable-only (no beta entries)
+
+FAILURES (17):
+  - A1 build.gradle 242 / 1.4.37-beta95
+  - B1 the engine: the fixed-key decrypt (tag v10, peanuts/saltysalt, AES-128-CBC)
+  - B2 the v24 SHA256(host_key) prefix is verified on the raw bytes then skipped
+  - B3 main's DB + siblings copy to a private temp dir
+  - B4 every real attribute rides the rebuilt Set-Cookie line
+  - B5 the Robolectric probes ride the tree
+  - B6 the transcribed probe rides the tree
+  - C1 container decrypt rows=N set=M fail=K rides the open-time clone
+  - C2 the lossy copy is the LAST RESORT only
+  - C3 the readback names the seed's lane
+  - D1 RETIRED: cloneDefaultCookieDb
+  - D1 RETIRED: freshProfileDir
+  - D1 RETIRED: refreshRefusal
+  - D1 RETIRED: dbCloneCarried
+  - D1 RETIRED: allowDbClone
+  - D1 RETIRED: withdrawDbClone
+  - F1 the CHANGELOG carries beta95 ABOVE beta94
+probe exit=1

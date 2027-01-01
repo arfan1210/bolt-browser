@@ -1,0 +1,4 @@
+BOLT v1.4.37-beta79 — the Robolectric suite (testDebugUnitTest) XML counts:
+tests=98 failures=0 skipped=3
+THE BASELINE HELD EXACTLY: the beta79 round added no Robolectric
+test — the round is probe-instrumented, the gates carry the proof.

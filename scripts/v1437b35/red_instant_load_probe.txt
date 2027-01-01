@@ -1,0 +1,81 @@
+== A. THE STATIC PINS (the tree must carry the round's code) ==
+  FAIL: THE LOADSLOW LINE: the finish's own instrument — the load-time slowest + the hang field (the Dhakatribune 20 s class named)
+  FAIL: the resource-timing read rides the page's own performance entries
+  FAIL: THE AD-NETWORK SET + the host-root classifier (the x42 host first)
+  FAIL: THE CONSULT GATE + the grace flip (two sites, the same classifier)
+  FAIL: THE INPUT ARRIVAL STAMPS in BoltWeb (observation-only, the super answer untouched)
+  FAIL: THE ARRIVED BIT + the companion line (dispatch-drop vs page-synth-drop, the 2x2 with pon=)
+  FAIL: THE PINCH-OFFSET MAPPING refined (in-page visualViewport-aware)
+  FAIL: the version pins 223 / 1.4.37-beta76
+  ok:   the About changelog order (beta76 at [0])
+  FAIL: the gate is wired into release.sh
+== B. THE ADNET CLASSIFIER SIM (the host-root truth table) ==
+  ok:   adnet verdict: usestoryteller.com -> True
+  ok:   adnet verdict: widget.usestoryteller.com -> True
+  ok:   adnet verdict: cdn.usestoryteller.com -> True
+  ok:   adnet verdict: storyteller.com -> False
+  ok:   adnet verdict: alicdn.com -> False
+  ok:   adnet verdict: githubassets.com -> False
+  ok:   adnet verdict: hscicdn.com -> False
+  ok:   adnet verdict: www.hscicdn.com -> False
+  ok:   adnet verdict: dhakatribune.com -> False
+  ok:   adnet verdict: cricinfo.com -> False
+  ok:   adnet verdict: google.com -> False
+  ok:   adnet verdict: (empty) -> False
+== C. THE CONSULT-POLICY SIM (the owner's own cricinfo numbers) ==
+  ok:   the beta75 world: the x42 pass (the field log's own read — blocked=8 allowed=65 era, usestoryteller x42 among the allowed)
+  ok:   THE COVERAGE DELTA: usestoryteller x42 -> 0 ALLOWED (42 blocked) in the beta76 world — the perf lever the field log asked to measure
+  ok:   THE SITE-BREAK GUARD: the page's OWN CDN (hscicdn x12) passes BOTH eras untouched (the b64 fast-truth lesson)
+  ok:   THE DOCUMENT LAW: the main-frame navigation passes (a navigation TO an ad host is the user's own — never blocked)
+== D. THE LOADSLOW SIM (the resource-timing read, REAL assembled JS) ==
+  FAIL: node --check on the REAL assembled loadslow JS (the standing beta48 syntax law)
+  -- the resource-timing read over the mock entries: /tmp/b76_loadslow_sim.js:3
+console.log(nav refused=renderer=
+            ^^^
+
+SyntaxError: missing ) after argument list
+    at wrapSafe (node:internal/modules/cjs/loader:1873:18)
+    at Module._compile (node:internal/modules/cjs/loader:1915:20)
+    at Object..js (node:internal/modules/cjs/loader:2072:10)
+    at Module.load (node:internal/modules/cjs/loader:1663:32)
+    at Module._load (node:internal/modules/cjs/loader:1453:12)
+    at wrapModuleLoad (node:internal/modules/cjs/loader:261:19)
+    at Module.executeUserEntryPoint [as runMain] (node:internal/modules/run_main:154:5)
+    at node:internal/main/run_main_module:33:47
+
+Node.js v24.23.0
+  FAIL: THE SLOWEST 3, duration-sorted, host|initiatorType|ms (the 20432 hanger FIRST — the Dhakatribune class named at the source)
+  FAIL: THE LINE COMPOSE: slowest=<host> <ms> + hanging=<host> <ms> (the >=3 s load-event waiter named)
+  ok:   the fast page: slowest rides, hanging=none (no load-event waiter — the honest negative)
+== E. THE GRACE TABLE (usable + grace, still loading) ==
+  ok:   grace verdict: paint=1000 finish=0 now=6999 -> False
+  ok:   grace verdict: paint=1000 finish=0 now=7000 -> True
+  ok:   grace verdict: paint=1000 finish=0 now=7001 -> True
+  ok:   grace verdict: paint=1000 finish=8000 now=9000 -> False
+  ok:   grace verdict: paint=0 finish=0 now=20000 -> False
+  ok:   grace verdict: paint=1000 finish=0 now=20500 -> True
+== F. THE INPUT-ARRIVAL 2x2 (the classes the next log names) ==
+  ok:   the arrival bit: the counter advanced = ARRIVED; unchanged = the dispatch drop; no baseline = the honest 0
+  ok:   the class (arrived=0, pon=0): dispatch-drop (the input never reached the WebView) — the 2x2 the next field log reads
+  ok:   the class (arrived=0, pon=1): mid-view death (reached the view, the page saw no pointerup) — the 2x2 the next field log reads
+  ok:   the class (arrived=1, pon=0): page-synth-drop (the page saw the input, no click synthesized) — the 2x2 the next field log reads
+  ok:   the class (arrived=1, pon=1): tap-hold/synth-delay (input + pointerup, no click) — the 2x2 the next field log reads
+  ok:   THE 2x2 IS COMPLETE: exactly four classes, no gaps
+== G. THE PINCH-MAPPING SIM (the REAL DOWN-read head) ==
+  FAIL: the DOWN-read JS extraction failed (the visualViewport form not found — the old approximation tree)
+
+instant_load_probe_beta76: 13 FAILURE(S)
+  - THE LOADSLOW LINE: the finish's own instrument — the load-time slowest + the hang field (the Dhakatribune 20 s class named)
+  - the resource-timing read rides the page's own performance entries
+  - THE AD-NETWORK SET + the host-root classifier (the x42 host first)
+  - THE CONSULT GATE + the grace flip (two sites, the same classifier)
+  - THE INPUT ARRIVAL STAMPS in BoltWeb (observation-only, the super answer untouched)
+  - THE ARRIVED BIT + the companion line (dispatch-drop vs page-synth-drop, the 2x2 with pon=)
+  - THE PINCH-OFFSET MAPPING refined (in-page visualViewport-aware)
+  - the version pins 223 / 1.4.37-beta76
+  - the gate is wired into release.sh
+  - node --check on the REAL assembled loadslow JS (the standing beta48 syntax law)
+  - THE SLOWEST 3, duration-sorted, host|initiatorType|ms (the 20432 hanger FIRST — the Dhakatribune class named at the source)
+  - THE LINE COMPOSE: slowest=<host> <ms> + hanging=<host> <ms> (the >=3 s load-event waiter named)
+  - the DOWN-read JS extraction failed (the visualViewport form not found — the old approximation tree)
+exit=1

@@ -1,0 +1,33 @@
+A. the version
+  FAIL: A1 build.gradle 241 / 1.4.37-beta94
+B. P1 THE FAITHFUL DB-CLONE REFRESH
+  FAIL: B1 an EXISTING dest refreshes (the beta93 never-overwrite corpse is gone)
+  FAIL: B2 once per container per version; NEVER while a sibling tab holds a live WebView
+  FAIL: B3 the old DB siblings die first; the marker follows the snapshot
+  FAIL: B4 a carried clone is recorded
+C. P2 LOSSY = COMPLETE FALLBACK
+  FAIL: C1 the Google skip is DELETED (the fallback carries Google too)
+  FAIL: C2 the recovery clear is DELETED
+  FAIL: C3 the lossy copy is SKIPPED when the DB clone carried
+  ok:   C4 the pinned seed line stays byte-exact
+D. P3 THE READBACK DIAG
+  FAIL: D1 container jar readback google=N accounts=N chess=N rides the seed lanes
+E. THE FENCE (the brief's own: untouched)
+  ok:   E1 the seed-once machine + the bounded await stay
+  ok:   E2 the beta92 domain-scope legs stay (the fallback's legs)
+F. THE STANDING INVARIANTS
+  FAIL: F1 the CHANGELOG carries beta94 ABOVE beta93
+  ok:   F2 the About array stays stable-only (no beta entries)
+
+FAILURES (10):
+  - A1 build.gradle 241 / 1.4.37-beta94
+  - B1 an EXISTING dest refreshes (the beta93 never-overwrite corpse is gone)
+  - B2 once per container per version; NEVER while a sibling tab holds a live WebView
+  - B3 the old DB siblings die first; the marker follows the snapshot
+  - B4 a carried clone is recorded
+  - C1 the Google skip is DELETED (the fallback carries Google too)
+  - C2 the recovery clear is DELETED
+  - C3 the lossy copy is SKIPPED when the DB clone carried
+  - D1 container jar readback google=N accounts=N chess=N rides the seed lanes
+  - F1 the CHANGELOG carries beta94 ABOVE beta93
+probe exit=1

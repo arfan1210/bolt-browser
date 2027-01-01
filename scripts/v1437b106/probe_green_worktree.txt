@@ -1,0 +1,60 @@
+# instant_load_probe_beta106.py on THIS tree — 2026-12-30T14:19Z
+
+A. the version
+  ok:   A1 versionCode 253 / 1.4.37-beta106
+  ok:   A2 the CHANGELOG carries the beta106 entry
+B. THE REGISTRY TRUTH (P1.3 — the close-time reclaim fires on device)
+  ok:   B1 one Chromium-true registry reader: the NESTED profile.list (+ the flat fallback)
+  ok:   B2 no reader asks the TOP-LEVEL object for profile.list (0 left)
+  ok:   B3 the proof line names the registry's shape once per process (counts only)
+  ok:   B4 the API delete is never gated on the dir (beta105: via=none before deleteProfile)
+  ok:   B5 the close line names dir=known|unknown and its trigger why=
+  ok:   B6 freedBytes is the measured before-minus-after (never an estimate)
+  ok:   B7 OUR OWN name->dir record rides every construction
+  ok:   B8 the sweep sees untracked Profile dirs (grace window) and its line says so
+  ok:   B9 a SAVED tab's reference keeps its profile even without a slot mapping (the beta105 sweep gap)
+C. STORAGE TRUTH (P1.1 — measure the way Android does)
+  ok:   C1 StorageTruth counts BLOCKS (st_blocks * 512 — installd's unit)
+  ok:   C2 the breakdown names the class: webViewDefault
+  ok:   C2 the breakdown names the class: profiles
+  ok:   C2 the breakdown names the class: httpCache
+  ok:   C2 the breakdown names the class: snaps
+  ok:   C2 the breakdown names the class: histBlobs
+  ok:   C2 the breakdown names the class: filtersDerived
+  ok:   C2 the breakdown names the class: dbs
+  ok:   C2 the breakdown names the class: prefs
+  ok:   C2 the breakdown names the class: vault
+  ok:   C2 the breakdown names the class: downloads
+  ok:   C2 the breakdown names the class: other
+  ok:   C3 the line: storage breakdown phase= data= cache= … partial=
+  ok:   C4 the triggers: startup, shutdown (joined before the kill), after each container close
+  ok:   C5 off the UI thread, bounded (300 ms)
+D. THE BUDGET (P1.2 — the true figure, 64 / 96, one row)
+  ok:   D1 the budget pass judges Android's Data: evict-to <=64 MB, hard warning >=96 MB
+  ok:   D2 the http cache hard cap is 32 MB
+  ok:   D3 oldest-first eviction before whole empties; the line names the biggest class
+  ok:   D4 the budget is a preference (default 64)
+  ok:   D5 ONE "Storage budget" row: in Advanced (2 taps) + in the search index (1 search)
+E. DEEP RECLAIM + CAPS (P1.4 / P1.5)
+  ok:   E1 the one-time deep reclaim on upgrade, with before/after breakdowns
+  ok:   E2 the flag is written first (never a loop)
+  ok:   E3 items: snapshots over cap, crash dumps, derived filter data over 16 MB
+  ok:   E4 hist blobs <= 64 KB per tab and <= 4 MB per session (oldest tab first)
+  ok:   E5 snapshots on disk <= 20 files AND <= 8 MB
+  ok:   E6 Tab.treeBytes counts blocks (diag honesty)
+F. THE ADJUSTABLE SPLIT DIVIDER (P2)
+  ok:   F1 SplitRatio: the min-pane clamp, the presets, the order-independent pair key
+  ok:   F2 the handle: a 28 dp band with a visible grip; each pane >= 120 dp
+  ok:   F3 presets 30/50/70 on long-press (a drag cancels it)
+  ok:   F4 the line split ratio top=<pct> bot=<pct> src=drag|preset|restore (layout on resize)
+  ok:   F5 persisted: the global default + the per-pair memory (restored on enter)
+  ok:   F6 the min-pane law re-applies on every height change (rotation / IME / bars)
+G. THE BEHAVIOURAL PROBES
+  ok:   G1 ContainerRegistryTest rides the tree (the nested registry = RED on beta105)
+  ok:   G2 StorageTruthTest rides the tree
+  ok:   G3 SplitRatioTest rides the tree
+  ok:   G3b DeepReclaimTest rides the tree (cache-class out, the user's data stays, once per version)
+  ok:   G4 CacheBudgetTest's fixture writes Chromium's NESTED registry
+
+GREEN — the beta106 probe passes on this tree
+exit=0

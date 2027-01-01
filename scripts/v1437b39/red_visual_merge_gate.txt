@@ -1,0 +1,59 @@
+A. THE VISUAL ARRIVAL (the arena hunks landed on our beta79 file)
+  FAIL: the runner companion fields + wirings + hide sites (7 + 9 mentions)
+  FAIL: both companions wired from the layout
+  FAIL: the runner method + its three drive sites (the classic strip, the pill, the 100% note)
+  FAIL: the eight Ui.bold() typeface swaps (== the arena's exact set)
+  FAIL: the six Ui.mono() typeface swaps
+  FAIL: the three themed-favicon swaps + the sheet identity card
+  FAIL: the accent-soft menu container (iconify true)
+  ok:   the accent chrome (the menu icons + the sheet tint + the menu field rows)
+  FAIL: the allsettings tile opens the SettingsHome landing
+  FAIL: THE FULL SETTINGS MENU on the 3-bar sheet (the search field + the identity card)
+  FAIL: the taller/centered menu field (beta47: +230dp, 0.74/0.56 cap)
+  FAIL: the quickActionStrip centered rework (the no-mid-icon-cut law)
+  FAIL: the typed_search query-animation trigger
+B. THE COEXISTENCE — the runner rides INSIDE the completed-bar guard
+  ok:   the beta79 completed-bar guard opens the sub-100 show region (byte-preserved)
+  ok:   the five uxBarAt guard sites (the belt-and-braces doors, all preserved)
+  FAIL: the classic-strip runner call sits INSIDE the guard region
+  FAIL: the capsule branch hides the classic runner (each skin hides the other's companion)
+  ok:   the beta77 sparkline monotonic hop floor still rides the capsule branch
+  ok:   the beta77 monotonic hop width law still rides the width commit
+  ok:   the beta70/71 instant-load law (usable + the frozen strip + the watchdog) untouched
+C. THE AppearanceActivity/Prefs/manifest MERGES
+  FAIL: the 5-identity side-by-side gallery replaced the choice sheet
+  FAIL: the Quick Settings 'Customize tiles' row (the arena's settings-restructure ask)
+  ok:   OUR beta79 Field-diagnostics row preserved under the gallery
+  ok:   OUR beta72 Native/Classic dark-engine row preserved
+  FAIL: Prefs.setAppIcon now fires the icon-changed FX (the arena's hunk)
+  ok:   OUR beta79 diagInstrument stays in Prefs
+  FAIL: the manifest carries the SettingsHomeActivity registration
+  ok:   the taskAffinity identity hunks SKIPPED (our literals kept — the aliases resolve identically for com.bolt.browser)
+  ok:   the fileprovider authority stays OURS at BOTH ends (manifest + the capture site)
+D. THE PRESERVATION LIST (the 10 beta69-79 features — none reverted)
+  ok:   1. the Native/Classic dark-engine choice (Appearance)
+  ok:   2. the Field diagnostics toggle (Appearance + Prefs)
+  ok:   3. E2 native dark DEFAULT verdict-gated (Prefs default true)
+  ok:   4. the instant-load bar at USABLE + the start watchdog + the uxBarAt completed-bar guards
+  ok:   5. the consult fast-path + the IO-thread consult (FilterEngine + the call site)
+  ok:   6. the adblock content-integrity (the beta78 retirement: tombstone comment, no live set)
+  ok:   7. the YT mobile rewrite www->m
+  ok:   8. the SERP top-result preconnect
+  ok:   9. edgeNav observe-on-DOWN / intercept-on-MOVE
+  ok:   10. the diet-gated loadslow diagnostics
+E. THE IDENTITY SKIPS + the version pins
+  ok:   no arena flavor/suffix in build.gradle (the release stays com.bolt.browser)
+  FAIL: versionCode 227 / versionName 1.4.37-beta80
+  ok:   no app/src/arena flavor sources
+  ok:   no BETA_BUILDS.md / no arena workflow
+  ok:   the app_name stays ours (no 'Bolt Browser Arena' overlay)
+  ok:   the About beta80 entry at [0], beta79 slid to [1]
+F. THE SIZE DIET + the arena visual gate
+  FAIL: the lightning-fx reference trio lives in scripts/arena_fx_reference/ (not the APK payload)
+  ok:   no lightning-fx.html in assets (the 292 KB self-contained demo)
+  FAIL: the 7 TTFs are subsets (max -1 B < 30,000 B)
+  FAIL: the 5 brand PNGs are dieted 192px palette art (max -1 B)
+  FAIL: this rung + the arena visual gate wired into release.sh before the mark-gates close
+  FAIL: the arena visual fidelity gate is GREEN on the merged tree (the fidelity pins read the reference trio; RED on the pristine beta79 tree — the transcript rides scripts/v1437b39/red_visual_merge_gate.txt)
+
+FAILURES: 24

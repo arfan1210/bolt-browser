@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- v1.4.37-beta84 — THE NOTIFICATION MONOCHROME SET: expand (the
+     fullscreen corner brackets) — the PiP RemoteAction icon, rendered by
+     SystemUI against ITS theme (lesson 23). WHITE alpha-only (see
+     ic_notif_bolt for the law). -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp" android:height="24dp"
+    android:viewportWidth="24" android:viewportHeight="24">
+    <path android:fillColor="#FFFFFFFF" android:pathData="M4,9 L4,4 L9,4 L9,6 L6,6 L6,9 Z"/>
+    <path android:fillColor="#FFFFFFFF" android:pathData="M15,4 L20,4 L20,9 L18,9 L18,6 L15,6 Z"/>
+    <path android:fillColor="#FFFFFFFF" android:pathData="M20,15 L20,20 L15,20 L15,18 L18,18 L18,15 Z"/>
+    <path android:fillColor="#FFFFFFFF" android:pathData="M9,20 L4,20 L4,15 L6,15 L6,18 L9,18 Z"/>
+</vector>

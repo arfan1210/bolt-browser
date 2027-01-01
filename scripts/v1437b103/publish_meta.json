@@ -1,0 +1,30 @@
+{
+ "source": {
+  "repo": "arfan1210/bolt-browser",
+  "release_id": 503321677,
+  "tag": "v1.4.37-beta103",
+  "prerelease": true,
+  "asset": "Bolt-v1.4.37-beta103.apk",
+  "asset_id": 968881219,
+  "size": 2876127,
+  "sha256": "d38b083d49ff0b24e2902f0810b0817b6b3c66fd922ba0f8cca826ce8cd66e28",
+  "md5": "9bcd1ae073c3266a5b034ff77d66021e",
+  "latest": "v1.4.36"
+ },
+ "releases": {
+  "repo": "arfan1210/bolt-browser-releases",
+  "release_id": 503321703,
+  "tag": "v1.4.37-beta103",
+  "prerelease": true,
+  "asset": "Bolt-v1.4.37-beta103.apk",
+  "asset_id": 968881404,
+  "size": 2876127,
+  "sha256": "d38b083d49ff0b24e2902f0810b0817b6b3c66fd922ba0f8cca826ce8cd66e28",
+  "latest": "v1.4.36"
+ },
+ "run": 52661629344,
+ "head": "990d2059b83346998517ae1fb515f991d664b892",
+ "tag_commit": "990d2059b83346998517ae1fb515f991d664b892",
+ "main": "3db44398ea4813aeb469f67878d81db68b1a3c34",
+ "cert_sha256": "bcd57eb42ca770a340f78ad64b56999d6238f88ab194cc8c787ee46082938ae4"
+}

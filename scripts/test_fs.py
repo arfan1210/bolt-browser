@@ -278,10 +278,14 @@ def body_of(src, start_marker, end_marker):
 ba = strip_comments(rd("ui/BrowserActivity.java"))
 
 # ---- 1a. onShowCustomView: the floating-surface sweep ----
+# v1.4.37-beta17 (P6) DATED RE-POINT: hideQuickPanel left the sweep — the
+# legacy quick panel was an unreachable corpse (no live caller since the
+# QS sheet owned every toggle) and was PURGED this round; the sweep keeps
+# every surface that still exists.
 show = body_of(ba, "public void onShowCustomView(", "public void onHideCustomView()")
 if not show:
     failures.append("onShowCustomView not found")
-for m in ("hideQuickPanel", "hideOtpChip", "hidePwChip", "hideProfileChip"):
+for m in ("hideOtpChip", "hidePwChip", "hideProfileChip"):
     if m + "(" not in show:
         failures.append("onShowCustomView no longer hides " + m +
                         " -- runtime-added flRoot children paint ABOVE "
@@ -651,7 +655,7 @@ for frag in ("overflow:hidden", ".__boltpva", "transform:none",
 #          (NEW_TASK|REORDER_TO_FRONT); the icons are the SELF-COLORED
 #          ic_ntf_* family (SystemUI inflates them against ITS theme).
 for frag in ("setActions(", "RemoteAction", "CMD_TOGGLE",
-             "ic_ntf_play", "ic_ntf_pause", "ic_ntf_expand",
+             "ic_notif_play", "ic_notif_pause", "ic_notif_expand",  # v1.4.37-beta84 re-point (2026-12-27): the notification icon law — PipVideo's RemoteActions ride the DEDICATED white alpha-only ic_notif_* set (the beta57 merge's ?attr clobber named the blank-icon corpse)
              "FLAG_ACTIVITY_REORDER_TO_FRONT", "setAutoEnterEnabled"):
     if frag not in pipv:
         failures.append("PipVideo.kt missing the window/controls piece '" +

@@ -61,19 +61,22 @@ object ReaderMode {
 """
 
     /** the reader's typography CSS (light/dark/sepia selected by the
-     *  activity; reflow zoom = textZoom on the WebView itself). */
+     *  activity; reflow zoom = textZoom on the WebView itself).
+     *  v1.4.37-beta6 wip7 — the ZEN reading pass: warm editorial
+     *  backgrounds (#131315 dark / #F6F5F2 paper), warm text, and the
+     *  calm accent for links (was Google-blue #1A73E8 / #8AB4F8). */
     @JvmStatic
     fun css(dark: Boolean, sepia: Boolean, widthPct: Int, fontSizePx: Int, serif: Boolean): String {
         val bg: String
         val fg: String
         val dim: String
         when {
-            dark -> { bg = "#121214"; fg = "#D6D6DB"; dim = "#8A8A93" }
+            dark -> { bg = "#131315"; fg = "#F2F1EE"; dim = "#9B9A97" }
             sepia -> { bg = "#F4ECD8"; fg = "#43382A"; dim = "#8C7E66" }
-            else -> { bg = "#FFFFFF"; fg = "#1B1B20"; dim = "#6E6E7A" }
+            else -> { bg = "#F6F5F2"; fg = "#1A1A1C"; dim = "#6B6A66" }
         }
         val fam = if (serif) "Georgia, 'Noto Serif', serif" else "'Roboto', 'Noto Sans', sans-serif"
-        val link = if (dark) "#8AB4F8" else "#1A73E8"
+        val link = if (dark) "#E8846B" else "#D4644A"
         return """
 body{margin:0;padding:0;background:$bg;color:$fg;
   font-family:$fam;line-height:1.65;

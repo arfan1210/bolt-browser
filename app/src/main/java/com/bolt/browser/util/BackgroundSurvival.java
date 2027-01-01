@@ -284,16 +284,17 @@ public final class BackgroundSurvival {
                 msg.append("2. Your phone's per-app battery/background setting, if it "
                         + "has one.\n\n");
             }
-            new AlertDialog.Builder(a)
-                    .setTitle("Keep background playback alive")
-                    .setMessage(msg.toString())
-                    .setPositiveButton("Allow", (d, w) -> requestExemption(a))
-                    .setNeutralButton("Phone settings", (d, w) -> openOemPower(a))
-                    // v1.4.31 — the churn law: "Not now" records the
-                    // version; the automatic offer never fires again in it
-                    .setNegativeButton("Not now", (d, w) -> recordDismissed(a))
-                    .setOnCancelListener(d -> recordDismissed(a))
-                    .show();
+            // v1.4.37-beta115 (P3) — the stock 3-button offer retired onto
+            // the house NOTICE SHEET (the audit law: the message is the
+            // value — the battery guidance rides the sheet; the ONE filled
+            // action is the exemption ask; the "Phone settings" shortcut
+            // folds into the message's own step-2 instructions; outside-dismiss
+            // = "Not now" (the v1.4.31 churn law's drift: an outside-tap
+            // leaves the offer to re-fire NEXT VERSION, never mid-run).
+            com.bolt.browser.util.Ui.noticeSheet(a, "Keep background playback alive",
+                    msg.toString(), "Allow", () -> {
+                try { requestExemption(a); recordDismissed(a); } catch (Throwable ignored) {}
+            });
             Diag.log(a, "boOffer shown (whitelisted=" + isIgnoring(a)
                     + " oem=" + (oem.isEmpty() ? "none" : oem) + ")");
         } catch (Throwable ignored) {}
@@ -387,13 +388,14 @@ public final class BackgroundSurvival {
                     + "it during playback, a \u2018Playback interrupted \u2014 tap to "
                     + "resume\u2019 notification appears within about a minute, and "
                     + "reopening Bolt continues the video near where it stopped.");
-            new AlertDialog.Builder(a)
-                    .setTitle("One more switch on your " + name)
-                    .setMessage(msg.toString())
-                    .setPositiveButton("Open phone settings", (d, w) -> openOemPower(a))
-                    // v1.4.31 — the churn law covers the phase-2 dialog too
-                    .setNegativeButton("Later", (d, w) -> recordDismissed(a))
-                    .show();
+            // v1.4.37-beta115 (P3) — the stock 2-button offer retired onto
+            // the house notice sheet (the message carries the OEM switch
+            // instructions; the filled action opens them; outside-dismiss
+            // = "Later", re-offering next version only).
+            com.bolt.browser.util.Ui.noticeSheet(a, "One more switch on your " + name,
+                    msg.toString(), "Open phone settings", () -> {
+                try { openOemPower(a); recordDismissed(a); } catch (Throwable ignored) {}
+            });
             Diag.log(a, "oemOffer shown (whitelisted=" + isIgnoring(a)
                     + " oem=" + (oem.isEmpty() ? "none" : oem) + ")");
         } catch (Throwable ignored) {}

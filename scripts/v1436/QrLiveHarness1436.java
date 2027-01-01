@@ -281,29 +281,49 @@ public class QrLiveHarness {
             };
             QrCore.resetLiveLegMemory();
             long t0 = System.nanoTime();
-            String r = QrCore.decodeLiveFrame(Y, w, h, src);
+            // v1.4.37-beta4 re-point (2026-12-02): the budgeted live plan
+            // (P8) — the walk rides the 4-miss cadence, so the harness
+            // feeds FRAMES until the hit (max 8) and reports each shape.
+            String r = null;
+            int frame = 0;
+            StringBuilder plans = new StringBuilder();
+            StringBuilder winners = new StringBuilder();
+            String hitWinner = "none";
+            int[] afterHitPlan = null;
+            while (frame < 8 && r == null) {
+                r = QrCore.decodeLiveFrame(Y, w, h, src);
+                frame++;
+                int[] plan = QrCore.lastPlan;
+                StringBuilder pp = new StringBuilder();
+                for (int i = 0; i < plan.length; i++) {
+                    if (i > 0) pp.append(",");
+                    pp.append(QrCore.legName(plan[i]));
+                }
+                String wn = QrCore.lastWinningLeg >= 0
+                        ? QrCore.legName(QrCore.lastWinningLeg) : "none";
+                if (plans.length() > 0) plans.append("|");
+                plans.append(pp);
+                if (winners.length() > 0) winners.append("|");
+                winners.append(wn);
+                if (r != null) hitWinner = wn;
+                if (r == null) afterHitPlan = null;
+            }
             long t1 = System.nanoTime();
-            StringBuilder sb = new StringBuilder("plan=");
-            int[] plan = QrCore.lastPlan;
-            long[] ns = QrCore.lastLegMs;
-            for (int i = 0; i < plan.length; i++) {
-                if (i > 0) sb.append(",");
-                sb.append(QrCore.legName(plan[i]));
-            }
-            sb.append(" winner=").append(QrCore.lastWinningLeg >= 0
-                    ? QrCore.legName(QrCore.lastWinningLeg) : "none");
-            sb.append(" legs=").append(plan.length);
-            sb.append(" total_ms=").append((t1 - t0) / 100000 / 10.0);
-            sb.append(" text=").append(r == null ? "MISS" : r);
-            // the session memory: the next frame tries the winner first
+            // the frame AFTER the hit: the session memory rides first
             QrCore.decodeLiveFrame(Y, w, h, src);
-            StringBuilder sb2 = new StringBuilder("second_plan=");
-            int[] plan2 = QrCore.lastPlan;
-            for (int i = 0; i < plan2.length; i++) {
-                if (i > 0) sb2.append(",");
-                sb2.append(QrCore.legName(plan2[i]));
+            afterHitPlan = QrCore.lastPlan;
+            StringBuilder ap = new StringBuilder();
+            for (int i = 0; i < afterHitPlan.length; i++) {
+                if (i > 0) ap.append(",");
+                ap.append(QrCore.legName(afterHitPlan[i]));
             }
-            sb.append(" ").append(sb2);
+            StringBuilder sb = new StringBuilder("frames=").append(frame);
+            sb.append(" winner=").append(hitWinner);
+            sb.append(" total_ms=").append((t1 - t0) / 100000 / 10.0);
+            sb.append(" plans=").append(plans);
+            sb.append(" winners=").append(winners);
+            sb.append(" after_hit_plan=").append(ap);
+            sb.append(" text=").append(r == null ? "MISS" : r);
             System.out.println(sb);
             return;
         }

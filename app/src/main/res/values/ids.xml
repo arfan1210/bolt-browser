@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- v1.4.37-beta20 (P2) — TransitionFx's dust-overlay identity tag: one
+     dust overlay per parent (the one-dust-per-parent law); the key is a
+     resource id so it can never collide with a view's own single-arg tag. -->
+<resources>
+    <item name="transition_dust" type="id" />
+    <!-- v1.4.37-beta93 (P1) — the settings-search pooled row's keyed-tag
+         keys. View.setTag(int, Object) REFUSES framework ids (package byte
+         0x01 — android.R.id.* throw IllegalArgumentException: "The key
+         must be an application-specific resource id"); the beta91 pool keyed
+         its rows by android.R.id.icon/title/text1 and the FIRST pooled bind
+         crashed the browser on the first settings-search keystroke. An
+         application id (package byte 0x7f) is the only legal key. -->
+    <item name="sh_pool_icon" type="id" />
+    <item name="sh_pool_title" type="id" />
+    <item name="sh_pool_cat" type="id" />
+</resources>

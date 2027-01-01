@@ -258,30 +258,51 @@ public class BackupActivity extends AppCompatActivity {
         note.setTextColor(Fx.dim(this));
         note.setPadding(0, Fx.dp(this, 8), 0, 0);
         col.addView(note, new LinearLayout.LayoutParams(-1, -2));
-        new androidx.appcompat.app.AlertDialog.Builder(this)
-                .setTitle("Password backup passphrase")
-                .setView(col)
-                .setPositiveButton(R.string.save, (d, w) -> {
+        // v1.4.37-beta115 (P3) — the stock form-AlertDialog retired onto
+        // the house FORM SHEET: the fields + note ride the pill style + the
+        // sheet's motion/press laws. The CANCEL DOOR matters (the original
+        // promised: cancelling exports WITHOUT the passwords, said aloud):
+        // the form sheet's outside-dismiss stays honest by asking once more
+        // through the notice sheet's no-action form — plain dismiss here
+        // would silently skip the export. The save path owns the encrypted
+        // export; a validation fail keeps the sheet + the typed fields.
+        java.util.List<android.view.View> fields = new java.util.ArrayList<>();
+        fields.add(p1);
+        fields.add(p2);
+        fields.add(note);
+        // the CANCEL door stays explicit (the original's setNegativeButton
+        // exported WITHOUT the passwords, said aloud — a silent outside-tap
+        // would abandon the export entirely): a quiet skip row.
+        TextView skip = new TextView(this);
+        skip.setText("Skip — export without the passwords");
+        skip.setTextSize(13);
+        skip.setTextColor(Fx.dim(this));
+        skip.setPadding(Fx.dp(this, 4), Fx.dp(this, 10), Fx.dp(this, 4), 0);
+        skip.setOnClickListener(v -> {
+            Toast.makeText(this, "Passwords not included — cancelled",
+                    Toast.LENGTH_LONG).show();
+            runExport(null);
+        });
+        fields.add(skip);
+        com.bolt.browser.util.Ui.showFormSheet(this, "Password backup passphrase",
+                fields, getString(R.string.save), () -> {
                     String a = p1.getText().toString();
                     String b = p2.getText().toString();
                     if (a.length() < 4) {
                         Toast.makeText(this, "Passphrase too short — passwords " +
                                 "not included", Toast.LENGTH_LONG).show();
                         runExport(null);
-                    } else if (!a.equals(b)) {
+                        return true;
+                    }
+                    if (!a.equals(b)) {
                         Toast.makeText(this, "Passphrases differ — passwords " +
                                 "not included", Toast.LENGTH_LONG).show();
                         runExport(null);
-                    } else {
-                        runExport(a);
+                        return true;
                     }
-                })
-                .setNegativeButton(R.string.cancel, (d, w) -> {
-                    Toast.makeText(this, "Passwords not included — cancelled",
-                            Toast.LENGTH_LONG).show();
-                    runExport(null);
-                })
-                .show();
+                    runExport(a);
+                    return true;
+                });
     }
 
     /** the export thread ([passphrase] null = without the passwords part). */
@@ -472,10 +493,28 @@ public class BackupActivity extends AppCompatActivity {
         note.setTextColor(Fx.dim(this));
         note.setPadding(0, Fx.dp(this, 8), 0, 0);
         col.addView(note, new LinearLayout.LayoutParams(-1, -2));
-        new androidx.appcompat.app.AlertDialog.Builder(this)
-                .setTitle("Restore saved passwords")
-                .setView(col)
-                .setPositiveButton(R.string.save, (d, w) -> {
+        // v1.4.37-beta115 (P3) — the stock form-AlertDialog retired onto
+        // the house FORM SHEET (same door as the export passphrase): the
+        // save decrypts + merges on the worker thread; a wrong passphrase
+        // toasts and the plain zip still merges (finishImport).
+        java.util.List<android.view.View> fields = new java.util.ArrayList<>();
+        fields.add(p1);
+        fields.add(note);
+        // the CANCEL door stays explicit (the original's setNegativeButton
+        // skipped the passwords, said aloud): a quiet skip row.
+        TextView skip = new TextView(this);
+        skip.setText("Skip — restore without the saved passwords");
+        skip.setTextSize(13);
+        skip.setTextColor(Fx.dim(this));
+        skip.setPadding(Fx.dp(this, 4), Fx.dp(this, 10), Fx.dp(this, 4), 0);
+        skip.setOnClickListener(v -> {
+            Toast.makeText(this, "Saved passwords skipped",
+                    Toast.LENGTH_LONG).show();
+            finishImport();
+        });
+        fields.add(skip);
+        com.bolt.browser.util.Ui.showFormSheet(this, "Restore saved passwords",
+                fields, getString(R.string.save), () -> {
                     final String pass = p1.getText().toString();
                     final byte[] blob = pwVaultBlob;
                     new Thread(() -> {
@@ -495,13 +534,8 @@ public class BackupActivity extends AppCompatActivity {
                             finishImport(pwCount > 0 ? pwCount : 0);
                         });
                     }, "pw-import").start();
-                })
-                .setNegativeButton(R.string.cancel, (d, w) -> {
-                    Toast.makeText(this, "Saved passwords skipped",
-                            Toast.LENGTH_LONG).show();
-                    finishImport();
-                })
-                .show();
+                    return true;
+                });
     }
 
     /** the legacy plain JSON merge (old zips — behind the same gate). */

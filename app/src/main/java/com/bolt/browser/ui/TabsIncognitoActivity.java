@@ -36,4 +36,13 @@ public class TabsIncognitoActivity extends TabsActivity {
         TabManager.INCOGNITO = true;
         super.onCreate(savedInstanceState);
     }
+
+    @Override
+    protected void onDestroy() {
+        // v1.4.37-beta109 (P4.3) — closing the incognito switcher wipes the
+        // private profile dirs on disk (main profile never touched).
+        try { com.bolt.browser.util.IncognitoWipe.wipe(getApplicationContext()); }
+        catch (Throwable ignored) {}
+        super.onDestroy();
+    }
 }

@@ -1,0 +1,50 @@
+A. THE PUBLISH GATE (zai-B's version ceremony — RED until then, by design)
+  FAIL: A1 versionCode 261 / 1.4.37-beta114
+  FAIL: A2 the CHANGELOG carries the beta114 entry
+  FAIL: A3 the new rung test_v1535.py exists and is wired into release.sh
+B. P1 THE SELECTOR SINGLE-ACTIVE (owner a)
+  FAIL: B1 the pill follows the ACTUAL active engine (the inverted argument fixed)
+  FAIL: B2 the selector's own diag line (active=tinyasr|system)
+  FAIL: B3 the System choice PERSISTS (the pill can never get stuck)
+  FAIL: B4 the sys-fail fall honors the model (no stale Download over a ready engine)
+  FAIL: B5 the single-active law is test-pinned
+C. P2 THE COMPACT GLASS OVERLAY (owner c)
+  FAIL: C1 the window is content-sized (min(356dp, screen-28dp)) — not the full screen
+  FAIL: C2 the light dim — the page stays visible behind the sheet
+  FAIL: C3 the tap-outside dismissal (the backdrop is the cancel affordance)
+  FAIL: C4 the glass surface (the design fill at 95% alpha + hairline)
+D. P3 THE THEME DONE/DOWNLOAD BUTTON (owner b,g)
+  FAIL: D1 Done/Download is the theme-coloured filled pill
+  ok:   D2 the download runs INLINE in the sheet (no settings jump, progress in-sheet)
+E. P4 THE LIVE TRANSCRIPT (owner h)
+  FAIL: E1 the live-line diag (counts only — the privacy law)
+  FAIL: E2 the binding is a pinned law (partials render while speaking)
+F. P5 THE REFLOW + THE SONG VERDICT (owner d,e,f)
+  FAIL: F1 the action row [Song][Clear][Done/Download] rides BELOW the transcript
+  FAIL: F2 the Song verdict's diag (wired: the YT-Music leg, not a showpiece)
+  FAIL: F3 the folded footer (the card's middle is the live preview)
+  ok:   F4 exactly TWO selector options (no excess chips)
+G. P6 THE STORAGE DIET (owner i, zai-B)
+  FAIL: G1 the renderer-cache diet: SOFT 24->12, HARD 32->20 (dated)
+  FAIL: G2 THE OWNER'S TOTAL LAW: the budget 64->42 (App ~6.5 + Data <=42 + cache ~0.5 < 50)
+  FAIL: G3 dormant profiles keep their newest 4 MB each (8 -> 4)
+  FAIL: G4 THE MODEL-AWARE ESCALATION SKIP: the deliberate voiceModels keep never thrashes the session
+  FAIL: G5 the honest diag names the keep + the unambiguous skip marker
+  ok:   G6 the preserves: the warning still rides 32 above; the toast door names the biggest class
+  ok:   G7 the close-Bolt evict keep-toggle survives (default OFF)
+H. P7 THE APK SIZE DIET (owner j, zai-B)
+  FAIL: H1 the retired wasm HOST PAGE is stripped (13,082 B — orphaned by the beta113 P2 engine deletion)
+  ok:   H2 no code reference survives (the lane's own page died with the lane)
+  FAIL: H3 THE ENGLISH-ONLY RES CONFIG (the UI never shipped a second language; the AndroidX locale tables go)
+  ok:   H4 R8 full mode + resource shrinking verified ON (the v1.3.41 law)
+  ok:   H5 the strip removed ONLY the orphan — the passkey/OCR/filter/font assets survive
+  FAIL: H6 the era gates read the retirement VACATED (the beta113 _retired_or_read law)
+I. THE HOLD-ELEMENTS TOGGLE (the owner's additional task, zai-B)
+  FAIL: I1 the bare-element hold door is OPT-IN (darkFixHold, default OFF)
+  FAIL: I2 the link sheet's dark row obeys the SAME toggle
+  FAIL: I3 the refusal diag names reason=hold-off (the honest door=selection)
+  FAIL: I4 the Appearance Dark-web section carries the toggle (default OFF)
+  FAIL: I5 the shared settings index carries the entry (81 -> 82, dated)
+  FAIL: I6 HoldDarkFixTest pins the default-off law + the index entry
+
+RED 32 — the beta114 laws are absent (pristine beta113 tree)

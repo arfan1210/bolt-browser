@@ -1,0 +1,52 @@
+A. the version
+  ok:   A1 build.gradle 252 / 1.4.37-beta105
+  ok:   A2 the CHANGELOG carries the beta105 entry
+B. SPLIT VIEW REPAIR (P1)
+  ok:   B1 the SplitPane focus route owns touches (no child listener clobber)
+  ok:   B2 splitViewOf returns the shared homeView (beta104 read Tab.homeView)
+  ok:   B3 object-tracked pair + unmount + remount
+  ok:   B4 home top refused before creating the tab; failure closes the fresh tab
+  ok:   B5 exit detaches pane views before showTab (home addView no longer throws)
+  ok:   B6 showTab detaches the shared home view from an old parent
+C. VOICE SEARCH COMMIT (P2)
+  ok:   C1 Done and Song route through commitNow (Tier A no longer closes empty)
+  ok:   C2 Tier A stop/watchdog/retry helpers exist
+  ok:   C3 no-match/timeout retries the phone engine, not the download offer
+  ok:   C4 startSys resets the WASM flag; Fast-live cancels off the blocking stop
+  ok:   C5 voice.html one builder; rejected build resets pipe + warm flag
+D. THE BEHAVIORAL PROBES
+  ok:   D1 SplitViewTest carries the four Robolectric probes
+E. THE CLOSE LAW (P1/P2 — a closed container is gone for good)
+  ok:   E1 no reopen/reattach door in any picker, sheet or string
+  ok:   E2 the picker offers exactly the two honest choices on a FREE slot
+  ok:   E3 TabManager.close gained the keep-identity mode; the 1-arg form is a user close
+  ok:   E4 a user close reclaims the container profile at once
+  ok:   E5 a saved-space close is never undoable (nothing crosses a workspace switch)
+  ok:   E6 the kept close names itself in the diag (kept=1)
+  ok:   E7 close-all reclaims every container profile, the list emptied FIRST, one job per name
+  ok:   E8 the workspace switch is the ONE keep-identity caller
+  ok:   E9 undo restores the tab on a BRAND-NEW jar (an honest toast), never the deleted name
+  ok:   E10 the reclaim line: container close n=N profile=<name> delete=1|0 freedBytes=<size>
+  ok:   E11 the delete rides the profile API on the UI thread (ProfileStore.deleteProfile(String))
+  ok:   E12 the shared-slot check precedes the forget; a bounded wait, then the direct tree delete
+  ok:   E13 the forget is NAME-GUARDED (a slot re-mapped since is never touched)
+  ok:   E14 honest toasts: a close frees a slot now; a Copy on a live identity joins it
+F. THE REFERENCE SWEEP (the prune catches edge cases; beta104 jars go)
+  ok:   F1 the sweep keeps what LIVE tabs, SAVED tabs and the cache name
+  ok:   F2 an unreadable session keeps everything; a legacy pid-only tab keeps its slot's mapping
+  ok:   F3 tabs.json + workspaces.json are the saved references; a bad parse is never a guess
+  ok:   F4 stale mappings leave with their orphans, name-guarded
+  ok:   F5 a background sweep asks who is live without building the manager
+G. THE CACHE BUDGET (P3 — every profile; the app data dir under 200 MB)
+  ok:   G1 CacheGuard walks every container profile (Default-only was the beta104 gap)
+  ok:   G2 the 200 MB budget: orphans whole, not-open caches emptied, open caches through the API
+  ok:   G3 no decoration: the shared 24/40 MB budget IS the per-profile ceiling (no dead 50 MB pass)
+  ok:   G4 Close Bolt reclaims orphans synchronously; the checklist reaches every container jar
+  ok:   G5 the webkit API as it really is (1.15: getAllProfileNames / deleteProfile(String))
+H. THE BEHAVIOURAL PROBES
+  ok:   H1 ContainerReclaimTest rides the tree (the close law + the reference sweep, beta104-runnable)
+  ok:   H2 ContainerIdentityTest rides the tree (the keep-identity close + the byte tally)
+  ok:   H3 CacheBudgetTest rides the tree (the brief's acceptance probes)
+  ok:   H4 the beta102 mapped-kept probe is re-pointed to a SAVED tab (the reference law)
+
+GREEN — the beta105 probe passes on this tree

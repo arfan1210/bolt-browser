@@ -1,0 +1,35 @@
+Robolectric tally — v1.4.37-beta107 (vc254) round, 2026-12-31
+================================================================
+tests=205 failures=0 errors=0 skipped=3
+
+beta106: 197/0/0/3
+beta107: +8 — StorageTruthTest +4 (theHoardIsNamed_voiceModels_favicons_trulyUnknown,
+         webviewSubClasses_areSplitOut, prefsTop_namesTheBiggestPrefFile,
+         partialWalk_checkpoints_thenResumesAndCompletes),
+         ReclaimV2Test +3 (inactiveContainerDiet_cachesGo_loginStateStays,
+         danglingProfilePrefs_go_liveOnesStay, filterEviction_builtinListsGo_userListsStay),
+         SplitRatioTest +1 (swapComplement_keepsEachTabItsShare)
+         = 205/0/0/3
+
+The 3 skipped are the standing flake-tolerance labels (unchanged since
+beta105; the tally law counts them, the CI label pins them).
+
+NOTES FROM THIS ROUND'S PROBE-DRIVEN FIXES (who caught what — zai's own
+suite against zai's own code, the probes are the reviewer):
+1. categoriesSumToAndroidData_cacheIsNeverData caught a REAL REGRESSION in
+   the v2 rewrite: s.cache never re-absorbed the httpCache class (the
+   walk counted it, the Snap never moved it) — cache would have read 0 on
+   device. Fixed: the data/cache split is one explicit pass.
+2. webviewSubClasses_areSplitOut caught the classification gap: a profile's
+   Cache/HTTP Cache folded into "profiles" — INVISIBLE to a reader asking
+   "what would a trim free?" webviewMisc is now the cache-class-inside-
+   profiles bucket (trim-able, shown).
+3. partialWalk_checkpoints_thenResumesAndCompletes caught the same-ms
+   deadline hole: elapsedRealtime() > t0+budget passed as "complete" when
+   literally zero time had been spent (Robolectric's ms granularity) —
+   the check is now >= (a zero-budget pass is partial NOW).
+4. prefsTop_namesTheBiggestPrefFile caught the .xml suffix riding the
+   printed name (bolt_dark_verdicts.xml= instead of bolt_dark_verdicts=).
+5. The block-exactness of the first fixtures (100_000 vs 102_400 blocks)
+   restated Android's unit as a LAW in the test names — 4 KB units, dirs
+   included, st_blocks*512.

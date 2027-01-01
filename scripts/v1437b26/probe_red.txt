@@ -1,0 +1,14 @@
+  ok:   1 RED (beta66): the E2 swap never shipped there either (the setter stays the opt-OUT) — the beta66 tree had no dedup
+  ok:   1 RED (beta66): the cached verdict armed the FULL cascade (the light settle + the 300/800/1500 watch probes)
+  ok:   2 RED (beta66): the cached branch arms the full cascade (no dedup — see leg 1)
+  ok:   3 RED (beta66): the GLOBAL counters + the shared reset (the rapid-switch race reads 0/0)
+  ok:   3 sim RED-proof: the beta66 GLOBAL shape reads 0/0 after the concurrent start (the owner's every-page 0/0)
+  ok:   3 sim GREEN: the PER-TAB shape reads tab A's own 2/3 (the race dies by construction)
+  ok:   3 ad-probe: the LIGHT CORE alone blocks doubleclick.net (peterlowe's host-root rule — the first ad page rides covered during the parse gap, the brief's own GUARD)
+  ok:   3 ad-probe: the FULL Fast set blocks googlesyndication.com (EasyList's display-ad core — the heavy wave's own coverage)
+  ok:   4 RED (beta66): only the touchLive gate (no real-idle window)
+  ok:   5 RED (beta66): fast runs the full load on the launch path (the 1179 ms ride)
+  ok:   5 RED (beta66): wave 2 arms on the 10 s idle timer
+  ok:   V RED (beta66): versionCode 213
+
+efficiency_probe_beta67: RED confirmed — tree=/tmp/b66t2 (the full cascade per cached verdict + the global tally + the touchLive-only gate + the 1179 ms launch parse — the beta66 inefficiencies named leg by leg above)

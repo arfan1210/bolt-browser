@@ -26,6 +26,30 @@ public class BookmarksActivity extends BaseListActivity {
     /** "" = root */
     protected String curFolder = "";
 
+    // v1.4.37-beta83 (P1) — THE BATCH LAW OPT-IN: the bookmark rows keep
+    // their long-press OPTIONS sheet (rename/move/delete — the entry
+    // rides the header Select action alone; the sheet stays reachable on
+    // long-press even while a selection is live, by the base's own law).
+    @Override
+    protected boolean batchSelectEnabled() { return true; }
+
+    @Override
+    protected String batchNoun() { return "bookmarks"; }
+
+    @Override
+    protected void onDeleteSelected(List<Object> keys) {
+        // v1.4.37-beta85 (ALSO FIX): the toast counts only SUCCESS — a key
+        // the store never carried (a duplicate selection id, a row that
+        // left between the tap and the sweep) no longer inflates the
+        // announced number (removeBookmark answers since this round).
+        int n = 0;
+        for (Object k : keys) if (k instanceof String) {
+            if (prefs.removeBookmark((String) k)) n++;
+        }
+        Fx.toast(this, "Removed " + n + (n == 1 ? " bookmark" : " bookmarks"));
+        refresh();
+    }
+
     /** v1.3.91 — the sort labels every list screen shares (downloads adds
      *  the two size rows; the order of the first four is identical
      *  everywhere = the consistency ask). */
@@ -50,6 +74,8 @@ public class BookmarksActivity extends BaseListActivity {
         addSearchBar();
         // folder-aware back navigation (rewired after BaseListActivity's finish())
         findViewById(R.id.btn_g_back).setOnClickListener(v -> {
+            // v1.4.37-beta83 (P1) — a live selection exits FIRST
+            if (selMode) { exitSelection(); return; }
             if (!curFolder.isEmpty()) {
                 curFolder = "";
                 refresh();
@@ -57,6 +83,9 @@ public class BookmarksActivity extends BaseListActivity {
                 finish();
             }
         });
+        // v1.4.37-beta83 (P1) — the batch entry's header door (the rows'
+        // own long-press menus stay untouched)
+        addSelectButton();
     }
 
     @Override
@@ -109,6 +138,7 @@ public class BookmarksActivity extends BaseListActivity {
             r.icon = R.drawable.ic_bookmark;
             r.title = title == null || title.isEmpty() ? url : title;
             r.sub = url;
+            r.key = url;   // v1.4.37-beta83 (P1): the batch key (folders never select)
             r.click = v -> {
                 // v1.4.14 — the incognito return route: a bookmark opened
                 // from the incognito side returns to IncognitoActivity
@@ -182,71 +212,68 @@ public class BookmarksActivity extends BaseListActivity {
 
     /** long-press menu for one bookmark */
     protected void bookmarkOptions(final String url, final String title) {
-        List<String> opts = new ArrayList<>();
-        opts.add(getString(R.string.open_in_new_tab));
-        opts.add(getString(R.string.move_to_folder));
-        opts.add(getString(R.string.rename));
-        opts.add(getString(R.string.delete));
-        new AlertDialog.Builder(this)
-                .setTitle(title)
-                .setItems(opts.toArray(new String[0]), (d, w) -> {
-                    if (w == 0) {
-                        // v1.4.14 — open-in-new-tab rides the same return
-                        // route (incognito side stays incognito)
-                        startActivity(Ui.browserOpenIntent(this, url));
-                        finish();
-                    } else if (w == 1) {
-                        pickFolderFor(url);
-                    } else if (w == 2) {
-                        final EditText et = new EditText(this);
-                        et.setText(title);
-                        new AlertDialog.Builder(this)
-                                .setTitle(R.string.rename)
-                                .setView(et)
-                                .setPositiveButton(R.string.save, (d2, w2) -> {
-                                    prefs.renameBookmark(url, et.getText().toString().trim());
-                                    refresh();
-                                })
-                                .setNegativeButton(R.string.cancel, null)
-                                .show();
-                    } else if (w == 3) {
-                        // v1.4.6 — DELETE + UNDO (the user's ask: an undo
-                        // for "deleting anything, be it tab, shortcut,
-                        // bookmark, saved pages etc."; the v1.3.91
-                        // shortcut/folder pattern): the row is captured
-                        // whole with its GLOBAL index, and Undo puts it
-                        // back at the same slot inside the 3.5 s window.
-                        org.json.JSONObject gone = null;
-                        int goneAt = -1;
-                        try {
-                            JSONArray all = prefs.bookmarks();
-                            for (int i = 0; i < all.length(); i++) {
-                                org.json.JSONObject o = all.optJSONObject(i);
-                                if (o != null && o.optString("url").equals(url)) {
-                                    gone = o;
-                                    goneAt = i;
-                                    break;
-                                }
+        // v1.4.37-beta11 (P3): the bookmark row menu joins THE ZEN ACTION
+        // SHEET family (the glyph wells + the red destructive tail); the
+        // handlers ride byte-identical from the beta8 dispatch.
+        List<Ui.ActionRow> rows = new ArrayList<>();
+        rows.add(new Ui.ActionRow(R.drawable.ic_open_new,
+                getString(R.string.open_in_new_tab),
+                "Open it in a fresh tab (the incognito side stays incognito).",
+                false, () -> {
+                    // v1.4.14 — open-in-new-tab rides the same return
+                    // route (incognito side stays incognito)
+                    startActivity(Ui.browserOpenIntent(this, url));
+                    finish();
+                }));
+        rows.add(new Ui.ActionRow(R.drawable.ic_folder,
+                getString(R.string.move_to_folder),
+                "File it under a folder (or make a new one).", false,
+                () -> pickFolderFor(url)));
+        rows.add(new Ui.ActionRow(R.drawable.ic_edit, getString(R.string.rename),
+                "A new name for the bookmark.", false, () ->
+                Ui.inputSheet(this, getString(R.string.rename),
+                        getString(R.string.title_label), title,
+                        getString(R.string.save), name -> {
+                            prefs.renameBookmark(url, name.trim());
+                            refresh();
+                        })));
+        rows.add(new Ui.ActionRow(R.drawable.ic_trash, getString(R.string.delete),
+                "Remove the bookmark — undo puts it back at its slot.", true, () -> {
+                    // v1.4.6 — DELETE + UNDO (the user's ask: an undo
+                    // for "deleting anything, be it tab, shortcut,
+                    // bookmark, saved pages etc."; the v1.3.91
+                    // shortcut/folder pattern): the row is captured
+                    // whole with its GLOBAL index, and Undo puts it
+                    // back at the same slot inside the 3.5 s window.
+                    org.json.JSONObject gone = null;
+                    int goneAt = -1;
+                    try {
+                        JSONArray all = prefs.bookmarks();
+                        for (int i = 0; i < all.length(); i++) {
+                            org.json.JSONObject o = all.optJSONObject(i);
+                            if (o != null && o.optString("url").equals(url)) {
+                                gone = o;
+                                goneAt = i;
+                                break;
                             }
-                        } catch (Throwable ignored) {}
-                        prefs.removeBookmark(url);
-                        refresh();
-                        if (gone != null) {
-                            final org.json.JSONObject back = gone;
-                            final int at = goneAt;
-                            Ui.snackbar(this, getString(R.string.bookmark_removed),
-                                    getString(R.string.undo), () -> {
-                                        try {
-                                            prefs.insertBookmark(Math.min(at,
-                                                    prefs.bookmarks().length()), back);
-                                            refresh();
-                                        } catch (Throwable ignored) {}
-                                    }, Ui.UNDO_MS, null);
                         }
+                    } catch (Throwable ignored) {}
+                    prefs.removeBookmark(url);
+                    refresh();
+                    if (gone != null) {
+                        final org.json.JSONObject back = gone;
+                        final int at = goneAt;
+                        Ui.snackbar(this, getString(R.string.bookmark_removed),
+                                getString(R.string.undo), () -> {
+                                    try {
+                                        prefs.insertBookmark(Math.min(at,
+                                                prefs.bookmarks().length()), back);
+                                        refresh();
+                                    } catch (Throwable ignored) {}
+                                }, Ui.UNDO_MS, null);
                     }
-                })
-                .setNegativeButton(R.string.cancel, null)
-                .show();
+                }));
+        Ui.actionSheet(this, title, "Your saved pages", null, rows);
     }
 
     protected void pickFolderFor(final String url) {
@@ -255,20 +282,17 @@ public class BookmarksActivity extends BaseListActivity {
         opts.add(getString(R.string.root_folder));
         opts.addAll(folders);
         opts.add(getString(R.string.new_folder));
-        new AlertDialog.Builder(this)
-                .setTitle(R.string.move_to_folder)
-                .setItems(opts.toArray(new String[0]), (d, w) -> {
+        // v1.4.37-beta8 (P6): the stock folder picker -> the ZEN choice
+        // sheet + input sheet
+        Ui.choiceSheet(this, getString(R.string.move_to_folder),
+                opts.toArray(new String[0]), -1, w -> {
                     if (w == opts.size() - 1) {
-                        final EditText et = new EditText(this);
-                        new AlertDialog.Builder(this)
-                                .setTitle(R.string.new_folder)
-                                .setView(et)
-                                .setPositiveButton(R.string.add, (d2, w2) -> {
-                                    prefs.moveBookmark(url, et.getText().toString().trim());
+                        Ui.inputSheet(this, getString(R.string.new_folder),
+                                getString(R.string.title_label), "",
+                                getString(R.string.add), name -> {
+                                    prefs.moveBookmark(url, name.trim());
                                     refresh();
-                                })
-                                .setNegativeButton(R.string.cancel, null)
-                                .show();
+                                });
                     } else if (w == 0) {
                         prefs.moveBookmark(url, "");
                         refresh();
@@ -276,38 +300,28 @@ public class BookmarksActivity extends BaseListActivity {
                         prefs.moveBookmark(url, folders.get(w - 1));
                         refresh();
                     }
-                })
-                .setNegativeButton(R.string.cancel, null)
-                .show();
+                });
     }
 
     /** long-press menu for a folder */
     protected void folderOptions(final String folder) {
-        List<String> opts = new ArrayList<>();
-        opts.add(getString(R.string.rename));
-        opts.add(getString(R.string.delete_folder));
-        new AlertDialog.Builder(this)
-                .setTitle(folder)
-                .setItems(opts.toArray(new String[0]), (d, w) -> {
-                    if (w == 0) {
-                        final EditText et = new EditText(this);
-                        et.setText(folder);
-                        new AlertDialog.Builder(this)
-                                .setTitle(R.string.rename)
-                                .setView(et)
-                                .setPositiveButton(R.string.save, (d2, w2) -> {
-                                    prefs.renameFolder(folder, et.getText().toString().trim());
-                                    refresh();
-                                })
-                                .setNegativeButton(R.string.cancel, null)
-                                .show();
-                    } else {
-                        prefs.deleteFolder(folder);
-                        refresh();
-                    }
-                })
-                .setNegativeButton(R.string.cancel, null)
-                .show();
+        // v1.4.37-beta11 (P3): the folder menu joins THE ZEN ACTION SHEET
+        // family; the handlers ride byte-identical.
+        List<Ui.ActionRow> rows = new ArrayList<>();
+        rows.add(new Ui.ActionRow(R.drawable.ic_edit, getString(R.string.rename),
+                "A new name for the folder.", false, () ->
+                Ui.inputSheet(this, getString(R.string.rename),
+                        getString(R.string.title_label), folder,
+                        getString(R.string.save), name -> {
+                            prefs.renameFolder(folder, name.trim());
+                            refresh();
+                        })));
+        rows.add(new Ui.ActionRow(R.drawable.ic_trash, getString(R.string.delete_folder),
+                "Remove the folder — its bookmarks move to the root.", true, () -> {
+                    prefs.deleteFolder(folder);
+                    refresh();
+                }));
+        Ui.actionSheet(this, folder, "A bookmark folder", null, rows);
     }
 
     /** add dialog with optional folder choice; prefilled when launched from the browser */
@@ -343,7 +357,7 @@ public class BookmarksActivity extends BaseListActivity {
         fname.setText(chosen[0].isEmpty() ? getString(R.string.root_folder) : chosen[0]);
         fname.setTextColor(Fx.accentText(this));
         fname.setTextSize(14);
-        fname.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+        fname.setTypeface(com.bolt.browser.util.Ui.bold());
         fname.setPadding(Fx.dp(this, 8), 0, Fx.dp(this, 8), 0);
         frow.addView(fname, new LinearLayout.LayoutParams(0, -2, 1f));
         frow.setOnClickListener(v -> {
@@ -355,21 +369,19 @@ public class BookmarksActivity extends BaseListActivity {
             opts.add(getString(R.string.root_folder));
             opts.addAll(folders);
             opts.add(getString(R.string.new_folder));
-            new AlertDialog.Builder(BookmarksActivity.this)
-                    .setTitle(R.string.folder)
-                    .setItems(opts.toArray(new String[0]), (d2, w2) -> {
+            // v1.4.37-beta8 (P6): the stock folder picker + add form ->
+            // the ZEN choice sheet + form sheet
+            Ui.choiceSheet(BookmarksActivity.this, getString(R.string.folder),
+                    opts.toArray(new String[0]), -1, w2 -> {
                         if (w2 == opts.size() - 1) {
-                            final EditText et = new EditText(BookmarksActivity.this);
-                            new AlertDialog.Builder(BookmarksActivity.this)
-                                    .setTitle(R.string.new_folder)
-                                    .setView(et)
-                                    .setPositiveButton(R.string.add, (d3, w3) -> {
-                                        chosen[0] = et.getText().toString().trim();
+                            Ui.inputSheet(BookmarksActivity.this,
+                                    getString(R.string.new_folder),
+                                    getString(R.string.title_label), "",
+                                    getString(R.string.add), name -> {
+                                        chosen[0] = name.trim();
                                         fname.setText(chosen[0].isEmpty()
                                                 ? getString(R.string.root_folder) : chosen[0]);
-                                    })
-                                    .setNegativeButton(R.string.cancel, null)
-                                    .show();
+                                    });
                         } else if (w2 == 0) {
                             chosen[0] = "";
                             fname.setText(R.string.root_folder);
@@ -377,24 +389,21 @@ public class BookmarksActivity extends BaseListActivity {
                             chosen[0] = folders.get(w2 - 1);
                             fname.setText(chosen[0]);
                         }
-                    })
-                    .setNegativeButton(R.string.cancel, null)
-                    .show();
+                    });
         });
         wrap.addView(frow, new LinearLayout.LayoutParams(-1, -2));
-        new AlertDialog.Builder(this)
-                .setTitle(R.string.add_bookmark)
-                .setView(wrap)
-                .setPositiveButton(R.string.add, (d, w) -> {
+        Ui.showFormSheet(this, getString(R.string.add_bookmark),
+                java.util.Collections.singletonList(wrap), getString(R.string.add), () -> {
                     String title = etTitle.getText().toString().trim();
                     String u = etUrl.getText().toString().trim();
                     if (title.isEmpty()) title = Fx.hostOf(u);
                     if (u.startsWith("http")) {
                         prefs.addBookmark(title, u, chosen[0]);
                         refresh();
+                        return true;
                     }
-                })
-                .setNegativeButton(R.string.cancel, null)
-                .show();
+                    Fx.toast(this, "Enter a full https:// address");
+                    return false;
+                });
     }
 }

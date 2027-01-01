@@ -1,0 +1,40 @@
+== 1. CATALOG NOT EVERY TIER ==
+  FAIL: 0 the beta87 stamp (234 / 1.4.37-beta87)
+  FAIL: 1a the catalog-scope gate (the catalog rows parse ONLY under ultra/ublock/custom)
+  FAIL: 1b the scope gate rides inside the fast-truth block, ahead of the catalog loop (the beta64 outer law untouched)
+  FAIL: 1c the custom downloaded lists keep the beta63 law (outside the catalog scope — a user-added list is never 'the catalog')
+  FAIL: 1d the law is dated in the source
+  FAIL: 1e the catalog row names the REAL ride (the picker's honest word; balanced/strong/fast parse none)
+  ok:   1f the custom-list row keeps its own true ride word (the beta64-era pin rides the custom row now)
+== 2. THE CORE WAVE + THE FULLWAIT REMOVAL ==
+  FAIL: 2a THE CORE WAVE: easylist + agmobile join the light stage at every protection tier (wave 1 == the FAST_SET; the display-ad core is live before the first subresource)
+  ok:   2b the fast tier keeps its byte-identical beta67 law (fast4 light + easylist at first paint)
+  ok:   2c the beta62 split + the ublock full-load law survive byte-identical (the era pins)
+  FAIL: 2d the ready line names the core wave at the protection tiers (fast keeps the pinned stage=light word)
+  FAIL: 2e THE FULLWAIT REMOVAL: the method + both call sites left the tree (the owner's order)
+  FAIL: 2f the honest NON-BLOCKING read replaces the block (once per process: pending=1 names the wave-2 state)
+  FAIL: 2g the first-doc CORE wait at the 1800 ms bound (covers the core wave's field-class parse)
+  FAIL: 2h the pageCss bridge paces the CORE (first-frame CSS immediate)
+  ok:   2i the first-doc kick STAYS (wave 2 fires at the first request, non-blocking; fullReady feeds the asyncfull line)
+  FAIL: 2j the kick's own dated law (the wait died; the fire stays)
+== 3. LIVE-APPLY: THE PRESET GEN BUMP + THE CACHE CLEAR ==
+  FAIL: 3a the preset generation + the bump door
+  FAIL: 3b the generation rides the fingerprint (a commit NEVER reads unchanged)
+  FAIL: 3c the pill's commit channel bumps (the tier-to-tier apply always fires)
+  FAIL: 3d the FilterLists picker's commit channel bumps (both doors)
+  ok:   3e the Off commit never bumps (the beta86 law: no parse follows an Off)
+  FAIL: 3f THE CACHE CLEAR: the sweep clears the dead-generation sheets at every publish (weakening actually shows live; the 32-slot LRU stops paying the old tier's memory)
+  ok:   3g the beta86 post-parse reload leg rides every publish (the preservation pin)
+== 4. RAPID SWITCHING: THE SUPERSEDE SKIP + THE MEMORY BOUNDS ==
+  FAIL: 4a THE SUPERSEDE SKIP: a parse whose state moved mid-run is abandoned (no publish of a stale tier; the floor exempt)
+  ok:   4b the abandoned parse records NO fp and drains NO automaton (the queued load serves the new state)
+  FAIL: 4c the fragment release (the merge peak bounds — 'ultra bounded, mem sane')
+  ok:   4d the debounce laws survive (the 600 ms preset window + the 8 s settle; the beta86 pins)
+== 5. THE PRESERVATION PINS (the round must not break the law) ==
+  ok:   5a Fast ⊂ Balanced ⊂ Strong (the beta86 monotone law, asserted on the literal arrays)
+  ok:   5b ultra's built-ins == strong's (the beta86 law)
+  ok:   5c the ultra player guard + the covers ride wave 2 with the catalog (ultra keeps uBlock FULL)
+  ok:   5d the beta64 gate comment keeps its pinned name (the fast law unchanged)
+  ok:   5e the Off commit clears the reload flag (the beta86 law)
+
+FAILURES: 20

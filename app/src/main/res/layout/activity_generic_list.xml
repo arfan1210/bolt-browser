@@ -1,26 +1,37 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- v1.3.34 — modern list screen: 64dp header with round-ripple controls and
-     a 22sp medium title (the Google apps header scale); rows render as
-     separate rounded cards inset from the screen edge (see bg_row +
-     BaseListActivity's spacing decoration). -->
+<!-- v1.4.37-beta6 (WIP 7 P4) — THE ZEN LIST CHROME (the alignment pass):
+     every BaseListActivity screen (History, SiteDark, FilterLists,
+     Userscripts, Downloads, Bookmarks, …) + the generic screens
+     (Appearance, Backup, PasswordVault, WallpaperAdjust, Workspaces)
+     now share IDENTICAL chrome with ZenSubActivity by construction:
+     a 0dp-elevation header (44dp back + 18sp medium title), the 1px BOTTOM
+     HAIRLINE (the only separator — no shadow), and 16dp content padding
+     (the spatial law). Same ids as always — zero code churn. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:orientation="vertical" android:layout_width="match_parent" android:layout_height="match_parent"
     android:background="?attr/colorBg">
     <LinearLayout android:orientation="horizontal" android:layout_width="match_parent"
-        android:layout_height="64dp" android:gravity="center_vertical"
-        android:paddingStart="10dp" android:paddingEnd="10dp">
+        android:layout_height="52dp" android:gravity="center_vertical"
+        android:paddingStart="6dp" android:paddingEnd="6dp">
         <ImageButton android:id="@+id/btn_g_back" android:layout_width="44dp" android:layout_height="44dp"
             android:src="@drawable/ic_back" android:background="@drawable/bg_item_round"
             android:contentDescription="@string/back" android:tooltipText="@string/back"/>
         <TextView android:id="@+id/tv_g_title" android:layout_width="0dp" android:layout_height="wrap_content"
-            android:layout_weight="1" android:layout_marginStart="10dp" style="@style/BoltTitle"/>
+            android:layout_weight="1" android:layout_marginStart="6dp"
+            android:textSize="18sp" android:fontFamily="sans-serif-medium"
+            android:textColor="?attr/colorText"/>
         <ImageButton android:id="@+id/btn_g_action" android:layout_width="44dp" android:layout_height="44dp"
             android:src="@drawable/ic_plus" android:background="@drawable/bg_item_round" android:visibility="gone"
             android:contentDescription="@string/new_tab" android:tooltipText="@string/new_tab"/>
     </LinearLayout>
+    <!-- the 1px hairline (ZenTokens.hairline paints at runtime via the
+         theme's colorOutline — the attr resolves per skin; the redesigned
+         skin's outline IS the zen hairline) -->
+    <View android:id="@+id/v_g_hairline" android:layout_width="match_parent"
+        android:layout_height="1dp" android:background="?attr/colorOutline"/>
     <androidx.recyclerview.widget.RecyclerView android:id="@+id/rv_g"
         android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1"
-        android:paddingStart="14dp" android:paddingEnd="14dp" android:paddingTop="4dp"
+        android:paddingStart="16dp" android:paddingEnd="16dp" android:paddingTop="4dp"
         android:paddingBottom="16dp" android:clipToPadding="false" android:overScrollMode="never"/>
     <TextView android:id="@+id/tv_g_empty" android:layout_width="match_parent" android:layout_height="wrap_content"
         android:gravity="center" android:text="@string/empty" android:textColor="?attr/colorTextDim"

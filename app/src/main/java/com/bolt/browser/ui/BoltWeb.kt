@@ -40,11 +40,50 @@ open class BoltWeb(context: Context) : WebView(context) {
     /** set by the browser; wraps every selection ActionMode callback. */
     @JvmField var actionModeWrapper: ((ActionMode.Callback) -> ActionMode.Callback)? = null
 
+    /** v1.4.37-beta2 (P6) — a text-selection ActionMode is LIVE (set true
+     *  in startActionMode when a mode opens, false in SelectionActions'
+     *  onDestroyActionMode): the pull-to-refresh gate reads this — a
+     *  selection must never turn into a refresh. */
+    @JvmField var actionModeActive = false
+
+    // ------------------------------------------------------------ v1.4.37-beta35 (P7)
+    // THE AUTOFILL STRUCTURE DIAG (the field: "are your diagnostics not
+    // able to pinpoint the issues?" — the pw-fill ladder's missing rungs):
+    // the framework asking the WebView for its (virtual) autofill structure
+    // is the PROOF the opt-in reached the view; the commit itself still
+    // names its fate through the pw google filled/nofill lines. Deduped —
+    // one line per 4 s per view.
+
+    private var lastAfDiag = 0L
+
+    override fun onProvideAutofillVirtualStructure(
+            structure: android.view.ViewStructure, flags: Int) {
+        super.onProvideAutofillVirtualStructure(structure, flags)
+        afDiag("virt")
+    }
+
+    override fun onProvideAutofillStructure(
+            structure: android.view.ViewStructure, flags: Int) {
+        super.onProvideAutofillStructure(structure, flags)
+        afDiag("top")
+    }
+
+    private fun afDiag(kind: String) {
+        try {
+            val now = android.os.SystemClock.uptimeMillis()
+            if (now - lastAfDiag < 4000L) return
+            lastAfDiag = now
+            com.bolt.browser.util.Diag.log(
+                    context.applicationContext, "af structure kind=" + kind)
+        } catch (_: Throwable) {}
+    }
+
     override fun startActionMode(callback: ActionMode.Callback): ActionMode? {
         val w = actionModeWrapper
         val mode = if (w != null) super.startActionMode(w.invoke(callback))
                 else super.startActionMode(callback)
         freshRect(mode)
+        if (mode != null) actionModeActive = true
         return mode
     }
 
@@ -53,6 +92,7 @@ open class BoltWeb(context: Context) : WebView(context) {
         val mode = if (w != null) super.startActionMode(w.invoke(callback), type)
                 else super.startActionMode(callback, type)
         freshRect(mode)
+        if (mode != null) actionModeActive = true
         return mode
     }
 
@@ -62,5 +102,37 @@ open class BoltWeb(context: Context) : WebView(context) {
         if (mode == null) return
         post { try { mode.invalidateContentRect() } catch (_: Throwable) {} }
         postDelayed({ try { mode.invalidateContentRect() } catch (_: Throwable) {} }, 350)
+    }
+
+    // ------------------------------------------------------------ v1.4.37-beta76 (T3)
+    // THE WEBVIEW INPUT PROBE (the brain's beta76 brief: the center-tap
+    // drop needed the WebView-level arrival witness — the page-side
+    // pointerup counter alone cannot tell a dispatch drop from a synth
+    // miss). The DOWN/UP arrival stamps: monotonic counters stamped in
+    // onTouchEvent BEFORE the super call (observation only — the delivery
+    // is never altered, the super's own answer returns untouched; a view
+    // whose onTouchEvent runs AT ALL has received the input, whatever it
+    // does next). The touch-drop diagnostic reads the DOWN counter around
+    // a tap (the baseline before the child delivery at the DOWN-note, the
+    // re-read at the ~800 ms check): advanced = the input ARRIVED at the
+    // WebView (arrived=1); unchanged = it never did (the dispatch-drop
+    // class). The UP counter rides beside it (the release witness — a
+    // future round's read).
+    // v1.4.37-beta77 (T2) — THE UP WITNESS READ: the drop-check now reads
+    // the UP counter the same baseline/re-read way (the 'touch synth'
+    // line's up= bit): the UP that never reaches the WebView names the
+    // release-consumed class against the renderer-synth one (up=1, no
+    // page pointerup). The stamps stay observation-only.
+
+    @JvmField var inputDownSeq = 0L
+    @JvmField var inputUpSeq = 0L
+
+    override fun onTouchEvent(event: android.view.MotionEvent): Boolean {
+        try {
+            val a = event.actionMasked
+            if (a == android.view.MotionEvent.ACTION_DOWN) inputDownSeq++
+            else if (a == android.view.MotionEvent.ACTION_UP) inputUpSeq++
+        } catch (_: Throwable) {}
+        return super.onTouchEvent(event)
     }
 }
