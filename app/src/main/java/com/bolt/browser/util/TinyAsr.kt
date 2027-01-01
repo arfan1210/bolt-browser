@@ -12,6 +12,7 @@ import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
 import java.io.FileInputStream
+import java.io.InputStream
 import java.io.FileOutputStream
 import java.io.RandomAccessFile
 import java.net.HttpURLConnection
@@ -350,8 +351,12 @@ object TinyAsr {
     fun adoptOrphanArchive(c: Context, packBytes: Long, vadBytes: Long): Boolean {
         try {
             if (!VoiceArchiveStore.available()) return false
+            // the REAL keep pref key is keepVoiceModels (the read/write pair
+            // below) — the first draft checked a wrong name and the test
+            // drove it out (a wrong key meant re-adoption at every start,
+            // which would also overwrite a user's explicit OFF)
             val p = Prefs.get(c)
-            if (p.has("voiceKeepModels")) return false
+            if (p.has("keepVoiceModels")) return false
             val asr = VoiceArchiveStore.find(c, VoiceArchiveStore.ASR_NAME)
                     ?: return false
             if (asr.size != packBytes) return false

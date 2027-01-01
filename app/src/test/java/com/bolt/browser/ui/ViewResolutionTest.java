@@ -26,6 +26,17 @@ import static org.junit.Assert.assertTrue;
  * VIEW-capable component — the MAIN face (.ui.BrowserActivity, always
  * enabled, never icon-switched); the icon aliases carry LAUNCHER ONLY.
  *
+ * v1.4.37-beta117 (P5, zai-2) — THE BETA2 BOUNDARY (links vs files): the
+ * LINK doors (http/https + BROWSABLE) stay on the MAIN face — the beta2
+ * RMX2020 corpse was exactly those. The FILE doors (DEFAULT + file and
+ * content schemes + the Bolt-renders-it mimes: html, xhtml, plain, any
+ * text-class, xml, svg, plus the .mht family incl. the MiXplorer
+ * octet-stream+path case) ride the THEMED ALIAS SET — the chooser row
+ * for .html and .mht then draws the CURRENT themed icon (the owner's
+ * Image C corpse: the row wore the main face's default black-square
+ * icon). Exactly one alias enabled at all times; the flip is
+ * enable-first (AppIconSwitch.apply).
+ *
  * Robolectric resolves against the REAL merged manifest, so these
  * probes are the install-time guarantee, not a source pin.
  */
@@ -113,5 +124,96 @@ public class ViewResolutionTest {
         android.content.pm.ResolveInfo ri = RuntimeEnvironment.application
                 .getPackageManager().resolveActivity(pt, 0);
         assertNotNull("PROCESS_TEXT resolves (the Search in Bolt row)", ri);
+    }
+
+    // ---------------- v1.4.37-beta117 (P5, zai-2): the FILE doors ----
+
+    private android.content.pm.ResolveInfo fileResolve(String uri, String mime) {
+        Intent i = new Intent(Intent.ACTION_VIEW);
+        i.setDataAndType(Uri.parse(uri), mime);
+        i.setPackage(packageName());
+        return RuntimeEnvironment.application.getPackageManager()
+                .resolveActivity(i, android.content.pm.PackageManager.MATCH_DEFAULT_ONLY);
+    }
+
+    @Test
+    public void fileHtml_resolvesTheEnabledAlias_notTheMainFace() {
+        android.content.pm.ResolveInfo ri =
+                fileResolve("content://downloads/foo.html", "text/html");
+        assertNotNull("a file text/html VIEW intent resolves", ri);
+        assertTrue("the file door lands on an ALIAS (the themed-icon row)",
+                ri.activityInfo != null && ri.activityInfo.targetActivity != null);
+        assertEquals("the enabled alias is IconDefault (the shipped default)",
+                CLASS_BASE + ".ui.IconDefault", ri.activityInfo.name);
+    }
+
+    @Test
+    public void fileMht_octetStreamPath_resolvesTheAlias() {
+        // the owner's (f) exact case: MiXplorer hands an .mht with the
+        // unknown-mime octet-stream + the extension in the path
+        android.content.pm.ResolveInfo ri =
+                fileResolve("content://media/external/downloads/notes.mht",
+                        "application/octet-stream");
+        assertNotNull("the MiXplorer-style .mht resolves the alias door", ri);
+        assertTrue(ri.activityInfo != null && ri.activityInfo.targetActivity != null);
+    }
+
+    @Test
+    public void fileDoor_followsTheIconTheme_theRowWearsTheCurrentIcon() {
+        // the owner's (g): switch the icon theme -> the chooser row's icon
+        // follows. Enable Pika, disable Default (AppIconSwitch's enable-first
+        // ordering): the .html row now resolves Pika with PIKA's icon resId.
+        android.content.pm.PackageManager pm =
+                RuntimeEnvironment.application.getPackageManager();
+        String def = CLASS_BASE + ".ui.IconDefault";
+        String pika = CLASS_BASE + ".ui.IconPika";
+        try {
+            pm.setComponentEnabledSetting(new android.content.ComponentName(packageName(), pika),
+                    android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_ENABLED,
+                    android.content.pm.PackageManager.DONT_KILL_APP);
+            pm.setComponentEnabledSetting(new android.content.ComponentName(packageName(), def),
+                    android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_DISABLED,
+                    android.content.pm.PackageManager.DONT_KILL_APP);
+            android.content.pm.ResolveInfo ri =
+                    fileResolve("content://downloads/foo.html", "text/html");
+            assertNotNull("the file door survives the theme flip (never zero)", ri);
+            assertEquals("the row follows the CURRENT theme (Pika)",
+                    pika, ri.activityInfo.name);
+            assertTrue("the resolved component carries the themed icon resId",
+                    ri.activityInfo.icon != 0);
+        } finally {
+            pm.setComponentEnabledSetting(new android.content.ComponentName(packageName(), pika),
+                    android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_DEFAULT,
+                    android.content.pm.PackageManager.DONT_KILL_APP);
+            pm.setComponentEnabledSetting(new android.content.ComponentName(packageName(), def),
+                    android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_DEFAULT,
+                    android.content.pm.PackageManager.DONT_KILL_APP);
+        }
+    }
+
+    @Test
+    public void linkDoor_neverAnswersAFileIntent_theBoundaryHolds() {
+        // THE BETA2 BOUNDARY: the MAIN face carries the LINK doors only —
+        // with every alias disabled (a moment that never persists, but the
+        // boundary's proof), a file text/html intent must NOT resolve to
+        // the MAIN face (the old black-square row's source).
+        android.content.pm.PackageManager pm =
+                RuntimeEnvironment.application.getPackageManager();
+        String def = CLASS_BASE + ".ui.IconDefault";
+        try {
+            pm.setComponentEnabledSetting(new android.content.ComponentName(packageName(), def),
+                    android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_DISABLED,
+                    android.content.pm.PackageManager.DONT_KILL_APP);
+            android.content.pm.ResolveInfo ri =
+                    fileResolve("content://downloads/foo.html", "text/html");
+            assertTrue("no file door on the MAIN face (the row can never wear "
+                            + "the old default icon)",
+                    ri == null || (ri.activityInfo != null
+                            && !ri.activityInfo.name.endsWith(".ui.BrowserActivity")));
+        } finally {
+            pm.setComponentEnabledSetting(new android.content.ComponentName(packageName(), def),
+                    android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_DEFAULT,
+                    android.content.pm.PackageManager.DONT_KILL_APP);
+        }
     }
 }

@@ -86,7 +86,7 @@ object VoiceArchiveStore {
 
     /** a committed row's uri + SIZE column (the cheap verify; the full
      *  sha256 rides the write/adopt/migrate doors only). */
-    class Row(val uri: Uri, val size: Long)
+    class Row(@JvmField val uri: Uri, @JvmField val size: Long)
 
     /** the archive bytes (a committed row's stream; null when absent). */
     @JvmStatic
@@ -122,7 +122,7 @@ object VoiceArchiveStore {
             cv.put(MediaStore.MediaColumns.RELATIVE_PATH, DIR_NOTE)
             cv.put(MediaStore.MediaColumns.IS_PENDING, 1)
             val p = r.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, cv)
-                    ?: return fail(p)
+                    ?: return fail(null)   // nothing inserted — nothing to clean
             pending = p
             var wrote = 0L
             java.io.FileInputStream(src).use { inp ->
@@ -165,7 +165,7 @@ object VoiceArchiveStore {
             if (r.update(p, fin, null, null) < 1) return fail(p)
             return p
         } catch (_: Throwable) {
-            return fail(p)
+            return fail(pending)
         }
     }
 

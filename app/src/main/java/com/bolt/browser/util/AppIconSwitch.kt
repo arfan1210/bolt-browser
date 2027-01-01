@@ -184,6 +184,15 @@ object AppIconSwitch {
                         PackageManager.COMPONENT_ENABLED_STATE_DISABLED,
                         PackageManager.DONT_KILL_APP)
             }
+            // v1.4.37-beta117 (P5.4, zai-2) — THE DOOR-SHAPE DIAG: the flip
+            // carries the FILE doors (the chooser's .html/.mht row draws the
+            // CURRENT themed icon — the enabled alias) while the LINK doors
+            // (http/https + BROWSABLE) live on the always-enabled MAIN
+            // activity (the beta2 RMX2020 boundary, recorded in the HANDBACK).
+            try {
+                com.bolt.browser.util.Diag.log(ctx, "icon theme apply aliases=" + COUNT
+                        + " fileDoor=alias linkDoor=main")
+            } catch (_: Throwable) {}
             // pass 3: the real activity is not a launch face — restore its
             // manifest default so no ancient flip lingers on it (it has no
             // launcher filter anymore, so enabled is its harmless default)

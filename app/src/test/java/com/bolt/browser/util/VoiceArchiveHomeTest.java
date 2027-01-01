@@ -69,8 +69,8 @@ import static org.junit.Assert.assertTrue;
 public class VoiceArchiveHomeTest {
 
     // the synthetic payloads (incompressible random — the gz ~= payload)
-    private static final long SYN_PACK = 1_234_567L;
-    private static final long SYN_VAD = 234_567L;
+    private static final long SYN_PACK = 31_500_000L;   // over the 30MB floor
+    private static final long SYN_VAD = 1_100_000L;      // over the 1MB floor
 
     /** the in-test media provider (the beta116 house pattern). */
     public static class FakeMediaProvider extends ContentProvider {
@@ -309,7 +309,7 @@ public class VoiceArchiveHomeTest {
         vgz.delete();
 
         // the pref was never written (the clear-data orphan state)
-        try { Prefs.get(ctx).remove("voiceKeepModels"); } catch (Throwable ignored) {}
+        try { Prefs.get(ctx).remove("keepVoiceModels"); } catch (Throwable ignored) {}
         assertFalse(TinyAsr.keepModels(ctx));
         assertTrue("the orphan is adopted", TinyAsr.adoptOrphanArchive(ctx, pGzLen, vGzLen));
         assertTrue("keep is ON after adoption", TinyAsr.keepModels(ctx));
@@ -323,7 +323,7 @@ public class VoiceArchiveHomeTest {
 
         // a mismatched pair is not adopted
         resetPrefs();
-        try { Prefs.get(ctx).remove("voiceKeepModels"); } catch (Throwable ignored) {}
+        try { Prefs.get(ctx).remove("keepVoiceModels"); } catch (Throwable ignored) {}
         assertFalse(TinyAsr.adoptOrphanArchive(ctx, pGzLen + 1, vGzLen));
         assertFalse(TinyAsr.keepModels(ctx));
     }
