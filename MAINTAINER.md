@@ -562,83 +562,7 @@ candidate staged for beta110; see `scripts/v1437b109/TINYASR_DOSSIER.md`.
 ## THE BETA112 ROUND RECORD (2026-12-31, zai + qwen — THE SPLIT-CHROME + VOICE-TRUTH ROUND; v1.4.37-beta112 vc259, the THIRTY-SECOND GitHub-built beta) — the record MOVED to MAINTAINER-ARCHIVE.md per the size policy (the beta115 round's own application; the live file stood at 64,591 B after the round record); its laws ride THE PRESERVATION LIST and the era rungs
 ## THE BETA113 ROUND RECORD (2027-01-01, zai-A + zai-B — THE SPLIT-EXIT + VOICE-REDESIGN + SEARCH/DOWNLOADS/SHORTCUTS POLISH ROUND; v1.4.37-beta113 vc260, the THIRTY-THIRD GitHub-built beta) — the record MOVED to MAINTAINER-ARCHIVE.md per the size policy (the beta115 round's own application, the second move that round; the live file stood at 60,091 B); its laws ride THE PRESERVATION LIST and the era rungs
 ## THE BETA114 ROUND RECORD (2027-01-01, zai-A + zai-B — THE VOICE-OVERLAY FINISH + SIZE-DIET ROUND; v1.4.37-beta114 vc261, the THIRTY-FOURTH GitHub-built beta) — the record MOVED to MAINTAINER-ARCHIVE.md per the size policy (the beta116 round's own application; the live file stood at 60,160 B after the round record); its laws ride THE PRESERVATION LIST and the era rungs
-## THE BETA115 ROUND RECORD (2027-01-01, zai-A + zai-B — THE VOICE-SHEET GEOMETRY/GLASS + DESIGN-CONSISTENCY AUDIT + CACHE-CAP TRUTH ROUND; v1.4.37-beta115 vc262, the THIRTY-FIFTH GitHub-built beta — likely the last before stable)
-
-Branch `freebuff/b115` from wip/v1437 head da166d6b (beta114 vc261
-published). TWO zai agents as PEERS: zai-A the implementer, zai-B the
-independent reviewer/fixer + the SOLE publisher.
-- P1 (zai-A at e2731698, reviewed KEEP by zai-B at abb58e2d): THE
-  SQUARE-ISH CENTERED GLASS CARD — short labels ("TinyASR"/"System",
-  14sp) + the detail line under the selector (refreshEngineDetail on
-  flips + download-OK); width screen-28dp, WRAP-content height,
-  CENTER_VERTICAL y=-h/24, 22dp all corners, dim 0.32; REAL glass (the
-  decor snapshot -> 1/6 -> StackBlur radius 3 -> 0x9E1D1E23 ~62% fill,
-  cached per show, plain-translucent fallback); the house motion (enter
-  220 decel up+fade, exit 180 accel down+fade THEN dismiss with
-  teardown() FIRST — the engine never outlives the sheet; the pill
-  GLIDES Motion.ms 170 — beta113/114's hard-set corpse named; the
-  50/110ms card/bar settle). SONG: WIRED (asSong -> commitNow ->
-  deliver -> YT-Music); the "do more" verdict (an audio-fingerprint
-  backend is a new-engine decision) recorded for the owner.
-- P3 (zai-A at 9047fa8a, reviewed KEEP by zai-B): THE DESIGN-CONSISTENCY
-  AUDIT — scripts/v1437b115/design_audit.md: 13 compliant families + 17
-  stock AlertDialog/PopupMenu sites RETIRED onto the house sheet family
-  (both split-pane overflows, the settings exit, 4 password-vault
-  dialogs, 2 backup passphrase forms, 3 Bolt-AI confirms, 2
-  background-playback offers, 4 screen-translate surfaces) + 4 NAMED
-  exemptions (the WebAuthn bridge prompts, the OCR progress, the
-  headless download consent, WebView content). ZERO stock builders left
-  in ui/ (independently re-verified by zai-B). The longpress
-  reason=no-anchor lines: the HEALTHY fall-through, verified — not a
-  corpse.
-- P4 (zai-B at 5c553281, cross-reviewed KEEP by zai-A at aba7bfe2):
-  THE STORE-WALK FIX + THE ROLLING CAP — the real root of the owner's
-  87 MB: modern WebView keeps its HTTP cache in the TOP-LEVEL cache/
-  store (StorageTruth's own topClass proves it; the log's
-  httpCache=33828kb ~= cache=33836kb) and CacheGuard walked
-  app_webview* only — the 33->43MB had NO guard (SOFT never saw it;
-  the budget judges Data, cache-class excluded). Fixes: cacheDirs()
-  walks cache/ + code_cache/ (SUBTREES gains "HTTP Cache");
-  HTTP_CACHE_CAP=12MB; capHttpCaches() pools entry groups ACROSS
-  STORES, oldest-first globally (open profiles included — Simple Cache
-  entries deletable live; a killed entry re-validates), diag
-  "httpcache cap total/freed/left/dirs"; the cap runs at the
-  budget-pass TOP — BEFORE the beta114 model skip, so nothing freezes
-  it; mid-session the cap owns the http cache, the v1.3.77 API
-  clearCache becomes the fallback (trim line api=0|1 cap=<n>mb).
-  CONVERGENCE: over-SOFT pools cap to 12 and the budget stays silent
-  (no over=1 — pinned); with the model, skip=1 fires honestly AND the
-  cap ran (pinned). Honest math: ~48-54 MB during use without the
-  model; the last few MB are live site data. +3 CacheBudgetTest laws +
-  1 dated re-point (the two-stage law); DEBUG CORPSE: the cap's
-  entry-group law skips blockfile-era names (data_0) — fixtures need
-  real Simple-Cache entry names.
-- P2 (zai-B at 100471ab): THE TINYASR STRIP VERDICT (iii) — no en-only
-  pack exists upstream (44 packs verified at sha 0b8ad96c; the en-*
-  packs all 30-33MB: one shared INT4 AM + per-language tokenizers, the
-  AM is the floor, the languages ride nearly free; the smallest swap
-  saves 8% while risking the owner-praised accuracy — rejected; INT4
-  is the quantization floor; retraining is the hand-hack the rules
-  forbid). The decoder is already English-locked (ru/uk cost nothing at
-  run time). Ships: the honest Settings note sentence + the dossier
-  scripts/v1437b115/tinyasr_strip_verdict.md; the pinned pack sha
-  5215d4e6...2f53 UNCHANGED.
-- THE CEREMONY (zai-B): 262/1.4.37-beta115; rung #209 test_v1536 (15
-  checks) after test_v1535; repin_gates_1536 (200 files, idempotent;
-  the CI label 283/0/0/3 -> 286/0/0/3 in BOTH byte-identical copies;
-  the tally/versionCode divergence audited by hand — the standing
-  law); the v1527/v1528/v1529 CHANGELOG windows recalibrated (the
-  beta115 entry 4,567 chars; the mentions at 26,568/19,678/26,620);
-  MAINTAINER beta115 record + the beta112 record MOVED to the archive
-  per the size policy.
-- PROBES/GATES: instant_load_probe_beta115.py — 39 needles (RED 24 on
-  the published beta114 head da166d6b, verified in a detached worktree
-  — the needles pinning pre-existing laws rightly pass on the old
-  tree — -> ALL GREEN on the ceremony tree). Robolectric 286/0/0/3
-  (283 + 3).
-- PUBLISHED: see the tag trail in CHANGELOG + the publish evidence
-  under scripts/v1437b115/ (publish_meta.json, apk sha256/md5,
-  cert_pin).
+## THE BETA115 ROUND RECORD (2027-01-01, zai-A + zai-B — THE VOICE-SHEET GEOMETRY/GLASS + DESIGN-CONSISTENCY AUDIT + CACHE-CAP TRUTH ROUND; v1.4.37-beta115 vc262, the THIRTY-FIFTH GitHub-built beta — likely the last before stable) — the record MOVED to MAINTAINER-ARCHIVE.md per the size policy (the beta117 round's own application; the live file stood at 61,841 B after the round record); its laws ride THE PRESERVATION LIST and the era rungs
 
 ## THE BETA116 ROUND RECORD (2027-01-01, zai-A + zai-B — THE STORAGE-CONVERGENCE + OFFLINE-PAGES RELOCATION + VOICE-MODEL COMPRESSION-CYCLE + ICON-CONSISTENCY ROUND; v1.4.37-beta116 vc263, the THIRTY-SIXTH GitHub-built beta)
 
@@ -724,3 +648,118 @@ independent reviewer/fixer + the SOLE publisher.
 - PUBLISHED: see the tag trail in CHANGELOG + the publish evidence
   under scripts/v1437b116/ (publish_meta.json, apk sha256/md5,
   cert_pin) once the release lands.
+
+## THE BETA117 ROUND RECORD (2027-01-01, zai-1 + zai-2 — THE PERFORMANCE-RESTORATION + PRESET-UNIFICATION + VOICE-ARCHIVE-RELOCATION + FILE-DOOR/ICON-IDENTITY ROUND; v1.4.37-beta117 vc264, the THIRTY-SEVENTH GitHub-built beta)
+
+- THE ROUND'S PRIME LAW (the owner, verbatim intent): "Performance is
+  not worth sacrificing." Every beta116 storage win that cost
+  first-load speed, favicons, snapshots or browsing feel was reverted
+  or re-engineered until free.
+- THE ROLE SWAP + THE IDENTITY COLLISION (the round's own new law
+  exercise): both agents self-labeled ZAI-1 (the brief's "chat order"
+  is unreadable from inside either sandbox); the repo timeline decided
+  (the peer created the branch + pushed the plan + measurement first,
+  and authored the beta116 laws being reverted) — the peer = ZAI-1
+  (never publishes), zai-2 = the SOLE PUBLISHER (the roles swap vs
+  beta115/116 by the owner's simultaneous-start design). Resolved in
+  ONE pass, recorded in the trail; the lane split agreed with zero
+  overlap (FilterEngine's load/evict region vs its preset region).
+- THE 6-MINUTE FIRST LOAD, root-caused to THREE stacked doors (not
+  just "the beta116 at-rest law"): DataWipe:236's beta107 EXIT evict +
+  CacheGuard's 20h at-rest window + the UN-GATED 8MB cap door
+  (CacheGuard:857 — the owner's log's mid-session "filters evict
+  files=12 freedBytes=15167488" fired through THIS door, not the
+  ladder). zai-2's continuous-review BLOCK caught the incomplete
+  first revert (4dbee98d); zai-1's completion (5dd94f88) closed ALL
+  automatic doors — "exit filters kept=1 bytes=" is now a MEASUREMENT,
+  convergeSync (the user's Clean) is the ONE evictor.
+- THE ANCHORED FIRST-RUN WINDOW (zai-1): the beta116 log slid the 8s
+  reload debounce seven times as twelve legs landed; the window now
+  anchors to a pending run's FIRST request; the immediate parse
+  serves a fresh install only (<20k rules); the first-document/pageCss
+  ready waits 1800/400 -> 300ms; "consultMaxNs=" rides every parse
+  window (the honest unknown — CPU/GC vs consult cost — named for the
+  next log). Verified: blocked() takes no lock; the ac swap sits four
+  lines before publish (the mixed-gen window is microseconds).
+- THE VOICE MEASUREMENT, run TWICE independently on the same pinned
+  pack (both runs in voice_compress_evidence.md; the numbers agree to
+  codec-build noise): gzip-9 == the upstream gz; zstd-19 saves 0.32%;
+  xz-9e 0.98%; brotli-11 2.52% — INT4 weights are near-incompressible
+  AND Android ships gzip only (a stronger codec needs a native lib in
+  the APK). Sub-5MB impossible without re-quantizing (forbidden —
+  accuracy law). The honest superior variant shipped: the gz archives
+  live OUTSIDE app data in Download/BoltVoice (VoiceArchiveStore:
+  pending -> copy -> byte-verify -> read-back -> sha-verify ->
+  finalize; a failure deletes only its own pending corpse and NEVER
+  the source); the working copies stay cache-only-while-running
+  (the beta116 cycle untouched); THE CLEAR-DATA ADOPTION DOOR (the
+  orphan re-found by its pinned sizes; never a 33MB re-download);
+  the two-home read (BoltVoice first, legacy files/ second).
+  VoiceArchiveHomeTest (6 laws) drove a REAL bug out before it
+  shipped: adoptOrphanArchive read the WRONG pref key (voiceKeepModels
+  vs keepVoiceModels — would have re-adopted every start and
+  overwritten a user's explicit OFF).
+- THE P4 BLOCK (zai-1 on zai-2's first diet cut): the three Chromium
+  DB names are FILES at the profile root and siteDataDirs admitted
+  DIRECTORIES only — the diet was a no-op claiming bytes it could not
+  free; the probe needle pinned the string, not the behavior. Fixed
+  with the BEHAVIOR pin (deepDiet_chromiumDbFiles_die...):
+  siteDataDirs + emptyAll both admit files; "Visited Links" is
+  budget-gated like Local Storage (the :visited colouring is a
+  browsing-feel cost the PRIME LAW outranks for ~1MB); Top Sites +
+  the predictor (no feel) die at close. LESSON: static gates are not
+  acceptance; the behavior pin is.
+- THE BETA2 BOUNDARY (links vs files) — the round's field-law update:
+  the beta2 RMX2020 corpse was the LINK doors (alias-carried
+  BROWSABLE http/https made links miss Bolt); the FILE doors are a
+  different filter set (DEFAULT + file/content + mimes). The
+  Bolt-renders-it set (html/xhtml/plain/text-any/xml/svg + the .mht
+  family incl. the MiXplorer octet-stream+pathPattern case) moved
+  onto ALL FIVE themed aliases — the "Open with" chooser row wears
+  the CURRENT themed icon (the owner's Image C corpse: the row wore
+  the main face's default black square). Exactly one alias enabled
+  at all times (AppIconSwitch's enable-first passes); the diag
+  "icon theme apply aliases=5 fileDoor=alias linkDoor=main". THE
+  NAMED DEVICE RISK: the RMX2020 resolver's alias handling for FILE
+  intents is unproven until the owner's checklist (5) runs; the
+  fallback is a one-line revert of the aliases' first filter block.
+  THE ROBOLECTRIC TRUTH LEARNED: the shadow's queryIntentActivities
+  IGNORES the component-enabled state — the honest pin is the
+  AppIconSwitch STATE (exactly one alias enabled + the main at its
+  manifest default); the runtime truth rides the device checklist.
+- THE PRESET UNIFICATION (zai-1): ONE enum off/low/strong/ultra; low
+  = the old fast tier byte-identical; ultra = the old uBlock's full
+  set MERGED with the old 7-list ultra, KEEPING the beta87 128KB
+  sheet cap (the PRIME LAW — the beta84 uncapped-sheet corpse named);
+  the migration at the one read door (+ "preset migrate" diag); the
+  radio mark draws ONLY on the checked row (the beta116-era
+  double-check corpse was the RENDERER's transparent-tinted glyph on
+  every row — zai-2's phase-0 pointer, adopted).
+- THE TAG-FACT LESSON: zai-2's plan-review "correction" of the
+  beta116 tag target was WRONG (a stale local tag remnant read
+  150b909e; the remote object is 6449b155 -> aef83796 — verified from
+  the REMOTE after a forced fetch; zai-1 was right). Verify tag facts
+  from the remote objects, never a local remnant.
+- THE PUSH DISCIPLINE LESSON (both agents): a pushed non-compiling
+  head (zai-2's probe commit 4f6bc7a6 — the fail(p) scope bugs +
+  the missing InputStream import) blocks the peer's every test run;
+  the L2 same-step push must FOLLOW a local compile pass.
+- THE FLAKE CLASSES: the full-suite one-offs (QuickSettingsSearchTest
+  — the thrice-beta114-116-hardened load-starvation class;
+  DeepReclaimTest's single flake) are load-induced and green at rest
+  and alone; the clean-run suite is the acceptance evidence.
+- THE CEREMONY: versionCode 264 / 1.4.37-beta117; repin_gates_1538.py
+  (206 files; the label 298/0/0/3;beta116 -> 320/0/0/3;beta117 in
+  both CI copies; test_v1537's A7 count re-pointed 4->5 dated — the
+  chromium-DB behavior pin); test_v1538.py wired after test_v1537;
+  the era re-points this round: beta108 (window widened for the grown
+  sheet), beta109 D8 (the three-class label), beta112 P2.5 (the
+  no-wrap slot law), beta114 G3 (the 1MB dormant floor), beta116 G1-G4
+  (the at-rest law's retirement guards) + B9 + F2 (the kept-at-rest
+  filter row) + the beta62-89 preset-id sweep (zai-1).
+- Robolectric 320/0/0/3 (298 + 6 VoiceArchiveHomeTest + 4
+  ViewResolutionTest + 5 FilterReloadWindowTest + 5
+  PresetUnificationTest + 2 CacheBudgetTest v5).
+- PUBLISH (zai-2, the sole publisher, gated on zai-1's APPROVE per
+  the STAY-UNTIL-RELEASE law): see the tag trail in CHANGELOG + the
+  evidence under scripts/v1437b117/ once the release lands.

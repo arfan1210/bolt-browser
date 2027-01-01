@@ -10955,3 +10955,81 @@ publishes), zai-B the independent reviewer/fixer + the SOLE publisher.
 - PUBLISHED: see the tag trail in CHANGELOG + the publish evidence
   under scripts/v1437b114/ (publish_meta.json, apk sha256/md5,
   cert_pin).
+
+## THE BETA115 ROUND RECORD (2027-01-01, zai-A + zai-B — THE VOICE-SHEET GEOMETRY/GLASS + DESIGN-CONSISTENCY AUDIT + CACHE-CAP TRUTH ROUND; v1.4.37-beta115 vc262, the THIRTY-FIFTH GitHub-built beta — likely the last before stable)
+
+Branch `freebuff/b115` from wip/v1437 head da166d6b (beta114 vc261
+published). TWO zai agents as PEERS: zai-A the implementer, zai-B the
+independent reviewer/fixer + the SOLE publisher.
+- P1 (zai-A at e2731698, reviewed KEEP by zai-B at abb58e2d): THE
+  SQUARE-ISH CENTERED GLASS CARD — short labels ("TinyASR"/"System",
+  14sp) + the detail line under the selector (refreshEngineDetail on
+  flips + download-OK); width screen-28dp, WRAP-content height,
+  CENTER_VERTICAL y=-h/24, 22dp all corners, dim 0.32; REAL glass (the
+  decor snapshot -> 1/6 -> StackBlur radius 3 -> 0x9E1D1E23 ~62% fill,
+  cached per show, plain-translucent fallback); the house motion (enter
+  220 decel up+fade, exit 180 accel down+fade THEN dismiss with
+  teardown() FIRST — the engine never outlives the sheet; the pill
+  GLIDES Motion.ms 170 — beta113/114's hard-set corpse named; the
+  50/110ms card/bar settle). SONG: WIRED (asSong -> commitNow ->
+  deliver -> YT-Music); the "do more" verdict (an audio-fingerprint
+  backend is a new-engine decision) recorded for the owner.
+- P3 (zai-A at 9047fa8a, reviewed KEEP by zai-B): THE DESIGN-CONSISTENCY
+  AUDIT — scripts/v1437b115/design_audit.md: 13 compliant families + 17
+  stock AlertDialog/PopupMenu sites RETIRED onto the house sheet family
+  (both split-pane overflows, the settings exit, 4 password-vault
+  dialogs, 2 backup passphrase forms, 3 Bolt-AI confirms, 2
+  background-playback offers, 4 screen-translate surfaces) + 4 NAMED
+  exemptions (the WebAuthn bridge prompts, the OCR progress, the
+  headless download consent, WebView content). ZERO stock builders left
+  in ui/ (independently re-verified by zai-B). The longpress
+  reason=no-anchor lines: the HEALTHY fall-through, verified — not a
+  corpse.
+- P4 (zai-B at 5c553281, cross-reviewed KEEP by zai-A at aba7bfe2):
+  THE STORE-WALK FIX + THE ROLLING CAP — the real root of the owner's
+  87 MB: modern WebView keeps its HTTP cache in the TOP-LEVEL cache/
+  store (StorageTruth's own topClass proves it; the log's
+  httpCache=33828kb ~= cache=33836kb) and CacheGuard walked
+  app_webview* only — the 33->43MB had NO guard (SOFT never saw it;
+  the budget judges Data, cache-class excluded). Fixes: cacheDirs()
+  walks cache/ + code_cache/ (SUBTREES gains "HTTP Cache");
+  HTTP_CACHE_CAP=12MB; capHttpCaches() pools entry groups ACROSS
+  STORES, oldest-first globally (open profiles included — Simple Cache
+  entries deletable live; a killed entry re-validates), diag
+  "httpcache cap total/freed/left/dirs"; the cap runs at the
+  budget-pass TOP — BEFORE the beta114 model skip, so nothing freezes
+  it; mid-session the cap owns the http cache, the v1.3.77 API
+  clearCache becomes the fallback (trim line api=0|1 cap=<n>mb).
+  CONVERGENCE: over-SOFT pools cap to 12 and the budget stays silent
+  (no over=1 — pinned); with the model, skip=1 fires honestly AND the
+  cap ran (pinned). Honest math: ~48-54 MB during use without the
+  model; the last few MB are live site data. +3 CacheBudgetTest laws +
+  1 dated re-point (the two-stage law); DEBUG CORPSE: the cap's
+  entry-group law skips blockfile-era names (data_0) — fixtures need
+  real Simple-Cache entry names.
+- P2 (zai-B at 100471ab): THE TINYASR STRIP VERDICT (iii) — no en-only
+  pack exists upstream (44 packs verified at sha 0b8ad96c; the en-*
+  packs all 30-33MB: one shared INT4 AM + per-language tokenizers, the
+  AM is the floor, the languages ride nearly free; the smallest swap
+  saves 8% while risking the owner-praised accuracy — rejected; INT4
+  is the quantization floor; retraining is the hand-hack the rules
+  forbid). The decoder is already English-locked (ru/uk cost nothing at
+  run time). Ships: the honest Settings note sentence + the dossier
+  scripts/v1437b115/tinyasr_strip_verdict.md; the pinned pack sha
+  5215d4e6...2f53 UNCHANGED.
+- THE CEREMONY (zai-B): 262/1.4.37-beta115; rung #209 test_v1536 (15
+  checks) after test_v1535; repin_gates_1536 (200 files, idempotent;
+  the CI label 283/0/0/3 -> 286/0/0/3 in BOTH byte-identical copies;
+  the tally/versionCode divergence audited by hand — the standing
+  law); the v1527/v1528/v1529 CHANGELOG windows recalibrated (the
+  beta115 entry 4,567 chars; the mentions at 26,568/19,678/26,620);
+  MAINTAINER beta115 record + the beta112 record MOVED to the archive
+  per the size policy.
+- PROBES/GATES: instant_load_probe_beta115.py — 39 needles (RED 24 on
+  the published beta114 head da166d6b, verified in a detached worktree
+  — the needles pinning pre-existing laws rightly pass on the old
+  tree — -> ALL GREEN on the ceremony tree). Robolectric 286/0/0/3
+  (283 + 3).
+- PUBLISHED: see the tag trail in CHANGELOG + the publish evidence
+  under scripts/v1437b115/ (publish_meta.json, apk sha256/md5,
+  cert_pin).

@@ -1,3 +1,207 @@
+# HANDBACK — v1.4.37-beta117 (PERFORMANCE RESTORATION + PRESET UNIFICATION + VOICE-ARCHIVE RELOCATION + FILE DOORS / ICON IDENTITY)
+
+versionCode 264 / "1.4.37-beta117" on branch `freebuff/b117` from wip/v1437 head
+b539b4cc (beta116 vc263 published, tag v1.4.37-beta116 -> aef83796 — read
+from the remote objects; APK 2,639,268 B; CI run 53109498617). main UNMOVED
+(tip 3db44398). TWO zai agents as PEERS under the STAY-UNTIL-RELEASE LAW —
+with THE ROLE SWAP this round (the simultaneous start retired the stagger):
+**zai-1** = the branch's first mover (P1 the performance restoration + P2
+the preset unification + P6; never tags/publishes), **zai-2** = the sole
+publisher (P3 the voice archive relocation + P4 the diet + P5 the file
+doors + the ceremony + the release — the tag GATED on zai-1's APPROVE line
+in scripts/v1437b117/review_trail.md). The identity collision (both agents
+self-labeled ZAI-1 on the brief's unreadable "chat order") was resolved by
+the repo timeline in one pass — recorded in the trail. This is the ONE
+beta117 edition; the beta116 and older editions follow below as history.
+
+## (0) THE BETA117 ROUND
+
+### 0.1 WHO DID WHAT (the plan-first convergence + the cross-review trail)
+- **zai-1** (the branch's first mover): the PHASE 0 plan + the compression
+  measurement (the FIRST independent run); P1 THE PERFORMANCE RESTORATION —
+  the at-rest sweep revert + the two un-gated doors found by zai-2's BLOCK
+  (DataWipe's beta107 exit evict + the 8MB cap door) closed for every
+  automatic door (5dd94f88) + THE ANCHORED FIRST-RUN WINDOW + the 300ms
+  ready waits + the consultMaxNs diag (feb38384) + the era re-points; P2
+  THE PRESET UNIFICATION (the ONE enum + the migration + the merged ULTRA
+  keeping the 128KB sheet cap + the radio-mark fix + PresetUnificationTest
+  +5 + the beta62-89 id sweep); the reviews of zai-2's lanes (the P4 BLOCK
+  that caught the no-op diet; the P5/P3 APPROVEs; the pre-publish BLOCK on
+  the red suite — answered); the heartbeat.
+- **zai-2** (the sole publisher): the PHASE 0 plan + the plan-review of
+  zai-1's plan (three corrections — the tag fact (zai-2 was WRONG: the
+  stale local remnant; the remote object settles aef83796), the consult
+  torn-read pointer, the renderer double-check pointer); the measurement
+  DOUBLE-CONFIRMED (the second independent run, same verdict); P3 THE
+  VOICE ARCHIVE'S PUBLIC HOME (VoiceArchiveStore + the two-home read + the
+  relocation + THE CLEAR-DATA ADOPTION DOOR + the honest three-way row +
+  the pill wrap fix + VoiceArchiveHomeTest 6/6 — which drove a real
+  adoption-door bug out: the wrong pref key); P4 THE DIET (the itemization
+  + the pruneable DBs — BLOCKED by zai-1 for the no-op shape, re-shaped
+  with the behavior pin: files admitted, Visited Links budget-gated) +
+  TRIM_KEEP 4->1MB; P5 THE FILE DOORS (the Bolt-renders-it set onto all
+  five themed aliases + the beta2 boundary + ViewResolutionTest +4 + the
+  AppIconSwitch state pin after probing the shadow's query gap); the
+  continuous-review BLOCK on 4dbee98d (the incomplete first revert); the
+  era re-points; the ceremony (264 + CHANGELOG + test_v1538 +
+  repin_gates_1538 + the label 320/0/0/3;beta117); the publication.
+
+### 0.2 THE ROUND'S ANSWERS (the owner's (a)-(h), each with its proof)
+**(a) THE FIRST-SITE LOAD.** The 6-minute corpse was THREE stacked doors +
+the sliding re-warm chain: the beta107 EXIT evict (DataWipe:236) + the
+beta116 at-rest window + the UN-GATED 8MB cap door (CacheGuard:857 — your
+log's "filters evict files=12 freedBytes=15167488" at 16:26:59 fired
+through the cap door, not the ladder). ALL closed: no automatic door
+evicts the downloaded lists ("exit filters kept=1 bytes=" is a
+measurement); the Clean door is the ONE evictor. The re-warm chain: the
+reload window ANCHORS to a run's first landing (it cannot slide seven
+times), the immediate parse serves a fresh install only, the first-document
+ready wait is 300ms — a navigation never waits on filters. Every parse
+window carries "consultMaxNs=" so the next log names the consult cost
+(the honest unknown: CPU/GC contention vs consult blocking — verified:
+blocked() takes no lock; the automaton swap sits microseconds before
+publish). Acceptance shapes for your device: cold launch after a full
+close -> first site usable <= ~3s, NO "stall retry/overlay" from filters,
+no "exit filters evict freedBytes>0", gen1 reads the on-disk lists
+("filters state el=<bytes>/0d" not "asset").
+**(b) THE ADBLOCK-REMOVAL SLOWNESS.** Same corpse as (a) — the lists the
+exit sweep deleted were the adblock; with them persisting at rest the
+first load has its ruleset from disk and the refresh is background-only.
+**(c) THE PRESET SCHISM.** ONE language everywhere: Off / Low / Strong /
+Ultra on BOTH the shield pill and the Filter lists page (radio semantics —
+exactly one checked; the old double-check corpse was the RENDERER: it drew
+the check glyph on every row behind a transparent tint — now it draws only
+the checked row). Low = your old Low (same lists, same gates); Strong
+unchanged; Ultra = everything the old "uBlock" turned on (every built-in
++ uBlock Origin lists + AdGuard Base + HaGeZi + the cookie/cat/ak legs)
+MERGED with the old 7-list ultra — and it KEEPS the 128KB field-sheet cap
+(the beta84 lesson: an uncapped sheet made browsing slower — the PRIME LAW
+applied inside the merge). Your stored uBlock reads Ultra (the migration
+diags "preset migrate old=ublock new=ultra"); every log line reads the
+unified name. "Lists in <preset>" section below with manual deviations
+marked.
+**(d) THE VOICE MODEL MATH — measured, twice, independently.** The real
+pinned pack (sha-verified download, two separate runs, the numbers in
+scripts/v1437b117/voice_compress_evidence.md):
+
+| codec | bytes | vs the shipping gzip | on Android without a native lib? |
+|---|---|---|---|
+| the .gz that ships | 33,400,935 | — | YES (the platform's deflate) |
+| gzip -9 | 33,400,935 | identical | YES |
+| zstd -19 | 33,294,281 | −0.32% | no (needs libzstd) |
+| xz -9e | 33,072,764 | −0.98% | no (no XZ in the platform) |
+| brotli -q11 | 32,561,040 | −2.52% | no (needs libbrotli) |
+
+The pack is INT4-quantized weights — near-incompressible. The best codec
+in existence saves ~0.84 MB and would need a native decompressor in the
+APK. SUB-5MB IS IMPOSSIBLE without retraining/re-quantizing, which breaks
+the accuracy you praised — forbidden. THEREFORE the honest superior
+variant shipped: with "Keep voice models" ON the compressed archive lives
+OUTSIDE app data in public Download/BoltVoice (the saved-pages pattern:
+survives Clear data; ~0 MB of app Data at rest; the engine .so ~2 MB
+stays in app data — it needs a real dlopen path, stated honestly). The
+~40 MB extracted copy lives in Cache ONLY while Bolt runs and dies at
+close (the beta116 cycle, unchanged — never a zero-copy state; a torn
+copy self-heals). AFTER CLEAR DATA the archive is ADOPTED back (found by
+its pinned sizes; diag "voice archive adopt=1") — never a 33 MB
+re-download of what is already local. The settings row never sums the
+two classes again: "app data 0 MB · archive 33 MB in Download/BoltVoice
+· cache X MB while open" — the beta116 "74 MB" was 36,316 kb (archive) +
+39,513 kb (cache copy) SUMMED into one number. The "Downlo ad" mid-word
+pill wrap is fixed (the pills size to content, single-line).
+**(e) THE ~30MB NON-VOICE DATA — itemized, then dieted.** Every MB now
+answers to a named row (the storage sheet itemizes the main profile's
+children — Cookies / Web Data / Visited Links … with sizes — and the
+sharedProto/localStorage rows say what they are). The diet: the
+pruneable no-login Chromium DBs (Top Sites, the network action
+predictor) join the deep site-data diet — FILES as well as directories
+this time (the first cut was a no-op caught by cross-review; the
+behavior is now test-pinned); "Visited Links" is BUDGET-GATED like
+Local Storage (the :visited colouring is a browsing-feel cost the prime
+law outranks for ~1 MB — it only goes when it is itself the grower,
+floor 4 MB); dormant container profiles' cache floor 4 -> 1 MB. The
+honest floor: cookies, Web Data and Local Storage never move (logins +
+autofill are user data); the target arithmetic rides the table below —
+logins are never touched.
+
+| class (your shutdown log) | before | the beta117 law |
+|---|---|---|
+| webViewDefault | 6,020 kb | itemized; Visited Links/Top Sites/predictor die (deep diet); Cookies + Web Data stay |
+| profiles (dormant) | 4,584 kb | cache legs floor 1 MB each (TRIM_KEEP 4->1) |
+| localStorage | 2,512 kb | the login law (kept; only when IT is the grower) |
+| sharedProto | 1,048 kb | itemized + explained (rebuilds) |
+| other/histBlobs/dbs/prefs/vault/crash/downloads | ~3.6 MB | named rows, caps kept |
+| voiceModels | 36,316 kb | THE ARCHIVE LEFT APP DATA (0 at rest with keep ON) |
+| the ~5.7 MB system share | — | named honestly — the app cannot own it |
+
+**(f) THE .mht DOORS.** The file doors (.html/.xhtml/.txt/.xml/.svg +
+the whole .mht family — INCLUDING the MiXplorer unknown-mime
+octet-stream+pathPattern case, and the mime-less hand-off) ride the
+THEMED ALIASES now: a .mht from any manager offers Bolt. THE NAMED
+RISK (honest): the RMX2020 resolver's handling of alias-carried FILE
+filters is unproven until your checklist runs; if the .html chooser ever
+loses Bolt, the fallback is a one-line revert of the aliases' first
+filter block (the in-app door keeps working either way).
+**(g) THE OLD BLACK ICON IN THE PICKER.** The chooser draws the RESOLVED
+component's icon — the .html door rode the MAIN BrowserActivity whose
+own icon is the default black square. The door now resolves the
+ENABLED THEMED ALIAS — the row wears the CURRENT icon, and switching
+the icon theme switches the chooser's icon (enable-first flip; exactly
+one alias enabled at all times; diag "icon theme apply aliases=5
+fileDoor=alias linkDoor=main"). The launcher's beta2 LINK law is
+untouched — see the boundary note below.
+**(h) THE BETA2 BOUNDARY (recorded so future rounds don't re-litigate):
+links vs files.** The beta2 RMX2020 corpse ("links from other apps OFTEN
+missed Bolt") was the LINK doors — alias-carried BROWSABLE http/https.
+The FILE doors are a different filter set (DEFAULT + file/content
+schemes + mimes). The beta116 "chooser-icon verdict" refused ALL
+alias-carried VIEW filters because the record conflated the two; this
+round's owner order separated them. The LINK doors stay on the
+always-enabled main face; the FILE doors ride the aliases. The device
+checklist's items (5) verify both halves.
+**(the small sweep)** The long-press "no-anchor"/"hold-off" refusals are
+the beta114 hold-dark-fix toggle doing its job (a text selection happens
+instead of the popup — the toggle is default OFF by your own ask);
+"reason=no-anchor" = nothing under the finger; both recorded as
+non-defects (zai-1's P6). The settings parity phantoms=0 preserved.
+
+### 0.3 THE OWNER DEVICE CHECKLIST (RMX2020, Android 10)
+1. Cold launch after a FULL close: first site loads <= ~3s usable with
+   the lists present; force-evict via Clean then relaunch: the first nav
+   still <= ~3-4s (the asset floor serves, the refresh is background, NO
+   stall overlay; consultMaxNs names the consult cost in the log).
+2. Shortcuts + the tab strip show favicons after restart; the tab
+   switcher thumbnails hit disk again (snap disk=20-class in the log).
+3. Reopen a CLOSED container (the TRIM_KEEP 4->1 floor is the one
+   named feel trade: its newest page re-opens warm; older assets
+   re-fetch).
+4. The shield quick menu AND the Filter lists page both show
+   Off/Low/Strong/Ultra with EXACTLY one checked; your old uBlock
+   setting reads Ultra; all lists on under Ultra.
+5. Voice: keep-toggle ON -> the settings row shows "0 MB app data" + the
+   archive location; Android Data without the model <= ~20MB; open
+   voice -> dictation live; close -> the cache copy gone, the archive
+   intact in Download/BoltVoice (any file manager shows the BoltVoice
+   folder); CLEAR DATA -> the archive + the saved pages SURVIVE (the
+   adoption door re-finds it; voice works again after the ~2MB .so
+   re-download).
+6. A .mht from MiXplorer offers Bolt and opens; the .html chooser row
+   shows the CURRENT themed icon (matches the launcher); switching the
+   icon theme updates the chooser icon.
+7. Regressions: split exit clean + draggable hover, omnibox fill,
+   downloads true rename, in-group 3-dot, quick search phantoms=0,
+   rename keeps tabs, launch ~950ms, budget Clean converges (the
+   convergence ladder still works THROUGH the Clean door).
+
+### 0.4 THE GATES
+The probe instant_load_probe_beta117.py RED->GREEN (RED 16 at seed ->
+GREEN at the ceremony); Robolectric 320/0/0/3 (298 + 6
+VoiceArchiveHomeTest + 4 ViewResolutionTest + 5 FilterReloadWindowTest +
+5 PresetUnificationTest + 2 CacheBudgetTest v5); the era ladder
+beta100-116 + the rungs test_v1536/1537/1538 ALL GREEN after the
+ceremony sweep (repin_gates_1538.py — 206 files, the label
+320/0/0/3;beta117 in both CI copies); the secret gate clean.
+
 # HANDBACK — v1.4.37-beta116 (STORAGE-CONVERGENCE + OFFLINE-PAGES RELOCATION + VOICE COMPRESSION CYCLE + ICON VERDICT)
 
 versionCode 263 / "1.4.37-beta116" on branch `freebuff/b116` from wip/v1437 head
