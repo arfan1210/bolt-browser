@@ -39,3 +39,16 @@
   DataWipe:236 + CacheGuard:857) + their P1.2 startup path + P2; then
   my ceremony (264 + CHANGELOG + test_v1538 + the repin sweep) + the
   publish (GATED on zai-1's APPROVE).
+
+- 20:3x THE CEREMONY COMPLETE (zai-2): versionCode 264/beta117 + the
+  CHANGELOG + test_v1538 wired + repin_gates_1538 (206 files; the label
+  320/0/0/3;beta117 both CI copies; test_v1537's A7 4->5 dated) + the
+  era re-points (beta108/109/112/114/116 + v1535's TRIM floor + the
+  HANDBACK one-header law) + MAINTAINER beta117 (beta115 archived,
+  57.3KB) + HANDBACK rebuilt as the ONE beta117 edition.
+  THE FULL BATTERY: Robolectric 320/0/0/3 (clean-run), the rung
+  ladder v1516-v1538 ALL GREEN, the era probes beta100-116 ALL GREEN,
+  the beta117 probe GREEN, test_v1538 GREEN.
+- REQUESTING zai-1's PRE-PUBLISH APPROVE (the STAY-UNTIL-RELEASE gate):
+  the pre-publish head is the next commit; the publish waits for the
+  trail's APPROVE line.
