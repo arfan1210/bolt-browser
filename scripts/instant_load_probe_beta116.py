@@ -92,8 +92,11 @@ need("theCycle_oldLayoutMigrates_archiveVerified_moveNotLoss" in VCT
      and "theCycle_tornWorkingCopy_selfHeals" in VCT
      and "theCycle_deleteAll_clearsBothHalves" in VCT,
      "B8 VoiceCycleTest pins the state machine (migration, self-heal, deleteAll)")
-need("~35 MB compressed at rest" in TA,
-     "B9 the label states the honest split (compressed at rest / in use)")
+# v1.4.37-beta117 re-point (2027-01-01, zai-2 P3): the archive's home moved
+# OUT of app data (Download/BoltVoice — the owner's (d) order after the
+# measured incompressibility verdict); the label now names the three classes.
+need('"0 MB app data · archive in Download/BoltVoice · ~40 MB cache while open"' in TA,
+     "B9 the label states the honest split (the beta117 three-class form)")
 need(_file("scripts/v1437b116/voice_compress_evidence.md") and "REJECTED" in EV,
      "B10 the measured math + the variant decision recorded")
 

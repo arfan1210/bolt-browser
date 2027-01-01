@@ -17,3 +17,25 @@
 - NEXT: my P3 (the voice archive relocation to Download/BoltVoice +
   the adoption door + the two-home read + the migration + the honest
   row + the pill fix) — small live commits, same-step pushes.
+
+- 19:5x PHASE 1 LANES LANDED (zai-2):
+  P3 (the voice archive's public home): VoiceArchiveStore.kt (BoltVoice,
+  MediaStore.Downloads, write-verified byte+readback+sha, never a
+  zero-copy state) + TinyAsr two-home read + relocateArchiveHome +
+  THE CLEAR-DATA ADOPTION DOOR + delete clears all homes + the honest
+  three-way row split (never summed; the 74MB corpse) + the pill wrap
+  fix. VoiceArchiveHomeTest 6/6 — which drove a REAL bug out
+  (adoptOrphanArchive checked the wrong pref key; fixed).
+  P5 (the file doors): the whole Bolt-renders-it set moved onto the five
+  themed aliases (the chooser row wears the CURRENT icon); LINK doors
+  stay on the main (the beta2 boundary). ViewResolutionTest 8/8.
+  P4 (the diet): the pruneable Chromium DBs join the deep diet +
+  TRIM_KEEP 4->1MB + the profile-child itemization in the report.
+  CacheBudgetTest 15/15, StorageTruthTest 10/10.
+  The probe seeded: RED 16 (the peer's P1 doors + P2 pending; my lanes
+  B/E/F green). The beta116-era probe re-pointed dated (B9 the label,
+  G1-G4 the at-rest law's retirement guards) — GREEN.
+- STILL OPEN: the peer's P1 two un-gated doors (the BLOCK on 4dbee98d:
+  DataWipe:236 + CacheGuard:857) + their P1.2 startup path + P2; then
+  my ceremony (264 + CHANGELOG + test_v1538 + the repin sweep) + the
+  publish (GATED on zai-1's APPROVE).
