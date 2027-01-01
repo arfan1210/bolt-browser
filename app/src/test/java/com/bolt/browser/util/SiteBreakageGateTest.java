@@ -2,8 +2,8 @@ package com.bolt.browser.util;
 
 import android.content.Context;
 
-import org.junit.After;
-import org.junit.Before;
+import org.junit.AfterClass;
+import org.junit.BeforeClass;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.robolectric.RobolectricTestRunner;
@@ -41,12 +41,15 @@ import static org.junit.Assert.assertTrue;
 @Config(sdk = 34)
 public class SiteBreakageGateTest {
 
-    private Context cx;
-    private Prefs p;
-    private FilterEngine eng;
+    private static Context cx;
+    private static Prefs p;
+    private static FilterEngine eng;
 
-    @Before
-    public void setUp() throws Exception {
+    /** ONE load for the whole class (the beta118 CI run-3 corpse: a full-set
+     *  parse per test method — four of them — exhausted the runner's heap
+     *  and spilled into a neighbour gate; the four laws read one build). */
+    @BeforeClass
+    public static void setUp() throws Exception {
         cx = (Context) org.robolectric.RuntimeEnvironment.getApplication();
         // the maximum set the field can run: every built-in + every catalog
         // list, under the ULTRA tier
@@ -85,8 +88,8 @@ public class SiteBreakageGateTest {
      * it found: the era pin's "custom" preset, the parse memory cleared (the
      * next load is a full parse), and the preset generation bumped.
      */
-    @After
-    public void restoreTheSharedEngine() throws Exception {
+    @AfterClass
+    public static void restoreTheSharedEngine() throws Exception {
         p.setFilterPreset("custom");
         try { FilterEngine.bumpPresetGen(); } catch (Throwable ignored) {}
         java.lang.reflect.Field f = FilterEngine.class.getDeclaredField("lastParsedFp");

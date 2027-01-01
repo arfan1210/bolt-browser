@@ -105,6 +105,12 @@ need("youtube_ads_areStillBlocked_underUltra" in SBT and "ad_break" in SBT,
      "C4 the ad-still-blocked law rides the same gate (the fix removes no blocking)")
 need("majorSites_essentialHosts_areNeverRefused_byTheTunnel" in SBT,
      "C5 the major-sites law rides the gate (Google, GitHub, Wikipedia, Reddit, X, Instagram)")
+_g = GRADLE.index("unitTests.all {")
+_uncond = GRADLE[_g:GRADLE.index("if (roboDir.isDirectory())", _g)]
+need("maxHeapSize = '1536m'" in _uncond,
+     "C6 THE TEST HEAP IS A TEST REQUIREMENT: maxHeapSize rides the UNCONDITIONAL unitTests block (CI run 3 died in the default 512m heap — the roboDir trap, second instance)")
+need("@BeforeClass" in SBT and SBT.count("eng.load(cx)") == 1,
+     "C7 the gate loads the full set ONCE per class (four per-method loads exhausted the runner's heap)")
 
 print("D. THE EVIDENCE")
 need(_file("scripts/v1437b118/youtube_diag_before_after.txt")

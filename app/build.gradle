@@ -597,14 +597,26 @@ android {
         // conditional below.
         unitTests.all {
             jvmArgs '--add-opens', 'java.base/java.io=ALL-UNNAMED'
+            // v1.4.37-beta118 (CI run-3 corpse, 53177260360): THE TEST HEAP
+            // IS A TEST REQUIREMENT, NOT MACHINE-LOCAL CONFIG — the same
+            // law as the add-opens grant above. maxHeapSize sat inside the
+            // roboDir block, which never runs on CI (roboDir is absent
+            // there by design), so every CI run parsed the 650K-rule engine
+            // builds in Gradle's DEFAULT 512m heap: run 3 of this release
+            // died with "OutOfMemoryError: Java heap space" in one gate and
+            // a silently DEAD full-set parse in another (the engine served
+            // the 3,590-rule bundled floor with ready=true). The beta117
+            // "parse-lane death" corpse is the same pressure. UNCONDITIONAL
+            // now; the machine-local CACHE config stays conditional below.
+            maxHeapSize = '1536m'
         }
         if (roboDir.isDirectory()) {
             unitTests.all {
                 // v1.4.37-beta33 (P7): the parallel list ladder's peak (live
                 // build + the merging build + the scratch fragments) needs
                 // more than the default test-heap — the suite OOM-killed at
-                // the default 512m (exit 137) with the ladder live.
-                maxHeapSize = '1536m'
+                // the default 512m (exit 137) with the ladder live. (The
+                // heap itself rides the unconditional block above now.)
                 systemProperty 'maven.repo.local', roboDir.getAbsolutePath()
                 systemProperty 'robolectric.dependency.repo.dir', roboDir.getAbsolutePath()
                 // v1.4.37 wip5: the FETCH falls through to mavenCentral
