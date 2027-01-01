@@ -424,6 +424,45 @@ object FaviconStore {
         } catch (t: Throwable) { return 0L }
     }
 
+    /** v1.4.37-beta116 (P1, zai-B) — THE BUDGET LADDER'S FAVICON RUNG:
+     *  clear the whole class (icons + .miss backoff flags, block-measured).
+     *  Pure cache: every icon re-fetches as the owner browses. Runs ONLY
+     *  under data-axis budget pressure (the 1 MB LRU cap owns the
+     *  steady state). Returns the freed bytes. */
+    fun clearAll(c: Context): Long {
+        try {
+            val d = dir(c)
+            if (!d.isDirectory) return 0L
+            var freed = 0L
+            synchronized(mem) {
+                val fs = d.listFiles() ?: return 0L
+                for (f in fs) {
+                    if (!f.isFile) continue
+                    if (!f.name.endsWith(".png") && !f.name.endsWith(".miss")) continue
+                    val b = StorageTruth.nodeBytes(f)
+                    if (f.delete()) {
+                        freed += b
+                        val host = hostOf(f)
+                        if (host != null) {
+                            try { mem.remove(host) } catch (ignored: Throwable) {}
+                            try {
+                                synchronized(tileCache) {
+                                    val it = tileCache.entries.iterator()
+                                    while (it.hasNext())
+                                        if (it.next().key.startsWith("$host|")) it.remove()
+                                }
+                            } catch (ignored: Throwable) {}
+                        }
+                    }
+                }
+            }
+            if (freed > 0L) try {
+                Diag.log(c, "favicons clear freedBytes=" + freed)
+            } catch (_: Throwable) {}
+            return freed
+        } catch (t: Throwable) { return 0L }
+    }
+
     /** decode an icon file's name back to its host key (base64url, no
      * padding — see [name]); null when the name is not one of ours. */
     private fun hostOf(f: File): String? = try {

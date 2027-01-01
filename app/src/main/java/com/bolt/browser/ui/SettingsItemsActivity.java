@@ -463,7 +463,9 @@ public class SettingsItemsActivity extends BaseListActivity {
     /** v1.3.82 — the Storage row's dialog: measures on a worker thread
      *  (a full data-dir walk is blocking IO), fills the live report in,
      *  and "Clean now" runs the close-out sweep (CacheGuard.exit — cache
-     *  subtrees always, the site-data diet behind its toggle). */
+     *  subtrees always, the site-data diet behind its toggle; the
+     *  v1.4.37-beta116 P1 convergence pass runs first so Data converges
+     *  against evictTo, not just the cache axis). */
     private void showStorageReport() {
         // v1.4.37-beta8 (P6): the stock report popup -> the ZEN notice
         // sheet (the measuring message becomes the body; the thread below
@@ -489,10 +491,16 @@ public class SettingsItemsActivity extends BaseListActivity {
         clean.setOnClickListener(v -> {
             com.bolt.browser.util.Ui.tap(v);
             // v1.4.31 — door=user: the exit-sweep cadence law names this
-            // user-initiated sweep in the diag (cache exit door=user)
-            com.bolt.browser.util.CacheGuard.exit(this, "user");
+            // user-initiated sweep in the diag (cache exit door=user).
+            // v1.4.37-beta116 (P1, zai-B): converge Data first, then sweep.
             Fx.toast(this, "Cleaning temporary data…");
             try { dRef[0].dismiss(); } catch (Throwable ignored) {}
+            new Thread(() -> {
+                try { com.bolt.browser.util.CacheGuard.convergeSync(this); }
+                catch (Throwable ignored) {}
+                try { com.bolt.browser.util.CacheGuard.exit(this, "user"); }
+                catch (Throwable ignored) {}
+            }, "bolt-storage-clean").start();
         });
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, Fx.dp(this, 48));
         lp.topMargin = Fx.dp(this, 12);
@@ -516,8 +524,8 @@ public class SettingsItemsActivity extends BaseListActivity {
 
     /** v1.4.37-beta106 (P1.2) — THE BUDGET SHEET: the truth (StorageTruth:
      *  blocks, Android's Data/Cache definition, by class), the evict-to
-     *  chooser, the hard-warning line, "Clean now" (the exit sweep + the
-     *  orphan-profile sweep, then a re-measure). */
+     *  chooser, the hard-warning line, "Clean now" (the beta116 convergence
+     *  pass + the exit sweep + the orphan-profile sweep, then a re-measure). */
     void showStorageBudget() {
         final android.widget.TextView[] msgRef = new android.widget.TextView[1];
         final android.app.Dialog[] dRef = new android.app.Dialog[1];
@@ -541,18 +549,28 @@ public class SettingsItemsActivity extends BaseListActivity {
         warn.setTextColor(Fx.dim(this));
         warn.setPadding(Fx.dp(this, 4), Fx.dp(this, 10), Fx.dp(this, 4), Fx.dp(this, 4));
         body.addView(warn, new LinearLayout.LayoutParams(-1, -2));
-        // the evict-to chooser: 32 / 64 / 128 MB of Android "Data"
+        // the evict-to chooser — v1.4.37-beta116 (P1, zai-B): EVERY value
+        // the engine holds by default shows as a chip (32 / 42 / 64 / 128
+        // — the owner's (f): the 42 the engine logs as evictTo=42mb was
+        // absent while the sheet hardcoded 32/64/128), a custom current
+        // value gains its own ACTIVE chip, and the active chip highlights.
         LinearLayout chips = new LinearLayout(this);
         chips.setOrientation(LinearLayout.HORIZONTAL);
-        final long[] opts = {32L, 64L, 128L};
-        final TextView[] chipRefs = new TextView[3];
+        final long[] base = {32L, 42L, 64L, 128L};
+        long curMb = prefs.storageEvictMb();
+        java.util.List<Long> optList = new java.util.ArrayList<>();
+        for (long b : base) optList.add(b);
+        if (curMb > 0 && !optList.contains(curMb)) optList.add(curMb);
+        final long[] opts = new long[optList.size()];
+        for (int i = 0; i < opts.length; i++) opts[i] = optList.get(i);
+        final TextView[] chipRefs = new TextView[opts.length];
         Runnable[] paint = new Runnable[1];
         paint[0] = () -> {
             long cur = prefs.storageEvictMb();
             warn.setText("Over the budget, cache-class data goes first (caches, closed containers' "
                     + "leftovers, crash reports). Hard warning at " + (cur + 32) + " MB. Logins, "
                     + "passwords, bookmarks, history and downloads are never touched.");
-            for (int i = 0; i < 3; i++) {
+            for (int i = 0; i < opts.length; i++) {
                 TextView c = chipRefs[i];
                 if (c == null) continue;
                 boolean on = opts[i] == cur;
@@ -560,10 +578,10 @@ public class SettingsItemsActivity extends BaseListActivity {
                 c.setBackgroundColor(on ? Fx.dim(this) : 0);
             }
         };
-        for (int i = 0; i < 3; i++) {
+        for (int i = 0; i < opts.length; i++) {
             final long mb = opts[i];
             TextView c = new TextView(this);
-            c.setText(mb + " MB");
+            c.setText(mb + " MB" + (mb == 42L ? " · default" : ""));
             c.setTextSize(14);
             c.setPadding(Fx.dp(this, 14), Fx.dp(this, 8), Fx.dp(this, 14), Fx.dp(this, 8));
             LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(-2, -2);
@@ -582,14 +600,24 @@ public class SettingsItemsActivity extends BaseListActivity {
         }
         body.addView(chips, new LinearLayout.LayoutParams(-1, -2));
         paint[0].run();
+        // v1.4.37-beta116 (P1, zai-B) — THE CLEAN DOOR CONVERGES (the
+        // owner's (g): three taps freed 7 MB of appcache once and Data
+        // never moved): the CONVERGENCE pass runs first — the data-axis
+        // ladder against evictTo — THEN the exit sweep (exit() after
+        // convergeSync returns, so this pass is not holding `running`
+        // when the sweep checks it), then the orphan reclaim + the
+        // refreshed truth.
         android.widget.Button clean = com.bolt.browser.util.Ui.filled(this, "Clean now");
         clean.setOnClickListener(v -> {
             com.bolt.browser.util.Ui.tap(v);
-            com.bolt.browser.util.CacheGuard.exit(this, "user");
             try {
                 com.bolt.browser.util.Diag.log(this, "storage budget clean door=user");
             } catch (Throwable ignored) {}
             new Thread(() -> {
+                try { com.bolt.browser.util.CacheGuard.convergeSync(this); }
+                catch (Throwable ignored) {}
+                try { com.bolt.browser.util.CacheGuard.exit(this, "user"); }
+                catch (Throwable ignored) {}
                 try {
                     final long[] r = com.bolt.browser.core.Tab.reclaimOrphanContainerProfiles(this);
                     com.bolt.browser.util.Diag.log(this, "storage budget orphans=" + r[0]

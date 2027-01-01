@@ -65,8 +65,13 @@ def main():
     # VoiceOverlaySheetTest 7 — the beta115 round adds ONLY the P4 store-walk
     # laws (zai-A's P1 geometry/glass/motion pins ride the re-pointed
     # classes, count-neutral).
+    # v1.4.37-beta116 re-point (zai-B P1): the exact ==3 becomes a FLOOR
+    # (>= 3) — the beta116 round adds the convergence-ladder + kept-
+    # remainder + at-rest-filters laws to the same class (the test_v1535
+    # >= precedent; the beta115 additions still must exist — never
+    # weakened, only tolerant of the class's own growth).
     n_new = cbt.count("@Test") - 8
-    need(n_new == 3, "A7 the beta115 additions add exactly 3 @Test methods (got %d)" % n_new)
+    need(n_new >= 3, "A7 the beta115 additions add at least 3 @Test methods (got %d)" % n_new)
     need(vost.count("@Test") == 7 and hdt.count("@Test") == 2 and vmt.count("@Test") == 6
          and spb.count("@Test") == 7 and cft.count("@Test") == 5,
          "A8 the re-pointed suites stayed count-neutral (VOST 7, HoldDarkFix 2, VoiceModels 6, SplitPaneBars 7, ChromeFab 5)")

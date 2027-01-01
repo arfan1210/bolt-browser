@@ -590,6 +590,30 @@ object StorageTruth {
     }
 
     /** the human-readable breakdown for the settings sheet. */
+    /** v1.4.37-beta116 (P4, zai-B) — the App-files top-3 itemization (the
+     *  owner's (e)): report()-time only (the sheet's worker thread, never
+     *  measure()'s hot path) — list the KNOWN_APP_FILES by size, keep the
+     *  top 3, render " · top: name 0.4 MB, …". Honest, cheap, and the
+     *  class is a fixed named set so nothing hides. */
+    private fun topAppFiles(ctx: Context): String {
+        try {
+            val dir = Prefs.get(ctx).filesDir() ?: return ""
+            val fs = dir.listFiles() ?: return ""
+            val named = fs.filter { it.isFile && KNOWN_APP_FILES.contains(it.name) }
+            if (named.isEmpty()) return ""
+            val top = named.sortedByDescending {
+                try { nodeBytes(it) } catch (t: Throwable) { 0L }
+            }.take(3)
+            val mb = { b: Long -> String.format(java.util.Locale.US, "%.1f MB", b / 1024.0 / 1024.0) }
+            val sb = StringBuilder(" · top: ")
+            for ((i, f) in top.withIndex()) {
+                if (i > 0) sb.append(", ")
+                sb.append(f.name).append(' ').append(mb(try { nodeBytes(f) } catch (t: Throwable) { 0L }))
+            }
+            return sb.toString()
+        } catch (t: Throwable) { return "" }
+    }
+
     @JvmStatic fun report(ctx: Context): String {
         val s = measure(ctx, 1500L)
         last = s
@@ -603,8 +627,14 @@ object StorageTruth {
                 .append("[U] WebView (main profile)  ").append(cat("webViewDefault")).append('\n')
                 .append("[U] Containers (Profile dirs)  ").append(cat("profiles")).append('\n')
                 .append("[C] Favicons  ").append(cat("favicons")).append("  · 1 MB LRU cap enforced at launch + exit\n")
-                .append("[C] Filter lists  ").append(cat("filtersDerived")).append('\n')
-                .append("[C] Snapshots  ").append(cat("snaps")).append('\n')
+                // v1.4.37-beta116 (P4, zai-B) — the class explanations (the
+                // owner's (e): every [C]/[?] row says what it is, what
+                // rebuilds it, and its cap; the filter row says the refetch
+                // truth; the at-rest law rides P6).
+                .append("[C] Filter lists  ").append(cat("filtersDerived"))
+                .append("  · ad-block lists, re-downloaded at next launch (Peter Lowe's floor ships bundled — blocking never gaps; swept at rest ~daily)\n")
+                .append("[C] Snapshots  ").append(cat("snaps"))
+                .append("  · tab-switcher thumbnails, re-captured as you browse · cap 20 files / 8 MB\n")
                 .append("[U] History (tab blobs)  ").append(cat("histBlobs")).append('\n')
                 .append("[U] Databases  ").append(cat("dbs")).append('\n')
                 .append("[U] Settings  ").append(cat("prefs")).append('\n')
@@ -613,9 +643,13 @@ object StorageTruth {
                 .append("[U] Offline pages  ").append(cat("offline"))
                 .append("  · your saved .mht pages (files/offline) — never auto-evicted\n")
                 .append("[U] Crash reports  ").append(cat("crash")).append('\n')
-                .append("[U] App files  ").append(cat("other")).append('\n')
-                .append("[?] Unexplained  ").append(cat("trulyUnknown")).append('\n')
-                .append("[U] Device-protected storage  ").append(cat("deDir")).append('\n')
+                .append("[U] App files  ").append(cat("other"))
+                .append("  · Bolt's own settings/state files (tabs, workspaces, bookmarks, the diag log)")
+                .append(topAppFiles(ctx)).append('\n')
+                .append("[?] Unexplained  ").append(cat("trulyUnknown"))
+                .append("  · files the walk cannot classify — must stay ≤ 0.5 MB or the walk is missing a hoard (report it)\n")
+                .append("[U] Device-protected storage  ").append(cat("deDir"))
+                .append("  · direct-boot prefs (works before you unlock) · kept ≤ ~0.3 MB\n")
                 .append("[C] HTTP cache (Android Cache)  ").append(cat("httpCache")).append('\n')
                 // v1.4.37-beta109 (P4.6): the honest gap between this walk and
                 // the Android Settings Data figure (owner: Data 37.48 MB vs

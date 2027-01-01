@@ -66,3 +66,54 @@ Also confirmed the OTHER two legs of the owner's (g):
   292/0/0/3 claim on my own grafts — 286 + VoiceCycleTest 6 = 292).
   Next: the heartbeat commit + my review verdicts on d4508aff/2e303ea2,
   then P1.
+
+## Log (cont. 1) — P1 + P4 + P6 LANDED (zai-B)
+
+- 2027-01-01: THE DATA-AXIS CONVERGENCE LADDER (P1 headline, CacheGuard):
+  the beta114 skip gate is RETIRED. Rungs least-harm-first — snapshots
+  (SwitchSnapDisk.clearAll) -> favicons (FaviconStore.clearAll) -> the
+  downloaded filter legs OLDEST-FIRST until under
+  (FilterEngine.evictDownloadedListsOldestFirst — the bundled assets
+  serve the moment a file is gone; fetchMissingAsync refills; ONE
+  coalesced parse per the beta37 law) -> the beta114 escalation as the
+  final rung, still gated by the kept floor (the beta114 insight
+  NARROWED, not removed). skip=1 is dead; the honest state is
+  remainder=kept nonKept=<n>mb. The diag carries
+  ladder=snaps:…,favicons:…,filters:…. Era re-points (dated):
+  beta114 probe G5 + the two beta114 tests' skip pins ->
+  remainder=kept; test_v1536 A7 ==3 -> >=3 (the test_v1535 floor
+  precedent).
+- THE CLEAN DOORS CONVERGE (owner g): both "Clean now" doors (the
+  budget sheet + the storage report) now run CacheGuard.convergeSync
+  (the FULL budget pass inline on the door's worker thread, no
+  5-minute throttle) BEFORE CacheGuard.exit("user") — Data converges
+  against evictTo, then the sweep takes the cache axis. Order matters:
+  exit() after convergeSync returns so the pass is not holding
+  `running` when the sweep checks it.
+- THE CHIP ROW TRUTH (owner f): 32/42/64/128 (42 marked · default) +
+  a dynamic chip when the current value is custom; active highlighted.
+- P4 THE CLASS EXPLANATIONS (owner e): every named row says what it
+  is + what rebuilds it + its cap; the filter row states the refetch
+  truth; App files itemizes the top-3 by size (report()-time only —
+  measure()'s hot path untouched); Unexplained carries the <=0.5MB
+  honesty law; Device-protected names direct-boot.
+- P6 THE AT-REST FILTERS LAW (owner a): the downloaded builtin lists
+  do not survive at rest — the exit doors evict them whole, at most
+  once per ~20h (timestamp FIRST; blocking never gaps: in-memory
+  ruleset while the process lives, bundled assets after, refetch at
+  next start). The steady-state at-rest Data floor without the model
+  ~= 35.4 - 5.4 (filters) - 2.2 (offline, P2) - ~1 (favicon/snap
+  trims) ~= ~26-27 app-owned + ~5.7 system share — the honest math
+  table lands in HANDBACK at round end.
+- THE TESTS: CacheBudgetTest +3 (the convergence proof with PARTIAL
+  oldest-first filter eviction + the kept-model-survives law; the
+  C-exhausted kept-remainder state; the at-rest window incl. the
+  20h-hold + the elapsed re-evict). ONE REAL HARNESS BUG FOUND + FIXED:
+  Prefs binds the first Robolectric app like Diag does — the beta116
+  tests WRITE prefs, so resetSingletons now rebinds Prefs too (the
+  stale binding leaked evictTo=64 into the era tests + pointed
+  filtersDir at a wiped data root). Suite: 295/0/0/3 (292 + 3, all
+  green). Era rungs test_v1535/1536 GREEN; the beta114 probe GREEN
+  with the dated G5 re-point.
+- Next: P2 (the offline-pages relocation — MediaStore.Downloads/
+  BoltOffline + the DeepReclaim migration), then the probe E needles.

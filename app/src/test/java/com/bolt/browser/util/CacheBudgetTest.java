@@ -101,6 +101,17 @@ public class CacheBudgetTest {
             q.setAccessible(true);
             ((java.util.Collection<?>) q.get(null)).clear();
         } catch (Throwable ignored) {}
+        // v1.4.37-beta116 (P1, zai-B): Prefs binds the first app the same way
+        // — and the beta116 tests WRITE prefs (evictTo) + read Prefs-owned
+        // paths (filtersDir), so a stale binding leaks evictTo=64 into the
+        // era tests and points filtersDir at a wiped data root. Rebind it
+        // with the same discipline: null the instance so the next
+        // Prefs.get binds THIS test's app.
+        try {
+            java.lang.reflect.Field f = com.bolt.browser.util.Prefs.class.getDeclaredField("instance");
+            f.setAccessible(true);
+            f.set(null, null);
+        } catch (Throwable ignored) {}
     }
 
     private static void joinThread(String name) throws InterruptedException {
@@ -426,8 +437,14 @@ public class CacheBudgetTest {
                 caches >= 4 * 2L * MB);
         assertEquals("every IndexedDB store survives", 4, idbFilesIn(webviewRoot));
         String t = tail();
+        // v1.4.37-beta116 re-point (zai-B P1): the beta114 skip=1 marker is
+        // RETIRED — the data-axis convergence ladder owns the state now, and
+        // the honest kept-remainder marker names it (a kept [U] class
+        // protects only itself; the escalation still stays gated when the
+        // non-kept data alone is under evictTo, so the dormant caches still
+        // survive whole — the beta114 insight, narrowed not weakened).
         assertTrue(t, t.contains("storage budget total=") && t.contains(" over=1 ")
-                && t.contains(" keep=voiceModels") && t.contains(" skip=1"));
+                && t.contains(" keep=voiceModels") && t.contains(" remainder=kept"));
     }
 
     /** v1.4.37-beta114 (P6, zai-B) — the model does NOT disarm the guard:
@@ -520,9 +537,11 @@ public class CacheBudgetTest {
         joinThread("bolt-cache-guard");
 
         String t = tail();
+        // v1.4.37-beta116 re-point (zai-B P1): skip=1 retired — the kept-
+        // remainder marker owns the honest state (see the ladder test).
         assertTrue(t, t.contains("storage budget total=") && t.contains(" keep=voiceModels")
-                && t.contains(" skip=1"));
-        assertTrue("the cap ran despite the skip", t.contains("httpcache cap "));
+                && t.contains(" remainder=kept"));
+        assertTrue("the cap ran despite the kept-remainder", t.contains("httpcache cap "));
         long caches = cacheBytesIn(webviewRoot);
         assertTrue("the cache pool came under the cap even with the model over: " + caches,
                 caches <= 12L * MB + 4L * MB);       // + the per-dormant-profile round-1 keep
@@ -561,5 +580,125 @@ public class CacheBudgetTest {
 
         assertEquals("container caches emptied at close", 0L, cacheBytesIn(webviewRoot));
         assertEquals("the jars stay", 4, cookieJarsIn(webviewRoot));
+    }
+
+    /** v1.4.37-beta116 (P1, zai-B) — THE DATA-AXIS CONVERGENCE LADDER: with
+     *  the model KEPT (the deliberate [U] class) and data over evictTo, the
+     *  [C] data classes give least-harm-first — snaps, favicons, then the
+     *  downloaded filter legs OLDEST-FIRST (partial: the newest leg
+     *  SURVIVES) — until the budget is met: overAfter=0, no skip token, the
+     *  kept model + every [U] byte untouched. The owner's three-clean
+     *  corpse (skip=1 evicted=0mb twice) is dead: clean CONVERGES. */
+    @Test
+    public void budgetLadder_convergesDataWithKeptModel_filtersOldestFirst() throws Exception {
+        writeSparse(new File(ctx.getFilesDir(), "voice/tinyasr/model.bin"), 40L * MB);
+        Prefs.get(ctx).setStorageEvictMb(64L);
+        // the [U] non-model mass: dormant profiles' IndexedDB (data-axis,
+        // never a ladder rung)
+        liveTabs(makeProfiles(2, 0, 10));
+        // the [C] data classes: snaps 0.22 + favicons 1.0 + filters 7.8
+        writeSparse(new File(ctx.getFilesDir(), "switch_snaps/s1.jpg"), 220_000L);
+        new File(ctx.getFilesDir(), "favicons").mkdirs();
+        writeSparse(new File(ctx.getFilesDir(), "favicons/a.png"), 600_000L);
+        writeSparse(new File(ctx.getFilesDir(), "favicons/b.png"), 400_000L);
+        File fDir = Prefs.get(ctx).filtersDir();
+        fDir.mkdirs();
+        File oldLeg = new File(fDir, "builtin_old.txt");
+        File midLeg = new File(fDir, "builtin_mid.txt");
+        File newLeg = new File(fDir, "builtin_new.txt");
+        writeSparse(oldLeg, 4L * MB);
+        writeSparse(midLeg, 2560L * 1024);
+        writeSparse(newLeg, 1331L * 1024);
+        oldLeg.setLastModified(1_600_000_000_000L);
+        midLeg.setLastModified(1_700_000_000_000L);
+        newLeg.setLastModified(1_800_000_000_000L);
+        resetLastAudit();
+
+        CacheGuard.check(ctx, false);
+        joinThread("bolt-cache-guard");
+
+        String t = tail();
+        assertTrue(t, t.contains("storage budget total=") && t.contains(" ladder=snaps:")
+                && t.contains("kb,favicons:") && t.contains("kb,filters:"));
+        assertFalse("CONVERGED (no overAfter=1): TAIL=" + t, t.contains(" overAfter=1 "));
+        assertFalse("the skip token is retired", t.contains(" skip=1"));
+        assertTrue("the kept model SURVIVES (a kept [U] class protects only itself)",
+                new File(ctx.getFilesDir(), "voice/tinyasr/model.bin").exists());
+        assertTrue("the STALEST leg is gone (oldest-first)",
+                !oldLeg.exists());
+        assertTrue("the newest leg SURVIVES (partial eviction, never whole under pressure)",
+                newLeg.exists() && midLeg.exists());
+        assertTrue("the favicon class cleared (rung 2)",
+                !new File(ctx.getFilesDir(), "favicons/a.png").exists());
+        assertEquals("every IndexedDB store survives", 2, idbFilesIn(webviewRoot));
+    }
+
+    /** v1.4.37-beta116 (P1, zai-B) — THE KEPT-REMAINDER STATE: when the [C]
+     *  classes are EXHAUSTED and the kept model alone still holds the total
+     *  over the target (the owner's default 42 MB), the honest diag names
+     *  it — remainder=kept — and the escalation still stays gated (the
+     *  non-kept data is under evictTo; thrashing the live session would
+     *  buy nothing). skip=1 is retired; the toast door still names the
+     *  model. */
+    @Test
+    public void budgetLadder_cExhausted_namesTheKeptRemainder_escalationStaysGated() throws Exception {
+        writeSparse(new File(ctx.getFilesDir(), "voice/tinyasr/model.bin"), 40L * MB);
+        // evictTo stays the 42 MB default (the owner's real state)
+        liveTabs(makeProfiles(2, 0, 10));
+        writeSparse(new File(ctx.getFilesDir(), "switch_snaps/s1.jpg"), 220_000L);
+        new File(ctx.getFilesDir(), "favicons").mkdirs();
+        writeSparse(new File(ctx.getFilesDir(), "favicons/a.png"), 600_000L);
+        File fDir = Prefs.get(ctx).filtersDir();
+        fDir.mkdirs();
+        File onlyLeg = new File(fDir, "builtin_only.txt");
+        writeSparse(onlyLeg, 4L * MB);
+        resetLastAudit();
+
+        CacheGuard.check(ctx, false);
+        joinThread("bolt-cache-guard");
+
+        String t = tail();
+        assertTrue(t, t.contains("storage budget total=") && t.contains(" overAfter=1 ")
+                && t.contains(" keep=voiceModels") && t.contains(" remainder=kept")
+                && t.contains(" nonKept="));
+        assertFalse("skip=1 is retired", t.contains(" skip=1"));
+        assertTrue("the kept model survives", new File(ctx.getFilesDir(), "voice/tinyasr/model.bin").exists());
+        assertTrue("the [C] classes were exhausted (the leg is gone)", !onlyLeg.exists());
+        assertEquals("the [U] site data survives", 2, idbFilesIn(webviewRoot));
+    }
+
+    /** v1.4.37-beta116 (P6, zai-B) — THE AT-REST FILTERS LAW: the
+     *  downloaded builtin lists do not survive at rest — the exit doors
+     *  evict them WHOLE, at most once per the ~20h window (the timestamp
+     *  is written first; the refetch rides fetchMissingAsync at the next
+     *  launch and the bundled assets serve until it lands). */
+    @Test
+    public void atRestFiltersLaw_evictsOncePerWindow_atTheExitDoors() throws Exception {
+        File fDir = Prefs.get(ctx).filtersDir();
+        fDir.mkdirs();
+        File leg = new File(fDir, "builtin_easylist.txt");
+        writeSparse(leg, 2L * MB);
+        File custom = new File(fDir, "custom_mine.txt");
+        writeText(custom, "user's own list — NEVER touched");
+
+        CacheGuard.exit(ctx, "destroy");
+        joinThread("bolt-cache-exit");
+
+        String t = tail();
+        assertTrue(t, t.contains("filters atrest evict freedBytes="));
+        assertFalse("the downloaded leg is gone at rest", leg.exists());
+        assertTrue("the user's own list is NEVER touched", custom.exists());
+
+        // the 20h window: a second exit does NOT evict again
+        writeSparse(leg, 2L * MB);
+        CacheGuard.exit(ctx, "destroy");
+        joinThread("bolt-cache-exit");
+        assertTrue("the window holds (no second evict)", leg.exists());
+
+        // the window elapsed: the next exit evicts again
+        Prefs.get(ctx).set("filtersAtRestAt", 0L);
+        CacheGuard.exit(ctx, "destroy");
+        joinThread("bolt-cache-exit");
+        assertFalse("the elapsed window evicts again", leg.exists());
     }
 }

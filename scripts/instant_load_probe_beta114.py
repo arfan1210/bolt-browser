@@ -127,8 +127,12 @@ need("TRIM_KEEP = 4L * 1024 * 1024" in CG,
 need('afterSnap.data - keptFloor > evictTo' in CG
      and 'afterSnap.cat["voiceModels"] ?: 0L' in CG,
      "G4 THE MODEL-AWARE ESCALATION SKIP: the deliberate voiceModels keep never thrashes the session")
-need('" keep=voiceModels"' in CG and '" skip=1"' in CG,
-     "G5 the honest diag names the keep + the unambiguous skip marker")
+need('" keep=voiceModels"' in CG and '" remainder=kept' in CG
+     and 'ladder=snaps:' in CG,
+     "G5 the honest diag names the keep + the kept-remainder marker "
+     "(beta116 P1 re-point, dated: the beta114 skip=1 marker retired — "
+     "the data-axis convergence ladder replaced the skip; a kept [U] "
+     "class protects only itself, the diag names remainder=kept)")
 need("WARN_ABOVE_MB = 32L" in CG and "biggest(afterSnap)" in CG,
      "G6 the preserves: the warning still rides 32 above; the toast door names the biggest class")
 need("keepModels" in TA,

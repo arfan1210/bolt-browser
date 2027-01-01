@@ -77,4 +77,24 @@ public final class SwitchSnapDisk {
         } catch (Throwable ignored) {}
         return removed;
     }
+
+    /** v1.4.37-beta116 (P1, zai-B) — THE BUDGET LADDER'S SNAPSHOT RUNG:
+     *  clear every disk snap in the dir (block-measured). Pure cache —
+     *  the overlay falls back mem -> disk -> veil and tabs re-capture
+     *  their snaps as they are used. Runs ONLY under data-axis budget
+     *  pressure (the 20-file/8 MB LRU owns the steady state). Returns
+     *  the freed bytes. */
+    public static long clearAll(java.io.File dir) {
+        long freed = 0L;
+        try {
+            java.io.File[] fs = dir.listFiles();
+            if (fs == null) return 0L;
+            for (java.io.File f : fs) {
+                if (!f.isFile()) continue;
+                long b = com.bolt.browser.util.StorageTruth.nodeBytes(f);
+                if (f.delete()) freed += b;
+            }
+        } catch (Throwable ignored) {}
+        return freed;
+    }
 }

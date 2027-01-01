@@ -57,6 +57,10 @@ VCT = rd("app/src/test/java/com/bolt/browser/util/VoiceCycleTest.java")
 HB = rd("scripts/v1437b116/progress_zaiA.md")
 EV = rd("scripts/v1437b116/voice_compress_evidence.md")
 RELEASE = rd("scripts/release.sh")
+SIA = rd("app/src/main/java/com/bolt/browser/ui/SettingsItemsActivity.java")
+ST = rd("app/src/main/java/com/bolt/browser/util/StorageTruth.kt")
+FS = rd("app/src/main/java/com/bolt/browser/util/FaviconStore.kt")
+SSD = rd("app/src/main/java/com/bolt/browser/util/SwitchSnapDisk.java")
 
 print("A. THE PUBLISH GATE (zai-B's version ceremony — RED until then, by design)")
 need("versionCode 263" in GRADLE and 'versionName "1.4.37-beta116"' in GRADLE,
@@ -95,22 +99,47 @@ need("P5 THE CHOOSER-ICON VERDICT" in HB and "rejected with the field evidence" 
 need("beta2" in HB,
      "C2 the chooser-law citation rides the record (the manifest's own field history)")
 
-print("D. P1 THE BUDGET CONVERGENCE (owner a/f/g, zai-B's lane — needles land with the fix)")
-print("     (the keep-skip narrowed to the kept class alone; the clean door")
-print("      converges against [C] classes oldest-first; the chip row shows")
-print("      every holdable evictTo incl. 42; zai-B adds the needles here)")
+print("D. P1 THE BUDGET CONVERGENCE (owner a/f/g, zai-B)")
+need("ladder=snaps:" in CG and "kb,favicons:" in CG and "kb,filters:" in CG,
+     "D1 THE DATA-AXIS LADDER rides the budget diag (snaps -> favicons -> filter legs)")
+need("evictDownloadedListsOldestFirst(ctx, est() - evictTo)" in CG
+     and "fun clearAll(c: Context): Long" in FS and "public static long clearAll(java.io.File dir)" in SSD,
+     "D2 the three rung primitives (SwitchSnapDisk.clearAll + FaviconStore.clearAll + the oldest-first filter evict)")
+need("[U] class protects ONLY itself" in CG and "remainder=kept" in CG,
+     "D3 THE LAW: a kept [U] class protects ONLY itself; the kept-remainder state is named honestly (skip=1 retired)")
+need("afterSnap.data - keptFloor > evictTo" in CG,
+     "D4 the escalation rung stays gated so a kept model never thrashes the live session (the beta114 insight, narrowed)")
+need("fun convergeSync(app: Context): Boolean" in CG
+     and "CacheGuard.convergeSync(this)" in SIA
+     and "convergeSync" in SIA and "CacheGuard.exit(this, \"user\")" in SIA,
+     "D5 the Clean door CONVERGES first, then sweeps (both clean doors)")
+need("{32L, 42L, 64L, 128L}" in SIA and "· default" in SIA and "!optList.contains(curMb)" in SIA,
+     "D6 the chip row shows every engine value (32/42/64/128 + the dynamic current chip, active highlighted)")
 
 print("E. P2 THE OFFLINE-PAGES RELOCATION (owner c, zai-B's lane — needles land with the fix)")
 print("     (the .mht bodies move to shared storage; the record stays in-app;")
 print("      the upgrade migration; zai-B adds the needles here)")
 
-print("F. P4 THE CLASS EXPLANATIONS + CAPS (owner e, zai-B's lane — needles land with the fix)")
-print("     (Snapshots/App files/Unexplained/Device-protected explained +")
-print("      capped; zai-B adds the needles here)")
+print("F. P4 THE CLASS EXPLANATIONS + CAPS (owner e, zai-B)")
+need("tab-switcher thumbnails, re-captured as you browse · cap 20 files / 8 MB" in ST,
+     "F1 the Snapshots row explains the class + its cap")
+need("Peter Lowe's floor ships bundled — blocking never gaps; swept at rest ~daily" in ST,
+     "F2 the Filter lists row says the refetch truth (the at-rest law, honest)")
+need("topAppFiles(ctx)" in ST and "Bolt's own settings/state files" in ST,
+     "F3 the App files row explains the class + itemizes the top-3 by size")
+need("must stay ≤ 0.5 MB or the walk is missing a hoard" in ST
+     and "direct-boot prefs (works before you unlock) · kept ≤ ~0.3 MB" in ST,
+     "F4 the Unexplained + Device-protected rows explain + state their caps")
 
-print("G. P6 THE AT-REST DIET (owner a, zai-B's lane — needles land with the fix)")
-print("     (at-rest Data without model <= ~25MB / Total <= ~45MB; the honest")
-print("      math table; zai-B adds the needles here)")
+print("G. P6 THE AT-REST DIET (owner a, zai-B)")
+need("AT_REST_FILTERS_MS = 20L * 60 * 60 * 1000" in CG,
+     "G1 THE AT-REST FILTERS LAW: the ~20h window constant")
+need('l("filtersAtRestAt", 0L)' in CG and 'set("filtersAtRestAt", now)' in CG,
+     "G2 the once-per-window gate (the timestamp written FIRST — a crash never tight-loops)")
+need("filters atrest evict freedBytes=" in CG,
+     "G3 the at-rest evict names its freed bytes + the refetch path")
+need("THE AT-REST FILTERS LAW" in CG and "in-memory ruleset" in CG,
+     "G4 the law's honesty: blocking never gaps (in-memory ruleset, bundled assets, fetchMissingAsync)")
 
 print()
 if FAILS:

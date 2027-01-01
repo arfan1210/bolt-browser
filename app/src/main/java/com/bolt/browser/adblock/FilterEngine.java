@@ -3882,6 +3882,42 @@ public class FilterEngine {
         return n;
     }
 
+    /** v1.4.37-beta116 (P1, zai-B) — THE BUDGET LADDER'S FILTER RUNG: evict
+     *  the downloaded builtin legs OLDEST-FIRST until needBytes are freed
+     *  (or every leg is gone). The stalest updates are the least valuable;
+     *  the bundled assets serve the moment a file is gone (never a coverage
+     *  gap) and fetchMissingAsync refetches the missing legs in the
+     *  background (one coalesced re-parse per the beta37 reload law). The
+     *  user's own lists (custom_*, sitefix) are NEVER touched. Returns the
+     *  freed bytes (measured, blocks). */
+    public static long evictDownloadedListsOldestFirst(android.content.Context c, long needBytes) {
+        long freed = 0L;
+        try {
+            if (needBytes <= 0L) return 0L;
+            java.io.File[] fs = Prefs.get(c).filtersDir().listFiles();
+            if (fs == null) return 0L;
+            java.util.List<java.io.File> legs = new java.util.ArrayList<>();
+            for (java.io.File f : fs) {
+                String nm = f.getName();
+                if (f.isFile() && nm.startsWith("builtin_") && nm.endsWith(".txt"))
+                    legs.add(f);
+            }
+            if (legs.isEmpty()) return 0L;
+            legs.sort((a, b) -> Long.compare(
+                    a.lastModified(), b.lastModified()));
+            int n = 0;
+            for (java.io.File f : legs) {
+                if (freed >= needBytes) break;
+                long b = com.bolt.browser.util.StorageTruth.nodeBytes(f);
+                if (f.delete()) { freed += b; n++; }
+            }
+            if (n > 0) com.bolt.browser.util.Diag.log(c, "filters evict oldestFirst files="
+                    + n + " freedBytes=" + freed + " need=" + (needBytes / 1024) + "kb"
+                    + " rederive=asset-then-fetch");
+        } catch (Throwable ignored) {}
+        return freed;
+    }
+
     public static File builtinUpdateFile(Prefs p, String key) {
         return new File(p.filtersDir(), "builtin_" + key + ".txt");
     }

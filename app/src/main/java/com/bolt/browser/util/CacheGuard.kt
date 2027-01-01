@@ -151,6 +151,17 @@ object CacheGuard {
      *  the honest math rides the HANDBACK. */
     private val HTTP_CACHE_CAP = 12L * 1024 * 1024
 
+    /** v1.4.37-beta116 (P6, zai-B) — THE AT-REST FILTERS WINDOW: the
+     *  downloaded builtin lists are evicted at the exit doors at most
+     *  once per ~20h (steady-state at-rest Data floor; the refetch rides
+     *  fetchMissingAsync at the next process start — ~1/day, the natural
+     *  subscription-update cadence; the bundled assets serve the moment
+     *  a file is gone, so the only cost is staleness for the fetch
+     *  window). A mid-session (delayed-door) eviction is harmless to
+     *  blocking: the in-memory ruleset keeps serving until the next
+     *  process start re-parses. */
+    private val AT_REST_FILTERS_MS = 20L * 60 * 60 * 1000
+
     /** Chromium's named-profile directories ("Profile <n>"): one per
      *  container since beta34. */
     private val PROFILE_DIR = Regex("Profile [0-9]{1,9}")
@@ -347,6 +358,27 @@ object CacheGuard {
                 // budget are part of every exit sweep; both name their freed bytes.
                 try { freedInc = IncognitoWipe.wipe(ctx) } catch (_: Throwable) {}
                 try { freedFav = FaviconStore.sweepOverBudget(ctx) } catch (_: Throwable) {}
+                // v1.4.37-beta116 (P6, zai-B) — THE AT-REST FILTERS LAW (the
+                // owner's Image A: 5.4 MB of the 35.4 MB at-rest Data was
+                // derived filter lists): the downloaded builtin lists do not
+                // survive at rest. Once per AT_REST_FILTERS_MS window; the
+                // timestamp is written FIRST (a crash mid-evict must not
+                // tight-loop); blocking never gaps (in-memory ruleset while
+                // the process lives, bundled assets after it dies,
+                // fetchMissingAsync refetches at the next start).
+                try {
+                    val now = System.currentTimeMillis()
+                    val lastAt = Prefs.get(ctx).l("filtersAtRestAt", 0L)
+                    if (now - lastAt > AT_REST_FILTERS_MS) {
+                        Prefs.get(ctx).set("filtersAtRestAt", now)
+                        val fr = com.bolt.browser.adblock.FilterEngine
+                                .evictDownloadedLists(ctx)
+                        if (fr > 0L) try {
+                            Diag.log(ctx, "filters atrest evict freedBytes=" + fr
+                                    + " nextLaunch=refetch")
+                        } catch (_: Throwable) {}
+                    }
+                } catch (_: Throwable) {}
                 // v1.3.79 — THE SITE-DATA DIET (toggle-gated, default ON);
                 // v1.3.86 — LOGIN PRESERVATION: Local Storage survives
                 // unless it is the grower (see LOCAL_STORAGE_KEEP_BYTES);
@@ -599,6 +631,36 @@ object CacheGuard {
         }, "bolt-cache-guard").start()
     }
 
+    /** v1.4.37-beta116 (P1, zai-B) — THE CLEAN DOOR'S CONVERGENCE PASS: run
+     *  the FULL budget pass (the round-1 pressure + the data-axis ladder +
+     *  the escalation) INLINE on the caller's worker thread — no 5-minute
+     *  throttle, no thread of its own — so the budget sheet's "Clean now"
+     *  actually converges Data against evictTo (the beta115 door ran only
+     *  the exit sweep: three taps freed 7 MB of appcache once and Data
+     *  never moved, 77.74 -> 77.73). Call exit() AFTER this returns so the
+     *  sweep is not deferred by this pass holding `running`. Returns false
+     *  when an audit is already in flight (the door says so in the diag;
+     *  exit() still runs with its own deferral semantics). */
+    @JvmStatic
+    fun convergeSync(app: Context): Boolean {
+        val ctx = app.applicationContext
+        synchronized(this) {
+            if (running) {
+                try { Diag.log(ctx, "storage budget clean busy=1") } catch (_: Throwable) {}
+                return false
+            }
+            running = true
+        }
+        try {
+            run(ctx, false, null)
+        } catch (_: Throwable) {
+            // a cache trim must never crash the caller
+        } finally {
+            running = false
+        }
+        return true
+    }
+
     private fun run(ctx: Context, startup: Boolean, web: WebView?) {
         // v1.4.31 — the file-visit budget: mid-session passes are bounded,
         // the startup sweep is not (see FILE_BUDGET)
@@ -834,18 +896,50 @@ object CacheGuard {
             }
             evicted += oldestFirst
             var afterSnap = StorageTruth.measure(ctx, 300L)
-            // v1.4.37-beta114 (P6) — THE MODEL-AWARE ESCALATION SKIP: when
-            // the deliberate voiceModels keep alone holds the total over the
-            // target (the non-model data is already under evictTo), the
-            // second round — emptying the dormant caches whole + clearing
-            // the OPEN renderers' HTTP caches — can never reach the target
-            // without evicting the keep: it would thrash the with-model
-            // browsing session every pass for nothing. The first round's
-            // rolling pressure (dormant oldest-first, orphans, the filters
-            // cap) still runs, and the toast door names the model with its
-            // one-tap evict. The honest diag says keep=voiceModels.
+            // v1.4.37-beta116 (P1, zai-B) — THE DATA-AXIS CONVERGENCE
+            // LADDER. The beta114 skip gate froze ALL eviction whenever the
+            // kept model alone held the total over the target (the owner's
+            // three-clean log: biggest=voiceModels keep=voiceModels skip=1
+            // evicted=0mb — twice), and the old round 2 freed almost
+            // nothing on the DATA axis anyway: its levers (dormant
+            // whole-empty, open-cache clear, clearCache) are cache-CLASS,
+            // which StorageTruth's `data` excludes. THE LAW NOW: a kept
+            // [U] class protects ONLY itself; every [C] data class still
+            // gives, least-harm-first, until the budget is met or [C] is
+            // exhausted:
+            //   rung 1: snapshots (tab-switcher thumbs — re-captured on use)
+            //   rung 2: favicons (pure cache — re-fetched as you browse)
+            //   rung 3: the downloaded filter legs OLDEST-FIRST (the
+            //           bundled assets serve the moment a file is gone;
+            //           fetchMissingAsync refetches, one coalesced parse)
+            //   rung 4: the beta114 escalation (dormant whole-empty + the
+            //           open-cache clear — mostly cache-axis, kept for the
+            //           TOTAL; still gated so a kept model never thrashes
+            //           the live session for a target it cannot reach)
+            // After the ladder the honest kept-remainder state: still over
+            // + the non-kept data under evictTo = only kept user data
+            // remains — the diag names it; skip=1 is retired.
             var keptFloor = 0L
-            var escalationSkipped = false
+            var snapsFreed = 0L
+            var favsFreed = 0L
+            var listsFreed = 0L
+            if (afterSnap.data > evictTo) {
+                val est = { afterSnap.data - snapsFreed - favsFreed - listsFreed }
+                try {
+                    snapsFreed = com.bolt.browser.util.SwitchSnapDisk.clearAll(
+                            File(Prefs.get(ctx).filesDir(), "switch_snaps"))
+                } catch (_: Throwable) {}
+                if (est() > evictTo)
+                    try { favsFreed = com.bolt.browser.util.FaviconStore.clearAll(ctx) }
+                    catch (_: Throwable) {}
+                if (est() > evictTo)
+                    try {
+                        listsFreed = com.bolt.browser.adblock.FilterEngine
+                                .evictDownloadedListsOldestFirst(ctx, est() - evictTo)
+                    } catch (_: Throwable) {}
+                if (snapsFreed + favsFreed + listsFreed > 0L)
+                    afterSnap = StorageTruth.measure(ctx, 300L)
+            }
             if (afterSnap.data > evictTo) {
                 // the Snap's categories are the EXPANDED names (the @
                 // markers expand in StorageTruth — CATEGORIES carries
@@ -856,7 +950,7 @@ object CacheGuard {
                     clearOpenContainerCaches(openProfiles(ctx, live = true))
                     if (web != null) main.post { try { web.clearCache(true) } catch (_: Throwable) {} }
                     afterSnap = StorageTruth.measure(ctx, 300L)
-                } else escalationSkipped = true
+                }
             }
             val after = afterSnap.data
             Diag.log(ctx, "storage budget total=" + mb(total) + "mb over=1 evicted=" +
@@ -864,9 +958,13 @@ object CacheGuard {
                     " dormant=" + dormant.size + " open=" + open.size +
                     " overAfter=" + (if (after > evictTo) 1 else 0) +
                     " cache=" + mb(before.cache) + "mb oldestFirst=" + mb(oldestFirst) + "mb" +
+                    " ladder=snaps:" + (snapsFreed / 1024) + "kb,favicons:" + (favsFreed / 1024)
+                    + "kb,filters:" + (listsFreed / 1024) + "kb" +
                     " biggest=" + biggest(afterSnap) +
                     (if (keptFloor > 0 && after > evictTo) " keep=voiceModels" else "") +
-                    (if (escalationSkipped) " skip=1" else "") + unit +
+                    (if (keptFloor > 0 && after > evictTo && after - keptFloor <= evictTo)
+                        " remainder=kept nonKept=" + mb(after - keptFloor) + "mb" else "") +
+                    unit +
                     (if (startup) " startup=1" else ""))
             if (after > evictTo && !budgetToasted) {
                 budgetToasted = true
