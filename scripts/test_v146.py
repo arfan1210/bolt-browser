@@ -169,7 +169,11 @@ need("Math.max(0, Math.min(idx, bookmarks.length()))" in ib,
 bdel = bm.split("R.string.delete)")[1][:4200] if "R.string.delete)" in bm else ""
 need("prefs.removeBookmark(url);" in bdel and "insertBookmark" in bdel and "Ui.UNDO_MS" in bdel,
      "the bookmark delete captures + offers Undo at the shared window")
-sd = op.split("private Runnable softDeleteEntry")[1][:3000] if "private Runnable softDeleteEntry" in op else ""
+# v1.4.37-beta116 re-point (2027-01-01, zai-A P2-review): the beta116
+# MediaStore legs grew the method — the SAF delete sits at ~4900 chars
+# past the split now. The window widens 3000 -> 6000 (the needle text
+# itself is unchanged; nothing weakened).
+sd = op.split("private Runnable softDeleteEntry")[1][:6000] if "private Runnable softDeleteEntry" in op else ""
 need(".trash" in sd and "renameTo(trash)" in sd,
      "the saved-page SOFT delete: in-app files rename to a .trash sibling (never a real delete first)")
 need("CAP = 32L * 1024 * 1024" in sd and "getContentResolver().delete(e.uri, null, null);" in sd,
