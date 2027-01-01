@@ -191,6 +191,57 @@ public class TunnelBlockGateTest {
      * OFF the network path — a $popup-only host still pipes at the
      * tunnel (the net buckets never see it).
      */
+    /**
+     * v1.4.37-beta117 (run-5) — THE NAMED-CORPSE DUMP (the round's own
+     * diagnostics-first law: every fix ships with the diagnostics that
+     * PROVE it worked or NAME the next corpse): if the popup gate ever
+     * fails again, the failure line itself carries the engine state that
+     * decides between the competing causes — a parse-lane death (the
+     * named-lane law now aborts the publish: fp NOT recorded, the old
+     * build serving), the crash floor (ruleCount = the Peter-Lowe-only
+     * count, fp empty), or the unchanged-skip inheriting a crippled
+     * build (fp RECORDED and equal, ruleCount over the full set). The
+     * file lengths name the truncated-file class outright.
+     */
+    private static String engineState(com.bolt.browser.adblock.FilterEngine eng,
+            Context cx) {
+        try {
+            StringBuilder sb = new StringBuilder();
+            java.lang.reflect.Field f;
+            f = com.bolt.browser.adblock.FilterEngine.class.getDeclaredField("ruleCount");
+            f.setAccessible(true);
+            sb.append("rules=").append(f.getInt(eng));
+            f = com.bolt.browser.adblock.FilterEngine.class.getDeclaredField("sPreset");
+            f.setAccessible(true);
+            sb.append(" sPreset=").append(f.get(null));
+            sb.append(" gen=").append(eng.generation());
+            sb.append(" ready=").append(eng.ready);
+            f = com.bolt.browser.adblock.FilterEngine.class.getDeclaredField("parseInFlight");
+            f.setAccessible(true);
+            sb.append(" inFlight=").append(f.get(null));
+            f = com.bolt.browser.adblock.FilterEngine.class.getDeclaredField("lastParsedFp");
+            f.setAccessible(true);
+            Object fp = f.get(null);
+            sb.append(" fpRecorded=").append(fp != null && !fp.toString().isEmpty());
+            try {
+                sb.append(" preset=").append(Prefs.get(cx).filterPreset());
+            } catch (Throwable ignored) {}
+            try {
+                java.io.File dir = Prefs.get(cx).filtersDir();
+                java.io.File[] fs = dir == null ? null : dir.listFiles();
+                if (fs != null) {
+                    sb.append(" files[");
+                    for (java.io.File x : fs) sb.append(x.getName()).append('=')
+                            .append(x.length()).append(' ');
+                    sb.append(']');
+                }
+            } catch (Throwable ignored) {}
+            return sb.toString();
+        } catch (Throwable t) {
+            return "state-dump-failed:" + t.getClass().getSimpleName();
+        }
+    }
+
     @Test
     public void popup_laws_block_ad_popups_only() throws Exception {
         Context cx = (Context) org.robolectric.RuntimeEnvironment.getApplication();
@@ -242,7 +293,8 @@ public class TunnelBlockGateTest {
         } while (System.currentTimeMillis() < gateDeadline);
         assertTrue("the popup-network family blocks at the popup gate (got "
                         + blocked + "/" + POPUPNET.length + " — the $popup "
-                        + "rules must parse and fire)",
+                        + "rules must parse and fire; engine state: "
+                        + engineState(eng, cx) + ")",
                 blocked >= POPUPNET.length - 2);
 
         // (b) the everyday web NEVER popup-blocks

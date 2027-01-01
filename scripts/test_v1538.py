@@ -90,6 +90,19 @@ def main():
          "A16 the unified preset's migration diag")
     need(MAN.count("<activity-alias") >= 5 and 'android:mimeType="text/html"' in MAN,
      "A17 the file doors ride the themed aliases")
+    fe = rd("app/src/main/java/com/bolt/browser/adblock/FilterEngine.java")
+    # A18 (run-5's P1.3, zai-2): THE NAMED-LANE LAW — a parse lane's death
+    # NEVER publishes a crippled build silently (the CI run-3/5 corpse:
+    # got 0/9 with ready=true — the dead lane's list vanished, the
+    # fingerprint recorded the crippled build, and every later load
+    # unchanged-skipped onto it). The counter + the abort + the named
+    # diag, and the test's failure line carries the engine-state dump.
+    need("laneDied" in fe and "the running build keeps serving" in fe
+     and "filters parse died t=" in fe,
+     "A18 the named-lane law (a lane death aborts the publish + names the corpse)")
+    tbg = rd("app/src/test/java/com/bolt/browser/util/TunnelBlockGateTest.java")
+    need("engineState" in tbg and "fpRecorded=" in tbg,
+     "A19 the popup gate's failure line names the engine state (the named-corpse dump)")
     trail = rd("scripts/v1437b117/review_trail.md")
     pa = rd("scripts/v1437b117/plan_zai1.md")
     pb = rd("scripts/v1437b117/plan_zai2.md")

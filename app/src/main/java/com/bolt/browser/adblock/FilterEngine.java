@@ -3071,6 +3071,15 @@ public class FilterEngine {
             done = bb;
             fullParse = done != null;
         } catch (Throwable t) {
+            // v1.4.37-beta117 (P1.3, zai-2) — the crash was previously
+            // INVISIBLE (no diag line anywhere): the field could never
+            // tell a crashed parse from a completed one — and the CI
+            // corpse rode exactly that silence. The death is named now.
+            try {
+                Diag.log(c, "filters parse died t=" + t.getClass().getName()
+                        + " msg=" + String.valueOf(t.getMessage())
+                        + " (the running build keeps serving)");
+            } catch (Throwable ignored) {}
             try {
                 if (!hadRules) {
                     // the guaranteed floor: bundled-only, never throws.
@@ -3573,6 +3582,22 @@ public class FilterEngine {
                 final java.util.concurrent.atomic.AtomicInteger cursor =
                         new java.util.concurrent.atomic.AtomicInteger(0);
                 final java.util.List<Object[]> theJobs = jobs;
+                // v1.4.37-beta117 (P1.3, zai-2) — THE NAMED-LANE LAW (the CI
+                // run-3/5 corpse: `got 0/9 — the $popup rules must parse and
+                // fire` on the 4-core runner, 9/9 at rest on every local
+                // box): a parse lane that DIED used to leave its fragment
+                // slot null, the merge skipped it, and load() PUBLISHED A
+                // BUILD SILENTLY MISSING A WHOLE LIST with ready=true AND
+                // recorded its fingerprint — so every later load over the
+                // same list state UNCHANGED-SKIPPED onto the crippled build
+                // forever. That violates the crash-proof law's own intent
+                // ("a Throwable keeps the OLD rules serving"): a lane death
+                // now ABORTS the publish (the throw below lands in the
+                // outer catch — the running build keeps serving, nothing is
+                // fingerprint-recorded) and the corpse is NAMED (key +
+                // Throwable class) in the diag and the log.
+                final java.util.List<String> laneDied = java.util.Collections
+                        .synchronizedList(new java.util.ArrayList<String>());
                 Thread[] pool = new Thread[lanes];
                 final boolean bgPrio = !lightStage;   // v1.4.37-beta62: the full wave's workers yield the CPU
                 for (int t = 0; t < lanes; t++) {
@@ -3599,7 +3624,11 @@ public class FilterEngine {
                                 sc.parse((String) theJobs.get(jx)[0],
                                         (String) theJobs.get(jx)[1]);
                                 frags[jx] = sc;
-                            } catch (Throwable ignored) {}
+                            } catch (Throwable t2) {
+                                try { laneDied.add(String.valueOf(
+                                        theJobs.get(jx)[0]) + ":" + t2.getClass()
+                                        .getSimpleName()); } catch (Throwable ignored) {}
+                            }
                         }
                     }, "bolt-filters-" + t);
                     pool[t].setDaemon(true);
@@ -3607,6 +3636,14 @@ public class FilterEngine {
                 }
                 for (Thread w : pool) {
                     try { w.join(); } catch (Throwable ignored) {}
+                }
+                // v1.4.37-beta117 (P1.3) — the abort: the sequential path
+                // (lanes == 1) has always let a list's parse throw ride to
+                // the outer catch; the parallel path now answers the same
+                // law instead of publishing the crippled build.
+                if (!laneDied.isEmpty()) {
+                    throw new IllegalStateException("parse lane died "
+                            + laneDied + " — the running build keeps serving");
                 }
                 // the sequential merge — the exact list order, the exact
                 // containers a sequential parse would have built

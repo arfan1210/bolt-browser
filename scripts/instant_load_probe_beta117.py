@@ -157,6 +157,13 @@ need("evictDownloadedLists" not in rd("app/src/main/java/com/bolt/browser/util/D
      "C9 (beta117 P1.1) the upgrade pass never evicts the lists either (both DeepReclaim blocks retired)")
 need(os.path.isfile("app/src/test/java/com/bolt/browser/adblock/FilterReloadWindowTest.java"),
      "C10 (beta117 P1.2) the behaviour pin exists (FilterReloadWindowTest — the paused-looper clock)")
+need("laneDied" in FE117 and "the running build keeps serving" in FE117
+     and "filters parse died t=" in FE117,
+     "C11 (beta117 P1.3, the CI run-3/5 corpse) THE NAMED-LANE LAW: a parse "
+     "lane death never publishes a crippled build — the abort + the named "
+     "corpse (the 0/9-with-ready=true class dies here)")
+need("engineState" in rd("app/src/test/java/com/bolt/browser/util/TunnelBlockGateTest.java"),
+     "C12 (beta117 P1.3) the popup gate's failure line carries the engine-state dump")
 
 print("D. P2 THE PRESET UNIFICATION (zai-1)")
 need('"Off", "Low", "Strong", "Ultra"' in rd(
