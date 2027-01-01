@@ -671,7 +671,12 @@ public class SettingsItemsActivity extends BaseListActivity {
      *  buttons share their OWN line, so no weighted label can ever be
      *  starved to a ~1ch vertical wrap again (the beta111 corpse). */
     private LinearLayout.LayoutParams voiceBtnSlot() {
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, -2, 1f);
+        // v1.4.37-beta117 (P3.3, zai-2) — THE WRAP FIX: the old slot was
+        // width=0/weight=1 — three pills split the row into thirds and
+        // "Download" wrapped MID-WORD ("Downlo ad", the owner's Image A).
+        // WRAP_CONTENT + a small min-width + single-line buttons: no label
+        // ever wraps; the row scrolls its pills only if truly crowded.
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-2, -2);
         lp.leftMargin = Fx.dp(this, 3);
         lp.rightMargin = Fx.dp(this, 3);
         return lp;
@@ -701,6 +706,11 @@ public class SettingsItemsActivity extends BaseListActivity {
                 + "download again the next time you use it. With \"Keep voice "
                 + "models\" off (the default) the engine's files leave when you "
                 + "close Bolt."
+                // v1.4.37-beta117 (P3, zai-2): with keep ON the compressed
+                + " With \"Keep\" on, the compressed archive stays OUTSIDE "
+                + "app data (Download/BoltVoice — survives Clear data; app "
+                + "data keeps only the ~2 MB engine) and the ~40 MB "
+                + "extracted copy lives in Cache only while Bolt runs."
                 // v1.4.37-beta115 (P2, zai-B) — THE ENGLISH-ONLY STRIP
                 // VERDICT, said plainly where the owner looks: the upstream
                 // pack is one shared model with per-language tokenizers —
@@ -750,7 +760,15 @@ public class SettingsItemsActivity extends BaseListActivity {
         // with an honest ~37 MB total, verified by sha256, and are never
         // bundled in the APK.
         {
-            final long tsz = com.bolt.browser.util.TinyAsr.diskBytes(this);
+            // v1.4.37-beta117 (P3, zai-2) — the THREE-WAY honest split (the
+            // owner's (d): the old row summed the BoltVoice archive + the
+            // cache working copy into ONE scary 74 MB number — two storage
+            // classes added together). NEVER summed again: app data holds
+            // the engine .so; the archive lives OUTSIDE app data; the
+            // working copy exists only while voice is in use.
+            final long dBytes = com.bolt.browser.util.TinyAsr.dataBytes(this);
+            final long aBytes = com.bolt.browser.util.TinyAsr.archiveHomeBytes(this);
+            final long wBytes = com.bolt.browser.util.TinyAsr.workingBytes(this);
             final boolean tact = com.bolt.browser.util.TinyAsr.isActive(this);
             // v1.4.37-beta112 (P2) — the same VERTICAL ENGINE BLOCK as the
             // Moonshine rows (label+badge line over the three-button line).
@@ -758,18 +776,30 @@ public class SettingsItemsActivity extends BaseListActivity {
             block.setOrientation(LinearLayout.VERTICAL);
             LinearLayout labLine = com.bolt.browser.util.Ui.sheetRow(this);
             final TextView tlab = new TextView(this);
-            tlab.setText("TinyASR English  " + (tsz / (1024 * 1024)) + " MB  "
-                    + (tact ? "(active)" : "(unused)"));
+            tlab.setText("TinyASR English  " + (tact ? "(active)" : "(unused)"));
             tlab.setTextSize(14);
             tlab.setTextColor(Fx.txt(this));
             tlab.setMaxLines(2);
             tlab.setEllipsize(android.text.TextUtils.TruncateAt.END);
             labLine.addView(tlab, new LinearLayout.LayoutParams(0, -2, 1f));
+            // v1.4.37-beta117 (P3) — the split line under the label
+            final TextView split = new TextView(this);
+            split.setText("app data " + (dBytes / (1024 * 1024)) + " MB · archive "
+                    + (aBytes / (1024 * 1024)) + " MB in Download/BoltVoice"
+                    + (wBytes > 0
+                        ? " · cache " + (wBytes / (1024 * 1024)) + " MB while open"
+                        : " · ~40 MB cache while open"));
+            split.setTextSize(12);
+            split.setTextColor(Fx.txt(this));
+            split.setMaxLines(2);
+            split.setEllipsize(android.text.TextUtils.TruncateAt.END);
             labLine.addView(com.bolt.browser.util.Ui.badge(this, "Local"),
                     new LinearLayout.LayoutParams(-2, -2));
             block.addView(labLine, new LinearLayout.LayoutParams(-1, -2));
+            block.addView(split, new LinearLayout.LayoutParams(-1, -2));
             LinearLayout row = com.bolt.browser.util.Ui.sheetRow(this);
-            final android.widget.Button tdl = com.bolt.browser.util.Ui.quiet(this, "Download");
+            final android.widget.Button tdl = com.bolt.browser.util.Ui.quiet(this, "Download"); // v1.4.37-beta117 (P3.3): no label wraps mid-word
+            tdl.setSingleLine();
             tdl.setOnClickListener(v -> {
                 com.bolt.browser.util.Ui.tap(v);
                 tdl.setEnabled(false);
@@ -791,7 +821,8 @@ public class SettingsItemsActivity extends BaseListActivity {
                 }, "bolt-tinyasr-download").start();
             });
             row.addView(tdl, voiceBtnSlot());
-            android.widget.Button tuse = com.bolt.browser.util.Ui.quiet(this, "Use");
+            android.widget.Button tuse = com.bolt.browser.util.Ui.quiet(this, "Use"); // v1.4.37-beta117 (P3.3): no label wraps mid-word
+            tuse.setSingleLine();
             tuse.setOnClickListener(v -> {
                 com.bolt.browser.util.Ui.tap(v);
                 com.bolt.browser.util.TinyAsr.setActive(this, true);
@@ -801,7 +832,8 @@ public class SettingsItemsActivity extends BaseListActivity {
                 showVoiceModels();
             });
             row.addView(tuse, voiceBtnSlot());
-            android.widget.Button tdel = com.bolt.browser.util.Ui.quiet(this, "Delete");
+            android.widget.Button tdel = com.bolt.browser.util.Ui.quiet(this, "Delete"); // v1.4.37-beta117 (P3.3): no label wraps mid-word
+            tdel.setSingleLine();
             tdel.setOnClickListener(v -> {
                 com.bolt.browser.util.Ui.tap(v);
                 new Thread(() -> {
@@ -851,7 +883,8 @@ public class SettingsItemsActivity extends BaseListActivity {
             labLine.addView(com.bolt.browser.util.Ui.badge(this, "System"),
                     new LinearLayout.LayoutParams(-2, -2));
             block.addView(labLine, new LinearLayout.LayoutParams(-1, -2));
-            android.widget.Button ouse = com.bolt.browser.util.Ui.quiet(this, "Use");
+            android.widget.Button ouse = com.bolt.browser.util.Ui.quiet(this, "Use"); // v1.4.37-beta117 (P3.3): no label wraps mid-word
+            ouse.setSingleLine();
             ouse.setOnClickListener(v -> {
                 com.bolt.browser.util.Ui.tap(v);
                 Runnable apply = () -> {
@@ -1162,18 +1195,30 @@ public class SettingsItemsActivity extends BaseListActivity {
         vmRef[0] = vm2;
         rows.add(vm2);
         new Thread(() -> {
-            final long b;
+            // v1.4.37-beta117 (P3, zai-2) — the row NEVER sums the archive
+            // (BoltVoice) with the working copy (Cache) again: the beta116
+            // corpse summed 36,316 kb + 39,513 kb into "74 MB". The honest
+            // split names each class where it lives.
+            final long d, a, w;
             try {
-                b = com.bolt.browser.util.TinyAsr.diskBytes(this);
+                d = com.bolt.browser.util.TinyAsr.dataBytes(this);
+                a = com.bolt.browser.util.TinyAsr.archiveHomeBytes(this);
+                w = com.bolt.browser.util.TinyAsr.workingBytes(this);
             } catch (Throwable t) { return; }
             // v1.4.37-beta113 (P2): moonshine retired — TinyASR is the only
             // model on disk (the System speech tier stores nothing).
-            final int models = (b > 0) ? 1 : 0;
-            final String sub = b > 0
-                    ? (b / (1024 * 1024)) + " MB on disk · tap to review or delete"
-                    : "None on disk · downloaded only when you use voice";
+            final int models = (d > 0 || a > 0 || w > 0) ? 1 : 0;
+            final String sub = (a > 0)
+                    ? "0 MB app data · archive " + (a / (1024 * 1024))
+                        + " MB in Download/BoltVoice"
+                        + (w > 0 ? " · cache " + (w / (1024 * 1024)) + " MB while open" : "")
+                    : (d > 0 || w > 0)
+                        ? (d / (1024 * 1024)) + " MB app data · ~40 MB cache while open"
+                        : "None on disk · downloaded only when you use voice";
             try { com.bolt.browser.util.Diag.log(this,
-                    "settings voice row shown models=" + models + " bytes=" + (b / 1024) + "kb"); }
+                    "settings voice row shown models=" + models
+                            + " data=" + (d / 1024) + "kb archive=" + (a / 1024)
+                            + "kb working=" + (w / 1024) + "kb"); }
             catch (Throwable ignored) {}
             runOnUiThread(() -> { try { vmRef[0].sub = sub; adapter.notifyDataSetChanged(); } catch (Throwable ignored) {} });
         }, "bolt-voice-size").start();

@@ -135,6 +135,21 @@ public final class DeepReclaim {
             try {
                 com.bolt.browser.util.TinyAsr.migrateToCycle(app);
             } catch (Throwable ignored) {}
+            // v1.4.37-beta117 (P3, zai-2) — THE VOICE ARCHIVE'S PUBLIC
+            // HOME: (1) the adoption door FIRST — a Clear-data wiped the
+            // keep pref while the BoltVoice archives survived; the orphan
+            // is re-adopted (never re-download 33 MB that is already
+            // local); (2) the relocation — beta116 installs hold the gz
+            // archives in files/voice/tinyasr (35.3 MB of app Data); they
+            // move OUT to Download/BoltVoice (write-verified
+            // byte+sha, only then the source dies — never a zero-copy
+            // state; a failed write keeps the legacy home readable).
+            try {
+                com.bolt.browser.util.TinyAsr.adoptOrphanArchive(app);
+            } catch (Throwable ignored) {}
+            try {
+                com.bolt.browser.util.TinyAsr.relocateArchiveHome(app);
+            } catch (Throwable ignored) {}
             // v1.4.37-beta116 (P2, zai-B) — THE OFFLINE-PAGES RELOCATION
             // MIGRATION: old installs hold the saved .mht bodies inside
             // app data (files/offline, ~2.2 MB on the owner's device) —

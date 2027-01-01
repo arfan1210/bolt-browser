@@ -68,17 +68,22 @@ object TinyAsr {
     // voice model as highly compressed state while bolt is closed to save
     // space… extract quickly right when I open voice search… the actual
     // model lives as highly compressed state until bolt is restarted"):
-    // the ARCHIVE (the gz's, ~35.3 MB) lives in files/voice/tinyasr — the
-    // at-rest truth inside Data; the WORKING copies (the gunzipped pack,
-    // ~42 MB) live in cacheDir — Android's CACHE bucket, NOT Data — so
-    // while the model is in use Data holds only the compressed archive,
-    // and the working copy dies at close (or whenever Android reclaims
-    // cache — the self-heal re-extracts). The .so + the sizes ledger
-    // stay in the archive root (small, load-bearing).
+    // the WORKING copies (the gunzipped pack, ~42 MB) live in cacheDir —
+    // Android's CACHE bucket, NOT Data — and die at close (or whenever
+    // Android reclaims cache — the self-heal re-extracts).
+    // v1.4.37-beta117 (P3, zai-2) — THE ARCHIVE'S PUBLIC HOME: the gz
+    // ARCHIVES (the at-rest truth, ~35.3 MB) move OUT of app data into
+    // public Download/BoltVoice (VoiceArchiveStore — MediaStore.Downloads,
+    // survives Clear data; ~0 MB of app Data at rest; the measured
+    // incompressibility verdict is in voice_compress_evidence.md). The
+    // LEGACY files/ location stays a valid second home (old installs, <29
+    // devices, a failed relocation). The .so + the sizes ledger stay in
+    // files/voice/tinyasr (the .so needs a real dlopen path, ~1.8 MB).
     @JvmStatic
     fun workRoot(c: Context): File =
             File(Prefs.get(c).cacheDirectory(), "voice/tinyasr")
 
+    // the LEGACY in-app archive files (relocation sources; still readable)
     @JvmStatic
     fun asrArchive(c: Context): File = File(root(c), "en-ru-uk.tzf.gz")
     @JvmStatic
@@ -91,13 +96,38 @@ object TinyAsr {
     fun soFile(c: Context): File = File(root(c), "libtinyasr_jni.so")
     private fun sizesFile(c: Context): File = File(root(c), "sizes.json")
 
-    /** the archive is intact: both gz's + the engine .so on disk. */
+    /** v1.4.37-beta117 (P3) — THE TWO-HOME ARCHIVE READ: the gz bytes for
+     *  [name] from the PUBLIC home (BoltVoice) first, then the legacy
+     *  in-app file. Null when neither home holds it. */
+    private fun archiveStream(c: Context, name: String): InputStream? {
+        try {
+            val s = VoiceArchiveStore.openStream(c, name)
+            if (s != null) return s
+            val f = File(root(c), name)
+            if (f.isFile && f.length() > 0L) return FileInputStream(f)
+        } catch (_: Throwable) {}
+        return null
+    }
+
+    /** the archive half is present in EITHER home (size-floored: the full
+     *  sha256 verify rides the write/adopt/migrate doors). */
+    private fun archiveHalfPresent(c: Context, name: String, floor: Long): Boolean {
+        try {
+            val row = VoiceArchiveStore.find(c, name)
+            if (row != null && row.size >= floor) return true
+            val f = File(root(c), name)
+            if (f.isFile && f.length() >= floor) return true
+        } catch (_: Throwable) {}
+        return false
+    }
+
+    /** the archive is intact: both gz's (either home) + the engine .so. */
     @JvmStatic
     fun archiveReady(c: Context): Boolean {
         try {
-            val g = asrArchive(c); val v = vadArchive(c); val s = soFile(c)
-            if (!g.exists() || g.length() < 30_000_000L) return false
-            if (!v.exists() || v.length() < 1_000_000L) return false
+            if (!archiveHalfPresent(c, VoiceArchiveStore.ASR_NAME, 30_000_000L)) return false
+            if (!archiveHalfPresent(c, VoiceArchiveStore.VAD_NAME, 1_000_000L)) return false
+            val s = soFile(c)
             if (!s.exists() || s.length() < 100_000L) return false
             return true
         } catch (_: Throwable) { return false }
@@ -126,8 +156,16 @@ object TinyAsr {
             // a close -> reopen cycle on a fresh install)
             try { val w = workRoot(c); if (!w.exists()) w.mkdirs() } catch (_: Throwable) {}
             val t0 = SystemClock.elapsedRealtime()
-            if (!gunzipKeep(asrArchive(c), asr)) return -1L
-            if (!gunzipKeep(vadArchive(c), vad)) return -1L
+            // v1.4.37-beta117 (P3): the archives read through the TWO-HOME
+            // resolver (BoltVoice first, legacy second)
+            val asrIn = archiveStream(c, VoiceArchiveStore.ASR_NAME) ?: return -1L
+            var ok = gunzipKeep(asrIn, asr)
+            asrIn.closeQuietly()
+            if (!ok) return -1L
+            val vadIn = archiveStream(c, VoiceArchiveStore.VAD_NAME) ?: return -1L
+            ok = gunzipKeep(vadIn, vad)
+            vadIn.closeQuietly()
+            if (!ok) return -1L
             val ms = SystemClock.elapsedRealtime() - t0
             try { Diag.log(c, "voice cycle extract ms=" + ms
                     + " asr=" + (asr.length() / 1048576L) + "mb") } catch (_: Throwable) {}
@@ -244,6 +282,78 @@ object TinyAsr {
         return moved
     }
 
+    /** v1.4.37-beta117 (P3, zai-2) — THE HOME RELOCATION (beta116
+     *  installs): move the legacy in-app gz archives OUT to public
+     *  Download/BoltVoice. writeVerified (pending -> copy -> byte-verify
+     *  -> read-back -> sha-verify -> finalize) and ONLY THEN the legacy
+     *  file dies — move-verify-drop, never a zero-copy state; a failed
+     *  write keeps the legacy home working (the two-home read). Idempotent
+     *  (nothing to do when the legacy files are gone). Returns the
+     *  relocated bytes; runs on the deep-reclaim worker. */
+    @JvmStatic
+    fun relocateArchiveHome(c: Context): Long {
+        try {
+            if (!VoiceArchiveStore.available()) return 0L
+            var bytes = 0L
+            val asr = asrArchive(c)
+            if (asr.isFile() && asr.length() == PACK_BYTES) {
+                // the home already holding the pinned body makes the legacy
+                // copy redundant (the pinned sha is the identity)
+                val existing = VoiceArchiveStore.find(c, VoiceArchiveStore.ASR_NAME)
+                val landed = existing != null && existing.size == PACK_BYTES
+                if (landed) {
+                    if (asr.delete()) bytes += PACK_BYTES
+                } else if (VoiceArchiveStore.writeVerified(c, VoiceArchiveStore.ASR_NAME,
+                                PACK_SHA, PACK_BYTES, asr) != null) {
+                    if (asr.delete()) bytes += PACK_BYTES
+                }
+            }
+            val vad = vadArchive(c)
+            if (vad.isFile() && vad.length() == VAD_BYTES) {
+                val existing = VoiceArchiveStore.find(c, VoiceArchiveStore.VAD_NAME)
+                val landed = existing != null && existing.size == VAD_BYTES
+                if (landed) {
+                    if (vad.delete()) bytes += VAD_BYTES
+                } else if (VoiceArchiveStore.writeVerified(c, VoiceArchiveStore.VAD_NAME,
+                                VAD_SHA, VAD_BYTES, vad) != null) {
+                    if (vad.delete()) bytes += VAD_BYTES
+                }
+            }
+            if (bytes > 0L) try {
+                Diag.log(c, "voice archive relocate out=" + (bytes / 1048576L)
+                        + "mb home=BoltVoice")
+            } catch (_: Throwable) {}
+            return bytes
+        } catch (_: Throwable) { return 0L }
+    }
+
+    /** v1.4.37-beta117 (P3, zai-2) — THE CLEAR-DATA ADOPTION DOOR. Clear
+     *  data wipes every pref (the keep-toggle included) while the
+     *  BoltVoice archives SURVIVE (MediaStore ownership is the package).
+     *  The next start must RE-ADOPT the orphan — never re-download 33 MB
+     *  that is already local: when the keep pref was never written AND the
+     *  BoltVoice pair matches the pinned sizes, set keepModels=true and
+     *  diag "voice archive adopt=1". A pref that EXISTS (either value) is
+     *  the user's own choice — never overwritten. */
+    @JvmStatic
+    fun adoptOrphanArchive(c: Context): Boolean {
+        try {
+            if (!VoiceArchiveStore.available()) return false
+            val p = Prefs.get(c)
+            if (p.has("voiceKeepModels")) return false
+            val asr = VoiceArchiveStore.find(c, VoiceArchiveStore.ASR_NAME)
+                    ?: return false
+            if (asr.size != PACK_BYTES) return false
+            val vad = VoiceArchiveStore.find(c, VoiceArchiveStore.VAD_NAME)
+                    ?: return false
+            if (vad.size != VAD_BYTES) return false
+            setKeepModels(c, true)
+            try { Diag.log(c, "voice archive adopt=1 home=BoltVoice") }
+            catch (_: Throwable) {}
+            return true
+        } catch (_: Throwable) { return false }
+    }
+
     @JvmStatic
     fun isActive(c: Context): Boolean =
         // v1.4.37-beta113 (P2) — THE DEFAULT IS TINYASR (the owner: "Make
@@ -321,17 +431,42 @@ object TinyAsr {
 
     @JvmStatic
     fun totalLabel(): String =
-        // v1.4.37-beta116 (P3) — the honest split (the owner's cycle):
-        // at rest the compressed archive (~35.3 MB) holds Data; while in
-        // use the working copies add ~42 MB of CACHE (not Data).
-        "~35 MB compressed at rest · ~40 MB pack in use (Cache)"
+        // v1.4.37-beta117 (P3) — the honest split (the owner's (d) order):
+        // the archives live OUTSIDE app data (Download/BoltVoice); the
+        // working copies ride the Cache bucket only while in use; app data
+        // holds the engine .so (~1.8 MB).
+        "0 MB app data · archive in Download/BoltVoice · ~40 MB cache while open"
+
+    /** v1.4.37-beta117 (P3) — the THREE-WAY honest split for the row:
+     *  app-data bytes (the .so + sizes + any legacy gz that failed to
+     *  relocate), the BoltVoice archive bytes, the working-copy bytes
+     *  (Cache; present only while in use). NEVER summed into one number. */
+    @JvmStatic
+    fun dataBytes(c: Context): Long {
+        try {
+            val r = root(c)
+            return if (r.isDirectory) walkBytes(r) else 0L
+        } catch (_: Throwable) { return 0L }
+    }
+
+    @JvmStatic
+    fun archiveHomeBytes(c: Context): Long = VoiceArchiveStore.archiveBytes(c)
+
+    @JvmStatic
+    fun workingBytes(c: Context): Long {
+        try {
+            val w = workRoot(c)
+            return if (w.isDirectory) walkBytes(w) else 0L
+        } catch (_: Throwable) { return 0L }
+    }
 
     @JvmStatic
     fun diskBytes(c: Context): Long {
         var n = 0L
         try {
-            // v1.4.37-beta116 (P3): both halves — the archive (Data) +
-            // the working copies (Cache, present only while in use).
+            // v1.4.37-beta116 (P3): the app-owned halves — the legacy root
+            // (Data) + the working copies (Cache). The beta117 archive home
+            // (BoltVoice) is deliberately NOT here: it is not app storage.
             for (dir in listOf(root(c), workRoot(c))) {
                 if (!dir.isDirectory) continue
                 val stack = ArrayDeque<File>()
@@ -367,12 +502,16 @@ object TinyAsr {
         try {
             // v1.4.37-beta116 (P3): delete = BOTH halves (the archive +
             // the working copies) — the owner's Delete-all door.
-            // zai review fix: stale draft name (TinyAsrEngine) — the engine
-            // object is the nested `Engine` (line ~555).
+            // v1.4.37-beta117 (P3): the home is a THIRD half — the
+            // BoltVoice archive rows die too ("nothing persists" under
+            // keep-OFF / Delete-all is total across homes).
             Engine.unloadNow()
             val before = diskBytes(c)
+            try { VoiceArchiveStore.clear(c) } catch (_: Throwable) {}
             deleteRecursively(root(c))
             deleteRecursively(workRoot(c))
+            try { Diag.log(c, "voice models delete cleared=BoltVoice") }
+            catch (_: Throwable) {}
             return maxOf(0L, before - diskBytes(c))
         } catch (_: Throwable) { return 0L }
     }
@@ -544,11 +683,31 @@ object TinyAsr {
     }
 
     /** v1.4.37-beta116 (P3) — the cycle's extract primitive: gunzip WITHOUT
-     *  deleting the archive (the gz is the at-rest truth, kept). */
-    /** v1.4.37-beta116 (P3) — the cycle's extract primitive: gunzip WITHOUT
      *  deleting the archive (the gz IS the at-rest truth now — the old
      *  gunzip deleted it, which pinned the 40 MB pack in Data forever). */
     private fun gunzipKeep(gz: File, out: File): Boolean = gunzip(gz, out)
+
+    /** v1.4.37-beta117 (P3) — the two-home variant: gunzip from an opened
+     *  archive STREAM (BoltVoice or legacy — the source is whatever
+     *  archiveStream resolved; it is NEVER deleted). */
+    private fun gunzipKeep(inp: InputStream, out: File): Boolean {
+        val tmp = File(out.path + ".part")
+        try {
+            GZIPInputStream(inp).use { g ->
+                FileOutputStream(tmp).use { o -> g.copyTo(o) }
+            }
+            if (out.exists()) out.delete()
+            if (!tmp.renameTo(out)) { tmp.delete(); return false }
+            return true
+        } catch (_: Throwable) {
+            try { tmp.delete() } catch (_: Throwable) {}
+            return false
+        }
+    }
+
+    private fun InputStream.closeQuietly() {
+        try { close() } catch (_: Throwable) {}
+    }
 
     private fun writeSizes(c: Context) {
         try {
@@ -591,25 +750,52 @@ object TinyAsr {
                     { b -> pct(base + b) })) return false
             base += em.size
             pct(base)
-            // 2) pack: download the gz, verify, gunzip to .tzf
+            // 2) pack: the BoltVoice home already holding the pinned bytes
+            //    = extract from it (no network — the adoption case after
+            //    Clear data); else download -> verify -> RELOCATE to the
+            //    home -> extract
             // v1.4.37-beta116 (P3) — THE CYCLE'S DOWNLOAD: the gz STAYS as
-            // the at-rest archive (the old path deleted it after extraction,
-            // pinning the 40 MB pack in Data forever); the gunzip lands in
-            // the WORKING dir (cacheDir).
+            // the at-rest archive; the gunzip lands in the WORKING dir
+            // (cacheDir). v1.4.37-beta117 (P3, zai-2): the at-rest home is
+            // Download/BoltVoice — the legacy root copy relocates OUT
+            // (write-verified) right after landing, so steady-state app
+            // data never holds the 33.4 MB archive.
             val gz = File(root, "en-ru-uk.tzf.gz")
             if (!asrFile(ctx).exists()) {
-                if (!downloadVerified(PACK_URLS, gz, PACK_SHA, PACK_BYTES,
-                        { b -> pct(base + b) })) return false
-                if (!gunzipKeep(gz, asrFile(ctx))) return false
+                val home = VoiceArchiveStore.find(ctx, VoiceArchiveStore.ASR_NAME)
+                if (home != null && home.size == PACK_BYTES) {
+                    val s = archiveStream(ctx, VoiceArchiveStore.ASR_NAME)
+                            ?: return false
+                    val ok2 = gunzipKeep(s, asrFile(ctx))
+                    try { s.close() } catch (_: Throwable) {}
+                    if (!ok2) return false
+                    try { Diag.log(ctx, "voice cycle extract src=archive-home") }
+                    catch (_: Throwable) {}
+                } else {
+                    if (!downloadVerified(PACK_URLS, gz, PACK_SHA, PACK_BYTES,
+                            { b -> pct(base + b) })) return false
+                    if (!gunzipKeep(gz, asrFile(ctx))) return false
+                    relocateArchiveHome(ctx)
+                }
             }
             base += PACK_BYTES
             pct(base)
-            // 3) Silero VAD
+            // 3) Silero VAD (same two-home law)
             val vgz = File(root, "silero_vad.onnx.gz")
             if (!vadFile(ctx).exists()) {
-                if (!downloadVerified(VAD_URLS, vgz, VAD_SHA, VAD_BYTES,
-                        { b -> pct(base + b) })) return false
-                if (!gunzipKeep(vgz, vadFile(ctx))) return false
+                val home = VoiceArchiveStore.find(ctx, VoiceArchiveStore.VAD_NAME)
+                if (home != null && home.size == VAD_BYTES) {
+                    val s = archiveStream(ctx, VoiceArchiveStore.VAD_NAME)
+                            ?: return false
+                    val ok2 = gunzipKeep(s, vadFile(ctx))
+                    try { s.close() } catch (_: Throwable) {}
+                    if (!ok2) return false
+                } else {
+                    if (!downloadVerified(VAD_URLS, vgz, VAD_SHA, VAD_BYTES,
+                            { b -> pct(base + b) })) return false
+                    if (!gunzipKeep(vgz, vadFile(ctx))) return false
+                    relocateArchiveHome(ctx)
+                }
             }
             base += VAD_BYTES
             pct(base)
