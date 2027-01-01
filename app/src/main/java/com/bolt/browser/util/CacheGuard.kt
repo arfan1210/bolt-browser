@@ -863,13 +863,22 @@ object CacheGuard {
                 orphans = r[0].toInt(); evicted += r[1]
             } catch (_: Throwable) {}
             // v1.4.37-beta107 (P1.3/P3) — the 8 MB filter cap (re-derivable
-            // lists go whole; the engine re-reads from the bundled assets)
-            // and the inactive-container diet (kept=1 profiles' caches)
+            // lists go whole; the engine re-reads from the bundled assets).
+            // v1.4.37-beta117 (P1.1, zai-1) — THAT DOOR IS CLOSED FOR
+            // AUTOMATIC PASSES (the PRIME LAW: performance is not worth
+            // sacrificing). The owner's beta116 log: the full ultra/ublock
+            // tier holds ~15 MB of lists, permanently over the 8 MB cap, so
+            // this round-1 door stripped ALL of them on EVERY automatic
+            // budget pass ("filters evict files=12 freedBytes=15167488") and
+            // the next start re-downloaded them in front of the first
+            // navigation. The bytes are only MEASURED here now; the explicit
+            // Clean door (convergeSync -> the ladder's filters rung) is the
+            // one evictor. The inactive-container diet below is untouched.
+            var filtersKept = 0L
             try {
-                if (com.bolt.browser.adblock.FilterEngine.downloadedListsBytes(ctx) >
-                        com.bolt.browser.util.DeepReclaim.FILTERS_CAP)
-                    evicted += com.bolt.browser.adblock.FilterEngine.evictDownloadedLists(ctx)
+                filtersKept = com.bolt.browser.adblock.FilterEngine.downloadedListsBytes(ctx)
             } catch (_: Throwable) {}
+            // and the inactive-container diet (kept=1 profiles' caches)
             try {
                 val t = com.bolt.browser.core.Tab.trimSavedContainerCaches(ctx)
                 evicted += t[1]
@@ -957,6 +966,10 @@ object CacheGuard {
                     " dormant=" + dormant.size + " open=" + open.size +
                     " overAfter=" + (if (after > evictTo) 1 else 0) +
                     " cache=" + mb(before.cache) + "mb oldestFirst=" + mb(oldestFirst) + "mb" +
+                    // v1.4.37-beta117 (P1.1, zai-1): the automatic passes MEASURE
+                    // the lists and never evict them (the 8 MB cap door is
+                    // closed outside the Clean door — see the note above)
+                    " filters=" + mb(filtersKept) + "mb filtersCap=auto-off" +
                     // v1.4.37-beta117 (zai-1): the ladder token names itself only
                     // when the explicit Clean door ran it; automatic passes say so.
                     (if (user) " ladder=snaps:" + (snapsFreed / 1024) + "kb,favicons:" + (favsFreed / 1024)

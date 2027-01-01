@@ -232,9 +232,17 @@ public final class DataWipe {
         // assets and the update job re-downloads) and the caches INSIDE
         // every saved-but-not-live container profile (kept=1: the jar and
         // site data stay — the container must log in again on return)
+        // v1.4.37-beta117 (P1.1, zai-1) — THE EXIT FILTERS EVICT IS REVERTED
+        // (the beta107 door). The owner's beta116 field log: this door fired
+        // at EVERY close ("exit filters evict", 16:14:34) and deleted the
+        // downloaded lists, so every cold start began on the 4,174-rule
+        // asset floor and re-downloaded ~15 MB in front of the first
+        // navigation. The PRIME LAW ("performance is not worth sacrificing"):
+        // the lists STAY at rest; only the explicit Clean door evicts them.
+        // The measurement stays (the exit line still names the bytes kept).
         try {
-            long f = com.bolt.browser.adblock.FilterEngine.evictDownloadedLists(app);
-            com.bolt.browser.util.Diag.log(app, "exit filters evict freedBytes=" + f);
+            com.bolt.browser.util.Diag.log(app, "exit filters kept=1 bytes="
+                    + com.bolt.browser.adblock.FilterEngine.downloadedListsBytes(app));
         } catch (Throwable ignored) {}
         try {
             long[] r = Tab.trimSavedContainerCaches(app);

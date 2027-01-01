@@ -662,9 +662,13 @@ object StorageTruth {
                 // v1.4.37-beta116 (P4, zai-B) — the class explanations (the
                 // owner's (e): every [C]/[?] row says what it is, what
                 // rebuilds it, and its cap; the filter row says the refetch
-                // truth; the at-rest law rides P6).
+                // truth; the at-rest law rode P6 — v1.4.37-beta117 (P1.1,
+                // zai-1) REVERTED that sweep under the prime law: it cost a
+                // 6-minute first load per cold launch, so the row now says
+                // the lists STAY at rest; only the explicit Clean door
+                // evicts them, oldest first).
                 .append("[C] Filter lists  ").append(cat("filtersDerived"))
-                .append("  · ad-block lists, re-downloaded at next launch (Peter Lowe's floor ships bundled — blocking never gaps; swept at rest ~daily)\n")
+                .append("  · ad-block lists, re-downloaded at next launch (Peter Lowe's floor ships bundled — blocking never gaps; kept at rest for a fast start — Clean evicts oldest-first)\n")
                 .append("[C] Snapshots  ").append(cat("snaps"))
                 .append("  · tab-switcher thumbnails, re-captured as you browse · cap 20 files / 8 MB\n")
                 .append("[U] History (tab blobs)  ").append(cat("histBlobs")).append('\n')

@@ -19,8 +19,8 @@ import java.io.File;
  *  - orphan, legacy AND UNTRACKED container profiles (the reference
  *    sweep: nothing a live or saved tab names);
  *  - snapshots over the 20-file / 8 MB cap (oldest first);
- *  - derived filter data over 16 MB (the downloaded lists — re-fetchable;
- *    oldest first, never the user's custom lists);
+ *  - derived filter data over 16 MB (REVERTED in v1.4.37-beta117 under the
+ *    prime law — the lists stay; the line names the bytes kept);
  *  - Chromium crash dumps (diagnostic data with no user value).
  *
  * NEVER touched — the owner's list: the password vault, bookmarks, the
@@ -99,12 +99,14 @@ public final class DeepReclaim {
             long prefsSwept = 0L;
             try { prefsSwept = Tab_sweepDanglingProfilePrefs(app); freed += prefsSwept; }
             catch (Throwable ignored) {}
-            long listsOver = 0L;
-            try {
-                if (com.bolt.browser.adblock.FilterEngine.downloadedListsBytes(app) > FILTERS_CAP)
-                    listsOver = com.bolt.browser.adblock.FilterEngine.evictDownloadedLists(app);
-            } catch (Throwable ignored) {}
-            freed += listsOver;
+            // v1.4.37-beta117 (P1.1, zai-1) — THE UPGRADE PASS NO LONGER
+            // EVICTS THE DOWNLOADED LISTS (neither this door nor the
+            // builtin_ oldest-first loop in step (4) below). The PRIME LAW:
+            // performance is not worth sacrificing. The full tier holds
+            // ~15 MB, permanently over FILTERS_CAP, so every update launch
+            // stripped the lists and the first navigation re-downloaded
+            // them. The cap stays as the explicit Clean door's unit; the
+            // bytes are measured into the breakdown line only.
             // v1.4.37-beta108 (P1.3) — the NON-ACTIVE voice tier is re-downloadable
             // cache-class: evict it in the upgrade pass (the active tier stays).
             // v1.4.37-beta113 (P2) — THE MOONSHINE PURGE replaces that pass: the
@@ -186,33 +188,14 @@ public final class DeepReclaim {
                 freed += Math.max(0L, b0 - StorageTruth.nodeBytes(dir));
             } catch (Throwable ignored) {}
 
-            // (4) derived filter data over the cap — the downloaded built-in
-            // lists only (builtin_<key>.txt), oldest first; the user's own
-            // lists and the catalog are never touched
+            // (4) derived filter data over the cap — v1.4.37-beta117 (P1.1,
+            // zai-1): REVERTED with the door above (the
+            // breakdown's filtersKept= term names the bytes KEPT).
             long filters = 0L;
             try {
                 File fd = Prefs.get(app).filtersDir();
-                File[] fs = fd.listFiles();
-                if (fs != null) {
-                    long total = 0L;
-                    java.util.ArrayList<File> lists = new java.util.ArrayList<>();
-                    for (File f : fs) {
-                        long b = StorageTruth.nodeBytes(f);
-                        total += b;
-                        if (f.isFile() && f.getName().startsWith("builtin_")) lists.add(f);
-                    }
-                    if (total > FILTERS_CAP) {
-                        java.util.Collections.sort(lists, (a, b) ->
-                                Long.compare(a.lastModified(), b.lastModified()));
-                        for (File f : lists) {
-                            if (total <= FILTERS_CAP) break;
-                            long b = StorageTruth.nodeBytes(f);
-                            if (f.delete()) { filters += b; total -= b; }
-                        }
-                    }
-                }
+                filters = StorageTruth.nodeBytes(fd);
             } catch (Throwable ignored) {}
-            freed += filters;
 
             // (5) Chromium crash dumps (diagnostic data; re-created on demand)
             long crash = 0L;
@@ -236,7 +219,7 @@ public final class DeepReclaim {
                     + " items=cache=" + (cache / StorageTruth.MB)
                     + "mb profiles=" + p[0] + "/" + (p[1] / StorageTruth.MB) + "mb"
                     + " snaps=" + snaps
-                    + " filters=" + ((filters + listsOver) / StorageTruth.MB) + "mb"
+                    + " filtersKept=" + (filters / StorageTruth.MB) + "mb"
                     + " prefsSwept=" + (prefsSwept / StorageTruth.KB) + "kb"
                     + " diet=" + dietN + "/" + (diet / StorageTruth.KB) + "kb"
                     + " crash=" + (crash / StorageTruth.MB) + "mb"
