@@ -46,7 +46,10 @@ object VoiceArchiveStore {
     @JvmStatic
     fun available(): Boolean = Build.VERSION.SDK_INT >= 29
 
-    /** one committed archive row under BoltVoice (null when absent). */
+    /** one committed archive row under BoltVoice (null when absent). The
+     *  row match is re-checked IN CODE (name + path + finalized) — the
+     *  selection is advisory: a provider that ignores it (tests, OEMs)
+     *  must never leak another collection's row into this answer. */
     @JvmStatic
     fun find(c: Context, name: String): Row? {
         if (!available()) return null
@@ -54,21 +57,29 @@ object VoiceArchiveStore {
             val r = c.contentResolver
             r.query(MediaStore.Downloads.EXTERNAL_CONTENT_URI,
                     arrayOf(MediaStore.MediaColumns._ID,
+                            MediaStore.MediaColumns.DISPLAY_NAME,
+                            MediaStore.MediaColumns.RELATIVE_PATH,
                             MediaStore.MediaColumns.SIZE,
                             MediaStore.MediaColumns.IS_PENDING),
                     MediaStore.MediaColumns.RELATIVE_PATH + " LIKE ? AND "
                             + MediaStore.MediaColumns.DISPLAY_NAME + " LIKE ?",
                     arrayOf("$DIR_NOTE%", name), null)?.use { k ->
+                var out: Row? = null
                 while (k.moveToNext()) {
-                    val pending = !k.isNull(2) && k.getLong(2) != 0L
+                    val nm = k.getString(1) ?: continue
+                    val path = k.getString(2) ?: continue
+                    if (nm != name) continue
+                    if (!path.startsWith(DIR_NOTE)) continue
+                    val pending = !k.isNull(4) && k.getLong(4) != 0L
                     if (pending) continue
+                    if (out != null) continue   // the FIRST committed row wins
                     val id = k.getLong(0)
-                    val size = if (k.isNull(1)) 0L else k.getLong(1)
-                    return Row(Uri.withAppendedPath(
+                    val size = if (k.isNull(3)) 0L else k.getLong(3)
+                    out = Row(Uri.withAppendedPath(
                             MediaStore.Downloads.EXTERNAL_CONTENT_URI,
                             id.toString()), size)
                 }
-                null
+                out
             }
         } catch (_: Throwable) { null }
     }
@@ -99,8 +110,8 @@ object VoiceArchiveStore {
         val r = c.contentResolver
         var pending: Uri? = null
         // a failure deletes its own pending corpse and NEVER the source
-        fun fail(): Uri? {
-            if (pending != null) try { r.delete(pending, null, null) }
+        fun fail(p: Uri?): Uri? {
+            if (p != null) try { r.delete(p, null, null) }
             catch (_: Throwable) {}
             return null
         }
@@ -111,12 +122,12 @@ object VoiceArchiveStore {
             cv.put(MediaStore.MediaColumns.RELATIVE_PATH, DIR_NOTE)
             cv.put(MediaStore.MediaColumns.IS_PENDING, 1)
             val p = r.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, cv)
-                    ?: return fail()
+                    ?: return fail(p)
             pending = p
             var wrote = 0L
             java.io.FileInputStream(src).use { inp ->
                 r.openOutputStream(p).use { out ->
-                    if (out == null) return fail()
+                    if (out == null) return fail(p)
                     val buf = ByteArray(1 shl 16)
                     while (true) {
                         val n = inp.read(buf)
@@ -127,7 +138,7 @@ object VoiceArchiveStore {
                 }
             }
             // the copy must carry every byte (a torn copy never finalizes)
-            if (wrote != src.length() || wrote != expectBytes) return fail()
+            if (wrote != src.length() || wrote != expectBytes) return fail(p)
             // the read-back verify (real streams both ways)
             var readBack = 0L
             var digest: java.security.MessageDigest? = null
@@ -135,7 +146,7 @@ object VoiceArchiveStore {
                 digest = java.security.MessageDigest.getInstance("SHA-256")
             } catch (_: Throwable) {}
             r.openInputStream(p).use { back ->
-                if (back == null) return fail()
+                if (back == null) return fail(p)
                 val vb = ByteArray(1 shl 16)
                 while (true) {
                     val m = back.read(vb)
@@ -144,17 +155,17 @@ object VoiceArchiveStore {
                     digest?.update(vb, 0, m)
                 }
             }
-            if (readBack != expectBytes) return fail()
+            if (readBack != expectBytes) return fail(p)
             val d = digest?.digest()
             val sb = StringBuilder(if (d != null) d.size * 2 else 0)
             if (d != null) for (b in d) sb.append(String.format("%02x", b.toInt() and 0xff))
-            if (sb.toString() != sha.lowercase()) return fail()
+            if (sb.toString() != sha.lowercase()) return fail(p)
             val fin = ContentValues()
             fin.put(MediaStore.MediaColumns.IS_PENDING, 0)
-            if (r.update(p, fin, null, null) < 1) return fail()
+            if (r.update(p, fin, null, null) < 1) return fail(p)
             return p
         } catch (_: Throwable) {
-            return fail()
+            return fail(p)
         }
     }
 

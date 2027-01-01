@@ -289,34 +289,41 @@ object TinyAsr {
      *  file dies — move-verify-drop, never a zero-copy state; a failed
      *  write keeps the legacy home working (the two-home read). Idempotent
      *  (nothing to do when the legacy files are gone). Returns the
-     *  relocated bytes; runs on the deep-reclaim worker. */
+     *  relocated bytes; runs on the deep-reclaim worker. The pinned
+     *  identities ride the no-arg door; the parameterized form is the
+     *  test door (the same law, synthetic pinned bytes). */
     @JvmStatic
-    fun relocateArchiveHome(c: Context): Long {
+    fun relocateArchiveHome(c: Context): Long =
+            relocateArchiveHome(c, PACK_BYTES, PACK_SHA, VAD_BYTES, VAD_SHA)
+
+    @JvmStatic
+    fun relocateArchiveHome(c: Context, packBytes: Long, packSha: String,
+                            vadBytes: Long, vadSha: String): Long {
         try {
             if (!VoiceArchiveStore.available()) return 0L
             var bytes = 0L
             val asr = asrArchive(c)
-            if (asr.isFile() && asr.length() == PACK_BYTES) {
+            if (asr.isFile() && asr.length() == packBytes) {
                 // the home already holding the pinned body makes the legacy
                 // copy redundant (the pinned sha is the identity)
                 val existing = VoiceArchiveStore.find(c, VoiceArchiveStore.ASR_NAME)
-                val landed = existing != null && existing.size == PACK_BYTES
+                val landed = existing != null && existing.size == packBytes
                 if (landed) {
-                    if (asr.delete()) bytes += PACK_BYTES
+                    if (asr.delete()) bytes += packBytes
                 } else if (VoiceArchiveStore.writeVerified(c, VoiceArchiveStore.ASR_NAME,
-                                PACK_SHA, PACK_BYTES, asr) != null) {
-                    if (asr.delete()) bytes += PACK_BYTES
+                                packSha, packBytes, asr) != null) {
+                    if (asr.delete()) bytes += packBytes
                 }
             }
             val vad = vadArchive(c)
-            if (vad.isFile() && vad.length() == VAD_BYTES) {
+            if (vad.isFile() && vad.length() == vadBytes) {
                 val existing = VoiceArchiveStore.find(c, VoiceArchiveStore.VAD_NAME)
-                val landed = existing != null && existing.size == VAD_BYTES
+                val landed = existing != null && existing.size == vadBytes
                 if (landed) {
-                    if (vad.delete()) bytes += VAD_BYTES
+                    if (vad.delete()) bytes += vadBytes
                 } else if (VoiceArchiveStore.writeVerified(c, VoiceArchiveStore.VAD_NAME,
-                                VAD_SHA, VAD_BYTES, vad) != null) {
-                    if (vad.delete()) bytes += VAD_BYTES
+                                vadSha, vadBytes, vad) != null) {
+                    if (vad.delete()) bytes += vadBytes
                 }
             }
             if (bytes > 0L) try {
@@ -336,17 +343,21 @@ object TinyAsr {
      *  diag "voice archive adopt=1". A pref that EXISTS (either value) is
      *  the user's own choice — never overwritten. */
     @JvmStatic
-    fun adoptOrphanArchive(c: Context): Boolean {
+    fun adoptOrphanArchive(c: Context): Boolean =
+            adoptOrphanArchive(c, PACK_BYTES, VAD_BYTES)
+
+    @JvmStatic
+    fun adoptOrphanArchive(c: Context, packBytes: Long, vadBytes: Long): Boolean {
         try {
             if (!VoiceArchiveStore.available()) return false
             val p = Prefs.get(c)
             if (p.has("voiceKeepModels")) return false
             val asr = VoiceArchiveStore.find(c, VoiceArchiveStore.ASR_NAME)
                     ?: return false
-            if (asr.size != PACK_BYTES) return false
+            if (asr.size != packBytes) return false
             val vad = VoiceArchiveStore.find(c, VoiceArchiveStore.VAD_NAME)
                     ?: return false
-            if (vad.size != VAD_BYTES) return false
+            if (vad.size != vadBytes) return false
             setKeepModels(c, true)
             try { Diag.log(c, "voice archive adopt=1 home=BoltVoice") }
             catch (_: Throwable) {}

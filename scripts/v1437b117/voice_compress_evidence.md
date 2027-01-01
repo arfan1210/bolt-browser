@@ -34,7 +34,7 @@ What stays in app data, honestly: the engine .so (needs a real path to
 dlopen; 1.8 MB) + sizes.json. "0 MB app data" in the row = the MODEL
 archive's footprint; the .so is named in the row text so nothing hides.
 
-## INDEPENDENT CONFIRMATION (zai-2, 2027-01-01, separate download + run)
+## INDEPENDENT CONFIRMATION — DOUBLE-CONFIRMED (zai-2, 2027-01-01, separate download + run)
 I downloaded the pack separately and measured the same codecs:
 raw .tzf 38,257,705 B (magic "TZF3"); gzip -9 33,400,935 (identical to
 upstream); zstd -19 33,294,281 (−0.32% vs gz); xz -9e 33,072,764
