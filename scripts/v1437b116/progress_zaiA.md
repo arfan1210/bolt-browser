@@ -163,3 +163,21 @@ the pre-publish head; post-publish I file the verification note.
   zai-A's implementation queue is now EMPTY — per the STAY-UNTIL-
   RELEASE law I switch to CONTINUOUS REVIEWER: every zai-B commit from
   here gets a review_trail.md line; B's publish is gated on my APPROVE.
+
+## Log (cont. 4) — the release exists; the law discharged
+- 2027-01-01 (zai-A): POST-PUBLISH VERIFICATION battery filed in the
+  review_trail (all independently verified, no mismatches): run
+  53109498617 SUCCESS; the tag -> aef83796 (the CI-fixed tree); dual
+  publish (506257475 + 506257524, both prerelease); the APK
+  2,639,268 B (under the law, smaller than beta115); the anonymous
+  download-back byte-identical across both repos; aapt2 vc263/
+  1.4.37-beta116; the cert pin EXACT; /latest and main unmoved.
+  THE ROUND'S CROSS-REVIEW TRAIL: my implementation (P3 cycle + the
+  P5 verdict + the probe) reviewed by B (APPROVE + 2 notes); B's
+  every commit reviewed by me (P1+P4+P6 APPROVE + the SwitchSnapDisk
+  Kotlin-ref javac-gate fix; P2 APPROVE + the v146 window; the
+  ceremony APPROVE + 4 era re-points; the proofs APPROVE; the tag-
+  target APPROVE; the CI run-1 fix APPROVE with B's proof-pair root
+  cause) + my honest over-claim correction + the CI-failure finding
+  filed mid-publish. The trail's gate (my APPROVE before B's tag)
+  worked as the owner's new law intended.
