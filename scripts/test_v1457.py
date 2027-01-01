@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """test_v1457.py — the v1.4.37-beta37 gate (THE OUTCOME + COALESCE ROUND;
-versionCode 263 / versionName "1.4.37-beta116"). The round's corpses, every
+versionCode 264 / versionName "1.4.37-beta117"). The round's corpses, every
 one verified against the LIVE bundle/code before coding (the send-anywhere
 FloatingMenu chunk re-read this session: the TransferAd's onComplete is
 props.onComplete -> a redux 'shown' dispatch — the brain's fiber-retires-
@@ -84,7 +84,7 @@ storm):
      reload that changed nothing logs skip=unchanged and the running
      build keeps serving.
 
-  I   THE VERSION PINS (219 / 1.4.37-beta116-beta72-beta71-beta70-beta69-beta68-beta65-beta64-beta63-beta62-beta61-beta60-beta59-beta58-beta57-beta56-beta55-beta54-beta53-beta52-beta51-beta50-beta49-beta48-beta47-beta46-beta45-beta44-beta43-beta42-beta41-beta40-beta39-beta38).
+  I   THE VERSION PINS (219 / 1.4.37-beta117-beta72-beta71-beta70-beta69-beta68-beta65-beta64-beta63-beta62-beta61-beta60-beta59-beta58-beta57-beta56-beta55-beta54-beta53-beta52-beta51-beta50-beta49-beta48-beta47-beta46-beta45-beta44-beta43-beta42-beta41-beta40-beta39-beta38).
 """
 import os, sys
 
@@ -297,8 +297,8 @@ need('FilterEngine.requestReload(this, "master")' in SI,
      "the master switch rides the gate")
 
 print("I. THE VERSION PINS")
-need("versionCode 263" in GRADLE, "versionCode 263")
-need('versionName "1.4.37-beta116"' in GRADLE, 'versionName "1.4.37-beta116"')
+need("versionCode 264" in GRADLE, "versionCode 264")
+need('versionName "1.4.37-beta117"' in GRADLE, 'versionName "1.4.37-beta117"')
 need("THE OUTCOME + COALESCE ROUND" in GRADLE,
      "the round's narrative rides the version block")
 

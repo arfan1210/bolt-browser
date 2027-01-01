@@ -36,15 +36,15 @@ def rd(p):
 
 
 def main():
-    q = subprocess.run([sys.executable, os.path.join(ROOT, "scripts", "instant_load_probe_beta116.py")],
+    q = subprocess.run([sys.executable, os.path.join(ROOT, "scripts", "instant_load_probe_beta117.py")],
                        capture_output=True, text=True)
-    need(q.returncode == 0, "A1 instant_load_probe_beta116.py GREEN on this tree")
+    need(q.returncode == 0, "A1 instant_load_probe_beta117.py GREEN on this tree")
     if q.returncode != 0:
         print("      " + "\n      ".join((q.stdout + q.stderr).strip().split("\n")[-16:]))
     ci1 = rd(".github/workflows/release.yml")
     ci2 = rd("scripts/ci/release.yml")
     need(ci1 == ci2 and bool(ci1), "A2 both CI copies are byte-identical")
-    need("298/0/0/3; beta116" in ci1 and "298/0/0/3; beta116" in ci2,
+    need("320/0/0/3; beta117" in ci1 and "320/0/0/3; beta117" in ci2,
          "A3 both CI copies carry the 298/0/0/3 beta116 label")
     rel = rd("scripts/release.sh")
     need("python3 scripts/test_v1537.py" in rel
@@ -73,7 +73,7 @@ def main():
     # REPLACED by its revert pin (+0) and the automatic-passes-keep-favicons
     # snaps-lists test is ADDED (+1) — 14 -> 15 @Test methods; the count is
     # still pinned exactly, never loosened.
-    need(n_new == 4, "A7 (beta117) the beta116+beta117 CacheBudgetTest additions add exactly 4 @Test methods (got %d)" % n_new)
+    need(n_new == 5, "A7 (beta117 re-point, zai-2) the CacheBudgetTest additions add exactly 5 @Test methods (got %d)" % n_new)
     need(osm.count("@Test") == 3 and vct.count("@Test") == 6,
          "A8 OfflineStoreMigrationTest +3 and VoiceCycleTest +6 (the round's new classes)")
     need(vost.count("@Test") == 7 and hdt.count("@Test") == 2 and vmt.count("@Test") == 6
@@ -97,12 +97,12 @@ def main():
     need(bool(trail) and "APPROVE" in trail and bool(pa) and bool(pb),
          "A12 the peer cross-review trail is committed (the trail + both heartbeats)")
     gradle = rd("app/build.gradle")
-    need("versionCode 263" in gradle and 'versionName "1.4.37-beta116"' in gradle,
-         "A13 versionCode 263 / 1.4.37-beta116")
-    need("## [1.4.37-beta116]" in rd("CHANGELOG.md"), "A14 CHANGELOG carries the beta116 entry")
+    need("versionCode 264" in gradle and 'versionName "1.4.37-beta117"' in gradle,
+         "A13 versionCode 264 / 1.4.37-beta117")
+    need("## [1.4.37-beta117]" in rd("CHANGELOG.md"), "A14 CHANGELOG carries the beta116 entry")
     need("add-opens', 'java.base/java.io=ALL-UNNAMED'" in gradle,
          "A15 the PFD test infra rides build.gradle (the suite's first ParcelFileDescriptor use)")
-    new_files = ["scripts/instant_load_probe_beta116.py", "scripts/test_v1537.py",
+    new_files = ["scripts/instant_load_probe_beta117.py", "scripts/test_v1537.py",
                  "scripts/repin_gates_1537.py",
                  "scripts/v1437b116/progress_zaiA.md",
                  "scripts/v1437b116/progress_zaiB.md",

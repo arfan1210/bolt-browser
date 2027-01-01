@@ -1,5 +1,102 @@
 # Changelog
 
+## [1.4.37-beta117] — 2027-01-01 (Round 12: THE PERFORMANCE-RESTORATION + PRESET-UNIFICATION + VOICE-ARCHIVE-RELOCATION + FILE-DOOR/ICON-IDENTITY ROUND — Round 11 wins preserved)
+
+versionCode 264 / "1.4.37-beta117". Base: published beta116 vc263.
+
+THE ROUND'S PRIME LAW (your words): "Performance is not worth
+sacrificing." Every storage optimization that cost first-load speed,
+favicons, snapshots or browsing feel is reverted or re-engineered until
+free. The storage targets still stand.
+
+**(a) THE 6-MINUTE FIRST LOAD IS DEAD.** The beta116 at-rest filters
+sweep — the whole stacked mess: the exit-door evict (beta107), the
+once-per-20h at-rest window, the 8 MB cap door that fired mid-session
+("filters evict files=12 freedBytes=15167488"), the automatic
+budget-pass ladder rungs — ALL of it is REVERTED. Downloaded filter
+lists persist at rest again; only the explicit Clean door (the budget
+sheet's "Clean now") ever evicts them, and only when over budget. No
+automatic door touches them. The first-run chain no longer re-parses
+the engine in front of your first navigation: the reload window
+ANCHORS to the first landing of a run (it can no longer slide seven
+times as twelve lists land), the immediate parse serves a fresh
+install only, and the first-document ready wait is bounded to 300 ms
+(a navigation never waits on filters). `consultMaxNs=` rides every
+parse window so the next log names the consult cost honestly. Cold
+launch after a close: your first site should be usable in ~3 s with
+NO stall overlay.
+
+**(b) FAVICONS + SNAPSHOTS ARE BACK.** The automatic budget passes no
+longer eat the favicon store (held at 36 KB — now the 1 MB LRU owns
+the steady state; shortcuts + tab icons survive restart) nor the
+snapshot disk (held at 1 file — the ≤20 files / ≤8 MB caps own it
+again; tab-switcher thumbnails hit disk again). The convergence
+ladder you bought in beta116 still converges — through the Clean
+door you press, not by itself at every exit.
+
+**(c) ONE PRESET LANGUAGE: Off / Low / Strong / Ultra.** The shield
+pill and the Filter lists deep page now speak the SAME four names with
+radio semantics — exactly one checked (the old renderer drew the check
+glyph on every row behind a transparent tint; it now draws only the
+checked row). Low = the old Low/fast tier (the same lists, same
+gates); Strong unchanged; Ultra = the full set the old "uBlock" had
+(every built-in + the uBlock Origin lists + AdGuard Base + HaGeZi +
+the cookie/cat/ak legs) MERGED with the old 7-list ultra — and it keeps
+the 128 KB field sheet cap (the beta84 lesson: an uncapped sheet made
+browsing slower). Old settings migrate on upgrade: uBlock → Ultra,
+Low/fast → Low, with a `preset migrate` diag line. Every log line
+reads the unified name.
+
+**(d) THE VOICE ARCHIVE LEAVES APP DATA.** The measured truth (run
+twice, independently, on the real pinned pack): INT4-quantized
+weights are near-incompressible — the best codec in existence (brotli
+-11) saves 0.84 MB of the 33.4, and Android ships gzip only, so a
+stronger codec needs a native lib in the APK. Sub-5 MB is impossible
+without re-quantizing, which would break the accuracy you praised —
+forbidden. So the honest superior variant ships: with "Keep voice
+models" ON, the compressed archive lives OUTSIDE app data in public
+Download/BoltVoice (the saved-pages pattern — survives Clear data; ~0
+MB of app Data at rest; the engine .so ~2 MB stays). The ~40 MB
+extracted copy lives in Cache only while Bolt runs and dies at close
+(the beta116 cycle, unchanged — never a zero-copy state). After CLEAR
+DATA the archive is ADOPTED back (the orphan is found by its pinned
+bytes — never a 33 MB re-download of what is already local). The
+settings row never sums the two classes again: "app data 0 MB ·
+archive 33 MB in Download/BoltVoice · cache X MB while open". The
+"Downlo ad" mid-word pill wrap is fixed (pills size to content).
+
+**(e) THE NON-VOICE DIET, ITEMIZED.** Every MB in the Data column now
+answers to a NAMED row: the main profile's children are itemized
+(Cookies / Web Data / Visited Links … with sizes), the shared-proto
+and local-storage rows say what they are. The pruneable no-login
+Chromium DBs (Top Sites, the network action predictor) join the deep
+diet; "Visited Links" is budget-gated like Local Storage (the
+:visited link colouring is a browsing-feel cost the prime law
+outranks — it only goes when it is itself the grower). Dormant
+container profiles' cache floor drops 4 → 1 MB. The honest target
+math rides the handback (logins are never touched).
+
+**(f) BOLT OPENS YOUR FILES — WITH THE RIGHT ICON.** The file doors
+(.html/.xhtml/.txt/.xml/.svg + the whole .mht family — including the
+MiXplorer unknown-mime case) moved onto the THEMED app-icon aliases:
+the "Open with" chooser row for an .html now wears the CURRENT themed
+icon (the launcher's own), and switching the icon theme switches the
+chooser's icon. The http/https LINK doors stay on the always-enabled
+main face (the beta2 field law: links must never depend on the icon
+state — the beta2 RMX2020 corpse was exactly the link doors; the file
+doors are a different filter set, and the boundary is recorded).
+Exactly one alias enabled at all times; the flip is enable-first (the
+doors are never zero).
+
+**Also this round:** the honest row never claims a cache that does not
+exist; the Robolectric suite grows to 320 laws (VoiceArchiveHomeTest
++6 — which drove a real adoption-door bug out before it shipped —
+ViewResolutionTest +4, FilterReloadWindowTest +5, PresetUnificationTest
++5, CacheBudgetTest +2); the era ladder beta100–116 re-pointed dated
+for every law this round legitimately moved.
+
+# Changelog
+
 ## [1.4.37-beta116] — 2027-01-01 (Round 11: THE STORAGE-CONVERGENCE + OFFLINE-PAGES RELOCATION + VOICE-MODEL COMPRESSION-CYCLE + ICON-CONSISTENCY ROUND — Round 10 + Round 9 + Round 4 wins preserved)
 
 versionCode 263 / "1.4.37-beta116". Base: published beta115 vc262.

@@ -32,15 +32,15 @@ def rd(p):
 
 
 def main():
-    q = subprocess.run([sys.executable, os.path.join(ROOT, "scripts", "instant_load_probe_beta116.py")],
+    q = subprocess.run([sys.executable, os.path.join(ROOT, "scripts", "instant_load_probe_beta117.py")],
                        capture_output=True, text=True)
-    need(q.returncode == 0, "A1 instant_load_probe_beta116.py GREEN on this tree")
+    need(q.returncode == 0, "A1 instant_load_probe_beta117.py GREEN on this tree")
     if q.returncode != 0:
         print("      " + "\n      ".join((q.stdout + q.stderr).strip().split("\n")[-16:]))
     ci1 = rd(".github/workflows/release.yml")
     ci2 = rd("scripts/ci/release.yml")
     need(ci1 == ci2 and bool(ci1), "A2 both CI copies are byte-identical")
-    need("298/0/0/3; beta116" in ci1 and "298/0/0/3; beta116" in ci2,
+    need("320/0/0/3; beta117" in ci1 and "320/0/0/3; beta117" in ci2,
          "A3 both CI copies carry the 259/0/0/3 beta112 label")
     rel = rd("scripts/release.sh")
     need("python3 scripts/test_v1533.py" in rel
@@ -72,10 +72,10 @@ def main():
     need("No honest keyless free cloud STT lane ships today" in dossier,
          "A9 the P7 research dossier is committed (candidates + verdict)")
     gradle = rd("app/build.gradle")
-    need("versionCode 263" in gradle and 'versionName "1.4.37-beta116"' in gradle,
-         "A10 versionCode 263 / 1.4.37-beta116")
-    need("## [1.4.37-beta116]" in rd("CHANGELOG.md"), "A11 CHANGELOG carries the beta112 entry")
-    new_files = ["scripts/instant_load_probe_beta116.py", "scripts/test_v1533.py",
+    need("versionCode 264" in gradle and 'versionName "1.4.37-beta117"' in gradle,
+         "A10 versionCode 264 / 1.4.37-beta117")
+    need("## [1.4.37-beta117]" in rd("CHANGELOG.md"), "A11 CHANGELOG carries the beta112 entry")
+    new_files = ["scripts/instant_load_probe_beta117.py", "scripts/test_v1533.py",
                  "scripts/repin_gates_1533.py", "scripts/v1437b112/online_voice_verdict.md",
                  "scripts/v1437b112/progress_zai.md", "scripts/v1437b112/progress_qwen.md",
                  "scripts/v1437b112/qwen_plan_p1.md", "scripts/v1437b112/qwen_plan_p7.md",

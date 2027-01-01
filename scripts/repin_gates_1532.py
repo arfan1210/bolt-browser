@@ -2,39 +2,39 @@
 """repin_gates_1532.py — THE STANDING SWEEP for v1.4.37-beta111:
 re-points every older gate/probe version pin 257/1.4.37-beta110 ->
 258/1.4.37-beta111 in every shape; re-points live rungs onto
-instant_load_probe_beta116; relabels both CI copies' Robolectric baseline
+instant_load_probe_beta117; relabels both CI copies' Robolectric baseline
 233/0/0/3 -> 244/0/0/3 (beta111: +11 — SplitRestoreTest + WorkspacesRenameTest).
 Idempotent; never touches itself or its own new probe/gate."""
 import glob
 import os
 import sys
 
-OWN = ["scripts/test_v1532.py", "scripts/instant_load_probe_beta116.py",
+OWN = ["scripts/test_v1532.py", "scripts/instant_load_probe_beta117.py",
        "scripts/repin_gates_1532.py"]
 
 SUFFIXES = ["-beta%d" % n for n in range(109, -1, -1)]
 
 LAB_OLD = '(the local baseline: 233/0/0/3; beta110: the split crash-repro + chrome FAB + TinyASR finish probes (CrashReproTest + ChromeFabTest + TinyAsrFinishTest) + beta109: the settings-parity + split-pane-bars probes (SettingsParityTest + SplitPaneBarsTest) + beta108:'
-LAB_NEW = '(the local baseline: 298/0/0/3; beta116: the storage-convergence + offline-relocation + voice-cycle probes (VoiceCycleTest +6: the compression-cycle state machine; CacheBudgetTest v4 +3: the data-axis convergence ladder + the kept-remainder + the at-rest filters window; OfflineStoreMigrationTest +3: the offline migration + the save chain + the refused-store fallback) + beta115: the voice-sheet-geometry + design-audit + open-cache-cap probes (CacheBudgetTest v3: the top-level store-walk + the rolling 12 MB cap + the cap-under-the-model-skip; the P1 selector/motion pins ride the re-pointed classes) + beta114: the voice-overlay-finish + storage-diet probes (VoiceOverlaySheetTest v4 + HoldDarkFixTest + CacheBudgetTest v2) + beta113: the split-exit-cleanup + gemini-voice-sheet + moonshine-retirement + net-suggestion-fill + true-file-rename + shortcut-dot probes (SplitPaneBarsTest v3 + VoiceOverlaySheetTest + VoiceModelsTest v3 + ChromeFabTest v3 + SdFolderDotTest + SuggestFillTest + DownloadRenameTest) + beta112: the split-chrome + voice-truth probes (SplitPaneBarsTest v2 + VoiceSheetRowsTest + QuickSettingsSearchTest + SplitEntryPickTest + TinyAsrFinishTest v2 (qwen P1)) + beta111: the split-restore + rename-regression probes (SplitRestoreTest + WorkspacesRenameTest) + beta110: the split crash-repro + chrome FAB + TinyASR finish probes (CrashReproTest + ChromeFabTest + TinyAsrFinishTest) + beta109: the settings-parity + split-pane-bars probes (SettingsParityTest + SplitPaneBarsTest) + beta108:'
+LAB_NEW = '(the local baseline: 320/0/0/3; beta117: the performance-restoration + preset-unification + voice-archive-relocation + file-door probes (VoiceArchiveHomeTest +6: the public BoltVoice home — relocation, adoption, the two-home read, delete-clears-all, the failed-verify law; ViewResolutionTest +4: the file doors on the themed aliases + the beta2 boundary; FilterReloadWindowTest +5: the anchored first-run window; PresetUnificationTest +5: the unified off/low/strong/ultra enum + the migration; CacheBudgetTest +2: the at-rest revert pin + the automatic-passes law + the chromium-DB behavior pin) + beta116: the storage-convergence + offline-relocation + voice-cycle probes (VoiceCycleTest +6: the compression-cycle state machine; CacheBudgetTest v4 +3: the data-axis convergence ladder + the kept-remainder + the at-rest filters window; OfflineStoreMigrationTest +3: the offline migration + the save chain + the refused-store fallback) + beta115: the voice-sheet-geometry + design-audit + open-cache-cap probes (CacheBudgetTest v3: the top-level store-walk + the rolling 12 MB cap + the cap-under-the-model-skip; the P1 selector/motion pins ride the re-pointed classes) + beta114: the voice-overlay-finish + storage-diet probes (VoiceOverlaySheetTest v4 + HoldDarkFixTest + CacheBudgetTest v2) + beta113: the split-exit-cleanup + gemini-voice-sheet + moonshine-retirement + net-suggestion-fill + true-file-rename + shortcut-dot probes (SplitPaneBarsTest v3 + VoiceOverlaySheetTest + VoiceModelsTest v3 + ChromeFabTest v3 + SdFolderDotTest + SuggestFillTest + DownloadRenameTest) + beta112: the split-chrome + voice-truth probes (SplitPaneBarsTest v2 + VoiceSheetRowsTest + QuickSettingsSearchTest + SplitEntryPickTest + TinyAsrFinishTest v2 (qwen P1)) + beta111: the split-restore + rename-regression probes (SplitRestoreTest + WorkspacesRenameTest) + beta110: the split crash-repro + chrome FAB + TinyASR finish probes (CrashReproTest + ChromeFabTest + TinyAsrFinishTest) + beta109: the settings-parity + split-pane-bars probes (SettingsParityTest + SplitPaneBarsTest) + beta108:'
 
 
 def dated_repoints(s):
     for old, new in (
-        ("instant_load_probe_beta110.py", "instant_load_probe_beta116.py"),
-        ("instant_load_probe_beta110", "instant_load_probe_beta116"),
+        ("instant_load_probe_beta110.py", "instant_load_probe_beta117.py"),
+        ("instant_load_probe_beta110", "instant_load_probe_beta117"),
         (LAB_OLD, LAB_NEW),
         # the bare label body (older gates compare the CI label without the
         # "(the local baseline: " prefix — the beta109/beta110 re-points did the same)
         (LAB_OLD[len("(the local baseline: "):], LAB_NEW[len("(the local baseline: "):]),
-        ('"233/0/0/3; beta110"', '"298/0/0/3; beta116"'),
-        ('== "233"', '== "263"'),
-        ('tally 233/0/0/3', 'tally 298/0/0/3'),
+        ('"233/0/0/3; beta110"', '"320/0/0/3; beta117"'),
+        ('== "233"', '== "264"'),
+        ('tally 233/0/0/3', 'tally 320/0/0/3'),
         ('byte-identical with the 233/0/0/3 label',
-         'byte-identical with the 298/0/0/3 label'),
+         'byte-identical with the 320/0/0/3 label'),
         ('r"(\\d+)/0/0/3; beta110"', 'r"(\\d+)/0/0/3; beta111"'),
-        ('RED-on-pristine-beta109 instrument', 'RED-on-pristine-beta115 instrument'),
-        ('the beta110 probe RETIRES', 'the beta116 probe RETIRES'),
-        ('m2.group(1) == "1.4.37-beta110"', 'm2.group(1) == "1.4.37-beta116"'),
+        ('RED-on-pristine-beta109 instrument', 'RED-on-pristine-beta116 instrument'),
+        ('the beta110 probe RETIRES', 'the beta117 probe RETIRES'),
+        ('m2.group(1) == "1.4.37-beta110"', 'm2.group(1) == "1.4.37-beta117"'),
         ('"481/0/0/3; beta110"', '"481/0/0/3; beta113"'),
     ):
         s = s.replace(old, new)

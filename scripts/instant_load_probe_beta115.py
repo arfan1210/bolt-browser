@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""instant_load_probe_beta116.py — v1.4.37-beta115 (THE VOICE-SHEET
+"""instant_load_probe_beta117.py — v1.4.37-beta115 (THE VOICE-SHEET
 GEOMETRY/GLASS + DESIGN-CONSISTENCY AUDIT + CACHE-CAP TRUTH ROUND)'s
 RED->GREEN instrument.
 
@@ -55,9 +55,9 @@ TA = rd("app/src/main/java/com/bolt/browser/util/TinyAsr.kt")
 RELEASE = rd("scripts/release.sh")
 
 print("A. THE PUBLISH GATE (zai-B's version ceremony — RED until then, by design)")
-need("versionCode 263" in GRADLE and 'versionName "1.4.37-beta116"' in GRADLE,
-     "A1 versionCode 263 / 1.4.37-beta116")
-need("## [1.4.37-beta116]" in CHANGELOG, "A2 the CHANGELOG carries the beta115 entry")
+need("versionCode 264" in GRADLE and 'versionName "1.4.37-beta117"' in GRADLE,
+     "A1 versionCode 264 / 1.4.37-beta117")
+need("## [1.4.37-beta117]" in CHANGELOG, "A2 the CHANGELOG carries the beta115 entry")
 need("test_v1536" in RELEASE and _file("scripts/test_v1536.py"),
      "A3 the new rung test_v1536.py exists and is wired into release.sh")
 

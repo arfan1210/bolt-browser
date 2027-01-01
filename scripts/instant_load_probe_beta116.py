@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""instant_load_probe_beta116.py — v1.4.37-beta116 (THE STORAGE-CONVERGENCE
+"""instant_load_probe_beta117.py — v1.4.37-beta116 (THE STORAGE-CONVERGENCE
 + OFFLINE-PAGES RELOCATION + VOICE-MODEL COMPRESSION-CYCLE +
 ICON-CONSISTENCY ROUND)'s RED->GREEN instrument.
 
@@ -67,9 +67,9 @@ BA = rd("app/src/main/java/com/bolt/browser/ui/BrowserActivity.java")
 OPA = rd("app/src/main/java/com/bolt/browser/ui/OfflinePagesActivity.java")
 
 print("A. THE PUBLISH GATE (zai-B's version ceremony — RED until then, by design)")
-need("versionCode 263" in GRADLE and 'versionName "1.4.37-beta116"' in GRADLE,
-     "A1 versionCode 263 / 1.4.37-beta116")
-need("## [1.4.37-beta116]" in CHANGELOG, "A2 the CHANGELOG carries the beta116 entry")
+need("versionCode 264" in GRADLE and 'versionName "1.4.37-beta117"' in GRADLE,
+     "A1 versionCode 264 / 1.4.37-beta117")
+need("## [1.4.37-beta117]" in CHANGELOG, "A2 the CHANGELOG carries the beta116 entry")
 need("test_v1537" in RELEASE and _file("scripts/test_v1537.py"),
      "A3 the new rung test_v1537.py exists and is wired into release.sh")
 

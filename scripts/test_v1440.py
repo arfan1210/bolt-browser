@@ -2,7 +2,7 @@
 """test_v1440.py — the v1.4.37-beta20 gate (THE AD-BLOCK VERDICT ROUND +
 THE SNAP-PANEL ROUND + THE EDITABLE-DEVTOOLS ROUND + THE DARK-INPUT ROUND +
 THE STALL-BUDGET PERF ROUND + THE SMART-GROUPS/SITE-BOOST QoL ROUND;
-versionCode 263 / versionName "1.4.37-beta116"). The maintainer's round asks:
+versionCode 264 / versionName "1.4.37-beta117"). The maintainer's round asks:
 
   A  P1 — THE AD-BLOCK VERDICT (the field corpse: "the adblock test is
      still terrible, with all the filters on, it only blocks 12%.
@@ -308,9 +308,9 @@ need("Apply CSS now" in BA,
 print()
 print("F. THE VERSION PINS")
 print("-" * 64)
-need("versionCode 263" in GRADLE, 'versionCode 263 (app/build.gradle)')
-need('versionName "1.4.37-beta116"' in GRADLE,
-     'versionName "1.4.37-beta116" (app/build.gradle)')
+need("versionCode 264" in GRADLE, 'versionCode 264 (app/build.gradle)')
+need('versionName "1.4.37-beta117"' in GRADLE,
+     'versionName "1.4.37-beta117" (app/build.gradle)')
 
 print()
 if FAILS:
