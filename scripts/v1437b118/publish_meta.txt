@@ -1,0 +1,14 @@
+== v1.4.37-beta118 post-publish battery (2027-01-01T18:36Z)
+download bolt-browser: 2657272 B  https://github.com/arfan1210/bolt-browser/releases/download/v1.4.37-beta118/Bolt-v1.4.37-beta118.apk
+download bolt-browser-releases: 2657272 B  https://github.com/arfan1210/bolt-browser-releases/releases/download/v1.4.37-beta118/Bolt-v1.4.37-beta118.apk
+both repos' copies: BYTE-IDENTICAL
+size law: 2657272 B <= 3,000,000 OK
+sha256: 5db72997070e02136bdf8460164a0992945634f32668ca8b0a193609a336d954
+md5:    9366ff0ad9f1b2862c60ac90c3b0a41b
+aapt2 badging: versionCode='266' versionName='1.4.37-beta118'
+CERT PIN: bcd57eb42ca770a340f78ad64b56999d6238f88ab194cc8c787ee46082938ae4 EXACT
+release bolt-browser: None | prerelease=None | id None | None | assets []
+/latest bolt-browser: None (must stay v1.4.37 for a prerelease)
+release bolt-browser-releases: None | prerelease=None | id None | None | assets []
+/latest bolt-browser-releases: None (must stay v1.4.37 for a prerelease)
+== end
