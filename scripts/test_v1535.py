@@ -86,8 +86,8 @@ def main():
     need(bool(pa) and bool(pb) and "review" in pa.lower() and "review" in pb.lower(),
          "A11 the peer cross-review trail is committed (zai-A + zai-B heartbeats)")
     gradle = rd("app/build.gradle")
-    need("versionCode 264" in gradle and 'versionName "1.4.37-beta117"' in gradle,
-         "A12 versionCode 264 / 1.4.37-beta117")
+    need("versionCode 265" in gradle and 'versionName "1.4.37"' in gradle,
+         "A12 versionCode 265 / 1.4.37-beta117")
     need("## [1.4.37-beta117]" in rd("CHANGELOG.md"), "A13 CHANGELOG carries the beta114 entry")
     new_files = ["scripts/instant_load_probe_beta117.py", "scripts/test_v1535.py",
                  "scripts/repin_gates_1535.py",

@@ -57,8 +57,8 @@ def main():
     need(n_new == 11, "A7 the new suites add 11 @Test methods (got %d)" % n_new)
     need(233 + n_new == 244, "A8 the CI label arithmetic holds: 233 + 11 = 244")
     gradle = rd("app/build.gradle")
-    need("versionCode 264" in gradle and 'versionName "1.4.37-beta117"' in gradle,
-         "A9 versionCode 264 / 1.4.37-beta117")
+    need("versionCode 265" in gradle and 'versionName "1.4.37"' in gradle,
+         "A9 versionCode 265 / 1.4.37-beta117")
     need("## [1.4.37-beta117]" in rd("CHANGELOG.md"), "A10 CHANGELOG carries the beta111 entry")
     log = rd("scripts/v1437b111/owner_log_beta109.txt")
     need("14:12:52.680 filters coalesce skip=unchanged gen=2" in log and "UNCAUGHT" not in log,

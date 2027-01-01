@@ -75,8 +75,8 @@ HAND = rd("HANDBACK.md")
 MAINT = rd("MAINTAINER.md")
 
 print("A. THE VERSION STAMP + THE ROUND'S IDENTITY")
-need("versionCode 264" in GRADLE, "A1 versionCode 264")
-need('versionName "1.4.37-beta117"' in GRADLE, "A2 versionName 1.4.37-beta117")
+need("versionCode 265" in GRADLE, "A1 versionCode 265")
+need('versionName "1.4.37"' in GRADLE, "A2 versionName 1.4.37-beta117")
 need("## [1.4.37-beta117]" in CHANGELOG,
      "A3 the CHANGELOG carries the beta99 entry at the top")
 need("Round 4" in CHANGELOG.split("## [1.4.37-beta117]")[1][:400],

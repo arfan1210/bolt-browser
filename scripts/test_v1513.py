@@ -45,8 +45,8 @@ TJ = rd("app/src/test/java/com/bolt/browser/ui/ContainerCookieJarTest.java")
 HAND = rd("HANDBACK.md")
 
 print("A. THE VERSION STAMP + THE ROUND'S IDENTITY")
-need("versionCode 264" in GRADLE, "A1 versionCode 264")
-need('versionName "1.4.37-beta117"' in GRADLE, "A2 versionName 1.4.37-beta117")
+need("versionCode 265" in GRADLE, "A1 versionCode 265")
+need('versionName "1.4.37"' in GRADLE, "A2 versionName 1.4.37-beta117")
 need("## [1.4.37-beta117]" in CHANGELOG,
      "A3 the CHANGELOG carries the beta92 entry at the top")
 need("Round 4" in CHANGELOG.split("## [1.4.37-beta117]")[1][:400],

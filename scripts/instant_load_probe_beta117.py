@@ -80,9 +80,14 @@ VAT = rd("app/src/test/java/com/bolt/browser/util/VoiceArchiveHomeTest.java")
 VCT = rd("app/src/test/java/com/bolt/browser/util/VoiceCycleTest.java")
 
 print("A. THE PUBLISH GATE (zai-2's version ceremony — RED until then, by design)")
-need("versionCode 264" in GRADLE and 'versionName "1.4.37-beta117"' in GRADLE,
-     "A1 versionCode 264 / 1.4.37-beta117")
-need("## [1.4.37-beta117]" in CHANGELOG, "A2 the CHANGELOG carries the beta117 entry")
+need("versionCode 265" in GRADLE and 'versionName "1.4.37"' in GRADLE,
+     "A1 versionCode 265 / 1.4.37 (v1.4.37 STABLE re-point, 2027-01-01: "
+     "the stable ceremony — the sweep + this dated needle)")
+need("## [1.4.37] — 2027-01-01 (STABLE RELEASE" in CHANGELOG
+     and "## [1.4.37-beta117]" in CHANGELOG,
+     "A2 (stable re-point) the CHANGELOG carries BOTH the stable entry on "
+     "top AND the historical beta117 entry below it (the history never "
+     "rewritten — only added above)")
 need("test_v1538" in RELEASE and _file("scripts/test_v1538.py"),
      "A3 the new rung test_v1538.py exists and is wired into release.sh")
 

@@ -259,8 +259,8 @@ need(WF != "" and WF == rd("scripts/ci/release.yml"),
      "11. the CI pipeline byte-identity (the beta81 cutover law)")
 
 print("G. THE VERSION PINS + THE WIRING")
-need("versionCode 264" in GRADLE and 'versionName "1.4.37-beta117"' in GRADLE,
-     "versionCode 264 / versionName 1.4.37-beta117")
+need("versionCode 265" in GRADLE and 'versionName "1.4.37"' in GRADLE,
+     "versionCode 265 / versionName 1.4.37-beta117")
 need(CHG.find("## [1.4.37-beta82]") != -1  # v1.4.37-beta85 re-point (2026-12-27): the beta-entry pin rides CHANGELOG.md now — the About array is STABLE-ONLY (the array retirement law); the entries' ORDER lives in the full history file (newest section first)
      and CHG.find("## [1.4.37-beta82]") < CHG.find("## [1.4.37-beta81]")
      < CHG.find("## [1.4.37-beta80]"),

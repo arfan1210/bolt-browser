@@ -279,10 +279,10 @@ need("ultraCosmeticBudget()" in BA and "prewarmCosmeticCss" in BA
      "NEVER builds on a caller thread)")
 
 print("F. THE VERSION STAMP + THE WIRING + THE PROOF INSTRUMENT")
-need("versionCode 264" in GRADLE
-     and 'versionName "1.4.37-beta117"' in GRADLE,
+need("versionCode 265" in GRADLE
+     and 'versionName "1.4.37"' in GRADLE,
      "F1 the source of truth: build.gradle 234 / 1.4.37-beta117")
-need(CHG.find("## [1.4.37-beta117]") == CHG.find("## ["),
+need(CHG.find("## [1.4.37]") == CHG.find("## ["),  # v1.4.37 stable re-point (2027-01-01): the top entry is the STABLE one
      "F2 the CHANGELOG top is the beta87 entry (newest first)")
 aboutArr = STRINGS.split('<string-array name="about_changelog">')
 need(len(aboutArr) > 1 and "beta87" not in aboutArr[1][:4000],

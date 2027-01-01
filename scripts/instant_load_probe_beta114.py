@@ -57,8 +57,8 @@ TA = rd("app/src/main/java/com/bolt/browser/util/TinyAsr.kt")
 RELEASE = rd("scripts/release.sh")
 
 print("A. THE PUBLISH GATE (zai-B's version ceremony — RED until then, by design)")
-need("versionCode 264" in GRADLE and 'versionName "1.4.37-beta117"' in GRADLE,
-     "A1 versionCode 264 / 1.4.37-beta117")
+need("versionCode 265" in GRADLE and 'versionName "1.4.37"' in GRADLE,
+     "A1 versionCode 265 / 1.4.37-beta117")
 need("## [1.4.37-beta117]" in CHANGELOG, "A2 the CHANGELOG carries the beta114 entry")
 need("test_v1535" in RELEASE and os.path.exists(os.path.join(
         TREE, "scripts/test_v1535.py")),

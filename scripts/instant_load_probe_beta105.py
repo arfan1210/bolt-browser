@@ -76,8 +76,8 @@ def _slice(text, a, b, n=6000):
     return t[:n]
 
 print("A. the version")
-need("versionCode 264" in GRADLE
-     and 'versionName "1.4.37-beta117"' in GRADLE,
+need("versionCode 265" in GRADLE
+     and 'versionName "1.4.37"' in GRADLE,
      "A1 build.gradle 252 / 1.4.37-beta117")
 need("## [1.4.37-beta117]" in CHANGELOG,
      "A2 the CHANGELOG carries the beta105 entry")

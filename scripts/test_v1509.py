@@ -110,8 +110,8 @@ NET = {
 }
 
 print("A. SHRINK TIERS (the measured ladder; hz + the catalog out of the defaults)")
-need("versionCode 264" in GRADLE
-     and 'versionName "1.4.37-beta117"' in GRADLE,
+need("versionCode 265" in GRADLE
+     and 'versionName "1.4.37"' in GRADLE,
      "A1 the source of truth: build.gradle 235 / 1.4.37-beta117")
 fast, bal, strong, ultra = (arr("FAST_SET", FE), arr("BALANCED_SET", FE),
                             arr("STRONG_SET", FE), arr("ULTRA_SET", FE))
@@ -247,7 +247,7 @@ need("precompileInFlight" in FE and "parseInFlight" in FE,
      "load runs, never two compiles)")
 
 print("F. THE VERSION STAMP + THE WIRING + THE PROOF INSTRUMENT")
-need(CHG.find("## [1.4.37-beta117]") == CHG.find("## ["),
+need(CHG.find("## [1.4.37]") == CHG.find("## ["),  # v1.4.37 stable re-point (2027-01-01): the top entry is the STABLE one
      "F1 the CHANGELOG top is the beta88 entry (newest first)")
 aboutArr = STRINGS.split('<string-array name="about_changelog">')
 need(len(aboutArr) > 1 and "beta88" not in aboutArr[1][:4000],

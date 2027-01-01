@@ -63,8 +63,8 @@ WF = rd_opt(".github/workflows/release.yml")
 WF2 = rd_opt("scripts/ci/release.yml")
 
 print("A. THE VERSION STAMP + THE ROUND'S IDENTITY")
-need("versionCode 264" in GRADLE, "A1 versionCode 264")
-need('versionName "1.4.37-beta117"' in GRADLE, "A2 versionName 1.4.37-beta117")
+need("versionCode 265" in GRADLE, "A1 versionCode 265")
+need('versionName "1.4.37"' in GRADLE, "A2 versionName 1.4.37-beta117")
 need("## [1.4.37-beta117]" in CHANGELOG
      and CHANGELOG.index("## [1.4.37-beta117]") < CHANGELOG.index("## [1.4.37-beta104]"),
      "A3 the CHANGELOG carries the beta105 entry at the top")
@@ -147,7 +147,7 @@ need(r.returncode == 0,
 print("E. THE FENCES")
 need("{S_" not in HAND, "E1 the HANDBACK carries REAL sliced code (zero {S_ placeholders)")
 need(HAND.count("# HANDBACK —") == 1
-     and HAND.startswith("# HANDBACK — v1.4.37-beta117")
+     and HAND.startswith("# HANDBACK — v1.4.37 STABLE")  # v1.4.37 stable re-point (2027-01-01): the live header is the stable edition
      and "# HANDBACK — v1.4.37-beta104" not in HAND
      and "# HANDBACK — v1.4.37-beta103" not in HAND,
      "E2 HANDBACK is ONE rebuilt beta105 edition (not appended)")

@@ -61,8 +61,8 @@ def main():
     need(n_new in (17, 22), "A7 the suites count 17 (beta110 era) or 22 (+5 beta112) (got %d)" % n_new)
     need(216 + n_new in (233, 238), "A8 the CI label arithmetic holds: 216+17=233 (era) / 216+22=238")
     gradle = rd("app/build.gradle")
-    need("versionCode 264" in gradle and 'versionName "1.4.37-beta117"' in gradle,
-         "A9 versionCode 264 / 1.4.37-beta117")
+    need("versionCode 265" in gradle and 'versionName "1.4.37"' in gradle,
+         "A9 versionCode 265 / 1.4.37-beta117")
     need("## [1.4.37-beta117]" in rd("CHANGELOG.md"), "A10 CHANGELOG carries the beta110 entry")
     need(os.path.isfile(os.path.join(ROOT, "scripts/v1437b110/WASM_VERDICT.md"))
          and "slow offline fallback" in rd("scripts/v1437b110/WASM_VERDICT.md"),

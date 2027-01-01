@@ -61,7 +61,7 @@ def dated_repoints(s):
         ('r"(\\d+)/0/0/3; beta113"', 'r"(\\d+)/0/0/3; beta114"'),
         ('RED-on-pristine-beta112 instrument', 'RED-on-pristine-beta116 instrument'),
         ('the beta113 probe RETIRES', 'the beta117 probe RETIRES'),
-        ('m2.group(1) == "1.4.37-beta113"', 'm2.group(1) == "1.4.37-beta117"'),
+        ('m2.group(1) == "1.4.37-beta113"', 'm2.group(1) == "1.4.37"'),
     ):
         s = s.replace(old, new)
     return s

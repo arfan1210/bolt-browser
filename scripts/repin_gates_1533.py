@@ -35,14 +35,14 @@ def dated_repoints(s):
         # "(the local baseline: " prefix)
         (LAB_OLD[len("(the local baseline: "):], LAB_NEW[len("(the local baseline: "):]),
         ('"244/0/0/3; beta111"', '"320/0/0/3; beta117"'),
-        ('== "244"', '== "264"'),
+        ('== "244"', '== "265"'),
         ('tally 244/0/0/3', 'tally 320/0/0/3'),
         ('byte-identical with the 244/0/0/3 label',
          'byte-identical with the 320/0/0/3 label'),
         ('r"(\\d+)/0/0/3; beta111"', 'r"(\\d+)/0/0/3; beta112"'),
         ('RED-on-pristine-beta110 instrument', 'RED-on-pristine-beta116 instrument'),
         ('the beta111 probe RETIRES', 'the beta117 probe RETIRES'),
-        ('m2.group(1) == "1.4.37-beta111"', 'm2.group(1) == "1.4.37-beta117"'),
+        ('m2.group(1) == "1.4.37-beta111"', 'm2.group(1) == "1.4.37"'),
         ('"481/0/0/3; beta111"', '"481/0/0/3; beta113"'),
     ):
         s = s.replace(old, new)

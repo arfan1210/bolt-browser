@@ -1,4 +1,84 @@
-# HANDBACK — v1.4.37-beta117 (PERFORMANCE RESTORATION + PRESET UNIFICATION + VOICE-ARCHIVE RELOCATION + FILE DOORS / ICON IDENTITY)
+# HANDBACK — v1.4.37 STABLE (THE 1.4.37 SERIES CULMINATION — beta90-beta117, published non-prerelease; /latest = v1.4.37)
+
+versionCode 265 / "1.4.37" on `main` (the ONE-TIME stable merge: wip/v1437
+fast-forwarded to freebuff/b117 c0670677 — the whole beta90-117 lineage —
+merged into main over its 2 Arena-sync commits; the tag v1.4.37 points at
+the merge commit). The beta117 publish it culminates: APK 2,657,272 B, CI
+run 53148127457, tag v1.4.37-beta117 -> 08f49a0e, the cert pin
+bcd57eb4...8ae4 EXACT on the download-back.
+
+## (0) THE v1.4.37 STABLE EDITION
+
+### 0.1 WHAT THE STABLE IS
+The owner's directive: "publish beta117 as stable" — the first stable of
+the 1.4.37 series. Every beta90-beta117 win, each one field-verified
+through rounds of device logs, now ships as v1.4.37 non-prerelease:
+the /latest channel (the in-app update checker reads it) moves from
+v1.4.36 to v1.4.37 on BOTH repos. THE VERSIONCODE NOTE (recorded
+honestly): the directive's "264" arithmetic read beta117 as 263; beta117
+IS 264, and Android's rising-versionCode law demands the increment —
+**265** is what shipped.
+
+### 0.2 THE SERIES' OWNER-VERIFIED WINS (the beta90-117 summary)
+- **Storage truth** — idle Data <=50 MB without the model (from ~120+);
+  the budget ladder that converges by NAMED rows with an honest
+  remainder; the offline pages (Download/BoltOffline) + the voice
+  archive (Download/BoltVoice) relocated to shared storage, surviving
+  Clear Data; the itemized profile breakdown with the Unexplained
+  <=0.5 MB honesty law.
+- **Voice** — TinyASR (37 MB, streaming, single-utterance; the honest
+  compression verdict: INT4 weights near-incompressible — the archive
+  lives public, app data reads 0 MB) + the System engine (0 MB,
+  honest-fail); the compact glass overlay, live transcript, inline
+  download, selector pills; Moonshine removed.
+- **Split system** — recreation survival, the draggable hover button,
+  per-pane bars, fullscreen cleanup.
+- **Settings** — parity 82 entries / 0 phantoms; real quick-search;
+  downloads' true rename.
+- **Performance** — launch ~950 ms; the favicon + snapshot caps that
+  bought back first-load feel; the 6-minute first load dead (the
+  anchored first-run window; no automatic door evicts the filter
+  lists); the named-lane parse law (no list silently vanishes from a
+  build — the CI run-3/5 corpse, fixed and pinned).
+- **Design** — the house motion + sheet geometry audit across every
+  surface; the preset unification (off/low/strong/ultra on every
+  surface); the file doors wearing the current themed icon.
+- **APK** — 2,657,272 B, under the 3 MB law all series.
+
+### 0.3 THE OWNER DEVICE CHECKLIST (the stable read-back)
+The beta117 checklist stands (the same build + the records): cold
+launch <=~3 s with the lists present; favicons + snapshots restored;
+the four-stop shield everywhere (old uBlock reads Ultra); voice at 0
+MB app data with the archive in Download/BoltVoice surviving Clear
+Data; .mht opens from MiXplorer with the themed chooser icon; the
+regression sweep (split exit, omnibox fill, downloads rename, quick
+search phantoms=0, launch ~950 ms). PLUS the stable-specific reads:
+the in-app update checker offers v1.4.37 (or a fresh install shows
+it); /latest on both repos IS v1.4.37.
+
+### 0.4 STABLE-READY (the assessment)
+**Production-ready on the repo evidence**: the ladder's 216 gates +
+320-test Robolectric suite green on CI; the six-run CI war ended with
+a STRONGER engine (the named-lane law); every owner item from the
+series closed with behavior-pinning tests; the cert pin EXACT on the
+download-back. Known-by-design edges (none a blocker, all recorded):
+the RMX2020 .html chooser row (the one-line fallback recorded), the
+TRIM 4->1 MB closed-container floor (the named feel trade), and the
+voice extract ms on the real device (the field-log candidate). Next
+when the owner calls them: the chooser-row-follows-theme work, the
+TinyASR accuracy A/B, a wifi-only refetch option, and the audio
+fingerprint Song backend.
+
+### 0.5 THE GATES
+The stable sweep repin_gates_stable.py re-pointed every current-version
+pin 264/"1.4.37-beta117" -> 265/"1.4.37"; the full 216-gate ladder +
+the 320/0/0/3 suite green on the CI run; the secret gate clean; the
+prerelease flag inverted by the workflow's own hyphen law (a tag
+without a dash -> non-prerelease -> /latest).
+
+
+
+## v1.4.37-beta117 edition (archived below as history — the v1.4.37 STABLE edition is the live one above)
 
 versionCode 264 / "1.4.37-beta117" on branch `freebuff/b117` from wip/v1437 head
 b539b4cc (beta116 vc263 published, tag v1.4.37-beta116 -> aef83796 — read

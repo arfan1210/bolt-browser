@@ -361,8 +361,8 @@ need(TM.count("healBlankHome(t);") == 2,
      "the legacy tabFromJson)")
 
 print("F. THE VERSION STAMP + THE WIRING")
-need("versionCode 264" in GRADLE
-     and 'versionName "1.4.37-beta117"' in GRADLE,
+need("versionCode 265" in GRADLE
+     and 'versionName "1.4.37"' in GRADLE,
      "F1 the source of truth: build.gradle 233 / 1.4.37-beta117")
 need("python3 scripts/test_v1507.py" in REL,
      "F2 this rung wired into release.sh (after test_v1506, before the "

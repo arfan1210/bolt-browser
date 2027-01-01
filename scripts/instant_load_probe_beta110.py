@@ -70,8 +70,8 @@ TFT = rd("app/src/test/java/com/bolt/browser/util/TinyAsrFinishTest.java")
 EXE = rd("scripts/release.sh")
 
 print("A. the version")
-need("versionCode 264" in GRADLE and 'versionName "1.4.37-beta117"' in GRADLE,
-     "A1 versionCode 264 / 1.4.37-beta117")
+need("versionCode 265" in GRADLE and 'versionName "1.4.37"' in GRADLE,
+     "A1 versionCode 265 / 1.4.37-beta117")
 need("## [1.4.37-beta117]" in CHANGELOG, "A2 the CHANGELOG carries the beta110 entry")
 
 print("B. P1 — SPLIT CRASH + CRASH VISIBILITY + WORKSPACE RESTORE")

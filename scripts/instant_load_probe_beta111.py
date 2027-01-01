@@ -55,15 +55,15 @@ SET = "app/src/main/java/com/bolt/browser/ui/SettingsItemsActivity.java"
 
 print("A. version + records")
 gradle = rd("app/build.gradle")
-need("versionCode 264" in gradle and 'versionName "1.4.37-beta117"' in gradle,
-     "A1 versionCode 264 / 1.4.37-beta117")
+need("versionCode 265" in gradle and 'versionName "1.4.37"' in gradle,
+     "A1 versionCode 265 / 1.4.37-beta117")
 changelog = rd("CHANGELOG.md")
 need("## [1.4.37-beta117]" in changelog, "A2 the CHANGELOG carries the beta111 entry")
 hb = rd("HANDBACK.md")
 need("owner_log_beta109.txt" in hb, "A3 HANDBACK cites the owner's field log")
 need("recreat" in hb.lower() and "FIRST cold start" in hb,
      "A4 HANDBACK says recreation (not a crash) and the one-time rename loss")
-need("beta110" in rd("MAINTAINER.md") and "1.4.37-beta117" in rd("MAINTAINER.md"),
+need("beta110" in rd("MAINTAINER.md") and "1.4.37" in rd("MAINTAINER.md"),
      "A5 MAINTAINER carries the beta111 record")
 
 print("B. every recreation names itself")

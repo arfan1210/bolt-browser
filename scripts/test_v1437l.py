@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """test_v1437l.py — the v1.4.37-beta11 gate (THE QUICK SETTINGS + DEEP
-SETTINGS + ONE-MENU ROUND; versionCode 264 / versionName "1.4.37-beta117";
+SETTINGS + ONE-MENU ROUND; versionCode 265 / versionName "1.4.37";
 the beta11 PRE-RELEASE on BOTH repos, /latest keeps serving 150/1.4.36).
 The maintainer's Gemini-spec round, four asks:
 
@@ -394,9 +394,9 @@ need("cd.section = getString(R.string.clear_browsing_data);" in SI,
 print()
 print("E. VERSION PINS + THE DOCS")
 print("-" * 64)
-need("versionCode 264" in GRADLE, "build.gradle versionCode 264")
-need('versionName "1.4.37-beta117"' in GRADLE, 'build.gradle versionName "1.4.37-beta117"')
-m = re.search(r"^## \[1\.4\.37-beta117\]", CHANGELOG, re.M)
+need("versionCode 265" in GRADLE, "build.gradle versionCode 265")
+need('versionName "1.4.37"' in GRADLE, 'build.gradle versionName "1.4.37"')
+m = re.search(r"^## \[1\.4\.37\]", CHANGELOG, re.M)
 need(m is not None, "the CHANGELOG carries the [1.4.37-beta11] section")
 need("test_v1437l.py" in REL, "the 103rd rung wired into release.sh")
 need(REL.find("test_v1437l.py") > REL.find("test_v1437k.py"),

@@ -1,5 +1,34 @@
 # Changelog
 
+## [1.4.37] — 2027-01-01 (STABLE RELEASE — THE 1.4.37 SERIES: every beta90-beta117 win, owner-verified)
+
+**STABLE RELEASE.** versionCode 265 / "1.4.37". The beta series'
+culmination, merged to main and published non-prerelease — /latest is
+v1.4.37 on both repos. APK: 2,657,272 B (the beta117-measured asset —
+the <3 MB law held all series).
+
+The series' majors, each field-verified by rounds of device logs:
+**Storage truth** — idle Data <=50 MB without the model (from ~120+),
+the budget ladder that converges by NAMED rows with an honest remainder,
+the offline pages + the voice archive relocated to shared storage
+(Download/BoltOffline + Download/BoltVoice) surviving Clear Data.
+**Voice** — the TinyASR engine (37 MB, streaming, single-utterance;
+the honest compression verdict: INT4 weights are near-incompressible,
+so the archive lives in public storage while app data reads 0 MB) + the
+System engine (0 MB, honest-fail); the glass overlay with live
+transcript, inline download, and selector pills.
+**Split system** — recreation survival, the draggable hover button,
+per-pane bars, fullscreen cleanup. **Settings** — parity 82 entries /
+0 phantoms, a real quick-search, downloads' true rename.
+**Performance** — launch ~950 ms, the favicon + snapshot caps that
+bought back first-load feel, profile trim, and the named-lane parse law
+(no list can silently vanish from a filter build). **Design** — the
+house motion + sheet geometry audit across every surface.
+
+The full history: HANDBACK (beta90-beta117 editions) + the per-round
+CHANGELOG entries below.
+
+
 ## [1.4.37-beta117] — 2027-01-01 (Round 12: THE PERFORMANCE-RESTORATION + PRESET-UNIFICATION + VOICE-ARCHIVE-RELOCATION + FILE-DOOR/ICON-IDENTITY ROUND — Round 11 + Round 4 wins preserved)
 
 versionCode 264 / "1.4.37-beta117". Base: published beta116 vc263.

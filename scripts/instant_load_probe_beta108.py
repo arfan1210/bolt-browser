@@ -60,8 +60,8 @@ TAB = rd("app/src/main/java/com/bolt/browser/core/Tab.java")
 VMT = rd("app/src/test/java/com/bolt/browser/util/VoiceModelsTest.java")
 
 print("A. the version")
-need("versionCode 264" in GRADLE and 'versionName "1.4.37-beta117"' in GRADLE,
-     "A1 versionCode 264 / 1.4.37-beta117")
+need("versionCode 265" in GRADLE and 'versionName "1.4.37"' in GRADLE,
+     "A1 versionCode 265 / 1.4.37-beta117")
 need("## [1.4.37-beta117]" in CHANGELOG, "A2 the CHANGELOG carries the beta108 entry")
 
 print("B. P1.1 THE PHANTOM SEARCH IS FIXED BY BUILDING THE ROWS")

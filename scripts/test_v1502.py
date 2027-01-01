@@ -184,8 +184,8 @@ need(BA.count("loadslow") + BA.count("loadSlow") >= 1,
      "10. the diet-gated loadslow diagnostics")
 
 print("E. THE VERSION PINS + THE WIRING")
-need("versionCode 264" in GRADLE and 'versionName "1.4.37-beta117"' in GRADLE,
-     "versionCode 264 / versionName 1.4.37-beta117")
+need("versionCode 265" in GRADLE and 'versionName "1.4.37"' in GRADLE,
+     "versionCode 265 / versionName 1.4.37-beta117")
 need(CHG.find("## [1.4.37-beta81]") != -1  # v1.4.37-beta85 re-point (2026-12-27): the beta-entry pin rides CHANGELOG.md now — the About array is STABLE-ONLY (the array retirement law); the entries' ORDER lives in the full history file (newest section first)
      and CHG.find("## [1.4.37-beta81]") < CHG.find("## [1.4.37-beta80]")
      < CHG.find("## [1.4.37-beta79]"),

@@ -48,7 +48,7 @@ def dated_repoints(s):
         ('r"(\\d+)/0/0/3; beta116"', 'r"(\\d+)/0/0/3; beta117"'),
         ('RED-on-pristine-beta115 instrument', 'RED-on-pristine-beta116 instrument'),
         ('the beta116 probe RETIRES', 'the beta117 probe RETIRES'),
-        ('m2.group(1) == "1.4.37-beta116"', 'm2.group(1) == "1.4.37-beta117"'),
+        ('m2.group(1) == "1.4.37-beta116"', 'm2.group(1) == "1.4.37"'),
         # v1.4.37-beta117 (zai-2 ceremony): test_v1537's A7 count re-point —
         # the CacheBudgetTest additions grew ONE more law (zai-2's chromium-DB
         # behavior pin answering zai-1's BLOCK): 4 -> 5, dated, never loosened
@@ -78,7 +78,7 @@ def main():
         print("LAB MISMATCH — the live label shares no prefix with either LAB")
         sys.exit(1)
     old_code, new_code = "263", "264"
-    old_name, new_name = "1.4.37-beta116", "1.4.37-beta117"
+    old_name, new_name = "1.4.37-beta116", "1.4.37"
     paths = [p for p in sorted(glob.glob("scripts/test_v*.py"))
              + sorted(glob.glob("scripts/repin_gates_*.py"))
              + sorted(glob.glob("scripts/beta9*_round.py"))

@@ -72,8 +72,8 @@ def main():
     need("No honest keyless free cloud STT lane ships today" in dossier,
          "A9 the P7 research dossier is committed (candidates + verdict)")
     gradle = rd("app/build.gradle")
-    need("versionCode 264" in gradle and 'versionName "1.4.37-beta117"' in gradle,
-         "A10 versionCode 264 / 1.4.37-beta117")
+    need("versionCode 265" in gradle and 'versionName "1.4.37"' in gradle,
+         "A10 versionCode 265 / 1.4.37-beta117")
     need("## [1.4.37-beta117]" in rd("CHANGELOG.md"), "A11 CHANGELOG carries the beta112 entry")
     new_files = ["scripts/instant_load_probe_beta117.py", "scripts/test_v1533.py",
                  "scripts/repin_gates_1533.py", "scripts/v1437b112/online_voice_verdict.md",

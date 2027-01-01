@@ -75,7 +75,7 @@ MAINT = rd_opt("MAINTAINER.md")
 PROBE = rd_opt("scripts/instant_load_probe_beta117.py")
 
 print("A. THE VERSION STAMP + THE ROUND'S IDENTITY")
-need("versionCode 264" in GRADLE and 'versionName "1.4.37-beta117"' in GRADLE,
+need("versionCode 265" in GRADLE and 'versionName "1.4.37"' in GRADLE,
      "A1 build.gradle 254 / 1.4.37-beta117")
 # v1.4.37-beta115 ceremony re-point (zai-B, 2027-01-01): the beta115
 # entry is 4,567 chars; the beta107 mention rides at 19,678 — the window
@@ -221,9 +221,10 @@ need("filterEviction_builtinListsGo_userListsStay" in R2T and "custom_user_list"
      "F6 the user's own filter list is NEVER an eviction candidate (named in the probe)")
 
 print("G. THE FENCES")
-need(HB.startswith("# HANDBACK — v1.4.37-beta117") or "# HANDBACK — v1.4.37-beta107" in HB[:400],
+need(HB.startswith("# HANDBACK — v1.4.37 STABLE")  # v1.4.37 stable re-point (2027-01-01)
+     or "# HANDBACK — v1.4.37-beta107" in HB[:400],
      "G1 HANDBACK.md is the ONE beta107 edition")
-need(HB.count("# HANDBACK — v1.4.37-beta") == 1, "G2 exactly one edition header")
+need(HB.count("# HANDBACK — v1.4.37") == 1, "G2 exactly one edition header (stable re-point 2027-01-01: the one top-level HANDBACK header is the stable edition)")
 need("THE BETA107 ROUND RECORD" in MAINT and len(MAINT.encode("utf8")) < 60000,
      "G3 MAINTAINER.md carries the beta107 record and stays under 60,000 B (%d B)" % len(MAINT.encode("utf8")))
 need("THE WORKFLOW LAW (L1" in MAINT and "THE LIVE-PUSH LAW (L2" in MAINT,

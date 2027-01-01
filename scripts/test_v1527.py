@@ -78,7 +78,7 @@ MAINT = rd_opt("MAINTAINER.md")
 PROBE = rd_opt("scripts/instant_load_probe_beta117.py")
 
 print("A. THE VERSION STAMP + THE ROUND'S IDENTITY")
-need("versionCode 264" in GRADLE and 'versionName "1.4.37-beta117"' in GRADLE,
+need("versionCode 265" in GRADLE and 'versionName "1.4.37"' in GRADLE,
      "A1 build.gradle 253 / 1.4.37-beta117")
 # v1.4.37-beta109 DATED RE-POINT (zai review): the beta109+beta108 entries
 # (the rounds' full documentation) now occupy 7439 chars before the beta106
@@ -215,9 +215,10 @@ need("minPaneLaw_eachPaneKeepsItsMinimum" in STT or "minPaneLaw_eachPaneKeepsIts
 need('\\"profile\\": {\\"list\\"' in CB, "E6 CacheBudgetTest's fixture is Chromium-true (nested)")
 
 print("F. THE FENCES")
-need(HB.startswith("# HANDBACK — v1.4.37-beta117") or "# HANDBACK — v1.4.37-beta106" in HB[:400],
+need(HB.startswith("# HANDBACK — v1.4.37 STABLE")  # v1.4.37 stable re-point (2027-01-01): the live header is the stable edition
+     or "# HANDBACK — v1.4.37-beta106" in HB[:400],
      "F1 HANDBACK.md is the ONE beta106 edition")
-need(HB.count("# HANDBACK — v1.4.37-beta") == 1, "F2 exactly one edition header")
+need(HB.count("# HANDBACK — v1.4.37") == 1, "F2 exactly one edition header (stable re-point 2027-01-01: the one top-level HANDBACK header is the stable edition)")
 need("THE BETA106 ROUND RECORD" in MAINT and len(MAINT.encode("utf8")) < 60000,
      "F3 MAINTAINER.md carries the beta106 record and stays under 60,000 B (%d B)" % len(MAINT.encode("utf8")))
 _m = re.search(r"(\d+)/0/0/3; beta117", CI1)

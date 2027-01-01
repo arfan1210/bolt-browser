@@ -91,8 +91,8 @@ WF = rd_opt(".github/workflows/release.yml")
 WF2 = rd_opt("scripts/ci/release.yml")
 
 print("A. THE VERSION STAMP + THE ROUND'S IDENTITY")
-need("versionCode 264" in GRADLE, "A1 versionCode 264")
-need('versionName "1.4.37-beta117"' in GRADLE, "A2 versionName 1.4.37-beta117")
+need("versionCode 265" in GRADLE, "A1 versionCode 265")
+need('versionName "1.4.37"' in GRADLE, "A2 versionName 1.4.37-beta117")
 need("## [1.4.37-beta117]" in CHANGELOG
      and CHANGELOG.index("## [1.4.37-beta117]") < CHANGELOG.index("## [1.4.37-beta102]"),
      "A3 the CHANGELOG carries the beta103 entry at the top")

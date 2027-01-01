@@ -44,8 +44,8 @@ CHANGELOG = rd_opt("CHANGELOG.md")
 print("A. the version")
 # v1.4.37-beta116 re-point (2027-01-01, zai-A sweep): the version pin
 # rides the repin convention (the beta105-108 probes' own form).
-need("versionCode 264" in GRADLE
-     and 'versionName "1.4.37-beta117"' in GRADLE,
+need("versionCode 265" in GRADLE
+     and 'versionName "1.4.37"' in GRADLE,
      "A1 build.gradle 249 / 1.4.37-beta102")
 need("## [1.4.37-beta102]" in CHANGELOG,
      "A2 the CHANGELOG carries the beta102 entry")

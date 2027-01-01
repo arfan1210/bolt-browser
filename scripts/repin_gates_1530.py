@@ -24,14 +24,14 @@ def dated_repoints(s):
         ("instant_load_probe_beta108", "instant_load_probe_beta117"),
         (LAB_OLD, LAB_NEW),
         ('"211/0/0/3; beta108"', '"320/0/0/3; beta117"'),
-        ('== "211"', '== "264"'),
+        ('== "211"', '== "265"'),
         ('tally 211/0/0/3', 'tally 320/0/0/3'),
         ('byte-identical with the 211/0/0/3 label',
          'byte-identical with the 320/0/0/3 label'),
         ('r"(\\d+)/0/0/3; beta108"', 'r"(\\d+)/0/0/3; beta109"'),
         ('RED-on-pristine-beta107 instrument', 'RED-on-pristine-beta116 instrument'),
         ('the beta108 probe RETIRES', 'the beta117 probe RETIRES'),
-        ('m2.group(1) == "1.4.37-beta108"', 'm2.group(1) == "1.4.37-beta117"'),
+        ('m2.group(1) == "1.4.37-beta108"', 'm2.group(1) == "1.4.37"'),
         ('"481/0/0/3; beta108"', '"481/0/0/3; beta113"'),
     ):
         s = s.replace(old, new)

@@ -82,8 +82,8 @@ if os.path.exists(redp):
     REDTXT = open(redp, encoding="utf8", errors="replace").read()
 
 print("A. P0 DROP BALANCED (the 4-stop pill; distinct colors; the picker)")
-need("versionCode 264" in GRADLE
-     and 'versionName "1.4.37-beta117"' in GRADLE,
+need("versionCode 265" in GRADLE
+     and 'versionName "1.4.37"' in GRADLE,
      "A1 the source of truth: build.gradle 236 / 1.4.37-beta117")
 need('val NAMES = arrayOf("Off", "Low", "Strong", "Ultra")' in SLC,
      "A2 the 4-stop NAMES (the Balanced stop retired from the pill)")
@@ -286,7 +286,7 @@ need("no auto-skip" in BA and "Userscripts cover sponsor-skipping" in BA,
      "F6 the removal is DATED at the arm's own site (the paper trail)")
 
 print("G. THE VERSION STAMP + THE WIRING + THE PROOF INSTRUMENT")
-need(CHG.find("## [1.4.37-beta117]") == CHG.find("## ["),
+need(CHG.find("## [1.4.37]") == CHG.find("## ["),  # v1.4.37 stable re-point (2027-01-01): the top entry is the STABLE one
      "G1 the CHANGELOG top is the beta89 entry (newest first)")
 aboutArr = STRINGS.split('<string-array name="about_changelog">')
 need(len(aboutArr) > 1 and "beta89" not in aboutArr[1][:4000],

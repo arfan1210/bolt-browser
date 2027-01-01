@@ -73,7 +73,7 @@ MAINT = rd_opt("MAINTAINER.md")
 TRAIL = rd_opt("scripts/v1437b108/review_trail.md")
 
 print("A. THE VERSION STAMP + THE ROUND'S IDENTITY")
-need("versionCode 264" in GRADLE and 'versionName "1.4.37-beta117"' in GRADLE,
+need("versionCode 265" in GRADLE and 'versionName "1.4.37"' in GRADLE,
      "A1 build.gradle 255 / 1.4.37-beta117")
 # v1.4.37-beta112 dated re-point (2026-12-31): the split anchor follows the
 # newest entry (the repin law); the beta108 era keyword now sits 11.7k chars
@@ -182,7 +182,8 @@ for t in ("moonshinePurge_deletesEveryMoonshineFile_includingCorrupted", "legacy
     need(t in VMT, "F2 VoiceModelsTest: " + t)
 
 print("G. THE FENCES")
-need(HB.startswith("# HANDBACK — v1.4.37-beta117") and HB.count("# HANDBACK — v1.4.37-beta") == 1,
+need(HB.startswith("# HANDBACK — v1.4.37 STABLE")  # v1.4.37 stable re-point (2027-01-01): the live header is the stable edition
+     and HB.count("# HANDBACK — v1.4.37") == 1,
      "G1 HANDBACK.md is the ONE beta108 edition (one header)")
 need("### (history) the beta107 edition follows" in HB and len(HB.encode("utf8")) > 300000,
      "G2 the edition stack is carried below the marker (%d B)" % len(HB.encode("utf8")))

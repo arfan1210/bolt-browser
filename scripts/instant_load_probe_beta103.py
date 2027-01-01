@@ -54,8 +54,8 @@ T103 = rd_opt("app/src/test/java/com/bolt/browser/util/CompatSafeTest.java")
 print("A. the version")
 # v1.4.37-beta116 re-point (2027-01-01, zai-A sweep): the version pin
 # rides the repin convention (the beta105-108 probes' own form).
-need("versionCode 264" in GRADLE
-     and 'versionName "1.4.37-beta117"' in GRADLE,
+need("versionCode 265" in GRADLE
+     and 'versionName "1.4.37"' in GRADLE,
      "A1 build.gradle 250 / 1.4.37-beta103")
 need("## [1.4.37-beta103]" in CHANGELOG,
      "A2 the CHANGELOG carries the beta103 entry")

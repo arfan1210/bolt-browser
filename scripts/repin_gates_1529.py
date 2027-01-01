@@ -63,7 +63,7 @@ def dated_repoints(s):
          'byte-identical with the 320/0/0/3 label'),
         ('RED-on-pristine-beta106 instrument', 'RED-on-pristine-beta116 instrument'),
         ('the beta107 probe RETIRES', 'the beta117 probe RETIRES'),
-        ('m2.group(1) == "1.4.37-beta107"', 'm2.group(1) == "1.4.37-beta117"'),
+        ('m2.group(1) == "1.4.37-beta107"', 'm2.group(1) == "1.4.37"'),
         ('r"(\\d+)/0/0/3; beta107", CI1', 'r"(\\d+)/0/0/3; beta108", CI1'),
         # beta108's own law changes, dated:
         # (1) the favicon budget 50 MB -> 1 MB (P3.2) — the beta66-era gate
@@ -76,7 +76,7 @@ def dated_repoints(s):
         ('"voice models delete freedBytes=" in SI', '"voice models delete name=" in SI'),
         ('"voice models delete freedBytes=" in SI and', '"voice models delete name=" in SI and'),
         # (3) the beta107 gate's tally pin rides the CURRENT label
-        ('and _m.group(1) == "205",', 'and _m.group(1) == "264",'),
+        ('and _m.group(1) == "205",', 'and _m.group(1) == "265",'),
         ('"G6 both CI copies carry the same tally 205/0/0/3"', '"G6 both CI copies carry the same tally 320/0/0/3"'),
         (LAB_OLD, LAB_NEW),
     ):

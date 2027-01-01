@@ -224,7 +224,7 @@ need("THE STABLE-ONLY ARRAY RETIREMENT" in STRS,
      "D3 the retirement banner")
 need("for (e in entries.take(9))" in AB,
      "D4 the nine-line law (the newest nine stables)")
-need(CHG.startswith("# Changelog\n\n## [1.4.37-beta117]"),
+need(CHG.startswith("# Changelog\n\n## [1.4.37]"),  # v1.4.37 stable re-point (2027-01-01): the top entry is the STABLE one
      "D5 beta85 rides CHANGELOG.md ONLY (the dec-4 law)")
 need(CHG.find("## [1.4.37-beta69]") != -1
      and CHG.find("## [1.4.36]") != -1,
@@ -259,15 +259,15 @@ need('prefs.set("darkEngineE2", nativeOn);' in APP
      "E4 the engine row's PAIR law + the E2 default true")
 
 print("F. THE VERSION STAMP + THE WIRING")
-need("versionCode 264" in GRADLE
-     and 'versionName "1.4.37-beta117"' in GRADLE,
+need("versionCode 265" in GRADLE
+     and 'versionName "1.4.37"' in GRADLE,
      "F1 the source of truth: build.gradle 232 / 1.4.37-beta117")
 need(('CHG.find("## [1.4.37-' in rd("scripts/test_v1505.py"))
      or ('"## [1.4.37-beta69]" in CHG' in rd("scripts/test_v1505.py")),
      "F2 test_v1505's beta-entry pins ride CHANGELOG.md")
-need('"versionCode 264" in GR' in rd("scripts/test_beta97_round.py")
-     and '"versionCode 264" in GR' in rd("scripts/test_beta98_round.py")
-     and '"versionCode 264" in GR' in rd("scripts/test_beta99_round.py"),
+need('"versionCode 265" in GR' in rd("scripts/test_beta97_round.py")
+     and '"versionCode 265" in GR' in rd("scripts/test_beta98_round.py")
+     and '"versionCode 265" in GR' in rd("scripts/test_beta99_round.py"),
      "F3 the feat gates ride the WIP numbering (232/beta85)")
 need("python3 scripts/test_v1506.py" in REL,
      "F4 this rung wired into release.sh (after test_v1505, before the "

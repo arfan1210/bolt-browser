@@ -63,7 +63,7 @@ checks = [
     ("picker path avoids curDomain null risk",
      'Fx.hostOf(t.url)' in pick and "String base = Fx.baseDomain(host);" in pick),
     ("version pins 232 / 1.4.37-beta117 (the WIP numbering law; dated re-point beta85)",
-     "versionCode 264" in GR and 'versionName "1.4.37-beta117"' in GR),
+     "versionCode 265" in GR and 'versionName "1.4.37"' in GR),
     ("the beta99 entry retired behind the STABLE-ONLY law (the "
      "side chain never rode the main CHANGELOG)",
      "1.4.37-beta99|" not in ST and "## [1.4.37-beta117]" in CHG),

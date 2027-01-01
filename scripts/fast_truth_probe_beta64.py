@@ -278,7 +278,7 @@ else:
 
 # ============ the version pins ============
 if is64:
-    need('versionCode 264' in GRADLE and 'versionName "1.4.37-beta117"' in GRADLE,
+    need('versionCode 265' in GRADLE and 'versionName "1.4.37"' in GRADLE,
          '5 GREEN: the version pins (219 / 1.4.37-beta117-beta72-beta71-beta70-beta69-beta68-beta65)')
 else:
     need('versionCode 210' in GRADLE and 'versionName "1.4.37-beta63"' in GRADLE,

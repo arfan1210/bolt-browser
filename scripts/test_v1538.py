@@ -109,8 +109,8 @@ def main():
     need(bool(trail) and "APPROVE" in trail and bool(pa) and bool(pb),
          "A18 the peer cross-review trail is committed (the trail + both plans)")
     gradle = rd("app/build.gradle")
-    need("versionCode 264" in gradle and 'versionName "1.4.37-beta117"' in gradle,
-         "A19 versionCode 264 / 1.4.37-beta117")
+    need("versionCode 265" in gradle and 'versionName "1.4.37"' in gradle,
+         "A19 versionCode 265 / 1.4.37-beta117")
     need("## [1.4.37-beta117]" in rd("CHANGELOG.md"), "A20 CHANGELOG carries the beta117 entry")
     need("add-opens', 'java.base/java.io=ALL-UNNAMED'" in gradle,
          "A21 the PFD test infra rides build.gradle")
