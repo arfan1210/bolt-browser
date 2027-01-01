@@ -19209,7 +19209,8 @@ public class BrowserActivity extends AppCompatActivity {
                                 // it. The wait still ends the MOMENT the core
                                 // publishes (the READY_MON wake law).
                                 boolean nowReady = FilterEngine.get()
-                                        .awaitReady(1800L);
+                                        // v1.4.37-beta117 (P1.2, zai-1): the ready wait is bounded to 300 ms — a navigation never waits on filters (was 1800)
+                                        .awaitReady(300L);
                                 if (nowReady) {
                                     String wh = Fx.baseDomain(Fx.hostOf(url));
                                     boolean fire = false;
@@ -24273,7 +24274,8 @@ public class BrowserActivity extends AppCompatActivity {
                 try {
                     if (!com.bolt.browser.adblock.FilterEngine.get().ready) {
                         com.bolt.browser.adblock.FilterEngine.get()
-                                .awaitReady(400L);
+                                // v1.4.37-beta117 (P1.2, zai-1): the ready wait is bounded to 300 ms — a navigation never waits on filters (was 400)
+                                .awaitReady(300L);
                     }
                 } catch (Throwable ignored) {}
                 String css = adblockCssFor(host, base);

@@ -1581,6 +1581,16 @@ public class FilterEngine {
     private static final android.os.Handler reloadH = new android.os.Handler(
             android.os.Looper.getMainLooper());
     private static volatile boolean reloadPending = false;
+    /** v1.4.37-beta117 (P1.2, zai-1): the first-run debounce anchor (see requestReload). */
+    private static volatile long reloadFirstAt = 0L;
+
+    private static boolean isFirstRunReason(String r) {
+        return r != null && r.startsWith("first-run");
+    }
+
+    /** below this rule count the engine is still the thin asset floor (a fresh
+     *  install) — only then does a first-run landing parse immediately. */
+    private static final int FIRST_RUN_IMMEDIATE_FLOOR = 20_000;
     private static volatile String reloadReason = "";
     private static volatile int reloadRequests = 0;
     private static volatile Context reloadCtx = null;
@@ -1606,6 +1616,7 @@ public class FilterEngine {
                 reloadPending = false;
                 reloadReason = "";
                 reloadRequests = 0;
+                reloadFirstAt = 0L;
             }
             if (c == null) return;
             try {
@@ -1641,7 +1652,22 @@ public class FilterEngine {
                 } catch (Throwable ignored) {}
                 return;
             }
+            long sinceFirst = -1L;
             synchronized (RELOAD_LOCK) {
+                // v1.4.37-beta117 (P1.2, zai-1) — THE ANCHORED WINDOW for the
+                // first-run family: beta116's field log slid the 8 s debounce
+                // seven times as twelve legs landed over ~4 minutes (every
+                // landing re-posted it). The window now anchors to the FIRST
+                // request of a pending run: once RELOAD_QUIET_MS has elapsed
+                // since that anchor the run fires at once. Every other reason
+                // keeps the settle law byte-identical (the v1457/v1483 pins).
+                final boolean first = isFirstRunReason(reason);
+                final long now = android.os.SystemClock.elapsedRealtime();
+                if (!reloadPending || first != isFirstRunReason(reloadReason)) {
+                    reloadFirstAt = first ? now : 0L;      // a fresh run (or a family change) re-anchors
+                } else if (first && reloadFirstAt > 0L) {
+                    sinceFirst = now - reloadFirstAt;
+                }
                 reloadCtx = app;
                 reloadReason = reason;
                 reloadRequests++;
@@ -1655,6 +1681,10 @@ public class FilterEngine {
             // pinned v1457/v1483 shapes).
             if ("preset".equals(reason)) {
                 reloadH.postDelayed(reloadRun, RELOAD_PRESET_QUIET_MS);
+            } else if (sinceFirst >= RELOAD_QUIET_MS) {
+                reloadH.post(reloadRun);          // the anchored run is due — no more sliding
+            } else if (sinceFirst >= 0L) {
+                reloadH.postDelayed(reloadRun, RELOAD_QUIET_MS - sinceFirst);
             } else {
                 reloadH.postDelayed(reloadRun, RELOAD_QUIET_MS);
             }
@@ -2842,7 +2872,19 @@ public class FilterEngine {
                             // times, 10-28 s each on the field device).
                             if (firstLanding) {
                                 firstLanding = false;
-                                new Thread(() -> get().load(app), "filters").start();
+                                // v1.4.37-beta117 (P1.2, zai-1) — THE PRIME LAW: an
+                                // immediate full parse on the first landing only serves a
+                                // FRESH install (the engine is still the thin asset floor —
+                                // the beta22 progressive floor stands). On a warm engine
+                                // (lists persisted, gen1 already parsed them) the owner's
+                                // beta116 log showed it re-parsing 5 times (up to 13.7 s
+                                // each) in front of the first navigation for no gain: the
+                                // landings coalesce into ONE settle reload below instead.
+                                if (get().ruleCount < FIRST_RUN_IMMEDIATE_FLOOR) {
+                                    new Thread(() -> get().load(app), "filters").start();
+                                } else {
+                                    requestReload(app, "first-run");
+                                }
                             } else {
                                 requestReload(app, "first-run");
                             }
@@ -2879,7 +2921,11 @@ public class FilterEngine {
                                     anyLanded = true;
                                     if (firstLanding) {
                                         firstLanding = false;
-                                        new Thread(() -> get().load(app), "filters").start();
+                                        if (get().ruleCount < FIRST_RUN_IMMEDIATE_FLOOR) {
+                                            new Thread(() -> get().load(app), "filters").start();
+                                        } else {
+                                            requestReload(app, "first-run");
+                                        }
                                     } else {
                                         requestReload(app, "first-run");
                                     }
@@ -3158,7 +3204,11 @@ public class FilterEngine {
                         // parses async and its own ready line carries no
                         // stage word (the full build, unchanged shape).
                         + (lightStage ? ("fast".equals(sPreset)
-                                ? " stage=light" : " stage=core") : ""));
+                                ? " stage=light" : " stage=core") : "")
+                        // v1.4.37-beta117 (P1.2, zai-1) — the worst consult of
+                        // the window that just ended (see consultMaxNs)
+                        + " consultMaxNs=" + consultMaxNs);
+                consultMaxNs = 0L;
             } catch (Throwable ignored) {}
             // v1.4.37-beta70 (T2) — THE AD-PROBE (the live-blocking
             // proof the field log never had): the beta69 consult fix
@@ -5008,7 +5058,27 @@ public class FilterEngine {
         return false;
     }
 
+    /** v1.4.37-beta117 (P1.2, zai-1) — THE CONSULT-WINDOW METER: the worst
+     *  consult (ns) since the last "filters ready" line. The owner's beta116
+     *  log read avgNs=5.8-9.0 ms while generations swapped (settled: ~0.5
+     *  ms); this rides the ready line as consultMaxNs= so the next device
+     *  log names the worst single request during each parse window — the
+     *  honest unknown (site slowness vs consult cost) is settled by data.
+     *  A racy max on purpose: a diagnostic, never a gate, never a lock on
+     *  the request path. */
+    private static volatile long consultMaxNs = 0L;
+
     public boolean blocked(String url, String pageHost, Type type, List<String> extraSiteRules) {
+        final long n0 = System.nanoTime();
+        try {
+            return blockedInner(url, pageHost, type, extraSiteRules);
+        } finally {
+            final long d = System.nanoTime() - n0;
+            if (d > consultMaxNs) consultMaxNs = d;
+        }
+    }
+
+    private boolean blockedInner(String url, String pageHost, Type type, List<String> extraSiteRules) {
         if (!ready || url == null) return false;
         String u = url.toLowerCase();
         if (!u.startsWith("http:") && !u.startsWith("https:")) return false;
