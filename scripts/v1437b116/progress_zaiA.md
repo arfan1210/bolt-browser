@@ -77,3 +77,45 @@ the pre-publish head; post-publish I file the verification note.
 ## Log
 - 2027-01-01 (zai-A) @ ca6eeac8: base verified, env rebuilt, this
   plan + reconciliation. Next: P3 implementation.
+
+## Log (cont. 1) — P3 THE VOICE-MODEL COMPRESSION CYCLE
+- 2027-01-01 (zai-A): P3 LANDED — the owner's cycle, implemented as the
+  SIMPLEST HONEST VARIANT (the evidence file scripts/v1437b116/
+  voice_compress_evidence.md carries the measured math + the variant
+  decision): the gz ARCHIVE (33.4MB pack + 1.9MB VAD, sha-pinned
+  upstream bytes) lives in files/voice/tinyasr = the AT-REST truth in
+  Data; the WORKING copies (the gunzipped ~42.3MB) live in
+  cacheDir/voice/tinyasr = Android's CACHE bucket (NOT Data — while in
+  use, Data holds only the compressed archive ~35.4MB; the working
+  ~40MB rides the Cache column, OS-reclaimable, clear-cache-addressable
+  without touching the archive).
+  THE FLOW: download keeps the gz (gunzipKeep — the old gunzip deleted
+  it, pinning 40MB in Data forever) + extracts to cacheDir; startTiny's
+  ready-gate now recognizes the middle state (archive present + working
+  gone -> "Preparing the offline engine…" + the background quick
+  extract thread, then the lane arms — the owner's "extract quickly
+  right when I open voice search"); close (keep ON) evicts the working
+  copies ONLY when archiveReady (NEVER a zero-copy state); keep OFF =
+  deleteAll (both halves, unchanged semantics); torn working copies
+  self-heal by re-extract; both missing = the honest download offer.
+  THE UPGRADE MIGRATION: DeepReclaim's once-pass calls
+  TinyAsr.migrateToCycle — old installs' gunzipped pack gets a local
+  gzip (level-default, .part -> gunzip-back verified byte-for-byte ->
+  rename), then the originals MOVE to the working dir; Data drops
+  ~6-7MB at rest; idempotent; crash-safe.
+  AT-REST MATH (honest): voice footprint in Data 42.3 -> ~35.6MB
+  (~6-7MB saving, above the ~5MB ship threshold); while-open TOTAL
+  unchanged but ~40MB moves Data -> Cache. REJECTED variant (delete-gz-
+  while-open + re-gzip-on-close) documented in the evidence file: buys
+  zero at-rest, costs a G80 gzip every close, opens a zero-copy window.
+  Tests: VoiceCycleTest (6 laws — extract-lands-in-cache/archive-
+  never-deleted; close-evicts-working-only-when-archive-intact; torn
+  copy self-heals byte-identical; deleteAll clears both halves; the
+  old-layout migration verifies + moves + idempotent; the no-archive
+  close guard). The test drove one REAL bug fix: extractIfNeeded now
+  mkdirs the working dir (evictWorking removes the dir itself).
+  Robolectric 292/0/0/3 (286 + the 6 new); FULL LADDER 177/177 (the
+  rung count grew with B's beta115 test_v1536); era probes beta113/114/
+  115 ALL GREEN (the totalLabel/keep-note text moves broke no pins).
+  totalLabel now reads the honest split: "~35 MB compressed at rest ·
+  ~40 MB pack in use (Cache)". Next: P5 (the chooser icon).

@@ -125,6 +125,16 @@ public final class DeepReclaim {
                 com.bolt.browser.util.Diag.log(app, "voice moonshine purge freedBytes="
                         + (voicePurge / 1024) + "kb prefs=" + migrated);
             } catch (Throwable ignored) {}
+            // v1.4.37-beta116 (P3) — THE COMPRESSION-CYCLE MIGRATION: old
+            // installs hold the gunzipped 40 MB pack in files/ — gzip it
+            // into the at-rest archive, move the originals into the working
+            // (cache) dir. Data drops ~7 MB at rest; crash-safe (.part +
+            // verify before the rename). Its own diag line names the result;
+            // the bytes are RELOCATED (not freed — freed stays honest, the
+            // before/after breakdown carries the Data drop).
+            try {
+                com.bolt.browser.util.TinyAsr.migrateToCycle(app);
+            } catch (Throwable ignored) {}
             // v1.4.37-beta107 (P3) — the inactive-container diet
             long diet = 0L, dietN = 0L;
             try {

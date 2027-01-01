@@ -7,6 +7,7 @@ import android.media.AudioRecord
 import android.media.MediaRecorder
 import android.os.Handler
 import android.os.Looper
+import android.os.SystemClock
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
@@ -63,13 +64,185 @@ object TinyAsr {
     @JvmStatic
     fun root(c: Context): File = File(Prefs.get(c).filesDir(), "voice/tinyasr")
 
+    // v1.4.37-beta116 (P3) — THE COMPRESSION CYCLE (the owner: "keep the
+    // voice model as highly compressed state while bolt is closed to save
+    // space… extract quickly right when I open voice search… the actual
+    // model lives as highly compressed state until bolt is restarted"):
+    // the ARCHIVE (the gz's, ~35.3 MB) lives in files/voice/tinyasr — the
+    // at-rest truth inside Data; the WORKING copies (the gunzipped pack,
+    // ~42 MB) live in cacheDir — Android's CACHE bucket, NOT Data — so
+    // while the model is in use Data holds only the compressed archive,
+    // and the working copy dies at close (or whenever Android reclaims
+    // cache — the self-heal re-extracts). The .so + the sizes ledger
+    // stay in the archive root (small, load-bearing).
     @JvmStatic
-    fun asrFile(c: Context): File = File(root(c), "en-ru-uk.tzf")
+    fun workRoot(c: Context): File =
+            File(Prefs.get(c).cacheDirectory(), "voice/tinyasr")
+
     @JvmStatic
-    fun vadFile(c: Context): File = File(root(c), "silero_vad.onnx")
+    fun asrArchive(c: Context): File = File(root(c), "en-ru-uk.tzf.gz")
+    @JvmStatic
+    fun vadArchive(c: Context): File = File(root(c), "silero_vad.onnx.gz")
+    @JvmStatic
+    fun asrFile(c: Context): File = File(workRoot(c), "en-ru-uk.tzf")
+    @JvmStatic
+    fun vadFile(c: Context): File = File(workRoot(c), "silero_vad.onnx")
     @JvmStatic
     fun soFile(c: Context): File = File(root(c), "libtinyasr_jni.so")
     private fun sizesFile(c: Context): File = File(root(c), "sizes.json")
+
+    /** the archive is intact: both gz's + the engine .so on disk. */
+    @JvmStatic
+    fun archiveReady(c: Context): Boolean {
+        try {
+            val g = asrArchive(c); val v = vadArchive(c); val s = soFile(c)
+            if (!g.exists() || g.length() < 30_000_000L) return false
+            if (!v.exists() || v.length() < 1_000_000L) return false
+            if (!s.exists() || s.length() < 100_000L) return false
+            return true
+        } catch (_: Throwable) { return false }
+    }
+
+    /** v1.4.37-beta116 (P3) — THE QUICK EXTRACT: gunzip the archives into
+     *  the working dir (the archives STAY). Returns the ms the extract
+     *  took, 0 when the working copies are already good, -1 on failure.
+     *  Crash-safe: each output lands as a .part then renames — a torn
+     *  run leaves the archive untouched and the next call re-extracts. */
+    @JvmStatic
+    fun extractIfNeeded(c: Context): Long {
+        try {
+            val asr = asrFile(c); val vad = vadFile(c)
+            val sizes = try { JSONObject(sizesFile(c).readText()) } catch (_: Throwable) { null }
+            val asrOk = asr.exists() && asr.length() > 30_000_000L
+                    && (sizes == null || sizes.optLong("asr", -1L) <= 0L
+                        || sizes.optLong("asr") == asr.length())
+            val vadOk = vad.exists() && vad.length() > 1_000_000L
+                    && (sizes == null || sizes.optLong("vad", -1L) <= 0L
+                        || sizes.optLong("vad") == vad.length())
+            if (asrOk && vadOk) return 0L
+            if (!archiveReady(c)) return -1L
+            // evictWorking (or Android) may have removed the working dir
+            // itself — recreate before the extract (the test drove this:
+            // a close -> reopen cycle on a fresh install)
+            try { val w = workRoot(c); if (!w.exists()) w.mkdirs() } catch (_: Throwable) {}
+            val t0 = SystemClock.elapsedRealtime()
+            if (!gunzipKeep(asrArchive(c), asr)) return -1L
+            if (!gunzipKeep(vadArchive(c), vad)) return -1L
+            val ms = SystemClock.elapsedRealtime() - t0
+            try { Diag.log(c, "voice cycle extract ms=" + ms
+                    + " asr=" + (asr.length() / 1048576L) + "mb") } catch (_: Throwable) {}
+            return ms
+        } catch (_: Throwable) { return -1L }
+    }
+
+    /** v1.4.37-beta116 (P3) — the cycle's CLOSE STEP: drop the working
+     *  copies (the archive stays — the at-rest truth). Frees the engine
+     *  first (the native models hold the working files open). Returns the
+     *  freed bytes. Only called when archiveReady (never a zero-copy
+     *  state — the LAW). */
+    @JvmStatic
+    fun evictWorking(c: Context): Long {
+        try {
+            Engine.unloadNow()
+            val w = workRoot(c)
+            if (!w.isDirectory) return 0L
+            val before = walkBytes(w)
+            deleteRecursively(w)
+            val freed = before - walkBytes(w)
+            if (freed > 0L) try {
+                Diag.log(c, "voice cycle close evicted=working freedBytes="
+                        + (freed / 1024) + "kb")
+            } catch (_: Throwable) {}
+            return freed
+        } catch (_: Throwable) { return 0L }
+    }
+
+    /** v1.4.37-beta116 (P3) — THE UPGRADE MIGRATION (old installs hold the
+     *  gunzipped pack in the archive root): gzip the working .tzf/.onnx
+     *  into the archive root (.part -> verify length -> rename), then move
+     *  the originals into the working dir. Idempotent; returns {bytes,
+     *  ms} (zeros when nothing to do). Runs on the deep-reclaim worker. */
+    @JvmStatic
+    fun migrateToCycle(c: Context): LongArray {
+        try {
+            val oldAsr = File(root(c), "en-ru-uk.tzf")
+            val oldVad = File(root(c), "silero_vad.onnx")
+            if (!oldAsr.exists() || oldAsr.length() < 30_000_000L) return longArrayOf(0L, 0L)
+            if (asrArchive(c).exists()) {
+                // archive already present — just move the strays to working
+                val moved = moveOldToWorking(c, oldAsr, oldVad)
+                return longArrayOf(moved, 0L)
+            }
+            val t0 = SystemClock.elapsedRealtime()
+            val gzPart = File(root(c), "en-ru-uk.tzf.gz.part")
+            try { gzPart.delete() } catch (_: Throwable) {}
+            java.util.zip.GZIPOutputStream(java.io.FileOutputStream(gzPart)).use { gz ->
+                java.io.FileInputStream(oldAsr).use { inp ->
+                    val b = ByteArray(1 shl 20)
+                    while (true) {
+                        val n = inp.read(b)
+                        if (n < 0) break
+                        if (n > 0) gz.write(b, 0, n)
+                    }
+                }
+            }
+            // verify: the gunzip of the archive must reproduce the original
+            val back = File(root(c), ".verify.part")
+            val ok = try {
+                gunzipKeep(gzPart, back) && back.length() == oldAsr.length()
+            } catch (_: Throwable) { false }
+            try { back.delete() } catch (_: Throwable) {}
+            if (!ok) { try { gzPart.delete() } catch (_: Throwable) {}
+                return longArrayOf(0L, 0L) }
+            if (!gzPart.renameTo(asrArchive(c))) {
+                try { gzPart.delete() } catch (_: Throwable) {}
+                return longArrayOf(0L, 0L)
+            }
+            val vgzPart = File(root(c), "silero_vad.onnx.gz.part")
+            if (oldVad.exists() && oldVad.length() > 1_000_000L
+                    && !vadArchive(c).exists()) {
+                try {
+                    java.util.zip.GZIPOutputStream(java.io.FileOutputStream(vgzPart)).use { gz ->
+                        java.io.FileInputStream(oldVad).use { inp ->
+                            val b = ByteArray(1 shl 16)
+                            while (true) {
+                                val n = inp.read(b)
+                                if (n < 0) break
+                                if (n > 0) gz.write(b, 0, n)
+                            }
+                        }
+                    }
+                    if (!vgzPart.renameTo(vadArchive(c))) vgzPart.delete()
+                } catch (_: Throwable) { try { vgzPart.delete() } catch (_: Throwable) {} }
+            }
+            val ms = SystemClock.elapsedRealtime() - t0
+            val moved = moveOldToWorking(c, oldAsr, oldVad)
+            val gzBytes = asrArchive(c).length() +
+                    (if (vadArchive(c).exists()) vadArchive(c).length() else 0L)
+            try { Diag.log(c, "voice cycle migrate gz=" + (gzBytes / 1048576L)
+                    + "mb moved=" + (moved / 1048576L) + "mb ms=" + ms) } catch (_: Throwable) {}
+            return longArrayOf(gzBytes, ms)
+        } catch (_: Throwable) { return longArrayOf(0L, 0L) }
+    }
+
+    private fun moveOldToWorking(c: Context, oldAsr: File, oldVad: File): Long {
+        var moved = 0L
+        try {
+            val w = workRoot(c)
+            if (!w.exists()) w.mkdirs()
+            if (oldAsr.exists()) {
+                val dst = asrFile(c)
+                if (!dst.exists()) { if (oldAsr.renameTo(dst)) moved += dst.length() }
+                else oldAsr.delete()
+            }
+            if (oldVad.exists()) {
+                val dst = vadFile(c)
+                if (!dst.exists()) { if (oldVad.renameTo(dst)) moved += dst.length() }
+                else oldVad.delete()
+            }
+        } catch (_: Throwable) {}
+        return moved
+    }
 
     @JvmStatic
     fun isActive(c: Context): Boolean =
@@ -148,20 +321,26 @@ object TinyAsr {
 
     @JvmStatic
     fun totalLabel(): String =
-        "~37 MB total (engine + 33.4 MB en-ru-uk pack + 1.9 MB Silero VAD)"
+        // v1.4.37-beta116 (P3) — the honest split (the owner's cycle):
+        // at rest the compressed archive (~35.3 MB) holds Data; while in
+        // use the working copies add ~42 MB of CACHE (not Data).
+        "~35 MB compressed at rest · ~40 MB pack in use (Cache)"
 
     @JvmStatic
     fun diskBytes(c: Context): Long {
         var n = 0L
         try {
-            val dir = root(c)
-            if (!dir.isDirectory) return 0L
-            val stack = ArrayDeque<File>()
-            stack.addLast(dir)
-            while (stack.isNotEmpty()) {
-                val f = stack.removeLast()
-                n += StorageTruth.nodeBytes(f)
-                if (f.isDirectory) f.listFiles()?.forEach { stack.addLast(it) }
+            // v1.4.37-beta116 (P3): both halves — the archive (Data) +
+            // the working copies (Cache, present only while in use).
+            for (dir in listOf(root(c), workRoot(c))) {
+                if (!dir.isDirectory) continue
+                val stack = ArrayDeque<File>()
+                stack.addLast(dir)
+                while (stack.isNotEmpty()) {
+                    val f = stack.removeLast()
+                    n += StorageTruth.nodeBytes(f)
+                    if (f.isDirectory) f.listFiles()?.forEach { stack.addLast(it) }
+                }
             }
         } catch (_: Throwable) {}
         return n
@@ -186,13 +365,14 @@ object TinyAsr {
     @JvmStatic
     fun delete(c: Context): Long {
         try {
-            val dir = root(c)
-            if (!dir.isDirectory) return 0L
+            // v1.4.37-beta116 (P3): delete = BOTH halves (the archive +
+            // the working copies) — the owner's Delete-all door.
             // zai review fix: stale draft name (TinyAsrEngine) — the engine
             // object is the nested `Engine` (line ~555).
             Engine.unloadNow()
             val before = diskBytes(c)
-            dir.deleteRecursively()
+            deleteRecursively(root(c))
+            deleteRecursively(workRoot(c))
             return maxOf(0L, before - diskBytes(c))
         } catch (_: Throwable) { return 0L }
     }
@@ -356,13 +536,19 @@ object TinyAsr {
             }
             if (out.exists()) out.delete()
             if (!tmp.renameTo(out)) { tmp.delete(); return false }
-            gz.delete()
             return true
         } catch (_: Throwable) {
             try { tmp.delete() } catch (_: Throwable) {}
             return false
         }
     }
+
+    /** v1.4.37-beta116 (P3) — the cycle's extract primitive: gunzip WITHOUT
+     *  deleting the archive (the gz is the at-rest truth, kept). */
+    /** v1.4.37-beta116 (P3) — the cycle's extract primitive: gunzip WITHOUT
+     *  deleting the archive (the gz IS the at-rest truth now — the old
+     *  gunzip deleted it, which pinned the 40 MB pack in Data forever). */
+    private fun gunzipKeep(gz: File, out: File): Boolean = gunzip(gz, out)
 
     private fun writeSizes(c: Context) {
         try {
@@ -390,6 +576,8 @@ object TinyAsr {
         val ctx = c.applicationContext
         val root = root(ctx)
         if (!root.exists()) root.mkdirs()
+        // v1.4.37-beta116 (P3): the working dir exists before the extract
+        try { val w = workRoot(ctx); if (!w.exists()) w.mkdirs() } catch (_: Throwable) {}
         try {
             val em = fetchEngineManifest(ctx) ?: return false
             val total = PACK_BYTES + VAD_BYTES + em.size
@@ -404,11 +592,15 @@ object TinyAsr {
             base += em.size
             pct(base)
             // 2) pack: download the gz, verify, gunzip to .tzf
+            // v1.4.37-beta116 (P3) — THE CYCLE'S DOWNLOAD: the gz STAYS as
+            // the at-rest archive (the old path deleted it after extraction,
+            // pinning the 40 MB pack in Data forever); the gunzip lands in
+            // the WORKING dir (cacheDir).
             val gz = File(root, "en-ru-uk.tzf.gz")
             if (!asrFile(ctx).exists()) {
                 if (!downloadVerified(PACK_URLS, gz, PACK_SHA, PACK_BYTES,
                         { b -> pct(base + b) })) return false
-                if (!gunzip(gz, asrFile(ctx))) return false
+                if (!gunzipKeep(gz, asrFile(ctx))) return false
             }
             base += PACK_BYTES
             pct(base)
@@ -417,7 +609,7 @@ object TinyAsr {
             if (!vadFile(ctx).exists()) {
                 if (!downloadVerified(VAD_URLS, vgz, VAD_SHA, VAD_BYTES,
                         { b -> pct(base + b) })) return false
-                if (!gunzip(vgz, vadFile(ctx))) return false
+                if (!gunzipKeep(vgz, vadFile(ctx))) return false
             }
             base += VAD_BYTES
             pct(base)

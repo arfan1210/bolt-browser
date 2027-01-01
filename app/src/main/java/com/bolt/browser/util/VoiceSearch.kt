@@ -1519,7 +1519,30 @@ object VoiceSearch {
         }
 
         private fun startTiny() {
-            if (!TinyAsr.ready(a)) { showTinyDownloadState(); return }
+            // v1.4.37-beta116 (P3) — THE COMPRESSION CYCLE'S QUICK EXTRACT:
+            // the archive (the gz's) is the at-rest truth; when the working
+            // copies are gone (fresh open, close-evict, Android's own cache
+            // reclaim) they gunzip right here — the owner's "extract quickly
+            // right when I open voice search" — then the lane arms. Only a
+            // missing ARCHIVE falls to the download offer.
+            if (!TinyAsr.ready(a)) {
+                if (TinyAsr.archiveReady(a)) {
+                    try {
+                        sub.text = "Preparing the offline engine…"
+                        done.isEnabled = false
+                    } catch (ignored: Throwable) {}
+                    Thread({
+                        val ms = TinyAsr.extractIfNeeded(a)
+                        main.post {
+                            if (delivered) return@post
+                            if (ms >= 0L) startTiny()
+                            else showTinyDownloadState()
+                        }
+                    }, "bolt-tinyasr-extract").start()
+                    return
+                }
+                showTinyDownloadState(); return
+            }
             tinyWants = true
             resetLiveMemory()
             val gen = ++tinyGen
@@ -1664,7 +1687,7 @@ object VoiceSearch {
             // Kotlin (Unresolved reference) — the concatenation is wrapped.
             sub.text = ("Download " + TinyAsr.totalLabel()
                     + (if (TinyAsr.keepModels(a)) ""
-                       else " · kept until you close Bolt (Settings > Voice models to keep)"))
+                       else " · not kept after close (Settings > Voice models to keep)"))
             done.text = "Download"
             done.isEnabled = true
             // v1.4.37-beta113 (P2): the "Use built-in voice instead" pill

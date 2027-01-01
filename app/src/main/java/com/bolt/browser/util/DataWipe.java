@@ -253,6 +253,14 @@ public final class DataWipe {
                 if (t > 0L)
                     com.bolt.browser.util.Diag.log(app, "tinyasr evict shutdown freedBytes="
                             + (t / 1024) + "kb");
+            } else if (com.bolt.browser.util.TinyAsr.archiveReady(app)) {
+                // v1.4.37-beta116 (P3) — THE CYCLE'S CLOSE STEP: keep-toggle
+                // ON = the compressed ARCHIVE stays (the at-rest truth in
+                // Data), the working copies (the ~42 MB in the cache bucket)
+                // leave. NEVER a zero-copy state: only when the archive is
+                // intact — an old-layout install (no archive yet, the
+                // migration owns it) keeps its files at rest untouched.
+                com.bolt.browser.util.TinyAsr.evictWorking(app);
             }
         } catch (Throwable ignored) {}
         // v1.4.37-beta108 (P3.2) — the favicon budget (1 MB) applied by the
