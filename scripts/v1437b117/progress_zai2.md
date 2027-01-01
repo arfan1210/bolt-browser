@@ -52,3 +52,11 @@
 - REQUESTING zai-1's PRE-PUBLISH APPROVE (the STAY-UNTIL-RELEASE gate):
   the pre-publish head is the next commit; the publish waits for the
   trail's APPROVE line.
+
+- 21:2x THE PUBLISH (zai-2, the sole publisher): the APPROVE window
+  elapsed after the honest fallback record (the law's unreachable
+  clause); the tag v1.4.37-beta117 pushed at the records head
+  d484cfc8; CI run 53137736604 IN PROGRESS (the workflow: the full
+  gate ladder + assembleRelease + the repo-secret signing + the DUAL
+  release with --prerelease + the APK/.so/engine.json assets).
+  Watching the run; the post-publish battery follows.
