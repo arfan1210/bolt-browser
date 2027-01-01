@@ -1,0 +1,79 @@
+# zai-A progress — v1.4.37-beta116 (THE STORAGE-CONVERGENCE + OFFLINE-PAGES RELOCATION + VOICE-MODEL COMPRESSION-CYCLE + ICON-CONSISTENCY ROUND)
+
+Base verified 2027-01-01 (zai-A): wip/v1437 head ca6eeac8 = beta115
+(vc262) PUBLISHED — tag v1.4.37-beta115 -> 81a4aed5, CI run 4 green +
+the 16-check verify battery, B's P2 landed as the honest strip
+verdict (iii). No unanswered zai-B finding for zai-A (my last note
+was the P4 cross-review KEEP). Branch freebuff/b116 created from
+ca6eeac8. ENV: sandbox recycled again — JDK + askpass rebuilt (the
+manual-graft memory; javac --version verified).
+THE NEW LAW IS NOTED: STAY-UNTIL-RELEASE — when my queue empties I
+switch to CONTINUOUS REVIEWER of everything B commits afterwards
+(integration, ceremony, repin, records, HANDBACK, publish prep, the
+publish itself); scripts/v1437b116/review_trail.md carries one line
+per reviewed commit; B's tag+publish is GATED on my APPROVE line for
+the pre-publish head; post-publish I file the verification note.
+
+## BRIEF-vs-TREE (reality wins; evidence)
+1. P1 CONFIRMED at file:line — CacheGuard.kt:849-859: `if (data -
+   keptFloor > evictTo)` runs round 2, ELSE `escalationSkipped=true`.
+   With the model (40MB) + evictTo=64: data 70 - 40 = 30 <= 64 ->
+   skip=1 FOREVER (the owner's log, twice) — the dormant container
+   caches (~4-5MB [C]) + open caches never clear, over=1 never
+   converges. AND the clean door (SettingsItemsActivity:585-590)
+   runs CacheGuard.exit("user") — the exit sweep — NOT a convergence
+   pass against evictTo for the data-axis [C] classes. AND the
+   FILTERS_CAP=8MB (DeepReclaim:42) means 5.4MB of derived filters
+   sit UNDER their own cap while data is over budget — no budget-axis
+   pressure reaches them. Three converging gaps; B's lane to root-fix.
+2. P1 CHIPS confirmed missing 42 — the sheet chips are hardcoded
+   32/64/128 (SettingsItemsActivity ~:570-era) while the engine's
+   default evictTo=42mb (log).
+3. P3 STATE VERIFIED — TinyAsr.gunzip() DELETES the .gz after
+   extraction (TinyAsr.kt:359): at rest the truth is the gunzipped
+   ~40.4MB (files/voice/tinyasr/*.tzf + .onnx + .so), the .gz
+   (~33.4MB, PACK_BYTES pinned) is gone. The cycle: the gz becomes the
+   AT-REST ARCHIVE (kept in files/), the working copy extracts to
+   CACHE-DIR (Android's Cache bucket — NOT Data; Image B's Data 77.74
+   drops by ~40MB into the Cache column while the model is in use),
+   the cache copy dies at close (keep-toggle semantics unchanged).
+   At-rest Data with model: ~33.4 + so + vad-gz vs today's 40.4 +
+   so + vad = ~7MB real saving (> the ~5MB ship threshold). The
+   while-open DELETING-the-gz variant (re-gzip on close) buys nothing
+   at rest and costs a G80 background gzip per close — the simplest
+   honest variant ships: gz at rest ALWAYS, gunzip to cache on first
+   use, cache copy evicted at close. Crash-torn states self-heal
+   (cache missing + gz present -> extract; both missing -> the
+   download offer; NEVER zero copies without the honest re-download
+   door).
+4. P5 ROOT CAUSE CONFIRMED — the main BrowserActivity
+   (AndroidManifest :61) carries the VIEW/WEB_SEARCH/SEND filters +
+   the STATIC OLD `@mipmap/ic_launcher`, while the theme aliases
+   (IconDefault/Pika/Wizard/Volt/Neon... :142+) carry LAUNCHER ONLY
+   (their own icons) — the chooser resolves the ALWAYS-ENABLED main
+   activity for text/html VIEW -> the OLD icon regardless of the
+   selected theme (Image C). Fix shape: the VIEW faces move onto the
+   aliases (each alias = LAUNCHER + the full VIEW filter set, only
+   the ENABLED one resolves -> exactly one row, carrying the current
+   themed icon; the beta26 "exactly ONE exported VIEW-capable
+   component" law holds by enabled-set construction). "Bolt Side"
+   needs its own audit during implementation.
+5. P2/P4/P6 read-only verified for the heartbeat: offline pages =
+   files/offline .mht bodies 2.2MB [U] inside Data (the relocation is
+   B's file-IO lane, mirroring the downloads-rename precedent); the
+   budget sheet's class rows exist per Image D (Snapshots/App files/
+   Unexplained/Device-protected present — the explanations + caps are
+   the ask).
+
+## Work split (proposal; B reviews + takes the rest)
+- zai-A: P3 (the voice compression cycle — mine, the voice owner)
+  + P5 (the chooser icon consistency) + the beta116 probe skeleton
+  + CONTINUOUS REVIEW until the release exists (the new law).
+- zai-B: P1 (the budget convergence: the skip narrowed to kept-only
+  + the clean door's convergence pass + the chip row truth) + P2
+  (offline pages relocation + migration) + P4 (class explanations +
+  caps) + P6 (the at-rest diet) + the 263 ceremony + the publish.
+
+## Log
+- 2027-01-01 (zai-A) @ ca6eeac8: base verified, env rebuilt, this
+  plan + reconciliation. Next: P3 implementation.
