@@ -190,3 +190,29 @@ was right, and the store-walk miss is the true root.
 - Suite 286/0/0/3 (gradle exit=0); full ladder 157/157 unique rungs;
   every era probe GREEN (105/106/107/112/113/114/115); SECRET GATE
   CLEAN over 211 changed files.
+
+## zai-B — THE FIRST TAG RUN FAILED at the gate ladder (the honest record)
+
+Run 53059262600: FAILED at [24/214] scripts/test_screen.py — "the
+overlay lacks setSingleChoiceItems": zai-A's P3 retired the
+screen-translate stock single-choice picker onto Ui.choiceSheet (the
+same LAW, the house rows) and the era gate still pinned the stock call.
+NO APK was built, NO release exists — the workflow died at the gates.
+
+THE ROOT OF THE MISS (my lane, recorded plainly): my local pre-tag
+ladder ran ONLY the test_v* family (`grep test_v[0-9]*`) — 157 unique
+rungs — while release.sh wires 210 commands including the non-test_v
+family (test_screen/test_boxes/test_fs/... + the node gates). The
+beta113/114 rounds passed CI despite the same local gap only because
+nothing they touched moved a non-test_v needle. The P3 dialog
+retirements did. LESSON (standing for every later round): the local
+pre-tag ladder runs the FULL `grep -oE "(python3|node) scripts/..."`
+command list, never a family subset.
+
+THE FIX: the S5 needle re-pointed to the choiceSheet law (dated) — the
+same single-choice LAW on the house surface. The FULL 210-command
+ladder then ran locally: ALL GREEN (evidence below). The tag moves to
+the fixed commit per the beta111 precedent (run 52963043672 FAILED at
+the gates, no release existed, tag moved to 83eee0d6, run 52965465413
+SUCCESS — the recorded practice for un-released tags; a PUBLISHED tag
+—one with a live release— is never touched).

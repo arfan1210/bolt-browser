@@ -173,7 +173,11 @@ def main():
     print("OK: S4b OCR page protocol mock suite green (T1-T8)")
 
     # S5 — the overlay
-    for probe in ("regionLight", "StaticLayout.Builder.obtain", "setSingleChoiceItems",
+    # v1.4.37-beta115 re-point (zai-B, the P3 audit): the stock
+    # setSingleChoiceItems picker RETIRED onto the house Ui.choiceSheet
+    # (the same single-choice LAW — the script/source/target pickers — on
+    # the house rows; the audit's 17 retirement sites).
+    for probe in ("regionLight", "StaticLayout.Builder.obtain", "Ui.choiceSheet",
                   "MediaStore.Images.Media", "composite()",
                   "pickScript", "reRun", "cjkNormalize"):
         if probe not in scr:
