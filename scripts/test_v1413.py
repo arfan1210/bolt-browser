@@ -174,8 +174,13 @@ for action in ("android.intent.action.WEB_SEARCH",
          f"(the chooser law; v1.4.37-beta2 re-point 2026-12-01)")  # v1.4.17 re-point (2026-11-18): SearchIncognito — counts 5->6, mimes 10->12 (its label rides the _incognito string, so the search_in_bolt label count stays 5)
 need(man.count("<activity-alias") == 6,
      "the manifest declares 6 aliases (5 launcher + SearchIncognito)")  # v1.4.17 re-point (2026-11-18): SearchIncognito — counts 5->6, mimes 10->12 (its label rides the _incognito string, so the search_in_bolt label count stays 5)
-need(man.count('android:mimeType="text/plain"') == 4,  # v1.4.17 re-point (2026-11-18): SearchIncognito — counts 5->6, mimes 10->12 (its label rides the _incognito string, so the search_in_bolt label count stays 5)
-     "SEND and PROCESS_TEXT each carry the text/plain mime (2 per alias)")
+# v1.4.37-beta117 re-point (2027-01-01, zai-2 P5): the FILE doors on the
+# five themed aliases each carry text/plain — the manifest count reads 9
+# (the main's SEND + PROCESS_TEXT pair + SearchIncognito's pair + the five
+# aliases' VIEW doors). The 2026-11-18 SearchIncognito law is unchanged.
+need(man.count('android:mimeType="text/plain"') == 9,
+     "the text/plain count reads the beta117 shape (the main's pair + "
+     "SearchIncognito's pair + the 5 alias file doors)")
 # v1.4.37-beta2 re-point (2026-12-01): the chooser law — ONE labeled
 # PROCESS_TEXT filter rides the MAIN face (+ the SearchIncognito row)
 need(len(re.findall(

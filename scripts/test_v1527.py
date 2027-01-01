@@ -102,7 +102,10 @@ need("versionCode 264" in GRADLE and 'versionName "1.4.37-beta117"' in GRADLE,
 # beta116 entry adds ~4.4k at the top — the beta106 mention rides at
 # 32,166 now; the window recalibrates 30000->33000; the LAW (the entry
 # still exists in history) is unchanged.
-need("## [1.4.37-beta117]" in CHANGELOG and "beta106" in CHANGELOG.split("## [1.4.37-beta117]")[1][:33000],
+# v1.4.37-beta117 re-point (2027-01-01, zai-2 ceremony): the beta117 entry
+# (the round's longest yet) pushed the beta106 entry to 37,818 — the window
+# recalibrates 33000 -> 41000; the LAW (the entry still exists) is unchanged.
+need("## [1.4.37-beta117]" in CHANGELOG and "beta106" in CHANGELOG.split("## [1.4.37-beta117]")[1][:41000],
      "A2 the CHANGELOG carries the beta106 entry")
 need("STORAGE-TRUTH" in CHANGELOG or "STORAGE TRUTH" in CHANGELOG,
      "A3 the CHANGELOG names the round (THE STORAGE-TRUTH + ADJUSTABLE-SPLIT ROUND)")

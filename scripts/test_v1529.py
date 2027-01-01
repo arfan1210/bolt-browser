@@ -95,7 +95,11 @@ need("versionCode 264" in GRADLE and 'versionName "1.4.37-beta117"' in GRADLE,
 # beta116 entry adds ~4.4k at the top — the PHANTOM SEARCH mention
 # rides at 32,218 now; the window recalibrates 32000->35000; the LAW
 # (the beta108 entry still carries the root cause) is unchanged.
-need("## [1.4.37-beta117]" in CHANGELOG and "PHANTOM SEARCH" in CHANGELOG.split("## [1.4.37-beta117]")[1][:35000],
+# v1.4.37-beta117 re-point (2027-01-01, zai-2 ceremony): the beta117 entry
+# pushed the beta108 root-cause text to 37,870 — the window recalibrates
+# 35000 -> 43000; the LAW (the beta108 entry still carries the root cause)
+# is unchanged.
+need("## [1.4.37-beta117]" in CHANGELOG and "PHANTOM SEARCH" in CHANGELOG.split("## [1.4.37-beta117]")[1][:43000],
      "A2 the CHANGELOG carries the beta108 entry with the root cause")
 
 print("B. P1.1 THE PHANTOM SEARCH FIXED BY BUILDING")

@@ -85,9 +85,16 @@ if m:
     # resolver's answer no longer depends on the runtime icon state (the
     # field's "often missing from the Open link with chooser"). The alias
     # keeps LAUNCHER ONLY (the immortal-default contract below is untouched).
-    need("android.intent.action.VIEW" not in seg,
-         "IconDefault carries LAUNCHER ONLY (the VIEW filter moved to the "
-         "MAIN face; v1.4.37-beta2 re-point 2026-12-01)")
+    # v1.4.37-beta117 re-point (2027-01-01, zai-2 P5): THE FILE-DOOR LAW —
+    # the beta2 chooser law's LINK half (BROWSABLE http/https) still lives on
+    # the MAIN face; the FILE doors (DEFAULT + file/content + mimes) moved ONTO
+    # the aliases so the chooser row wears the CURRENT themed icon (the
+    # owner's beta117 order; the beta2 boundary note rides the HANDBACK).
+    # The alias now carries LAUNCHER + the FILE VIEW set; the LINK law is
+    # unchanged on the main face.
+    need("android.intent.category.BROWSABLE" not in seg,
+         "IconDefault carries LAUNCHER + the FILE doors, NEVER the LINK "
+         "(BROWSABLE stays on the MAIN face; v1.4.37-beta117 re-point)")
 need(manifest.index(".ui.IconDefault") < manifest.index(".ui.IconPika"),
      "IconDefault must be declared before the themed aliases")
 

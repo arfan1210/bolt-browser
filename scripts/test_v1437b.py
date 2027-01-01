@@ -229,18 +229,33 @@ def main():
     aliases = re.findall(
         r'<activity-alias\s+android:name="\.ui\.Icon[\w]+".*?</activity-alias>',
         manifest, re.S)
+    # v1.4.37-beta117 re-point (2027-01-01, zai-2 P5): THE FILE-DOOR LAW —
+    # the aliases now carry the FILE VIEW set (DEFAULT + file/content + the
+    # Bolt-renders-it mimes) so the chooser row wears the CURRENT themed
+    # icon; the LINK half of the beta2 law is untouched on the MAIN face
+    # (no alias carries BROWSABLE — the RMX2020 record). The v1.3.83
+    # immortal-default contract untouched.
     need(len(aliases) == 5 and all(
-        "android.intent.action.VIEW" not in a and "LAUNCHER" in a
-        for a in aliases), "the five icon aliases carry LAUNCHER ONLY "
-        "(no VIEW filter survives on any of them; the v1.3.83 "
-        "immortal-default contract untouched)")
+        "android.intent.action.VIEW" in a and "LAUNCHER" in a
+        and "android.intent.category.BROWSABLE" not in a
+        for a in aliases), "the five icon aliases carry LAUNCHER + the FILE "
+        "doors, never the LINK (the beta117 law; BROWSABLE stays on the MAIN "
+        "face — the beta2 boundary)")
     # v1.4.37-beta30 re-point (2026-12-13): the VIEW face gained the SECOND
     # filter (file/content + text/html — the saved-page door); the CHOOSER
     # LAW holds on the COMPONENT, not the filter count: exactly ONE
     # exported VIEW-capable activity carries the whole filter set.
-    need(manifest.count('android.intent.action.VIEW" />') == 2,
-         "exactly TWO VIEW action declarations in the manifest (the "
-         "http/https set + the saved-page door), all on the ONE component")
+    # v1.4.37-beta117 re-point (2027-01-01, zai-2 P5): the FILE doors moved
+    # to the five aliases (4 VIEW actions each: the renders-it set + the two
+    # .mht families + the mime-less hand-off) + the main's ONE LINK door =
+    # 21 declarations. The LINK half of the chooser law is unchanged:
+    # exactly ONE BROWSABLE VIEW (the main face, always enabled).
+    need(manifest.count('android.intent.action.VIEW" />') == 21,
+         "the VIEW count reads the beta117 shape: 1 LINK door on the main "
+         "+ 4 FILE doors on each of the 5 aliases")
+    need(manifest.count('android.intent.category.BROWSABLE" />') == 1,
+         "exactly ONE BROWSABLE (the LINK door stays on the ONE component — "
+         "the beta2 law's link half untouched)")
     need("intent view face=" in ba_raw, "the VIEW door's diag "
          "(intent view face= act= tab=new host=) rides")
     need("t.spawnedWithUrl = true" in ba and "t.openerTid = 0L" in ba,

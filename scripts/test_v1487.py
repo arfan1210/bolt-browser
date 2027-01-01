@@ -117,12 +117,19 @@ need('in(BALANCED_SET, key)' in FE
      and '"agcookie"' in FE.split('String[] BALANCED_SET')[1].split('};')[0],
      "balanced = fast + ac (the beta88 shrink — the ep/ac literals moved "
      "into the set; the ladder above fast unchanged)")
+# beta88 dated re-point (2026-12-27, Round 1.1): "strong = balanced + hzpro" is RETIRED (the owner's order: hz out of strong/ultra DEFAULTS) — the arms read their own arrays; the hzpro JOB GATE survives (the custom tier's own opt-in)
+# v1.4.37-beta117 re-point (2027-01-01, zai-2 ceremony): the owner's (c)
+# order MERGED the old uBlock + ultra into ONE ULTRA = the full built-in
+# set (the peer's P2: 'case "ultra": case "ublock": return true' — every
+# built-in; the ULTRA_SET array reference retired from presetListOn).
+# strong keeps its own array (the shrink law unchanged); the hzpro job
+# gate survives.
 need('case "strong":' in FE and 'case "ultra":' in FE
-     and 'in(STRONG_SET, key)' in FE and 'in(ULTRA_SET, key)' in FE
+     and 'in(STRONG_SET, key)' in FE
+     and 'case "ublock":          // legacy alias (beta117): the full set' in FE
      and 'filterListOn("hzpro")' in FE,
-     # beta88 dated re-point (2026-12-27, Round 1.1): "strong = balanced + hzpro" is RETIRED (the owner's order: hz out of strong/ultra DEFAULTS) — the arms read their own arrays; the hzpro JOB GATE survives (the custom tier's own opt-in)
-     "strong/ultra read their own arrays (the shrink); the hzpro job gate "
-     "survives (custom's own opt-in)")
+     "strong reads its own array; the merged ULTRA returns every built-in "
+     "(the beta117 law); the hzpro job gate survives (custom's own opt-in)")
 need('case "fast": return 0;' in FE,
      "the sheet budget law unchanged (fast = 0 — site-specific cosmetic "
      "only; EasyList's network rules are the lever)")

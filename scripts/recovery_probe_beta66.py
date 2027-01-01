@@ -147,9 +147,13 @@ if is66:
     need('if (!lightStage && presetHeavyWave(sPreset)) {' in FE,
          "2 GREEN: the fast-truth gate stays (the catalog + custom "
          "lists parse only in NON-fast tiers — the invariant holds)")
-    need('return !"fast".equals(preset);' in FE,
-         "2 GREEN: the wave law stays (fast runs no light stage — the "
-         "single full load IS the first wave)")
+    # v1.4.37-beta117 re-point (2027-01-01, zai-2 ceremony): the unified
+    # preset id reads "low" (the old fast tier byte-identical — the peer's
+    # P2); the LAW is unchanged (low runs no light stage — the single full
+    # load IS the first wave).
+    need('return !"low".equals(preset);' in FE,
+         "2 GREEN: the wave law stays (low runs no light stage — the "
+         "single full load IS the first wave; the beta117 id)")
 else:
     need('|| "easylist".equals(key);' not in FE.split('case "balanced"')[0],
          "2 RED (beta65): the fast case carries no easylist term")
