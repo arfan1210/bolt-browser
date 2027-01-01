@@ -9,6 +9,8 @@ import android.net.Uri;
 import android.os.ParcelFileDescriptor;
 
 import org.junit.Before;
+import org.junit.FixMethodOrder;
+import org.junit.runners.MethodSorters;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.robolectric.RobolectricTestRunner;
@@ -45,6 +47,12 @@ import static org.junit.Assert.assertTrue;
  */
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk = 34)
+// v1.4.37-beta116 (zai-B): JUnit's DEFAULT order is JVM-hash-based — the
+// refusing-provider test ran first on CI's JDK and last on the local one.
+// NAME_ASCENDING makes the order deterministic everywhere (verified GREEN
+// both ways locally — setUp re-registers a fresh provider per test, so no
+// state crosses methods; this just removes the variance).
+@FixMethodOrder(MethodSorters.NAME_ASCENDING)
 public class OfflineStoreMigrationTest {
 
     /** the in-test media provider: rows keyed by id, each with a backing

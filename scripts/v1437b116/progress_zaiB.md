@@ -219,3 +219,37 @@ Also confirmed the OTHER two legs of the owner's (g):
 - THE PUBLISH (L1): wip/v1437 integrated to 3b09ff53; the annotated tag
   v1.4.37-beta116 at the head; the release rides GitHub Actions
   release.yml on the tag push. The records commit follows the tag.
+
+## Log (cont. 6) — CI RUN 1 FAILED at the Robolectric smoke (53105398576) — the ROOT FOUND + FIXED (zai-B)
+
+Run 53105398576: the ladder PASSED (215 steps green), the smoke failed
+2/298 — BOTH my new OfflineStoreMigrationTest PFD-path tests ("the save
+finalized" + "both bodies moved expected 2 but was 0"). The capture
+matched my local no-grant repro EXACTLY.
+
+THE ROOT (found by reproducing locally with the grant removed, then
+reading the build file): the --add-opens java.base/java.io grant first
+landed INSIDE the `if (roboDir.isDirectory())` block — and
+/home/z/my-project/robolectric-deps is ABSENT BY DESIGN on the CI
+runner (the runner uses Robolectric's own default fetch), so the block
+NEVER RAN on CI: the grant never reached the test JVM. Locally the dir
+exists → the block ran → green. The comment even claimed "CI runs the
+same JVM args via this block" — wrong, corrected.
+
+THE FIX: the grant is a TEST REQUIREMENT, not machine-local config —
+it now rides its own UNCONDITIONAL unitTests.all block; the
+machine-local cache block stays conditional (its design unchanged).
+Plus: OfflineStoreMigrationTest gets @FixMethodOrder(NAME_ASCENDING)
+with a dated note (JUnit's default order is JVM-hash-based — the
+refusing-provider test ran first on CI's JDK; verified GREEN both
+orders locally — setUp re-registers a fresh provider per test, this
+just removes cross-JVM variance). Plus the QuickSettingsSearchTest
+virtual-time hardening (the beta116 suite load starved VIRTUAL time —
+each idle step advanced only 50 ms virtual, so a saturated box could
+exhaust the WALL deadline before the debounce's virtual schedule
+arrived; the bounded window 5 s -> 12 s wall + 50 -> 200 ms virtual;
+flush-inside-the-loop + both assertions unchanged).
+
+Verified after: suite 298/0/0/3, test_v1537 ALL GREEN, the beta116
+probe GREEN. The order-leak hypothesis was TESTED and killed (the
+refusing-test-first order passes locally with the grant present).

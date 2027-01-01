@@ -166,11 +166,19 @@ public class QuickSettingsSearchTest {
         // the loop (flush + read until the line lands, bounded 5 s — the
         // CI runner is slower than any local box); the assertions are
         // unchanged.
+        // v1.4.37-beta116 (zai-B hardening): the beta116 full-suite load
+        // (298 tests, the new PFD classes) starved VIRTUAL time — each
+        // iteration advanced the main looper only 50 ms of virtual time,
+        // so a wall-clock-saturated box could exhaust the 5 s WALL
+        // deadline before the debounce's virtual schedule ever arrived.
+        // The bounded window widens 5 s -> 12 s WALL and each idle step
+        // 50 -> 200 ms VIRTUAL; flush-inside-the-loop and both assertions
+        // unchanged (nothing weakened).
         String tail = "";
-        long deadline = System.currentTimeMillis() + 5000L;
+        long deadline = System.currentTimeMillis() + 12000L;
         while (System.currentTimeMillis() < deadline) {
             org.robolectric.shadows.ShadowLooper.idleMainLooper(
-                    50L, java.util.concurrent.TimeUnit.MILLISECONDS);
+                    200L, java.util.concurrent.TimeUnit.MILLISECONDS);
             try { com.bolt.browser.util.Diag.flush(a); } catch (Throwable ignored) {}
             try { tail = com.bolt.browser.util.Diag.tail(a, 5000); } catch (Throwable ignored) {}
             if (tail.contains("quick search len=")) break;

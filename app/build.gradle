@@ -583,6 +583,21 @@ android {
         // machine-local config: only applied when it exists, never
         // committed.
         def roboDir = new File('/home/z/my-project/robolectric-deps')
+        // v1.4.37-beta116 CI run-1 fix (zai-B, 2027-01-01): the opens grant
+        // is a TEST REQUIREMENT, not machine-local config. The P2
+        // offline-relocation tests drive REAL ParcelFileDescriptors;
+        // Robolectric's FileDescriptorInterceptor reflects into
+        // FileDescriptor.fd on close, which JDK 17+ forbids without
+        // --add-opens java.base/java.io. The grant first landed INSIDE the
+        // roboDir conditional below — and roboDir is ABSENT BY DESIGN on
+        // the CI runner (the runner uses Robolectric's own default fetch),
+        // so the block never ran there: CI run 53105398576 failed exactly
+        // the two PFD-path tests (reproduced locally by removing the
+        // grant). UNCONDITIONAL now — the machine-local CACHE config stays
+        // conditional below.
+        unitTests.all {
+            jvmArgs '--add-opens', 'java.base/java.io=ALL-UNNAMED'
+        }
         if (roboDir.isDirectory()) {
             unitTests.all {
                 // v1.4.37-beta33 (P7): the parallel list ladder's peak (live
@@ -599,15 +614,6 @@ android {
                 // covers Robolectric's internal MavenArtifactFetcher)
                 systemProperty 'robolectric.dependency.repo.url', 'https://maven.aliyun.com/repository/central'
                 systemProperty 'robolectric.dependency.repo.id', 'aliyun-central'
-                // v1.4.37-beta116 (P2, zai-B): the offline-relocation tests
-                // drive REAL ParcelFileDescriptors (the fake MediaStore
-                // provider hands out real descriptors so the copy + the
-                // read-back verify exercise real streams). Robolectric's
-                // FileDescriptorInterceptor reflects into FileDescriptor.fd
-                // on close — JDK 17+ forbids that without the opens grant.
-                // The suite never touched a PFD before, so the default args
-                // never needed it. CI runs the same JVM args via this block.
-                jvmArgs '--add-opens', 'java.base/java.io=ALL-UNNAMED'
             }
         }
     }
