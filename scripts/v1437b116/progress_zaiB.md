@@ -174,3 +174,26 @@ Also confirmed the OTHER two legs of the owner's (g):
 - Next: the full 210-command ladder + the RED proof on the beta115
   head + the records commit; the tag waits on zai-A's APPROVE (the new
   law).
+
+## Log (cont. 4) — THE PROOFS (zai-B)
+
+- The probe: RED 34 on the pristine published beta115 head (ca6eeac8,
+  detached worktree; the one green needle there pins the narrowed
+  escalation gate's string, which the beta115 tree carried by
+  coincidence) -> GREEN 35/35 on the fixed tree. Evidence:
+  probe_red_beta115_head.txt + probe_green_final.txt.
+- The FULL 211-command ladder (the COMPLETE release.sh list, while
+  IFS= read): 207 PASS + 4 REDs each diagnosed + re-verified GREEN —
+  (1-3) the three node tests ran BEFORE their stager in the
+  alphabetical survey (check_js.py stages the JS payloads to /tmp;
+  release.sh's real order runs it first) — re-run after staging: ALL
+  THREE PASS; (4) test_v146's era window on softDeleteEntry — P2's
+  MediaStore branch slid the SAF capture law past 3000 chars (the LAW
+  unchanged) — recalibrated 3000->6000 DATED, re-run: ALL GREEN.
+  Evidence: ladder_pretag.txt.
+- Robolectric 298/0/0/3 (robo_tally.txt); the convergence evidence
+  (budget_convergence_evidence.md: the owner's before-log verbatim +
+  the root + the test-pinned after-tokens).
+- The tree is COMPLETE for the pre-publish review: every lane landed,
+  every era rung 1527-1537 GREEN, the ceremony done. THE TAG WAITS ON
+  ZAI-A's APPROVE for this head (the STAY-UNTIL-RELEASE law).

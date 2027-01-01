@@ -173,6 +173,10 @@ need("prefs.removeBookmark(url);" in bdel and "insertBookmark" in bdel and "Ui.U
 # MediaStore legs grew the method — the SAF delete sits at ~4900 chars
 # past the split now. The window widens 3000 -> 6000 (the needle text
 # itself is unchanged; nothing weakened).
+# (zai-B's parallel re-point, same window, kept for the trail: P2's
+# MEDIASTORE branch slid the SAF capture law past 3000 chars — the
+# LAW unchanged; CAP at 2,082, the resolver delete at 4,901.)
+
 sd = op.split("private Runnable softDeleteEntry")[1][:6000] if "private Runnable softDeleteEntry" in op else ""
 need(".trash" in sd and "renameTo(trash)" in sd,
      "the saved-page SOFT delete: in-app files rename to a .trash sibling (never a real delete first)")
