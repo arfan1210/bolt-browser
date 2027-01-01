@@ -37,6 +37,12 @@ row's PAIR law.
 RED->GREEN: on the pristine beta84 worktree (scripts/v1437b85/
 red_merge_tactile_probe.txt — the count from the transcript, never
 prose) / GREEN on this tree."""
+# v1.4.37-beta117 re-point (zai-1, P2, 2027-01-01): THE PRESET UNIFICATION — one enum
+# off / low / strong / ultra (the owner's (c)). LOW is the old fast tier (same set +
+# gates); ULTRA is the FULL list set (the old uBlock level merged in) under the
+# beta87 128 KB sheet cap. Every 'fast' needle below reads 'low'; every 'ublock'
+# needle reads 'ultra'; the deep page shows the pill's same four rows. The laws
+# the pins guard are unchanged — only the ids and the merged tier's row moved.
 import os
 import re
 import subprocess
@@ -141,7 +147,7 @@ need("${applicationId}" in MANI,
 # rides on (Ultra = the uBlock FULL set + extra; a legacy "balanced" pref
 # migrates -> strong at the Prefs door).
 need("ShieldLevelControl.NAMES" in BA
-     and 'arrayOf("Off", "Fast", "Strong", "Ultra")' in SLC,
+     and 'arrayOf("Off", "Low", "Strong", "Ultra")' in SLC,
      "A13 the 4-stop pill since beta89 (Off/Fast/Strong/Ultra — the merged "
      "preset law; the balanced stop retired)")
 

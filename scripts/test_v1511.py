@@ -41,6 +41,12 @@ vc236 — the feel half's completion):
 RED->GREEN: on the pristine beta89 worktree (scripts/v1437b90/
 red_notif_border_home_probe.txt — the count from the transcript, never
 prose) / GREEN on this tree."""
+# v1.4.37-beta117 re-point (zai-1, P2, 2027-01-01): THE PRESET UNIFICATION — one enum
+# off / low / strong / ultra (the owner's (c)). LOW is the old fast tier (same set +
+# gates); ULTRA is the FULL list set (the old uBlock level merged in) under the
+# beta87 128 KB sheet cap. Every 'fast' needle below reads 'low'; every 'ublock'
+# needle reads 'ultra'; the deep page shows the pill's same four rows. The laws
+# the pins guard are unchanged — only the ids and the merged tier's row moved.
 import os
 import subprocess
 import sys
@@ -249,7 +255,7 @@ need("public static boolean pillTierCached(Context c)" in FE,
      "E12 pillTierCached is public (the doors + the gate read the same truth)")
 
 print("F. THE PRESERVED LAWS + THE WIRING + THE PROOF INSTRUMENT")
-need('val NAMES = arrayOf("Off", "Fast", "Strong", "Ultra")' in SLC,
+need('val NAMES = arrayOf("Off", "Low", "Strong", "Ultra")' in SLC,
      "F1 the 4-stop pill preserved (the beta89 laws ride)")
 need("0xFF34D399" in SLC and "0xFFF59E0B" in SLC and "0xFFE11D48" in SLC,
      "F2 the distinct stop colors preserved")

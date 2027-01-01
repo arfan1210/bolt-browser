@@ -36,6 +36,12 @@ vc235 — the beta86 iron-out split's FEEL half):
 RED->GREEN: on the pristine beta88 worktree (scripts/v1437b89/
 red_feel_probe.txt — the count from the transcript, never prose) /
 GREEN on this tree."""
+# v1.4.37-beta117 re-point (zai-1, P2, 2027-01-01): THE PRESET UNIFICATION — one enum
+# off / low / strong / ultra (the owner's (c)). LOW is the old fast tier (same set +
+# gates); ULTRA is the FULL list set (the old uBlock level merged in) under the
+# beta87 128 KB sheet cap. Every 'fast' needle below reads 'low'; every 'ublock'
+# needle reads 'ultra'; the deep page shows the pill's same four rows. The laws
+# the pins guard are unchanged — only the ids and the merged tier's row moved.
 import os
 import subprocess
 import sys
@@ -79,7 +85,7 @@ print("A. P0 DROP BALANCED (the 4-stop pill; distinct colors; the picker)")
 need("versionCode 263" in GRADLE
      and 'versionName "1.4.37-beta116"' in GRADLE,
      "A1 the source of truth: build.gradle 236 / 1.4.37-beta116")
-need('val NAMES = arrayOf("Off", "Fast", "Strong", "Ultra")' in SLC,
+need('val NAMES = arrayOf("Off", "Low", "Strong", "Ultra")' in SLC,
      "A2 the 4-stop NAMES (the Balanced stop retired from the pill)")
 need(SLC.count("/ 4f") >= 2 and "Math.min(3," in SLC,
      "A3 the board is FOUR segments (the geometry + the clamp family)")
@@ -92,12 +98,12 @@ need("0xFF323741" in pill_arms and "0xFF34D399" in pill_arms
 need("0xFF16352A" in badge_arms and "0xFF3A2912" in badge_arms
      and "0xFF3B1020" in badge_arms,
      "A5 the distinct BADGE chips: green / amber / rose (one per stop)")
-need('prefs.setFilterPreset(new String[]{"", "fast", "strong", "ultra"}[d]);' in BA,
+need('prefs.setFilterPreset(new String[]{"", "low", "strong", "ultra"}[d]);' in BA,
      "A6 applyShieldDetent -> [\"\",\"fast\",\"strong\",\"ultra\"][d] (the "
      "owner's exact mapping)")
 det = BA.split("protected int detentOfPreset")[1].split("\n    }")[0]
 apply_slice = BA.split("protected void applyShieldDetent")[1][:1500]
-need('if ("fast".equals(p)) return 1;\n        if ("strong".equals(p)) return 2;\n'
+need('if ("low".equals(p) || "fast".equals(p)) return 1;   // beta117 P2: LOW (legacy fast reads the same slot)\n        if ("strong".equals(p)) return 2;\n'
      '        if ("ultra".equals(p)) return 3;' in BA
      and '"custom".equals(p)) return 2;' in BA
      and '"balanced"' not in det and '"balanced"' not in apply_slice,
@@ -108,8 +114,8 @@ need('"Balanced ad & tracker blocking"' not in BA
      and '"Maximum blocking \\u00B7 may break sites"' in BA,
      "A8 the caption table rides the 4 stops (the Balanced line retired)")
 need('presetRow(preset, "balanced", "Balanced"' not in FLA
-     and 'presetRow(preset, "fast", "Low"' in FLA
-     and 'presetRow(preset, "ublock", "uBlock"' in FLA,
+     and 'presetRow(preset, "low", "Low"' in FLA
+     and 'presetRow(preset, "ultra", "Ultra"' in FLA,
      "A9 FilterLists drops the Balanced row (Low + uBlock stay)")
 need("String preset = \"strong\";" in BA.split("protected View shieldPillHeader")[1][:400],
      "A10 the sheet header's fallback reads strong (never balanced)")
@@ -141,7 +147,7 @@ need(m and m2 and m3 and "easyprivacy" not in m.group(1)
      and "easyprivacy" in m3.group(1),
      "B5 the kept tiers ride UNCHANGED (fast 5 keys; strong NO hz; ultra "
      "its OWN array + ep — the beta88 ladder holds)")
-need('final String up = "fast".equals(preset) ? "strong"\n'
+need('final String up = "low".equals(preset) ? "strong"\n'
      '                        : "strong".equals(preset) ? "ultra" : "strong";' in FE,
      "B6 the precompile spare ladder rides the 4-stop pill (fast->strong, "
      "strong->ultra; ultra compiles the stop below)")
@@ -149,7 +155,7 @@ need('"balanced".equals(prefs.filterPreset())' not in FLA
      and 'rides above the Low tier' in FLA,
      "B7 the picker's dead balanced arms are gone; the custom row's ride "
      "word names the Low tier's boundary")
-need('"ublock".equals(p.filterPreset())\n'
+need('"ultra".equals(p.filterPreset())\n'
      '                            || "ultra".equals(p.filterPreset()))' not in FE,
      "B8 the fetch-body ultra catalog leg is gone (the beta88 residue "
      "named + fixed: the catalog fetches under ublock ONLY)")

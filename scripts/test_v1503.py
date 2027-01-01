@@ -38,6 +38,12 @@ RED->GREEN: on the pristine beta81 worktree (the tag v1.4.37-beta81 =
 the sheet, the loose-only walk, the ELEVEN default, the 228/beta81 pins)
 — the transcript rides scripts/v1437b82/red_shield_pill_probe.txt (27
 failures, the count from the transcript, never prose). GREEN here."""
+# v1.4.37-beta117 re-point (zai-1, P2, 2027-01-01): THE PRESET UNIFICATION — one enum
+# off / low / strong / ultra (the owner's (c)). LOW is the old fast tier (same set +
+# gates); ULTRA is the FULL list set (the old uBlock level merged in) under the
+# beta87 128 KB sheet cap. Every 'fast' needle below reads 'low'; every 'ublock'
+# needle reads 'ultra'; the deep page shows the pill's same four rows. The laws
+# the pins guard are unchanged — only the ids and the merged tier's row moved.
 
 import os
 import subprocess
@@ -87,8 +93,8 @@ need(KT != "" and "package com.bolt.browser.util" in KT
 # v1.4.37-beta89 re-point (2026-12-27, P0 the balanced retirement): the
 # 4-stop pill (Off/Fast/Strong/Ultra) + the owner's own commit mapping; the
 # LAW (the stops ARE the presets) is unchanged.
-need("val NAMES = arrayOf(\"Off\", \"Fast\", \"Strong\", \"Ultra\")" in KT
-     and 'prefs.setFilterPreset(new String[]{"", "fast", "strong", "ultra"}[d]);' in BA,
+need("val NAMES = arrayOf(\"Off\", \"Low\", \"Strong\", \"Ultra\")" in KT
+     and 'prefs.setFilterPreset(new String[]{"", "low", "strong", "ultra"}[d]);' in BA,
      "A2 the stops ARE Bolt's own presets (0=Off..3=Ultra since beta89 — renamed "
      "nothing; the preset/filter-reload/persistence logic untouched)")
 need("protected View shieldPillHeader(long all, String saved)" in BA

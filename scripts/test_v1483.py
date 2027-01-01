@@ -22,6 +22,12 @@ the lazy proc first pass, the composition line), the waive-vector diag
 byte budget): RED confirmed on the pristine beta61 worktree / GREEN
 here (the no-media vector 0 -> 112 of 113; the sheet 103KB -> 23KB at
 the same selectors)."""
+# v1.4.37-beta117 re-point (zai-1, P2, 2027-01-01): THE PRESET UNIFICATION — one enum
+# off / low / strong / ultra (the owner's (c)). LOW is the old fast tier (same set +
+# gates); ULTRA is the FULL list set (the old uBlock level merged in) under the
+# beta87 128 KB sheet cap. Every 'fast' needle below reads 'low'; every 'ublock'
+# needle reads 'ultra'; the deep page shows the pill's same four rows. The laws
+# the pins guard are unchanged — only the ids and the merged tier's row moved.
 
 import os
 import subprocess
@@ -71,7 +77,7 @@ need("lastPolicyCounts = diagCounts;" in BA,
 print("B. THE TWO-WAVE WARM (FilterEngine)")
 need("LIGHT_WAVE_MAX = 400_000L" in FE
      and "text.length() > LIGHT_WAVE_MAX" in FE
-     and '"fast".equals(sPreset)' in FE,
+     and '"low".equals(sPreset)' in FE,
      "the light-wave job filter (beta67 dated re-point): the non-Fast "
      "LIGHT_WAVE_MAX split preserved; the fast branch defers ONLY "
      "easylist to the firstPaint wave")
@@ -116,9 +122,9 @@ need('if (p.filterListOn("hzpro"))' in FE,
 # v1.4.37-beta89 re-point (2026-12-27, P0 the balanced retirement): the
 # Balanced ROW retired (the owner's order: "FilterLists drop Balanced"); the
 # LAW (the preset picker replaced the profile switch) holds over Low+uBlock.
-need('presetRow(preset, "fast", "Low"' in FLA
+need('presetRow(preset, "low", "Low"' in FLA
      and 'presetRow(preset, "balanced", "Balanced"' not in FLA
-     and 'presetRow(preset, "ublock", "uBlock"' in FLA,
+     and 'presetRow(preset, "ultra", "Ultra"' in FLA,
      "the preset picker replaces the profile switch (the named rows: Low + uBlock since beta89)")
 need("preset=" in FE and FE.count("preset=") >= 3,
      "the profile state word rides the weight + state lines")

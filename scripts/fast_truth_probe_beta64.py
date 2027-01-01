@@ -72,6 +72,12 @@ def extract_method(text, name):
 
 def node_verdict(js, opts):
     """run one JS payload over the mock DOM; returns the raw result string."""
+# v1.4.37-beta117 re-point (zai-1, P2, 2027-01-01): THE PRESET UNIFICATION — one enum
+# off / low / strong / ultra (the owner's (c)). LOW is the old fast tier (same set +
+# gates); ULTRA is the FULL list set (the old uBlock level merged in) under the
+# beta87 128 KB sheet cap. Every 'fast' needle below reads 'low'; every 'ublock'
+# needle reads 'ultra'; the deep page shows the pill's same four rows. The laws
+# the pins guard are unchanged — only the ids and the merged tier's row moved.
     with tempfile.NamedTemporaryFile('w', suffix='.js', delete=False) as f:
         f.write(js)
         path = f.name
@@ -172,7 +178,7 @@ if is64:
          '1 GREEN: the weight line prints cat=/cd= (the catalog + custom legs named)')
     need('totR += catR + cdR;' in FE,
          '1 GREEN: the weight total sums EVERY parsed source (the blind spot dies)')
-    need('THE BESIDE SOURCES' in FE and 'if (!"fast".equals(preset))' in FE,
+    need('THE BESIDE SOURCES' in FE and 'if (!"low".equals(preset))' in FE,
          '1 GREEN: presetWeightText carries the beside sources per tier (the picker names the real weight)')
     # v1.4.37-beta89 re-point (2026-12-27, P0 the balanced retirement): the
     # custom row's ride word names the Low tier's boundary now; the LAW (the

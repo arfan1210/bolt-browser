@@ -37,6 +37,12 @@ home view on the next restart).
 RED->GREEN: on the pristine beta85 worktree (scripts/v1437b86/
 red_ironout_probe.txt — the count from the transcript, never prose) /
 GREEN on this tree."""
+# v1.4.37-beta117 re-point (zai-1, P2, 2027-01-01): THE PRESET UNIFICATION — one enum
+# off / low / strong / ultra (the owner's (c)). LOW is the old fast tier (same set +
+# gates); ULTRA is the FULL list set (the old uBlock level merged in) under the
+# beta87 128 KB sheet cap. Every 'fast' needle below reads 'low'; every 'ublock'
+# needle reads 'ultra'; the deep page shows the pill's same four rows. The laws
+# the pins guard are unchanged — only the ids and the merged tier's row moved.
 import os
 import re
 import subprocess
@@ -197,12 +203,12 @@ need(set(fast) <= set(bal) <= set(strong) <= set(ultra)
 need('return in(FAST_SET, key);' in FE
      and 'case "balanced":' in FE and 'in(BALANCED_SET, key)' in FE
      and 'case "strong":' in FE and 'in(STRONG_SET, key)' in FE
-     and 'case "ultra":' in FE and 'in(ULTRA_SET, key)' in FE,
+     and 'case "ultra":\n            case "ublock":          // legacy alias (beta117): the full set' in FE,
      # beta88 dated re-point (Round 1.1): every named arm reads its OWN
      # array — the v1487 balanced fragment retired with ep's move to ultra
      "B4 presetListOn reads the explicit sets in every named arm (the "
      "single-source law; v1487's balanced fragment retired, dated)")
-need('if (!"ublock".equals(preset)) return false;' in FE
+need('if (!"ultra".equals(preset)) return false;' in FE
      and 'return catalogEntry(key) != null;' in FE,
      # beta88 dated re-point (Round 1.1): ULTRA DERIVES NOTHING (the
      # owner's order: the 300k catalog out of strong/ultra DEFAULTS);
@@ -210,7 +216,7 @@ need('if (!"ublock".equals(preset)) return false;' in FE
      "B5 THE CATALOG SCOPE (beta88): ultra derives NONE — the catalog "
      "rows ride the legacy ublock tier + custom opt-ins only (the "
      "ublock law keeps its own beta72 derivation)")
-need('if ("ublock".equals(sPreset) || "ultra".equals(sPreset)) {' in FE,
+need('if ("ultra".equals(sPreset)) {   // beta117 P2: the old ultra+ublock brace — one id now' in FE,
      "B6 the UBLOCK_* covers ride ULTRA beside the guard (Ultra = "
      "uBlock-full + extras — without them Ultra blocked LESS than the "
      "ublock tier, the ladder broken at its own top stop)")
@@ -318,7 +324,7 @@ need("public static void kickHeavyForFirstDoc()" in FE
      "main-frame request (the wave's own trigger latches at the PAINT — "
      "without the kick the full wait dead-waits its bound; the fire diag "
      "names trigger=firstDoc)")
-need('fastTier = "fast".equals(' in BA
+need('fastTier = "low".equals(' in BA
      and '!fastTier' in BA,
      "D7 THE TIER SCOPE: fast NEVER waits for the full build (its "
      "easylist keeps the beta67 first-paint trigger — fast keeps "

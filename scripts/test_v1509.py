@@ -34,6 +34,12 @@ beta87 vc234):
 RED->GREEN: on the pristine beta87 worktree (scripts/v1437b88/
 red_shrink_swap_probe.txt — the count from the transcript, never
 prose) / GREEN on this tree."""
+# v1.4.37-beta117 re-point (zai-1, P2, 2027-01-01): THE PRESET UNIFICATION — one enum
+# off / low / strong / ultra (the owner's (c)). LOW is the old fast tier (same set +
+# gates); ULTRA is the FULL list set (the old uBlock level merged in) under the
+# beta87 128 KB sheet cap. Every 'fast' needle below reads 'low'; every 'ublock'
+# needle reads 'ultra'; the deep page shows the pill's same four rows. The laws
+# the pins guard are unchanged — only the ids and the merged tier's row moved.
 import os
 import re
 import subprocess
@@ -132,15 +138,15 @@ need("hzpro" not in strong and "hzpro" not in ultra
      and NET["hzpro"] > 200000,
      "A9 the retired giant measured: hzpro carries %d net rules that "
      "leave strong/ultra (the owner's order)" % NET["hzpro"])
-need('if (!"ublock".equals(preset)) return false;' in FE
+need('if (!"ultra".equals(preset)) return false;' in FE
      and 'return catalogEntry(key) != null;' in FE,
      "A10 presetCatalogOn: ultra derives NOTHING (the ublock tier keeps its beta72 law)")
-need('if ("ublock".equals(sPreset)\n                    || "custom".equals(sPreset)) {' in FE
+need('if ("ultra".equals(sPreset)\n                    || "custom".equals(sPreset)) {' in FE
      and '"custom".equals(sPreset)\n                        ? p.listEnabled(cat[0], false)'
      in FE,
      "A11 the parse-site catalog brace: ublock (derived) + custom (explicit "
      "opt-in) — the pill's four stops parse NONE, whatever the row switch")
-need('if (!missing && "ublock".equals(p.filterPreset()))' in FE,
+need('if (!missing && "ultra".equals(p.filterPreset()))' in FE,
      "A12 fetchMissingAsync: ultra's catalog fetch leg RETIRED (the generic "
      "per-key leg owns ultra's own files)")
 need("rides in Custom + uBlock tiers only" in FLA
@@ -217,7 +223,7 @@ need('@@||www.youtube.com/youtubei/v1/next?$xmlhttprequest,domain=youtube.com' i
 need('@@||www.youtube.com/youtubei/v1/player?$xmlhttprequest,domain=youtube.com' in FE
      and '@@||googlevideo.com/videoplayback?$domain=youtube.com' in FE,
      "D3 the player-config + stream-path allows survive (the beta86 set)")
-need('if ("ublock".equals(sPreset) || "ultra".equals(sPreset)) {' in FE
+need('if ("ultra".equals(sPreset)) {   // beta117 P2: the old ultra+ublock brace — one id now' in FE
      and 'parse(UBLOCK_HOST_COVER, "uBlock host cover");' in FE,
      "D4 the UBLOCK_* covers keep their ultra+ublock brace (strong gets the "
      "guard WITHOUT the covers)")

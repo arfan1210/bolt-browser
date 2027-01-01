@@ -21,6 +21,12 @@ answers the interceptor's poison directly). RED->GREEN
 (scripts/fast_truth_probe_beta64.py — the fixture arithmetic + the verdict
 law sim over chatgpt-shaped shells): RED confirmed on the pristine beta63
 tree / GREEN here."""
+# v1.4.37-beta117 re-point (zai-1, P2, 2027-01-01): THE PRESET UNIFICATION — one enum
+# off / low / strong / ultra (the owner's (c)). LOW is the old fast tier (same set +
+# gates); ULTRA is the FULL list set (the old uBlock level merged in) under the
+# beta87 128 KB sheet cap. Every 'fast' needle below reads 'low'; every 'ublock'
+# needle reads 'ultra'; the deep page shows the pill's same four rows. The laws
+# the pins guard are unchanged — only the ids and the merged tier's row moved.
 
 import os
 import subprocess
@@ -74,7 +80,7 @@ need('totR += catR + cdR;' in FE,
      "the weight total sums EVERY parsed source — it can never diverge from the ready line's rules=")
 need('LIST_WEIGHTS.entrySet()' in FE,
      "the every-source walk reads the whole weight table (not just WEIGHT_SOURCES)")
-need('THE BESIDE SOURCES' in FE and 'if (!"fast".equals(preset))' in FE,
+need('THE BESIDE SOURCES' in FE and 'if (!"low".equals(preset))' in FE,
      "presetWeightText carries the beside sources per tier (the picker's live weight is the real weight)")
 # v1.4.37-beta89 re-point (2026-12-27, P0 the balanced retirement): the
 # custom row's ride word names the Low tier's boundary ("rides above the
@@ -131,9 +137,9 @@ need('public static boolean presetListOn(String preset, String key)' in FE
 # Balanced ROW retired (the owner's order: "FilterLists drop Balanced"); the
 # picker keeps Low + uBlock and the pill owns the middle tiers. The LAW
 # (the picker surface offers the named presets) rides the two live rows.
-need('presetRow(preset, "fast", "Low"' in FLA
+need('presetRow(preset, "low", "Low"' in FLA
      and 'presetRow(preset, "balanced", "Balanced"' not in FLA
-     and 'presetRow(preset, "ublock", "uBlock"' in FLA,
+     and 'presetRow(preset, "ultra", "Ultra"' in FLA,
      "the picker surface: Low + uBlock since beta89 (the balanced row retired)")
 need('boolean waive = !media && !visible;' in BA,
      "the beta62 waive belt untouched")

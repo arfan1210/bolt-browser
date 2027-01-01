@@ -425,8 +425,7 @@ public class FilterEngine {
     /** the preset's procedural :has-text() gate (same split): ON under
      *  strong/ultra/custom, OFF under fast/balanced. */
     public static boolean presetProc(String preset) {
-        return "strong".equals(preset) || "ultra".equals(preset)
-                || "ultra".equals(preset)
+        return "strong".equals(preset) || "ultra".equals(preset)   // beta117 P2: ultra = the old ultra + ublock
                 || "custom".equals(preset);
     }
 
@@ -3416,7 +3415,7 @@ public class FilterEngine {
         // the ad paths (pagead, /api/stats/ads, /player/ad_break, the
         // safeframe-scoped googlevideo rules) NEVER match the guard's
         // youtube.com-scoped patterns — ads stay blocked at ultra.
-        if ("ultra".equals(sPreset) || "ultra".equals(sPreset)) {
+        if ("ultra".equals(sPreset)) {   // beta117 P2: the old ultra+ublock brace — one id now
             parse(UBLOCK_HOST_COVER, "uBlock host cover");
             parse(UBLOCK_GENERIC_COVER, "uBlock generic cover");
             parse(UBLOCK_SCRIPTLET_COVER, "uBlock scriptlet cover");

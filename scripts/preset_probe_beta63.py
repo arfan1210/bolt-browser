@@ -1,3 +1,6 @@
+# v1.4.37-beta117 re-point (zai-1, P2, 2027-01-01): the preset ids unified off / low / strong / ultra —
+# 'fast' needles read 'low', 'ublock' needles read 'ultra' (the full list set); the
+# laws the pins guard are unchanged.
 #!/usr/bin/env python3
 # preset_probe_beta63.py — THE PRESET ROUND's PROBE (the brief's PROOF
 # spec; pure Python + the REAL bundled/fixed lists — the round's claims
@@ -94,7 +97,8 @@ if is63:
          and 'in(BALANCED_SET, key)' in src,
          '1 GREEN: balanced = fast + ac (the live table, beta88)')
     need('case "strong":' in src and 'case "ultra":' in src
-         and 'in(STRONG_SET, key)' in src and 'in(ULTRA_SET, key)' in src,
+         and 'in(STRONG_SET, key)' in src
+         and 'case "ultra":\n            case "ublock":          // legacy alias (beta117): the full set' in src,   # beta117 P2 re-point
          # beta88 dated re-point (2026-12-27, Round 1.1): strong/ultra read their OWN arrays (hzpro in neither — the shrink)
          '1 GREEN: strong/ultra read their own explicit sets (beta88)')
     fast_mb, bal_mb, strong_mb = tier_mb('fast'), tier_mb('balanced'), tier_mb('strong')
@@ -130,7 +134,7 @@ if is63:
     need('public static int presetSheetBudget(String preset)' in FE
          and 'case "fast": return 0;' in FE
          and 'case "balanced": return 32_000;' in FE
-         and 'case "ultra": return Integer.MAX_VALUE;' in FE,
+         and 'case "ultra":\n            case "ublock": return 128_000;' in FE,
          '2 GREEN: the budget table (fast=0, balanced=32K, strong/custom=96K, ultra=uncapped)')
     need('final int budget = presetSheetBudget(sPreset);' in FE
          and 'if (gen >= budget) break;' in FE and 'gen += s.length() + 48;' in FE,
@@ -187,9 +191,9 @@ if is63:
     # Balanced ROW retired (the owner's order: "FilterLists drop Balanced");
     # the LAW (the named preset rows ride the TOP of Filter Lists) holds over
     # the live rows: Low + uBlock.
-    need('presetRow(' in FLA and 'presetRow(preset, "fast", "Low"' in FLA
+    need('presetRow(' in FLA and 'presetRow(preset, "low", "Low"' in FLA
          and 'presetRow(preset, "balanced", "Balanced"' not in FLA
-         and 'presetRow(preset, "ublock", "uBlock"' in FLA,
+         and 'presetRow(preset, "ultra", "Ultra"' in FLA,
          '3 GREEN: the named preset rows ride the TOP of Filter Lists (Low + uBlock since beta89)')
     need('profileRow()' not in FLA and 'Performance profile' not in FLA,
          '3 GREEN: the beta62 profileRow is REPLACED (the switch retired into the preset)')

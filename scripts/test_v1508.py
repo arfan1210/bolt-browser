@@ -37,6 +37,12 @@ this round):
 RED->GREEN: on the pristine beta86 worktree (scripts/v1437b87/
 red_perf_probe.txt — the count from the transcript, never prose) /
 GREEN on this tree."""
+# v1.4.37-beta117 re-point (zai-1, P2, 2027-01-01): THE PRESET UNIFICATION — one enum
+# off / low / strong / ultra (the owner's (c)). LOW is the old fast tier (same set +
+# gates); ULTRA is the FULL list set (the old uBlock level merged in) under the
+# beta87 128 KB sheet cap. Every 'fast' needle below reads 'low'; every 'ublock'
+# needle reads 'ultra'; the deep page shows the pill's same four rows. The laws
+# the pins guard are unchanged — only the ids and the merged tier's row moved.
 import os
 import re
 import subprocess
@@ -74,7 +80,7 @@ if os.path.exists(redp):
     REDTXT = open(redp, encoding="utf8", errors="replace").read()
 
 print("A. CATALOG NOT EVERY TIER (the owner's perf law, beta88: the pill's four stops parse NONE)")
-need('if ("ublock".equals(sPreset)\n                    || "custom".equals(sPreset)) {' in FE
+need('if ("ultra".equals(sPreset)\n                    || "custom".equals(sPreset)) {' in FE
      and '"custom".equals(sPreset)\n                        ? p.listEnabled(cat[0], false)\n                        : presetCatalogOn(sPreset, cat[0])' in FE,
      # beta88 dated re-point (Round 1.1): ULTRA left the brace (the owner's order: the 300k catalog out of strong/ultra DEFAULTS) — the catalog rows ride ublock (derived) + custom (explicit opt-in); the pill tiers parse NONE whatever the row switches
      "A1 (beta88) the catalog-scope gate: the catalog rows parse ONLY "
@@ -120,18 +126,18 @@ need('&& !"easylist".equals(key)\n'
      "B1 easylist + agmobile join the light stage at every protection "
      "tier (wave 1 == the FAST_SET — the monotonicity law makes the "
      "fast set ride every tier)")
-need('if ("fast".equals(sPreset)) {\n'
+need('if ("low".equals(sPreset)) {\n'
      '                    if ("easylist".equals(key)) return;' in FE,
      "B2 the fast tier byte-identical (the beta67 law: fast4 light + "
      "easylist at first paint — fast keeps beating Via)")
 need('text.length() > LIGHT_WAVE_MAX' in FE
      and "LIGHT_WAVE_MAX = 400_000L" in FE,
      "B3 the beta62 split law survives (the era pins)")
-need('"ublock".equals(Prefs.get(app).filterPreset())' in FE,
+need('"ultra".equals(Prefs.get(app).filterPreset())' in FE,
      "B4 the beta72 ublock full-load law survives (no light stage "
      "under ublock)")
 need('" stage=core"' in FE and '" stage=light"' in FE
-     and '"fast".equals(sPreset)\n                                ? " stage=light" : " stage=core")' in FE,
+     and '"low".equals(sPreset)\n                                ? " stage=light" : " stage=core")' in FE,
      "B5 the ready line names the core wave (fast keeps the pinned "
      "stage=light word; the protection tiers honestly read "
      "stage=core)")
@@ -177,7 +183,7 @@ need("kickHeavyForFirstDoc();" in BA
      and "THE KICK OUTLIVES ITS WAIT" in FE,
      "C6 the first-doc kick STAYS (wave 2 fires at the first request "
      "— non-blocking; the dated law at the kick's side)")
-need('fastTier = "fast".equals(' in BA and '!fastTier' in BA,
+need('fastTier = "low".equals(' in BA and '!fastTier' in BA,
      "C7 the tier scope kept (fast never kicks/waits — the speed "
      "law)")
 need("THE FULLWAIT RETIREMENT" in BA,
@@ -261,7 +267,7 @@ need(set(fast) <= set(bal) <= set(strong) <= set(ultra)
      "Strong ⊆ Ultra; ULTRA its own array (never the alias); hzpro in "
      "none (the shrink)")
 need("BOLT_PLAYER_GUARD" in FE
-     and 'if ("ublock".equals(sPreset) || "ultra".equals(sPreset)) {' in FE
+     and 'if ("ultra".equals(sPreset)) {   // beta117 P2: the old ultra+ublock brace — one id now' in FE
      and 'if ("strong".equals(sPreset) || "ultra".equals(sPreset)) {' in FE,
      # beta88 dated re-point (Round 1.1): the guard rides its OWN brace widened to strong+ultra; the covers keep the pinned ultra+ublock brace (ultra = its set + ep + the covers; the player plays first load at BOTH)
      "E8 (beta88) the player guard rides strong+ultra; the UBLOCK_* covers "

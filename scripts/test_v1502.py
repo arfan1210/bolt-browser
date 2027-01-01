@@ -36,6 +36,12 @@ feature commits) this rung's pins FAIL (no slider, the switchRow + the
 this-site row still ride the sheet, the pins 227/beta80) — the transcript
 rides scripts/v1437b81/red_shield_slider_probe.txt (the count from the
 transcript, never prose). GREEN here."""
+# v1.4.37-beta117 re-point (zai-1, P2, 2027-01-01): THE PRESET UNIFICATION — one enum
+# off / low / strong / ultra (the owner's (c)). LOW is the old fast tier (same set +
+# gates); ULTRA is the FULL list set (the old uBlock level merged in) under the
+# beta87 128 KB sheet cap. Every 'fast' needle below reads 'low'; every 'ublock'
+# needle reads 'ultra'; the deep page shows the pill's same four rows. The laws
+# the pins guard are unchanged — only the ids and the merged tier's row moved.
 
 import os
 import subprocess
@@ -86,8 +92,8 @@ need("class ShieldLevelControl(" in KT and "package com.bolt.browser.util" in KT
 # is the owner's own ["","fast","strong","ultra"][d]; a stored legacy
 # "balanced" migrates -> strong at the Prefs read door. The LAW (the stops
 # ARE the presets; the commit writes the one pref) is unchanged.
-need('val NAMES = arrayOf("Off", "Fast", "Strong", "Ultra")' in KT
-     and 'prefs.setFilterPreset(new String[]{"", "fast", "strong", "ultra"}[d]);' in BA,
+need('val NAMES = arrayOf("Off", "Low", "Strong", "Ultra")' in KT
+     and 'prefs.setFilterPreset(new String[]{"", "low", "strong", "ultra"}[d]);' in BA,
      "the stops ARE Bolt's own presets (0..3 since beta89 — the balanced stop retired)")
 # v1.4.37-beta89 re-point (2026-12-27, P1 the slider feel): the drag
 # tracks the finger 1:1 (fingerPos), the TAP reads the segment under the
@@ -129,7 +135,7 @@ need("prefs.setAdblock(false);" in BA.split("protected void applyShieldDetent")[
      and "com.bolt.browser.util.TunnelBlock.apply(this);" in BA.split("protected void applyShieldDetent")[1][:900],
      "Off: the master off + the tunnel clear (the beta24 P1 master law)")
 # v1.4.37-beta89 re-point (2026-12-27, P0): the 4-stop mapping (see above)
-need('prefs.setFilterPreset(new String[]{"", "fast", "strong", "ultra"}[d]);' in BA
+need('prefs.setFilterPreset(new String[]{"", "low", "strong", "ultra"}[d]);' in BA
      and "com.bolt.browser.util.TunnelBlock.syncPreset(this);" in BA
      and "com.bolt.browser.adblock.FilterEngine.fetchMissingAsync(this);" in BA
      and 'com.bolt.browser.adblock.FilterEngine.requestReload(this, "preset");' in BA,

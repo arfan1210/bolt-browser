@@ -16,6 +16,12 @@ carry the preset (no stale build, no stale sheet on a tier switch).
 RED->GREEN (scripts/preset_probe_beta63.py — the derivation sim over
 the REAL lists: fast 0.81MB vs balanced 5.33MB vs strong 10.48MB): RED
 confirmed on the pristine beta62 worktree / GREEN here."""
+# v1.4.37-beta117 re-point (zai-1, P2, 2027-01-01): THE PRESET UNIFICATION — one enum
+# off / low / strong / ultra (the owner's (c)). LOW is the old fast tier (same set +
+# gates); ULTRA is the FULL list set (the old uBlock level merged in) under the
+# beta87 128 KB sheet cap. Every 'fast' needle below reads 'low'; every 'ublock'
+# needle reads 'ultra'; the deep page shows the pill's same four rows. The laws
+# the pins guard are unchanged — only the ids and the merged tier's row moved.
 
 import os
 import subprocess
@@ -62,14 +68,15 @@ need('"easylist".equals(key)' in FE
      "balanced = fast + ac (the beta88 shrink: ep moved to ultra — the "
      "default's named cut, dated)")
 need('case "strong":' in FE and 'case "ultra":' in FE
-     and 'in(STRONG_SET, key)' in FE and 'in(ULTRA_SET, key)' in FE,
+     and 'in(STRONG_SET, key)' in FE
+     and 'case "ultra":\n            case "ublock":          // legacy alias (beta117): the full set' in FE,
      # beta88 dated re-point (2026-12-27, Round 1.1): strong/ultra are no longer "every built-in" — hzpro left BOTH sets (the owner's order: REMOVE HaGeZi from strong/ultra DEFAULTS); each arm reads its own explicit array
      "strong/ultra read their own explicit arrays (the beta88 shrink — "
      "hzpro in neither)")
 need("public static int presetSheetBudget(String preset)" in FE
      and 'case "fast": return 0;' in FE
      and 'case "balanced": return 32_000;' in FE
-     and 'case "ultra": return Integer.MAX_VALUE;' in FE,
+     and 'case "ultra":\n            case "ublock": return 128_000;' in FE,
      "the budget table: fast=0 (generic OFF), balanced=32K, strong/custom=96K, ultra=uncapped")
 need("public static boolean presetScriptlets(String preset)" in FE
      and "public static boolean presetProc(String preset)" in FE
@@ -96,9 +103,9 @@ print("B. THE SURFACE PICKER + THE MIGRATION + THE CUSTOM SNAPSHOT")
 # v1.4.37-beta89 re-point (2026-12-27, P0 the balanced retirement): the
 # Balanced ROW retired (the owner's order: "FilterLists drop Balanced"); the
 # LAW (the named preset rows ride the TOP of the picker) holds over Low+uBlock.
-need('presetRow(preset, "fast", "Low"' in FLA
+need('presetRow(preset, "low", "Low"' in FLA
      and 'presetRow(preset, "balanced", "Balanced"' not in FLA
-     and 'presetRow(preset, "ublock", "uBlock"' in FLA,
+     and 'presetRow(preset, "ultra", "Ultra"' in FLA,
      "the named preset rows ride the TOP of FilterListsActivity.build() (Low + uBlock since beta89)")
 need("profileRow()" not in FLA and "Performance profile" not in FLA,
      "beta62's profileRow is REPLACED (the switch retired into the preset)")
@@ -142,7 +149,7 @@ need("presetScriptlets(sPreset)" in FE
      "the scriptlet gate: the LIST half off under fast (the user's own rules always ride)")
 need("presetProc(sPreset)" in FE
      and "if (listsOn && procOn && listsReady) rules.addAll(procGlobal);" in FE
-     and '"ublock".equals(preset)' in FE,  # v1.4.37-beta85 re-point (2026-12-27, the merge): the merged gate carries listsReady + the ublock tier (the beta97 cold-engine law + feat's tier)
+     and '"ultra".equals(preset)' in FE,  # v1.4.37-beta85 re-point (2026-12-27, the merge): the merged gate carries listsReady + the ublock tier (the beta97 cold-engine law + feat's tier)
      "the procedural gate: strong/ultra/custom only (balanced drops it — the named trade)")
 need('!lightWarmStarted && !heavyWarmPending' in FE
      and '"easylist".equals(key)) return;' in FE,
@@ -167,7 +174,7 @@ need('if (presetDerived && !prefs.filterListOn(key)) continue;' in FLA
 print("D. THE FROZEN SET (the brief's own guards)")
 need("LIGHT_WAVE_MAX = 400_000L" in FE
      and "text.length() > LIGHT_WAVE_MAX" in FE
-     and '"fast".equals(sPreset)' in FE,
+     and '"low".equals(sPreset)' in FE,
      "the two-wave warm's light-wave job filter (beta67 dated "
      "re-point): the non-Fast split preserved; fast's own rule "
      "defers only easylist")

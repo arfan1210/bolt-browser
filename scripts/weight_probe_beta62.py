@@ -1,3 +1,6 @@
+# v1.4.37-beta117 re-point (zai-1, P2, 2027-01-01): the preset ids unified off / low / strong / ultra —
+# 'fast' needles read 'low', 'ublock' needles read 'ultra' (the full list set); the
+# laws the pins guard are unchanged.
 #!/usr/bin/env python3
 # weight_probe_beta62.py — THE WEIGHT ROUND's PROBE (the brief's PROOF
 # spec; pure Python + the REAL bundled/fixed lists — no browser needed:
@@ -122,7 +125,7 @@ heavy = sum(v for v in sizes.values() if v > 400_000)
 if is62:
     need('LIGHT_WAVE_MAX = 400_000L' in FE and 'addBuiltinJob' in FE
          and 'text.length() > LIGHT_WAVE_MAX' in FE
-         and '"fast".equals(sPreset)' in FE,
+         and '"low".equals(sPreset)' in FE,
          '2 GREEN (beta67 dated re-point): the light-wave job filter '
          '(the non-Fast split preserved; fast defers only easylist)')
     need('public synchronized void loadLight(Context c)' in FE
@@ -261,9 +264,9 @@ if is62:
     # v1.4.37-beta89 re-point (2026-12-27, P0 the balanced retirement): the
     # Balanced row retired from the picker; the LAW (the named preset rows
     # carry their own trade lines) holds over the live rows.
-    need('presetRow(preset, "fast", "Low"' in FLA
+    need('presetRow(preset, "low", "Low"' in FLA
          and '"balanced", "Balanced"' not in FLA
-         and 'presetRow(preset, "ublock", "uBlock"' in FLA,
+         and 'presetRow(preset, "ultra", "Ultra"' in FLA,
          '4 GREEN: the rows name their own trade at the switch (Low + uBlock since beta89)')
     need('listWeightText' in FE and 'filters weight' in FE and 'LIST_WEIGHTS' in FE,
          '4 GREEN: the per-list weight table + its line (the owner\'s decision data)')
