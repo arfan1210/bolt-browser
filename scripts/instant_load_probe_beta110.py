@@ -112,8 +112,11 @@ need("protected void refreshSplitPaneBarVisibility()" in BA
 need("protected void setSplitFullscreen(boolean on, String src)" in BA
      and '"split fullscreen on="' in BA and '" src="' in BA,
      "C3 split fullscreen diag on=1|0 src=pane|global|page")
-need('m.add(0, 3, 2, "Fullscreen")' in BA and 'setSplitFullscreen(!splitFullscreen, "pane")' in BA,
-     "C4 every pane overflow owns a Fullscreen entry")
+# v1.4.37-beta115 re-point carried (2027-01-01, zai-A, beta116 sweep): the
+# stock PopupMenu retired onto the house choiceSheet (the P3 audit) — the
+# Fullscreen door is a choiceSheet row now.
+need('opts.add("Fullscreen")' in BA and 'setSplitFullscreen(!splitFullscreen, "pane")' in BA,
+     "C4 every pane overflow owns a Fullscreen entry (a choiceSheet row)")
 need('try { setSplitFullscreen(true, "page"); }' in BA
      and 'try { setSplitFullscreen(false, "page"); }' in BA,
      "C5 page video fullscreen rides the split fullscreen owner in/out")

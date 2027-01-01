@@ -48,9 +48,12 @@ CHANGELOG = rd("CHANGELOG.md")
 ABOUT = rd("app/src/main/java/com/bolt/browser/ui/AboutActivity.kt")
 
 print("A. the version")
-need("versionCode 247" in GRADLE
-     and 'versionName "1.4.37-beta100"' in GRADLE,
-     "A1 build.gradle 247 / 1.4.37-beta100")
+# v1.4.37-beta116 re-point (2027-01-01, zai-A sweep): the version pin
+# rides the repin convention (the beta105-108 probes' own form) — the
+# CURRENT version, not the era's frozen one.
+need("versionCode 263" in GRADLE
+     and 'versionName "1.4.37-beta116"' in GRADLE,
+     "A1 build.gradle 263 / 1.4.37-beta116 (the repin convention)")
 
 print("B. P1 THE REVERT (every container is isolated)")
 need("containerIsCopy" not in TAB and "containerIsCopy" not in BA

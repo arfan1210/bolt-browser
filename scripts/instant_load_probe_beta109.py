@@ -157,7 +157,10 @@ need("voice engine=tinyasr stream=1 partials=" in VSK and "finalWords=" in VSK
      "D6 VoiceSearch: streaming partials lane + voice engine=tinyasr diag")
 need("TinyASR English" in SI and "TinyAsr.totalLabel()" in SI and "totalLabel" in TAK,
      "D7 settings selector lists TinyASR English with Download/Use/Delete")
-need("totalLabel" in TAK and "~37 MB total" in TAK
+# v1.4.37-beta116 re-point (2027-01-01, zai-A P3): the label now states
+# the honest compression split ("~35 MB compressed at rest · ~40 MB pack
+# in use") — the prompt's honesty law holds, the words are the cycle's.
+need("totalLabel" in TAK and "~35 MB compressed at rest" in TAK
      and "sha256" in TAK.lower() and "GZIPInputStream" in TAK,
      "D8 honest total-size prompt label + sha256 verify + gunzip")
 need("libtinyasr_jni" not in rd("app/build.gradle")

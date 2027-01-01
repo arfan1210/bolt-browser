@@ -116,9 +116,12 @@ need("private fun resetLiveMemory()" in _vs, "F1 resetLiveMemory() is defined")
 # online, sys, tiny; the wasm lane no longer exists to clear it).
 need(_vs.count("resetLiveMemory()") >= 4,
      "F2 resetLiveMemory() runs on every session (re)start (start, online, sys, tiny)")
+# v1.4.37-beta116 re-point (2027-01-01, zai-A P3): the quick-extract gate
+# grew startTiny by ~370 chars — resetLiveMemory sits at ~1267 now; the
+# window widens 900 -> 1600 (the needle text is unchanged).
 for fn in ("private fun start()", "private fun startTiny()", "private fun startSys(kind: Int)"):
     _a = _vs.find(fn)
-    need(_a >= 0 and "resetLiveMemory()" in _vs[_a:_a + 900],
+    need(_a >= 0 and "resetLiveMemory()" in _vs[_a:_a + 1600],
          "F3 %s clears the live-caption memory" % fn)
 
 print("G. hidden chrome is never stranded")
