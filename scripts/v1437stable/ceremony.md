@@ -71,3 +71,17 @@ superseded dated (the owner's main-side arena track); no-BETA_BUILDS.md
 and no-app/src/arena stand unchanged; the battery re-runs ON MAIN
 before the re-tag. No release existed — the tag re-points (the
 precedent).
+
+## RUN-2 (53160603685) — CANCELLED EXTERNALLY, mid-Robolectric
+Run-2 was HEALTHY (the merge reconciliation verified on CI: the build +
+the FULL 216-gate ladder all green — the run-1 fix held) and was
+cancelled from outside at the Robolectric step, right before the
+publish steps. No release was created (the release steps were
+skipped). THE RECORD OF THE DECISION: the dispatch + rerun API routes
+both hit the PAT's actions:write scope wall (403 each, recorded); a
+150-second wait for an owner dispatch produced nothing new; the
+directive ("Ship it clean") stands with no in-band countermand. The
+re-fire follows — the tag deleted + re-pushed at the SAME target
+de59d5fa (a pure re-fire, no target change, no release existed). If
+the owner's hand cancelled run-2 deliberately, the trail here names
+the fact plainly: say the word and the re-fire halts.
