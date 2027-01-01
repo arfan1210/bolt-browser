@@ -1,0 +1,128 @@
+# YouTube/ultra diagnostic — the REAL engine (Robolectric) over the CURRENT real lists (downloaded 2027-01-02), preset=ultra, page host=www.youtube.com
+# 'tunnelRefuse' = the tunnel's own question: a PLAIN block on the host root (https://host/?tunnel=1). run A = the unfixed engine (stable head b79928fc), run B = the fixed engine.
+
+## run A — BEFORE the fix
+host=www.youtube.com tunnelRefuse=false root=false verdict='null' rootNoPage=false script=false xhr=false
+host=m.youtube.com tunnelRefuse=false root=false verdict='null' rootNoPage=false script=false xhr=false
+host=youtubei.googleapis.com tunnelRefuse=false root=false verdict='null' rootNoPage=false script=false xhr=false
+host=s.youtube.com tunnelRefuse=false root=false verdict='null' rootNoPage=false script=false xhr=false
+host=redirector.googlevideo.com tunnelRefuse=true root=true verdict='' rootNoPage=false script=true xhr=true
+host=rr1---sn-abc.googlevideo.com tunnelRefuse=false root=false verdict='null' rootNoPage=false script=false xhr=false
+host=manifest.googlevideo.com tunnelRefuse=false root=false verdict='null' rootNoPage=false script=false xhr=false
+host=i.ytimg.com tunnelRefuse=false root=false verdict='null' rootNoPage=false script=false xhr=false
+host=yt3.ggpht.com tunnelRefuse=false root=false verdict='null' rootNoPage=false script=false xhr=false
+host=yt3.googleusercontent.com tunnelRefuse=false root=false verdict='null' rootNoPage=false script=false xhr=false
+host=fonts.gstatic.com tunnelRefuse=false root=false verdict='null' rootNoPage=false script=false xhr=false
+host=www.gstatic.com tunnelRefuse=false root=false verdict='null' rootNoPage=false script=false xhr=false
+host=ssl.gstatic.com tunnelRefuse=false root=false verdict='null' rootNoPage=false script=false xhr=false
+host=lh3.googleusercontent.com tunnelRefuse=false root=false verdict='null' rootNoPage=false script=false xhr=false
+host=accounts.google.com tunnelRefuse=false root=false verdict='null' rootNoPage=false script=false xhr=false
+host=apis.google.com tunnelRefuse=false root=false verdict='null' rootNoPage=false script=false xhr=false
+host=www.googleapis.com tunnelRefuse=false root=false verdict='null' rootNoPage=false script=false xhr=false
+host=jnn-pa2.googleapis.com tunnelRefuse=false root=false verdict='null' rootNoPage=false script=false xhr=false
+host=play.google.com tunnelRefuse=false root=false verdict='null' rootNoPage=false script=false xhr=false
+host=www.google.com tunnelRefuse=false root=false verdict='null' rootNoPage=false script=false xhr=false
+host=www.googletagmanager.com tunnelRefuse=true root=true verdict='' rootNoPage=true script=true xhr=true
+host=www.google-analytics.com tunnelRefuse=true root=true verdict='' rootNoPage=true script=true xhr=true
+host=static.doubleclick.net tunnelRefuse=true root=true verdict='' rootNoPage=true script=true xhr=true
+host=googleads.g.doubleclick.net tunnelRefuse=true root=true verdict='' rootNoPage=true script=true xhr=true
+host=pagead2.googlesyndication.com tunnelRefuse=true root=true verdict='' rootNoPage=true script=true xhr=true
+host=ads.youtube.com tunnelRefuse=true root=true verdict='' rootNoPage=true script=true xhr=true
+host=www.reddit.com tunnelRefuse=false root=false verdict='null' rootNoPage=false script=false xhr=false
+host=github.com tunnelRefuse=false root=false verdict='null' rootNoPage=false script=false xhr=false
+host=api.github.com tunnelRefuse=false root=false verdict='null' rootNoPage=false script=false xhr=false
+host=avatars.githubusercontent.com tunnelRefuse=false root=false verdict='null' rootNoPage=false script=false xhr=false
+host=en.wikipedia.org tunnelRefuse=false root=false verdict='null' rootNoPage=false script=false xhr=false
+host=upload.wikimedia.org tunnelRefuse=false root=false verdict='null' rootNoPage=false script=false xhr=false
+host=x.com tunnelRefuse=false root=false verdict='null' rootNoPage=false script=false xhr=false
+host=abs.twimg.com tunnelRefuse=false root=false verdict='null' rootNoPage=false script=false xhr=false
+host=pbs.twimg.com tunnelRefuse=false root=false verdict='null' rootNoPage=false script=false xhr=false
+host=www.instagram.com tunnelRefuse=false root=false verdict='null' rootNoPage=false script=false xhr=false
+host=static.cdninstagram.com tunnelRefuse=false root=false verdict='null' rootNoPage=false script=false xhr=false
+host=scontent.cdninstagram.com tunnelRefuse=false root=false verdict='null' rootNoPage=false script=false xhr=false
+url https://www.youtube.com/
+url https://www.youtube.com/s/player/base.js
+url https://www.youtube.com/youtubei/v1/player?key=1
+url https://www.youtube.com/youtubei/v1/player/ad_break
+url https://www.youtube.com/pagead/conversion/
+url https://www.youtube.com/api/stats/ads
+url https://www.youtube.com/get_video_info?video_id=1
+url https://www.youtube.com/watch?v=1
+url https://youtubei.googleapis.com/youtubei/v1/player?key=1
+url https://redirector.googlevideo.com/videoplayback?id=o
+url https://rr1---sn-abc.googlevideo.com/videoplayback?id=o&mime=video/mp4
+url https://manifest.googlevideo.com/api/manifest/hls_playlist/id/1
+url https://manifest.googlevideo.com/initplayback?source=youtube&oad=0
+url https://i.ytimg.com/vi/1/hqdefault.jpg
+url https://i.ytimg.com/generate_204
+url https://s.youtube.com/api/stats/playback?cpn=1
+url https://s.youtube.com/set_awesome?video_id=1
+url https://yt3.ggpht.com/ytc/1
+url https://fonts.gstatic.com/s/roboto/v1.woff2
+url https://www.gstatic.com/s/youtube/img/favicon_32.png
+url https://static.doubleclick.net/instream/video_status.js
+url https://www.google.com/js/th/1.js
+url https://www.googleapis.com/upload/
+
+## run B — AFTER the fix
+host=www.youtube.com tunnelRefuse=false root=false verdict='null' rootNoPage=false script=false xhr=false
+host=m.youtube.com tunnelRefuse=false root=false verdict='null' rootNoPage=false script=false xhr=false
+host=youtubei.googleapis.com tunnelRefuse=false root=false verdict='null' rootNoPage=false script=false xhr=false
+host=s.youtube.com tunnelRefuse=false root=false verdict='null' rootNoPage=false script=false xhr=false
+host=redirector.googlevideo.com tunnelRefuse=false root=false verdict='null' rootNoPage=false script=false xhr=false
+host=rr1---sn-abc.googlevideo.com tunnelRefuse=false root=false verdict='null' rootNoPage=false script=false xhr=false
+host=manifest.googlevideo.com tunnelRefuse=false root=false verdict='null' rootNoPage=false script=false xhr=false
+host=i.ytimg.com tunnelRefuse=false root=false verdict='null' rootNoPage=false script=false xhr=false
+host=yt3.ggpht.com tunnelRefuse=false root=false verdict='null' rootNoPage=false script=false xhr=false
+host=yt3.googleusercontent.com tunnelRefuse=false root=false verdict='null' rootNoPage=false script=false xhr=false
+host=fonts.gstatic.com tunnelRefuse=false root=false verdict='null' rootNoPage=false script=false xhr=false
+host=www.gstatic.com tunnelRefuse=false root=false verdict='null' rootNoPage=false script=false xhr=false
+host=ssl.gstatic.com tunnelRefuse=false root=false verdict='null' rootNoPage=false script=false xhr=false
+host=lh3.googleusercontent.com tunnelRefuse=false root=false verdict='null' rootNoPage=false script=false xhr=false
+host=accounts.google.com tunnelRefuse=false root=false verdict='null' rootNoPage=false script=false xhr=false
+host=apis.google.com tunnelRefuse=false root=false verdict='null' rootNoPage=false script=false xhr=false
+host=www.googleapis.com tunnelRefuse=false root=false verdict='null' rootNoPage=false script=false xhr=false
+host=jnn-pa2.googleapis.com tunnelRefuse=false root=false verdict='null' rootNoPage=false script=false xhr=false
+host=play.google.com tunnelRefuse=false root=false verdict='null' rootNoPage=false script=false xhr=false
+host=www.google.com tunnelRefuse=false root=false verdict='null' rootNoPage=false script=false xhr=false
+host=www.googletagmanager.com tunnelRefuse=true root=true verdict='' rootNoPage=true script=true xhr=true
+host=www.google-analytics.com tunnelRefuse=true root=true verdict='' rootNoPage=true script=true xhr=true
+host=static.doubleclick.net tunnelRefuse=true root=true verdict='' rootNoPage=true script=true xhr=true
+host=googleads.g.doubleclick.net tunnelRefuse=true root=true verdict='' rootNoPage=true script=true xhr=true
+host=pagead2.googlesyndication.com tunnelRefuse=true root=true verdict='' rootNoPage=true script=true xhr=true
+host=ads.youtube.com tunnelRefuse=true root=true verdict='' rootNoPage=true script=true xhr=true
+host=www.reddit.com tunnelRefuse=false root=false verdict='null' rootNoPage=false script=false xhr=false
+host=github.com tunnelRefuse=false root=false verdict='null' rootNoPage=false script=false xhr=false
+host=api.github.com tunnelRefuse=false root=false verdict='null' rootNoPage=false script=false xhr=false
+host=avatars.githubusercontent.com tunnelRefuse=false root=false verdict='null' rootNoPage=false script=false xhr=false
+host=en.wikipedia.org tunnelRefuse=false root=false verdict='null' rootNoPage=false script=false xhr=false
+host=upload.wikimedia.org tunnelRefuse=false root=false verdict='null' rootNoPage=false script=false xhr=false
+host=x.com tunnelRefuse=false root=false verdict='null' rootNoPage=false script=false xhr=false
+host=abs.twimg.com tunnelRefuse=false root=false verdict='null' rootNoPage=false script=false xhr=false
+host=pbs.twimg.com tunnelRefuse=false root=false verdict='null' rootNoPage=false script=false xhr=false
+host=www.instagram.com tunnelRefuse=false root=false verdict='null' rootNoPage=false script=false xhr=false
+host=static.cdninstagram.com tunnelRefuse=false root=false verdict='null' rootNoPage=false script=false xhr=false
+host=scontent.cdninstagram.com tunnelRefuse=false root=false verdict='null' rootNoPage=false script=false xhr=false
+url https://www.youtube.com/
+url https://www.youtube.com/s/player/base.js
+url https://www.youtube.com/youtubei/v1/player?key=1
+url https://www.youtube.com/youtubei/v1/player/ad_break
+url https://www.youtube.com/pagead/conversion/
+url https://www.youtube.com/api/stats/ads
+url https://www.youtube.com/get_video_info?video_id=1
+url https://www.youtube.com/watch?v=1
+url https://youtubei.googleapis.com/youtubei/v1/player?key=1
+url https://redirector.googlevideo.com/videoplayback?id=o
+url https://rr1---sn-abc.googlevideo.com/videoplayback?id=o&mime=video/mp4
+url https://manifest.googlevideo.com/api/manifest/hls_playlist/id/1
+url https://manifest.googlevideo.com/initplayback?source=youtube&oad=0
+url https://i.ytimg.com/vi/1/hqdefault.jpg
+url https://i.ytimg.com/generate_204
+url https://s.youtube.com/api/stats/playback?cpn=1
+url https://s.youtube.com/set_awesome?video_id=1
+url https://yt3.ggpht.com/ytc/1
+url https://fonts.gstatic.com/s/roboto/v1.woff2
+url https://www.gstatic.com/s/youtube/img/favicon_32.png
+url https://static.doubleclick.net/instream/video_status.js
+url https://www.google.com/js/th/1.js
+url https://www.googleapis.com/upload/

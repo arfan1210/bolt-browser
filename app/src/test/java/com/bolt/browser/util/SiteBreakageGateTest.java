@@ -1,0 +1,158 @@
+package com.bolt.browser.util;
+
+import android.content.Context;
+
+import org.junit.Before;
+import org.junit.Test;
+import org.junit.runner.RunWith;
+import org.robolectric.RobolectricTestRunner;
+import org.robolectric.annotation.Config;
+
+import com.bolt.browser.adblock.FilterEngine;
+import com.bolt.browser.adblock.TestFilterSeed;
+
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertTrue;
+
+/**
+ * v1.4.37-beta118 (P0) — THE SITE-BREAKAGE GATE (the owner's YouTube
+ * corpse: "the ultra adblock preset does not let YouTube load").
+ *
+ * THE CORPSE: the Ultra-only host cover carried
+ * "||redirector.googlevideo.com^$third-party" — YouTube's own video
+ * resolver, on a different registrable domain, so it read as third-party
+ * to youtube.com. The tunnel refuses a CONNECT from a HOST-root verdict,
+ * so the whole redirector host died at connect and the player could
+ * resolve no video (a 7.2 s finish, "tunnel refuse" for youtube-related
+ * hosts). No list blocked the host; no ad was ever served from it.
+ *
+ * THE LAW PINNED HERE, on the REAL engine over the REAL list snapshots
+ * through the REAL delivery path, in the ULTRA tier (the maximum set):
+ *   (1) the essential hosts of the major sites are never refused by the
+ *       tunnel (the host-root verdict is never a plain block) — with the
+ *       page host set AND with no page host at all (a CONNECT may arrive
+ *       before the foreground host is known);
+ *   (2) their essential request paths are never blocked;
+ *   (3) the ad/tracker hosts are STILL refused and the player's ad paths
+ *       are STILL blocked — the fix removes no ad blocking.
+ */
+@RunWith(RobolectricTestRunner.class)
+@Config(sdk = 34)
+public class SiteBreakageGateTest {
+
+    private Context cx;
+    private Prefs p;
+    private FilterEngine eng;
+
+    @Before
+    public void setUp() throws Exception {
+        cx = (Context) org.robolectric.RuntimeEnvironment.getApplication();
+        // the maximum set the field can run: every built-in + every catalog
+        // list, under the ULTRA tier
+        TestFilterSeed.seed(cx);
+        TestFilterSeed.seedCatalog(cx);
+        p = Prefs.get(cx);
+        p.setAdblock(true);
+        p.setFilterPreset("ultra");
+        eng = FilterEngine.get();
+        eng.load(cx);
+        long gen = eng.generation();
+        for (int i = 0; i < 400 && !(eng.ready && eng.generation() == gen); i++) {
+            Thread.sleep(50);
+            if (eng.ready && eng.generation() != gen) gen = eng.generation();
+        }
+        assertTrue("the engine is ready over the seeded ultra set", eng.ready);
+    }
+
+    /** the tunnel's own question for a host: a PLAIN block on the host root. */
+    private boolean tunnelRefuses(String host, String page) {
+        String v = eng.verdict("https://" + host + "/?tunnel=1", page,
+                FilterEngine.Type.OTHER, page == null ? null : p.siteFilters(page));
+        return v != null && v.isEmpty();
+    }
+
+    @Test
+    public void youtube_essentialHosts_areNeverRefused_byTheTunnel() {
+        String[] ESSENTIAL = {
+                "www.youtube.com", "m.youtube.com", "youtubei.googleapis.com", "s.youtube.com",
+                "redirector.googlevideo.com", "rr1---sn-abc.googlevideo.com",
+                "manifest.googlevideo.com", "i.ytimg.com", "yt3.ggpht.com",
+                "yt3.googleusercontent.com", "fonts.gstatic.com", "www.gstatic.com",
+                "lh3.googleusercontent.com", "accounts.google.com", "www.googleapis.com",
+        };
+        for (String h : ESSENTIAL) {
+            assertFalse("the tunnel must pipe " + h + " on a YouTube page",
+                    tunnelRefuses(h, "www.youtube.com"));
+            assertFalse("the tunnel must pipe " + h + " with no page host known",
+                    tunnelRefuses(h, null));
+        }
+    }
+
+    @Test
+    public void youtube_essentialPaths_areNeverBlocked() {
+        String[][] REQ = {
+                {"https://www.youtube.com/", "DOCUMENT"},
+                {"https://www.youtube.com/s/player/abc/base.js", "SCRIPT"},
+                {"https://www.youtube.com/youtubei/v1/player?key=1", "XHR"},
+                {"https://www.youtube.com/youtubei/v1/next?key=1", "XHR"},
+                {"https://youtubei.googleapis.com/youtubei/v1/player?key=1", "XHR"},
+                {"https://redirector.googlevideo.com/videoplayback?id=o&mime=video%2Fmp4", "XHR"},
+                {"https://redirector.googlevideo.com/videoplayback?id=o", "MEDIA"},
+                {"https://rr1---sn-abc.googlevideo.com/videoplayback?id=o&mime=video%2Fmp4", "MEDIA"},
+                {"https://manifest.googlevideo.com/api/manifest/hls_playlist/id/1", "XHR"},
+                {"https://i.ytimg.com/vi/1/hqdefault.jpg", "IMAGE"},
+                {"https://s.youtube.com/api/stats/playback?cpn=1", "XHR"},
+                {"https://fonts.gstatic.com/s/roboto/v1.woff2", "FONT"},
+        };
+        for (String[] r : REQ) {
+            FilterEngine.Type t = FilterEngine.Type.valueOf(r[1]);
+            assertFalse("ultra must let " + r[0],
+                    eng.blocked(r[0], "www.youtube.com", t, null));
+        }
+    }
+
+    @Test
+    public void youtube_ads_areStillBlocked_underUltra() {
+        String[] AD_HOSTS = {
+                "ads.youtube.com", "googleads.g.doubleclick.net", "static.doubleclick.net",
+                "pagead2.googlesyndication.com", "www.google-analytics.com",
+                "www.googletagmanager.com", "ad.doubleclick.net", "adnxs.com",
+        };
+        int refused = 0;
+        for (String h : AD_HOSTS) {
+            if (tunnelRefuses(h, "www.youtube.com")) refused++;
+        }
+        assertTrue("the tunnel still refuses the ad hosts on a YouTube page (got "
+                + refused + "/" + AD_HOSTS.length + ")", refused >= AD_HOSTS.length - 1);
+        assertTrue("the player's ad_break call stays blocked",
+                eng.blocked("https://www.youtube.com/youtubei/v1/player/ad_break",
+                        "www.youtube.com", FilterEngine.Type.XHR, null));
+        assertTrue("the ad conversion path stays blocked",
+                eng.blocked("https://www.youtube.com/pagead/conversion/",
+                        "www.youtube.com", FilterEngine.Type.XHR, null));
+    }
+
+    @Test
+    public void majorSites_essentialHosts_areNeverRefused_byTheTunnel() {
+        String[][] SITES = {
+                {"www.google.com", "www.google.com", "apis.google.com", "www.gstatic.com",
+                        "fonts.gstatic.com", "accounts.google.com", "encrypted.google.com"},
+                {"github.com", "github.com", "api.github.com", "avatars.githubusercontent.com",
+                        "raw.githubusercontent.com", "github.githubassets.com", "objects.githubusercontent.com"},
+                {"en.wikipedia.org", "en.wikipedia.org", "upload.wikimedia.org", "commons.wikimedia.org"},
+                {"www.reddit.com", "www.reddit.com", "old.reddit.com",
+                        "www.redditstatic.com", "preview.redd.it"},
+                {"x.com", "x.com", "twitter.com", "abs.twimg.com", "pbs.twimg.com", "api.x.com"},
+                {"www.instagram.com", "www.instagram.com", "static.cdninstagram.com",
+                        "scontent.cdninstagram.com", "i.instagram.com"},
+        };
+        for (String[] site : SITES) {
+            for (int i = 1; i < site.length; i++) {
+                assertFalse("the tunnel must pipe " + site[i] + " on " + site[0],
+                        tunnelRefuses(site[i], site[0]));
+                assertFalse("the tunnel must pipe " + site[i] + " with no page host",
+                        tunnelRefuses(site[i], null));
+            }
+        }
+    }
+}

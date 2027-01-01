@@ -471,8 +471,27 @@ public class FilterEngine {
      *  (Low and Balanced stay lean and non-breaking). */
     private static final String UBLOCK_HOST_COVER =
             "||ironsource.mobi^$third-party\n"
-            + "||redirector.googlevideo.com^$third-party\n"
-            + "||s.youtube.com^$third-party\n"
+            // v1.4.37-beta118 (P0, zai-1) — THE YOUTUBE REDIRECTOR LINES ARE
+            // REMOVED ("||redirector.googlevideo.com^$third-party" and
+            // "||s.youtube.com^$third-party", the beta72 cover's first two
+            // lines). THE OWNER'S FIELD LOG under ultra: YouTube would not
+            // load ("tunnel refuse" for youtube-related hosts, a 7.2 s
+            // finish). THE CAUSE (reproduced on the real engine over the
+            // real lists): the redirector is YouTube's OWN video resolver —
+            // every playback starts at redirector.googlevideo.com before it
+            // hops to the rr*.googlevideo.com stream hosts — but it sits on
+            // a different registrable domain, so to youtube.com it reads as
+            // THIRD-PARTY and this host-root cover matched it. The tunnel
+            // refuses a CONNECT from a HOST-root verdict (a synthetic
+            // "https://host/?tunnel=1"), so the beta88 path-level allow for
+            // /videoplayback? below could never reach it: the whole host
+            // died at connect and the player could resolve no video. NO
+            // LIST blocks either host (verified against every list of the
+            // ultra set), and neither host serves ads — removing the two
+            // lines removes no ad blocking: ads.youtube.com,
+            // googleads.g.doubleclick.net, static.doubleclick.net,
+            // pagead2.googlesyndication.com, doubleclick.net, dai.google.com
+            // and the player's ad_break / ad-stat paths keep their rules.
             + "||bnc.lt^$third-party\n"
             + "||mineralt.io^$third-party\n"
             + "||i.instagram.com^$third-party\n"
