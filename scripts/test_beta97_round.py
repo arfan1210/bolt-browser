@@ -46,7 +46,7 @@ checks = [
     # engine — is unchanged; only the bound moved with the core's weight.
     ("main-frame requests publish the URL and wait for a cold engine",
      "mainFrameReqUrl = url;" in BA
-     and ".awaitReady(1800L)" in BA
+     and ".awaitReady(300L)" in BA
      and "filters ready-wait host=" in BA),
     ("engine awaitReady wakes on publish",
      "public boolean awaitReady(long maxMs)" in FE

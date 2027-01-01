@@ -137,23 +137,36 @@ need("bodies live in Download/BoltOffline" in ST and "never auto-evicted" in ST,
 print("F. P4 THE CLASS EXPLANATIONS + CAPS (owner e, zai-B)")
 need("tab-switcher thumbnails, re-captured as you browse · cap 20 files / 8 MB" in ST,
      "F1 the Snapshots row explains the class + its cap")
-need("Peter Lowe's floor ships bundled — blocking never gaps; swept at rest ~daily" in ST,
-     "F2 the Filter lists row says the refetch truth (the at-rest law, honest)")
+# v1.4.37-beta117 re-point (zai-1 P1.1): the at-rest sweep is REVERTED (it
+# cost a 6-minute first load per cold launch — the owner's beta116 log). The
+# row keeps the refetch truth and now says the lists STAY at rest.
+need("Peter Lowe's floor ships bundled — blocking never gaps; kept at rest for a fast start — Clean evicts oldest-first" in ST,
+     "F2 the Filter lists row says the refetch truth (beta117: kept at rest — the sweep is reverted)")
 need("topAppFiles(ctx)" in ST and "Bolt's own settings/state files" in ST,
      "F3 the App files row explains the class + itemizes the top-3 by size")
 need("must stay ≤ 0.5 MB or the walk is missing a hoard" in ST
      and "direct-boot prefs (works before you unlock) · kept ≤ ~0.3 MB" in ST,
      "F4 the Unexplained + Device-protected rows explain + state their caps")
 
-print("G. P6 THE AT-REST DIET (owner a, zai-B)")
-need("AT_REST_FILTERS_MS = 20L * 60 * 60 * 1000" in CG,
-     "G1 THE AT-REST FILTERS LAW: the ~20h window constant")
-need('l("filtersAtRestAt", 0L)' in CG and 'set("filtersAtRestAt", now)' in CG,
-     "G2 the once-per-window gate (the timestamp written FIRST — a crash never tight-loops)")
-need("filters atrest evict freedBytes=" in CG,
-     "G3 the at-rest evict names its freed bytes + the refetch path")
-need("THE AT-REST FILTERS LAW" in CG and "in-memory ruleset" in CG,
-     "G4 the law's honesty: blocking never gaps (in-memory ruleset, bundled assets, fetchMissingAsync)")
+print("G. P6 THE AT-REST DIET (owner a, zai-B) — v1.4.37-beta117: REVERTED")
+# v1.4.37-beta117 re-point (zai-1 P1.1): G1-G4 pinned the beta116 at-rest
+# filters sweep (AT_REST_FILTERS_MS, the filtersAtRestAt gate, the evict
+# diag, the law comment). The owner's beta116 field log proved the law
+# bought ~15 MB with a 6-MINUTE FIRST LOAD on every cold launch (the lists
+# deleted at exit, the next start on the asset floor + a re-download storm
+# in front of the first navigation). The beta117 PRIME LAW ("performance is
+# not worth sacrificing") reverts it; the pins now assert the ABSENCE of
+# the sweep and the presence of its dated revert note. The storage side of
+# the beta116 diet is carried by the explicit Clean door (convergeSync).
+need("AT_REST_FILTERS_MS" not in CG and "filtersAtRestAt" not in CG
+     and "filters atrest evict" not in CG,
+     "G1 (beta117) the at-rest filters sweep is gone — constant, gate and evict diag alike")
+need("THE AT-REST FILTERS SWEEP IS" in CG and "is retired with its exit-door sweep" in CG,
+     "G2 (beta117) the dated revert notes name the prime law (exit() + the retired constant)")
+need("fun convergeSync" in CG and "evictDownloadedListsOldestFirst" in CG,
+     "G3 (beta117) the explicit Clean door still converges the filter legs (the beta116 convergence law survives)")
+need(",filters:" in CG and "ladder=auto-off" in CG,
+     "G4 (beta117) automatic passes report ladder=auto-off (no data-class eviction without the user's Clean)")
 
 print()
 if FAILS:

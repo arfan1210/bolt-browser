@@ -122,8 +122,15 @@ need("public static long evictDownloadedLists(" in FE and "public static long do
      and '"filters evict files="' in FE and "rederive=asset-then-update" in FE,
      "E1 the derived filter lists evict whole (builtin_* only, re-derivable, the line says so)")
 need("FILTERS_CAP = 8L * 1024 * 1024" in DR, "E2 the filter cap is 8 MB (down from 16)")
-need("evictDownloadedLists(app)" in DW and '"exit filters evict freedBytes="' in DW,
-     "E3 the shutdown evicts the derived lists")
+# v1.4.37-beta117 re-point (zai-1 P1.1): the shutdown/upgrade doors no
+# longer evict the downloaded filter lists — the owner's beta116 log showed
+# the exit evict deleting ~15 MB at every close, so every cold start began on
+# the 4,174-rule asset floor and re-downloaded in front of the first
+# navigation (a 6-minute first load). The PRIME LAW reverts the door; the
+# exit line now MEASURES the lists (kept=1). The explicit Clean door stays
+# the one evictor (convergeSync).
+need("evictDownloadedLists(app)" not in DW and '"exit filters kept=1 bytes="' in DW,
+     "E3 (beta117) the shutdown no longer evicts the derived lists — it measures them (kept=1)")
 need("Tab.trimSavedContainerCaches(app)" in DW and '"exit profile trim kept=1 profiles="' in DW,
      "E4 the shutdown runs the inactive-container diet")
 need("Tab.trimSavedContainerCaches(ctx)" in CG and "FilterEngine.downloadedListsBytes(ctx)" in CG,

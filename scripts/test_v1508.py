@@ -155,10 +155,22 @@ need('"filters asyncfull host="' in BA and "asyncFullLogged" in BA
      and "fullReady()" in BA,
      "C3 the honest NON-BLOCKING read (once per process: the "
      "pending=1 line feeds fullReady() its live caller)")
-need(".awaitReady(1800L)" in BA and ".awaitReady(1200L)" not in BA,
-     "C4 the first-doc CORE wait at 1800 ms (the core wave's "
+# v1.4.37-beta117 re-point (zai-1 P1.2): the ready wait is bounded to 300 ms at
+# BOTH callers (was 1800 first-doc / 400 pageCss — the beta97 core-wave
+# bound). The owner's beta116 log read a 6-minute first load; the brief's
+# P1.2 gate orders the ready wait <= ~300 ms. The law these pins guard —
+# the first main-frame request paces a cold engine and the wait still ends
+# the MOMENT the core publishes — is unchanged; only the bound moved.
+need(".awaitReady(300L)" in BA and ".awaitReady(1800L)" not in BA and ".awaitReady(1200L)" not in BA,
+     "C4 the first-doc CORE wait at 300 ms (beta117; was 1800) (the core wave's "
      "field-class parse covered; the wait ends at the publish)")
-need(".awaitReady(400L)" in BA and ".awaitFullReady(400L)" not in BA,
+# v1.4.37-beta117 re-point (zai-1 P1.2): the ready wait is bounded to 300 ms at
+# BOTH callers (was 1800 first-doc / 400 pageCss — the beta97 core-wave
+# bound). The owner's beta116 log read a 6-minute first load; the brief's
+# P1.2 gate orders the ready wait <= ~300 ms. The law these pins guard —
+# the first main-frame request paces a cold engine and the wait still ends
+# the MOMENT the core publishes — is unchanged; only the bound moved.
+need(".awaitReady(300L)" in BA and ".awaitReady(400L)" not in BA and ".awaitFullReady(400L)" not in BA,
      "C5 the pageCss bridge paces the CORE (first-frame CSS "
      "immediate)")
 need("kickHeavyForFirstDoc();" in BA

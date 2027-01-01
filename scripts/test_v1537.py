@@ -69,7 +69,11 @@ def main():
     # laws (+3) and the NEW OfflineStoreMigrationTest (+3); zai-A's P3
     # added VoiceCycleTest (+6).
     n_new = cbt.count("@Test") - 11
-    need(n_new == 3, "A7 the beta116 CacheBudgetTest additions add exactly 3 @Test methods (got %d)" % n_new)
+    # v1.4.37-beta117 re-point (zai-1 P1.1): the beta116 at-rest test is
+    # REPLACED by its revert pin (+0) and the automatic-passes-keep-favicons
+    # snaps-lists test is ADDED (+1) — 14 -> 15 @Test methods; the count is
+    # still pinned exactly, never loosened.
+    need(n_new == 4, "A7 (beta117) the beta116+beta117 CacheBudgetTest additions add exactly 4 @Test methods (got %d)" % n_new)
     need(osm.count("@Test") == 3 and vct.count("@Test") == 6,
          "A8 OfflineStoreMigrationTest +3 and VoiceCycleTest +6 (the round's new classes)")
     need(vost.count("@Test") == 7 and hdt.count("@Test") == 2 and vmt.count("@Test") == 6
@@ -79,10 +83,14 @@ def main():
     cg = rd("app/src/main/java/com/bolt/browser/util/CacheGuard.kt")
     ost = rd("app/src/main/java/com/bolt/browser/util/OfflineStore.java")
     need("ladder=snaps:" in cg and "fun convergeSync" in cg
-         and "AT_REST_FILTERS_MS = 20L * 60 * 60 * 1000" in cg
+         # v1.4.37-beta117 re-point (zai-1 P1.1): the at-rest window constant
+         # is RETIRED (the sweep cost a 6-minute first load — reverted under
+         # the prime law); the dated revert note + the explicit-only ladder
+         # replace it as the surviving beta116->beta117 law shape.
+         and "THE AT-REST FILTERS SWEEP IS" in cg and "ladder=auto-off" in cg
          and "MediaStore.Downloads.EXTERNAL_CONTENT_URI" in ost
          and "readBack" in ost,
-         "A11 the beta116 law shapes survived the sweep (the ladder + the converge door + the at-rest window + the public body store)")
+         "A11 (beta117) the surviving law shapes: the explicit-only ladder + the converge door + the at-rest REVERT note + the public body store")
     trail = rd("scripts/v1437b116/review_trail.md")
     pa = rd("scripts/v1437b116/progress_zaiA.md")
     pb = rd("scripts/v1437b116/progress_zaiB.md")

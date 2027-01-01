@@ -78,13 +78,25 @@ need("RELOAD_PRESET_QUIET_MS = 600L" in FE,
      "A1 the preset window exists (600 ms — the tier commit coalesces "
      "SHORT; rapid back-and-forth still collapses to ONE parse of the "
      "FINAL committed level)")
+# v1.4.37-beta117 re-point (zai-1 P1.2): the preset arm + the final else arm
+# are byte-identical to the beta86 shape; the two NEW middle arms are the
+# ANCHORED FIRST-RUN WINDOW (beta116's field log slid the 8 s window seven
+# times as the first-run landings arrived; a first-run run now fires 8 s
+# after its FIRST request). Every non-first-run reason still takes the
+# byte-identical final arm — the v1457/v1483 settle law is untouched
+# (FilterReloadWindowTest pins the behaviour on the paused looper).
 need('if ("preset".equals(reason)) {\n'
      '                reloadH.postDelayed(reloadRun, RELOAD_PRESET_QUIET_MS);\n'
+     '            } else if (sinceFirst >= RELOAD_QUIET_MS) {\n'
+     '                reloadH.post(reloadRun);          // the anchored run is due — no more sliding\n'
+     '            } else if (sinceFirst >= 0L) {\n'
+     '                reloadH.postDelayed(reloadRun, RELOAD_QUIET_MS - sinceFirst);\n'
      '            } else {\n'
      '                reloadH.postDelayed(reloadRun, RELOAD_QUIET_MS);\n'
      '            }' in FE,
-     "A2 the reason-aware window: preset rides short, EVERY other reason "
-     "keeps the 8 s law byte-identical (the pinned v1457/v1483 shapes)")
+     "A2 (beta117) the reason-aware window: preset rides short, the anchored "
+     "first-run arms sit in the middle, EVERY other reason keeps the 8 s law "
+     "byte-identical (the pinned v1457/v1483 shapes)")
 need("RELOAD_QUIET_MS = 8000L" in FE
      and "reloadH.postDelayed(reloadRun, RELOAD_QUIET_MS)" in FE,
      "A3 the long window's pinned lines survive verbatim")
@@ -276,13 +288,25 @@ need(".awaitFullReady(5000L)" not in BA
      "D3 (beta87 re-point) the 5 s fullwait block is GONE; the honest "
      "NON-BLOCKING read (\"filters asyncfull ... pending=1\", once per "
      "process) names the wave-2 state instead")
-need(".awaitReady(1800L)" in BA
+# v1.4.37-beta117 re-point (zai-1 P1.2): the ready wait is bounded to 300 ms at
+# BOTH callers (was 1800 first-doc / 400 pageCss — the beta97 core-wave
+# bound). The owner's beta116 log read a 6-minute first load; the brief's
+# P1.2 gate orders the ready wait <= ~300 ms. The law these pins guard —
+# the first main-frame request paces a cold engine and the wait still ends
+# the MOMENT the core publishes — is unchanged; only the bound moved.
+need(".awaitReady(300L)" in BA
      and ".awaitReady(1200L)" not in BA,
-     "D4 (beta87 re-point) the beta97 first-doc CORE wait survives at "
-     "the 1800 ms bound (the core-wave law: wave 1 carries easylist at "
+     "D4 (beta87 re-point; 300 ms since beta117) the beta97 first-doc CORE wait survives at "
+     "the 300 ms bound (the core-wave law: wave 1 carries easylist at "
      "every protection tier — the bound covers the core's field-class "
      "parse)")
-need(".awaitReady(400L)" in BA
+# v1.4.37-beta117 re-point (zai-1 P1.2): the ready wait is bounded to 300 ms at
+# BOTH callers (was 1800 first-doc / 400 pageCss — the beta97 core-wave
+# bound). The owner's beta116 log read a 6-minute first load; the brief's
+# P1.2 gate orders the ready wait <= ~300 ms. The law these pins guard —
+# the first main-frame request paces a cold engine and the wait still ends
+# the MOMENT the core publishes — is unchanged; only the bound moved.
+need(".awaitReady(300L)" in BA and ".awaitReady(400L)" not in BA
      and ".awaitFullReady(400L)" not in BA,
      "D5 (beta87 re-point) the pageCss bridge paces the CORE (the "
      "owner's first-frame-CSS-immediate order; wave-1 sheets carry "
