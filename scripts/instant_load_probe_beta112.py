@@ -293,10 +293,14 @@ def main():
          and "new LinearLayout.LayoutParams(0, -2, 1f)" in _svm,
          "P2.4 the label is the weighted child of ITS OWN line and ellipsizes "
          "(never the beta111 ~1ch vertical wrap)")
+    # v1.4.37-beta117 re-point (2027-01-01, zai-2 P3.3): the owner's Image A
+    # order — "Downlo ad" wrapped MID-WORD in the third-width slot — supersedes
+    # the equal-thirds law: the slots are WRAP_CONTENT + single-line (no label
+    # starves and none wraps mid-word).
     need("private LinearLayout.LayoutParams voiceBtnSlot()" in SI
-         and "new LinearLayout.LayoutParams(0, -2, 1f)" in _slice(
+         and "new LinearLayout.LayoutParams(-2, -2)" in _slice(
              SI, "private LinearLayout.LayoutParams voiceBtnSlot()", "v1.4.37-beta107 (P1.2)"),
-         "P2.5 the action buttons take equal-thirds weighted slots (no label starvation)")
+         "P2.5 the action buttons size to content (the beta117 no-wrap law)")
     need("tlab.setMaxLines(2)" in _svm,
          "P2.6 the TinyASR engine row carries the same two-line card law")
 

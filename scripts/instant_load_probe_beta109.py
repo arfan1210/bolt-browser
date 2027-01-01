@@ -160,9 +160,13 @@ need("TinyASR English" in SI and "TinyAsr.totalLabel()" in SI and "totalLabel" i
 # v1.4.37-beta116 re-point (2027-01-01, zai-A P3): the label now states
 # the honest compression split ("~35 MB compressed at rest · ~40 MB pack
 # in use") — the prompt's honesty law holds, the words are the cycle's.
-need("totalLabel" in TAK and "~35 MB compressed at rest" in TAK
+# v1.4.37-beta117 re-point (2027-01-01, zai-2 P3): the archive's home moved
+# OUT of app data (Download/BoltVoice) after the measured incompressibility
+# verdict — the label's honest split now names the three classes; the
+# prompt's honesty law + the sha256/GZIP machinery are unchanged.
+need("totalLabel" in TAK and "archive in Download/BoltVoice" in TAK
      and "sha256" in TAK.lower() and "GZIPInputStream" in TAK,
-     "D8 honest total-size prompt label + sha256 verify + gunzip")
+     "D8 honest total-size prompt label + sha256 verify + gunzip (the beta117 three-class form)")
 need("libtinyasr_jni" not in rd("app/build.gradle")
      and "tinyasr" not in rd("app/src/main/AndroidManifest.xml")
      and not os.path.exists(os.path.join(TREE, "app/src/main/jniLibs/arm64-v8a/libtinyasr_jni.so")),

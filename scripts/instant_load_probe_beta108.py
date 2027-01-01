@@ -92,7 +92,10 @@ print("C. P1.2 THE ROW: per-model truth + delete each + delete all")
 # engine names, sizes and deletes its models).
 need("fun diskBytes(" in TA and "fun deleteAll(" in TA and "fun isActive(" in TA,
      "C1 the voice engine names, sizes, deletes and ranks the models")
-_need = _slice(SI, "void showVoiceModels() {", "private void clearDataDialog() {")
+# v1.4.37-beta117 window-widening (2027-01-01, zai-2 P3): the voice models
+# sheet grew (the beta117 split line + the two-home row) — the needle texts
+# are unchanged; the window just reads far enough to hold them again.
+_need = _slice(SI, "void showVoiceModels() {", "private void clearDataDialog() {", 14000)
 need('"Delete"' in _need and "TinyAsr.delete(this)" in _need,   # v1.4.37-beta113 re-point (P2): TinyASR-only
      "C2 the sheet lists the model with its own Delete")
 need('(tact ? "(active)" : "(unused)")' in _need, "C3 each model says active / unused")

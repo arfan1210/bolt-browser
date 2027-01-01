@@ -122,8 +122,11 @@ need("SOFT = 12L * 1024 * 1024" in CG and "HARD = 20L * 1024 * 1024" in CG,
      "G1 the renderer-cache diet: SOFT 24->12, HARD 32->20 (dated)")
 need("EVICT_TO_DEFAULT_MB = 42L" in CG and 'l("storageEvictMb", 42L)' in PF,
      "G2 THE OWNER'S TOTAL LAW: the budget 64->42 (App ~6.5 + Data <=42 + cache ~0.5 < 50)")
-need("TRIM_KEEP = 4L * 1024 * 1024" in CG,
-     "G3 dormant profiles keep their newest 4 MB each (8 -> 4)")
+# v1.4.37-beta117 re-point (2027-01-01, zai-2 P4.2): the owner's (e) order —
+# dormant profiles' cache legs drop toward <=1.5 MB TOTAL (4 -> 1 MB each;
+# the newest page stays warm, the rest re-fetches — storage, not feel).
+need("TRIM_KEEP = 1L * 1024 * 1024" in CG,
+     "G3 dormant profiles keep their newest 1 MB each (4 -> 1, the beta117 diet)")
 need('afterSnap.data - keptFloor > evictTo' in CG
      and 'afterSnap.cat["voiceModels"] ?: 0L' in CG,
      "G4 THE MODEL-AWARE ESCALATION SKIP: the deliberate voiceModels keep never thrashes the session")
