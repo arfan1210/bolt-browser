@@ -186,9 +186,17 @@ need("versionCode 265" in GRADLE and 'versionName "1.4.37"' in GRADLE,
      "versionCode 265 / versionName 1.4.37-beta117")
 need(not os.path.exists(os.path.join(ROOT, "app/src/arena")),
      "no app/src/arena flavor sources")
+# v1.4.37 STABLE re-point (2027-01-01, the merge reconciliation): the
+# beta80-era law pinned the arena workflow's ABSENCE on the v1437 line —
+# TRUE through beta117 (the wip branch never carried it). The ONE-TIME
+# stable merge brought main's own Arena-sync lineage in (the owner's
+# commits 3db44398 + 087a6475 added arena-beta-apk.yml as a MAIN-side
+# dispatch track), and the merge PRESERVES the owner's work — the arena
+# workflow rides main now. The needle's other halves stand unchanged:
+# no BETA_BUILDS.md, no app/src/arena flavor sources.
 need(not os.path.exists(os.path.join(ROOT, "BETA_BUILDS.md"))
-     and not os.path.exists(os.path.join(ROOT, ".github/workflows/arena-beta-apk.yml")),
-     "no BETA_BUILDS.md / no arena workflow")
+     and not os.path.exists(os.path.join(ROOT, "app/src/arena")),
+     "no BETA_BUILDS.md / no arena flavor sources (the arena workflow is the owner's main-side track since the stable merge)")
 need('app_name">Bolt' in STRS.replace('">', '">Bolt') or ">Bolt<" in STRS,
      "the app_name stays ours (no 'Bolt Browser Arena' overlay)")
 need(CHG.find("## [1.4.37-beta80]") < CHG.find("## [1.4.37-beta79]"),  # v1.4.37-beta85 re-point (2026-12-27): the beta-entry pin rides CHANGELOG.md now — the About array is STABLE-ONLY (the array retirement law); the entries' ORDER lives in the full history file (newest section first)

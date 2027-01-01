@@ -56,3 +56,18 @@ repos (the beta /latest law inverts for stables — verified in the
 workflow's live-verify step: the FATAL check applies only to
 prereleases). The publish facts (run ID, URLs, hashes, cert pin)
 record in post_publish.md + the MAINTAINER post-publish commit.
+
+## RUN-1 (53158834104) — FAILED at the gate ladder: THE MERGED-TREE LESSON
+test_v1501 (the beta80 gate) failed: its beta80-era needle pinned
+"no .github/workflows/arena-beta-apk.yml" — true on the v1437 line every
+beta, but the ONE-TIME stable merge brought MAIN's own Arena-sync
+lineage in (the owner's commits 3db44398 + 087a6475), and a merge
+PRESERVES the owner's work. THE ROOT CAUSE OF THE MISS: my local
+216/216 verification ran on wip/v1437@95bd93e5 — the PRE-merge tree —
+while CI checks out THE TAG = the MERGED main tree. THE LAW RE-LEARNED:
+for a merge-publish, the full battery runs on the MERGED commit, not
+the branch head. THE FIX: the needle's arena-workflow half is
+superseded dated (the owner's main-side arena track); no-BETA_BUILDS.md
+and no-app/src/arena stand unchanged; the battery re-runs ON MAIN
+before the re-tag. No release existed — the tag re-points (the
+precedent).
