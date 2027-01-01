@@ -134,8 +134,13 @@ object CacheGuard {
      *  remains (whole-dir empties only if the budget still is not met).
      *  v1.4.37-beta114 (P6): 8 -> 4 MB — dormant profiles keep their newest
      *  4 MB each (the beta114 diet; a closed container re-opens warm on its
-     *  newest pages, the rest re-fetches). */
-    private val TRIM_KEEP = 4L * 1024 * 1024
+     *  newest pages, the rest re-fetches).
+     *  v1.4.37-beta117 (P4.2, zai-2): 4 -> 1 MB — the owner's (e) order:
+     *  dormant profiles' cache legs drop toward <=1.5 MB TOTAL at rest
+     *  (a closed container re-opens with its newest page warm; the rest
+     *  re-fetches — the PRIME LAW's reading: a dormant cache is storage,
+     *  not browsing feel). */
+    private val TRIM_KEEP = 1L * 1024 * 1024
 
     /** v1.4.37-beta115 (P4, zai-B) — THE ROLLING HTTP-CACHE CAP: the whole
      *  HTTP cache across BOTH stores (app_webview* profiles + the top-level
@@ -192,7 +197,14 @@ object CacheGuard {
      *  the "under 20mb" arithmetic barely notices. */
     private val SITE_DATA = arrayOf(
             "Local Storage", "IndexedDB", "databases", "Databases",
-            "Service Worker", "File System", "Session Storage")
+            "Service Worker", "File System", "Session Storage",
+            // v1.4.37-beta117 (P4.2, zai-2) — THE PRUNEABLE CHROMIUM DBs join
+            // the deep diet (the owner's (e): the non-voice at-rest floor):
+            // visited-link and top-site history + the network action
+            // predictor hold NO login and rebuild on demand (the same
+            // class as IndexedDB's cache legs). Cookies/Web Data/Local
+            // Storage keep the beta109 login law untouched.
+            "Visited Links", "Top Sites", "Network Action Predictor")
 
     /** v1.3.86 — Local Storage survives the diet below this size; a bigger
      *  store means some origin is abusing it and the old wipe applies

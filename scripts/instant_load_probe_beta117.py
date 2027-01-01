@@ -159,10 +159,11 @@ need("preset migrate old=" in PREFS or "preset migrate" in PREFS,
      "D4 the migration's diag line")
 
 print("E. P4 THE NON-VOICE AT-REST DIET (zai-2)")
-need("Visited Links" in DR or "visited" in DR.lower(),
+need('"Visited Links", "Top Sites", "Network Action Predictor"' in CG,
      "E1 the pruneable Chromium DBs join the deep diet (no-login class)")
-need("TRIM_KEEP = 1L * 1024 * 1024" in CG,
-     "E2 the dormant-profile cache floor drops toward <=1.5MB (TRIM_KEEP=1MB)")
+need("TRIM_KEEP = 1L * 1024 * 1024" in CG
+     and "profileChildBreakdown" in rd("app/src/main/java/com/bolt/browser/util/StorageTruth.kt"),
+     "E2 the dormant floor drops to 1MB + the profile-child itemization names the bytes")
 
 print("F. P5 THE FILE DOORS + ICON IDENTITY (zai-2)")
 need('android:mimeType="application/xhtml+xml"' in MAN

@@ -614,6 +614,35 @@ object StorageTruth {
         } catch (t: Throwable) { return "" }
     }
 
+    /** v1.4.37-beta117 (P4.2, zai-2) — THE PROFILE-CHILD ITEMIZATION (the
+     *  owner's (e): "Without the models the app data is still around 30mb
+     *  which feels a bit too high" — the sheet must NAME the bytes before
+     *  any cut): the default WebView profile's children with their
+     *  measured sizes (report-time only — measure()'s hot path stays
+     *  untouched, the beta116 P4 law). Cookies/Web Data (logins, autofill)
+     *  are [U]; the pruneable DBs (Visited Links, Top Sites, the network
+     *  action predictor) are swept by the deep diet. */
+    private fun profileChildBreakdown(ctx: Context): String {
+        try {
+            val root = File(Prefs.get(ctx).filesDir().parentFile, "app_webview")
+            val prof = File(root, "Default")
+            val dir = if (prof.isDirectory) prof else root
+            val fs = dir.listFiles() ?: return ""
+            val mb = { b: Long -> String.format(java.util.Locale.US, "%.1f MB", b / 1024.0 / 1024.0) }
+            val top = fs.sortedByDescending {
+                try { nodeBytes(it) } catch (t: Throwable) { 0L }
+            }.take(5)
+            if (top.isEmpty()) return ""
+            val sb = StringBuilder(" · top: ")
+            for ((i, f) in top.withIndex()) {
+                if (i > 0) sb.append(", ")
+                sb.append(f.name).append(' ')
+                        .append(mb(try { nodeBytes(f) } catch (t: Throwable) { 0L }))
+            }
+            return sb.toString()
+        } catch (t: Throwable) { return "" }
+    }
+
     @JvmStatic fun report(ctx: Context): String {
         val s = measure(ctx, 1500L)
         last = s
@@ -624,7 +653,10 @@ object StorageTruth {
                 .append("Android Cache  ").append(mb(s.cache)).append('\n')
                 .append("\nWhere the data lives  [C] = cache-class (safe to clean) · [U] = user data (kept)\n")
                 .append("[U] Voice models  ").append(cat("voiceModels")).append('\n')
-                .append("[U] WebView (main profile)  ").append(cat("webViewDefault")).append('\n')
+                .append("[U] WebView (main profile)  ").append(cat("webViewDefault"))
+                // v1.4.37-beta117 (P4.2, zai-2): the itemization — the owner's
+                // "30mb feels too high" answered by NAMED bytes, not a guess
+                .append(profileChildBreakdown(ctx)).append('\n')
                 .append("[U] Containers (Profile dirs)  ").append(cat("profiles")).append('\n')
                 .append("[C] Favicons  ").append(cat("favicons")).append("  · 1 MB LRU cap enforced at launch + exit\n")
                 // v1.4.37-beta116 (P4, zai-B) — the class explanations (the
@@ -637,6 +669,13 @@ object StorageTruth {
                 .append("  · tab-switcher thumbnails, re-captured as you browse · cap 20 files / 8 MB\n")
                 .append("[U] History (tab blobs)  ").append(cat("histBlobs")).append('\n')
                 .append("[U] Databases  ").append(cat("dbs")).append('\n')
+                // v1.4.37-beta117 (P4.2, zai-2): the named rows the owner's
+                // (e) itemization asked for — every MB in the Data column
+                // now answers to a named row
+                .append("[U] Local Storage  ").append(cat("localStorage"))
+                .append("  · site state (logins keep the beta109 law; the diet only takes it when IT is the grower)\n")
+                .append("[C] Shared proto store  ").append(cat("sharedProto"))
+                .append("  · Chromium's shared metadata — rebuilds on demand\n")
                 .append("[U] Settings  ").append(cat("prefs")).append('\n')
                 .append("[U] Password vault  ").append(cat("vault")).append('\n')
                 .append("[U] Downloads  ").append(cat("downloads")).append('\n')
