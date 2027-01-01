@@ -223,7 +223,14 @@ public class TunnelBlockGateTest {
                 "propellerads.com", "propellerclick.com", "onclickads.net",
         };
         int blocked = 0;
-        long gateDeadline = System.currentTimeMillis() + 6000L;
+        // v1.4.37-beta117 hardening (zai-2, the CI run-3 corpse): the popup
+        // rules land through the ANCHORED first-run window (the beta117
+        // P1.2 law: the settle reload fires 8 s after a run's first request)
+        // — the old 6 s gate raced it on the CI's slower box under the full
+        // 320-test load (got 0/9 there, 9/9 at rest). The poll widens to
+        // 20 s WALL; the assertions are unchanged (nothing weakened — the
+        // same doctrine as the thrice-hardened QuickSettings poll).
+        long gateDeadline = System.currentTimeMillis() + 20000L;
         do {
             blocked = 0;
             for (String host : POPUPNET) {
