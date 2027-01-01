@@ -32,11 +32,12 @@ redirector host. Evidence: `scripts/v1437b118/`.
 Robolectric 324/0/0/3 (+4).
 
 ## [1.4.37] — 2027-01-01 (STABLE RELEASE
-> **STATUS (2027-01-02): THIS STABLE WAS NOT PUBLISHED.** Its release run
-> was cancelled before any release existed — the Ultra/YouTube defect
-> above this entry was found first. The stable re-cut follows
-> `1.4.37-beta118` (versionCode 266) once the owner verifies YouTube on
-> device; a stable must then carry a higher versionCode than 266.
+> **STATUS (2027-01-02): THIS STABLE IS PUBLISHED WITH THIS DEFECT.** Its first release
+> run was cancelled, a second (CI run 53162241698) published it — it is
+> /latest on both repos — and under the ultra preset YouTube does not
+> load on it (the entry above is the fix). `1.4.37-beta118`
+> (versionCode 266) updates it in place; a corrected stable must be cut
+> after the owner's device check, at a versionCode above 266.
 
 **STABLE RELEASE.** versionCode 265 / "1.4.37". The beta series'
 culmination, merged to main and published non-prerelease — /latest is

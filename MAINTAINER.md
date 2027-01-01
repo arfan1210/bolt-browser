@@ -654,12 +654,13 @@ candidate staged for beta110; see `scripts/v1437b109/TINYASR_DOSSIER.md`.
 ## THE v1.4.37-beta118 EMERGENCY FIX (2027-01-02 — ULTRA NO LONGER BREAKS YOUTUBE; THE STABLE BLOCKER)
 
 THE OWNER'S REPORT: under ultra YouTube would not load (a 7.2 s finish,
-tunnel refusals for youtube-related hosts). THE STABLE HOLD: the stable
-ceremony's release run (53160603685, tag v1.4.37 -> de59d5fa) was building
-the defective tree; the fixer's cancel attempt was refused by the token
-(403) and the owner stopped the run — NO stable was published. The
-"## THE STABLE v1.4.37 RELEASE" record below therefore describes an
-UNPUBLISHED ceremony (its text is left as history; this note is the truth).
+tunnel refusals for youtube-related hosts). THE STABLE FACT (corrected the same night): the stable ceremony's first
+release run (53160603685, tag v1.4.37 -> de59d5fa) was cancelled on the
+owner's report — the fixer's own cancel attempt was refused by the token
+(403) — but a second run (53162241698) PUBLISHED v1.4.37 (versionCode 265;
+/latest on both repos) while this fix was being prepared. That stable
+carries the defect; "1.4.37-beta118" (versionCode 266) is the in-place
+update, and the corrected stable needs a versionCode above 266.
 
 ROOT CAUSE (reproduced on the real engine over the current real lists):
 Bolt's own Ultra-only host cover (the beta72 `UBLOCK_HOST_COVER`) carried
@@ -683,7 +684,7 @@ stable ceremony's — Android's rising law); `repin_gates_1539.py` (the
 live rungs -> instant_load_probe_beta118); the rung `test_v1539.py` wired
 after test_v1538; the HANDBACK's one live edition = beta118 (the stable
 edition demoted to history); the CHANGELOG entry on top with the stable
-entry's NOT-PUBLISHED status. Evidence: `scripts/v1437b118/`.
+entry's honest PUBLISHED-WITH-THIS-DEFECT status. Evidence: `scripts/v1437b118/`.
 
 THE STANDING LESSON (new): AN IN-HOUSE RULE THAT NAME-SPECIFIC HOSTS IS A
 PRODUCT DECISION, NOT A LIST. Every such line must be justified by an
@@ -691,7 +692,7 @@ independent list naming the same host; a host the product itself depends
 on (a video resolver, a sign-in, a CDN) is never a candidate. The gate's
 essential-host lists are the enforcement.
 
-## THE STABLE v1.4.37 RELEASE CEREMONY — NOT PUBLISHED (2027-01-01 — THE FIRST STABLE OF THE 1.4.37 SERIES; THE OWNER'S DIRECTIVE: "publish beta117 as stable")
+## THE STABLE v1.4.37 RELEASE — PUBLISHED WITH THE ULTRA/YouTube DEFECT (2027-01-01 — THE FIRST STABLE OF THE 1.4.37 SERIES; THE OWNER'S DIRECTIVE: "publish beta117 as stable")
 
 - THE ONE-TIME MAIN EXCEPTION (the workflow law's own stable clause): wip/v1437 (fast-forwarded to freebuff/b117 c0670677 — the whole beta90-117 lineage) MERGED INTO main; the tag v1.4.37 points at the merge commit on main. main's own 2 Arena-sync commits (3db44398 + 087a6475, touching only the arena-beta-apk.yml workflow the v1437 line never carried) ride the merge — no conflicts, the product tree is the v1437 truth.
 - THE VERSIONCODE DEVIATION (recorded honestly — follow the tree over the brief's arithmetic): the directive said "264 (increment from beta117's 263)" — but beta117 IS 264 (the owner's own beta117 brief: vc264; the published aapt2 badging: versionCode=264). Android's rising-versionCode law (the CI's own live-version guard) forbids a stable at 264 — every beta117 device could not update in place. THE INCREMENT THE DIRECTIVE ASKS FOR IS 265. Shipped: versionCode 265 / versionName "1.4.37".

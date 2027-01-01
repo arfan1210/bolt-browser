@@ -8,7 +8,7 @@ Ultra no longer breaks YouTube — the stable blocker):
 - the beta118 Robolectric addition adds up to the new label (320 -> 324:
   SiteBreakageGateTest +4);
 - the law shapes survived the sweep (the fix + the gate + the honest
-  CHANGELOG status of the unreleased stable);
+  CHANGELOG status of the published-with-the-defect stable);
 - the round's trail is committed;
 - the version + CHANGELOG carry beta118;
 - no secrets staged in the new docs/scripts/tests."""
@@ -67,8 +67,8 @@ def main():
     top = re.search(r"^## \[(.*?)\]", cl, re.M)
     need(bool(top) and top.group(1) == "1.4.37-beta118",
          "A9 the CHANGELOG's top entry is beta118")
-    need("THIS STABLE WAS NOT PUBLISHED" in cl and "## [1.4.37] — 2027-01-01 (STABLE RELEASE" in cl,
-         "A10 the unreleased stable keeps its entry with the honest NOT-PUBLISHED status")
+    need("THIS STABLE IS PUBLISHED WITH THIS DEFECT" in cl and "## [1.4.37] — 2027-01-01 (STABLE RELEASE" in cl,
+         "A10 the published-with-the-defect stable keeps its entry with its honest status")
     trail = rd("scripts/v1437b118/review_trail.md")
     need(bool(trail) and "ROOT CAUSE" in trail, "A11 the round's trail is committed (the root-cause verdict)")
     gradle = rd("app/build.gradle")

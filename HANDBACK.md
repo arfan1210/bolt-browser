@@ -1,10 +1,12 @@
 # HANDBACK — v1.4.37-beta118 (THE EMERGENCY FIX: Ultra no longer breaks YouTube — the stable blocker)
 
 versionCode 266 / "1.4.37-beta118" on `wip/v1437` (branch
-`freebuff/b118`, cut from the stable ceremony head b79928fc). The stable
-ceremony (versionCode 265 / "1.4.37", tag v1.4.37 -> de59d5fa) was NOT
-PUBLISHED: its release run was cancelled once the owner reported this
-defect. Nothing published was moved or deleted.
+`freebuff/b118`, cut from the stable ceremony head b79928fc). THE STABLE
+v1.4.37 (versionCode 265, tag -> de59d5fa) IS PUBLISHED WITH THIS DEFECT:
+its first release run was cancelled on the owner's report, a second run
+(53162241698) published it, and it is /latest on both repos. This prerelease
+is the fix every v1.4.37 device can update to in place. Nothing published
+was moved or deleted.
 
 ## (0) THE v1.4.37-beta118 EDITION
 
@@ -79,12 +81,13 @@ are never refused. It is RED on the unfixed engine at exactly
 
 ### 0.7 THE PUBLISH
 Tag `v1.4.37-beta118` (a dash in the tag = prerelease; /latest stays
-v1.4.36 until a stable is cut). The publish facts record in
-`scripts/v1437b118/post_publish.md` after the release exists. THE STABLE
-RE-CUT follows the owner's device verification and must carry a
-versionCode above 266.
+v1.4.37 — which carries the defect — until a corrected stable is cut).
+The publish facts record in `scripts/v1437b118/post_publish.md` after the
+release exists. THE STABLE RE-CUT follows the owner's device verification
+and must carry a versionCode above 266; until then, users on the ultra
+preset who stay on /latest keep the broken YouTube.
 
-## v1.4.37 STABLE CEREMONY edition (NOT PUBLISHED — archived below as history; the v1.4.37-beta118 edition is the live one above)
+## v1.4.37 STABLE CEREMONY edition (PUBLISHED WITH THE ULTRA/YouTube DEFECT — archived below as history; the v1.4.37-beta118 edition is the live one above)
 
 ### 0.1 WHAT THE STABLE IS
 The owner's directive: "publish beta117 as stable" — the first stable of

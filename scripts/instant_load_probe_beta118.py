@@ -3,8 +3,8 @@
 Ultra no longer breaks YouTube — the stable blocker)'s RED->GREEN
 instrument.
 
-RED exit-1-BY-DESIGN on the stable ceremony tree b79928fc (tag v1.4.37,
-versionCode 265 — never released: its run was cancelled on this defect):
+RED exit-1-BY-DESIGN on the stable tree (tag v1.4.37, versionCode 265 —
+PUBLISHED with this defect by CI run 53162241698):
 the Ultra-only host cover carried "||redirector.googlevideo.com^$third-
 party" and "||s.youtube.com^$third-party" — the redirector is YouTube's
 own video resolver on a different registrable domain, so it read as
@@ -76,8 +76,8 @@ need("versionCode 266" in GRADLE and 'versionName "1.4.37-beta118"' in GRADLE,
      "A1 versionCode 266 / 1.4.37-beta118 (265 is the unreleased stable ceremony's)")
 need("## [1.4.37-beta118] — 2027-01-02 (EMERGENCY FIX" in CHANGELOG
      and "## [1.4.37] — 2027-01-01 (STABLE RELEASE" in CHANGELOG
-     and "THIS STABLE WAS NOT PUBLISHED" in CHANGELOG,
-     "A2 the CHANGELOG carries the beta118 entry on top, the stable entry below it with its honest NOT-PUBLISHED status (history never rewritten)")
+     and "THIS STABLE IS PUBLISHED WITH THIS DEFECT" in CHANGELOG,
+     "A2 the CHANGELOG carries the beta118 entry on top, the stable entry below it with its honest PUBLISHED-WITH-THIS-DEFECT status (history never rewritten)")
 need("test_v1539" in RELEASE and _file("scripts/test_v1539.py"),
      "A3 the new rung test_v1539.py exists and is wired into release.sh")
 
