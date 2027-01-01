@@ -237,14 +237,14 @@ for action in ("android.intent.action.WEB_SEARCH",
 aliases = man.count("<activity-alias")
 need(aliases == 6, "the manifest declares 6 aliases (5 launcher + SearchIncognito)")  # v1.4.17 re-point (2026-11-18): SearchIncognito (the incognito PROCESS_TEXT/WEB_SEARCH/SEND face) — counts 5->6, mimes 10->12
 # v1.4.37-beta117 re-point (2027-01-01, zai-2 P5): the FILE doors on the
-    # five themed aliases each carry text/plain (+ text/* — the renders-it
-    # set) — the manifest count reads 9: the main's SEND + PROCESS_TEXT pair
-    # (2) + SearchIncognito's pair (2) + the five aliases' VIEW doors (5).
-    # The 2026-11-18 SearchIncognito re-point's law (the incognito face)
-    # is unchanged.
-    need(man.count('android:mimeType="text/plain"') == 9,
-         "the text/plain count reads the beta117 shape (the main's pair + "
-         "SearchIncognito's pair + the 5 alias file doors)")
+# five themed aliases each carry text/plain (+ text/* — the renders-it
+# set) — the manifest count reads 9: the main's SEND + PROCESS_TEXT pair
+# (2) + SearchIncognito's pair (2) + the five aliases' VIEW doors (5).
+# The 2026-11-18 SearchIncognito re-point's law (the incognito face)
+# is unchanged.
+need(man.count('android:mimeType="text/plain"') == 9,
+     "the text/plain count reads the beta117 shape (the main's pair + "
+     "SearchIncognito's pair + the 5 alias file doors)")
 # handleIntent: the query ladder + the loadInTab handoff
 # v1.4.37-beta2 re-point (2026-12-01): the consumed-once intent law
 # split handleIntent into the (i) delegate + the (i, fromNewIntent)

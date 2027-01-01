@@ -204,7 +204,13 @@ need('android:scheme="file"' in MF and 'android:scheme="content"' in MF,
      "the VIEW face carries the file + content schemes")
 need('android:mimeType="text/html"' in MF,
      "the text/html mime covers .html and .htm from file managers")
-need("THE SAVED-PAGE DOOR" in MF, "the manifest door carries its note")
+# v1.4.37-beta117 re-point (2027-01-01, zai-2 P5): the beta30 saved-page
+# door MOVED to the themed aliases (the beta117 file-door law — the
+# chooser row wears the current icon); the note's new home is the beta117
+# comment block on the main face ("THE FILE DOORS MOVED TO THE ALIASES").
+# The LAW (the file+content+text/html door exists) is unchanged.
+need("THE FILE DOORS MOVED TO THE" in MF, "the manifest carries "
+     "the door's note (the beta117 relocation)")
 
 print("G. THE DAILYSTAR AD FAMILY")
 print("-" * 72)
