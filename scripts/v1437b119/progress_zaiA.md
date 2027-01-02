@@ -1,0 +1,3 @@
+# progress_zaiA.md — v1.4.37-beta119 heartbeat (ZAI-A)
+
+- 2027-01-02 — ROUND OPENED at 26219bf2 (freebuff/b119 created from the wip head). Verified the base + the published beta118; filed three brief-vs-tree corrections in review_trail.md (versionCode 267, /latest = v1.4.37, the evidence log predates the fix). NEXT: prove what the base's engine does to a REAL YouTube request stream under ultra (a captured request list replayed through the real engine — the beta118 round used a hand-written URL list), audit the youtube-specific scriptlet/cosmetic rules of the ultra lists, then fix what breaks + the P2 diagnostics.
