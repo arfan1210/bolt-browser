@@ -194,6 +194,16 @@ public class FilterListsActivity extends BaseListActivity {
         r.hint = "One pref derives the list set, the cosmetic budget, the "
                 + "scriptlet/text-matcher gates and the wave law. Manual "
                 + "list toggles below move to Custom; re-selecting re-derives.";
+        // v1.4.37-beta119 (zai-B, P1.5) — THE COMPATIBILITY NOTE on the
+        // Ultra row (the owner's YouTube report): Ultra never blocks
+        // YouTube's video hosts or the major sites' essentials — kept by
+        // removing Bolt's own cover lines on the video resolver (beta118),
+        // NOT by a whitelist. The other rows keep the plain hint.
+        if ("ultra".equals(id)) {
+            r.hint = r.hint + " Under Ultra, YouTube's video hosts and the major "
+                    + "sites' essential hosts are never blocked (compatibility "
+                    + "kept without a whitelist — beta118).";
+        }
         r.click = v -> {
             if (id.equals(preset) && !"".equals(id)) return;   // already the running tier
             if ("".equals(id)) {
@@ -290,7 +300,12 @@ public class FilterListsActivity extends BaseListActivity {
         //  where the switch lives; empty until the first load of the
         //  process completes, absent for a list disabled since boot).
         String wt = FilterEngine.listWeightText(key);
-        r.sub = sub + " — " + state + (wt.isEmpty() ? "" : " · " + wt) + upd;
+        // v1.4.37-beta119 (zai-B, P1.5) — THE TIER WORDS: the row names the
+        // presets that carry this list (derived from the engine's own
+        // predicate, never a hand-written table) — the owner's ask "show
+        // which lists are in ultra"
+        r.sub = sub + " — " + state + " · in " + FilterEngine.tierMembership(key)
+                + (wt.isEmpty() ? "" : " · " + wt) + upd;
         r.switchRow = true;
         r.checked = on;
         r.switchChange = (b, on2) -> {
@@ -387,9 +402,13 @@ public class FilterListsActivity extends BaseListActivity {
                 ? (f.exists() ? "enabled" : "downloading…")
                 : (f.exists() ? "ready — off" : "off — downloads on enable");
         if (tierOn) state = (f.exists() ? "enabled" : "downloading…")
-                + " — part of the uBlock tier";
+                // v1.4.37-beta119 (zai-B): the uBlock tier merged INTO Ultra
+                // (beta117) — the caption names the live tier
+                + " — part of the Ultra tier";
         if (on && boundedTier)
-            state = state + " — rides in Custom + uBlock tiers only";
+            // v1.4.37-beta119 (zai-B): "uBlock" is Ultra since the beta117
+            // unification — the ride word names the live tier
+            state = state + " — rides in Custom + Ultra tiers only";
         r.title = name;
         r.sub = "Extra list (downloads on enable) — " + state;
         r.switchRow = true;

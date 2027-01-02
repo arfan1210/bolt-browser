@@ -355,6 +355,257 @@ public class FilterEngine {
         return false;
     }
 
+    /** v1.4.37-beta119 (zai-B, P1.5) — THE ROW'S TIER WORDS (the owner's
+     *  ask: the Filter lists page shows which presets carry each list).
+     *  Derived from the SAME predicate the parse walk reads
+     *  (presetListOn), so a row can never claim a tier the engine does
+     *  not parse the list under. "Custom only" for a list no preset
+     *  derives. */
+    public static String tierMembership(String key) {
+        try {
+            StringBuilder sb = new StringBuilder();
+            if (presetListOn("low", key)) sb.append("Low");
+            if (presetListOn("strong", key)) {
+                if (sb.length() > 0) sb.append(" · ");
+                sb.append("Strong");
+            }
+            if (presetListOn("ultra", key)) {
+                if (sb.length() > 0) sb.append(" · ");
+                sb.append("Ultra");
+            }
+            return sb.length() == 0 ? "Custom only" : sb.toString();
+        } catch (Throwable t) {
+            return "";
+        }
+    }
+
+    // ------------------------------------------------------------------
+    // v1.4.37-beta119 (zai-B, P2) — THE PRESET-SWITCH LINE + THE
+    // ESSENTIAL-BLOCK SAFETY NET (the brief's P2.1 / P2.2; the owner's
+    // law: every fix ships the diagnostics that prove it worked or NAME
+    // the next corpse).
+    //
+    // P2.1 — `filter preset switch old=<x> new=<y> rules=<n> ms=<t>
+    //        via=parse|swap` — ONE line whenever a NEW preset becomes the
+    //        published build, from BOTH apply doors: the debounced parse's
+    //        publish and the instant cached swap (tryPresetSwap — a cached
+    //        tier applies with no parse, so a load-side line alone would
+    //        never fire on a second visit to a tier). The process's first
+    //        build logs nothing here (nothing was switched FROM — its own
+    //        line is "filters ready ... preset="), and a light/core stage
+    //        is not a switch (its rule count is a subset; the full
+    //        publish's line carries the tier's real count).
+    // P2.2 — `filter blocked essential host=<h> rule=<r> preset=<p>
+    //        page=<base> leg=<leg> src=<webview|tunnel>` — a SAFETY NET,
+    //        not a feature: the compat-essential hosts (the SiteBreakage
+    //        gate's set — YouTube's and the major sites' own hosts) are
+    //        never supposed to be blocked under ANY preset; the beta118
+    //        corpse was Bolt's OWN cover line on YouTube's video resolver.
+    //        Should a future list update or in-house rule ever block one,
+    //        this line fires from the ONE funnel every consult path shares
+    //        (blocked() — verdict() calls it; the tunnel's host-root
+    //        question, the WebView intercept and the media pass all ride
+    //        it), names the matching leg + the rule's identity, and
+    //        repeats once per host per published build. It allows nothing:
+    //        the verdict stands. (The brief's word "whitelisted" is
+    //        deliberately not used — Bolt ships no YouTube whitelist;
+    //        beta118 REMOVED a block.)
+    private static volatile String publishedPreset = "";
+    /** the app context of the engine's last load — the diag's own (the
+     *  consult path carries no Context). Null in a bare JVM: the safety
+     *  net is skipped there, never a crash. */
+    private static volatile Context diagCtx = null;
+    private static final java.util.Set<String> essentialNoted =
+            java.util.Collections.synchronizedSet(new java.util.HashSet<String>());
+    private static final int ESSENTIAL_NOTED_CAP = 32;
+
+    /** The hosts the major sites cannot run without — the tunnel must pipe
+     *  every one of them under every preset (SiteBreakageGateTest is the
+     *  law; this array is the diag's copy of the same names — exact
+     *  lower-case hosts; an ad host is never listed). Every googlevideo
+     *  edge host (rr1---sn-*.googlevideo.com) is YouTube's own media CDN.
+     *  Public: the gates assert membership + the ad-host exclusion. */
+    public static final String[] COMPAT_ESSENTIAL_HOSTS = {
+            "www.youtube.com", "m.youtube.com", "music.youtube.com", "tv.youtube.com",
+            "www.youtube-nocookie.com", "youtubei.googleapis.com", "s.youtube.com",
+            "redirector.googlevideo.com", "manifest.googlevideo.com", "i.ytimg.com",
+            "i9.ytimg.com", "yt3.ggpht.com", "yt3.googleusercontent.com",
+            "www.google.com", "www.gstatic.com", "fonts.gstatic.com",
+            "accounts.google.com", "apis.google.com", "encrypted.google.com",
+            "www.googleapis.com", "lh3.googleusercontent.com",
+            "github.com", "api.github.com", "avatars.githubusercontent.com",
+            "raw.githubusercontent.com", "github.githubassets.com",
+            "objects.githubusercontent.com", "codeload.github.com",
+            "en.wikipedia.org", "upload.wikimedia.org", "commons.wikimedia.org",
+            "www.wikipedia.org", "www.reddit.com", "old.reddit.com",
+            "www.redditstatic.com", "preview.redd.it",
+            "x.com", "twitter.com", "abs.twimg.com", "pbs.twimg.com", "api.x.com",
+            "www.instagram.com", "static.cdninstagram.com",
+            "scontent.cdninstagram.com", "i.instagram.com",
+    };
+    private static final java.util.HashSet<String> COMPAT_ESSENTIAL =
+            new java.util.HashSet<>(java.util.Arrays.asList(COMPAT_ESSENTIAL_HOSTS));
+
+    public static boolean isCompatEssential(String host) {
+        if (host == null) return false;
+        String h = host.toLowerCase(java.util.Locale.ROOT);
+        if (COMPAT_ESSENTIAL.contains(h)) return true;
+        return h.endsWith(".googlevideo.com");
+    }
+
+    /** "" reads "off" in the diag lines (the brief's four-word enum). */
+    private static String presetWord(String p) {
+        return (p == null || p.isEmpty()) ? "off" : p;
+    }
+
+    /** the preset of the last PUBLISHED build as the diag prints it. */
+    public static String publishedPresetWord() {
+        return presetWord(publishedPreset);
+    }
+
+    private static void notePresetSwitch(Context c, String prev, String now,
+            int rules, long ms, String via) {
+        try {
+            publishedPreset = (now == null) ? "" : now;
+            if (prev == null || prev.isEmpty() || prev.equals(now)) return;
+            Diag.log(c, "filter preset switch old=" + presetWord(prev)
+                    + " new=" + presetWord(now) + " rules=" + rules
+                    + " ms=" + ms + " via=" + via);
+        } catch (Throwable ignored) {}
+    }
+
+    private static void noteEssentialBlock(String url, String pageHost,
+            Type type, List<String> extraSiteRules) {
+        try {
+            String host = Fx.hostOf(url);
+            if (!isCompatEssential(host)) return;
+            if (essentialNoted.contains(host)) return;
+            Context c = diagCtx;
+            if (c == null) return;
+            FilterEngine eng = get();
+            String ex = eng.explainBlock(url, pageHost, type, extraSiteRules);
+            String leg = "?", rule = "?";
+            if (ex != null) {
+                int sp = ex.indexOf(' ');
+                leg = sp > 0 ? ex.substring(0, sp) : ex;
+                rule = sp > 0 ? ex.substring(sp + 1) : "?";
+            }
+            if (essentialNoted.size() >= ESSENTIAL_NOTED_CAP) essentialNoted.clear();
+            essentialNoted.add(host);
+            String u = url.toLowerCase(java.util.Locale.ROOT);
+            Diag.log(c, "filter blocked essential host=" + host
+                    + " rule=" + rule + " preset=" + presetWord(eng.sPreset)
+                    + " page=" + ((pageHost == null || pageHost.isEmpty())
+                            ? "-" : Fx.baseDomain(pageHost))
+                    + " leg=" + leg + " src=" + (u.endsWith("?tunnel=1") ? "tunnel" : "webview"));
+        } catch (Throwable ignored) {}
+    }
+
+    /** the matching rule's identity for the safety net: the host anchor of
+     *  a ||rule, a regex's source, or the plain needle (the raw list line
+     *  is not kept per rule — 650K of them; the anchor finds the line in
+     *  the list text). */
+    private static String ruleId(NetRule r) {
+        try {
+            if (r.hostKey != null && !r.hostKey.isEmpty()) return "||" + r.hostKey + "^";
+            if (r.regex != null) return "/" + r.regex.pattern() + "/";
+            if (r.plain != null && !r.plain.isEmpty()) return r.plain;
+        } catch (Throwable ignored) {}
+        return "?";
+    }
+
+    /** the first matching rule of a bucket (the same walk matchBucket
+     *  probes: the host chain, then the catch-all regexes). */
+    private String firstBucketMatch(Buckets b, String url, String reqHost,
+            String pageHost, Type type, boolean third) {
+        if (b.byHost.size() > 0 && !reqHost.isEmpty()) {
+            String h = reqHost;
+            while (h != null && !h.isEmpty()) {
+                List<NetRule> rs = b.byHost.get(h);
+                if (rs != null) {
+                    for (NetRule r : rs) {
+                        if (ruleMatch(r, url, reqHost, pageHost, type, third))
+                            return ruleId(r);
+                    }
+                }
+                int dot = h.indexOf('.');
+                h = dot > 0 ? h.substring(dot + 1) : null;
+            }
+        }
+        for (NetRule r : b.catchAll) {
+            if (ruleMatch(r, url, reqHost, pageHost, type, third)) return ruleId(r);
+        }
+        return null;
+    }
+
+    private final class ExplainScan implements AhoCorasick.Sink {
+        private final String url, reqHost, pageHost;
+        private final Type type;
+        private final boolean third;
+        String block = null;
+        boolean allowHit = false;
+        ExplainScan(String url, String reqHost, String pageHost, Type type, boolean third) {
+            this.url = url; this.reqHost = reqHost; this.pageHost = pageHost;
+            this.type = type; this.third = third;
+        }
+        @Override public boolean accept(Object payload) {
+            NetRule r = (NetRule) payload;
+            if (r.popupOnly) return true;
+            if (ruleMatch(r, url, reqHost, pageHost, type, third)) {
+                if (r.allow) { allowHit = true; return false; }
+                if (block == null) block = ruleId(r);
+            }
+            return true;
+        }
+    }
+
+    /** the block's provenance for the safety-net line — which leg fired
+     *  and the matching rule's identity — mirroring blocked()'s own
+     *  precedence (site rules, $important, allow, the automaton, the
+     *  block bucket). Diagnostic use only: evaluated on demand for a
+     *  blocked COMPAT-ESSENTIAL host, never on the consult path. Returns
+     *  "<leg> <ruleId>" or null when the request is not blocked (or an
+     *  allow rule won). */
+    public String explainBlock(String url, String pageHost, Type type,
+            List<String> extraSiteRules) {
+        try {
+            if (!ready || url == null) return null;
+            String u = url.toLowerCase(java.util.Locale.ROOT);
+            if (!u.startsWith("http:") && !u.startsWith("https:")) return null;
+            if (type == Type.DOCUMENT) return null;
+            String reqHost = Fx.hostOf(u);
+            if (isCaptchaHost(reqHost)) return null;
+            boolean third = pageHost != null && !pageHost.isEmpty()
+                    && !Fx.baseDomain(reqHost).equals(Fx.baseDomain(pageHost));
+            if (extraSiteRules != null) {
+                for (String rule : extraSiteRules) {
+                    if (rule == null || rule.isEmpty()) continue;
+                    boolean isAllow = rule.startsWith("@@");
+                    String pat = isAllow ? rule.substring(2) : rule;
+                    if (matchSimple(pat, u)) return isAllow ? null : "site " + pat;
+                }
+            }
+            if (!importantBlocks.isEmpty()) {
+                for (NetRule r : importantBlocks) {
+                    if (ruleMatch(r, u, reqHost, pageHost, type, third))
+                        return "important " + ruleId(r);
+                }
+            }
+            if (matchBucket(allow, u, reqHost, pageHost, type, third)) return null;
+            AhoCorasick a = ac;
+            if (a != null && a.size() > 0) {
+                ExplainScan s = new ExplainScan(u, reqHost, pageHost, type, third);
+                a.scan(u, s);
+                if (s.allowHit) return null;
+                if (s.block != null) return "ac " + s.block;
+            }
+            String hit = firstBucketMatch(block, u, reqHost, pageHost, type, third);
+            return hit == null ? null : "block " + hit;
+        } catch (Throwable t) {
+            return null;
+        }
+    }
+
     /** v1.4.37-beta86 (P0-2) — the tiers' full universe IS the engine's own
      *  BUILTIN_KEYS (declared below, line ~1122: the eight preset-derived
      *  built-in keys, byte-identical membership) — the monotonicity walk
@@ -454,7 +705,15 @@ public class FilterEngine {
      *  448K-rule / 527MB class at the very tier the shrink targets).
      *  The catalog rows now ride ONLY the legacy ublock tier (derived,
      *  its own beta72 law) and an EXPLICIT custom-tier opt-in — the
-     *  pill's four stops parse NONE. */
+     *  pill's four stops parse NONE.
+     *  v1.4.37-beta119 (zai-B) — THE COMMENT ABOVE IS HISTORY; the code
+     *  below is the truth since the beta117 preset unification (zai-1):
+     *  "ublock" merged INTO "ultra" (the owner: "ublock+ultra -> ultra =
+     *  the full list set"), so ULTRA DERIVES THE FULL CATALOG again (and
+     *  every built-in — presetListOn's ultra arm). Low and Strong still
+     *  parse none of it. Dated here so the stale beta88 paragraph can no
+     *  longer be read as the current law (it was left in place by the
+     *  merge). */
     public static boolean presetCatalogOn(String preset, String key) {
         if (!"ultra".equals(preset)) return false;
         return catalogEntry(key) != null;
@@ -1929,7 +2188,25 @@ public class FilterEngine {
             final Context app = c.getApplicationContext();
             final String preset = preset(app);
             final String key = tierStateKey(app, preset);
-            if (key == null) return false;
+            if (key == null) {
+                // v1.4.37-beta119 (zai-B, the P2 diagnostics) — THE NAMED
+                // MISS: the key is null whenever a list the tier derives
+                // has no update file (tierStateKey's missing-file guard) —
+                // and the bundled Peter Lowe list NEVER has one until
+                // "Update built-ins" lands (the engine reads its asset:
+                // "pl=asset" in every field log). So on such a device this
+                // door has been a silent miss since beta88 (the instant
+                // swap + the idle precompile never fire; every tier switch
+                // pays the debounced parse). Recorded as an OPEN ITEM with
+                // the fix shape — deliberately NOT enabled inside a
+                // compatibility hotfix (zero field miles on this path).
+                // The line names the corpse instead of hiding it.
+                try { Diag.log(app, "preset swap miss tier=" + presetWord(preset)
+                        + " why=state-key-null (a derived list has no update file — "
+                        + "the asset-backed peterlowe until Update built-ins lands)"); }
+                catch (Throwable ignored) {}
+                return false;
+            }
             TierBuild tb;
             synchronized (FilterEngine.class) {
                 tb = TIER_BUILDS.get(key);
@@ -1937,6 +2214,8 @@ public class FilterEngine {
             if (tb == null || tb.b == null || tb.ac == null) return false;
             FilterEngine eng = get();
             long genBefore;
+            final String prevPreset = publishedPreset;   // beta119 P2.1: the switch line's "old="
+            final long swapT0 = System.currentTimeMillis();
             eng.sPreset = preset;
             eng.publish(tb.b);
             eng.ac = tb.ac;
@@ -1966,6 +2245,11 @@ public class FilterEngine {
                         + " gen=" + genBefore + " rules=" + eng.ruleCount
                         + pssMb() + " (cached)");
             } catch (Throwable ignored) {}
+            // v1.4.37-beta119 (P2.1) — the switch line from the INSTANT door
+            // (a cached tier applies with no parse; a load-side line alone
+            // would never fire on a second visit to a tier)
+            notePresetSwitch(app, prevPreset, preset, eng.ruleCount,
+                    System.currentTimeMillis() - swapT0, "swap");
             // fire the warm listeners (the sweep clears the cosmetic
             // caches + re-arms + late-legs the live tabs — the INSTANT
             // re-inject; the listeners hop to the UI looper themselves)
@@ -3044,6 +3328,10 @@ public class FilterEngine {
         // three exits below clear it)
         parseInFlight = true;
         sPreset = preset(c);
+        // v1.4.37-beta119 (P2.1/P2.2) — the preset the LAST full publish carried
+        // (the switch line's "old=") and the diag's own context
+        final String prevPreset = publishedPreset;
+        try { if (c != null && c.getApplicationContext() != null) diagCtx = c.getApplicationContext(); } catch (Throwable ignored) {}
         if (!lightStage) {
             synchronized (FilterEngine.class) {
                 if (heavyWarmPending) {
@@ -3235,6 +3523,13 @@ public class FilterEngine {
                         + " consultMaxNs=" + consultMaxNs);
                 consultMaxNs = 0L;
             } catch (Throwable ignored) {}
+            // v1.4.37-beta119 (P2.1) — THE PRESET-SWITCH LINE: a full publish
+            // whose tier differs from the last one names the switch (the
+            // rules + ms of THIS build; a light/core stage is not a switch)
+            if (!lightStage) {
+                notePresetSwitch(c, prevPreset, sPreset, ruleCount,
+                        System.currentTimeMillis() - t0, "parse");
+            }
             // v1.4.37-beta70 (T2) — THE AD-PROBE (the live-blocking
             // proof the field log never had): the beta69 consult fix
             // made the engine's verdicts REACH the tally — the owner's
@@ -3342,6 +3637,8 @@ public class FilterEngine {
      * are the release). The reader path never changes — it reads these
      * same fields. */
     private void publish(Build b) {
+        // v1.4.37-beta119 (P2.2) — a new build re-reports each essential host once
+        try { essentialNoted.clear(); } catch (Throwable ignored) {}
         block = b.block; allow = b.allow; popups = b.popups;
         popupsAllow = b.popupsAllow;
         scriptExcGlobal = b.scriptExcGlobal; scriptExcHost = b.scriptExcHost;
@@ -5124,7 +5421,12 @@ public class FilterEngine {
     public boolean blocked(String url, String pageHost, Type type, List<String> extraSiteRules) {
         final long n0 = System.nanoTime();
         try {
-            return blockedInner(url, pageHost, type, extraSiteRules);
+            final boolean hit = blockedInner(url, pageHost, type, extraSiteRules);
+            // v1.4.37-beta119 (P2.2) — the safety net rides the ONE funnel
+            // every consult path shares (blocked requests only; a host
+            // lookup against ~50 names — never on the allow path)
+            if (hit) noteEssentialBlock(url, pageHost, type, extraSiteRules);
+            return hit;
         } finally {
             final long d = System.nanoTime() - n0;
             if (d > consultMaxNs) consultMaxNs = d;

@@ -94,7 +94,7 @@ need('if ("ublock".equals(sPreset)\n                    || "custom".equals(sPres
      "1h the parse-site catalog brace: ublock (derived) + custom (explicit) only")
 need('if (!missing && "ublock".equals(p.filterPreset()))' in FE,
      "1i fetchMissingAsync: ultra's catalog legs LEFT (the generic per-key leg owns ultra's files)")
-need("rides in Custom + uBlock tiers only" in FLA
+need("rides in Custom + Ultra tiers only" in FLA  # v1.4.37-beta119 re-point (zai-B): the uBlock tier merged into Ultra at beta117 — the ride word names the live tier
      and '"ultra".equals(prefs.filterPreset())' in FLA,
      "1j the picker's catalog row names the beta88 ride (ultra joined the bounded detector)")
 

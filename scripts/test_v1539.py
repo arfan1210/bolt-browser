@@ -57,7 +57,9 @@ def main():
          "A4 release.sh wires test_v1539 after test_v1538")
     sbt = rd("app/src/test/java/com/bolt/browser/util/SiteBreakageGateTest.java")
     need(bool(sbt), "A5 the beta118 Robolectric suite exists")
-    need(sbt.count("@Test") == 4, "A6 SiteBreakageGateTest +4 (the site-breakage laws)")
+    # v1.4.37-beta119 re-point (zai-B): 4 -> 5 — the beta119 test-matrix extension
+    # joined the class (the exact count still pinned)
+    need(sbt.count("@Test") == 5, "A6 (beta119 re-point) SiteBreakageGateTest 5 laws (beta118's +4 and the beta119 matrix extension)")
     need(320 + 4 == 324, "A7 the CI label arithmetic holds: 320 + 4 = 324 (beta118)")
     fe = rd("app/src/main/java/com/bolt/browser/adblock/FilterEngine.java")
     need('||redirector.googlevideo.com^$third-party\\n"' not in fe

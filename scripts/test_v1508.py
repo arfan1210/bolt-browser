@@ -101,7 +101,7 @@ need("THE CATALOG SCOPE (the owner's perf law" in FE
 need("THE FAST-TRUTH GATE (the 305K-rule catalog" in FE,
      "A4 the beta64 gate's pinned name survives (the fast law "
      "unchanged — no catalog/custom leg under fast)")
-need("rides in Custom + uBlock tiers only" in FLA
+need("rides in Custom + Ultra tiers only" in FLA  # v1.4.37-beta119 re-point (zai-B): the uBlock tier merged into Ultra at beta117 — the ride word names the live tier
      and '"ultra".equals(prefs.filterPreset())' in FLA,
      # beta88 dated re-point (Round 1.1): the row names the REAL beta88 ride — the pill's four stops (ultra included) parse NONE; ultra joined the boundedTier detector
      "A5 (beta88) the catalog row names the REAL ride (the honest "

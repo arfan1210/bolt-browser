@@ -95,8 +95,11 @@ need("@@||redirector.googlevideo.com/videoplayback?$domain=youtube.com" in FE,
      "B5 the beta88 player allow set stays")
 
 print("C. THE PERMANENT GATE (the site-breakage law in CI)")
-need("public class SiteBreakageGateTest" in SBT and SBT.count("@Test") == 4,
-     "C1 SiteBreakageGateTest exists with exactly 4 laws")
+# v1.4.37-beta119 re-point (zai-B): 4 -> 5 — the beta119 test-matrix extension
+# (youtube_matrix_searchConversationLiveShortsEmbeds_areNeverBlocked) joined
+# the class; the needle still pins the exact count
+need("public class SiteBreakageGateTest" in SBT and SBT.count("@Test") == 5,
+     "C1 (beta119 re-point: the matrix extension +1) SiteBreakageGateTest exists with exactly 5 laws")
 need('p.setFilterPreset("ultra");' in SBT and "TestFilterSeed.seedCatalog(cx);" in SBT,
      "C2 the gate runs the REAL engine in ULTRA over every list (the maximum set)")
 need('"redirector.googlevideo.com"' in SBT and "youtube_essentialHosts_areNeverRefused_byTheTunnel" in SBT,

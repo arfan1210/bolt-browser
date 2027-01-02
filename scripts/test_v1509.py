@@ -149,7 +149,7 @@ need('if ("ultra".equals(sPreset)\n                    || "custom".equals(sPrese
 need('if (!missing && "ultra".equals(p.filterPreset()))' in FE,
      "A12 fetchMissingAsync: ultra's catalog fetch leg RETIRED (the generic "
      "per-key leg owns ultra's own files)")
-need("rides in Custom + uBlock tiers only" in FLA
+need("rides in Custom + Ultra tiers only" in FLA  # v1.4.37-beta119 re-point (zai-B): the uBlock tier merged into Ultra at beta117 — the ride word names the live tier
      and '"ultra".equals(prefs.filterPreset())' in FLA,
      "A13 the picker's catalog row names the beta88 ride honestly")
 
