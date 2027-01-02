@@ -1,0 +1,18 @@
+# sj_runtime_gate.js — zai-B's independent re-run, 2027-01-02: the PRISTINE pre-A1 tree (5e7d70ef) vs the integrated head (c30d9abd)
+## base (5e7d70ef): exit code 1
+FAIL lines: 12
+FAIL L1a appendChild is still a callable method (not a throwing getter) — [Bolt]
+FAIL L1b an ordinary append goes through: same child returned, same parent, nothing thrown — [Bolt]
+FAIL L2a an about:blank iframe inserted by the call receives the PARENT fetch — [Bolt]
+FAIL L2b a same-origin iframe is delegated; a cross-origin one is left alone and the call still returns — [Bolt]
+FAIL L2c an iframe nested inside a DocumentFragment argument is found too — [Bolt]
+FAIL L2d several target chains (space separated) are each delegated — [Bolt]
+FAIL L2e with no target the embedded element hands out the parent context while same-origin — [Bolt]
+FAIL L3a nothing is fabricated before the page assigns — window.ytcfg is object before any assignment
+FAIL L3b the page gets back the object it assigned — ytcfg.set is a function — window.ytcfg is not the page object
+FAIL L3c only the FINAL key is pinned, on the object the page itself assigned — the flags object was replaced
+FAIL L3d a chain built link by link, late, is pinned at its end and nowhere else — a fabricated
+FAIL L3e a primitive assigned over the chain is given back unchanged — Cannot create property 'r' on boolean 'false'
+## head (c30d9abd): exit code 0
+PASS lines: 17
+SJ RUNTIME GATE: 17/17 laws hold

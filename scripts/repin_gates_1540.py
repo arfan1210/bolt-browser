@@ -25,11 +25,8 @@ OWN = ["scripts/test_v1540.py", "scripts/instant_load_probe_beta119.py",
 
 # the new CI-label head — inserted AHEAD of the beta118 head inside every
 # cumulative-history needle (the label body is one long cumulative string)
-NEW_LABEL_HEAD = ("332/0/0/3; beta119: the diagnostics + the proof matrix "
-                  "(CompatDiagTest +5: the preset-switch line from both apply doors + the "
-                  "essential-block safety net + the named dormant-swap miss; SiteBreakageGateTest "
-                  "+1: the YouTube test matrix — search / conversation / live / shorts / embeds / "
-                  "captions + every YouTube page host) + beta118: ")
+NEW_LABEL_HEAD = ("332/0/0/3; beta119: the scriptlet-runtime fix + the diagnostics + the proof matrix (SiteBreakageGateTest +2: the YouTube test matrix — search / conversation / live / shorts / embeds / captions + every YouTube page host + the scriptlet-layer "
+                  "law, the document-start payload never aborts the page; CompatDiagTest +5: the preset-switch line from both apply doors + the essential-block safety net + the named dormant-swap miss; PresetDiagnosticsTest +1: the whitelisted-block line) + beta118: ")
 
 
 def dated_repoints(s):

@@ -1,0 +1,23 @@
+# zai-B's independent live trial — the HEAD's REAL Ultra payload vs no-payload baseline (2027-01-02)
+Instrument: scripts/v1437b119/ZzUltraExtractTest.java.txt run on the integrated head's engine (app/ code of
+c30d9abd; lists = the 13 test snapshots + the asset peterlowe) -> /tmp/b119_out: ultra_payload_www.youtube.com.js
+(37,735 B, sha256 head 723d7e6d789a98e4), the m/youtube.com payloads, ultra_replay.tsv (205 allow / 9 ad-stats blocks of the
+214 captured requests). Trial: scripts/v1437b119/youtube_payload_sim.js (headless Chromium 412x915, the payload
+injected as the first inline script after <html> — the device's moment: root present, ytcfg undefined), INTERLEAVED
+ultra / baseline, two rounds of two (runs 3-4 below carry the full JSON; runs 1-2 earlier: ultra 1 = bot-challenge
+signature "solveSimpleChallenge is not defined", ultra 2 clean with 3 injected / 11 aborted / no page errors;
+baseline 1-2 clean, no page errors).
+
+zb3       run 3 | search results 19 | watch: video=False readyState=None duration=None playability=None | home items=0 ytcfg.set=function | injected=0 aborted=0 | pageErrors=['solveSimpleChallenge is not defined']
+zb4       run 4 | search results 19 | watch: video=False readyState=None duration=None playability=None | home items=0 ytcfg.set=function | injected=0 aborted=0 | pageErrors=['solveSimpleChallenge is not defined']
+zb3       run 3 | search results 19 | watch: video=True readyState=4 duration=213.1 playability=OK | home items=0 ytcfg.set=function | injected=3 aborted=12 | pageErrors=[]
+zb4       run 4 | search results 19 | watch: video=True readyState=4 duration=213.1 playability=OK | home items=0 ytcfg.set=function | injected=3 aborted=11 | pageErrors=[]
+
+READ: every ultra run either PLAYS (video readyState 4, 213.1 s, playing — time advances after the tap, 19 search
+results, window.ytcfg.set a function — the page's own ytcfg object survived the payload) or carries EXACTLY the
+bot-challenge signature the baseline carries (YouTube's datacenter check: "solveSimpleChallenge is not defined").
+The payload causes no failure of its own: no "[Bolt]" error, no ytcfg error, zero page errors in the clean runs.
+Home feed cards: 0 in every run INCLUDING the baseline (the signed-out datacenter home renders none) — not a
+payload effect. Comments threads 0 in every run (signed-out / bot-challenged sessions).
+The watch page baseline runs 3-4 were bot-challenged (no video) while the interleaved ultra runs played — the
+opposite of a payload-caused break.

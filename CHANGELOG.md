@@ -1,75 +1,108 @@
 # Changelog
 
-## [1.4.37-beta119] — 2027-01-02 (THE ULTRA ADBLOCK YOUTUBE COMPATIBILITY HOTFIX — the proof matrix, the diagnostics, the transparency; the fix itself rode beta118)
+## [1.4.37-beta119] — 2027-01-02 (THE ULTRA ADBLOCK YOUTUBE COMPATIBILITY HOTFIX — THE SECOND CAUSE FIXED: the scriptlet runtime; plus the proof matrix, the diagnostics, the transparency)
 
 **versionCode 267 / "1.4.37-beta119".** Base: published beta118 vc266.
 
-**(a) THE BRIEF VERSUS THE TREE.** The round's brief asked to find the
-filter list that breaks YouTube under Ultra and whitelist or remove it.
-THE TREE ANSWERS: no list of the ultra set blocks a YouTube essential host
-— the defect was Bolt's OWN host-cover line on YouTube's video resolver,
-fixed and published in beta118. So beta119 does not re-fix it. The
-brief's "beta118 vc265 / beta119 vc266" is arithmetic (beta118 IS 266 —
-beta119 is 267); its "/latest stays v1.4.36" is not the reality (/latest is
-v1.4.37 — the stable, published with the defect, see (e)); and its evidence
-log was captured on a device running BETA114 (the tunnel line's own version
-stamp), on the STRONG preset, with no YouTube navigation in it — it cannot
-speak to beta118. The owner's device check on beta118+ is the acceptance.
+**(a) THE OWNER'S REPORT HAD TWO CAUSES — BOTH ARE FIXED NOW.** "The
+ultra adblock does not let YouTube load." Cause #1 (beta118): the
+network layer — Bolt's own host-cover line refused YouTube's video
+resolver. Cause #2 (this round, zai-A): the SCRIPTLET layer — the
+document-start payload's runtime turned two list rules into page
+killers on YouTube. The first pass of this round (zai-B) proved the
+network layer clean across a 38-path matrix and found nothing more;
+the peer went after the layer a network matrix cannot see, injected
+the device-shaped payload into real YouTube at the device's moment,
+and BLOCKED the publish with the evidence. THE TREE WINS OVER THE
+BRIEF: no list of the Ultra set is "too broad" and none was removed
+or whitelisted — the brief's log was captured on BETA114, on the
+STRONG preset, with no YouTube navigation in it; its "beta119 vc266" is
+arithmetic (beta118 IS 266); its "/latest stays v1.4.36" is not the
+reality (/latest is v1.4.37, see (h)).
 
-**(b) THE PROOF MATRIX (the brief's P1.3, on the REAL ultra engine over the
-REAL list snapshots).** SiteBreakageGateTest gains the law
-`youtube_matrix_searchConversationLiveShortsEmbeds_areNeverBlocked`: 38
-essential request paths (search, the watch/next conversation, comments,
-live chat, shorts, embeds, transcripts, video+audio playback, manifests,
-captions, statics, thumbnails) are never blocked on a YouTube page, and
-the essential hosts are never tunnel-refused from EVERY YouTube page host
-(www / m / music / tv / the nocookie embed host / youtu.be — the -party
-rules measure against the page's registrable domain, so each page host is
-its own verdict). RED with the beta114-class cover lines restored (2/5 at
-exactly the redirector refusal), GREEN on beta118's fix 5/5: the fix holds
-across the matrix; no residual engine-level breakage was found.
+**(b) CAUSE #2 — TWO DEFECTS IN THE uBO SCRIPTLET RUNTIME (FilterEngine.java,
+the beta72 port).** (1) `trusted-prevent-dom-bypass` rode the
+abort-on-property-read arm: uBlock Quick Fixes' two YouTube rules
+(ublockqf.txt:98-99) made `Node.prototype.appendChild` a getter that
+threw "[Bolt]" on every read — no node could be added (web.facebook.com
+had seventeen such rules too). (2) The beta72 late-assignment
+`set-constant` trap pinned the next-to-last key of a deep chain and
+stored the deepest object it walked into as the page's property:
+AdGuard Base's `ytcfg.data_.EXPERIMENT_FLAGS.web_streaming_watch` rule
+(adguardbase.txt:12049) replaced YouTube's `ytcfg` with `{}` ("ytcfg.set
+is not a function"). Either alone: 0 feed items / 0 search results /
+no player. All 40 YouTube rules minus those three play.
 
-**(c) P2.1 — THE PRESET-SWITCH LINE.** `filter preset switch old=<x>
+**(c) THE FIX (uBO's semantics; nothing removed from Ultra).**
+`trusted-prevent-dom-bypass` gets its own WRAPPING arm: a Proxy over the
+native method (the call always goes through), an inserted about:blank /
+same-origin iframe receives the parent's named properties (a cross-origin
+frame is left alone), and uBO's proxyToStringFn cloak hides the wrapper.
+`set-constant` walks uBO's trapChain: the page always gets back the
+object it assigned, a link not yet built gets its own assignment trap,
+only the FINAL key is ever pinned. The beta72/73 one-and-two-link shapes
+(upfilesgo's `window.vhit`) behave exactly as before; abort-on-property-
+read itself is unchanged.
+
+**(d) THE PROOF.** `scripts/v1437b119/sj_runtime_gate.js` — the runtime
+on a stub DOM: RED on the base source (12 laws broken at the
+appendChild read and the ytcfg identity), GREEN 17/17 on the fix (run
+by test_v1540 section H). The bisect on the REAL payload in REAL
+headless Chromium at the device's injection moment
+(youtube_bisect_zaiA.md §3): base = dead page; fixed = 19 search
+results, a playing 213 s player. Interleaved trials (6 fixed vs 7
+no-payload runs): the page plays whenever YouTube does not bot-challenge
+the datacenter session — no payload-caused failure. The network layer
+was clean on a real 214-request capture (205 allow / 9 ad-stats blocks)
+— it is not what breaks the page after beta118.
+
+**(e) P2.1 — THE PRESET-SWITCH LINE.** `filter preset switch old=<x>
 new=<y> rules=<n> ms=<t> via=parse|swap` — ONE line per switch from BOTH
 apply doors (the debounced parse's publish and the instant cached swap; a
-light/core stage is not a switch). `presetWord` prints "off" for the
-Off stop.
+light/core stage is not a switch; "off" prints for the Off stop).
 
-**(d) P2.2 — THE ESSENTIAL-BLOCK SAFETY NET.** `filter blocked essential
-host=<h> rule=<r> preset=<p> page=<base> leg=<leg> src=<webview|tunnel>` —
+**(f) P2.2 — TWO SAFETY LINES ON THE ONE CONSULT FUNNEL (`blocked()` —
+the tunnel's host-root question, the WebView intercept and the media pass
+all ride it; both ALLOWS NOTHING and fire once per host per published
+build). `filter blocked whitelisted host=<h> rule=<r> preset=<p>` — the
+brief's line verbatim: a request BLOCKED although a whitelist entry (an
+@@ rule) names the host. `filter blocked essential host=<h> rule=<r>
+preset=<p> page=<base> leg=<leg> src=<webview|tunnel>` — the net for
 the compat-essential hosts (YouTube's and the major sites' own; every
-googlevideo edge) are never supposed to be blocked under any preset; when
-something does block one, the one funnel every consult path shares
-(blocked() — the tunnel's host-root question, the WebView intercept and
-the media pass all ride it) reports it once per host per published build,
-naming the leg and the rule's anchor. It allows nothing. (The brief's word
-"whitelisted" is deliberately not used: Bolt ships no YouTube whitelist.)
+googlevideo edge), naming the leg and the rule's anchor. (zai-B first
+refused the brief's word; zai-A's review corrected it — the checklist
+reads the brief's words.)
 
-**(e) THE STABLE.** v1.4.37 (versionCode 265) IS published on both repos
-and IS /latest — carrying the Ultra defect — because its second CI run was
-re-fired after the owner's deliberate cancel (a stop signal misread; the
-lesson is recorded in MAINTAINER). Every beta118+ device updates past it
-in place; the corrected stable is cut above beta118 once the owner's
-device check passes.
+**(g) THE PROOF MATRIX (P1.3) + THE TRANSPARENCY (P1.5).**
+SiteBreakageGateTest grows 4 -> 6: the YouTube request matrix (38
+essential paths x every YouTube page host) and the scriptlet-layer law
+(the document-start payload never aborts the page). The built-in rows
+name the presets that carry them (the engine's own predicate); the
+Ultra row's hold-to-explain carries the compatibility note; every
+user-facing "uBlock tier" word reads Ultra (the catalog-off toast
+included — the round's own probe caught it). Ultra's lists and
+exceptions: scripts/v1437b119/ultra_lists_and_exceptions.md.
 
-**(f) AN OPEN ITEM THE DIAGNOSTICS FOUND — THE DORMANT INSTANT SWAP.**
+**(h) THE STABLE.** v1.4.37 (versionCode 265) IS published on both
+repos and IS /latest — carrying cause #1 — because its second CI run
+was re-fired after the owner's deliberate cancel (a stop signal
+misread; owned in MAINTAINER). It also carries cause #2. Every
+beta118+ device updates past it in place; the corrected stable is cut
+above a device-verified beta.
+
+**(i) AN OPEN ITEM THE DIAGNOSTICS FOUND — THE DORMANT INSTANT SWAP.**
 The beta88 instant tier swap and the idle precompile have been silent
-misses on any device that never ran "Update built-ins": the tier cache's
-key is null whenever a derived list has no update file, and the bundled
-Peter Lowe list (on in every tier) never has one by default. beta119 NAMES
-the miss (`preset swap miss … why=state-key-null`) and does NOT enable the
-path (zero field miles — its own round). Full chain + fix shape:
-scripts/v1437b119/dormant_swap_zaiB.md.
-
-**(g) THE TRANSPARENCY (the brief's P1.5).** Every built-in list row names
-the presets that carry it (derived from the engine's own predicate); the
-Ultra row's hold-to-explain carries the compatibility note; the extra-list
-captions' dead "uBlock tier" words read Ultra (the beta117 unification).
+misses on any device that never ran "Update built-ins": the tier
+cache's key is null whenever a derived list has no update file, and the
+bundled Peter Lowe list (on in every tier) never has one by default.
+beta119 NAMES the miss (`preset swap miss … why=state-key-null`) and
+does NOT enable the path (zero field miles — its own round). Also
+open, not a hotfix item: 21 of the 40 YouTube scriptlet rule names
+have no arm in Bolt's runtime (inert, not harmful).
 
 **Also this round:** SiteBreakageGateTest boots alone (the lazy one-time
-load — its @BeforeClass run died on Robolectric's unset registry).
-Robolectric 330/0/0/3 (324 + CompatDiagTest +5 + the matrix law +1).
-
+load). Robolectric 332/0/0/3 (324 + CompatDiagTest +5 + SiteBreakageGateTest
++2 + PresetDiagnosticsTest +1).
 
 ## [1.4.37-beta118] — 2027-01-02 (EMERGENCY FIX — Ultra no longer breaks YouTube; the stable blocker)
 

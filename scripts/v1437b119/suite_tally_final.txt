@@ -1,5 +1,20 @@
-# beta119 — the full Robolectric suite on the FINAL ceremony tree (zai-B, 2027-01-02)
-gradle :app:testDebugUnitTest — BUILD SUCCESSFUL in 2m 4s
-62 result files: tests 330 / failures 0 / errors 0 / skipped 3 (newest 19:55:29)
-CompatDiagTest 5/0/0/0 · SiteBreakageGateTest 5/0/0/0 · PresetUnificationTest 5/0/0/0
-ladder: scripts/run_gates.py 218/218 ALL GREEN (first run after the sweep); secret gate CLEAN
+# beta119 — the full Robolectric suite on the FINAL tree (zai-B, 2027-01-02)
+The FINAL tree = c30d9abd's app/ + test code (zai-A's integration over zai-B's B1-B4 + ceremony) + zai-B's
+records/label/gate edits (no Java touched after 20:35).
+
+## runs on this app/test code
+- 20:35:38  full suite, integrated tree (c30d9abd): 63 files, tests 332 / failures 0 / errors 0 / skipped 3
+            (SiteBreakageGateTest 6, PresetDiagnosticsTest 1, CompatDiagTest 5, PresetUnificationTest 5)
+- 20:51:11  full suite, final tree: 332 run, 1 failure — QuickSettingsSearchTest.quickSearchDiag_countsNeverCarryTheQuery
+            (the KNOWN diag-flush flake recorded since beta115/116; pre-existing — it failed once in the stable round too,
+            before any of this round's code existed). The class alone: 3/3 green afterwards.
+- 20:5x     two further full-suite attempts: the kernel OOM-KILLED the test executor at ~1.9 GB RSS (exit 137; dmesg
+            "Out of memory: Killed process (java)") — the sandbox's host process held 5.2-5.9 GB of 8 GB. Not a test failure.
+- two halves (a lean --no-daemon gradle; lower peak memory), same final tree:
+    HALF A  com.bolt.browser.adblock.* + com.bolt.browser.util.*   32 files, tests 168 / failures 0 / errors 0 / skipped 3
+    HALF B  com.bolt.browser.core.* + com.bolt.browser.ui.*        31 files, tests 164 / failures 0 / errors 0 / skipped 0
+            (half B's first attempt hit the same QuickSettingsSearchTest flake once; the re-run above is clean —
+             load/timing dependent, not order-deterministic; it passes in 0.9 s when the box is not thrashing)
+  SUM: 332 tests / 0 failures / 0 errors / 3 skipped — the label's tally.
+
+The CI runner (GitHub-hosted, not memory-starved) runs the full suite once more before the release.

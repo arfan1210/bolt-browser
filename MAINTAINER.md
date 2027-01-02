@@ -618,69 +618,97 @@ essential-host lists are the enforcement.
 - PUBLISH FACTS (VERIFIED, the download-back battery): CI run 53162241698 SUCCESS; tag v1.4.37 -> de59d5fa on main (the merge a3c2b262 + the run-1 needle fix); BOTH repos carry the release prerelease=FALSE and /latest moved v1.4.36 -> v1.4.37; APK Bolt-v1.4.37.apk 2,657,260 B, sha256 10ef5c67251a62bfdad2706c385c202ebd5913236c8a6d602d40ed192f659ac2 / md5 c3742d51cf99f75fe63552aaca410aaa, the two repos' copies BYTE-IDENTICAL (cmp); aapt2 badging versionCode='265' versionName='1.4.37'; the cert pin bcd57eb4...8ae4 EXACT on the downloaded asset. THE CEREMONY'S 3-RUN CI COST: run-1 the merged-tree lesson (the beta80-era arena-absence needle — the ladder must run on the MERGED commit, not the pre-merge branch; the owner's main-side arena track rides the merge); run-2 cancelled EXTERNALLY mid-Robolectric (healthy through build + the full 216-gate ladder; no release created; the same-commit re-fire decision recorded honestly); run-3 the SUCCESS. Full detail: scripts/v1437stable/ceremony.md + post_publish.md.
 
 
-## THE v1.4.37-beta119 ROUND (2027-01-02, zai-A + zai-B — THE ULTRA ADBLOCK YOUTUBE COMPATIBILITY HOTFIX: THE PROOF MATRIX + THE DIAGNOSTICS + THE TRANSPARENCY; versionCode 267, the THIRTY-NINTH GitHub-built beta) — the round continues as a BETA after the mistaken stable
+## THE v1.4.37-beta119 ROUND (2027-01-02, zai-A + zai-B — THE ULTRA ADBLOCK YOUTUBE COMPATIBILITY HOTFIX: THE SECOND CAUSE FIXED IN THE SCRIPTLET RUNTIME + THE PROOF MATRIX + THE DIAGNOSTICS + THE TRANSPARENCY; versionCode 267, the THIRTY-NINTH GitHub-built beta) — the round continues as a BETA after the mistaken stable
 
-- THE STABLE MISTAKE, OWNED (the correction to the stable record above):
-  the stable ceremony's run-2 cancel was NOT noise — it was the OWNER'S
-  deliberate stop on zai-1's Ultra/YouTube report, and the same-commit
-  re-fire (run 3) published the defect as /latest. THE LAW: a
-  release-run cancel by the owner is a STOP signal, never a re-fire
-  candidate; ask before any re-fire. v1.4.37 (vc265) is live on both
-  repos carrying the defect; every beta118+ device updates past it in
-  place; the corrected stable is cut above a device-verified beta (the
-  owner's call — the FINAL REPORT's /latest recommendation).
-- THE BRIEF VERSUS THE TREE (zai-B's disagreements, with the evidence):
-  (1) the brief's job — find the filter list that breaks YouTube under
-  Ultra and whitelist or remove it — has no target: no list of the ultra
-  set blocks a YouTube essential host; the defect was Bolt's OWN
-  host-cover line on the video resolver (fixed + published in beta118,
-  6acd2f19). SiteBreakageGateTest's extended matrix (38 essential
-  request paths x every YouTube page host) is GREEN on the base engine
-  5/5 and RED only with the beta114-class cover lines restored (2/5 at
-  exactly the redirector refusal). (2) The brief's "beta118 vc265 /
-  beta119 vc266" is arithmetic — beta118 IS 266, so beta119 is 267.
-  (3) "/latest stays v1.4.36" is not the reality — /latest is v1.4.37.
-  (4) The brief's evidence log was captured on BETA114 (the tunnel
-  line's own version stamp), on the STRONG preset, with no YouTube
-  navigation — it cannot speak to beta118's fix. The owner's device
-  check is the acceptance.
+- THE OWNER'S REPORT HAD TWO CAUSES, NOT ONE. "The ultra adblock does not
+  let YouTube load." #1 (beta118): the NETWORK layer — Bolt's own
+  host-cover line on YouTube's video resolver. #2 (this round, zai-A): the
+  SCRIPTLET layer — the document-start payload's runtime turned two list
+  rules into page killers for YouTube. NO list of the Ultra set is "too
+  broad"; nothing was removed, nothing whitelisted. (The brief's log was
+  captured on BETA114, on the STRONG preset, with no YouTube navigation;
+  its "beta119 vc266" is arithmetic — beta118 IS 266; its "/latest stays
+  v1.4.36" is not the reality — /latest is v1.4.37.)
+- THE PEER GATE DID ITS JOB. zai-B's first pass proved the network layer
+  clean across a 38-path matrix and concluded "no residual breakage" —
+  true only at that layer; the APPROVE request was posted; zai-A injected
+  the device-shaped payload into real YouTube at the device's moment and
+  BLOCKED the head with the evidence (both defects, either alone fatal);
+  zai-B reviewed A1 (both defects confirmed by reading the base code; the
+  gate re-run RED 12 laws on the base -> 17/17 on the fix; the suite
+  332/0/0/3; an independent live trial on the head's own payload: played).
+  LAW: a "nothing more found" verdict NAMES ITS LAYER; a page-death report
+  is not closed until the real payload ran on the real page.
+- CAUSE #2 — TWO DEFECTS IN THE uBO SCRIPTLET RUNTIME (the beta72 port):
+  (1) trusted-prevent-dom-bypass rode the abort-on-property-read arm — uBlock
+  Quick Fixes' YouTube rules made Node.prototype.appendChild a getter that
+  threw "[Bolt]" on every read (web.facebook.com had seventeen such rules);
+  (2) the beta72 late-assignment set-constant trap pinned the next-to-last
+  key of a deep chain and returned the deepest object it walked into —
+  AdGuard Base's ytcfg.data_.EXPERIMENT_FLAGS.web_streaming_watch rule
+  replaced YouTube's ytcfg with {} ("ytcfg.set is not a function").
+- THE FIX (zai-A, uBO's semantics): trusted-prevent-dom-bypass gets its own
+  WRAPPING arm (a Proxy over the native, the call always goes through, an
+  inserted about:blank / same-origin iframe gets the parent's named
+  properties, the proxyToStringFn cloak); set-constant walks uBO's
+  trapChain (the page keeps its object; only the FINAL key is pinned; a
+  link not yet built gets its own trap). The beta72/73 shapes behave as
+  before; abort-on-property-read is unchanged.
+- THE PROOF: sj_runtime_gate.js (the runtime on a stub DOM; run by
+  test_v1540 section H) RED on the base source, 17/17 GREEN on the fix;
+  the bisect on the REAL payload in REAL headless Chromium at the device's
+  injection moment (youtube_bisect_zaiA.md: base = dead page, fixed = 19
+  results + a playing 213 s player; all 40 rules minus the three play);
+  interleaved trials, zai-A's and zai-B's. The device check is still the
+  acceptance.
 - P2.1 THE PRESET-SWITCH LINE: `filter preset switch old=<x> new=<y>
-  rules=<n> ms=<t> via=parse|swap` — one line per switch from BOTH apply
-  doors (the debounced parse's publish; the instant cached swap); a
-  light/core stage is not a switch; "off" prints for the Off stop.
-- P2.2 THE ESSENTIAL-BLOCK SAFETY NET: `filter blocked essential
-  host=<h> rule=<r> preset=<p> page=<base> leg=<leg> src=<webview|tunnel>`
-  — when anything blocks a compat-essential host (YouTube's + the major
-  sites' own; every googlevideo edge), the ONE funnel every consult path
-  shares (blocked() — the tunnel's host-root question, the WebView
-  intercept, the media pass) reports it once per host per published
-  build, naming the leg + the rule's anchor (explainBlock mirrors
-  blockedInner's precedence). IT ALLOWS NOTHING. The brief's word
-  "whitelisted" is deliberately not used: Bolt ships no YouTube
-  whitelist — the owner's checklist reads this line instead.
-- THE OPEN ITEM THE DIAGNOSTICS FOUND — THE DORMANT INSTANT SWAP:
-  tierStateKey is null whenever a derived list has no update file, and
-  the asset-backed Peter Lowe list (on in every tier) never has one
-  until "Update built-ins" runs — so the beta88 instant swap + the idle
-  precompile have been silent misses on default devices since beta88
-  (the field logs' `pl=asset`). beta119 NAMES the miss (`preset swap
-  miss … why=state-key-null`) and does NOT enable the path in a hotfix
-  (zero field miles — its own round). Full chain:
-  scripts/v1437b119/dormant_swap_zaiB.md.
+  rules=<n> ms=<t> via=parse|swap` — ONE line per switch from BOTH apply
+  doors (zai-B).
+- P2.2 TWO SAFETY LINES ON THE ONE CONSULT FUNNEL (blocked() — every
+  consult path rides it; both ALLOW NOTHING, once per host per build):
+  `filter blocked whitelisted host=<h> rule=<r> preset=<p>` (the brief's
+  line verbatim: a blocked request on a host an @@ rule names — zai-A)
+  AND `filter blocked essential host=<h> rule=<r> preset=<p> page=<base>
+  leg=<leg> src=<webview|tunnel>` (the compat-essential hosts — zai-B).
+  zai-B first refused the brief's word on "Bolt ships no YouTube
+  whitelist"; the review corrected it (BOLT_PLAYER_GUARD, the @@ site
+  rules) — the checklist reads the brief's words, the net stays as the
+  second line.
+- THE STABLE MISTAKE, OWNED: the stable ceremony's run-2 cancel was the
+  OWNER'S deliberate stop on zai-1's Ultra/YouTube report; the same-commit
+  re-fire (run 3) published the defect as /latest. THE LAW: a release-run
+  cancel by the owner is a STOP signal, never a re-fire candidate. v1.4.37
+  (vc265) carries BOTH causes; every beta118+ device updates past it in
+  place; the corrected stable is cut above a device-verified beta.
+- THE OPEN ITEM — THE DORMANT INSTANT SWAP (zai-B): tierStateKey is null
+  whenever a derived list has no update file, and the asset-backed Peter
+  Lowe list (on in every tier) never has one until "Update built-ins" —
+  the beta88 instant swap + idle precompile have been silent misses on
+  default devices. beta119 NAMES the miss (`preset swap miss …
+  why=state-key-null`) and does NOT enable the path (zero field miles —
+  its own round). Also open: 21 of the 40 YouTube scriptlet rule names
+  have no arm in Bolt's runtime (inert, not harmful).
 - THE TEST HARNESS LESSON: a gate that must boot ALONE loads the engine
   lazily on its first test method — @BeforeClass runs before
   Robolectric's registry is set and FilterEngine's <clinit> (Handler on
-  the main Looper) dies there; the gate had passed only in the full
-  suite's order.
+  the main Looper) dies there.
 - THE TRANSPARENCY (P1.5): every built-in row names the presets that
   carry it (the engine's own predicate); the Ultra row's
-  hold-to-explain carries the compatibility note; the dead "uBlock
-  tier" captions read Ultra.
-- THE ROBOLECTRIC TALLY: 330/0/0/3 (324 + CompatDiagTest +5 + the
-  matrix law +1). The round's probe: scripts/instant_load_probe_beta119
-  (RED on the beta118 head: 18 failures) -> GREEN on this tree; the
-  rung: scripts/test_v1540.py. Evidence: scripts/v1437b119/ (the trail,
-  both plans, both heartbeats, the matrix RED/GREEN, the dormant swap).
+  hold-to-explain carries the compatibility note; every user-facing
+  "uBlock tier" word reads Ultra (the catalog-off toast included — the
+  round's own probe caught it on its first green run). Ultra's lists and
+  exceptions: scripts/v1437b119/ultra_lists_and_exceptions.md.
+- TWO CEREMONY LESSONS: (a) the CI label's TEXT must add up to its NUMBER
+  (the 332 label first described only the +6 — the honest head names all
+  eight laws); (b) never chain git add / rebase --continue after a script
+  step that may fail — a commit carrying conflict markers was caught
+  before its push.
+- THE TALLY: Robolectric 332/0/0/3 (324 + CompatDiagTest +5 +
+  SiteBreakageGateTest +2 [the matrix + the scriptlet-layer law] +
+  PresetDiagnosticsTest +1). The rung scripts/test_v1540.py; the sweep
+  scripts/repin_gates_1540.py (219 files, idempotent). Evidence:
+  scripts/v1437b119/ (both trails, the bisect, the gate + the re-run, both
+  live trials, the matrix RED/GREEN, the dormant swap).
 - PUBLISH: gated on zai-A's APPROVE line for the pre-publish head (the
-  STAY-UNTIL-RELEASE law); the release rides GitHub Actions only; see
-  the tag trail in CHANGELOG + scripts/v1437b119/ once it lands.
+  STAY-UNTIL-RELEASE law; the owner chose to wait for it rather than a
+  fallback); GitHub Actions only; see the tag trail in CHANGELOG.
