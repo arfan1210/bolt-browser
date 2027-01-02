@@ -419,6 +419,86 @@ public class FilterEngine {
             java.util.Collections.synchronizedSet(new java.util.HashSet<String>());
     private static final int ESSENTIAL_NOTED_CAP = 32;
 
+    // v1.4.37-beta119 (P2.2, zai-A) — "filter blocked whitelisted host=<h> rule=<r> preset=<p>"
+    //        (the brief: "when a preset blocks a resource on a whitelisted
+    //        domain, log it ... so future breakage is visible"). A BLOCKED
+    //        request whose host a whitelist entry names — an @@ exception
+    //        (the lists' own or the user's site rules) carries that host,
+    //        yet THIS request was blocked: an $important block beat the
+    //        exception, or the exception's own options (type, path, $domain)
+    //        do not cover this request. One line per host per published
+    //        build; the blocking rule is named through explainBlock. It
+    //        allows nothing — the verdict stands.
+    private static final java.util.Set<String> wlNoted =
+            java.util.Collections.synchronizedSet(new java.util.HashSet<String>());
+    private static final int WL_NOTED_CAP = 32;
+
+    /** the printable shape of an @@ exception rule (the engine keeps rules
+     *  as fields, never as source text — 650K of them). */
+    private static String ruleShape(NetRule r) {
+        if (r == null) return "?";
+        StringBuilder sb = new StringBuilder("@@");
+        if (r.hostKey != null) {
+            // "||host^" (+ the literal after the '^': the parser keeps the
+            // host itself in plain and the rest in plainRest)
+            sb.append("||").append(r.hostKey).append('^');
+            if (r.plainRest != null) sb.append(r.plainRest);
+        } else if (r.plain != null) sb.append(r.plain);
+        else if (r.regex != null) sb.append('/').append(r.regex.pattern()).append('/');
+        return sb.toString();
+    }
+
+    private void noteWhitelistedBlock(String url, String pageHost, Type type,
+                                      List<String> extraSiteRules) {
+        try {
+            String reqHost = Fx.hostOf(url);
+            if (reqHost == null || reqHost.isEmpty()) return;
+            if (wlNoted.contains(reqHost)) return;
+            Context c = diagCtx;
+            if (c == null) return;
+            // is the domain whitelisted? an @@ rule naming the request host
+            // (or a parent domain of it): the allow bucket's host index,
+            // then the user's own site rules
+            boolean whitelisted = false;
+            Buckets al = allow;
+            String h = reqHost;
+            while (h != null && !h.isEmpty() && !whitelisted && al != null) {
+                List<NetRule> rs = al.byHost.get(h);
+                if (rs != null) {
+                    for (NetRule r : rs) {
+                        if (r.hostKey != null && r.hostKey.equals(h)) { whitelisted = true; break; }
+                    }
+                }
+                int dot = h.indexOf('.');
+                h = dot > 0 ? h.substring(dot + 1) : null;
+            }
+            if (!whitelisted && extraSiteRules != null) {
+                for (String rule : extraSiteRules) {
+                    if (rule == null || !rule.startsWith("@@") || !rule.startsWith("@@||")) continue;
+                    String hk = Fx.hostOf("https://" + rule.substring(4).replace('^', '/'));
+                    if (hk != null && !hk.isEmpty()
+                            && (reqHost.equals(hk) || reqHost.endsWith("." + hk))) {
+                        whitelisted = true;
+                        break;
+                    }
+                }
+            }
+            if (!whitelisted) return;
+            synchronized (wlNoted) {
+                if (wlNoted.size() >= WL_NOTED_CAP) wlNoted.clear();
+                if (!wlNoted.add(reqHost)) return;
+            }
+            String rule = "?";
+            String ex = explainBlock(url, pageHost, type, extraSiteRules);
+            if (ex != null) {
+                int sp = ex.indexOf(' ');
+                rule = sp > 0 ? ex.substring(sp + 1) : ex;
+            }
+            Diag.log(c, "filter blocked whitelisted host=" + reqHost
+                    + " rule=" + rule + " preset=" + presetWord(sPreset));
+        } catch (Throwable ignored) {}
+    }
+
     /** The hosts the major sites cannot run without — the tunnel must pipe
      *  every one of them under every preset (SiteBreakageGateTest is the
      *  law; this array is the diag's copy of the same names — exact
@@ -3639,6 +3719,7 @@ public class FilterEngine {
     private void publish(Build b) {
         // v1.4.37-beta119 (P2.2) — a new build re-reports each essential host once
         try { essentialNoted.clear(); } catch (Throwable ignored) {}
+        try { wlNoted.clear(); } catch (Throwable ignored) {}
         block = b.block; allow = b.allow; popups = b.popups;
         popupsAllow = b.popupsAllow;
         scriptExcGlobal = b.scriptExcGlobal; scriptExcHost = b.scriptExcHost;
@@ -5426,6 +5507,9 @@ public class FilterEngine {
             // every consult path shares (blocked requests only; a host
             // lookup against ~50 names — never on the allow path)
             if (hit) noteEssentialBlock(url, pageHost, type, extraSiteRules);
+            // v1.4.37-beta119 (P2.2, zai-A) — the whitelist line rides the same funnel
+            if (hit) try { noteWhitelistedBlock(url, pageHost, type, extraSiteRules); }
+            catch (Throwable ignored) {}
             return hit;
         } finally {
             final long d = System.nanoTime() - n0;
@@ -6319,6 +6403,24 @@ function val(v){
  return v;
 }
 function walk(o,p){var a=p.split('.');for(var i=0;i<a.length-1;i++){if(o==null)return null;o=o[a[i]];}return[a,o,a[a.length-1]];}
+// v1.4.37-beta119 (zai-A) — THE NATIVE CLOAK (uBO's proxyToStringFn): a
+// wrapper the page can tell apart from the native method is an ad-block
+// signal. Function.prototype.toString answers the NATIVE source for every
+// function registered here, whichever way the page asks; every other
+// function is handed to the native toString untouched. One cloak per
+// document; the cloak's own toString reads native too.
+function cloak(proxy,native){
+ try{
+  if(!window.__boltFtCloak){
+   var ft=Function.prototype.toString,map=new WeakMap();
+   var fts=new Proxy(ft,{apply:function(t,ta){var p=ta,n;for(;;){n=map.get(p);if(!n)break;p=n;}return ft.call(p);}});
+   map.set(fts,ft);
+   Function.prototype.toString=fts;
+   window.__boltFtCloak=map;
+  }
+  window.__boltFtCloak.set(proxy,native);
+ }catch(e){}
+}
 function walkC(p){try{var a=String(p||'').split('.');if(a.length&&(a[0]==='window'||a[0]==='globalThis'))a.shift();var o=window;for(var i=0;i<a.length-1;i++){if(o[a[i]]==null||(typeof o[a[i]]!=='object'&&typeof o[a[i]]!=='function')){try{o[a[i]]={};}catch(e){return null;}}o=o[a[i]];}return[a,o,a[a.length-1]];}catch(e){return null;}}
 // v1.4.37-beta72 (uBlock round 2) — THE LATE-ASSIGNMENT SET-CONSTANT: a
 // page that replaces an object after document-start (upfilesgo.com's
@@ -6335,31 +6437,38 @@ function setConst(p,v){
   // v1.4.37-beta73 — patch the FINAL key on the object that owns it. The
   // old walk descended into the final property too, so a later
   // window.vhit={detectAdblock:fn} left fn in place (upfilesgo wall).
-  function patch(o,rest){
-   if(!rest||!rest.length){def(o,last);return o;}
-   var fin=rest[rest.length-1];
-   for(var k=0;k<rest.length-1;k++){var q=rest[k];if(o[q]==null||(typeof o[q]!=='object'&&typeof o[q]!=='function')){try{o[q]={};}catch(e){return o;}}o=o[q];}
-   def(o,fin);return o;
+  // v1.4.37-beta119 (zai-A) — uBO's trapChain, DONE RIGHT (the owner's
+  // corpse: "the ultra adblock does not let YouTube load"). On a chain
+  // DEEPER than one link below the trapped one the beta72 trap had two
+  // defects, and AdGuard Base's YouTube rule carries exactly that shape
+  // (set-constant ytcfg.data_.EXPERIMENT_FLAGS.web_streaming_watch false):
+  // (1) it pinned the next-to-last key, not the final one, and (2) it
+  // stored the deepest object it had walked into as the page's property —
+  // so the page's own ytcfg object (set/get/d) was replaced by an empty
+  // {} and every ytcfg.set() of the bootstrap died ("ytcfg.set is not a
+  // function": 0 feed items, 0 search results, no player). THE LAW NOW,
+  // the uBlock shape: the page ALWAYS gets back the object it assigned
+  // (identity preserved); the walk continues inside THAT object; a link
+  // the page has not built yet gets its own assignment trap; nothing is
+  // fabricated before the page creates it; only the FINAL key is ever
+  // pinned. A chain of one or two links (the upfilesgo shape) behaves
+  // exactly as before.
+  function pin(o,links){
+   if(!links.length){def(o,last);return;}
+   var key=links[0],cur=o[key];
+   if(cur!=null&&(typeof cur==='object'||typeof cur==='function')){pin(cur,links.slice(1));return;}
+   trap(o,key,links.slice(1));
   }
-  var o=window;
-  for(var i=0;i<a.length;i++){
-   var cur=o[a[i]];
-   if(cur==null||(typeof cur!=='object'&&typeof cur!=='function')){
-    (function(parent,key,rest){
-     var stored;
-     function fix(x){if(!x||(typeof x!=='object'&&typeof x!=='function'))return x;return patch(x,rest);}
-     try{
-      Object.defineProperty(parent,key,{configurable:true,enumerable:true,
-       get:function(){if(stored===undefined){stored=fix({});}return stored;},
-       set:function(x){stored=fix(x);}
-      });
-     }catch(e){try{parent[key]=fix({});}catch(e2){}}
-    })(o,a[i],a.slice(i+1));
-    return;
-   }
-   o=cur;
+  function trap(o,key,rest){
+   var stored=o[key];
+   try{
+    Object.defineProperty(o,key,{configurable:true,enumerable:true,
+     get:function(){return stored;},
+     set:function(x){stored=x;try{if(x!=null&&(typeof x==='object'||typeof x==='function'))pin(x,rest);}catch(e){}}
+    });
+   }catch(e){}
   }
-  def(o,last);
+  pin(window,a);
  }catch(e){}
 }
 // v1.4.37-beta72 (uBlock round 2) — timer pattern + delay (both must match
@@ -6377,7 +6486,71 @@ for(var i=0;i<R.length;i++){
     if(a2==='noopFunc'&&/detectadblock$/i.test(String(a1||'')))scv=function(){return Promise.resolve(false);};
     setConst(a1,scv);
     break;}
-   case 'aopr':case 'abort-on-property-read':case 'aost':case 'abort-on-stack-trace':case 'trusted-prevent-dom-bypass':{
+   // v1.4.37-beta119 (zai-A) — trusted-prevent-dom-bypass gets uBO's REAL
+   // semantics (the owner's corpse: "the ultra adblock does not let
+   // YouTube load"). It used to share the abort-on-property-read arm, so
+   // the two uBlock Quick Fixes rules for www.youtube.com — (Node.
+   // prototype.appendChild, fetch) and (Node.prototype.appendChild,
+   // Request) — turned the DOM's own appendChild into a getter that threw
+   // "[Bolt]" on every read: no page could add a node (0 feed items, 0
+   // search results, no <video>; web.facebook.com carries seventeen more
+   // of these rules). uBO's scriptlet never aborts anything. It WRAPS the
+   // named method so every call goes through untouched, and for an element
+   // the call inserts that is an embedded context (iframe/frame/object
+   // whose window is about:blank or the page's own origin) it hands that
+   // context the PARENT's (scriptlet-patched) properties named by the
+   // second argument — closing the "anonymous embedded context" bypass of
+   // the fetch/XHR scriptlets without touching the DOM.
+   case 'trusted-prevent-dom-bypass':{
+    var w=walk(window,a1);if(!w||typeof w[1][w[2]]!=='function')break;
+    (function(owner,key,native,targets){
+     var chains=[];
+     var parts=String(targets||'').split(' ');
+     for(var i=0;i<parts.length;i++)if(parts[i]!=='')chains.push(parts[i]);
+     function delegate(el){
+      try{
+       if(String(el.contentWindow)!=='[object Window]')return;
+       var href=el.contentWindow.location.href;
+       if(href!=='about:blank'&&href!==location.href)return;
+       if(chains.length){
+        for(var j=0;j<chains.length;j++){
+         var me=window,it=el.contentWindow,c=chains[j],pos;
+         for(;;){pos=c.indexOf('.');if(pos===-1)break;me=me[c.slice(0,pos)];it=it[c.slice(0,pos)];c=c.slice(pos+1);}
+         it[c]=me[c];
+        }
+       }else{
+        var real=el.contentWindow;
+        Object.defineProperty(el,'contentWindow',{configurable:true,get:function(){try{void real.location.href;}catch(e){return real;}return window;}});
+       }
+      }catch(e){}
+     }
+     // the wrapper is a Proxy over the NATIVE method (name, length and
+     // prototype stay the native's) and the native cloak below makes its
+     // source read native too — a wrapper the page can tell apart is an
+     // ad-block signal (YouTube's bootstrap answers it with a challenge)
+     var proxy=new Proxy(native,{apply:function(t,thisArg,args){
+      var elems=[],k,arg,desc,j;
+      for(k=0;k<args.length;k++){
+       arg=args[k];
+       try{
+        if(typeof HTMLElement!=='undefined'&&arg instanceof HTMLElement)elems.push(arg);
+        else if(!(typeof DocumentFragment!=='undefined'&&arg instanceof DocumentFragment))continue;
+        desc=arg.querySelectorAll('iframe,frame,object');
+        for(j=0;j<desc.length;j++)elems.push(desc[j]);
+       }catch(e){}
+      }
+      var r=Reflect.apply(native,thisArg,args);
+      for(k=0;k<elems.length;k++)delegate(elems[k]);
+      return r;
+     }});
+     cloak(proxy,native);
+     try{
+      var d=Object.getOwnPropertyDescriptor(owner,key);
+      Object.defineProperty(owner,key,{value:proxy,writable:d?d.writable:true,configurable:true,enumerable:d?d.enumerable:true});
+     }catch(e){try{owner[key]=proxy;}catch(e2){}}
+    })(w[1],w[2],w[1][w[2]],a2);
+    break;}
+   case 'aopr':case 'abort-on-property-read':case 'aost':case 'abort-on-stack-trace':{
     var w=walk(window,a1);if(!w)break;
     try{Object.defineProperty(w[1],w[2],{get:function(){throw new Error('[Bolt]');},set:function(){},configurable:true});}catch(e){}
     break;}

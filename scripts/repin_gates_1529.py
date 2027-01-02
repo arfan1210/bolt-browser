@@ -60,7 +60,7 @@ def dated_repoints(s):
         ('instant_load_probe_beta107', 'instant_load_probe_beta119'),
         (LAB_PREFIX_OLD, LAB_PREFIX_NEW),
         ('byte-identical with the 205/0/0/3 label',
-         'byte-identical with the 330/0/0/3 label'),
+         'byte-identical with the 332/0/0/3 label'),
         ('RED-on-pristine-beta106 instrument', 'RED-on-pristine-beta118 instrument'),
         ('the beta107 probe RETIRES', 'the beta119 probe RETIRES'),
         ('m2.group(1) == "1.4.37-beta107"', 'm2.group(1) == "1.4.37-beta119"'),
@@ -77,7 +77,7 @@ def dated_repoints(s):
         ('"voice models delete freedBytes=" in SI and', '"voice models delete name=" in SI and'),
         # (3) the beta107 gate's tally pin rides the CURRENT label
         ('and _m.group(1) == "205",', 'and _m.group(1) == "267",'),
-        ('"G6 both CI copies carry the same tally 205/0/0/3"', '"G6 both CI copies carry the same tally 330/0/0/3"'),
+        ('"G6 both CI copies carry the same tally 205/0/0/3"', '"G6 both CI copies carry the same tally 332/0/0/3"'),
         (LAB_OLD, LAB_NEW),
     ):
         s = s.replace(old, new)

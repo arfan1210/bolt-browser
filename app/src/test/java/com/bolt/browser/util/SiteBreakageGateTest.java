@@ -34,7 +34,11 @@ import static org.junit.Assert.assertTrue;
  *       before the foreground host is known);
  *   (2) their essential request paths are never blocked;
  *   (3) the ad/tracker hosts are STILL refused and the player's ad paths
- *       are STILL blocked — the fix removes no ad blocking.
+ *       are STILL blocked — the fix removes no ad blocking;
+ *   (4) v1.4.37-beta119 — the SCRIPTLET layer of the same page: the
+ *       delivered +js() rules never abort YouTube's own DOM/bootstrap
+ *       (the beta119 corpse: an appendChild that threw, a ytcfg object
+ *       that was replaced) — youtube_scriptletPayload_neverAbortsThePage.
  */
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk = 34)
@@ -296,5 +300,72 @@ public class SiteBreakageGateTest {
                         tunnelRefuses(site[i], null));
             }
         }
+    }
+
+    /**
+     * v1.4.37-beta119 (zai-A) — THE SCRIPTLET LAYER OF THE SAME CORPSE (the
+     * owner's report survived the beta118 network fix: "the ultra adblock
+     * does not let YouTube load"). The REAL Ultra payload for
+     * www.youtube.com carries 40 +js() rules; two runtime arms of the
+     * engine turned three of them into page killers:
+     *   (1) trusted-prevent-dom-bypass shared the abort-on-property-read
+     *       arm, so uBlock Quick Fixes' two rules (Node.prototype.
+     *       appendChild, fetch / Request) made the DOM's own appendChild
+     *       a getter that threw "[Bolt]" on every read — no node could be
+     *       added (0 feed items, 0 search results, no player);
+     *   (2) the late-assignment set-constant trap stored the deepest object
+     *       it walked into as the page's property, so AdGuard Base's
+     *       "ytcfg.data_.EXPERIMENT_FLAGS.web_streaming_watch" replaced the
+     *       page's ytcfg object with an empty {} ("ytcfg.set is not a
+     *       function").
+     * Android WebView runs document-start scripts once the document element
+     * exists and before any page script — the whole payload really runs.
+     * THE LAWS PINNED HERE, on the REAL engine over the REAL lists: the
+     * rules are still delivered (nothing is dropped from Ultra), the
+     * bypass scriptlet has its OWN wrapping arm and no longer rides the
+     * abort arm, its wrapper reads native (the cloak), and set-constant
+     * walks uBO's trapChain. The runtime's BEHAVIOUR is pinned by
+     * scripts/v1437b119/sj_runtime_gate.js (the ladder's test_v1540).
+     */
+    @Test
+    public void youtube_scriptletPayload_neverAbortsThePage() {
+        String sj = eng.scriptletJs("www.youtube.com", null, true);
+        assertTrue("the ultra payload carries scriptlets for youtube (bytes=" + sj.length() + ")",
+                sj.length() > 10_000);
+        // (the rules stay: the fix is the runtime, not a dropped rule)
+        assertTrue("Quick Fixes' bypass rule (fetch) is still delivered",
+                sj.contains("['trusted-prevent-dom-bypass','Node.prototype.appendChild','fetch']"));
+        assertTrue("Quick Fixes' bypass rule (Request) is still delivered",
+                sj.contains("['trusted-prevent-dom-bypass','Node.prototype.appendChild','Request']"));
+        assertTrue("AdGuard Base's ytcfg rule is still delivered",
+                sj.contains("['set-constant','ytcfg.data_.EXPERIMENT_FLAGS.web_streaming_watch','false']"));
+        // (1) the bypass scriptlet has its own arm — never the abort arm
+        int arm = sj.indexOf("case 'aopr':");
+        assertTrue("the abort arm exists", arm > 0);
+        String armLine = sj.substring(arm, sj.indexOf('{', arm));
+        assertFalse("trusted-prevent-dom-bypass must not ride abort-on-property-read: " + armLine,
+                armLine.contains("trusted-prevent-dom-bypass"));
+        assertTrue("the bypass scriptlet has its own arm",
+                sj.contains("case 'trusted-prevent-dom-bypass':{"));
+        assertTrue("the arm WRAPS the method through a Proxy over the native function",
+                sj.contains("var proxy=new Proxy(native,{apply:function(t,thisArg,args){"));
+        assertTrue("the call always goes through (Reflect.apply on the native)",
+                sj.contains("var r=Reflect.apply(native,thisArg,args);"));
+        assertTrue("an embedded context receives the parent's named properties",
+                sj.contains("it[c]=me[c];"));
+        assertTrue("the native cloak (uBO's proxyToStringFn) is in the runtime",
+                sj.contains("function cloak(proxy,native){")
+                        && sj.contains("window.__boltFtCloak.set(proxy,native);"));
+        // (2) set-constant: uBO's trapChain — the page keeps its object
+        assertTrue("set-constant walks the chain with per-link assignment traps",
+                sj.contains("function pin(o,links){") && sj.contains("function trap(o,key,rest){"));
+        assertFalse("the beta72 deep-chain patcher is gone",
+                sj.contains("function patch(o,rest){"));
+        assertFalse("the trap no longer fabricates an object on first read",
+                sj.contains("stored=fix({})"));
+        assertTrue("the trap stores the page's object and pins only the final key",
+                sj.contains("get:function(){return stored;}")
+                        && sj.contains("set:function(x){stored=x;try{if(x!=null&&(typeof x==='object'||typeof x==='function'))pin(x,rest);}catch(e){}}")
+                        && sj.contains("if(!links.length){def(o,last);return;}"));
     }
 }

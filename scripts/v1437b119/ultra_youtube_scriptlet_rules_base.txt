@@ -1,0 +1,75 @@
+== www.youtube.com — 40 scriptlet rules the BASE engine (f49c978b) delivers under ULTRA
+  0  trusted-edit-inbound-object | JSON.stringify | 0 | [?.attestationRequest][?.context.client.userAgent*="channel"].context.client[?.clientName=="WEB"]+={"clientScreen":"CHANNEL"}
+  1  trusted-edit-inbound-object | JSON.stringify | 0 | [?.attestationRequest][?.context.client.userAgent*="oaeb"]+={"params":"oAEBogYBLg"}
+  2  trusted-edit-inbound-object | JSON.stringify | 0 | [?.attestationRequest][?.context.client.userAgent*="eafg"]+={"params":"eAFgAQ"}
+  3  trusted-edit-inbound-object | JSON.stringify | 0 | [?.attestationRequest][?.context.client.userAgent=/channel|oaeb|eafg|yaf4/].playbackContext.contentPlaybackContext.referer=repl({"regex":"(?:#reloadxhr)?$"\ | "replacement":"#reloadxhr"})
+  4  trusted-edit-inbound-object | JSON.stringify | 0 | [?.createCommentParams].context.client.userAgent=repl({"regex":"/; (channel|oaeb|eafg|yaf4)\b/"\ | "replacement":""})
+  5  trusted-edit-inbound-object | JSON.stringify | 0 | [?.serializedThirdPartyEmbedConfig][?.context.client.userAgent*="channel"].context.client[?.clientName=="WEB_EMBEDDED_PLAYER"]+={"clientScreen":"CHANNEL"}
+  6  trusted-edit-inbound-object | JSON.stringify | 0 | [?.serializedThirdPartyEmbedConfig][?.context.client.userAgent*="eafg"]+={"params":"eAFgAQ"}
+  7  trusted-edit-inbound-object | JSON.stringify | 0 | [?.context.thirdParty.embeddedPlayerContext][?.context.client.userAgent=/channel|eafg|yaf4/].playbackContext.contentPlaybackContext.referer=repl({"regex":"(?:#reloadxhr)?$"\ | "replacement":"#reloadxhr"})
+  8  nano-stb | [native code] | 17000 | 0.001
+  9  json-prune-fetch-response | adPlacements adSlots playerResponse.adPlacements playerResponse.adSlots [].playerResponse.adPlacements [].playerResponse.adSlots |  | propsToMatch | /\/player(\?|$)/
+ 10  json-prune-fetch-response | adPlacements adSlots playerResponse.adPlacements playerResponse.adSlots |  | propsToMatch | /playlist?
+ 11  json-prune-xhr-response | adPlacements adSlots playerResponse.adPlacements playerResponse.adSlots [].playerResponse.adPlacements [].playerResponse.adSlots |  | propsToMatch | /\/player(?:\?.+)?$/
+ 12  trusted-replace-xhr-response | /"adPlacements.*?([A-Z]"\}|"\}{2\ | 4})\}\]\ | / |  | /playlist\?list=|\/player(?:\?.+)?$|watch\?[tv]=/
+ 13  trusted-replace-xhr-response | /"adPlacements.*?("adSlots"|"adBreakHeartbeatParams")/gms | $1 | /\/player(?:\?.+)?$/
+ 14  trusted-rpfr | "adPlacements" | "no_ads" | player?
+ 15  trusted-rpfr | "adSlots" | "no_ads" | player?
+ 16  trusted-rpfr | "adSlots" | "no_ads" | /^\W+$/
+ 17  rmnt | script | window,"fetch"
+ 18  trusted-prevent-dom-bypass | Node.prototype.appendChild | fetch
+ 19  trusted-prevent-dom-bypass | Node.prototype.appendChild | Request
+ 20  trusted-rpfr | "adSlots" | "no_ads" | /get_watch?
+ 21  trusted-replace-xhr-response | /"adPlacements.*?([A-Z]"\}|"\}{2\ | 4})\}\]\ | / |  | /playlist\?list=|\/player(?:\?.+)?$|watch\?[tv]=/
+ 22  trusted-replace-xhr-response | /"adPlacements.*?("adSlots"|"adBreakHeartbeatParams")/gms | $1 | /\/player(?:\?.+)?$/
+ 23  trusted-rpfr | "adPlacements" | "no_ads" | player?
+ 24  trusted-rpfr | "adSlots" | "no_ads" | player?
+ 25  set | ytInitialPlayerResponse.playerAds | undefined
+ 26  set | ytInitialPlayerResponse.adPlacements | undefined
+ 27  set | ytInitialPlayerResponse.adSlots | undefined
+ 28  set | playerResponse.adPlacements | undefined
+ 29  json-prune-fetch-response | reelWatchSequenceResponse.entries.[-].command.reelWatchEndpoint.adClientParams.isAd entries.[-].command.reelWatchEndpoint.adClientParams.isAd |  | propsToMatch | url:/reel_watch_sequence?
+ 30  json-prune | entries.[-].command.reelWatchEndpoint.adClientParams.isAd
+ 31  no-xhr-if | /\/api\/stats\/atr\?.+?&rt=\d+\.\d+.+?&volume=\d+&cbr=.+?&fexp=v1%[-%0-9C]{300\ | }&.+?&muted=\d(&vis=3)?&docid=/ method:POST
+ 32  json-prune | contents.twoColumnBrowseResultsRenderer.tabs.[].tabRenderer.content.richGridRenderer.contents.[-].richItemRenderer.content.adSlotRenderer
+ 33  json-prune | ytInitialData.contents.twoColumnBrowseResultsRenderer.tabs.[].tabRenderer.content.richGridRenderer.contents.[-].richItemRenderer.content.adSlotRenderer
+ 34  set-constant | ytcfg.data_.EXPERIMENT_FLAGS.web_streaming_watch | false
+ 35  json-prune | $.playerResponse[?(@.cards&&!@.playabilityStatus.miniplayer)].playerConfig.audioConfig.muteOnStart
+ 36  json-prune | playerResponse.adPlacements playerResponse.playerAds playerResponse.adSlots adPlacements playerAds adSlots legacyImportant
+ 37  json-prune | entries.[-].command.reelWatchEndpoint.adClientParams.isAd
+ 38  set-constant | google_ad_status | 1
+ 39  set-constant | ytInitialPlayerResponse.adPlacements | undefined
+
+== m.youtube.com — 21 scriptlet rules the BASE engine (f49c978b) delivers under ULTRA
+  0  trusted-edit-inbound-object | JSON.stringify | 0 | [?.context.client.clientName=="MWEB"].playerRequest[?.playbackContext.contentPlaybackContext]+={"params":"eAFgAQ"}
+  1  json-edit-fetch-response | ..playerResponse.playerConfig.audioConfig.muteOnStart | propsToMatch | /get_watch
+  2  set | ytInitialPlayerResponse.playerAds | undefined
+  3  set | ytInitialPlayerResponse.adPlacements | undefined
+  4  set | ytInitialPlayerResponse.adSlots | undefined
+  5  set | playerResponse.adPlacements | undefined
+  6  json-prune | playerResponse.adPlacements playerResponse.playerAds playerResponse.adSlots adPlacements playerAds adSlots important
+  7  json-prune-fetch-response | reelWatchSequenceResponse.entries.[-].command.reelWatchEndpoint.adClientParams.isAd entries.[-].command.reelWatchEndpoint.adClientParams.isAd |  | propsToMatch | url:/reel_watch_sequence?
+  8  json-prune | entries.[-].command.reelWatchEndpoint.adClientParams.isAd
+  9  json-edit-fetch-response | ..itemSectionRenderer.contents.*[?.adSlotRenderer] | propsToMatch | /get_watch
+ 10  json-prune | playerResponse.adPlacements playerResponse.playerAds playerResponse.adSlots adPlacements playerAds adSlots
+ 11  json-prune-fetch-response | $..itemSectionRenderer.contents[?(@.adSlotRenderer)] |  | /get_watch
+ 12  json-prune | playerResponse.messages.[].youThereRenderer
+ 13  json-prune | playerResponse.adPlacements playerResponse.playerAds playerResponse.adSlots adPlacements playerAds adSlots legacyImportant
+ 14  json-prune | entries.[-].command.reelWatchEndpoint.adClientParams.isAd
+ 15  set-constant | google_ad_status | 1
+ 16  set-constant | ytInitialPlayerResponse.adPlacements | undefined
+ 17  set-constant | ytInitialPlayerResponse.adSlots | undefined
+ 18  set-constant | ytInitialPlayerResponse.playerAds | undefined
+ 19  set-constant | playerResponse.adPlacements | undefined
+ 20  json-prune | entries.[-].command.reelWatchEndpoint.adClientParams.isAd
+
+== youtube.com — 8 scriptlet rules the BASE engine (f49c978b) delivers under ULTRA
+  0  json-prune | playerResponse.adPlacements playerResponse.playerAds playerResponse.adSlots adPlacements playerAds adSlots legacyImportant
+  1  json-prune | entries.[-].command.reelWatchEndpoint.adClientParams.isAd
+  2  set-constant | google_ad_status | 1
+  3  set-constant | ytInitialPlayerResponse.adPlacements | undefined
+  4  set-constant | ytInitialPlayerResponse.adSlots | undefined
+  5  set-constant | ytInitialPlayerResponse.playerAds | undefined
+  6  set-constant | playerResponse.adPlacements | undefined
+  7  json-prune | entries.[-].command.reelWatchEndpoint.adClientParams.isAd
+

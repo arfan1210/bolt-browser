@@ -49,7 +49,7 @@ def main():
     ci1 = rd(".github/workflows/release.yml")
     ci2 = rd("scripts/ci/release.yml")
     need(ci1 == ci2 and bool(ci1), "A2 both CI copies are byte-identical")
-    need("330/0/0/3; beta119" in ci1 and "330/0/0/3; beta119" in ci2,
+    need("332/0/0/3; beta119" in ci1 and "332/0/0/3; beta119" in ci2,
          "A3 both CI copies carry the 324/0/0/3 beta118 label")
     rel = rd("scripts/release.sh")
     need("python3 scripts/test_v1539.py" in rel
@@ -57,9 +57,9 @@ def main():
          "A4 release.sh wires test_v1539 after test_v1538")
     sbt = rd("app/src/test/java/com/bolt/browser/util/SiteBreakageGateTest.java")
     need(bool(sbt), "A5 the beta118 Robolectric suite exists")
-    # v1.4.37-beta119 re-point (zai-B): 4 -> 5 — the beta119 test-matrix extension
-    # joined the class (the exact count still pinned)
-    need(sbt.count("@Test") == 5, "A6 (beta119 re-point) SiteBreakageGateTest 5 laws (beta118's +4 and the beta119 matrix extension)")
+    # v1.4.37-beta119 re-points (zai-B: the test-matrix extension; zai-A: the
+    # scriptlet-layer law): 4 -> 6 (the exact count still pinned)
+    need(sbt.count("@Test") == 6, "A6 SiteBreakageGateTest 6 laws (beta118's +4, the beta119 matrix extension, the beta119 scriptlet-layer law)")
     need(320 + 4 == 324, "A7 the CI label arithmetic holds: 320 + 4 = 324 (beta118)")
     fe = rd("app/src/main/java/com/bolt/browser/adblock/FilterEngine.java")
     need('||redirector.googlevideo.com^$third-party\\n"' not in fe

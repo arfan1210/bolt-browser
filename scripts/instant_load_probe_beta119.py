@@ -78,11 +78,14 @@ need("## [1.4.37-beta119] — 2027-01-02 (THE ULTRA ADBLOCK YOUTUBE" in CHANGELO
      "below it is untouched (history never rewritten)")
 need("test_v1540" in RELEASE and _file("scripts/test_v1540.py"),
      "A3 the new rung test_v1540.py exists and is wired into release.sh")
-need(CI1 == CI2 and CI1 != "" and "330/0/0/3; beta119" in CI1,
-     "A4 both CI copies are byte-identical and carry the 330/0/0/3 beta119 label")
+# v1.4.37-beta119 (zai-A, the integration): the label is the REAL tally — zai-B's 330
+# + the scriptlet-layer law (SiteBreakageGateTest 6) + PresetDiagnosticsTest 1 = 332
+need(CI1 == CI2 and CI1 != "" and "332/0/0/3; beta119" in CI1,
+     "A4 both CI copies are byte-identical and carry the 332/0/0/3 beta119 label")
 
 print("B. THE PROOF MATRIX (the brief's P1.3 on the real ultra engine)")
-need(SBT.count("@Test") == 5, "B1 SiteBreakageGateTest carries 5 laws (beta118's 4 + the matrix)")
+need(SBT.count("@Test") == 6 and "void youtube_scriptletPayload_neverAbortsThePage(" in SBT,
+     "B1 SiteBreakageGateTest carries 6 laws (beta118's 4 + the matrix + zai-A's scriptlet-layer law)")
 need("youtube_matrix_searchConversationLiveShortsEmbeds_areNeverBlocked" in SBT
      and '"https://www.youtube.com/youtubei/v1/search?key=' in SBT
      and '"https://www.youtube.com/youtubei/v1/comment_service/get_comments?key=' in SBT
@@ -128,8 +131,17 @@ need("public String explainBlock(String url, String pageHost, Type type," in FE,
 need("try { essentialNoted.clear(); } catch (Throwable ignored) {}" in FE
      and "if (essentialNoted.contains(host)) return;" in FE,
      "D6 once per host per published build (a new build re-reports)")
-need("whitelisted host=" not in FE and '(The brief\'s word "whitelisted" is' in FE,
-     "D7 the word 'whitelisted' is deliberately not the line's (Bolt ships no YouTube whitelist)")
+# v1.4.37-beta119 (zai-A, the integration) — THE BRIEF'S LINE IS THE LAW: 2.2 names it
+# verbatim ("filter blocked whitelisted host=<h> rule=<r> preset=<p>") and the owner's device
+# checklist step 6 looks for exactly those words in the log; a line renamed by us would make
+# that step unverifiable. It fires for a BLOCKED request on a host a whitelist entry names.
+need('"filter blocked whitelisted host=" + reqHost' in FE
+     and '" rule=" + rule + " preset=" + presetWord(sPreset)' in FE
+     and "private void noteWhitelistedBlock(" in FE,
+     "D7 the whitelist line is the brief's verbatim (a BLOCKED request on a whitelisted domain)")
+need("if (hit) try { noteWhitelistedBlock(url, pageHost, type, extraSiteRules); }" in FE
+     and "wlNoted" in FE,
+     "D8 the whitelist line rides the same one funnel, once per host per published build")
 
 print("E. P1.5 — THE TRANSPARENCY")
 need("public static String tierMembership(String key)" in FE

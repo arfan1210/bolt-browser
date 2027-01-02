@@ -1,0 +1,122 @@
+package com.bolt.browser.adblock;
+
+import android.content.Context;
+
+import org.junit.Test;
+import org.junit.runner.RunWith;
+import org.robolectric.RobolectricTestRunner;
+import org.robolectric.annotation.Config;
+
+import java.io.File;
+import java.io.FileInputStream;
+import java.io.FileOutputStream;
+import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.util.ArrayList;
+import java.util.List;
+
+/**
+ * DIAGNOSTIC INSTRUMENT (beta119, zai-A): the REAL engine over the CURRENT
+ * real lists, under the preset named by BOLT_PRESET, writes to BOLT_OUT:
+ *   <preset>_css_<host>.css / _proc_<host>.js / _sj_<host>.js  — the exact
+ *   per-page payload parts the device builds for that host (cssFor /
+ *   proceduralJs / scriptletJs — the three inputs of buildCosmeticPayload);
+ *   <preset>_replay.tsv  — the engine's verdict for every captured real
+ *   request (BOLT_URLS: "type<TAB>url"), page host www.youtube.com.
+ * Not a gate — an instrument.
+ */
+@RunWith(RobolectricTestRunner.class)
+@Config(sdk = 34)
+public class ZzUltraExtractTest {
+
+    private static final java.util.Map<String, FilterEngine.Type> TYPES = new java.util.HashMap<>();
+    static {
+        TYPES.put("Document", FilterEngine.Type.DOCUMENT);
+        TYPES.put("Script", FilterEngine.Type.SCRIPT);
+        TYPES.put("Stylesheet", FilterEngine.Type.STYLESHEET);
+        TYPES.put("Image", FilterEngine.Type.IMAGE);
+        TYPES.put("Font", FilterEngine.Type.FONT);
+        TYPES.put("XHR", FilterEngine.Type.XHR);
+        TYPES.put("Fetch", FilterEngine.Type.XHR);
+        TYPES.put("Media", FilterEngine.Type.MEDIA);
+        TYPES.put("Manifest", FilterEngine.Type.OTHER);
+        TYPES.put("Other", FilterEngine.Type.OTHER);
+        TYPES.put("Ping", FilterEngine.Type.XHR);
+        TYPES.put("EventSource", FilterEngine.Type.XHR);
+        TYPES.put("TextTrack", FilterEngine.Type.MEDIA);
+    }
+
+    @Test
+    public void extract() throws Exception {
+        String dir = System.getenv("BOLT_LISTS");
+        String out = System.getenv("BOLT_OUT");
+        String preset = System.getenv().getOrDefault("BOLT_PRESET", "ultra");
+        if (dir == null || out == null) { System.out.println("DIAG skipped: env unset"); return; }
+        new File(out).mkdirs();
+        Context cx = org.robolectric.RuntimeEnvironment.getApplication();
+        com.bolt.browser.util.Prefs p = com.bolt.browser.util.Prefs.get(cx);
+        p.setAdblock(true);
+        p.setFilterPreset(preset);
+        List<String> keys = new ArrayList<>();
+        for (String k : FilterEngine.BUILTIN_KEYS) keys.add(k);
+        for (String[] e : FilterEngine.DOWNLOAD_CATALOG) keys.add(e[0]);
+        for (String k : keys) {
+            File src = new File(dir, k + ".txt");
+            File dst = FilterEngine.builtinUpdateFile(p, k);
+            dst.getParentFile().mkdirs();
+            try (InputStream in = new FileInputStream(src); FileOutputStream o = new FileOutputStream(dst)) {
+                byte[] b = new byte[65536]; int n;
+                while ((n = in.read(b)) > 0) o.write(b, 0, n);
+            }
+        }
+        FilterEngine eng = FilterEngine.get();
+        eng.load(cx);
+        long gen = eng.generation();
+        for (int i = 0; i < 800 && !(eng.ready && eng.generation() == gen); i++) {
+            Thread.sleep(50);
+            if (eng.ready && eng.generation() != gen) gen = eng.generation();
+        }
+        Thread.sleep(1500);
+        System.out.println("DIAG preset=" + FilterEngine.currentPreset() + " ready=" + eng.ready
+                + " rules=" + eng.ruleCount());
+        for (String host : new String[]{"www.youtube.com", "m.youtube.com", "youtube.com"}) {
+            List<String> sf = p.siteFilters(host);
+            String css = eng.cssFor(host, sf, null, true);
+            String proc = eng.proceduralJs(host, sf, true);
+            String sj = eng.scriptletJs(host, sf, true);
+            write(out, preset + "_css_" + host + ".css", css);
+            write(out, preset + "_proc_" + host + ".js", proc);
+            write(out, preset + "_sj_" + host + ".js", sj);
+            // the EXACT document-start string the device registers for this
+            // host (BrowserActivity.buildCosmeticPayload's composition)
+            write(out, preset + "_payload_" + host + ".js",
+                    com.bolt.browser.util.CosmeticDocStart.buildPayload(css, proc, sj));
+        }
+        StringBuilder sb = new StringBuilder("type\tverdict\tblocked\tredirect\turl\n");
+        for (String line : Files.readAllLines(new File(System.getenv("BOLT_URLS")).toPath(), StandardCharsets.UTF_8)) {
+            int t = line.indexOf('\t');
+            if (t < 0) continue;
+            String type = line.substring(0, t), url = line.substring(t + 1);
+            FilterEngine.Type ty = TYPES.getOrDefault(type, FilterEngine.Type.OTHER);
+            String v = eng.verdict(url, "www.youtube.com", ty, null);
+            boolean b = eng.blocked(url, "www.youtube.com", ty, null);
+            // the tunnel's question for the request's host
+            String h = java.net.URI.create(url).getHost();
+            String tv = eng.verdict("https://" + h + "/?tunnel=1", "www.youtube.com", FilterEngine.Type.OTHER, null);
+            boolean tun = tv != null && tv.isEmpty();
+            String redirect = (v != null && !v.isEmpty()) ? v : "";
+            sb.append(type).append('\t').append(v == null ? "allow" : (redirect.isEmpty() ? "block" : "redirect"))
+              .append('\t').append(b ? 1 : 0).append('\t').append(tun ? 1 : 0).append('\t')
+              .append(redirect).append('\t').append(url).append('\n');
+        }
+        write(out, preset + "_replay.tsv", sb.toString());
+        System.out.println("DIAG written to " + out);
+    }
+
+    private static void write(String dir, String name, String body) throws Exception {
+        try (FileOutputStream o = new FileOutputStream(new File(dir, name))) {
+            o.write((body == null ? "" : body).getBytes(StandardCharsets.UTF_8));
+        }
+    }
+}

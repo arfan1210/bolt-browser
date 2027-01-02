@@ -2,7 +2,7 @@
 """repin_gates_1540.py — THE STANDING SWEEP for v1.4.37-beta119 (THE ULTRA
 ADBLOCK YOUTUBE COMPATIBILITY HOTFIX, 2027-01-02): re-points every older
 gate/probe CURRENT-version pin 266/"1.4.37-beta118" -> 267/"1.4.37-beta119"
-in every shape; relabels the CI Robolectric baseline 324/0/0/3 -> 330/0/0/3
+in every shape; relabels the CI Robolectric baseline 324/0/0/3 -> 332/0/0/3
 (beta119: CompatDiagTest +5 + SiteBreakageGateTest's matrix law +1);
 re-points the live rungs onto instant_load_probe_beta119.
 THE TALLY/VERSIONCODE DIVERGENCE LAW (standing since beta113): the
@@ -25,7 +25,7 @@ OWN = ["scripts/test_v1540.py", "scripts/instant_load_probe_beta119.py",
 
 # the new CI-label head — inserted AHEAD of the beta118 head inside every
 # cumulative-history needle (the label body is one long cumulative string)
-NEW_LABEL_HEAD = ("330/0/0/3; beta119: the diagnostics + the proof matrix "
+NEW_LABEL_HEAD = ("332/0/0/3; beta119: the diagnostics + the proof matrix "
                   "(CompatDiagTest +5: the preset-switch line from both apply doors + the "
                   "essential-block safety net + the named dormant-swap miss; SiteBreakageGateTest "
                   "+1: the YouTube test matrix — search / conversation / live / shorts / embeds / "
@@ -36,14 +36,14 @@ def dated_repoints(s):
     for old, new in (
         ("instant_load_probe_beta118.py", "instant_load_probe_beta119.py"),
         ("instant_load_probe_beta118", "instant_load_probe_beta119"),
-        ('"324/0/0/3; beta118"', '"330/0/0/3; beta119"'),
+        ('"324/0/0/3; beta118"', '"332/0/0/3; beta119"'),
         # the long cumulative needles: the new head lands AHEAD of the old one
         ("324/0/0/3; beta118: the emergency YouTube fix",
          NEW_LABEL_HEAD + "the emergency YouTube fix"),
         ('== "324"', '== "330"'),
-        ('tally 324/0/0/3', 'tally 330/0/0/3'),
+        ('tally 324/0/0/3', 'tally 332/0/0/3'),
         ('byte-identical with the 324/0/0/3 label',
-         'byte-identical with the 330/0/0/3 label'),
+         'byte-identical with the 332/0/0/3 label'),
         ('r"(\\d+)/0/0/3; beta118"', 'r"(\\d+)/0/0/3; beta119"'),
         ('RED-on-pristine-beta117 instrument', 'RED-on-pristine-beta118 instrument'),
         ('the beta118 probe RETIRES', 'the beta119 probe RETIRES'),

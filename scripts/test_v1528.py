@@ -237,7 +237,7 @@ if _m:
     # version sweep no longer owns this needle.
     need(_m.group(1) in CI2 and CI1.count(_m.group(1) + "/0/0/3") == CI2.count(_m.group(1) + "/0/0/3")
          and _m.group(1) == "330",
-         "G6 both CI copies carry the same tally 330/0/0/3")
+         "G6 both CI copies carry the same tally 332/0/0/3")
 need("python3 scripts/test_v1528.py" in REL and REL.index("test_v1527.py ||") < REL.index("test_v1528.py ||"),
      "G7 the rung is wired after test_v1527")
 need(CI1 == CI2, "G8 both CI copies are byte-identical")

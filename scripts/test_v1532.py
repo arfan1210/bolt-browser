@@ -40,7 +40,7 @@ def main():
     ci1 = rd(".github/workflows/release.yml")
     ci2 = rd("scripts/ci/release.yml")
     need(ci1 == ci2 and bool(ci1), "A2 both CI copies are byte-identical")
-    need("330/0/0/3; beta119" in ci1 and "330/0/0/3; beta119" in ci2,
+    need("332/0/0/3; beta119" in ci1 and "332/0/0/3; beta119" in ci2,
          "A3 both CI copies carry the 244/0/0/3 beta111 label")
     rel = rd("scripts/release.sh")
     need("python3 scripts/test_v1532.py" in rel

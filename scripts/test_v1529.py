@@ -201,7 +201,7 @@ if _m:
     # the versionCode (260) for the first time this round.
     need(_m.group(1) in CI2 and _m.group(1) == "330"
          and CI1.count(_m.group(1) + "/0/0/3") == CI2.count(_m.group(1) + "/0/0/3"),
-         "G7 both CI copies carry the same tally 330/0/0/3")
+         "G7 both CI copies carry the same tally 332/0/0/3")
 need("python3 scripts/test_v1529.py" in REL and REL.index("test_v1528.py ||") < REL.index("test_v1529.py ||"),
      "G8 the rung is wired after test_v1528")
 need(CI1 == CI2, "G9 both CI copies are byte-identical")

@@ -53,11 +53,11 @@ def dated_repoints(s):
         # the bare label body (older gates compare the CI label without the
         # "(the local baseline: " prefix)
         (LAB_OLD[len("(the local baseline: "):], LAB_NEW[len("(the local baseline: "):]),
-        ('"276/0/0/3; beta113"', '"330/0/0/3; beta119"'),
+        ('"276/0/0/3; beta113"', '"332/0/0/3; beta119"'),
         ('== "276"', '== "330"'),
-        ('tally 276/0/0/3', 'tally 330/0/0/3'),
+        ('tally 276/0/0/3', 'tally 332/0/0/3'),
         ('byte-identical with the 276/0/0/3 label',
-         'byte-identical with the 330/0/0/3 label'),
+         'byte-identical with the 332/0/0/3 label'),
         ('r"(\\d+)/0/0/3; beta113"', 'r"(\\d+)/0/0/3; beta114"'),
         ('RED-on-pristine-beta112 instrument', 'RED-on-pristine-beta118 instrument'),
         ('the beta113 probe RETIRES', 'the beta119 probe RETIRES'),

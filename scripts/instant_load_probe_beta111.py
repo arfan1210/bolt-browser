@@ -163,7 +163,7 @@ need("python3 scripts/test_v1532.py" in rel
      and rel.index("test_v1531.py ||") < rel.index("test_v1532.py ||"),
      "J3 release.sh wires test_v1532 after test_v1531")
 ci1, ci2 = rd(".github/workflows/release.yml"), rd("scripts/ci/release.yml")
-need(ci1 == ci2 and "330/0/0/3; beta119" in ci1, "J4 both CI copies are byte-identical and carry the 244/0/0/3 beta111 label")
+need(ci1 == ci2 and "332/0/0/3; beta119" in ci1, "J4 both CI copies are byte-identical and carry the 244/0/0/3 beta111 label")
 
 new_files = ["scripts/instant_load_probe_beta119.py", "scripts/test_v1532.py",
              "scripts/repin_gates_1532.py", "scripts/v1437b111/review_trail.md",
