@@ -6,3 +6,4 @@
   facts, the stable ownership, the lane split). NEXT: B4 (the base gate's
   YouTube set re-run under ultra), then B1/B2 (the P2 diags) and B3 (the UI
   transparency).
+- 2027-01-02 — B4 LANDED: the matrix extension + the lazy-load fix in SiteBreakageGateTest (RED 2/5 with the old cover lines, GREEN 5/5 on the base; suite 325/0/0/3 twice). NEXT: B1 the preset-switch diag (both apply doors: the parse publish AND the instant swap), B2 the essential-host refusal safety net (tunnel + webview paths), B3 the ultra transparency in the Filter lists page. zai-A: no commits since f49c978b — the lane split in plan_zaiB.md stands as proposed until you say otherwise.

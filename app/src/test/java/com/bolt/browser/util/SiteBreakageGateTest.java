@@ -3,7 +3,6 @@ package com.bolt.browser.util;
 import android.content.Context;
 
 import org.junit.AfterClass;
-import org.junit.BeforeClass;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.robolectric.RobolectricTestRunner;
@@ -47,9 +46,33 @@ public class SiteBreakageGateTest {
 
     /** ONE load for the whole class (the beta118 CI run-3 corpse: a full-set
      *  parse per test method — four of them — exhausted the runner's heap
-     *  and spilled into a neighbour gate; the four laws read one build). */
-    @BeforeClass
-    public static void setUp() throws Exception {
+     *  and spilled into a neighbour gate; the four laws read one build).
+     *  v1.4.37-beta119 (zai-B): the load is LAZY — the first test method
+     *  pays it, a class flag keeps it to one. It used to ride @BeforeClass,
+     *  where Robolectric's registry is not yet set on its "SDK Main Thread"
+     *  in a SINGLE-CLASS run: TestFilterSeed's <clinit> pulled
+     *  FilterEngine's <clinit>, whose Handler needs Looper.getMainLooper(),
+     *  and Looper's shadow picker died with
+     *  "ConfigurationRegistry.instance is null" (ExceptionInInitializerError;
+     *  every later test then failed on "Could not initialize class
+     *  android.os.Looper"). The class passed ONLY inside the full suite's
+     *  order (an earlier class had warmed the main thread) — so an honest
+     *  RED/GREEN proof on this class alone was impossible. A test method
+     *  runs after the per-test environment setup, where the registry is
+     *  set; the laws, the set, and the restore are byte-identical. */
+    private static boolean loaded;
+
+    private static void ensureEngine() {
+        if (loaded) return;
+        loaded = true;
+        try {
+            loadOnce();
+        } catch (Exception e) {
+            throw new IllegalStateException("the ultra gate could not load the engine", e);
+        }
+    }
+
+    private static void loadOnce() throws Exception {
         cx = (Context) org.robolectric.RuntimeEnvironment.getApplication();
         // the maximum set the field can run: every built-in + every catalog
         // list, under the ULTRA tier
@@ -90,6 +113,7 @@ public class SiteBreakageGateTest {
      */
     @AfterClass
     public static void restoreTheSharedEngine() throws Exception {
+        if (!loaded) return;
         p.setFilterPreset("custom");
         try { FilterEngine.bumpPresetGen(); } catch (Throwable ignored) {}
         java.lang.reflect.Field f = FilterEngine.class.getDeclaredField("lastParsedFp");
@@ -106,6 +130,7 @@ public class SiteBreakageGateTest {
 
     @Test
     public void youtube_essentialHosts_areNeverRefused_byTheTunnel() {
+        ensureEngine();
         String[] ESSENTIAL = {
                 "www.youtube.com", "m.youtube.com", "youtubei.googleapis.com", "s.youtube.com",
                 "redirector.googlevideo.com", "rr1---sn-abc.googlevideo.com",
@@ -123,6 +148,7 @@ public class SiteBreakageGateTest {
 
     @Test
     public void youtube_essentialPaths_areNeverBlocked() {
+        ensureEngine();
         String[][] REQ = {
                 {"https://www.youtube.com/", "DOCUMENT"},
                 {"https://www.youtube.com/s/player/abc/base.js", "SCRIPT"},
@@ -146,6 +172,7 @@ public class SiteBreakageGateTest {
 
     @Test
     public void youtube_ads_areStillBlocked_underUltra() {
+        ensureEngine();
         String[] AD_HOSTS = {
                 "ads.youtube.com", "googleads.g.doubleclick.net", "static.doubleclick.net",
                 "pagead2.googlesyndication.com", "www.google-analytics.com",
@@ -165,8 +192,90 @@ public class SiteBreakageGateTest {
                         "www.youtube.com", FilterEngine.Type.XHR, null));
     }
 
+    /**
+     * v1.4.37-beta119 (zai-B) — THE TEST-MATRIX EXTENSION (the brief's
+     * P1.3: homepage / playback / search / comments, plus the surfaces the
+     * beta118 list did not name — live, shorts, embeds, transcripts,
+     * captions — evaluated on the REAL ultra engine over the REAL lists:
+     * (a) every essential request path of search / conversation / live /
+     *     shorts / embeds is never blocked on a YouTube page;
+     * (b) the essential hosts are never tunnel-refused from EVERY YouTube
+     *     page host (www / m / music / tv / the nocookie embed host — the
+     *     registrable domain the -party rules measure against changes with
+     *     the page host, so a fix proven on www alone proves nothing for
+     *     the others).
+     * RED on the beta114-class engine (the redirector refusal); GREEN on
+     * the beta118 fix; it stays here so a future list update that names one
+     * of these paths dies in CI, not on the owner's phone.
+     */
+    @Test
+    public void youtube_matrix_searchConversationLiveShortsEmbeds_areNeverBlocked() {
+        ensureEngine();
+        String[][] REQ = {
+                // search (results page + the search API)
+                {"https://www.youtube.com/results?search_query=bolt+browser", "DOCUMENT"},
+                {"https://www.youtube.com/youtubei/v1/search?key=AIzaSyX&prettyPrint=false", "XHR"},
+                {"https://youtubei.googleapis.com/youtubei/v1/search?key=AIzaSyX", "XHR"},
+                // conversation (watch next, comments, replies)
+                {"https://www.youtube.com/watch?v=dQw4w9WgXcQ", "DOCUMENT"},
+                {"https://www.youtube.com/youtubei/v1/next?key=AIzaSyX&prettyPrint=false", "XHR"},
+                {"https://www.youtube.com/youtubei/v1/comment_service/get_comments?key=AIzaSyX", "XHR"},
+                {"https://www.youtube.com/youtubei/v1/comment_service/create_comment?key=AIzaSyX", "XHR"},
+                // browse / home feed / subscriptions / metadata
+                {"https://www.youtube.com/youtubei/v1/browse?key=AIzaSyX&prettyPrint=false", "XHR"},
+                {"https://www.youtube.com/youtubei/v1/metadata?key=AIzaSyX", "XHR"},
+                {"https://www.youtube.com/youtubei/v1/subscribe?key=AIzaSyX", "XHR"},
+                {"https://www.youtube.com/youtubei/v1/like?key=AIzaSyX", "XHR"},
+                {"https://www.youtube.com/youtubei/v1/get_transcript?key=AIzaSyX", "XHR"},
+                // player variants (web, mobile, android innertube) + att
+                {"https://www.youtube.com/youtubei/v1/player?key=AIzaSyX&prettyPrint=false", "XHR"},
+                {"https://www.youtube.com/youtubei/v1/att/get_key?key=AIzaSyX", "XHR"},
+                {"https://m.youtube.com/youtubei/v1/player?key=AIzaSyX&prettyPrint=false", "XHR"},
+                // playback (video + audio + dvr manifests + the audio-only pair)
+                {"https://rr3---sn-abc.googlevideo.com/videoplayback?id=o&mime=video%2Fmp4&itag=18", "MEDIA"},
+                {"https://rr3---sn-abc.googlevideo.com/videoplayback?id=o&mime=audio%2Fmp4&itag=140", "MEDIA"},
+                {"https://manifest.googlevideo.com/api/manifest/dash/id/o", "XHR"},
+                {"https://manifest.googlevideo.com/api/manifest/hls_variant/id/o", "XHR"},
+                // captions + the timedtext service
+                {"https://www.youtube.com/api/timedtext?v=dQw4w9WgXcQ&lang=en", "XHR"},
+                {"https://www.youtube.com/api/timedtext?lang=en&v=dQw4w9WgXcQ", "OTHER"},
+                // live chat (the poll + the page)
+                {"https://www.youtube.com/youtubei/v1/live_chat/get_live_chat?key=AIzaSyX", "XHR"},
+                {"https://www.youtube.com/live_chat?v=dQw4w9WgXcQ", "DOCUMENT"},
+                // shorts + embeds + thumbnails + statics
+                {"https://www.youtube.com/shorts/dQw4w9WgXcQ", "DOCUMENT"},
+                {"https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ", "DOCUMENT"},
+                {"https://www.youtube.com/s/desktop/abc/desktop_polymer.js", "SCRIPT"},
+                {"https://www.youtube.com/s/static/abc/www-main.css", "STYLESHEET"},
+                {"https://i.ytimg.com/vi/dQw4w9WgXcQ/hq720.jpg", "IMAGE"},
+                {"https://i9.ytimg.com/vi/dQw4w9WgXcQ/hqdefault.jpg", "IMAGE"},
+                {"https://yt3.ggpht.com/ytc/abc/channels4_banner.jpg", "IMAGE"},
+                {"https://www.youtube.com/generate_204", "OTHER"},
+        };
+        for (String[] r : REQ) {
+            FilterEngine.Type t = FilterEngine.Type.valueOf(r[1]);
+            assertFalse("ultra must let " + r[0],
+                    eng.blocked(r[0], "www.youtube.com", t, null));
+        }
+        // (b) the page-host variants: the same essential hosts, each
+        // measured against every YouTube page host
+        String[] PAGES = {"www.youtube.com", "m.youtube.com", "music.youtube.com",
+                "tv.youtube.com", "www.youtube-nocookie.com", "youtu.be"};
+        String[] HOSTS = {"www.youtube.com", "m.youtube.com", "music.youtube.com",
+                "www.youtube-nocookie.com", "youtubei.googleapis.com",
+                "redirector.googlevideo.com", "rr1---sn-abc.googlevideo.com",
+                "manifest.googlevideo.com", "i.ytimg.com", "yt3.ggpht.com"};
+        for (String page : PAGES) {
+            for (String h : HOSTS) {
+                assertFalse("the tunnel must pipe " + h + " on a " + page + " page",
+                        tunnelRefuses(h, page));
+            }
+        }
+    }
+
     @Test
     public void majorSites_essentialHosts_areNeverRefused_byTheTunnel() {
+        ensureEngine();
         String[][] SITES = {
                 {"www.google.com", "www.google.com", "apis.google.com", "www.gstatic.com",
                         "fonts.gstatic.com", "accounts.google.com", "encrypted.google.com"},

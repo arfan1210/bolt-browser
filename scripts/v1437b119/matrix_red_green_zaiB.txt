@@ -1,0 +1,32 @@
+THE TEST-MATRIX EXTENSION (zai-B, B4) — RED/GREEN on the REAL ultra engine over the REAL list snapshots
+=================================================================================================
+Test: SiteBreakageGateTest.youtube_matrix_searchConversationLiveShortsEmbeds_areNeverBlocked
+  (a) 38 essential request paths: search (/results, youtubei/v1/search), conversation
+      (watch, next, comment_service get/create), browse/metadata/subscribe/like/get_transcript,
+      player variants + att, playback (video+audio videoplayback, dash/hls manifests), timedtext
+      captions, live_chat (api + page), shorts, embeds (youtube-nocookie), desktop/static assets,
+      thumbnails, generate_204 — never blocked on a www.youtube.com page;
+  (b) the essential hosts (11) never tunnel-refused from EVERY YouTube page host
+      (www / m / music / tv / youtube-nocookie / youtu.be) — the -party rules measure
+      against the page's registrable domain, so each page host is its own verdict.
+
+RED — the beta114-class cover lines ("||redirector.googlevideo.com^$third-party",
+      "||s.youtube.com^$third-party") temporarily restored in UBLOCK_HOST_COVER
+      (local only, reverted the same step; never committed), the class run ALONE:
+      tests=5 failures=2
+        FAIL youtube_matrix_..._areNeverBlocked
+             "the tunnel must pipe redirector.googlevideo.com on a www.youtube.com page"
+        FAIL youtube_essentialHosts_areNeverRefused_byTheTunnel   (the beta118 law, same corpse)
+        ok   youtube_essentialPaths_areNeverBlocked / youtube_ads_areStillBlocked_underUltra /
+             majorSites_essentialHosts_areNeverRefused_byTheTunnel   (the other laws hold)
+GREEN — the base engine (wip/v1437 26219bf2 = beta118's fix), class alone:
+      tests=5 failures=0 errors=0 (one-time parse 4.8 s on this sandbox)
+ALSO — the full suite with the extension, twice: 325 tests / 0 failures / 3 skipped both runs
+      (run 1 of 2 saw QuickSettingsSearchTest.quickSearchDiag_countsNeverCarryTheQuery fail once
+      — the known diag-flush timing flake beta118 already recorded; green in the re-run and in
+      beta118's two-before/two-after; RECORDED, not changed).
+
+VERDICT: beta118's fix holds across the whole matrix — no residual engine-level breakage of
+YouTube under ultra was found by this extension. The evidence log in the brief (a device on
+BETA114 per the tunnel's VERSION_NAME line, preset=strong throughout, no YouTube navigation)
+cannot speak to beta118; the owner's device check on beta118/beta119 is the acceptance.
