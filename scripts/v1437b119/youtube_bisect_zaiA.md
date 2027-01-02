@@ -81,7 +81,16 @@ script has run yet) — the whole payload, scriptlets included, runs on YouTube.
     19 search results, `ytcfg.set` is a function, and the player renders and plays
     (readyState 4, duration 213.1 s, 16.7 s of playback after `play()`).
 - **Interleaved trials** (same harness, same session, no-adblock baseline vs the fixed Ultra
-  payload — six pairs, `trials` rows committed in `youtube_trials_zaiA.tsv`).
+  payload; the rows are `youtube_trials_zaiA.tsv`):
+
+  | | runs | player rendered and played (213.1 s) | YouTube's bot-challenge variant | search results |
+  |---|---|---|---|---|
+  | no adblock at all (baseline) | 7 | 3 | 4 | 19 in every run |
+  | the fixed Ultra payload (+ the engine's blocked requests aborted) | 6 | 4 | 2 | 19 in every run |
+
+  Every trial of the fixed payload that was not a challenge variant played; no trial failed for a
+  payload reason (the base payload: 0 results and no player in 3 of 3). The challenge variant is
+  YouTube's answer to this datacenter session and hits the baseline more often than the payload.
 
 ## 6. What the fix does not touch
 

@@ -66,7 +66,7 @@ def dated_repoints(s):
         # "(the local baseline: " prefix)
         (LAB_OLD[len("(the local baseline: "):], LAB_NEW[len("(the local baseline: "):]),
         ('"332/0/0/3; beta119"', '"332/0/0/3; beta119"'),
-        ('== "330"', '== "330"'),
+        ('== "332"', '== "332"'),
         ('tally 332/0/0/3', 'tally 332/0/0/3'),
         ('byte-identical with the 332/0/0/3 label',
          'byte-identical with the 332/0/0/3 label'),

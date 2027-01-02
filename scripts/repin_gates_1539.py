@@ -26,7 +26,7 @@ def dated_repoints(s):
         ("instant_load_probe_beta117.py", "instant_load_probe_beta119.py"),
         ("instant_load_probe_beta117", "instant_load_probe_beta119"),
         ('"320/0/0/3; beta117"', '"332/0/0/3; beta119"'),
-        ('== "320"', '== "330"'),
+        ('== "320"', '== "332"'),
         ('tally 320/0/0/3', 'tally 332/0/0/3'),
         ('byte-identical with the 320/0/0/3 label',
          'byte-identical with the 332/0/0/3 label'),

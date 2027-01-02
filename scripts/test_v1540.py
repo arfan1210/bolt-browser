@@ -142,7 +142,8 @@ def main():
     ev = ""
     for p in ("scripts/v1437b119/youtube_bisect_zaiA.md", "scripts/v1437b119/ultra_youtube_scriptlet_rules_base.txt",
               "scripts/v1437b119/youtube_payload_sim.js", "scripts/v1437b119/bisect_mkvariant.js",
-              "scripts/v1437b119/yt_urls.tsv", "scripts/v1437b119/ultra_replay_214_requests.tsv"):
+              "scripts/v1437b119/yt_urls.tsv", "scripts/v1437b119/ultra_replay_214_requests.tsv",
+              "scripts/v1437b119/youtube_trials_zaiA.tsv", "scripts/v1437b119/ultra_lists_and_exceptions.md"):
         ev += rd(p)
     need("THE BISECT" in ev and "trusted-prevent-dom-bypass" in ev and len(ev) > 60000,
          "H8 the scriptlet evidence is committed (the bisect record, the rule table, the capture, the replay, the tools)")

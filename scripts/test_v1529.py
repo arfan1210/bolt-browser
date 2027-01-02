@@ -199,7 +199,8 @@ need(_m is not None and "beta108" in CI2, "G6 the CI label carries beta108 on bo
 if _m:
     # v1.4.37-beta113 re-point (zai-B): the TALLY is 276 — it diverged from
     # the versionCode (260) for the first time this round.
-    need(_m.group(1) in CI2 and _m.group(1) == "330"
+        # v1.4.37-beta119 integration re-point (zai-A): 330 -> 332 (two beta119 laws joined)
+    need(_m.group(1) in CI2 and _m.group(1) == "332"
          and CI1.count(_m.group(1) + "/0/0/3") == CI2.count(_m.group(1) + "/0/0/3"),
          "G7 both CI copies carry the same tally 332/0/0/3")
 need("python3 scripts/test_v1529.py" in REL and REL.index("test_v1528.py ||") < REL.index("test_v1529.py ||"),

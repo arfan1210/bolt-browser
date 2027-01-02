@@ -6,7 +6,7 @@ in every shape; relabels the CI Robolectric baseline 324/0/0/3 -> 332/0/0/3
 (beta119: CompatDiagTest +5 + SiteBreakageGateTest's matrix law +1);
 re-points the live rungs onto instant_load_probe_beta119.
 THE TALLY/VERSIONCODE DIVERGENCE LAW (standing since beta113): the
-Robolectric tally (330) and the versionCode (267) diverge — every tally-
+Robolectric tally (332) and the versionCode (267) diverge — every tally-
 shaped needle is audited by hand with a dated note.
 Idempotent; never touches itself or its own new probe/gate. The previous
 rung (test_v1539) is swept like every older rung (its probe name, label,
@@ -40,7 +40,7 @@ def dated_repoints(s):
         # the long cumulative needles: the new head lands AHEAD of the old one
         ("324/0/0/3; beta118: the emergency YouTube fix",
          NEW_LABEL_HEAD + "the emergency YouTube fix"),
-        ('== "324"', '== "330"'),
+        ('== "324"', '== "332"'),
         ('tally 324/0/0/3', 'tally 332/0/0/3'),
         ('byte-identical with the 324/0/0/3 label',
          'byte-identical with the 332/0/0/3 label'),
@@ -120,7 +120,7 @@ def main():
           % (len(changed), old_code, old_name, new_code, new_name))
     print("idempotence: run again — every count should be 0")
     print("TALLY-DIVERGENCE AUDIT: the sweep never touches a == NNN pair that")
-    print("means the TALLY (330) — those are pinned by hand with dated notes")
+    print("means the TALLY (332) — those are pinned by hand with dated notes")
 
 
 if __name__ == "__main__":
