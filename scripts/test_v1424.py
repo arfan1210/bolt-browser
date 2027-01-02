@@ -101,9 +101,9 @@ ar_code = strip(ar)
 bai_code = strip(bai)
 
 print("V0 — version + changelog")
-need(re.search(r"versionCode\s+266\b", gradle) is not None, "versionCode 266")
-need(re.search(r'versionName\s+"1\.4\.37-beta118"', gradle) is not None,
-     'versionName "1.4.37-beta118"')
+need(re.search(r"versionCode\s+267\b", gradle) is not None, "versionCode 267")
+need(re.search(r'versionName\s+"1\.4\.37-beta119"', gradle) is not None,
+     'versionName "1.4.37-beta119"')
 need("## [1.4.24]" in chg85, "the 1.4.24 About-changelog entry landed")  # v1.4.37-beta85 re-point (2026-12-27, the merge + the STABLE-ONLY array retirement)
 need("stale navigation" in chg85.lower(),
      "the changelog tells the navigation corpse story honestly")

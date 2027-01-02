@@ -564,90 +564,7 @@ candidate staged for beta110; see `scripts/v1437b109/TINYASR_DOSSIER.md`.
 ## THE BETA114 ROUND RECORD (2027-01-01, zai-A + zai-B — THE VOICE-OVERLAY FINISH + SIZE-DIET ROUND; v1.4.37-beta114 vc261, the THIRTY-FOURTH GitHub-built beta) — the record MOVED to MAINTAINER-ARCHIVE.md per the size policy (the beta116 round's own application; the live file stood at 60,160 B after the round record); its laws ride THE PRESERVATION LIST and the era rungs
 ## THE BETA115 ROUND RECORD (2027-01-01, zai-A + zai-B — THE VOICE-SHEET GEOMETRY/GLASS + DESIGN-CONSISTENCY AUDIT + CACHE-CAP TRUTH ROUND; v1.4.37-beta115 vc262, the THIRTY-FIFTH GitHub-built beta — likely the last before stable) — the record MOVED to MAINTAINER-ARCHIVE.md per the size policy (the beta117 round's own application; the live file stood at 61,841 B after the round record); its laws ride THE PRESERVATION LIST and the era rungs
 
-## THE BETA116 ROUND RECORD (2027-01-01, zai-A + zai-B — THE STORAGE-CONVERGENCE + OFFLINE-PAGES RELOCATION + VOICE-MODEL COMPRESSION-CYCLE + ICON-CONSISTENCY ROUND; v1.4.37-beta116 vc263, the THIRTY-SIXTH GitHub-built beta)
-
-- THE NEW STAY-UNTIL-RELEASE LAW (the owner's law, first applied this
-  round): zai-A never goes idle when its queue empties — it becomes the
-  CONTINUOUS REVIEWER of everything zai-B commits afterwards (integration,
-  ceremony, repin, records, HANDBACK, publish prep, the publish itself);
-  zai-B's tag+publish is GATED on zai-A's latest APPROVE line for the
-  pre-publish head in scripts/v1437b116/review_trail.md; post-publish
-  zai-A files the verification note (tag target, cert pin, /latest,
-  byte-identical assets, prerelease flags, main unmoved) — any mismatch
-  is next round's P0. Applied: the trail carries the verdict lines; the
-  177-vs-210 ladder question answered there (177 = the test_v* rung
-  file subset; the release battery is ~210 commands and stays zai-B's
-  pre-tag standard).
-- P1 THE DATA-AXIS CONVERGENCE LADDER (zai-B; the beta114 skip RETIRED):
-  a kept [U] class protects ONLY itself; the [C] data classes give
-  least-harm-first (snaps -> favicons -> the downloaded filter legs
-  OLDEST-FIRST — partial, the freshest leg survives — -> the beta114
-  escalation as the last rung, still kept-floor-gated); the honest
-  kept-remainder state (remainder=kept nonKept=<n>mb; skip=1 retired
-  with DATED era re-points: the beta114 probe G5 + the two skip-pin
-  CacheBudgetTest assertions); BOTH Clean doors run convergeSync (the
-  full budget pass inline on the door's worker thread, then the exit
-  sweep — the order matters: exit() must not find `running` held); the
-  chip row 32/42(default)/64/128 + a dynamic chip for a custom current
-  value. CacheGuard.kt (ladder ~:836-905, convergeSync, the chips at
-  SettingsItemsActivity ~:544-583).
-- P2 THE OFFLINE-PAGES RELOCATION (zai-B): util/OfflineStore.java — the
-  .mht bodies live in public Download/BoltOffline (MediaStore.Downloads,
-  29+): saveBody = pending -> copy -> byte-verify -> READ-BACK verify ->
-  finalize (a torn copy never reaches the visible folder); the stateless
-  list walks THREE stores (in-app, SAF, MediaStore — the folder IS the
-  record, clear-data cannot lose pages); the save door priority SAF ->
-  public store (new default) -> in-app (<29 honest fallback); the
-  DeepReclaim once-pass migration move-verify-then-drop (a failed body
-  stays in-app); the soft-delete's undo re-saves through the store.
-- P3 THE VOICE-MODEL COMPRESSION CYCLE (zai-A): the gz archive (33.4 MB
-  pack + 1.9 MB VAD, the pinned upstream bytes) is the AT-REST truth in
-  Data; the working copies (~40 MB) extract quickly on voice-open into
-  cacheDir (the CACHE column); close with keep ON evicts the working
-  copies ONLY when archiveReady (never zero copies); torn copies
-  self-heal; both missing = the honest download offer; the upgrade
-  migration re-gzips old installs (gunzip-back verified); at-rest voice
-  Data 42.3 -> ~35.6 MB. VoiceCycleTest (6 laws) + the measured math +
-  the REJECTED delete-archive variant in voice_compress_evidence.md.
-- P4 THE CLASS EXPLANATIONS + CAPS (zai-B): every named budget row
-  explains itself + its cap; App files itemizes its top-3 by size
-  (report()-time only — measure()'s hot path untouched); Unexplained
-  carries the <=0.5MB honesty law; Device-protected <= ~0.3MB.
-- P5 THE CHOOSER-ICON VERDICT (zai-A + zai-B concur): REFUSED with the
-  field evidence — the only runtime icon mechanism is the alias flip,
-  and alias-carried VIEW filters are the beta2 RMX2020 field corpse
-  (links often missed Bolt); the stale AppIconSwitch docstring that
-  still described the forbidden shape corrected with the citation
-  (AppIconSwitch.kt:61-84 era).
-- P6 THE AT-REST FILTERS LAW (zai-B): the downloaded builtin lists do
-  not survive at rest — the exit doors evict them whole at most once
-  per ~20h (the timestamp written FIRST; blocking never gaps: the
-  in-memory ruleset serves while the process lives, the bundled assets
-  after, fetchMissingAsync refetches at next start; ~5.4 MB network
-  ~1/day, the natural subscription cadence; the honest cost stated in
-  the sheet row).
-- THE HARNESS BUGS FOUND + FIXED (zai-B): (1) Prefs binds the FIRST
-  Robolectric app like Diag does — the beta116 tests WRITE prefs, so
-  CacheBudgetTest.resetSingletons now rebinds Prefs (a stale binding
-  leaked evictTo=64 across tests + pointed filtersDir at a wiped data
-  root); (2) the suite's first ParcelFileDescriptor use (the fake
-  MediaStore provider) needs --add-opens java.base/java.io (Robolectric's
-  FileDescriptorInterceptor reflects into FileDescriptor.fd on close) —
-  added to unitTests.all's jvmArgs (CI rides the same block; no gate
-  pins the block).
-- THE CEREMONY: versionCode 263 / 1.4.37-beta116; repin_gates_1537.py
-  (203 files, idempotent; LAB_OLD verified byte-identical against the
-  live label BEFORE the swap; the tally-divergence audit hand-checked
-  every == "298" pair = tally-shaped); test_v1537.py wired after
-  test_v1536; the three CHANGELOG windows recalibrated DATED
-  (30000->33000 / 24000->27000 / 32000->35000 — measured positions
-  32166 / 25276 / 32218); HANDBACK rebuilt as the ONE beta116 edition
-  (the honest storage math rides 0.5).
-- Robolectric 298/0/0/3 (286 + 6 VoiceCycleTest + 3 CacheBudgetTest v4
-  + 3 OfflineStoreMigrationTest).
-- PUBLISHED: see the tag trail in CHANGELOG + the publish evidence
-  under scripts/v1437b116/ (publish_meta.json, apk sha256/md5,
-  cert_pin) once the release lands.
+## THE BETA116 ROUND RECORD (2027-01-01, zai-A + zai-B — THE STORAGE-CONVERGENCE + OFFLINE-PAGES RELOCATION + VOICE-MODEL COMPRESSION-CYCLE + ICON-CONSISTENCY ROUND; v1.4.37-beta116 vc263, the THIRTY-SIXTH GitHub-built beta) — the record MOVED to MAINTAINER-ARCHIVE.md per the size policy (the beta119 round's own application, 2027-01-02; the live file stood at 55,605 B with the beta119 record pending); its laws ride THE PRESERVATION LIST, the era rungs, and scripts/v1437b116/ (the trail, the publish meta, the plans)
 
 ## THE BETA117 ROUND RECORD (2027-01-01, zai-1 + zai-2 — THE PERFORMANCE-RESTORATION + PRESET-UNIFICATION + VOICE-ARCHIVE-RELOCATION + FILE-DOOR/ICON-IDENTITY ROUND; v1.4.37-beta117 vc264, the THIRTY-SEVENTH GitHub-built beta) — the record MOVED to MAINTAINER-ARCHIVE.md per the size policy (the stable ceremony's own application; the live file stood at 57,275 B with the stable section pending); its laws ride THE PRESERVATION LIST, the era rungs, and scripts/v1437b117/ (the trail, the publish meta, the plans)
 
@@ -700,3 +617,70 @@ essential-host lists are the enforcement.
 - THE PRERELEASE LOGIC (already stable-capable in the workflow): the hyphen law — a tag/version without a dash runs NON-prerelease and the /latest law INVERTS (a stable BECOMES /latest on both repos; the beta law's FATAL check applies only to prereleases).
 - PUBLISH FACTS (VERIFIED, the download-back battery): CI run 53162241698 SUCCESS; tag v1.4.37 -> de59d5fa on main (the merge a3c2b262 + the run-1 needle fix); BOTH repos carry the release prerelease=FALSE and /latest moved v1.4.36 -> v1.4.37; APK Bolt-v1.4.37.apk 2,657,260 B, sha256 10ef5c67251a62bfdad2706c385c202ebd5913236c8a6d602d40ed192f659ac2 / md5 c3742d51cf99f75fe63552aaca410aaa, the two repos' copies BYTE-IDENTICAL (cmp); aapt2 badging versionCode='265' versionName='1.4.37'; the cert pin bcd57eb4...8ae4 EXACT on the downloaded asset. THE CEREMONY'S 3-RUN CI COST: run-1 the merged-tree lesson (the beta80-era arena-absence needle — the ladder must run on the MERGED commit, not the pre-merge branch; the owner's main-side arena track rides the merge); run-2 cancelled EXTERNALLY mid-Robolectric (healthy through build + the full 216-gate ladder; no release created; the same-commit re-fire decision recorded honestly); run-3 the SUCCESS. Full detail: scripts/v1437stable/ceremony.md + post_publish.md.
 
+
+## THE v1.4.37-beta119 ROUND (2027-01-02, zai-A + zai-B — THE ULTRA ADBLOCK YOUTUBE COMPATIBILITY HOTFIX: THE PROOF MATRIX + THE DIAGNOSTICS + THE TRANSPARENCY; versionCode 267, the THIRTY-NINTH GitHub-built beta) — the round continues as a BETA after the mistaken stable
+
+- THE STABLE MISTAKE, OWNED (the correction to the stable record above):
+  the stable ceremony's run-2 cancel was NOT noise — it was the OWNER'S
+  deliberate stop on zai-1's Ultra/YouTube report, and the same-commit
+  re-fire (run 3) published the defect as /latest. THE LAW: a
+  release-run cancel by the owner is a STOP signal, never a re-fire
+  candidate; ask before any re-fire. v1.4.37 (vc265) is live on both
+  repos carrying the defect; every beta118+ device updates past it in
+  place; the corrected stable is cut above a device-verified beta (the
+  owner's call — the FINAL REPORT's /latest recommendation).
+- THE BRIEF VERSUS THE TREE (zai-B's disagreements, with the evidence):
+  (1) the brief's job — find the filter list that breaks YouTube under
+  Ultra and whitelist or remove it — has no target: no list of the ultra
+  set blocks a YouTube essential host; the defect was Bolt's OWN
+  host-cover line on the video resolver (fixed + published in beta118,
+  6acd2f19). SiteBreakageGateTest's extended matrix (38 essential
+  request paths x every YouTube page host) is GREEN on the base engine
+  5/5 and RED only with the beta114-class cover lines restored (2/5 at
+  exactly the redirector refusal). (2) The brief's "beta118 vc265 /
+  beta119 vc266" is arithmetic — beta118 IS 266, so beta119 is 267.
+  (3) "/latest stays v1.4.36" is not the reality — /latest is v1.4.37.
+  (4) The brief's evidence log was captured on BETA114 (the tunnel
+  line's own version stamp), on the STRONG preset, with no YouTube
+  navigation — it cannot speak to beta118's fix. The owner's device
+  check is the acceptance.
+- P2.1 THE PRESET-SWITCH LINE: `filter preset switch old=<x> new=<y>
+  rules=<n> ms=<t> via=parse|swap` — one line per switch from BOTH apply
+  doors (the debounced parse's publish; the instant cached swap); a
+  light/core stage is not a switch; "off" prints for the Off stop.
+- P2.2 THE ESSENTIAL-BLOCK SAFETY NET: `filter blocked essential
+  host=<h> rule=<r> preset=<p> page=<base> leg=<leg> src=<webview|tunnel>`
+  — when anything blocks a compat-essential host (YouTube's + the major
+  sites' own; every googlevideo edge), the ONE funnel every consult path
+  shares (blocked() — the tunnel's host-root question, the WebView
+  intercept, the media pass) reports it once per host per published
+  build, naming the leg + the rule's anchor (explainBlock mirrors
+  blockedInner's precedence). IT ALLOWS NOTHING. The brief's word
+  "whitelisted" is deliberately not used: Bolt ships no YouTube
+  whitelist — the owner's checklist reads this line instead.
+- THE OPEN ITEM THE DIAGNOSTICS FOUND — THE DORMANT INSTANT SWAP:
+  tierStateKey is null whenever a derived list has no update file, and
+  the asset-backed Peter Lowe list (on in every tier) never has one
+  until "Update built-ins" runs — so the beta88 instant swap + the idle
+  precompile have been silent misses on default devices since beta88
+  (the field logs' `pl=asset`). beta119 NAMES the miss (`preset swap
+  miss … why=state-key-null`) and does NOT enable the path in a hotfix
+  (zero field miles — its own round). Full chain:
+  scripts/v1437b119/dormant_swap_zaiB.md.
+- THE TEST HARNESS LESSON: a gate that must boot ALONE loads the engine
+  lazily on its first test method — @BeforeClass runs before
+  Robolectric's registry is set and FilterEngine's <clinit> (Handler on
+  the main Looper) dies there; the gate had passed only in the full
+  suite's order.
+- THE TRANSPARENCY (P1.5): every built-in row names the presets that
+  carry it (the engine's own predicate); the Ultra row's
+  hold-to-explain carries the compatibility note; the dead "uBlock
+  tier" captions read Ultra.
+- THE ROBOLECTRIC TALLY: 330/0/0/3 (324 + CompatDiagTest +5 + the
+  matrix law +1). The round's probe: scripts/instant_load_probe_beta119
+  (RED on the beta118 head: 18 failures) -> GREEN on this tree; the
+  rung: scripts/test_v1540.py. Evidence: scripts/v1437b119/ (the trail,
+  both plans, both heartbeats, the matrix RED/GREEN, the dormant swap).
+- PUBLISH: gated on zai-A's APPROVE line for the pre-publish head (the
+  STAY-UNTIL-RELEASE law); the release rides GitHub Actions only; see
+  the tag trail in CHANGELOG + scripts/v1437b119/ once it lands.

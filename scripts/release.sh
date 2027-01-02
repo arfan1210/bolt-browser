@@ -2552,6 +2552,11 @@ python3 scripts/test_v1538.py || { echo "ERROR: beta117 gate failed"; exit 1; }
 # redirector.googlevideo.com / s.youtube.com are removed; SiteBreakageGateTest
 # is the permanent real-engine site-breakage law (+4: 320 -> 324).
 python3 scripts/test_v1539.py || { echo "ERROR: beta118 gate failed"; exit 1; }
+# v1.4.37-beta119 (2027-01-02): THE ULTRA ADBLOCK YOUTUBE COMPATIBILITY
+# HOTFIX — the proof matrix (SiteBreakageGateTest's YouTube matrix +1) + the
+# P2 diagnostics (CompatDiagTest +5: the preset-switch line from both apply
+# doors, the essential-block safety net) + the transparency (324 -> 330).
+python3 scripts/test_v1540.py || { echo "ERROR: beta119 gate failed"; exit 1; }
 
 # v1.4.37-beta85 (the feat/features-fixes -> wip/v1437 merge, 2026-12-27)
 # — THE FEAT GATE FAMILY WIRES THE MERGED TREE: the beta97/98/99 round

@@ -195,7 +195,7 @@ need(len(arr) == 27 and arr[0].startswith("1.4.19|")
      "D1 the 27-entry STABLE-ONLY array (the era zone [0..10] + the deep "
      "tail [11..26])")
 need(not any("|1.4.37-beta" in e for e in arr)
-     and not any(e.startswith("1.4.37-beta118") for e in arr)
+     and not any(e.startswith("1.4.37-beta119") for e in arr)
      and not any(e.startswith("1.4.36|") for e in arr),
      "D2 NO beta entry + NO modern entry rides the array (they live in "
      "CHANGELOG.md)")

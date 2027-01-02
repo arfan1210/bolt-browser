@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """test_v1455.py — the v1.4.37-beta35 gate (THE SCHEME-TRUTH ROUND;
-versionCode 266 / versionName "1.4.37-beta118"). The round's corpses, all
+versionCode 267 / versionName "1.4.37-beta119"). The round's corpses, all
 found in the field's own evidence and the live-page forensics this
 session (the adblock-tester scoring model fully decoded from the live
 bundle; the send-anywhere click window reasoned from the beta34
@@ -273,8 +273,8 @@ need("ui.postDelayed(() -> report.accept(readSurvivors(targets)), 350)" in BA
      "the survivor read rides the settle window")
 
 print("K. THE VERSION PINS")
-need("versionCode 266" in GRADLE, "versionCode 266")
-need('versionName "1.4.37-beta118"' in GRADLE, 'versionName "1.4.37-beta118"')
+need("versionCode 267" in GRADLE, "versionCode 267")
+need('versionName "1.4.37-beta119"' in GRADLE, 'versionName "1.4.37-beta119"')
 
 print()
 if FAILS:

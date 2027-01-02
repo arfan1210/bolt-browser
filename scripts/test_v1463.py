@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """test_v1463.py — the v1.4.37-beta43 gate (THE DARK-MODE-STICKS ROUND;
-versionCode 266 / versionName "1.4.37-beta118").
+versionCode 267 / versionName "1.4.37-beta119").
 ONE BUG ONLY (the brain's brief): dark-mode state doesn't stick / doesn't
 apply live — github/cricinfo revert to light seconds after going dark, and
 a per-site/global dark toggle needs a manual refresh. THE ROOT this round
@@ -175,8 +175,8 @@ need('"Save diagnostics (.txt)"' in BA
      "the one-tap Save-diagnostics door survives the round")
 
 print("H. THE VERSION PINS")
-need("versionCode 266" in GRADLE, "versionCode 266")
-need('versionName "1.4.37-beta118"' in GRADLE, 'versionName "1.4.37-beta118"')
+need("versionCode 267" in GRADLE, "versionCode 267")
+need('versionName "1.4.37-beta119"' in GRADLE, 'versionName "1.4.37-beta119"')
 
 print()
 if FAILS:

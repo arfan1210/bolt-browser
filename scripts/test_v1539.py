@@ -41,15 +41,15 @@ SECRET = re.compile(r"github_pat_[A-Za-z0-9_]{20,}|-----BEGIN (RSA |EC |OPENSSH 
 
 
 def main():
-    q = subprocess.run([sys.executable, os.path.join(ROOT, "scripts", "instant_load_probe_beta118.py")],
+    q = subprocess.run([sys.executable, os.path.join(ROOT, "scripts", "instant_load_probe_beta119.py")],
                        capture_output=True, text=True)
-    need(q.returncode == 0, "A1 instant_load_probe_beta118.py GREEN on this tree")
+    need(q.returncode == 0, "A1 instant_load_probe_beta119.py GREEN on this tree")
     if q.returncode != 0:
         print("      " + "\n      ".join((q.stdout + q.stderr).strip().split("\n")[-14:]))
     ci1 = rd(".github/workflows/release.yml")
     ci2 = rd("scripts/ci/release.yml")
     need(ci1 == ci2 and bool(ci1), "A2 both CI copies are byte-identical")
-    need("324/0/0/3; beta118" in ci1 and "324/0/0/3; beta118" in ci2,
+    need("330/0/0/3; beta119" in ci1 and "330/0/0/3; beta119" in ci2,
          "A3 both CI copies carry the 324/0/0/3 beta118 label")
     rel = rd("scripts/release.sh")
     need("python3 scripts/test_v1539.py" in rel
@@ -67,20 +67,20 @@ def main():
          "A8 the two wrong cover lines are absent from the engine (the fix survived the sweep)")
     cl = rd("CHANGELOG.md")
     top = re.search(r"^## \[(.*?)\]", cl, re.M)
-    need(bool(top) and top.group(1) == "1.4.37-beta118",
+    need(bool(top) and top.group(1) == "1.4.37-beta119",
          "A9 the CHANGELOG's top entry is beta118")
     need("THIS STABLE IS PUBLISHED WITH THIS DEFECT" in cl and "## [1.4.37] — 2027-01-01 (STABLE RELEASE" in cl,
          "A10 the published-with-the-defect stable keeps its entry with its honest status")
     trail = rd("scripts/v1437b118/review_trail.md")
     need(bool(trail) and "ROOT CAUSE" in trail, "A11 the round's trail is committed (the root-cause verdict)")
     gradle = rd("app/build.gradle")
-    need("versionCode 266" in gradle and 'versionName "1.4.37-beta118"' in gradle,
-         "A12 versionCode 266 / 1.4.37-beta118")
+    need("versionCode 267" in gradle and 'versionName "1.4.37-beta119"' in gradle,
+         "A12 versionCode 267 / 1.4.37-beta118")
     staged = ""
     for p in ("scripts/v1437b118/review_trail.md",
               "scripts/v1437b118/youtube_diag_before_after.txt",
               "scripts/v1437b118/effectiveness_and_rule_origin.md",
-              "scripts/instant_load_probe_beta118.py", "scripts/test_v1539.py",
+              "scripts/instant_load_probe_beta119.py", "scripts/test_v1539.py",
               "scripts/repin_gates_1539.py",
               "app/src/test/java/com/bolt/browser/util/SiteBreakageGateTest.java"):
         staged += rd(p)

@@ -8,7 +8,7 @@ silently weakened. The beta2 pre-release carries versionName
 the beta2 APK is a pre-release asset, the real 1.4.37 release re-runs
 this sweep with --restore to put the pins back before it tags main).
 
-Every 'versionName "1.4.37-beta118"' pin across the gate ladder (and its
+Every 'versionName "1.4.37-beta119"' pin across the gate ladder (and its
 message/escaped variants) moves to 'versionName "1.4.37-beta80"'.
 Nothing else changes. This script never touches itself (its own name is
 excluded below).
@@ -19,7 +19,7 @@ import sys
 
 def main():
     restore = "--restore" in sys.argv
-    old, new = ("1.4.37-beta6", "1.4.37-beta118") if restore else ("1.4.37", "1.4.37-beta6")
+    old, new = ("1.4.37-beta6", "1.4.37-beta119") if restore else ("1.4.37", "1.4.37-beta6")
     changed = []
     paths = [p for p in sorted(glob.glob("scripts/test_v*.py"))
              + sorted(glob.glob("scripts/repin_gates_*.py"))

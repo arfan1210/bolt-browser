@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""instant_load_probe_beta118.py — v1.4.37-beta108 (THE VOICE-MODEL SETTINGS
+"""instant_load_probe_beta119.py — v1.4.37-beta108 (THE VOICE-MODEL SETTINGS
 TRUTH + STORAGE DIET ROUND)'s RED->GREEN instrument. Started by Freebuff
 (8a70889f, 10 checks); extended by zai to the full law set.
 
@@ -60,8 +60,8 @@ TAB = rd("app/src/main/java/com/bolt/browser/core/Tab.java")
 VMT = rd("app/src/test/java/com/bolt/browser/util/VoiceModelsTest.java")
 
 print("A. the version")
-need("versionCode 266" in GRADLE and 'versionName "1.4.37-beta118"' in GRADLE,
-     "A1 versionCode 266 / 1.4.37-beta117")
+need("versionCode 267" in GRADLE and 'versionName "1.4.37-beta119"' in GRADLE,
+     "A1 versionCode 267 / 1.4.37-beta117")
 need("## [1.4.37-beta117]" in CHANGELOG, "A2 the CHANGELOG carries the beta108 entry")
 
 print("B. P1.1 THE PHANTOM SEARCH IS FIXED BY BUILDING THE ROWS")

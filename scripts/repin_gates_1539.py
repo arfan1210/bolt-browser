@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
 """repin_gates_1539.py — THE STANDING SWEEP for v1.4.37-beta118 (the
 emergency YouTube fix, 2027-01-02): re-points every older gate/probe
-CURRENT-version pin 265/"1.4.37" -> 266/"1.4.37-beta118" in every shape
+CURRENT-version pin 265/"1.4.37" -> 266/"1.4.37-beta119" in every shape
 (the 265/"1.4.37" pins are the stable ceremony's — that stable was never
 released: its run was cancelled on this defect); relabels the CI
 Robolectric baseline 320/0/0/3 -> 324/0/0/3 (beta118: SiteBreakageGateTest
-+4); re-points the live rungs onto instant_load_probe_beta118.
++4); re-points the live rungs onto instant_load_probe_beta119.
 THE TALLY/VERSIONCODE DIVERGENCE LAW (standing since beta113): the
 Robolectric tally (324) and the versionCode (266) diverge — every tally-
 shaped needle is audited by hand with a dated note.
@@ -15,7 +15,7 @@ import glob
 import os
 import sys
 
-OWN = ["scripts/test_v1539.py", "scripts/instant_load_probe_beta118.py",
+OWN = ["scripts/test_v1539.py", "scripts/instant_load_probe_beta119.py",
        "scripts/repin_gates_1539.py",
        # the previous round probe carries a HAND re-point for its CHANGELOG-top
        # needle (three entries: beta118 on top, the unpublished stable, beta117)
@@ -23,17 +23,17 @@ OWN = ["scripts/test_v1539.py", "scripts/instant_load_probe_beta118.py",
 
 def dated_repoints(s):
     for old, new in (
-        ("instant_load_probe_beta117.py", "instant_load_probe_beta118.py"),
-        ("instant_load_probe_beta117", "instant_load_probe_beta118"),
-        ('"320/0/0/3; beta117"', '"324/0/0/3; beta118"'),
-        ('== "320"', '== "324"'),
-        ('tally 320/0/0/3', 'tally 324/0/0/3'),
+        ("instant_load_probe_beta117.py", "instant_load_probe_beta119.py"),
+        ("instant_load_probe_beta117", "instant_load_probe_beta119"),
+        ('"320/0/0/3; beta117"', '"330/0/0/3; beta119"'),
+        ('== "320"', '== "330"'),
+        ('tally 320/0/0/3', 'tally 330/0/0/3'),
         ('byte-identical with the 320/0/0/3 label',
-         'byte-identical with the 324/0/0/3 label'),
+         'byte-identical with the 330/0/0/3 label'),
         ('r"(\\d+)/0/0/3; beta117"', 'r"(\\d+)/0/0/3; beta118"'),
-        ('RED-on-pristine-beta116 instrument', 'RED-on-pristine-beta117 instrument'),
-        ('the beta117 probe RETIRES', 'the beta118 probe RETIRES'),
-        ('m2.group(1) == "1.4.37"', 'm2.group(1) == "1.4.37-beta118"'),
+        ('RED-on-pristine-beta116 instrument', 'RED-on-pristine-beta118 instrument'),
+        ('the beta117 probe RETIRES', 'the beta119 probe RETIRES'),
+        ('m2.group(1) == "1.4.37"', 'm2.group(1) == "1.4.37-beta119"'),
     ):
         s = s.replace(old, new)
     return s

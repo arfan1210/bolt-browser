@@ -1,0 +1,5 @@
+# beta119 — the full Robolectric suite on the FINAL ceremony tree (zai-B, 2027-01-02)
+gradle :app:testDebugUnitTest — BUILD SUCCESSFUL in 2m 4s
+62 result files: tests 330 / failures 0 / errors 0 / skipped 3 (newest 19:55:29)
+CompatDiagTest 5/0/0/0 · SiteBreakageGateTest 5/0/0/0 · PresetUnificationTest 5/0/0/0
+ladder: scripts/run_gates.py 218/218 ALL GREEN (first run after the sweep); secret gate CLEAN

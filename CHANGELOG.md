@@ -1,5 +1,76 @@
 # Changelog
 
+## [1.4.37-beta119] — 2027-01-02 (THE ULTRA ADBLOCK YOUTUBE COMPATIBILITY HOTFIX — the proof matrix, the diagnostics, the transparency; the fix itself rode beta118)
+
+**versionCode 267 / "1.4.37-beta119".** Base: published beta118 vc266.
+
+**(a) THE BRIEF VERSUS THE TREE.** The round's brief asked to find the
+filter list that breaks YouTube under Ultra and whitelist or remove it.
+THE TREE ANSWERS: no list of the ultra set blocks a YouTube essential host
+— the defect was Bolt's OWN host-cover line on YouTube's video resolver,
+fixed and published in beta118. So beta119 does not re-fix it. The
+brief's "beta118 vc265 / beta119 vc266" is arithmetic (beta118 IS 266 —
+beta119 is 267); its "/latest stays v1.4.36" is not the reality (/latest is
+v1.4.37 — the stable, published with the defect, see (e)); and its evidence
+log was captured on a device running BETA114 (the tunnel line's own version
+stamp), on the STRONG preset, with no YouTube navigation in it — it cannot
+speak to beta118. The owner's device check on beta118+ is the acceptance.
+
+**(b) THE PROOF MATRIX (the brief's P1.3, on the REAL ultra engine over the
+REAL list snapshots).** SiteBreakageGateTest gains the law
+`youtube_matrix_searchConversationLiveShortsEmbeds_areNeverBlocked`: 38
+essential request paths (search, the watch/next conversation, comments,
+live chat, shorts, embeds, transcripts, video+audio playback, manifests,
+captions, statics, thumbnails) are never blocked on a YouTube page, and
+the essential hosts are never tunnel-refused from EVERY YouTube page host
+(www / m / music / tv / the nocookie embed host / youtu.be — the -party
+rules measure against the page's registrable domain, so each page host is
+its own verdict). RED with the beta114-class cover lines restored (2/5 at
+exactly the redirector refusal), GREEN on beta118's fix 5/5: the fix holds
+across the matrix; no residual engine-level breakage was found.
+
+**(c) P2.1 — THE PRESET-SWITCH LINE.** `filter preset switch old=<x>
+new=<y> rules=<n> ms=<t> via=parse|swap` — ONE line per switch from BOTH
+apply doors (the debounced parse's publish and the instant cached swap; a
+light/core stage is not a switch). `presetWord` prints "off" for the
+Off stop.
+
+**(d) P2.2 — THE ESSENTIAL-BLOCK SAFETY NET.** `filter blocked essential
+host=<h> rule=<r> preset=<p> page=<base> leg=<leg> src=<webview|tunnel>` —
+the compat-essential hosts (YouTube's and the major sites' own; every
+googlevideo edge) are never supposed to be blocked under any preset; when
+something does block one, the one funnel every consult path shares
+(blocked() — the tunnel's host-root question, the WebView intercept and
+the media pass all ride it) reports it once per host per published build,
+naming the leg and the rule's anchor. It allows nothing. (The brief's word
+"whitelisted" is deliberately not used: Bolt ships no YouTube whitelist.)
+
+**(e) THE STABLE.** v1.4.37 (versionCode 265) IS published on both repos
+and IS /latest — carrying the Ultra defect — because its second CI run was
+re-fired after the owner's deliberate cancel (a stop signal misread; the
+lesson is recorded in MAINTAINER). Every beta118+ device updates past it
+in place; the corrected stable is cut above beta118 once the owner's
+device check passes.
+
+**(f) AN OPEN ITEM THE DIAGNOSTICS FOUND — THE DORMANT INSTANT SWAP.**
+The beta88 instant tier swap and the idle precompile have been silent
+misses on any device that never ran "Update built-ins": the tier cache's
+key is null whenever a derived list has no update file, and the bundled
+Peter Lowe list (on in every tier) never has one by default. beta119 NAMES
+the miss (`preset swap miss … why=state-key-null`) and does NOT enable the
+path (zero field miles — its own round). Full chain + fix shape:
+scripts/v1437b119/dormant_swap_zaiB.md.
+
+**(g) THE TRANSPARENCY (the brief's P1.5).** Every built-in list row names
+the presets that carry it (derived from the engine's own predicate); the
+Ultra row's hold-to-explain carries the compatibility note; the extra-list
+captions' dead "uBlock tier" words read Ultra (the beta117 unification).
+
+**Also this round:** SiteBreakageGateTest boots alone (the lazy one-time
+load — its @BeforeClass run died on Robolectric's unset registry).
+Robolectric 330/0/0/3 (324 + CompatDiagTest +5 + the matrix law +1).
+
+
 ## [1.4.37-beta118] — 2027-01-02 (EMERGENCY FIX — Ultra no longer breaks YouTube; the stable blocker)
 
 **versionCode 266 / "1.4.37-beta118".** THE OWNER'S REPORT under the

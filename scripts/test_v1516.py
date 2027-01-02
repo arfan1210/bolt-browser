@@ -68,8 +68,8 @@ HAND = rd("HANDBACK.md")
 MAINT = rd("MAINTAINER.md")
 
 print("A. THE VERSION STAMP + THE ROUND'S IDENTITY")
-need("versionCode 266" in GRADLE, "A1 versionCode 266")
-need('versionName "1.4.37-beta118"' in GRADLE, "A2 versionName 1.4.37-beta117")
+need("versionCode 267" in GRADLE, "A1 versionCode 267")
+need('versionName "1.4.37-beta119"' in GRADLE, "A2 versionName 1.4.37-beta117")
 need("## [1.4.37-beta117]" in CHANGELOG,
      "A3 the CHANGELOG carries the beta95 entry at the top")
 need("Round 4" in CHANGELOG.split("## [1.4.37-beta117]")[1][:400],
@@ -142,11 +142,11 @@ need("AES/CBC/NoPadding" not in CD,
      "E4 RETIRED: the decrypt Sim no longer runs here (test_v1517's E3 runs SimMerge); "
      "the AES path is gone from CookieDb")
 r = subprocess.run([sys.executable,
-                    os.path.join(ROOT, "scripts/instant_load_probe_beta118.py")],
+                    os.path.join(ROOT, "scripts/instant_load_probe_beta119.py")],
                    capture_output=True, text=True)
 need(r.returncode == 0,
-     "E5 the probe is GREEN on this tree (instant_load_probe_beta118 — the "
-     "RED-on-pristine-beta117 instrument; the beta102 probe RETIRES behind "
+     "E5 the probe is GREEN on this tree (instant_load_probe_beta119 — the "
+     "RED-on-pristine-beta118 instrument; the beta102 probe RETIRES behind "
      "it, the standing convention)")
 
 print("F. THE STANDING INVARIANTS")

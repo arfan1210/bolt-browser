@@ -64,8 +64,8 @@ WT = rd_opt("app/src/test/java/com/bolt/browser/util/WorkspacesTabTest.java")
 print("A. the version")
 # v1.4.37-beta116 re-point (2027-01-01, zai-A sweep): the version pin
 # rides the repin convention (the beta105-108 probes' own form).
-need("versionCode 266" in GRADLE
-     and 'versionName "1.4.37-beta118"' in GRADLE,
+need("versionCode 267" in GRADLE
+     and 'versionName "1.4.37-beta119"' in GRADLE,
      "A1 build.gradle 251 / 1.4.37-beta104")
 need("## [1.4.37-beta104]" in CHANGELOG,
      "A2 the CHANGELOG carries the beta104 entry")

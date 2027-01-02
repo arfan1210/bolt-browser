@@ -82,8 +82,8 @@ if os.path.exists(redp):
     REDTXT = open(redp, encoding="utf8", errors="replace").read()
 
 print("A. P0 DROP BALANCED (the 4-stop pill; distinct colors; the picker)")
-need("versionCode 266" in GRADLE
-     and 'versionName "1.4.37-beta118"' in GRADLE,
+need("versionCode 267" in GRADLE
+     and 'versionName "1.4.37-beta119"' in GRADLE,
      "A1 the source of truth: build.gradle 236 / 1.4.37-beta117")
 need('val NAMES = arrayOf("Off", "Low", "Strong", "Ultra")' in SLC,
      "A2 the 4-stop NAMES (the Balanced stop retired from the pill)")
@@ -286,7 +286,7 @@ need("no auto-skip" in BA and "Userscripts cover sponsor-skipping" in BA,
      "F6 the removal is DATED at the arm's own site (the paper trail)")
 
 print("G. THE VERSION STAMP + THE WIRING + THE PROOF INSTRUMENT")
-need(CHG.find("## [1.4.37-beta118]") == CHG.find("## ["),  # v1.4.37 stable re-point (2027-01-01): the top entry is the STABLE one
+need(CHG.find("## [1.4.37-beta119]") == CHG.find("## ["),  # v1.4.37 stable re-point (2027-01-01): the top entry is the STABLE one
      "G1 the CHANGELOG top is the beta89 entry (newest first)")
 aboutArr = STRINGS.split('<string-array name="about_changelog">')
 need(len(aboutArr) > 1 and "beta89" not in aboutArr[1][:4000],
@@ -310,11 +310,11 @@ need(REDTXT != "" and "  FAIL" in REDTXT,
      "G7 the RED transcript rides scripts/v1437b89/red_feel_probe.txt "
      "(the count from the transcript, never prose)")
 r = subprocess.run([sys.executable,
-                    os.path.join(ROOT, "scripts/instant_load_probe_beta118.py")],
+                    os.path.join(ROOT, "scripts/instant_load_probe_beta119.py")],
                    capture_output=True, text=True)
 need(r.returncode == 0,
      "G8 the probe is GREEN on this tree (instant_load_probe_beta100 — "
-     "the RED-on-pristine-beta117 instrument; the beta102 probe RETIRES "
+     "the RED-on-pristine-beta118 instrument; the beta102 probe RETIRES "
      "behind it, the standing convention)")
 
 print()

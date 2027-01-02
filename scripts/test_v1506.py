@@ -216,7 +216,7 @@ need(len(arr) == 27 and arr[0].startswith("1.4.19|")
      and arr[10].startswith("1.4.9|") and arr[26].startswith("1.3.94|"),
      "D1 the 27-entry array (era zone [0..10] + deep tail [11..26])")
 need(not any("|1.4.37-beta" in e for e in arr)
-     and not any(e.startswith("1.4.37-beta118") for e in arr)
+     and not any(e.startswith("1.4.37-beta119") for e in arr)
      and not any(e.startswith("1.4.36|") for e in arr),
      "D2 NO beta + NO modern entry rides the array (CHANGELOG.md is the "
      "home)")
@@ -224,7 +224,7 @@ need("THE STABLE-ONLY ARRAY RETIREMENT" in STRS,
      "D3 the retirement banner")
 need("for (e in entries.take(9))" in AB,
      "D4 the nine-line law (the newest nine stables)")
-need(CHG.startswith("# Changelog\n\n## [1.4.37-beta118]"),  # v1.4.37 stable re-point (2027-01-01): the top entry is the STABLE one
+need(CHG.startswith("# Changelog\n\n## [1.4.37-beta119]"),  # v1.4.37 stable re-point (2027-01-01): the top entry is the STABLE one
      "D5 beta85 rides CHANGELOG.md ONLY (the dec-4 law)")
 need(CHG.find("## [1.4.37-beta69]") != -1
      and CHG.find("## [1.4.36]") != -1,
@@ -259,15 +259,15 @@ need('prefs.set("darkEngineE2", nativeOn);' in APP
      "E4 the engine row's PAIR law + the E2 default true")
 
 print("F. THE VERSION STAMP + THE WIRING")
-need("versionCode 266" in GRADLE
-     and 'versionName "1.4.37-beta118"' in GRADLE,
+need("versionCode 267" in GRADLE
+     and 'versionName "1.4.37-beta119"' in GRADLE,
      "F1 the source of truth: build.gradle 232 / 1.4.37-beta117")
 need(('CHG.find("## [1.4.37-' in rd("scripts/test_v1505.py"))
      or ('"## [1.4.37-beta69]" in CHG' in rd("scripts/test_v1505.py")),
      "F2 test_v1505's beta-entry pins ride CHANGELOG.md")
-need('"versionCode 266" in GR' in rd("scripts/test_beta97_round.py")
-     and '"versionCode 266" in GR' in rd("scripts/test_beta98_round.py")
-     and '"versionCode 266" in GR' in rd("scripts/test_beta99_round.py"),
+need('"versionCode 267" in GR' in rd("scripts/test_beta97_round.py")
+     and '"versionCode 267" in GR' in rd("scripts/test_beta98_round.py")
+     and '"versionCode 267" in GR' in rd("scripts/test_beta99_round.py"),
      "F3 the feat gates ride the WIP numbering (232/beta85)")
 need("python3 scripts/test_v1506.py" in REL,
      "F4 this rung wired into release.sh (after test_v1505, before the "
@@ -290,11 +290,11 @@ need(REDTXT != "" and "  FAIL" in REDTXT,
      "F9 the RED transcript rides scripts/v1437b85/red_merge_tactile_"
      "probe.txt (the count from the transcript, never prose)")
 r = subprocess.run([sys.executable,
-                    os.path.join(ROOT, "scripts/instant_load_probe_beta118.py")],
+                    os.path.join(ROOT, "scripts/instant_load_probe_beta119.py")],
                    capture_output=True, text=True)
 need(r.returncode == 0,
-     "F10 the probe is GREEN on this tree (instant_load_probe_beta118 — the "
-     "RED-on-pristine-beta117 instrument; the beta102 probe RETIRES behind "
+     "F10 the probe is GREEN on this tree (instant_load_probe_beta119 — the "
+     "RED-on-pristine-beta118 instrument; the beta102 probe RETIRES behind "
      "it, the standing convention)")
 need(WF == rd("scripts/ci/release.yml"),
      "F11 the two workflow copies stay byte-identical (the beta81 law)")

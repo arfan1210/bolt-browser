@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """test_v1437m.py — the v1.4.37-beta12 gate (THE MATRIX ROUND; versionCode
-159 / versionName "1.4.37-beta118"; the beta12 PRE-RELEASE on BOTH repos,
+159 / versionName "1.4.37-beta119"; the beta12 PRE-RELEASE on BOTH repos,
 /latest keeps serving 150/1.4.36). The maintainer's field round, seven asks:
 
   A  P3 — THE 4x4 MATRIX + THE RISE WINDOW: "make the quick settings
@@ -314,9 +314,9 @@ need("quickActionStrip(stripActs)" in mm
 print()
 print("H. VERSION PINS + THE DOCS")
 print("-" * 64)
-need("versionCode 266" in GRADLE, "build.gradle versionCode 266")
-need('versionName "1.4.37-beta118"' in GRADLE, 'build.gradle versionName "1.4.37-beta118"')
-m = re.search(r"^## \[1\.4\.37-beta118\]", CHANGELOG, re.M)
+need("versionCode 267" in GRADLE, "build.gradle versionCode 267")
+need('versionName "1.4.37-beta119"' in GRADLE, 'build.gradle versionName "1.4.37-beta119"')
+m = re.search(r"^## \[1\.4\.37-beta119\]", CHANGELOG, re.M)
 need(m is not None, "the CHANGELOG carries the [1.4.37-beta12] section")
 need("test_v1437m.py" in REL, "the 104th rung wired into release.sh")
 need(REL.find("test_v1437m.py") > REL.find("test_v1437l.py"),

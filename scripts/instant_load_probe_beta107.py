@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""instant_load_probe_beta118.py — v1.4.37-beta107 (THE DEFAULT-SIZE TRUTH +
+"""instant_load_probe_beta119.py — v1.4.37-beta107 (THE DEFAULT-SIZE TRUTH +
 SPLIT CONTROL ROUND)'s RED->GREEN instrument.
 
 RED exit-1-BY-DESIGN on the pristine beta106 tree (253 / 1.4.37-beta106: the
@@ -67,8 +67,8 @@ SRT = rd_opt("app/src/test/java/com/bolt/browser/util/SplitRatioTest.java")
 R2T = rd_opt("app/src/test/java/com/bolt/browser/core/ReclaimV2Test.java")
 
 print("A. the version")
-need("versionCode 266" in GRADLE and 'versionName "1.4.37-beta118"' in GRADLE,
-     "A1 versionCode 266 / 1.4.37-beta117")
+need("versionCode 267" in GRADLE and 'versionName "1.4.37-beta119"' in GRADLE,
+     "A1 versionCode 267 / 1.4.37-beta117")
 need("## [1.4.37-beta117]" in CHANGELOG, "A2 the CHANGELOG carries the beta107 entry")
 
 print("B. P1.1 THE HOARD IS NAMED (every class, no faceless 'other')")

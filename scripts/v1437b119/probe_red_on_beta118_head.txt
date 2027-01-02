@@ -1,0 +1,38 @@
+A. THE PUBLISH GATE (the version ceremony — RED until then, by design)
+  FAIL: A1 versionCode 267 / 1.4.37-beta119 (266 is beta118's — the brief's 266 is the brain's arithmetic slip)
+  FAIL: A2 the CHANGELOG carries the beta119 entry on top; the beta118 entry below it is untouched (history never rewritten)
+  FAIL: A3 the new rung test_v1540.py exists and is wired into release.sh
+  FAIL: A4 both CI copies are byte-identical and carry the 330/0/0/3 beta119 label
+B. THE PROOF MATRIX (the brief's P1.3 on the real ultra engine)
+  FAIL: B1 SiteBreakageGateTest carries 5 laws (beta118's 4 + the matrix)
+  FAIL: B2 the matrix names search / comments / live chat / embeds / captions
+  FAIL: B3 the essential hosts are measured from EVERY YouTube page host (the -party rules change with it)
+  FAIL: B4 the gate boots alone (the lazy one-time load; the @BeforeClass corpse retired)
+C. P2.1 — THE PRESET-SWITCH LINE (both apply doors)
+  FAIL: C1 the line rides the engine (CODE, not a comment)
+  FAIL: C2 BOTH doors: the debounced parse's publish AND the instant cached swap
+  FAIL: C3 a light/core stage is not a switch (the full publish's count is the tier's)
+  FAIL: C4 the old= preset is the LAST PUBLISHED build's (never a guess)
+D. P2.2 — THE ESSENTIAL-BLOCK SAFETY NET
+  FAIL: D1 the compat set names YouTube's essentials and never an ad host
+  FAIL: D2 every googlevideo edge host is essential (YouTube's own media CDN)
+  FAIL: D3 the net rides the ONE funnel every consult path shares (blocked requests only — the allow path pays nothing)
+  FAIL: D4 the line names host / rule / preset / page / leg / src
+  FAIL: D5 the provenance walker (diagnostic only, never on the consult path)
+  FAIL: D6 once per host per published build (a new build re-reports)
+  FAIL: D7 the word 'whitelisted' is deliberately not the line's (Bolt ships no YouTube whitelist)
+E. P1.5 — THE TRANSPARENCY
+  FAIL: E1 the tier words derive from the engine's own predicate
+  FAIL: E2 every built-in row names the presets that carry it
+  FAIL: E3 the Ultra row's hold-to-explain carries the compatibility note
+  FAIL: E4 the dead 'uBlock tier' words read Ultra in every USER-FACING string (the toast included; the beta117 unification)
+  FAIL: E5 the stale beta88 doc paragraph at presetCatalogOn carries its dated supersede
+F. THE DORMANT INSTANT SWAP — NAMED, NOT ENABLED
+  FAIL: F1 the swap miss is NAMED (the beta88 instant swap has been a silent miss on any device without the Peter Lowe update file)
+  ok:   F2 the guard itself is UNCHANGED (enabling a zero-field-miles path is not a hotfix's work — its own round)
+G. THE BEHAVIOUR PINS
+  FAIL: G1 CompatDiagTest carries 5 laws
+  FAIL: G2 the five laws: both doors / the named miss / the net / the walker / the set
+
+instant_load_probe_beta119: 27 FAILURE(S) — tree=/tmp/b118_head
+rc=1

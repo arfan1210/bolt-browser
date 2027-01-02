@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""instant_load_probe_beta118.py — v1.4.37-beta112 (SPLIT-CHROME + VOICE-TRUTH).
+"""instant_load_probe_beta119.py — v1.4.37-beta112 (SPLIT-CHROME + VOICE-TRUTH).
 
 RED->GREEN instrument for the beta112 round. RED on the published beta111
 head (tag v1.4.37-beta111 -> 83eee0d6, vc258); GREEN on the fixed tree.
@@ -16,7 +16,7 @@ The P1 mirror feeds the EXACT event shape that produced the owner's
 `voice tinyasr finish mode=reset commits=43 words=0` + `result=committed
 src=live len=89` (the doubled sentence) and asserts ONE sentence.
 
-Usage: instant_load_probe_beta118.py [TREE]
+Usage: instant_load_probe_beta119.py [TREE]
 """
 import json
 import os

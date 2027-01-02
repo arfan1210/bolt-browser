@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""instant_load_probe_beta118.py — v1.4.37-beta106 (THE STORAGE-TRUTH +
+"""instant_load_probe_beta119.py — v1.4.37-beta106 (THE STORAGE-TRUTH +
 ADJUSTABLE-SPLIT ROUND)'s RED->GREEN instrument.
 
 RED exit-1-BY-DESIGN on the pristine beta105 tree (252 / 1.4.37-beta105:
@@ -72,8 +72,8 @@ SRT = rd_opt("app/src/test/java/com/bolt/browser/util/SplitRatioTest.java")
 CB = rd_opt("app/src/test/java/com/bolt/browser/util/CacheBudgetTest.java")
 
 print("A. the version")
-need("versionCode 266" in GRADLE and 'versionName "1.4.37-beta118"' in GRADLE,
-     "A1 versionCode 266 / 1.4.37-beta117")
+need("versionCode 267" in GRADLE and 'versionName "1.4.37-beta119"' in GRADLE,
+     "A1 versionCode 267 / 1.4.37-beta117")
 need("## [1.4.37-beta117]" in CHANGELOG, "A2 the CHANGELOG carries the beta106 entry")
 
 print("B. THE REGISTRY TRUTH (P1.3 — the close-time reclaim fires on device)")

@@ -415,11 +415,14 @@ public class FilterListsActivity extends BaseListActivity {
         r.checked = on;
         r.switchChange = (b, enable) -> {
             if (FilterEngine.presetCatalogOn(prefs.filterPreset(), key)) {
-                // the ublock tier owns the whole catalog: a manual off is
+                // the ultra tier owns the whole catalog: a manual off is
                 // refused with the honest word (switch to Low for the
                 // manual opt-in mode — beta89: the Balanced row is gone).
+                // v1.4.37-beta119 (zai-B): the toast names the live tier
+                // (uBlock merged into Ultra at beta117 — the probe's E4
+                // caught the last user-facing dead word).
                 if (!enable) Fx.toast(this,
-                        "Part of the uBlock tier — pick Low to turn it off");
+                        "Part of the Ultra tier — pick Low to turn it off");
                 refresh();
                 return;
             }

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """test_v1438.py — the v1.4.37-beta18 gate (THE 4×3 + FONTS + TAB-SAFETY +
-EASIER-CLOSE + uBO ROUND; versionCode 266 / versionName "1.4.37-beta118").
+EASIER-CLOSE + uBO ROUND; versionCode 267 / versionName "1.4.37-beta119").
 The maintainer's round asks:
 
   A  P1 — THE 4×3 MATRIX LAW: "Lets make the quick settings 4*3 matrix
@@ -287,9 +287,9 @@ need("Peter Lowe" in THIRD and "uBlock filters" in THIRD,
 
 print("F. THE VERSION PINS")
 print("-" * 64)
-need("versionCode 266" in GRADLE
-     and 'versionName "1.4.37-beta118"' in GRADLE,
-     "the badge pins versionCode 266 / versionName 1.4.37-beta18")
+need("versionCode 267" in GRADLE
+     and 'versionName "1.4.37-beta119"' in GRADLE,
+     "the badge pins versionCode 267 / versionName 1.4.37-beta18")
 
 print()
 if FAILS:

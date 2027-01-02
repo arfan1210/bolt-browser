@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""instant_load_probe_beta118.py — v1.4.37-beta117 (THE PERFORMANCE-
+"""instant_load_probe_beta119.py — v1.4.37-beta117 (THE PERFORMANCE-
 RESTORATION + PRESET-UNIFICATION + VOICE-ARCHIVE-RELOCATION + FILE-DOOR/
 ICON-IDENTITY ROUND)'s RED->GREEN instrument.
 
@@ -80,12 +80,12 @@ VAT = rd("app/src/test/java/com/bolt/browser/util/VoiceArchiveHomeTest.java")
 VCT = rd("app/src/test/java/com/bolt/browser/util/VoiceCycleTest.java")
 
 print("A. THE PUBLISH GATE (zai-2's version ceremony — RED until then, by design)")
-need("versionCode 266" in GRADLE and 'versionName "1.4.37-beta118"' in GRADLE,
-     "A1 versionCode 266 / 1.4.37 (v1.4.37 STABLE re-point, 2027-01-01: "
+need("versionCode 267" in GRADLE and 'versionName "1.4.37-beta119"' in GRADLE,
+     "A1 versionCode 267 / 1.4.37 (v1.4.37 STABLE re-point, 2027-01-01: "
      "the stable ceremony — the sweep + this dated needle)")
 # v1.4.37-beta118 re-point (2027-01-02): the top entry is beta118 now; the
 # stable entry (never published) and the historical beta117 entry stay below it
-need("## [1.4.37-beta118] — 2027-01-02 (EMERGENCY FIX" in CHANGELOG
+need("## [1.4.37-beta119] — 2027-01-02 (EMERGENCY FIX" in CHANGELOG
      and "## [1.4.37] — 2027-01-01 (STABLE RELEASE" in CHANGELOG
      and "## [1.4.37-beta117]" in CHANGELOG,
      "A2 (beta118 re-point) the CHANGELOG carries the beta118 entry on top, the stable entry AND "

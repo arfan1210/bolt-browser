@@ -67,8 +67,8 @@ CCT = rd("app/src/test/java/com/bolt/browser/core/CookieDbTest.java")
 CJ = rd("app/src/test/java/com/bolt/browser/ui/ContainerCookieJarTest.java")
 
 print("A. THE VERSION STAMP + THE ROUND'S IDENTITY")
-need("versionCode 266" in GRADLE, "A1 versionCode 266")
-need('versionName "1.4.37-beta118"' in GRADLE, "A2 versionName 1.4.37-beta117")
+need("versionCode 267" in GRADLE, "A1 versionCode 267")
+need('versionName "1.4.37-beta119"' in GRADLE, "A2 versionName 1.4.37-beta117")
 need("## [1.4.37-beta117]" in CHANGELOG,
      "A3 the CHANGELOG carries the beta94 entry at the top")
 need("Round 4" in CHANGELOG.split("## [1.4.37-beta117]")[1][:400],
@@ -141,11 +141,11 @@ need("SEED_NONE = 0, SEED_PENDING = 1, SEED_DONE = 2, SEED_FAILED = 3" in BA
      and "containerNavDone.add(mc.profileId);" in BA,
      "E4 the seed-once machine, the retry, the bounded await, the mid-flow ban")
 r = subprocess.run([sys.executable,
-                    os.path.join(ROOT, "scripts/instant_load_probe_beta118.py")],
+                    os.path.join(ROOT, "scripts/instant_load_probe_beta119.py")],
                    capture_output=True, text=True)
 need(r.returncode == 0,
-     "E5 the probe is GREEN on this tree (instant_load_probe_beta118 — the "
-     "RED-on-pristine-beta117 instrument; the beta102 probe RETIRES behind "
+     "E5 the probe is GREEN on this tree (instant_load_probe_beta119 — the "
+     "RED-on-pristine-beta118 instrument; the beta102 probe RETIRES behind "
      "it, the standing convention)")
 
 print("F. THE STANDING INVARIANTS")

@@ -246,9 +246,9 @@ need("rst.uxBarHop = srcOk && windowOk && noUserDown" in BA
      "the beta75 redirect-hop detector + the SERP preconnect stay")
 
 print("E. THE VERSION PINS + THE ABOUT ORDER + THE WIRING")
-need("versionCode 266" in GRADLE
-     and 'versionName "1.4.37-beta118"' in GRADLE,
-     "build.gradle: versionCode 266 / versionName 1.4.37-beta117")
+need("versionCode 267" in GRADLE
+     and 'versionName "1.4.37-beta119"' in GRADLE,
+     "build.gradle: versionCode 267 / versionName 1.4.37-beta117")
 need(CH.find("## [1.4.37-beta76]") < CH.find("## [1.4.37-beta75]")  # v1.4.37-beta85 re-point (2026-12-27): the beta-entry pin rides CHANGELOG.md now — the About array is STABLE-ONLY (the array retirement law); the entries' ORDER lives in the full history file (newest section first)
      and CH.find("## [1.4.37-beta75]") < CH.find("## [1.4.37-beta74]"),
      "the About changelog order (beta76 at [0], beta75 slid to [1], "

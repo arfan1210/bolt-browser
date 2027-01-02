@@ -72,12 +72,18 @@ def _code(text, needle):
     return False
 
 print("A. THE PUBLISH GATE (the version ceremony — RED until then, by design)")
-need("versionCode 266" in GRADLE and 'versionName "1.4.37-beta118"' in GRADLE,
-     "A1 versionCode 266 / 1.4.37-beta118 (265 is the unreleased stable ceremony's)")
-need("## [1.4.37-beta118] — 2027-01-02 (EMERGENCY FIX" in CHANGELOG
+# v1.4.37-beta119 re-point (2027-01-02, zai-B): the live version moved on
+# (267 / beta119 — the beta119 hotfix over this fix); this older probe's
+# version needle follows the live tree like every swept rung
+need("versionCode 267" in GRADLE and 'versionName "1.4.37-beta119"' in GRADLE,
+     "A1 versionCode 267 / 1.4.37-beta119 (the live version — beta119 rides over this fix)")
+# v1.4.37-beta119 re-point (2027-01-02): the beta119 entry sits on top now; the
+# beta118 entry, the stable entry (published with the defect) stay below it
+need("## [1.4.37-beta119] — 2027-01-02 (THE ULTRA ADBLOCK YOUTUBE" in CHANGELOG
+     and "## [1.4.37-beta118] — 2027-01-02 (EMERGENCY FIX" in CHANGELOG
      and "## [1.4.37] — 2027-01-01 (STABLE RELEASE" in CHANGELOG
      and "THIS STABLE IS PUBLISHED WITH THIS DEFECT" in CHANGELOG,
-     "A2 the CHANGELOG carries the beta118 entry on top, the stable entry below it with its honest PUBLISHED-WITH-THIS-DEFECT status (history never rewritten)")
+     "A2 (beta119 re-point) the CHANGELOG carries the beta119 entry on top, the beta118 entry and the stable entry (with its honest PUBLISHED-WITH-THIS-DEFECT status) below it (history never rewritten)")
 need("test_v1539" in RELEASE and _file("scripts/test_v1539.py"),
      "A3 the new rung test_v1539.py exists and is wired into release.sh")
 

@@ -11150,3 +11150,88 @@ independent reviewer/fixer + the SOLE publisher.
   the STAY-UNTIL-RELEASE law): see the tag trail in CHANGELOG + the
   evidence under scripts/v1437b117/ once the release lands.
 
+## THE BETA116 ROUND RECORD (2027-01-01, zai-A + zai-B — THE STORAGE-CONVERGENCE + OFFLINE-PAGES RELOCATION + VOICE-MODEL COMPRESSION-CYCLE + ICON-CONSISTENCY ROUND; v1.4.37-beta116 vc263, the THIRTY-SIXTH GitHub-built beta)
+
+- THE NEW STAY-UNTIL-RELEASE LAW (the owner's law, first applied this
+  round): zai-A never goes idle when its queue empties — it becomes the
+  CONTINUOUS REVIEWER of everything zai-B commits afterwards (integration,
+  ceremony, repin, records, HANDBACK, publish prep, the publish itself);
+  zai-B's tag+publish is GATED on zai-A's latest APPROVE line for the
+  pre-publish head in scripts/v1437b116/review_trail.md; post-publish
+  zai-A files the verification note (tag target, cert pin, /latest,
+  byte-identical assets, prerelease flags, main unmoved) — any mismatch
+  is next round's P0. Applied: the trail carries the verdict lines; the
+  177-vs-210 ladder question answered there (177 = the test_v* rung
+  file subset; the release battery is ~210 commands and stays zai-B's
+  pre-tag standard).
+- P1 THE DATA-AXIS CONVERGENCE LADDER (zai-B; the beta114 skip RETIRED):
+  a kept [U] class protects ONLY itself; the [C] data classes give
+  least-harm-first (snaps -> favicons -> the downloaded filter legs
+  OLDEST-FIRST — partial, the freshest leg survives — -> the beta114
+  escalation as the last rung, still kept-floor-gated); the honest
+  kept-remainder state (remainder=kept nonKept=<n>mb; skip=1 retired
+  with DATED era re-points: the beta114 probe G5 + the two skip-pin
+  CacheBudgetTest assertions); BOTH Clean doors run convergeSync (the
+  full budget pass inline on the door's worker thread, then the exit
+  sweep — the order matters: exit() must not find `running` held); the
+  chip row 32/42(default)/64/128 + a dynamic chip for a custom current
+  value. CacheGuard.kt (ladder ~:836-905, convergeSync, the chips at
+  SettingsItemsActivity ~:544-583).
+- P2 THE OFFLINE-PAGES RELOCATION (zai-B): util/OfflineStore.java — the
+  .mht bodies live in public Download/BoltOffline (MediaStore.Downloads,
+  29+): saveBody = pending -> copy -> byte-verify -> READ-BACK verify ->
+  finalize (a torn copy never reaches the visible folder); the stateless
+  list walks THREE stores (in-app, SAF, MediaStore — the folder IS the
+  record, clear-data cannot lose pages); the save door priority SAF ->
+  public store (new default) -> in-app (<29 honest fallback); the
+  DeepReclaim once-pass migration move-verify-then-drop (a failed body
+  stays in-app); the soft-delete's undo re-saves through the store.
+- P3 THE VOICE-MODEL COMPRESSION CYCLE (zai-A): the gz archive (33.4 MB
+  pack + 1.9 MB VAD, the pinned upstream bytes) is the AT-REST truth in
+  Data; the working copies (~40 MB) extract quickly on voice-open into
+  cacheDir (the CACHE column); close with keep ON evicts the working
+  copies ONLY when archiveReady (never zero copies); torn copies
+  self-heal; both missing = the honest download offer; the upgrade
+  migration re-gzips old installs (gunzip-back verified); at-rest voice
+  Data 42.3 -> ~35.6 MB. VoiceCycleTest (6 laws) + the measured math +
+  the REJECTED delete-archive variant in voice_compress_evidence.md.
+- P4 THE CLASS EXPLANATIONS + CAPS (zai-B): every named budget row
+  explains itself + its cap; App files itemizes its top-3 by size
+  (report()-time only — measure()'s hot path untouched); Unexplained
+  carries the <=0.5MB honesty law; Device-protected <= ~0.3MB.
+- P5 THE CHOOSER-ICON VERDICT (zai-A + zai-B concur): REFUSED with the
+  field evidence — the only runtime icon mechanism is the alias flip,
+  and alias-carried VIEW filters are the beta2 RMX2020 field corpse
+  (links often missed Bolt); the stale AppIconSwitch docstring that
+  still described the forbidden shape corrected with the citation
+  (AppIconSwitch.kt:61-84 era).
+- P6 THE AT-REST FILTERS LAW (zai-B): the downloaded builtin lists do
+  not survive at rest — the exit doors evict them whole at most once
+  per ~20h (the timestamp written FIRST; blocking never gaps: the
+  in-memory ruleset serves while the process lives, the bundled assets
+  after, fetchMissingAsync refetches at next start; ~5.4 MB network
+  ~1/day, the natural subscription cadence; the honest cost stated in
+  the sheet row).
+- THE HARNESS BUGS FOUND + FIXED (zai-B): (1) Prefs binds the FIRST
+  Robolectric app like Diag does — the beta116 tests WRITE prefs, so
+  CacheBudgetTest.resetSingletons now rebinds Prefs (a stale binding
+  leaked evictTo=64 across tests + pointed filtersDir at a wiped data
+  root); (2) the suite's first ParcelFileDescriptor use (the fake
+  MediaStore provider) needs --add-opens java.base/java.io (Robolectric's
+  FileDescriptorInterceptor reflects into FileDescriptor.fd on close) —
+  added to unitTests.all's jvmArgs (CI rides the same block; no gate
+  pins the block).
+- THE CEREMONY: versionCode 263 / 1.4.37-beta116; repin_gates_1537.py
+  (203 files, idempotent; LAB_OLD verified byte-identical against the
+  live label BEFORE the swap; the tally-divergence audit hand-checked
+  every == "298" pair = tally-shaped); test_v1537.py wired after
+  test_v1536; the three CHANGELOG windows recalibrated DATED
+  (30000->33000 / 24000->27000 / 32000->35000 — measured positions
+  32166 / 25276 / 32218); HANDBACK rebuilt as the ONE beta116 edition
+  (the honest storage math rides 0.5).
+- Robolectric 298/0/0/3 (286 + 6 VoiceCycleTest + 3 CacheBudgetTest v4
+  + 3 OfflineStoreMigrationTest).
+- PUBLISHED: see the tag trail in CHANGELOG + the publish evidence
+  under scripts/v1437b116/ (publish_meta.json, apk sha256/md5,
+  cert_pin) once the release lands.
+

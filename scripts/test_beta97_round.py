@@ -85,7 +85,7 @@ checks = [
     ("old picker gate expectations stay (tap-to-select + stable IDs)",
      "Tap an element to outline it, then choose Block" in BA),
     ("version pins 232 / 1.4.37-beta117 (the WIP numbering law; dated re-point beta85)",
-     "versionCode 266" in GR and 'versionName "1.4.37-beta118"' in GR),
+     "versionCode 267" in GR and 'versionName "1.4.37-beta119"' in GR),
     ("the beta97 entry retired behind the STABLE-ONLY law (the "
      "side chain never rode the main CHANGELOG)",
      "1.4.37-beta97|" not in ST and "## [1.4.37-beta117]" in CHG),
